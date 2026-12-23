@@ -10,7 +10,7 @@
   <a href="./docs/README.md"><b>Docs Portal</b></a> ·
   <a href="./docs/1-user-guide/overview.md"><b>User Guide</b></a> ·
   <a href="./docs/2-architecture/system-spec.md"><b>Architecture</b></a> ·
-  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 45 APIs</b></a> ·
+  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 49 APIs</b></a> ·
   <a href="./docs/3-operations/branding-packaging.md"><b>Brand &amp; Packaging</b></a> ·
   <a href="./DESIGN.md"><b>Design System</b></a>
 </p>
@@ -40,7 +40,7 @@
 ## Why Charterm?
 
 - **Extracted `@auroragl/*` WebGL2 Chart (`@auroragl/core`, `smc`, `react`, `ui`)** — GPU-instanced SDF rendering, **13 series styles** (incl. `heikin_ashi`), `Float64Array` timestamps (no 32-bit float jitter), floating pill dock with **19 drawing tools** (6 groups, OHLC magnet snap, marquee multi-select & batch quickbar), **Trend Signals Pro** (`trend_signals`), `Alt+V` quick hide-all, and no-lookahead **Vela Bar Replay** (`0.5x`–`5x`).
-- **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **45 `/api/*` endpoints**, `/healthz`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
+- **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **49 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
 - **Pure Price Action Discipline (Gate 6)** — Lagging-indicator clutter is banned on price charts by automated gates. Execute across **7 indicator presets** (`8` curated active keys across `13` `IndicatorKey` entries incl. `trend_signals`), **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
 - **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **67 PanelUI entries** (`@base-ui/react` + `tailwind-variants`), frosted AMOLED obsidian & sharpened light-mode tokens ([`DESIGN.md`](./DESIGN.md)), global `textScale` (`compact | standard | large`), 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**7 Trading sound packs**), and pure-Rust **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts` via `charterm_tts`).
 - **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or Google AI Studio (`gemini-4-hydrogen`) orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
@@ -113,8 +113,8 @@ flowchart LR
         C["/chat AI Copilot<br/>Solo & Swarm"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 45 APIs + /healthz) | Dev: Rsbuild + Bun"]
-        API["45 /api/* Endpoints<br/>Core (4) · Desk/ORB (17) · MT5 (9) · TG (6) · Gate (4) · Propr (5)"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 49 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
+        API["49 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (20) · MT5 (9) · TG (6) · Gate (4) · Propr (5)"]
         WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / Google AI Studio"]
         AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
     end
@@ -151,7 +151,7 @@ flowchart LR
 | Subsystem | Before (Bun / Node / Python Workers) | After (Pure-Rust `charterm_server` Workspace) |
 | :--- | :--- | :--- |
 | **Production Runtime** | `Bun.serve` + `dist/server/index.js` SSR bundle (retired) | `./target/release/charterm_server` (Axum `0.8` + Tokio, static `dist/client` SPA, `/healthz`) |
-| **API Layer** | `src/routes/api.$.ts` lazy TS modules (`app/api/*`) | All **45 `/api/*` endpoints** compiled natively in `crates/charterm_server` (`bun run dev` proxies `/api` to Rust `:3001`) |
+| **API Layer** | `src/routes/api.$.ts` lazy TS modules (`app/api/*`) | All **49 `/api/*` endpoints** compiled natively in `crates/charterm_server` (`bun run dev` proxies `/api` to Rust `:3001`) |
 | **SQLite Persistence** | `node:sqlite` + Drizzle ORM (`lib/db/sqlite.ts`) | `rusqlite` bundled WAL + 300s periodic WAL checkpoint (`MainDb` / `CandleDb`), migrating via `drizzle/*.sql` |
 | **SMC & ORB Engine** | TS in-memory (`~1 ms`) or Bun FFI `dlopen` (`<0.2 ms`) | `crates/charterm_core` linked directly (`rlib`) in `charterm_server` + `cdylib` (`1.3M`) for Bun FFI |
 | **Telegram PNG Charts** | `grammy` + Node `sharp` SVG→PNG | Pure-Rust SVG/PNG chart rasterizer (`charterm_server/src/charts/`) + `reqwest` |
@@ -206,7 +206,7 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | **SMC Acceleration** | `crates/charterm_core` linked directly in `charterm_server` (`rlib`) and loaded via Bun `dlopen` (`cdylib`, `<0.2 ms` → TS `~1 ms`) |
 | **AI & Chat** | `@assistant-ui/react`, AI SDK v7, DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) / Google AI Studio (`gemini-4-hydrogen`), **12 unified server tools** |
 | **Audio & TTS** | Web Audio mastering bus (7 Trading packs) + `/api/audio/tts` (`charterm_tts` Kokoro EN / Piper VI) |
-| **Database** | Dual SQLite WAL (`rusqlite` in Rust, DDL in `drizzle/*.sql`): `data/charterm.sqlite` (5 tables: `kv`, `trade_memories`, `trading_signals`, `gate_equity_snapshots`, `orb_fvg_signals`) + `data/market-history.sqlite` |
+| **Database** | Dual SQLite WAL (`rusqlite` in Rust, DDL in `drizzle/*.sql`): `data/charterm.sqlite` (6 tables: `kv`, `trade_memories`, `trading_signals`, `signal_state_events`, `gate_equity_snapshots`, `orb_fvg_signals`) + `data/market-history.sqlite` |
 | **MT5, Propr, Gate & TG** | MT5 Native MCP (`:22345–22350`), `/api/mt5/events` SSE, Propr.xyz Live & ULID Orders (5 endpoints), Gate.io v4 Read-Only Finance (4 endpoints), Telegram (6 endpoints) |
 
 #### Essential Commands
@@ -280,7 +280,7 @@ Start with the track that matches what you need right now — or browse the full
 | **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | Core hubs, 7 presets, Vela Replay, drawings, 7 Trading sound packs & Rust neural TTS |
 | **MT5, Propr, Gate & TG** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, Propr.xyz, 6 Telegram APIs |
 | **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 12 unified tools, ICT/SMC glossary |
-| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 67 PanelUI entries, 45 REST APIs, Dual SQLite schema |
+| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 67 PanelUI entries, 49 REST APIs, Dual SQLite schema |
 | **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Platform Setup](./docs/3-operations/platform-setup.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, Linux/macOS/Windows setup & DLL/dylib overrides, 6 brand presets, Docker/PWA, docs refresh |
 
 > [!CAUTION]

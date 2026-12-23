@@ -3,6 +3,7 @@ pub mod cache;
 pub mod calendar;
 pub mod catalog;
 pub mod feed_hub;
+pub mod freshness;
 pub mod gate_client;
 pub mod indicators;
 pub mod instruments;

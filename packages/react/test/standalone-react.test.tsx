@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { createMemoryStorageAdapter, getAuroraTheme } from "@auroragl/core";
-import { AuroraChart } from "@auroragl/react";
-import { createSmcLayerPlugin } from "@auroragl/smc";
-import { AuroraToolbar } from "@auroragl/ui";
+import { createMemoryStorageAdapter, getAuroraTheme } from "../../core/src";
+import { AuroraChart } from "../src";
+import { createSmcLayerPlugin } from "../../smc/src";
+import { AuroraToolbar } from "../../ui/src";
 
 describe("Standalone @auroragl/react + @auroragl/ui + @auroragl/smc integration", () => {
   it("renders <AuroraChart /> with <AuroraToolbar /> and SMC plugin in SSR with zero host dependencies", () => {

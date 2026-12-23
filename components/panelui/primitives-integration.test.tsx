@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
@@ -295,10 +295,11 @@ describe("PanelUI newly installed primitives & theme token parity", () => {
   });
 
   it("renders PanelUI Prompt SSR cleanly without backdrop-blur", () => {
-    const promptSrc = readFileSync(
-      join(process.cwd(), "components/panelui/prompt.tsx"),
-      "utf8",
-    );
+    const promptDir = join(process.cwd(), "components/panelui/prompt");
+    const promptSrc = readdirSync(promptDir)
+      .filter((name) => /\.(ts|tsx)$/.test(name))
+      .map((name) => readFileSync(join(promptDir, name), "utf8"))
+      .join("\n");
     expect(promptSrc).not.toContain("backdrop-blur");
 
     const html = renderToString(

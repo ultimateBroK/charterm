@@ -141,9 +141,12 @@ interface RustOverviewRaw {
   exitMix: SymbolDeepDive["exitMix"];
 }
 
+type Mt5HistoryTradeWithAliases = Mt5HistoryTrade & { storage?: number; fee?: number };
+type Mt5PositionWithAliases = Mt5Position & { storage?: number; fee?: number };
+
 function tryNativeTradingOverview(
-  trades: Mt5HistoryTrade[],
-  positions: Mt5Position[],
+  trades: Mt5HistoryTradeWithAliases[],
+  positions: Mt5PositionWithAliases[],
   account: Mt5AccountSummary,
   serverOffsetHours: number,
 ): TradingOverviewData | null {
@@ -177,8 +180,8 @@ function tryNativeTradingOverview(
     packed[base + 1] = fastParseMt5DateMs(t.openTime, serverOffsetHours);
     packed[base + 2] = fastParseMt5DateMs(t.closeTime, serverOffsetHours);
     packed[base + 3] = t.profit || 0;
-    packed[base + 4] = Number(t.swap) || Number((t as any).storage) || 0;
-    packed[base + 5] = Number(t.commission) || Number((t as any).fee) || 0;
+    packed[base + 4] = Number(t.swap) || Number(t.storage) || 0;
+    packed[base + 5] = Number(t.commission) || Number(t.fee) || 0;
     packed[base + 6] = Number(t.volume) || 0;
     packed[base + 7] = t.openPrice || 0;
     packed[base + 8] = t.closePrice || 0;
@@ -192,11 +195,11 @@ function tryNativeTradingOverview(
   const rawBase = Math.abs(account.initialBalance || account.balance || 100000);
   const baseBalance = Number.isFinite(rawBase) && rawBase > 0 ? rawBase : 100000;
   const openPosCommission = (positions || []).reduce(
-    (acc, p) => acc + (Number(p.commission) || Number((p as any).fee) || 0),
+    (acc, p) => acc + (Number(p.commission) || Number(p.fee) || 0),
     0,
   );
   const openPosSwap = (positions || []).reduce(
-    (acc, p) => acc + (Number(p.swap) || Number((p as any).storage) || 0),
+    (acc, p) => acc + (Number(p.swap) || Number(p.storage) || 0),
     0,
   );
 
@@ -504,8 +507,8 @@ function tryNativeTradingOverview(
  * Calculates complete trading overview analytics from raw MT5 history and positions.
  */
 export function calculateTradingOverview(
-  history: Mt5HistoryTrade[],
-  positions: Mt5Position[],
+  history: Mt5HistoryTradeWithAliases[],
+  positions: Mt5PositionWithAliases[],
   account: Mt5AccountSummary,
   serverOffsetHours = 3,
   isMock?: boolean
@@ -593,11 +596,11 @@ export function calculateTradingOverview(
       return DEFAULT_MOCK_OVERVIEW;
     }
     const openPositionsSwap = (positions || []).reduce(
-      (acc, p) => acc + (Number(p.swap) || Number((p as any).storage) || 0),
+      (acc, p) => acc + (Number(p.swap) || Number(p.storage) || 0),
       0
     );
     const openPositionsCommissions = (positions || []).reduce(
-      (acc, p) => acc + (Number(p.commission) || Number((p as any).fee) || 0),
+      (acc, p) => acc + (Number(p.commission) || Number(p.fee) || 0),
       0
     );
     return {
@@ -631,8 +634,8 @@ export function calculateTradingOverview(
     const pnl = tradePnl(trade);
     pnlSeq.push(pnl);
     netPnL += pnl;
-    totalCommissions += Number(trade.commission) || Number((trade as any).fee) || 0;
-    totalSwap += Number(trade.swap) || Number((trade as any).storage) || 0;
+    totalCommissions += Number(trade.commission) || Number(trade.fee) || 0;
+    totalSwap += Number(trade.swap) || Number(trade.storage) || 0;
     totalVolume += Number(trade.volume) || 0;
 
     if (pnl > 0.01) {
@@ -1665,14 +1668,14 @@ export function calculateTradingOverview(
       totalCommissions: round2(
         totalCommissions +
           (positions || []).reduce(
-            (acc, p) => acc + (Number(p.commission) || Number((p as any).fee) || 0),
+            (acc, p) => acc + (Number(p.commission) || Number(p.fee) || 0),
             0
           )
       ),
       totalSwap: round2(
         totalSwap +
           (positions || []).reduce(
-            (acc, p) => acc + (Number(p.swap) || Number((p as any).storage) || 0),
+            (acc, p) => acc + (Number(p.swap) || Number(p.storage) || 0),
             0
           )
       ),

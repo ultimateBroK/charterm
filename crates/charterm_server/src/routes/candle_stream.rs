@@ -85,7 +85,29 @@ pub async fn get_candle_stream(
         serde_json::to_string(&candle).ok().map(|json| Ok::<Event, Infallible>(Event::default().data(json)))
     });
 
+struct SseConnectionGuard {
+    metrics: Arc<crate::http::metrics::ServerMetrics>,
+}
+
+impl SseConnectionGuard {
+    fn new(metrics: Arc<crate::http::metrics::ServerMetrics>) -> Self {
+        metrics
+            .sse_active_connections
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Self { metrics }
+    }
+}
+
+impl Drop for SseConnectionGuard {
+    fn drop(&mut self) {
+        self.metrics
+            .sse_active_connections
+            .fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
     let guard = sub.guard;
+    let sse_guard = SseConnectionGuard::new(state.metrics.clone());
     let initial_stream = stream::iter(
         initial
             .into_iter()
@@ -94,7 +116,7 @@ pub async fn get_candle_stream(
     );
     let combined: std::pin::Pin<Box<dyn Stream<Item = Result<Event, Infallible>> + Send>> =
         Box::pin(initial_stream.chain(rx_stream).map(move |evt| {
-            let _keep_alive = &guard;
+            let _keep_alive = (&guard, &sse_guard);
             evt
         }));
 

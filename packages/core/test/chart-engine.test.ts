@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createMemoryStorageAdapter } from "../src/adapters";
-import { createSmcLayerPlugin } from "@auroragl/smc";
+import { createSmcLayerPlugin } from "../../smc/src";
 import { getAuroraTheme } from "../src/theme";
 import type { Candle } from "../src/types";
 import { CandleSyncController } from "../src/engine/candle-sync";

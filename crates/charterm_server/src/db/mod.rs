@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod candle_db;
 pub mod gate_repo;
 pub mod main_db;

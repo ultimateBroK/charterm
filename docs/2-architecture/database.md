@@ -11,10 +11,11 @@
 
 ```mermaid
 flowchart LR
-    subgraph MainDB["1. Main App DB — data/charterm.sqlite (WAL)"]
+    subgraph MainDB["1. Main App DB — data/charterm.sqlite (WAL · 6 Tables)"]
         KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
         MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
-        SIG["trading_signals (47 cols)<br/>5-Col No-Repaint Unique Index · Milestone Snapshots"]
+        SIG["trading_signals (54 cols)<br/>5-Col No-Repaint Unique Index · Execution Link · Milestone Snapshots"]
+        EVT["signal_state_events (8 cols)<br/>Append-Only Lifecycle & Execution Audit Log"]
         GATE["gate_equity_snapshots (13 cols)<br/>5-Min Buckets · Multi-Wallet NAV"]
         ORB["orb_fvg_signals (31 cols)<br/>NY ORB(30m) + FVG Lifecycle"]
     end
@@ -38,7 +39,7 @@ flowchart LR
 ### 2.2 `trade_memories`
 - Columns: `id` (`TEXT PRIMARY KEY`), `symbol`, `timeframe`, `direction` (`BUY` | `SELL`), `entry_price`, `stop_loss`, `take_profit`, `status` (`PENDING` | `TP_HIT` | `SL_HIT` | `CANCELLED` | `EXPIRED`), `pnl_pips`, `pnl_rr`, `session`, `pattern`, `setup_reason`, `outcome_reason`, `lesson`, `created_at`, `evaluated_at`.
 
-### 2.3 `trading_signals` (47 Columns + Frozen Milestone Snapshots)
+### 2.3 `trading_signals` (54 Columns + Execution Link & Frozen Milestone Snapshots)
 
 ```mermaid
 stateDiagram-v2
@@ -56,19 +57,25 @@ stateDiagram-v2
 
 - **Identity & Setup**: `id` (`sig_<timestamp>_<rand>`), `symbol`, `timeframe`, `htf_timeframe` (default `h4`), `stance` (`buy` | `sell`), `setup` (6 setup IDs), `setup_name_vi`, `setup_name_en`, `execution_model` (`confirmation` | `retest` | `limit_ce`), `confirmed_bar_time` (closed-bar epoch ms).
 - **Risk & Levels**: `entry_price`, `entry_min`, `entry_max`, `stop_loss`, `active_stop_loss` (moves to `entry_price` after `TP1_HIT`), `take_profit_1`, `take_profit_2`, `rr_ratio`, `lot_size`, `risk_usd`, `risk_percent`, `account_balance` (default `10000`).
-- **Scoring & Routing**: `score_total`, `score_grade` (`A` | `B` | `C`), `scorecard_json` (9-criterion breakdown), `source` (`live` ranking winner | `shadow` Grade A alternate tracked for stats only).
+- **Scoring & Routing**: `score_total`, `score_grade` (`A` | `B` | `C`), `scorecard_json` (9-criterion breakdown), `source` (`live` ranking winner | `shadow` Grade A alternate tracked for stats only), `signal_source` (candle feed origin, e.g. `mt5` | `gate`).
+- **Execution Link & Separation**: `execution_source` (`mt5` | `propr` | `shadow`), `execution_venue_order_id` (unique venue order identifier when linked), `simulated_fill_price` (candle-simulated shadow fill), `actual_fill_price` (real broker/venue fill), `slippage_points` (direction-signed live fill vs planned entry), `source_divergence_bps` (feed price divergence at evaluation).
 - **Lifecycle & Telemetry**: `status` (`PENDING`, `ACTIVE`, `TP1_HIT`, `TP2_HIT`, `BE_HIT`, `SL_HIT`, `INVALIDATED`, `CHASED`, `EXPIRED`, `CANCELLED`), `entry_filled_at`, `entry_filled_price`, `tp1_hit_at`, `invalidation_reason`, `bars_elapsed`, `max_pending_bars` (default `10`), `current_price`, `hit_price`, `hit_time`, `pnl_pips`, `realized_rr`, `max_favorable_pips`, `max_adverse_pips`, `dispatched_to_telegram`, `dispatched_to_mt5`, `mt5_ticket`, `notes_vi`, `snapshot_json` (frozen `SignalSnapshotBundle` captured at `TP1_HIT` / `TP2_HIT` / `BE_HIT` / `SL_HIT` milestones), `created_at`, `evaluated_at`.
 - **Indexes**:
   - `UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)` (`trading_signals_symbol_tf_bar_idx`) — enforces zero repaint while allowing independent `live` vs `shadow` tracking per setup.
+  - `UNIQUE(execution_venue_order_id) WHERE execution_venue_order_id IS NOT NULL` (`trading_signals_venue_order_idx`) — prevents duplicate live execution linking across signals.
   - `INDEX(status)` (`trading_signals_status_idx`).
 
-### 2.4 `gate_equity_snapshots` (13 Columns)
+### 2.4 `signal_state_events` (8 Columns — Lifecycle & Execution Audit Log)
+- **Columns**: `id` (`TEXT PRIMARY KEY`), `signal_id` (`TEXT NOT NULL`), `from_status`, `to_status` (`TEXT NOT NULL`), `reason`, `bar_time_ms` (`INTEGER`), `source`, `created_at_ms` (`INTEGER NOT NULL`).
+- **Index**: `INDEX(signal_id, created_at_ms)` (`signal_state_events_signal_idx`) — chronological audit history per signal.
+
+### 2.5 `gate_equity_snapshots` (13 Columns)
 - **Columns**: `id` (`INTEGER PRIMARY KEY AUTOINCREMENT`), `account_uid`, `recorded_at`, `bucket_minute`, `total_usdt`, `total_btc`, `unrealized_pnl_usdt`, `stocks_equity_usdt`, `earn_usdt`, `spot_usdt`, `futures_usdt`, `today_pnl_usdt`, `cumulative_dividends_usdt`.
 - **Indexes**:
   - `UNIQUE(account_uid, bucket_minute)` (`gate_equity_uid_bucket_idx`) — deduplicates 5-minute snapshot buckets per Gate.io UID.
   - `INDEX(account_uid, recorded_at)` (`gate_equity_recorded_idx`).
 
-### 2.5 `orb_fvg_signals` (31 Columns — `crates/charterm_server/src/db/orb_repo.rs`)
+### 2.6 `orb_fvg_signals` (31 Columns — `crates/charterm_server/src/db/orb_repo.rs`)
 - **Columns**: `id`, `symbol`, `timeframe`, `session_date`, `or_high`, `or_low`, `fvg_top`, `fvg_bottom`, `confirmed_bar_time`, `stance`, `entry_price`, `stop_loss`, `take_profit`, `rr_ratio`, `risk_percent`, `risk_usd`, `lot_size`, `account_balance`, `status` (`PENDING`, `ACTIVE`, `TP_HIT`, `SL_HIT`, `INVALIDATED`, `EXPIRED`, `CANCELLED`), `bars_elapsed`, `max_pending_bars`, `entry_filled_at`, `entry_filled_price`, `current_price`, `exit_at`, `exit_price`, `realized_rr`, `pnl_usd`, `invalidation_reason`, `created_at`, `updated_at`.
 - **Indexes**:
   - `UNIQUE(symbol, timeframe, confirmed_bar_time)` (`idx_orb_signals_unique_bar`) — prevents duplicate ORB+FVG signals on the same confirmed bar.

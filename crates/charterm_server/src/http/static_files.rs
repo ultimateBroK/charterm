@@ -66,19 +66,6 @@ fn accepts_gzip(headers: &HeaderMap) -> bool {
         .unwrap_or(false)
 }
 
-pub async fn healthz_handler(State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    let candle_total = state
-        .candle_db
-        .get_database_stats()
-        .map(|(t, _)| t)
-        .unwrap_or(0);
-    axum::Json(serde_json::json!({
-        "ok": true,
-        "engine": "charterm_server",
-        "candles": candle_total
-    }))
-}
-
 pub async fn serve_asset_handler(
     State(state): State<Arc<AppState>>,
     req: Request<Body>,
@@ -240,7 +227,7 @@ mod tests {
         ));
 
         let app = Router::new()
-            .route("/healthz", get(healthz_handler))
+            .route("/healthz", get(crate::http::health::healthz_handler))
             .route("/assets/{*path}", get(serve_asset_handler))
             .fallback(serve_public_or_spa_handler)
             .with_state(state);

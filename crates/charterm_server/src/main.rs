@@ -2,7 +2,9 @@ use charterm_server::db::candle_db::CandleDb;
 use charterm_server::db::main_db::MainDb;
 use charterm_server::state::AppState;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::net::TcpListener;
 
 fn main() {
@@ -14,6 +16,29 @@ fn main() {
     }
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async_main(cwd));
+}
+
+async fn wait_for_shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            sig.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => println!("[charterm_server] received SIGINT; starting graceful shutdown"),
+        _ = terminate => println!("[charterm_server] received SIGTERM; starting graceful shutdown"),
+    }
 }
 
 async fn async_main(cwd: PathBuf) {
@@ -36,16 +61,33 @@ async fn async_main(cwd: PathBuf) {
             .build()
             .expect("reqwest client"),
     ));
-    state.mt5_worker.ensure_started();
+
+    state
+        .mt5_worker
+        .set_signal_db_hook(Arc::clone(&state.main_db), Arc::clone(&state.candle_db));
+
+    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let worker_handle = state
+        .mt5_worker
+        .ensure_started_with_shutdown(shutdown_rx.clone());
 
     let maintenance_state = state.clone();
-    tokio::spawn(async move {
-        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(300));
+    let mut maint_rx = shutdown_rx.clone();
+    let maint_handle = tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(Duration::from_secs(300));
         ticker.tick().await;
         loop {
-            ticker.tick().await;
-            maintenance_state.main_db.checkpoint();
-            maintenance_state.candle_db.checkpoint();
+            tokio::select! {
+                _ = maint_rx.changed() => {
+                    if *maint_rx.borrow() {
+                        break;
+                    }
+                }
+                _ = ticker.tick() => {
+                    maintenance_state.main_db.checkpoint();
+                    maintenance_state.candle_db.checkpoint();
+                }
+            }
         }
     });
 
@@ -58,11 +100,39 @@ async fn async_main(cwd: PathBuf) {
         .await
         .unwrap_or_else(|e| panic!("Bind {} failed: {}", bind_addr, e));
     println!("[charterm_server] listening on http://{}", bind_addr);
+
+    let serve_state = state.clone();
+    let sd_flag = state.shutting_down.clone();
     axum::serve(
         listener,
-        charterm_server::build_router(state)
+        charterm_server::build_router(serve_state)
             .into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
+    .with_graceful_shutdown(async move {
+        wait_for_shutdown_signal().await;
+        sd_flag.store(true, Ordering::SeqCst);
+        let _ = shutdown_tx.send(true);
+    })
     .await
     .expect("axum serve failed");
+
+    if let Some(h) = worker_handle {
+        if tokio::time::timeout(Duration::from_secs(5), h).await.is_err() {
+            eprintln!("[charterm_server] mt5_worker did not stop within 5s deadline");
+        }
+    }
+    if tokio::time::timeout(Duration::from_secs(5), maint_handle)
+        .await
+        .is_err()
+    {
+        eprintln!("[charterm_server] maintenance loop did not stop within 5s deadline");
+    }
+
+    if let Err(e) = state.main_db.checkpoint_truncate() {
+        eprintln!("[charterm_server] final main_db WAL truncate failed: {e}");
+    }
+    if let Err(e) = state.candle_db.checkpoint_truncate() {
+        eprintln!("[charterm_server] final candle_db WAL truncate failed: {e}");
+    }
+    println!("[charterm_server] graceful shutdown complete");
 }

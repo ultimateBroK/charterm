@@ -75,49 +75,66 @@ function s(val: unknown, fallback = ""): string {
   return typeof val === "string" ? val : val == null ? fallback : String(val);
 }
 
-function parseTotalBalance(raw: any, currency: string): GateTotalBalance | null {
-  if (!raw || typeof raw !== "object" || !raw.total) return null;
-  const details = (raw.details && typeof raw.details === "object" ? raw.details : {}) as Record<
-    string,
-    Record<string, unknown>
-  >;
-  const buckets: GateWalletBucket[] = Object.entries(details).map(([key, item]) => ({
-    key,
-    currency: s(item?.currency, currency),
-    amount: n(item?.amount),
-    unrealisedPnl: n(item?.unrealised_pnl),
-    borrowed: n(item?.borrowed),
-  }));
+type GateRawRecord = Record<string, unknown>;
+
+function asRecord(raw: unknown): GateRawRecord | null {
+  return raw !== null && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as GateRawRecord)
+    : null;
+}
+
+function asRecordList(raw: unknown): GateRawRecord[] {
+  return Array.isArray(raw)
+    ? raw.filter((item): item is GateRawRecord => asRecord(item) !== null)
+    : [];
+}
+
+function parseTotalBalance(raw: unknown, currency: string): GateTotalBalance | null {
+  const rec = asRecord(raw);
+  const total = asRecord(rec?.total);
+  if (!rec || !total) return null;
+  const details = asRecord(rec.details) ?? {};
+  const buckets: GateWalletBucket[] = Object.entries(details).map(([key, item]) => {
+    const entry = asRecord(item);
+    return {
+      key,
+      currency: s(entry?.currency, currency),
+      amount: n(entry?.amount),
+      unrealisedPnl: n(entry?.unrealised_pnl),
+      borrowed: n(entry?.borrowed),
+    };
+  });
 
   return {
-    currency: s(raw.total.currency, currency),
-    totalAmount: n(raw.total.amount),
-    totalUnrealisedPnl: n(raw.total.unrealised_pnl),
-    totalBorrowed: n(raw.total.borrowed),
+    currency: s(total.currency, currency),
+    totalAmount: n(total.amount),
+    totalUnrealisedPnl: n(total.unrealised_pnl),
+    totalBorrowed: n(total.borrowed),
     buckets,
   };
 }
 
-function parseFeeInfo(raw: any): GateFeeInfo | null {
-  if (!raw || typeof raw !== "object") return null;
+function parseFeeInfo(raw: unknown): GateFeeInfo | null {
+  const rec = asRecord(raw);
+  if (!rec) return null;
   return {
-    userId: n(raw.user_id),
-    takerFee: n(raw.taker_fee),
-    makerFee: n(raw.maker_fee),
-    futuresTakerFee: n(raw.futures_taker_fee),
-    futuresMakerFee: n(raw.futures_maker_fee),
-    deliveryTakerFee: n(raw.delivery_taker_fee),
-    deliveryMakerFee: n(raw.delivery_maker_fee),
-    gtDiscount: Boolean(raw.gt_discount),
-    gtTakerFee: n(raw.gt_taker_fee),
-    gtMakerFee: n(raw.gt_maker_fee),
-    loanFee: n(raw.loan_fee),
+    userId: n(rec.user_id),
+    takerFee: n(rec.taker_fee),
+    makerFee: n(rec.maker_fee),
+    futuresTakerFee: n(rec.futures_taker_fee),
+    futuresMakerFee: n(rec.futures_maker_fee),
+    deliveryTakerFee: n(rec.delivery_taker_fee),
+    deliveryMakerFee: n(rec.delivery_maker_fee),
+    gtDiscount: Boolean(rec.gt_discount),
+    gtTakerFee: n(rec.gt_taker_fee),
+    gtMakerFee: n(rec.gt_maker_fee),
+    loanFee: n(rec.loan_fee),
   };
 }
 
-function parseStockAssets(raw: any): GateStockAssets | null {
-  const d = raw?.data;
-  if (!d || typeof d !== "object") return null;
+function parseStockAssets(raw: unknown): GateStockAssets | null {
+  const d = asRecord(asRecord(raw)?.data);
+  if (!d) return null;
   return {
     equity: n(d.equity),
     balance: n(d.balance),
@@ -134,10 +151,10 @@ function parseStockAssets(raw: any): GateStockAssets | null {
   };
 }
 
-function parseStockPositions(raw: any): GateStockPosition[] {
-  const list = raw?.data?.list;
-  if (!Array.isArray(list)) return [];
-  const positions = list.map((item: any) => {
+function parseStockPositions(raw: unknown): GateStockPosition[] {
+  const list = asRecordList(asRecord(asRecord(raw)?.data)?.list);
+  if (list.length === 0) return [];
+  const positions = list.map((item) => {
     const volume = n(item.volume);
     const avgCostPrice = n(item.avg_cost_price);
     const lastPrice = n(item.last_price);
@@ -173,10 +190,10 @@ function parseStockPositions(raw: any): GateStockPosition[] {
   return positions;
 }
 
-function parseStockOrders(raw: any): GateStockOrder[] {
-  const list = raw?.data?.list;
-  if (!Array.isArray(list)) return [];
-  return list.map((item: any) => ({
+function parseStockOrders(raw: unknown): GateStockOrder[] {
+  const list = asRecordList(asRecord(asRecord(raw)?.data)?.list);
+  if (list.length === 0) return [];
+  return list.map((item) => ({
     orderId: s(item.order_id),
     symbol: s(item.symbol),
     symbolDesc: s(item.symbol_desc),
@@ -195,11 +212,11 @@ function parseStockOrders(raw: any): GateStockOrder[] {
   }));
 }
 
-function parseStockTransactions(raw: any): GateStockTransaction[] {
-  const list = raw?.data?.list;
-  if (!Array.isArray(list)) return [];
-  return list.map((item: any) => {
-    const detail = item.detail && typeof item.detail === "object" ? item.detail : {};
+function parseStockTransactions(raw: unknown): GateStockTransaction[] {
+  const list = asRecordList(asRecord(asRecord(raw)?.data)?.list);
+  if (list.length === 0) return [];
+  return list.map((item) => {
+    const detail = asRecord(item.detail) ?? {};
     return {
       refId: s(item.ref_id),
       asset: s(item.asset, "USDT"),
@@ -218,9 +235,8 @@ function parseStockTransactions(raw: any): GateStockTransaction[] {
   });
 }
 
-function parseTransfers(raw: any, kind: "deposit" | "withdraw"): GateTransferRecord[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((item: any) => ({
+function parseTransfers(raw: unknown, kind: "deposit" | "withdraw"): GateTransferRecord[] {
+  return asRecordList(raw).map((item) => ({
     id: s(item.id),
     kind,
     currency: s(item.currency),
@@ -422,62 +438,62 @@ export async function fetchGateAccountSnapshot(
     tradfiAssetsRaw,
   ] = await Promise.all([
     settle("totalBalance", "Wallet Total Balance", () =>
-      gateSignedGet<any>("/wallet/total_balance", "currency=USDT", creds),
+      gateSignedGet<unknown>("/wallet/total_balance", "currency=USDT", creds),
     ),
     settle("totalBalanceBtc", "Wallet Total (BTC)", () =>
-      gateSignedGet<any>("/wallet/total_balance", "currency=BTC", creds),
+      gateSignedGet<unknown>("/wallet/total_balance", "currency=BTC", creds),
     ),
-    settle("fee", "Fee Tier", () => gateSignedGet<any>("/wallet/fee", "", creds)),
+    settle("fee", "Fee Tier", () => gateSignedGet<unknown>("/wallet/fee", "", creds)),
     settle("unifiedMode", "Unified Mode", () =>
-      gateSignedGet<any>("/unified/unified_mode", "", creds),
+      gateSignedGet<unknown>("/unified/unified_mode", "", creds),
     ),
     settle("stockAssets", "Stocks Assets", () =>
-      gateSignedGet<any>("/stock/users/assets", "", creds),
+      gateSignedGet<unknown>("/stock/users/assets", "", creds),
     ),
     settle("stockPositions", "Stocks Positions", () =>
-      gateSignedGet<any>("/stock/positions", "", creds),
+      gateSignedGet<unknown>("/stock/positions", "", creds),
     ),
     settle("stockOpenOrders", "Stocks Open Orders", () =>
-      gateSignedGet<any>("/stock/orders", "", creds),
+      gateSignedGet<unknown>("/stock/orders", "", creds),
     ),
     settle("stockOrderHistory", "Stocks Order History", () =>
-      gateSignedGet<any>("/stock/orders/history", "page=1&limit=50", creds),
+      gateSignedGet<unknown>("/stock/orders/history", "page=1&limit=50", creds),
     ),
     settle("stockTransactions", "Stocks Transactions", () =>
-      gateSignedGet<any>("/stock/transactions", "page=1&limit=50", creds),
+      gateSignedGet<unknown>("/stock/transactions", "page=1&limit=50", creds),
     ),
     settle("earnLends", "Simple Earn Lends", () =>
-      gateSignedGet<any>("/earn/uni/lends", "", creds),
+      gateSignedGet<unknown>("/earn/uni/lends", "", creds),
     ),
     settle("earnInterest", "Simple Earn Interest", () =>
-      gateSignedGet<any>("/earn/uni/interest_records", "limit=50", creds),
+      gateSignedGet<unknown>("/earn/uni/interest_records", "limit=50", creds),
     ),
     settle("earnLendRecords", "Simple Earn History", () =>
-      gateSignedGet<any>("/earn/uni/lend_records", "limit=30", creds),
+      gateSignedGet<unknown>("/earn/uni/lend_records", "limit=30", creds),
     ),
     settle("spot", "Spot Accounts", () =>
-      gateSignedGet<any>("/spot/accounts", "", creds),
+      gateSignedGet<unknown>("/spot/accounts", "", creds),
     ),
     settle("spotOpenOrders", "Spot Open Orders", () =>
-      gateSignedGet<any>("/spot/open_orders", "", creds),
+      gateSignedGet<unknown>("/spot/open_orders", "", creds),
     ),
     settle("smallBalance", "Convertible Dust", () =>
-      gateSignedGet<any>("/wallet/small_balance", "", creds),
+      gateSignedGet<unknown>("/wallet/small_balance", "", creds),
     ),
     settle("deposits", "Deposits", () =>
-      gateSignedGet<any>("/wallet/deposits", "limit=30", creds),
+      gateSignedGet<unknown>("/wallet/deposits", "limit=30", creds),
     ),
     settle("withdrawals", "Withdrawals", () =>
-      gateSignedGet<any>("/wallet/withdrawals", "limit=30", creds),
+      gateSignedGet<unknown>("/wallet/withdrawals", "limit=30", creds),
     ),
     settle("futures", "Futures USDT", () =>
-      gateSignedGet<any>("/futures/usdt/accounts", "", creds),
+      gateSignedGet<unknown>("/futures/usdt/accounts", "", creds),
     ),
     settle("futuresPositions", "Futures Positions", () =>
-      gateSignedGet<any>("/futures/usdt/positions", "", creds),
+      gateSignedGet<unknown>("/futures/usdt/positions", "", creds),
     ),
     settle("tradfi", "TradFi CFD", () =>
-      gateSignedGet<any>("/tradfi/users/assets", "", creds),
+      gateSignedGet<unknown>("/tradfi/users/assets", "", creds),
     ),
   ]);
 
@@ -497,19 +513,20 @@ export async function fetchGateAccountSnapshot(
     };
   }
 
-  const unifiedMode = s(unifiedModeRaw?.mode, "classic");
+  const unifiedMode = s(asRecord(unifiedModeRaw)?.mode, "classic");
   let unified: GateUnifiedSummary | null = null;
   if (unifiedMode !== "classic") {
     const unifiedRaw = await settle("unified", "Unified Account", () =>
-      gateSignedGet<any>("/unified/accounts", "", creds),
+      gateSignedGet<unknown>("/unified/accounts", "", creds),
     );
-    if (unifiedRaw && typeof unifiedRaw === "object") {
+    const unifiedRec = asRecord(unifiedRaw);
+    if (unifiedRec) {
       unified = {
         mode: unifiedMode,
-        totalEquityUsdt: n(unifiedRaw.unified_account_total_equity || unifiedRaw.total),
-        availableMarginUsdt: n(unifiedRaw.total_available_margin),
-        maintenanceMarginRate: n(unifiedRaw.total_maintenance_margin_rate),
-        marginRatio: n(unifiedRaw.total_initial_margin_rate),
+        totalEquityUsdt: n(unifiedRec.unified_account_total_equity || unifiedRec.total),
+        availableMarginUsdt: n(unifiedRec.total_available_margin),
+        maintenanceMarginRate: n(unifiedRec.total_maintenance_margin_rate),
+        marginRatio: n(unifiedRec.total_initial_margin_rate),
       };
     }
   } else {
@@ -523,10 +540,10 @@ export async function fetchGateAccountSnapshot(
 
   // Fetch page 2 of stock transactions if needed for accurate dividend/fee history
   let stockTransactions = parseStockTransactions(stockTxPage1Raw);
-  const totalTxPages = n(stockTxPage1Raw?.data?.total_page, 1);
+  const totalTxPages = n(asRecord(asRecord(stockTxPage1Raw)?.data)?.total_page, 1);
   if (totalTxPages > 1) {
     const page2 = await settle("stockTransactionsP2", "Stocks Transactions P2", () =>
-      gateSignedGet<any>("/stock/transactions", "page=2&limit=50", creds),
+      gateSignedGet<unknown>("/stock/transactions", "page=2&limit=50", creds),
     );
     if (page2) {
       stockTransactions = [...stockTransactions, ...parseStockTransactions(page2)];
@@ -534,24 +551,24 @@ export async function fetchGateAccountSnapshot(
   }
 
   // Collect all crypto currencies from Spot & Earn to fetch USDT valuations
-  const spotRawList = Array.isArray(spotAccountsRaw) ? spotAccountsRaw : [];
-  const earnRawList = Array.isArray(earnLendsRaw) ? earnLendsRaw : [];
-  const earnInterestRawList = Array.isArray(earnInterestRaw) ? earnInterestRaw : [];
+  const spotRawList = asRecordList(spotAccountsRaw);
+  const earnRawList = asRecordList(earnLendsRaw);
+  const earnInterestRawList = asRecordList(earnInterestRaw);
 
   const currencies = Array.from(
     new Set([
       ...spotRawList
-        .filter((b: any) => n(b.available) + n(b.locked) > 0)
-        .map((b: any) => s(b.currency).toUpperCase()),
-      ...earnRawList.map((l: any) => s(l.currency).toUpperCase()),
-      ...earnInterestRawList.map((r: any) => s(r.currency).toUpperCase()),
+        .filter((b) => n(b.available) + n(b.locked) > 0)
+        .map((b) => s(b.currency).toUpperCase()),
+      ...earnRawList.map((l) => s(l.currency).toUpperCase()),
+      ...earnInterestRawList.map((r) => s(r.currency).toUpperCase()),
     ]),
   ).filter(Boolean);
 
   const fx = await getGateFxRates(currencies);
 
   const spotBalances: GateSpotBalance[] = spotRawList
-    .map((b: any) => {
+    .map((b) => {
       const currency = s(b.currency).toUpperCase();
       const available = n(b.available);
       const locked = n(b.locked);
@@ -569,7 +586,7 @@ export async function fetchGateAccountSnapshot(
     .filter((b: GateSpotBalance) => b.total > 0)
     .sort((a: GateSpotBalance, b: GateSpotBalance) => b.valueUsdt - a.valueUsdt);
 
-  const earnLends: GateEarnLend[] = earnRawList.map((l: any) => {
+  const earnLends: GateEarnLend[] = earnRawList.map((l) => {
     const currency = s(l.currency).toUpperCase();
     const amount = n(l.amount);
     const priceUsdt = fx.spotPricesUsdt[currency] ?? 0;
@@ -587,7 +604,7 @@ export async function fetchGateAccountSnapshot(
     };
   });
 
-  const earnInterestRecords: GateEarnInterestRecord[] = earnInterestRawList.map((r: any) => {
+  const earnInterestRecords: GateEarnInterestRecord[] = earnInterestRawList.map((r) => {
     const currency = s(r.currency).toUpperCase();
     const interest = n(r.interest);
     const priceUsdt = fx.spotPricesUsdt[currency] ?? 0;
@@ -601,9 +618,7 @@ export async function fetchGateAccountSnapshot(
     };
   });
 
-  const earnLendRecords: GateEarnLendRecord[] = (
-    Array.isArray(earnLendRecordsRaw) ? earnLendRecordsRaw : []
-  ).map((r: any) => ({
+  const earnLendRecords: GateEarnLendRecord[] = asRecordList(earnLendRecordsRaw).map((r) => ({
     currency: s(r.currency).toUpperCase(),
     amount: n(r.amount),
     lastWalletAmount: n(r.last_wallet_amount),
@@ -612,9 +627,7 @@ export async function fetchGateAccountSnapshot(
     createTime: n(r.create_time),
   }));
 
-  const smallBalances: GateSmallBalance[] = (
-    Array.isArray(smallBalanceRaw) ? smallBalanceRaw : []
-  ).map((d: any) => ({
+  const smallBalances: GateSmallBalance[] = asRecordList(smallBalanceRaw).map((d) => ({
     currency: s(d.currency).toUpperCase(),
     availableBalance: n(d.available_balance),
     convertibleToGt: n(d.convertible_to_gt),
@@ -622,17 +635,16 @@ export async function fetchGateAccountSnapshot(
   }));
 
   let futures: GateFuturesSummary | null = null;
-  if (futuresAccRaw && typeof futuresAccRaw === "object") {
-    const openPositions = Array.isArray(futuresPosRaw)
-      ? futuresPosRaw.filter((p: any) => n(p.size) !== 0).length
-      : 0;
+  const futuresAccRec = asRecord(futuresAccRaw);
+  if (futuresAccRec) {
+    const openPositions = asRecordList(futuresPosRaw).filter((p) => n(p.size) !== 0).length;
     futures = {
       settle: "USDT",
-      total: n(futuresAccRaw.total),
-      available: n(futuresAccRaw.available),
-      unrealisedPnl: n(futuresAccRaw.unrealised_pnl),
-      orderMargin: n(futuresAccRaw.order_margin),
-      positionMargin: n(futuresAccRaw.position_margin),
+      total: n(futuresAccRec.total),
+      available: n(futuresAccRec.available),
+      unrealisedPnl: n(futuresAccRec.unrealised_pnl),
+      orderMargin: n(futuresAccRec.order_margin),
+      positionMargin: n(futuresAccRec.position_margin),
       openPositionsCount: openPositions,
     };
   }
@@ -681,10 +693,7 @@ export async function fetchGateAccountSnapshot(
     withdrawals,
     futures,
     unified,
-    tradfiAssets:
-      tradfiAssetsRaw && typeof tradfiAssetsRaw === "object" && tradfiAssetsRaw.data
-        ? (tradfiAssetsRaw.data as Record<string, unknown>)
-        : null,
+    tradfiAssets: asRecord(asRecord(tradfiAssetsRaw)?.data),
     metrics,
     modules,
   };

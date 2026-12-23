@@ -84,7 +84,13 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
     };
     let is_read = matches!(*method, Method::GET | Method::HEAD);
 
-    if p == "/healthz" || p.starts_with("/assets/") || !p.starts_with("/api/") {
+    if p == "/healthz" || p == "/readyz" {
+        return RouteTier::PublicStatic;
+    }
+    if p == "/metrics" || p == "/api/system/health" {
+        return RouteTier::AccountRead;
+    }
+    if p.starts_with("/assets/") || !p.starts_with("/api/") {
         return RouteTier::PublicStatic;
     }
 
@@ -117,6 +123,13 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
         "/api/desk/prefs" | "/api/desk/orb/signals" => {
             if is_read {
                 RouteTier::MarketData
+            } else {
+                RouteTier::OrderWrite
+            }
+        }
+        p if p == "/api/desk/signals" || p.starts_with("/api/desk/signals/") => {
+            if is_read {
+                RouteTier::AccountRead
             } else {
                 RouteTier::OrderWrite
             }
@@ -353,6 +366,18 @@ mod tests {
             classify_route(&Method::GET, "/api/models"),
             RouteTier::MarketData
         );
+        assert_eq!(
+            classify_route(&Method::GET, "/readyz"),
+            RouteTier::PublicStatic
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/metrics"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/system/health"),
+            RouteTier::AccountRead
+        );
 
         assert_eq!(
             classify_route(&Method::POST, "/api/chat"),
@@ -434,6 +459,18 @@ mod tests {
         assert_eq!(
             classify_route(&Method::GET, "/api/mt5/account/"),
             RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/desk/signals"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::GET, "/api/desk/signals/sig_123"),
+            RouteTier::AccountRead
+        );
+        assert_eq!(
+            classify_route(&Method::POST, "/api/desk/signals/sig_123/link-execution"),
+            RouteTier::OrderWrite
         );
     }
 

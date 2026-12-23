@@ -8,6 +8,7 @@ pub mod desk_orb;
 pub mod desk_price_action;
 pub mod desk_series;
 pub mod desk_session;
+pub mod desk_signals;
 pub mod desk_smc;
 pub mod desk_smc_quant;
 pub mod desk_watchlist;

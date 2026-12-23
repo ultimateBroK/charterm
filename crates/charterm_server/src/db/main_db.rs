@@ -277,6 +277,29 @@ impl MainDb {
         }
     }
 
+    pub fn ping(&self) -> Result<(), String> {
+        let conn = self.conn.lock();
+        let one: i64 = conn
+            .query_row("SELECT 1", [], |r| r.get(0))
+            .map_err(|e| e.to_string())?;
+        if one == 1 {
+            Ok(())
+        } else {
+            Err(format!("Unexpected ping value: {one}"))
+        }
+    }
+
+    pub fn checkpoint_truncate(&self) -> Result<(), String> {
+        let conn = self.conn.lock();
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn backup_into(&self, dest: &Path) -> Result<crate::db::backup::BackupReport, String> {
+        let conn = self.conn.lock();
+        crate::db::backup::backup_connection_atomic(&conn, dest)
+    }
+
     pub(crate) fn with_conn<F, R>(&self, f: F) -> Result<R, String>
     where
         F: FnOnce(&mut Connection) -> Result<R, String>,
@@ -357,5 +380,121 @@ mod tests {
         assert_eq!(db.kv_get("default:legacy").unwrap().as_deref(), Some("42"));
         assert!(dir.join("charterm.sqlite").exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_main_db_ping_and_checkpoint_truncate() {
+        let db = MainDb::open_in_memory(&workspace_drizzle_dir()).expect("open in-memory main db");
+        db.ping().expect("ping ok");
+        db.kv_set("k", "v", "2026-12-22T00:00:00Z").unwrap();
+        db.checkpoint_truncate().expect("checkpoint truncate ok");
+        assert_eq!(db.kv_get("k").unwrap().as_deref(), Some("v"));
+    }
+
+    #[test]
+    fn test_migration_0009_adds_execution_link_columns_and_state_events() {
+        let db = MainDb::open_in_memory(&workspace_drizzle_dir()).expect("open migrated main db");
+        let col_count: i64 = db
+            .with_conn(|conn| {
+                conn.query_row("SELECT COUNT(*) FROM pragma_table_info('trading_signals')", [], |r| r.get(0))
+                    .map_err(|e| e.to_string())
+            })
+            .unwrap();
+        assert_eq!(col_count, 54);
+
+        let events_exists: i64 = db
+            .with_conn(|conn| {
+                conn.query_row(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'signal_state_events'",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+        assert_eq!(events_exists, 1);
+    }
+
+    #[test]
+    fn test_migration_0009_backfills_shadow_execution_source() {
+        let base_dir = std::env::temp_dir().join(format!("charterm_test_m0009_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base_dir);
+        let db_dir = base_dir.join("db");
+        let pre_drizzle = base_dir.join("drizzle_pre_0009");
+        fs::create_dir_all(pre_drizzle.join("meta")).unwrap();
+
+        let src_drizzle = workspace_drizzle_dir();
+        let journal_raw = fs::read_to_string(src_drizzle.join("meta/_journal.json")).unwrap();
+        let mut journal: serde_json::Value = serde_json::from_str(&journal_raw).unwrap();
+        let pre_entries: Vec<serde_json::Value> = journal["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["idx"].as_i64().unwrap_or(i64::MAX) < 9)
+            .cloned()
+            .collect();
+        for entry in &pre_entries {
+            let tag = entry["tag"].as_str().unwrap();
+            fs::copy(
+                src_drizzle.join(format!("{tag}.sql")),
+                pre_drizzle.join(format!("{tag}.sql")),
+            )
+            .unwrap();
+        }
+        journal["entries"] = serde_json::Value::Array(pre_entries);
+        fs::write(
+            pre_drizzle.join("meta/_journal.json"),
+            serde_json::to_string_pretty(&journal).unwrap(),
+        )
+        .unwrap();
+
+        {
+            let pre_db = MainDb::open(&db_dir, &pre_drizzle).expect("open pre-0009 main db");
+            pre_db
+                .with_conn(|conn| {
+                    conn.execute(
+                        "INSERT INTO trading_signals (
+                            id, symbol, timeframe, stance, setup, setup_name_vi, execution_model,
+                            confirmed_bar_time, entry_price, entry_min, entry_max, stop_loss,
+                            take_profit_1, take_profit_2, rr_ratio, lot_size, risk_usd, risk_percent,
+                            score_total, score_grade, scorecard_json, created_at,
+                            entry_filled_price, mt5_ticket
+                        ) VALUES (
+                            'sig-pre-0009', 'XAUUSD', 'h1', 'BULLISH', 'trend_pullback', 'Pullback', 'confirmation',
+                            1700000000000, 2650.0, 2649.0, 2651.0, 2640.0,
+                            2670.0, 2690.0, 2.0, 0.1, 100.0, 1.0,
+                            8, 'A', '{}', '2026-12-22T00:00:00Z',
+                            2650.5, NULL
+                        )",
+                        [],
+                    )
+                    .map_err(|e| e.to_string())?;
+                    Ok(())
+                })
+                .unwrap();
+        }
+
+        let migrated_db = MainDb::open(&db_dir, &src_drizzle).expect("migrate to 0009");
+        let (execution_source, simulated_fill_price, actual_fill_price): (
+            Option<String>,
+            Option<f64>,
+            Option<f64>,
+        ) = migrated_db
+            .with_conn(|conn| {
+                conn.query_row(
+                    "SELECT execution_source, simulated_fill_price, actual_fill_price
+                     FROM trading_signals WHERE id = 'sig-pre-0009'",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .map_err(|e| e.to_string())
+            })
+            .unwrap();
+
+        assert_eq!(execution_source.as_deref(), Some("shadow"));
+        assert_eq!(simulated_fill_price, Some(2650.5));
+        assert_eq!(actual_fill_price, None);
+
+        let _ = fs::remove_dir_all(&base_dir);
     }
 }

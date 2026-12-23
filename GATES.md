@@ -72,13 +72,13 @@ NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond R
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS
-NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 45 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`trading_signals` 47 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
+NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 49 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 6 tables: `trading_signals` 54 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
 
 ## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked --no-fail-fast
 EXPECT: 0 fail across 7 crates
 STATUS: VERIFIED PASS (180 pass, 0 fail, 1 ignored across 7 crates)
-NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 45 `/api/*` endpoints without Bun or Python.
+NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 49 `/api/*` endpoints without Bun or Python.
 
 ---
 
@@ -89,7 +89,7 @@ NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/cl
 | Zero gamification references | `grep -rnE "lib/progression\|RankChip\|QuestList\|StreakStrip" src components hooks lib --include="*.ts" --include="*.tsx"` → 0 lines; risk guard isolated to `components/shell/challenge-meters.tsx` + `hooks/use-desk-risk.ts` | VERIFIED PASS (0 lines) |
 | 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/chat`, `/blog` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
 | Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (14 legacy paths; `next.config.js` and Vite stack removed) | VERIFIED |
-| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 45 APIs | VERIFIED |
+| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 49 APIs | VERIFIED |
 
 ---
 

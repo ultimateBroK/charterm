@@ -138,10 +138,11 @@ async fn strategy_fingerprint_normalizes_dominant_symbol_and_analyzes_6_tfs() {
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
 
-    let resp: serde_json::Value = reqwest::Client::builder()
+    let client = reqwest::Client::builder()
         .no_proxy()
         .build()
-        .unwrap()
+        .unwrap();
+    let resp: serde_json::Value = client
         .get(format!("http://{addr}/api/mt5/strategy-fingerprint"))
         .send()
         .await
@@ -151,6 +152,8 @@ async fn strategy_fingerprint_normalizes_dominant_symbol_and_analyzes_6_tfs() {
         .unwrap();
 
     assert_eq!(resp["success"], true);
+    assert_eq!(resp["dataSource"], "gate");
+    assert_eq!(resp["dataStatus"], "OK");
     assert_eq!(resp["account"]["login"], 100200);
     assert_eq!(resp["report"]["symbol"], "XAUUSD");
     assert_eq!(resp["report"]["totalTrades"], 2, "Must exclude non-target EURUSD trades");
@@ -158,5 +161,25 @@ async fn strategy_fingerprint_normalizes_dominant_symbol_and_analyzes_6_tfs() {
     let trades = resp["report"]["trades"].as_array().unwrap();
     assert_eq!(trades.len(), 2);
     assert_eq!(trades[0]["ticket"], 42, "Must sort target trades ascending by open time");
+
+    // Explicit ?source=propr with no propr bars must report INSUFFICIENT_DATA, never mix gate bars.
+    let propr_resp: serde_json::Value = client
+        .get(format!("http://{addr}/api/mt5/strategy-fingerprint?source=propr"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(propr_resp["dataSource"], "propr");
+    assert_eq!(propr_resp["dataStatus"], "INSUFFICIENT_DATA");
+
+    // Unknown source must be rejected with 400 INVALID_SOURCE.
+    let bad_resp = client
+        .get(format!("http://{addr}/api/mt5/strategy-fingerprint?source=bogus"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(bad_resp.status(), reqwest::StatusCode::BAD_REQUEST);
     assert_eq!(trades[1]["ticket"], 44);
 }

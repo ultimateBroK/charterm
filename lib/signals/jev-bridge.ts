@@ -245,7 +245,10 @@ export async function evaluateJevSignal(
   input: JevMarketStateInput,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<JevDecisionResult> {
-  if (typeof window !== "undefined" && typeof (window as any).document !== "undefined") {
+  if (
+    typeof window !== "undefined" &&
+    typeof (window as { document?: unknown }).document !== "undefined"
+  ) {
     return {
       available: false,
       decision: null,
@@ -408,8 +411,18 @@ export async function shutdownRustJuliaWorker(): Promise<void> {
   rejectAllRustJuliaPending("Rust Julia worker stopped");
 }
 
-function parseJuliaJsonLine(parsed: any): JevDecisionResult {
-  if (!parsed || !parsed.available) {
+function parseJuliaRegime(val: unknown): JevDecisionResult["regime"] {
+  return val === "TRENDING" || val === "RANGING_CHOP" || val === "LIQUIDITY_HUNT"
+    ? val
+    : null;
+}
+
+function parseJuliaJsonLine(parsed: unknown): JevDecisionResult {
+  const rec =
+    parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  if (!rec || !rec.available) {
     return {
       available: false,
       decision: null,
@@ -417,18 +430,21 @@ function parseJuliaJsonLine(parsed: any): JevDecisionResult {
       regime: null,
       regimeConfidence: null,
       qualityScore: null,
-      reason: parsed?.reason || "Decision model returned unavailable",
+      reason:
+        typeof rec?.reason === "string" && rec.reason
+          ? rec.reason
+          : "Decision model returned unavailable",
     };
   }
   return {
     available: true,
-    decision: typeof parsed.decision === "boolean" ? parsed.decision : null,
-    winProbability: typeof parsed.win_probability === "number" ? parsed.win_probability : null,
-    regime: parsed.regime ?? null,
+    decision: typeof rec.decision === "boolean" ? rec.decision : null,
+    winProbability: typeof rec.win_probability === "number" ? rec.win_probability : null,
+    regime: parseJuliaRegime(rec.regime),
     regimeConfidence:
-      typeof parsed.regime_confidence === "number" ? parsed.regime_confidence : null,
-    qualityScore: typeof parsed.quality_score === "number" ? parsed.quality_score : null,
-    model: parsed.model ?? "Julia-1-144M-Local",
+      typeof rec.regime_confidence === "number" ? rec.regime_confidence : null,
+    qualityScore: typeof rec.quality_score === "number" ? rec.quality_score : null,
+    model: typeof rec.model === "string" ? rec.model : "Julia-1-144M-Local",
   };
 }
 
@@ -532,7 +548,7 @@ async function runRustJuliaWorker(
     rustJuliaPending.set(reqId, { resolve, timer });
     try {
       proc.stdin!.write(JSON.stringify({ id: reqId, payload: input }) + "\n");
-    } catch (err: any) {
+    } catch {
       rustJuliaPending.delete(reqId);
       clearTimeout(timer);
       resolve(null);

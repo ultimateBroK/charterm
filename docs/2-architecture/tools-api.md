@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 12 Unified AI Tools & 45 REST APIs
+# Architecture: 12 Unified AI Tools & 49 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **45 `/api/*` REST & SSE endpoints** (+ `/healthz`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **49 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -62,11 +62,11 @@ sequenceDiagram
 
 ---
 
-## 3. All 45 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 49 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **45 `/api/*` endpoints** plus `/healthz` (`GET` health & candle DB count) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **49 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
-### 3.1 Core & Audio APIs (4 Endpoints)
+### 3.1 Core, System & Audio APIs (5 Endpoints)
 
 | Endpoint | Methods | Purpose |
 | :--- | :---: | :--- |
@@ -74,8 +74,9 @@ sequenceDiagram
 | `/api/models` | `GET` | Lists available models for `deepseek` and `google` |
 | `/api/storage` | `GET`, `PUT`, `DELETE` | Client KV sync (`X-Client-ID`) for chat threads and desk preferences |
 | `/api/audio/tts` | `GET`, `POST` | Local neural speech synthesis (`charterm_tts`: Kokoro EN / Piper VI); supports `?status=1`, `?warm=1&lang=en|vi`, `X-TTS-Engine`, and `X-TTS-Cache` |
+| `/api/system/health` | `GET` | LAN-guarded system health snapshot (DB pings, WAL sizes, MT5 worker, SSE count, latency percentiles) |
 
-### 3.2 Desk & ORB APIs (17 Endpoints)
+### 3.2 Desk & ORB APIs (20 Endpoints)
 
 | Endpoint | Methods | Key Params / Body | Purpose |
 | :--- | :---: | :--- | :--- |
@@ -85,6 +86,9 @@ sequenceDiagram
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, Premium/Discount |
 | `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?` | Rust `charterm_core` SMC scan or backtest |
 | `/api/desk/price-action-signal` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `executionModel?`, `accountBalance?`, `riskPercent?` | Closed-bar PA signal + 9-pt scorecard + optional Logistic Gate |
+| `/api/desk/signals` | `GET` | `symbol?`, `timeframe?`, `setup?`, `executionModel?`, `source?`, `executionSource?`, `statusGroup?`, `status?`, `limit?` | List tracked `trading_signals` with lifecycle stats & `executionSplit` breakdown |
+| `/api/desk/signals/{id}` | `GET` | `id` (path) | Fetch single tracked signal record + chronological `signal_state_events` audit log |
+| `/api/desk/signals/{id}/link-execution` | `POST` | `{ executionSource, executionVenueOrderId, actualFillPrice, mt5Ticket?, sourceDivergenceBps? }` | Idempotently link a live MT5/Propr fill to a signal, compute slippage, and emit audit event |
 | `/api/desk/price-action-backtest` | `GET`, `POST` | `symbol`, `timeframe`, `htf?` / `htfTimeframe?`, `barsCount?`, `executionModel?`, `initialBalance?`, `riskPercent?` | 6-setup quantitative backtest + equity curve |
 | `/api/desk/orb` | `GET` | `symbol`, `timeframe?`, `lookbackDays?` | Live NY Opening Range Breakout (30m) + FVG detector |
 | `/api/desk/orb/signals` | `GET`, `POST` | `GET`: `symbol?`, `status?`<br>`POST`: `action` (`scan` \| `evaluate` \| `cancel`) | Tracked `orb_fvg_signals` SQLite lifecycle CRUD & bar evaluation |
@@ -107,7 +111,7 @@ sequenceDiagram
 | `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | EA webhook fallback (`MT5_WEBHOOK_SECRET`) |
 | `/api/mt5/config` | `GET`, `POST`, `PUT` | `{ mcpEndpoint?, apiKey?, mtMarketDataKey?, leverage?, portKeys?, telegramConfig? }` | Configure MT5 MCP endpoint, per-port keys, leverage, and Telegram alerts |
 | `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config and live DD status |
-| `/api/mt5/shadow-counterfactuals` | `GET`, `POST` | `{ trades?, journal? }` | Shadow Audit 6 behavioral biases & counterfactual equity delta |
+| `/api/mt5/shadow-counterfactuals` | `GET`, `POST` | `{ trades?, journal?, serverOffsetHours?, forceRefresh? }` | Shadow Audit 6 behavioral biases, counterfactual equity delta & `signalComparison` (live vs shadow R delta) |
 | `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `format? ('json'\|'png'\|'svg')`, `language?` | Renders `m30` trade review payload (`json` default) or pure-Rust PNG / SVG chart |
 | `/api/mt5/strategy-fingerprint` | `GET` | `symbol?` | Multi-TF (`m1`–`d1`) historical candle & execution strategy fingerprint |
 

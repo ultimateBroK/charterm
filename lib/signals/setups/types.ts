@@ -1,6 +1,6 @@
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { PriceActionAnalysis } from "@/lib/forex/price-action";
-import type { SmcAnalysisExtended } from "@/lib/forex/smc";
+import type { FvgZone, OrderBlockZone, SmcAnalysisExtended } from "@/lib/forex/smc";
 
 export type PriceActionSetupType =
   | "trend_pullback"
@@ -48,10 +48,10 @@ export type PriceActionSetupContext = {
   priorTrapLow?: number;
   bslTarget: number;
   sslTarget: number;
-  activeBullFvgs: any[];
-  activeBearFvgs: any[];
-  activeBullObs: any[];
-  activeBearObs: any[];
+  activeBullFvgs: FvgZone[];
+  activeBearFvgs: FvgZone[];
+  activeBullObs: OrderBlockZone[];
+  activeBearObs: OrderBlockZone[];
   hasLowSweep: boolean;
   hasHighSweep: boolean;
   recentLowSweepLevel?: number;

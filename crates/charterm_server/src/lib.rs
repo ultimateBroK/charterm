@@ -19,7 +19,13 @@ use std::sync::Arc;
 
 pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
-        .route("/healthz", get(http::static_files::healthz_handler))
+        .route("/healthz", get(http::health::healthz_handler))
+        .route("/readyz", get(http::health::readyz_handler))
+        .route("/metrics", get(http::health::metrics_handler))
+        .route(
+            "/api/system/health",
+            get(http::health::system_health_handler),
+        )
         .route(
             "/api/storage",
             get(routes::storage::get_storage)
@@ -70,6 +76,18 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/price-action-signal",
             get(routes::desk_price_action::get_price_action_signal)
                 .post(routes::desk_price_action::post_price_action_signal),
+        )
+        .route(
+            "/api/desk/signals",
+            get(routes::desk_signals::get_desk_signals),
+        )
+        .route(
+            "/api/desk/signals/{id}",
+            get(routes::desk_signals::get_desk_signal_by_id),
+        )
+        .route(
+            "/api/desk/signals/{id}/link-execution",
+            post(routes::desk_signals::post_link_signal_execution),
         )
         .route(
             "/api/desk/price-action-backtest",
@@ -160,6 +178,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             http::policy::enforce_route_policy,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            http::metrics::request_metrics_middleware,
         ))
         .with_state(state)
 }

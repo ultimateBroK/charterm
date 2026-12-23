@@ -374,3 +374,30 @@ pub fn is_candle_interval_hard_closed(symbol: &str, bar_start_ms: i64, step_ms: 
     }
     true
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dst_boundaries_never_panic_across_decade_and_leap_years() {
+        for year in 2020..=2035 {
+            let jan = chrono::NaiveDate::from_ymd_opt(year, 1, 15)
+                .unwrap()
+                .and_hms_opt(12, 0, 0)
+                .unwrap()
+                .and_utc();
+            let jul = chrono::NaiveDate::from_ymd_opt(year, 7, 15)
+                .unwrap()
+                .and_hms_opt(12, 0, 0)
+                .unwrap()
+                .and_utc();
+            assert!(!is_us_edt(jan), "Jan should be EST in {year}");
+            assert!(is_us_edt(jul), "Jul should be EDT in {year}");
+            assert!(!is_eu_dst(jan), "Jan should be CET in {year}");
+            assert!(is_eu_dst(jul), "Jul should be CEST in {year}");
+            assert!((25..=31).contains(&last_sunday_day(year, 3)));
+            assert!((25..=31).contains(&last_sunday_day(year, 10)));
+        }
+    }
+}

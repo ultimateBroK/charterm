@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **45 `/api/*` endpoints** (+ `/healthz`), **67 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **49 `/api/*` endpoints** (+ `/healthz`, `/readyz`, `/metrics`), **67 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -17,9 +17,9 @@ flowchart TB
         AUDIO["Client Audio Queue<br/>7 Trading Packs · Sequential Playback"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 45 Routes + /healthz) | Dev: scripts/dev.ts (:3001 + :3000)"]
-        CORE["Core & Audio (4)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts"]
-        DESK["Desk & ORB (17)<br/>Series · SMC · ORB · Signals · Backtest · SSE Candle Stream"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 49 Routes + /healthz) | Dev: scripts/dev.ts (:3001 + :3000)"]
+        CORE["Core, Sys & Audio (5)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts · /api/system/health"]
+        DESK["Desk & ORB (20)<br/>Series · SMC · ORB · Signals & Link Exec · Backtest · SSE Candle Stream"]
         MT5API["MT5 & Quant (9)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint · Chart"]
         GATEAPI["Gate.io Finance (4)<br/>Account · Config · History · Telegram Digest"]
         PROPRAPI["Propr.xyz Gateway (5)<br/>Config · Account · Margin · ULID Orders · Live WS Stream"]
@@ -59,7 +59,7 @@ flowchart TB
 | **Audio & Neural TTS** | `lib/audio/*`, `crates/charterm_tts`, `crates/charterm_server/src/tts/` | Web Audio mastering bus (`lib/audio/audio-master.ts`), 7 Trading sound packs, sequential cue playback, pure-Rust Kokoro ONNX (EN) & Piper TTS (VI) speech synthesis via `dlopen`/`LoadLibraryExW` for ONNX Runtime + eSpeak NG (see [`platform-setup.md`](../3-operations/platform-setup.md)). |
 | **Market Schedule & Specs** | `lib/forex/market-schedule.ts`, `crates/charterm_server/src/market/` | Asset-class trading hours, 3-mode weekend breaks, contract multipliers & spreads. |
 | **Market Feed Hub** | `lib/forex/market-feed-hub.ts`, `crates/charterm_server/src/market/` | 3-tier feed routing + `TokenBucketLimiter` (`<= 2 req/s`) + live M1 candle aggregation (NY 17:00 rollover bucketing). |
-| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **45 REST & SSE endpoints** (+ `/healthz` in Rust) + signal lifecycle + panoramic milestone snapshot engine. |
+| **Desk & Signal APIs** | `crates/charterm_server/src/lib.rs`, `crates/charterm_server/src/routes/` | **49 REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics` in Rust) + closed-loop signal lifecycle, execution linking, & panoramic milestone snapshot engine. |
 | **Propr.xyz Live Gateway** | `crates/charterm_server/src/propr/`, `crates/charterm_ws_bridge`, `lib/propr/` | Signed Propr REST + ULID order execution + `libcurl` WebSocket bridge + `/api/propr/*` (5 endpoints). |
 | **Gate.io Finance** | `crates/charterm_server/src/gate/`, `lib/gate/*`, `components/gate/*` | Read-only Gate.io v4 client, multi-wallet NAV, Stocks/ETF & Simple Earn dashboard, 5-min `gate_equity_snapshots`, CSV export, Telegram digest. |
 | **Behavioral Bias Engine** | `lib/desk/behavioral-bias-engine.ts`, `crates/charterm_server/src/routes/mt5_shadow.rs` | 6 behavioral biases + counterfactual equity delta for `/portfolio?tab=shadow`. |
@@ -137,7 +137,7 @@ flowchart LR
 ### 6.1 Unified Pure-Rust Runtime (`crates/charterm_server`) & Dev Proxy (`scripts/dev.ts`)
 - **Primary Pure-Rust Server (`./target/release/charterm_server`, `13M`)**:
   - Loads `.env` and `.env.local` via `env_loader.rs`, opens `MainDb` (`data/charterm.sqlite`) and `CandleDb` (`data/market-history.sqlite`) with `rusqlite` WAL mode, starts `mt5_worker`, and spawns a 300-second background WAL checkpoint loop.
-  - Serves all **45 `/api/*` routes**, `/healthz`, immutable `/assets/*` (with bounded 64-entry `flate2` gzip LRU cache), `public/*` (with traversal protection), and SPA fallback `_shell.html` from `dist/client`.
+  - Serves all **49 `/api/*` routes**, `/healthz`, `/readyz`, `/metrics`, immutable `/assets/*` (with bounded 64-entry `flate2` gzip LRU cache), `public/*` (with traversal protection), and SPA fallback `_shell.html` from `dist/client`.
 - **Dev Workflow (`bun run dev`)**: `scripts/dev.ts` launches `charterm_server` (`:3001`) alongside `rsbuild dev` (`:3000`) proxying `/api` and `/healthz` to `:3001`, so dev and production execute against the exact same Rust backend.
 
 ### 6.2 Before vs After Rust Migration
@@ -174,4 +174,4 @@ Typography uses `Inter Variable` + `JetBrains Mono Variable` (`Source Serif 4` f
 
 ---
 
-**Next → [12 AI Tools & 45 REST APIs](./tools-api.md)**
+**Next → [12 AI Tools & 49 REST APIs](./tools-api.md)**

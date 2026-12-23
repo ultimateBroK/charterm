@@ -90,6 +90,20 @@ pub struct TrackedSignalRecord {
     pub dispatched_to_telegram: bool,
     pub dispatched_to_mt5: bool,
     pub mt5_ticket: Option<i64>,
+    #[serde(default)]
+    pub signal_source: Option<String>,
+    #[serde(default)]
+    pub execution_source: Option<String>,
+    #[serde(default)]
+    pub execution_venue_order_id: Option<String>,
+    #[serde(default)]
+    pub simulated_fill_price: Option<f64>,
+    #[serde(default)]
+    pub actual_fill_price: Option<f64>,
+    #[serde(default)]
+    pub slippage_points: Option<f64>,
+    #[serde(default)]
+    pub source_divergence_bps: Option<f64>,
     pub notes_vi: Vec<String>,
     pub snapshot_json: Option<String>,
     pub created_at: String,
@@ -1438,6 +1452,13 @@ mod tests {
             dispatched_to_telegram: false,
             dispatched_to_mt5: false,
             mt5_ticket: None,
+            signal_source: None,
+            execution_source: None,
+            execution_venue_order_id: None,
+            simulated_fill_price: None,
+            actual_fill_price: None,
+            slippage_points: None,
+            source_divergence_bps: None,
             notes_vi: vec![],
             snapshot_json: None,
             created_at: "2025-01-01T00:00:00Z".to_string(),

@@ -13,7 +13,9 @@ use parking_lot::Mutex;
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::time::Instant;
 
 const MAX_GZIP_CACHE_ITEMS: usize = 64;
 
@@ -70,8 +72,8 @@ pub fn gzip_bytes(raw: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 pub struct AppState {
-    pub main_db: MainDb,
-    pub candle_db: CandleDb,
+    pub main_db: Arc<MainDb>,
+    pub candle_db: Arc<CandleDb>,
     pub client_dir: PathBuf,
     pub public_dir: PathBuf,
     pub gzip_cache: Mutex<GzipLruCache>,
@@ -104,6 +106,10 @@ pub struct AppState {
     pub ai_base_url_override: Option<String>,
     pub ai_server_key_override: Option<String>,
     pub policy: Arc<crate::http::policy::RoutePolicy>,
+    pub started_at: Instant,
+    pub shutting_down: Arc<AtomicBool>,
+    pub metrics: Arc<crate::http::metrics::ServerMetrics>,
+    pub root_dir: PathBuf,
 }
 
 impl AppState {
@@ -127,12 +133,14 @@ impl AppState {
             .unwrap_or_else(|| root_dir.join("data").join("propr").join("propr-server-config.json"));
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let julia = Arc::new(JuliaManager::discover(&root_dir, http.clone()));
-        let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir, http.clone()));
+        let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir.clone(), http.clone()));
         let propr_ws = Arc::new(crate::propr::ws_hub::ProprWsHub::new());
         propr_ws.set_defaults(propr_config_path.clone(), None);
         let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
+        let main_db = Arc::new(main_db);
+        let candle_db = Arc::new(candle_db);
         let policy = Arc::new(crate::http::policy::RoutePolicy::from_env());
         Self {
             main_db,
@@ -169,7 +177,15 @@ impl AppState {
             ai_base_url_override: None,
             ai_server_key_override: None,
             policy,
+            started_at: Instant::now(),
+            shutting_down: Arc::new(AtomicBool::new(false)),
+            metrics: Arc::new(crate::http::metrics::ServerMetrics::new()),
+            root_dir,
         }
+    }
+
+    pub fn data_dir(&self) -> PathBuf {
+        self.root_dir.join("data")
     }
 
     pub fn for_test(
