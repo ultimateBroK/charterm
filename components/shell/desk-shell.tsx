@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
+import { SHELL_HUBS } from "@/lib/shell/nav";
 import { CommandBar } from "./command-bar";
 import {
   MobileBottomNav,
@@ -609,16 +610,15 @@ export function DeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · AI · Blog).
+  // Keep Ctrl/Cmd shortcuts in the same order as the dock hints.
   useEffect(() => {
-    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/chat", "/blog"] as const;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const idx = Number(e.key) - 1;
-      if (idx >= 0 && idx < HUBS_BY_INDEX.length) {
+      const hub = SHELL_HUBS[idx];
+      if (hub) {
         e.preventDefault();
-        const targetRoute = HUBS_BY_INDEX[idx];
-        navigate({ to: targetRoute });
+        navigate({ to: hub.href });
       }
     };
     window.addEventListener("keydown", onKey);

@@ -1,16 +1,21 @@
+use crate::db::signal_repo::{
+    get_tracked_signal_by_id, link_execution_for_account, LinkExecutionInput,
+};
 use crate::http::guard::{
     api_error, encode_uri_component, forbidden_response, verify_lan_access_req, OptionalPeerIp,
 };
+use crate::market::signal_lifecycle::TrackedSignalView;
+use crate::routes::desk_signals::normalize_trade_side;
 use crate::propr::order_builder::{
     build_propr_order_batch, build_propr_position_tp_sl_batch, ProprConditionalLegInput,
 };
 use crate::propr::safety::{
-    append_audit_log, canonical_order_request_hash, evaluate_pre_trade_safety,
-    list_recent_audit_logs, load_safety_config, normalize_idempotency_key,
-    reconcile_order_fill, release_idempotency_key, reserve_idempotency_key,
-    resolve_account_risk_for_order, save_safety_config, store_idempotency_key,
-    validate_safety_config, AuditLogEntry, IdempotencyReservation, SafetyCheckInput,
-    SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
+    append_audit_log, canonical_order_request_hash, compute_order_risk_pct,
+    evaluate_pre_trade_safety, list_recent_audit_logs, load_safety_config,
+    normalize_idempotency_key, order_stop_price, reconcile_order_fill, release_idempotency_key,
+    reserve_idempotency_key, resolve_account_risk_for_order, save_safety_config,
+    store_idempotency_key, validate_safety_config, AuditLogEntry, IdempotencyReservation,
+    SafetyCheckInput, SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
 };
 use crate::propr::symbol_map::resolve_propr_asset;
 use crate::propr::{
@@ -84,6 +89,77 @@ pub struct ProprCreateOrdersBody {
     pub position_id: Option<String>,
     pub conditional_legs: Option<Vec<ProprConditionalLegInput>>,
     pub idempotency_key: Option<String>,
+    #[serde(alias = "signal_id")]
+    pub signal_id: Option<String>,
+}
+
+fn extract_filled_venue_order_id(venue_response: &Value) -> Option<String> {
+    let orders_slice: Vec<&Value> = if let Some(arr) = venue_response.get("data").and_then(|v| v.as_array()) {
+        arr.iter().collect()
+    } else if let Some(arr) = venue_response.as_array() {
+        arr.iter().collect()
+    } else if venue_response.is_object() {
+        vec![venue_response]
+    } else {
+        Vec::new()
+    };
+    let read_id = |ord: &Value| -> Option<String> {
+        ["orderId", "id", "intentId"].iter().find_map(|k| {
+            ord.get(*k)
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+    };
+    let is_filled_entry = |ord: &Value| -> bool {
+        if ord.get("reduceOnly").and_then(|v| v.as_bool()) == Some(true) {
+            return false;
+        }
+        let st = ord.get("status").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
+        let qty = ord
+            .get("filledQuantity")
+            .or_else(|| ord.get("filledQty"))
+            .or_else(|| ord.get("executedQty"))
+            .or_else(|| ord.get("filled"))
+            .and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())))
+            .unwrap_or(0.0);
+        matches!(st.as_str(), "filled" | "partially_filled") || qty > 0.0
+    };
+    orders_slice
+        .iter()
+        .find(|o| is_filled_entry(o))
+        .and_then(|o| read_id(o))
+}
+
+fn validate_and_link_propr_fill(
+    main_db: &crate::db::main_db::MainDb,
+    signal_id: &str,
+    account_id: &str,
+    order_symbol: &str,
+    order_side: &str,
+    input: &LinkExecutionInput,
+) -> Result<TrackedSignalView, String> {
+    let Some(target) = get_tracked_signal_by_id(main_db, signal_id)? else {
+        return Err("Signal not found".to_string());
+    };
+    let sig_asset = resolve_propr_asset(&target.symbol).asset;
+    let ord_asset = resolve_propr_asset(order_symbol).asset;
+    if !sig_asset.eq_ignore_ascii_case(&ord_asset) {
+        return Err(format!(
+            "Order symbol '{order_symbol}' ({ord_asset}) does not match signal symbol '{}' ({sig_asset})",
+            target.symbol
+        ));
+    }
+    let sig_side = normalize_trade_side(&target.stance);
+    let ord_side = normalize_trade_side(order_side);
+    if sig_side.is_none() || sig_side != ord_side {
+        return Err(format!(
+            "Order side '{order_side}' does not match signal stance '{}'",
+            target.stance
+        ));
+    }
+    link_execution_for_account(main_db, signal_id, input, Some(account_id))
 }
 
 #[derive(Debug, Deserialize)]
@@ -543,13 +619,10 @@ pub async fn post_propr_orders(
     let (safety_cfg, _env_override) = load_safety_config(&state.main_db);
     let freshness = state.feed_hub.get_feed_freshness(&body.symbol, now_ms);
     let preset = resolve_propr_asset(&body.symbol);
+    let quote_keys = [preset.asset.as_str(), preset.base.as_str(), body.symbol.as_str()];
     let reference_price = state
         .propr_ws
-        .get_fresh_mark(
-            &[&preset.asset, &preset.base, &body.symbol],
-            now_ms,
-            safety_cfg.max_quote_age_ms,
-        )
+        .get_fresh_mark(&quote_keys, now_ms, safety_cfg.max_quote_age_ms)
         .or_else(|| {
             state
                 .feed_hub
@@ -557,8 +630,23 @@ pub async fn post_propr_orders(
                 .map(|(_, c)| c)
                 .filter(|p| p.is_finite() && *p > 0.0)
         });
-    let (daily_loss_used_pct, open_risk_pct) =
-        resolve_account_risk_for_order(&state, &body.account_id);
+    let spread_bps =
+        state
+            .propr_ws
+            .get_fresh_spread_bps(&quote_keys, now_ms, safety_cfg.max_quote_age_ms);
+    let account_risk = resolve_account_risk_for_order(&state, &body.account_id);
+    let stop_loss_price = order_stop_price(
+        body.quantity,
+        &body.side,
+        requested_price.or(reference_price),
+        body.conditional_legs.as_deref().unwrap_or_default(),
+    );
+    let order_risk_pct = compute_order_risk_pct(
+        body.quantity,
+        requested_price.or(reference_price),
+        stop_loss_price,
+        account_risk.equity,
+    );
     let verdict = evaluate_pre_trade_safety(
         &safety_cfg,
         &SafetyCheckInput {
@@ -568,10 +656,10 @@ pub async fn post_propr_orders(
             quote_age_ms: freshness.age_ms,
             reference_price,
             requested_price,
-            spread_bps: None,
-            open_risk_pct,
-            daily_loss_used_pct,
-            order_risk_pct: None,
+            spread_bps,
+            open_risk_pct: account_risk.open_risk_pct,
+            daily_loss_used_pct: account_risk.daily_loss_used_pct,
+            order_risk_pct,
         },
     );
     if let SafetyVerdict::Block {
@@ -670,7 +758,99 @@ pub async fn post_propr_orders(
             *state.propr_cache.lock() = None;
             let recon = reconcile_order_fill(body.quantity, &res);
             let done_ms = chrono::Utc::now().timestamp_millis();
-            let resp_body = json!({
+            let mut signal_link_json: Option<Value> = None;
+            let mut signal_link_error: Option<String> = None;
+            if let Some(sig_id) = body
+                .signal_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if reduce_only || close_position {
+                    let msg = "Exit/reduce-only order cannot be auto-linked as a signal entry".to_string();
+                    signal_link_error = Some(msg.clone());
+                    signal_link_json = Some(json!({
+                        "linked": false,
+                        "signalId": sig_id,
+                        "error": msg,
+                    }));
+                } else if let Some(fill_px) = recon.filled_price {
+                    if let Some(venue_order_id) = extract_filled_venue_order_id(&res) {
+                        let source_divergence_bps = reference_price
+                            .filter(|p| p.is_finite() && *p > 0.0)
+                            .map(|ref_px| ((fill_px - ref_px) / ref_px) * 10_000.0);
+                        let link_input = LinkExecutionInput {
+                            execution_source: "propr".to_string(),
+                            execution_venue_order_id: venue_order_id.clone(),
+                            actual_fill_price: fill_px,
+                            mt5_ticket: None,
+                            source_divergence_bps,
+                            verified_by_broker: true,
+                            now_ms: done_ms,
+                        };
+                        let db_clone = Arc::clone(&state.main_db);
+                        let sig_id_owned = sig_id.to_string();
+                        let ord_symbol = body.symbol.clone();
+                        let ord_account = body.account_id.clone();
+                        let ord_side = body.side.clone();
+                        match tokio::task::spawn_blocking(move || {
+                            validate_and_link_propr_fill(
+                                &db_clone,
+                                &sig_id_owned,
+                                &ord_account,
+                                &ord_symbol,
+                                &ord_side,
+                                &link_input,
+                            )
+                        })
+                        .await
+                        {
+                            Ok(Ok(linked)) => {
+                                signal_link_json = Some(json!({
+                                    "linked": true,
+                                    "signalId": linked.record.id,
+                                    "executionVenueOrderId": venue_order_id,
+                                    "actualFillPrice": fill_px,
+                                    "sourceDivergenceBps": source_divergence_bps,
+                                    "verifiedByBroker": linked.verified_by_broker,
+                                }));
+                            }
+                            Ok(Err(err)) => {
+                                signal_link_error = Some(err.clone());
+                                signal_link_json = Some(json!({
+                                    "linked": false,
+                                    "signalId": sig_id,
+                                    "error": err,
+                                }));
+                            }
+                            Err(err) => {
+                                let msg = format!("Signal link task failed: {err}");
+                                signal_link_error = Some(msg.clone());
+                                signal_link_json = Some(json!({
+                                    "linked": false,
+                                    "signalId": sig_id,
+                                    "error": msg,
+                                }));
+                            }
+                        }
+                    } else {
+                        let msg = "Propr fill response lacked a filled entry orderId".to_string();
+                        signal_link_error = Some(msg.clone());
+                        signal_link_json = Some(json!({
+                            "linked": false,
+                            "signalId": sig_id,
+                            "error": msg,
+                        }));
+                    }
+                } else {
+                    signal_link_json = Some(json!({
+                        "linked": false,
+                        "signalId": sig_id,
+                        "reason": "order_not_filled",
+                    }));
+                }
+            }
+            let mut resp_body = json!({
                 "ok": true,
                 "orders": res.get("data").cloned().unwrap_or_else(|| json!([])),
                 "orderGroupId": batch.order_group_id,
@@ -680,6 +860,15 @@ pub async fn post_propr_orders(
                 "remainingQty": recon.remaining_qty,
                 "discrepancy": recon.discrepancy,
             });
+            if let (Some(obj), Some(link_val)) = (resp_body.as_object_mut(), signal_link_json) {
+                obj.insert("signalLink".into(), link_val);
+            }
+            let audit_note = match (&recon.discrepancy, &signal_link_error) {
+                (Some(d), Some(e)) => Some(format!("{d}; signal_link_error: {e}")),
+                (Some(d), None) => Some(d.clone()),
+                (None, Some(e)) => Some(format!("signal_link_error: {e}")),
+                (None, None) => None,
+            };
             if let Err(e) = append_audit_log(
                 &state.main_db,
                 &AuditLogEntry {
@@ -694,7 +883,7 @@ pub async fn post_propr_orders(
                     filled_price: recon.filled_price,
                     filled_qty: Some(recon.filled_qty),
                     status: &recon.fill_status,
-                    rail_blocked_reason: recon.discrepancy.as_deref(),
+                    rail_blocked_reason: audit_note.as_deref(),
                     response_json: Some(&resp_body),
                     created_at_ms: done_ms,
                 },
@@ -1203,8 +1392,11 @@ pub async fn get_propr_stream(
             }
         }
     });
-    let sse = Sse::new(initial.chain(updates))
-        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
+    let sse = Sse::new(crate::http::sse::until_shutdown(
+        Box::pin(initial.chain(updates)),
+        state.subscribe_shutdown(),
+    ))
+    .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)).text("heartbeat"));
 
     let mut resp = sse.into_response();
     let h = resp.headers_mut();

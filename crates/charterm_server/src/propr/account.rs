@@ -665,6 +665,7 @@ pub async fn fetch_propr_snapshot(
                 .map(String::from)
         });
 
+    let mut positions_unavailable = true;
     let mut all_positions: Vec<Value> = Vec::new();
     let mut recent_orders: Vec<Value> = Vec::new();
     let mut open_orders: Vec<Value> = Vec::new();
@@ -689,6 +690,7 @@ pub async fn fetch_propr_snapshot(
         }
         if let Ok(pos) = pos_r {
             if let Some(arr) = pos["data"].as_array() {
+                positions_unavailable = false;
                 all_positions = arr.clone();
                 for p in arr {
                     if let (Some(ast), Some(mp)) = (
@@ -771,6 +773,7 @@ pub async fn fetch_propr_snapshot(
         "selectedAccount": selected_acc,
         "dailyMetrics": daily_metrics,
         "leverageLimits": lev,
+        "positionsUnavailable": positions_unavailable,
         "openPositions": open_positions,
         "closedPositions": closed_positions,
         "openOrders": open_orders,
@@ -782,16 +785,13 @@ pub async fn fetch_propr_snapshot(
         "error": null
     });
     if let Some(ref aid) = selected_id {
-        let (daily_loss_used_pct, open_risk_pct) =
-            super::safety::extract_account_risk_from_cache(Some(&snapshot), aid);
-        if daily_loss_used_pct.is_some() || open_risk_pct.is_some() {
-            state.propr_risk_cache.lock().insert(
-                aid.clone(),
-                super::safety::AccountRiskSnapshot {
-                    daily_loss_used_pct,
-                    open_risk_pct,
-                },
-            );
+        let snap_risk = super::safety::extract_account_risk_from_cache(Some(&snapshot), aid);
+        if snap_risk.daily_loss_used_pct.is_some()
+            || snap_risk.open_risk_pct.is_some()
+            || snap_risk.open_margin_pct.is_some()
+            || snap_risk.equity.is_some()
+        {
+            state.propr_risk_cache.lock().insert(aid.clone(), snap_risk);
         }
     }
     *state.propr_cache.lock() = Some(snapshot.clone());

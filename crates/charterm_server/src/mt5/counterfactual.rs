@@ -99,7 +99,10 @@ pub fn build_signal_vs_execution_summary(
         .filter(|&t| t != 0)
         .collect();
 
+    let verified_ids = crate::db::signal_repo::list_broker_verified_signal_ids(main_db)?;
+
     struct RowData {
+        id: String,
         stance: String,
         entry_price: f64,
         mt5_ticket: Option<i64>,
@@ -114,7 +117,7 @@ pub fn build_signal_vs_execution_summary(
     let rows: Vec<RowData> = main_db.with_conn(|conn| {
         let mut stmt = conn
             .prepare_cached(
-                "SELECT stance, entry_price, mt5_ticket, execution_source,
+                "SELECT id, stance, entry_price, mt5_ticket, execution_source,
                         simulated_fill_price, actual_fill_price, slippage_points, realized_rr,
                         status
                  FROM trading_signals",
@@ -123,15 +126,16 @@ pub fn build_signal_vs_execution_summary(
         let mapped = stmt
             .query_map([], |row| {
                 Ok(RowData {
-                    stance: row.get(0)?,
-                    entry_price: row.get(1)?,
-                    mt5_ticket: row.get(2)?,
-                    execution_source: row.get(3)?,
-                    simulated_fill_price: row.get(4)?,
-                    actual_fill_price: row.get(5)?,
-                    slippage_points: row.get(6)?,
-                    realized_rr: row.get(7)?,
-                    status: row.get(8)?,
+                    id: row.get(0)?,
+                    stance: row.get(1)?,
+                    entry_price: row.get(2)?,
+                    mt5_ticket: row.get(3)?,
+                    execution_source: row.get(4)?,
+                    simulated_fill_price: row.get(5)?,
+                    actual_fill_price: row.get(6)?,
+                    slippage_points: row.get(7)?,
+                    realized_rr: row.get(8)?,
+                    status: row.get(9)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -150,8 +154,9 @@ pub fn build_signal_vs_execution_summary(
     let mut shadow_r_cnt = 0usize;
 
     for row in rows {
-        let is_live_linked = row.actual_fill_price.is_some()
+        let is_linked_venue = row.actual_fill_price.is_some()
             && matches!(row.execution_source.as_deref(), Some("mt5" | "propr"));
+        let is_live_linked = is_linked_venue && verified_ids.contains(&row.id);
         let is_shadow_only = row.actual_fill_price.is_none()
             && (row.execution_source.as_deref() == Some("shadow")
                 || row.simulated_fill_price.is_some());
@@ -1206,6 +1211,7 @@ mod tests {
                 actual_fill_price: 2650.5,
                 mt5_ticket: Some(9001),
                 source_divergence_bps: None,
+                verified_by_broker: true,
                 now_ms: t0 + 1_000,
             },
         )
@@ -1329,6 +1335,7 @@ mod tests {
                 actual_fill_price: 2650.5,
                 mt5_ticket: Some(9001),
                 source_divergence_bps: None,
+                verified_by_broker: true,
                 now_ms: t0 + 1_000,
             },
         )
@@ -1369,6 +1376,7 @@ mod tests {
                 actual_fill_price: 2654.0,
                 mt5_ticket: Some(9999),
                 source_divergence_bps: None,
+                verified_by_broker: true,
                 now_ms: t0 + 901_000,
             },
         )
@@ -1414,6 +1422,13 @@ mod tests {
                          realized_rr = 2.0
                      WHERE id = ?1",
                     rusqlite::params![propr_id],
+                )
+                .map_err(|e| e.to_string())?;
+                conn.execute(
+                    "INSERT INTO signal_state_events
+                        (id, signal_id, from_status, to_status, reason, bar_time_ms, source, created_at_ms)
+                     VALUES ('evt-propr-ver-1', ?1, 'ACTIVE', 'TP2_HIT', 'execution_linked_verified:propr:propr-ulid-1', ?2, 'propr', ?2)",
+                    rusqlite::params![propr_id, t0 + 1_801_000],
                 )
                 .map_err(|e| e.to_string())
             })
@@ -1484,6 +1499,7 @@ mod tests {
                 actual_fill_price: 2650.5,
                 mt5_ticket: Some(9101),
                 source_divergence_bps: None,
+                verified_by_broker: true,
                 now_ms: t0 + 1_000,
             },
         )
@@ -1592,6 +1608,7 @@ mod tests {
                 actual_fill_price: 2648.2,
                 mt5_ticket: None,
                 source_divergence_bps: None,
+                verified_by_broker: true,
                 now_ms: t0 + 2_701_000,
             },
         )

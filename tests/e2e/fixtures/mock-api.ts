@@ -15,6 +15,19 @@ export interface MockApiOptions {
   failStream?: boolean;
   calendarStale?: boolean;
   source?: "gate" | "propr" | "mt5";
+  slowChatStream?: boolean;
+  chatReplyPrefix?: string;
+  riskGuardConfig?: Record<string, unknown> | null;
+  mt5Account?: Record<string, unknown> | null;
+}
+
+interface LocalServerController {
+  candles: CandleFixture[];
+  source: "gate" | "propr" | "mt5";
+  isSlowChat: () => boolean;
+  getChatReplyPrefix: () => string;
+  onChatRequest: () => number;
+  onChatAborted: () => void;
 }
 
 export function makeCandles(
@@ -42,15 +55,123 @@ export function makeCandles(
   return out;
 }
 
-function startLocalSseServer(candles: CandleFixture[], source: "gate" | "propr" | "mt5") {
+function startLocalSseServer(controller: LocalServerController) {
+  const { candles, source } = controller;
   const openResponses = new Set<http.ServerResponse>();
+  const openTimers = new Set<NodeJS.Timeout>();
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Expose-Headers": "x-vercel-ai-ui-message-stream",
+    };
+
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, corsHeaders);
+      res.end();
+      return;
+    }
+
+    if (url.pathname === "/api/chat") {
+      req.on("data", () => {});
+      req.on("end", () => {
+        const reqIndex = controller.onChatRequest();
+        const prefix = controller.getChatReplyPrefix();
+        const slow = controller.isSlowChat();
+        const messageId = `msg-fixture-${reqIndex}`;
+        const textId = `txt-fixture-${reqIndex}`;
+        let finished = false;
+        let timer: NodeJS.Timeout | null = null;
+
+        res.writeHead(200, {
+          ...corsHeaders,
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          Connection: "keep-alive",
+          "x-vercel-ai-ui-message-stream": "v1",
+        });
+        res.flushHeaders();
+        openResponses.add(res);
+
+        const cleanup = () => {
+          if (timer) {
+            clearInterval(timer);
+            openTimers.delete(timer);
+            timer = null;
+          }
+          openResponses.delete(res);
+        };
+
+        res.on("close", () => {
+          if (!finished && !res.writableEnded) {
+            controller.onChatAborted();
+          }
+          cleanup();
+        });
+
+        const writeChunk = (chunk: Record<string, unknown>) => {
+          if (!res.writableEnded && !res.destroyed) {
+            res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+          }
+        };
+
+        if (!slow) {
+          const chunks = [
+            { type: "start", messageId },
+            { type: "start-step" },
+            { type: "text-start", id: textId },
+            { type: "text-delta", id: textId, delta: `${prefix}Fixture reply.` },
+            { type: "text-end", id: textId },
+            { type: "finish-step" },
+            { type: "finish", finishReason: "stop" },
+          ];
+          for (const chunk of chunks) {
+            writeChunk(chunk);
+          }
+          res.write("data: [DONE]\n\n");
+          finished = true;
+          cleanup();
+          res.end();
+          return;
+        }
+
+        writeChunk({ type: "start", messageId });
+        writeChunk({ type: "start-step" });
+        writeChunk({ type: "text-start", id: textId });
+        writeChunk({ type: "text-delta", id: textId, delta: `${prefix}Streaming chunk 1` });
+
+        let part = 2;
+        timer = setInterval(() => {
+          if (res.writableEnded || res.destroyed) {
+            cleanup();
+            return;
+          }
+          if (part <= 15) {
+            writeChunk({ type: "text-delta", id: textId, delta: ` · chunk ${part}` });
+            part += 1;
+            return;
+          }
+          writeChunk({ type: "text-end", id: textId });
+          writeChunk({ type: "finish-step" });
+          writeChunk({ type: "finish", finishReason: "stop" });
+          res.write("data: [DONE]\n\n");
+          finished = true;
+          cleanup();
+          res.end();
+        }, 400);
+        timer.unref();
+        openTimers.add(timer);
+      });
+      return;
+    }
+
     res.writeHead(200, {
+      ...corsHeaders,
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       Connection: "keep-alive",
-      "Access-Control-Allow-Origin": "*",
     });
     res.flushHeaders();
     openResponses.add(res);
@@ -59,6 +180,16 @@ function startLocalSseServer(candles: CandleFixture[], source: "gate" | "propr" 
     });
 
     if (url.pathname === "/api/desk/candle-stream") {
+      const now = Date.now();
+      const freshnessPayload = {
+        status: "LIVE",
+        vendorTsMs: now - 250,
+        serverRxMs: now - 100,
+        ageMs: 250,
+        ageBasis: "vendor_ts",
+      };
+      res.write(`event: freshness\ndata: ${JSON.stringify(freshnessPayload)}\n\n`);
+
       const last = candles[candles.length - 1]!;
       const payload = {
         symbol: url.searchParams.get("symbol") ?? "XAUUSD",
@@ -70,7 +201,7 @@ function startLocalSseServer(candles: CandleFixture[], source: "gate" | "propr" 
         close: Number((last.close + 0.5).toFixed(2)),
         volume: last.volume + 1,
         isClosed: false,
-        timestamp: Date.now(),
+        timestamp: now,
         source,
       };
       res.write(`data: ${JSON.stringify(payload)}\n\n`);
@@ -88,6 +219,10 @@ function startLocalSseServer(candles: CandleFixture[], source: "gate" | "propr" 
   });
 
   const close = () => {
+    for (const timer of openTimers) {
+      clearInterval(timer);
+    }
+    openTimers.clear();
     for (const res of openResponses) {
       res.end();
     }
@@ -103,7 +238,27 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
   const unmocked: string[] = [];
   const candles = makeCandles(120, 1_760_000_000, 3600);
   const source = opts.source ?? "gate";
-  const sseServer = startLocalSseServer(candles, source);
+  let failStream = Boolean(opts.failStream);
+  let slowChatStream = Boolean(opts.slowChatStream);
+  let chatReplyPrefix = opts.chatReplyPrefix ?? "";
+  let riskGuardConfig: Record<string, unknown> | null = opts.riskGuardConfig ?? null;
+  let mt5Account: Record<string, unknown> | null = opts.mt5Account ?? null;
+  let chatRequestCount = 0;
+  let chatAbortedCount = 0;
+
+  const sseServer = startLocalSseServer({
+    candles,
+    source,
+    isSlowChat: () => slowChatStream,
+    getChatReplyPrefix: () => chatReplyPrefix,
+    onChatRequest: () => {
+      chatRequestCount += 1;
+      return chatRequestCount;
+    },
+    onChatAborted: () => {
+      chatAbortedCount += 1;
+    },
+  });
   const sseOrigin = await sseServer.ready;
   page.once("close", sseServer.close);
 
@@ -168,15 +323,17 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
           },
           fetchedAt: new Date().toISOString(),
           freshness: {
-            status: opts.failStream ? "FALLBACK" : "LIVE",
+            status: failStream ? "FALLBACK" : "LIVE",
             vendorTsMs: Date.now() - 250,
             serverRxMs: Date.now() - 100,
+            ageMs: 250,
+            ageBasis: "vendor_ts",
           },
         }),
       });
     }
     if (p === "/api/desk/candle-stream") {
-      if (opts.failStream) {
+      if (failStream) {
         return route.abort("connectionreset");
       }
       return route.continue({ url: `${sseOrigin}${p}${url.search}` });
@@ -443,7 +600,35 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
     if (p === "/api/mt5/events") {
       return route.continue({ url: `${sseOrigin}${p}${url.search}` });
     }
-    if (p === "/api/mt5/account" || p === "/api/propr/account" || p === "/api/system/health") {
+    if (p === "/api/mt5/account") {
+      if (mt5Account) {
+        return route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({
+            success: true,
+            ok: true,
+            connected: true,
+            configured: true,
+            source: "mt5-mcp",
+            account: mt5Account,
+            positions: [],
+            history: [],
+          }),
+        });
+      }
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          connected: false,
+          configured: false,
+          equity: 10000,
+          balance: 10000,
+          dailyLossPct: 0,
+        }),
+      });
+    }
+    if (p === "/api/propr/account" || p === "/api/system/health") {
       return route.fulfill({
         contentType: "application/json",
         body: JSON.stringify({
@@ -465,7 +650,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
     if (p === "/api/mt5/risk-guard") {
       return route.fulfill({
         contentType: "application/json",
-        body: JSON.stringify({ ok: true, config: null }),
+        body: JSON.stringify({ ok: true, config: riskGuardConfig }),
       });
     }
     if (p === "/api/storage") {
@@ -482,23 +667,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
       });
     }
     if (p === "/api/chat") {
-      const chunks = [
-        { type: "start", messageId: "msg-fixture-1" },
-        { type: "start-step" },
-        { type: "text-start", id: "txt-fixture-1" },
-        { type: "text-delta", id: "txt-fixture-1", delta: "Fixture reply." },
-        { type: "text-end", id: "txt-fixture-1" },
-        { type: "finish-step" },
-        { type: "finish", finishReason: "stop" },
-      ];
-      return route.fulfill({
-        status: 200,
-        headers: {
-          "x-vercel-ai-ui-message-stream": "v1",
-        },
-        contentType: "text/event-stream",
-        body: `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`,
-      });
+      return route.continue({ url: `${sseOrigin}${p}${url.search}` });
     }
     if (p.startsWith("/api/")) {
       unmocked.push(`${route.request().method()} ${p}`);
@@ -507,5 +676,28 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
     return route.continue();
   });
 
-  return { requests, unmocked, candles, close: sseServer.close };
+  return {
+    requests,
+    unmocked,
+    candles,
+    setFailStream(value: boolean) {
+      failStream = value;
+    },
+    setSlowChatStream(value: boolean) {
+      slowChatStream = value;
+    },
+    setChatReplyPrefix(value: string) {
+      chatReplyPrefix = value;
+    },
+    setRiskGuardConfig(config: Record<string, unknown> | null) {
+      riskGuardConfig = config;
+    },
+    setMt5Account(account: Record<string, unknown> | null) {
+      mt5Account = account;
+    },
+    getChatStats() {
+      return { requests: chatRequestCount, aborted: chatAbortedCount };
+    },
+    close: sseServer.close,
+  };
 }

@@ -127,9 +127,9 @@ curl -X POST http://localhost:3000/api/gate/telegram-report
 bun run packages:build                        # Build @auroragl/{core,smc,react,ui}
 bun run start:prod                            # Build SPA + Rust workspace and boot charterm_server
 curl -fsS http://localhost:3000/healthz       # Pure-Rust server health check
-cargo test --workspace --locked               # Rust workspace suite (7 crates: 160 passed, 1 failed*, 1 ignored)
+cargo test --workspace --locked               # Rust workspace suite (7 crates / 40 binaries: 259 pass, 0 fail, 1 ignored)
 bun run typecheck                             # tsc --noEmit (0 errors)
-bun test                                      # Full Bun suite (2,121 passed, 1 failed* across 250 files)
+bun test                                      # Full Bun suite (2,168 pass, 0 fail across 257 files)
 bun run test:unit                             # Pure domain/hook unit tests (lib/, hooks/)
 bun run test:ui                               # React SSR, AuroraChart & UI guardrail tests
 bun run test:docs                             # Docs parity, links, and <=650 KB asset checks
@@ -137,7 +137,47 @@ bun run test:all                              # Combined Bun + Cargo workspace s
 bun run test:forex                            # Forex domain integration gate (alias: test:gate)
 bun run test:bun                              # Core Bun unit tests (risk, calendar, interpret, bridge)
 ```
-*\*Measured 2026-12-19: see `GATES.md` for the two pre-existing test failures.*
+*Measured 2026-12-23: see `GATES.md` (`0 fail` across Cargo and Bun suites).*
+
+### 2.6 Phase 6 Runtime Benchmarks (2026-12-23, `b9574d2c`)
+
+Measured on 24-core Linux x86_64 against an isolated temporary `data/` directory (`Cargo.toml`, `target/`, and production SQLite files untouched).
+
+**Docker Production Image (`charterm:phase6-check`):**
+
+- Build: `docker build -t charterm:phase6-check .` succeeded in `1m53s` (`ui-builder`: `54.5s`, `rust-builder`: `78.0s`).
+- Size: `887 MB` disk usage (`886,780,677 B`), `359 MB` compressed content size (`docker images charterm:phase6-check`).
+- Smoke test: `GET /healthz` → HTTP `200` (`{"engine":"charterm_server","ok":true,"uptimeSec":1}`, `x-request-id: req-1`); `GET /readyz` → HTTP `200` (`{"candleDb":true,"mainDb":true,"ok":true,"ready":true,"shuttingDown":false}`); `GET /` → HTTP `200` (`8,721 B`).
+- Shutdown: `docker stop charterm-p6` exited cleanly in `0.253s`.
+- Image layer note: `RUN mkdir -p ... && chown -R charterm:charterm /app` adds `176 MB` by duplicating files copied without `--chown=charterm:charterm` (`dist/client` `87.5 MB`, `public` `68.4 MB`, `charterm_server` `18.2 MB`, `libonnxruntime.so*` `49.7 MB`, base+apt `40 MB`).
+
+**Release LTO Benchmark (`bun run scripts/bench-release-lto.mts --runs 3`):**
+
+Clean isolated builds under `/tmp/charterm-lto-bench` (`Cargo.toml` unchanged at `lto = false`).
+
+| Metric | `lto = false` (baseline) | `lto = "thin"` | Delta |
+| :--- | ---: | ---: | ---: |
+| Clean workspace build time | `70.34s` | `81.55s` | `+15.93%` |
+| `charterm_server` binary size | `18,382,480 B` | `18,564,456 B` | `+0.99%` |
+| `/healthz` p50 (120 probes) | `0.021 ms` | `0.023 ms` | `+5.70%` |
+| `/healthz` p99 (120 probes) | `0.166 ms` | `0.135 ms` | `-18.51%` |
+| SMC scan (300 × 512 bars, script) | `70,354.0 scans/s` | `45,323.6 scans/s` | `-35.58%` |
+
+- SMC cross-check (3 warmed rounds × 10,000 iterations, `~143–161 ms`/round): median `69,812 scans/s` (`lto = false`) vs `67,621 scans/s` (`lto = "thin"`, `-3.1%`), confirming the script's 300-iteration dip was short-run noise.
+- Decision: **Keep `lto = false`** in `Cargo.toml` — `lto = "thin"` regresses build time (`+15.93%`) and slightly grows the binary (`+0.99%`) without improving throughput.
+
+**`/healthz` Latency Profile & `SIGTERM` Shutdown (`charterm_server` release, `lto = false`):**
+
+20 warmup requests followed by 1,000 sequential probes per connection mode on an ephemeral loopback port (`CHARTERM_ACCESS_LOG=1`).
+
+| Mode | Reused Sockets | Min | p50 | p95 | p99 | Max | Mean | Throughput |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `keep-alive` | `1,000/1,000` | `0.018 ms` | `0.037 ms` | `0.504 ms` | `1.313 ms` | `4.386 ms` | `0.124 ms` | `6,315.5 req/s` (`158.34 ms`) |
+| `connection: close` | `0/1,000` | `0.066 ms` | `0.115 ms` | `0.913 ms` | `2.048 ms` | `8.620 ms` | `0.259 ms` | `3,356.5 req/s` (`297.93 ms`) |
+
+- Server-side timing & `x-request-id`: caller-supplied `x-request-id` echoes verbatim (`probe-healthz-echo-1`); omitted IDs increment monotonically (`req-22`–`req-2021`). All `2,023 / 2,023` requests (`100%`, `0` 5xx) completed in the `charterm_http_request_duration_ms_bucket{le="5"}` bucket; `/api/system/health` reports `p50Ms = p95Ms = p99Ms = 5` because `5 ms` is the smallest finite bucket bound in `crates/charterm_server/src/http/metrics.rs`.
+- Access log: `200 OK` `/healthz` lines are intentionally suppressed (`0` emitted); `/metrics` and `/api/system/health` logged `"durationMs":0` (sub-millisecond handler time).
+- `SIGTERM` graceful shutdown: idle exit `0` in `10.99 ms`; with active `/api/mt5/events` SSE stream (`event: hello` received) exit `0` in `2.26 ms` (both printed `graceful shutdown complete`, empty stderr).
 
 ---
 

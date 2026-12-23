@@ -157,7 +157,11 @@ pub struct FillReconciliation {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct AccountRiskSnapshot {
     pub daily_loss_used_pct: Option<f64>,
+    /// True stop-loss risk % across all open positions relative to equity (never margin utilization).
     pub open_risk_pct: Option<f64>,
+    /// Margin utilization % across open positions relative to equity (kept separate from SL risk).
+    pub open_margin_pct: Option<f64>,
+    pub equity: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -417,24 +421,32 @@ pub fn evaluate_pre_trade_safety(cfg: &SafetyConfig, input: &SafetyCheckInput) -
         Some(_) => {}
     }
 
-    if let Some(spread) = input.spread_bps {
-        if !spread.is_finite() || spread < 0.0 {
+    let spread = match input.spread_bps {
+        Some(v) => v,
+        None => {
             return SafetyVerdict::Block {
                 code: "ABNORMAL_SPREAD",
-                status: 422,
-                reason: "Invalid spread reading.".to_string(),
+                status: 503,
+                reason: "Missing live bid/ask spread reading.".to_string(),
             };
         }
-        if spread > cfg.max_spread_bps {
-            return SafetyVerdict::Block {
-                code: "ABNORMAL_SPREAD",
-                status: 422,
-                reason: format!(
-                    "Spread ({spread:.2} bps) exceeds maxSpreadBps ({:.2} bps).",
-                    cfg.max_spread_bps
-                ),
-            };
-        }
+    };
+    if !spread.is_finite() || spread < 0.0 {
+        return SafetyVerdict::Block {
+            code: "ABNORMAL_SPREAD",
+            status: 422,
+            reason: "Invalid spread reading.".to_string(),
+        };
+    }
+    if spread > cfg.max_spread_bps {
+        return SafetyVerdict::Block {
+            code: "ABNORMAL_SPREAD",
+            status: 422,
+            reason: format!(
+                "Spread ({spread:.2} bps) exceeds maxSpreadBps ({:.2} bps).",
+                cfg.max_spread_bps
+            ),
+        };
     }
 
     if let Some(req_px) = input.requested_price {
@@ -480,47 +492,61 @@ pub fn evaluate_pre_trade_safety(cfg: &SafetyConfig, input: &SafetyCheckInput) -
         }
     }
 
-    if let Some(daily_loss) = input.daily_loss_used_pct {
-        if !daily_loss.is_finite() || daily_loss < 0.0 {
+    let daily_loss = match input.daily_loss_used_pct {
+        Some(v) => v,
+        None => {
             return SafetyVerdict::Block {
                 code: "DAILY_LOSS_CAP",
                 status: 403,
-                reason: "Invalid daily loss metric.".to_string(),
+                reason: "Missing account daily loss usage metric.".to_string(),
             };
         }
-        if daily_loss >= cfg.max_daily_loss_pct {
-            return SafetyVerdict::Block {
-                code: "DAILY_LOSS_CAP",
-                status: 403,
-                reason: format!(
-                    "Daily loss used ({daily_loss:.2}%) reached maxDailyLossPct ({:.2}%).",
-                    cfg.max_daily_loss_pct
-                ),
-            };
-        }
+    };
+    if !daily_loss.is_finite() || daily_loss < 0.0 {
+        return SafetyVerdict::Block {
+            code: "DAILY_LOSS_CAP",
+            status: 403,
+            reason: "Invalid daily loss metric.".to_string(),
+        };
+    }
+    if daily_loss >= cfg.max_daily_loss_pct {
+        return SafetyVerdict::Block {
+            code: "DAILY_LOSS_CAP",
+            status: 403,
+            reason: format!(
+                "Daily loss used ({daily_loss:.2}%) reached maxDailyLossPct ({:.2}%).",
+                cfg.max_daily_loss_pct
+            ),
+        };
     }
 
-    if input.open_risk_pct.is_some() || input.order_risk_pct.is_some() {
-        let open = input.open_risk_pct.unwrap_or(0.0);
-        let order = input.order_risk_pct.unwrap_or(0.0);
-        if !open.is_finite() || open < 0.0 || !order.is_finite() || order < 0.0 {
+    let (open, order) = match (input.open_risk_pct, input.order_risk_pct) {
+        (Some(o), Some(r)) => (o, r),
+        _ => {
             return SafetyVerdict::Block {
                 code: "OPEN_RISK_CAP",
                 status: 403,
-                reason: "Invalid open/order risk metric.".to_string(),
+                reason: "Missing open or order risk metric (attach SL leg and refresh account equity).".to_string(),
             };
         }
-        let projected = open + order;
-        if !projected.is_finite() || projected > cfg.max_open_risk_pct {
-            return SafetyVerdict::Block {
-                code: "OPEN_RISK_CAP",
-                status: 403,
-                reason: format!(
-                    "Projected open risk ({projected:.2}%) exceeds maxOpenRiskPct ({:.2}%).",
-                    cfg.max_open_risk_pct
-                ),
-            };
-        }
+    };
+    if !open.is_finite() || open < 0.0 || !order.is_finite() || order < 0.0 {
+        return SafetyVerdict::Block {
+            code: "OPEN_RISK_CAP",
+            status: 403,
+            reason: "Invalid open/order risk metric.".to_string(),
+        };
+    }
+    let projected = open + order;
+    if !projected.is_finite() || projected > cfg.max_open_risk_pct {
+        return SafetyVerdict::Block {
+            code: "OPEN_RISK_CAP",
+            status: 403,
+            reason: format!(
+                "Projected open risk ({projected:.2}%) exceeds maxOpenRiskPct ({:.2}%).",
+                cfg.max_open_risk_pct
+            ),
+        };
     }
 
     SafetyVerdict::Allow
@@ -932,62 +958,273 @@ pub fn list_recent_audit_logs(db: &MainDb, limit: usize) -> Result<Vec<Value>, S
     })
 }
 
+pub fn compute_order_risk_pct(
+    quantity: f64,
+    entry_price: Option<f64>,
+    stop_loss_price: Option<f64>,
+    equity: Option<f64>,
+) -> Option<f64> {
+    let eq = equity.filter(|v| v.is_finite() && *v > 0.0)?;
+    if !quantity.is_finite() || quantity <= 0.0 {
+        return None;
+    }
+    let entry = entry_price.filter(|v| v.is_finite() && *v > 0.0)?;
+    let sl = stop_loss_price.filter(|v| v.is_finite() && *v > 0.0)?;
+    let risk_usd = (entry - sl).abs() * quantity;
+    let pct = (risk_usd / eq) * 100.0;
+    pct.is_finite().then_some(pct.max(0.0))
+}
+
+// A protective stop only caps risk for its unfilled quantity. Use the
+// furthest protective level as a conservative bound for overlapping stops.
+fn covered_stop(quantity: f64, long: bool, legs: impl Iterator<Item = (f64, f64)>) -> Option<f64> {
+    let mut covered = 0.0;
+    let mut worst: Option<f64> = None;
+    for (qty, price) in legs {
+        if !qty.is_finite() || qty <= 0.0 || !price.is_finite() || price <= 0.0 {
+            return None;
+        }
+        covered += qty;
+        worst = Some(match worst {
+            None => price,
+            Some(old) if long => old.min(price),
+            Some(old) => old.max(price),
+        });
+    }
+    worst.filter(|_| covered.is_finite() && covered >= quantity * (1.0 - 1e-12))
+}
+
+pub fn order_stop_price(
+    quantity: f64,
+    side: &str,
+    entry: Option<f64>,
+    legs: &[ProprConditionalLegInput],
+) -> Option<f64> {
+    let long = side.eq_ignore_ascii_case("buy");
+    let entry = entry?;
+    let stops = legs.iter().filter(|leg| leg.kind == "sl");
+    if stops.clone().any(|leg| {
+        if long {
+            leg.trigger_price >= entry
+        } else {
+            leg.trigger_price <= entry
+        }
+    }) {
+        return None;
+    }
+    covered_stop(
+        quantity,
+        long,
+        stops.map(|leg| (leg.quantity, leg.trigger_price)),
+    )
+}
+
+fn resolve_position_stop_loss(
+    position: &Value,
+    open_orders: &[Value],
+    qty: f64,
+    unique_position: bool,
+) -> Option<f64> {
+    if let Some(sl) = parse_opt_f64(&position["stopLoss"])
+        .or_else(|| parse_opt_f64(&position["stopLossPrice"]))
+        .filter(|v| *v > 0.0)
+    {
+        return Some(sl);
+    }
+    let pos_asset = position["asset"]
+        .as_str()
+        .or_else(|| position["symbol"].as_str())
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| !s.is_empty())?;
+    let pos_side = position["positionSide"]
+        .as_str()
+        .or_else(|| position["side"].as_str())
+        .map(|s| s.trim().to_ascii_lowercase());
+    let expected_sl_side = match pos_side.as_deref() {
+        Some("long" | "buy") => "sell",
+        Some("short" | "sell") => "buy",
+        _ => return None,
+    };
+    let mut candidate_sls = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for ord in open_orders {
+        let ord_asset = ord["asset"]
+            .as_str()
+            .or_else(|| ord["symbol"].as_str())
+            .map(|s| s.trim().to_ascii_uppercase());
+        if ord_asset.as_deref() != Some(pos_asset.as_str()) {
+            continue;
+        }
+        let reduce_only = ord["reduceOnly"].as_bool().unwrap_or(false)
+            || ord["isReduceOnly"].as_bool().unwrap_or(false);
+        if !reduce_only {
+            continue;
+        }
+        if !ord["side"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case(expected_sl_side))
+        {
+            continue;
+        }
+        if let Some(pid) = ord["positionId"].as_str() {
+            if position["positionId"].as_str() != Some(pid) {
+                continue;
+            }
+        } else if !unique_position {
+            continue;
+        }
+        if let Some(id) = ord["orderId"].as_str() {
+            if !seen.insert(id) {
+                continue;
+            }
+        }
+        let kind = ord["orderKind"]
+            .as_str()
+            .or_else(|| ord["orderType"].as_str())
+            .or_else(|| ord["type"].as_str())
+            .or_else(|| ord["kind"].as_str())
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let is_sl_kind = kind == "sl"
+            || kind == "stop_loss"
+            || kind == "stop"
+            || kind == "stop_market"
+            || kind == "stop_limit";
+        if !is_sl_kind {
+            continue;
+        }
+        if let Some(trig) = parse_opt_f64(&ord["triggerPrice"])
+            .or_else(|| parse_opt_f64(&ord["stopPrice"]))
+            .filter(|v| *v > 0.0)
+        {
+            let remaining = if ord["closePosition"] == true {
+                qty
+            } else if let Some(left) = parse_opt_f64(&ord["remainingQuantity"]) {
+                left
+            } else {
+                let filled = parse_opt_f64(&ord["filledQuantity"])
+                    .or_else(|| parse_opt_f64(&ord["filledQty"]));
+                if ord["status"] == "partially_filled" && filled.is_none() {
+                    continue;
+                }
+                let filled = filled.unwrap_or(0.0);
+                if filled < 0.0 {
+                    continue;
+                }
+                parse_opt_f64(&ord["quantity"])? - filled
+            };
+            if remaining > 0.0 {
+                candidate_sls.push((remaining, trig));
+            }
+        }
+    }
+    covered_stop(qty, expected_sl_side == "sell", candidate_sls.into_iter())
+}
+
 pub fn extract_account_risk_from_cache(
     cache: Option<&Value>,
     account_id: &str,
-) -> (Option<f64>, Option<f64>) {
+) -> AccountRiskSnapshot {
     let Some(snap) = cache else {
-        return (None, None);
+        return AccountRiskSnapshot::default();
     };
     if snap["selectedAccountId"].as_str() != Some(account_id.trim()) {
-        return (None, None);
+        return AccountRiskSnapshot::default();
     }
     let risk = &snap["derivedRisk"];
     if risk.is_null() {
-        return (None, None);
+        return AccountRiskSnapshot::default();
     }
-    let daily_loss = parse_opt_f64(&risk["dailyLossUsedPct"]).filter(|v| *v >= 0.0);
-    let open_risk = parse_opt_f64(&risk["equity"])
-        .filter(|eq| *eq > 0.0)
-        .and_then(|eq| {
-            let margin_used_sum = snap["derivedPositions"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|p| parse_opt_f64(&p["marginUsed"]).filter(|m| *m >= 0.0))
-                        .sum::<f64>()
+    let daily_loss_used_pct = parse_opt_f64(&risk["dailyLossUsedPct"]).filter(|v| *v >= 0.0);
+    let equity = parse_opt_f64(&risk["equity"]).filter(|eq| *eq > 0.0);
+    let open_orders = snap["openOrders"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let positions = snap["derivedPositions"].as_array();
+
+    let open_margin_pct = equity.and_then(|eq| {
+        let margin_used_sum = positions
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|p| parse_opt_f64(&p["marginUsed"]).filter(|m| *m >= 0.0))
+                    .sum::<f64>()
+            })
+            .unwrap_or(0.0);
+        let pct = (margin_used_sum / eq) * 100.0;
+        pct.is_finite().then_some(pct.max(0.0))
+    });
+
+    let open_risk_pct = equity.and_then(|eq| {
+        if snap["positionsUnavailable"] == true {
+            return None;
+        }
+        let arr = positions?;
+        if arr.is_empty() {
+            return Some(0.0);
+        }
+        let mut total_risk_usd = 0.0_f64;
+        for pos in arr {
+            let qty = parse_opt_f64(&pos["quantity"]).map(f64::abs).filter(|q| *q > 0.0)?;
+            let entry = parse_opt_f64(&pos["entryPrice"]).filter(|e| *e > 0.0)?;
+            let unique_position = arr
+                .iter()
+                .filter(|other| {
+                    other["asset"] == pos["asset"] && other["positionSide"] == pos["positionSide"]
                 })
-                .unwrap_or(0.0);
-            let pct = (margin_used_sum / eq) * 100.0;
-            pct.is_finite().then_some(pct.max(0.0))
-        });
-    (daily_loss, open_risk)
+                .count()
+                == 1;
+            let sl = resolve_position_stop_loss(pos, open_orders, qty, unique_position)?;
+            let side = pos["positionSide"]
+                .as_str()
+                .or_else(|| pos["side"].as_str())
+                .map(|s| s.trim().to_ascii_lowercase());
+            let dist = match side.as_deref() {
+                Some("long" | "buy") => (entry - sl).max(0.0),
+                Some("short" | "sell") => (sl - entry).max(0.0),
+                _ => (entry - sl).abs(),
+            };
+            total_risk_usd += dist * qty;
+        }
+        let pct = (total_risk_usd / eq) * 100.0;
+        pct.is_finite().then_some(pct.max(0.0))
+    });
+
+    AccountRiskSnapshot {
+        daily_loss_used_pct,
+        open_risk_pct,
+        open_margin_pct,
+        equity,
+    }
 }
 
 pub fn resolve_account_risk_for_order(
     state: &crate::state::AppState,
     account_id: &str,
-) -> (Option<f64>, Option<f64>) {
+) -> AccountRiskSnapshot {
     let aid = account_id.trim();
     let from_cache = {
         let guard = state.propr_cache.lock();
         extract_account_risk_from_cache(guard.as_ref(), aid)
     };
-    if from_cache.0.is_some() || from_cache.1.is_some() {
-        state.propr_risk_cache.lock().insert(
-            aid.to_string(),
-            AccountRiskSnapshot {
-                daily_loss_used_pct: from_cache.0,
-                open_risk_pct: from_cache.1,
-            },
-        );
+    if from_cache.daily_loss_used_pct.is_some()
+        || from_cache.open_risk_pct.is_some()
+        || from_cache.open_margin_pct.is_some()
+        || from_cache.equity.is_some()
+    {
+        state
+            .propr_risk_cache
+            .lock()
+            .insert(aid.to_string(), from_cache);
         return from_cache;
     }
-    let retained = state.propr_risk_cache.lock().get(aid).copied();
-    match retained {
-        Some(snap) => (snap.daily_loss_used_pct, snap.open_risk_pct),
-        None => (None, None),
-    }
+    state
+        .propr_risk_cache
+        .lock()
+        .get(aid)
+        .copied()
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -1386,7 +1623,7 @@ mod tests {
         });
         assert!(del_err.is_err(), "DELETE on execution_audit_log must fail");
 
-        // Ensure trading_signals stays 54 cols and gate_equity_snapshots stays 13 cols
+        // Ensure trading_signals stays 57 cols and gate_equity_snapshots stays 13 cols
         let ts_cols: i64 = db
             .with_conn(|conn| {
                 conn.query_row("SELECT COUNT(*) FROM pragma_table_info('trading_signals')", [], |r| r.get(0))
@@ -1411,7 +1648,7 @@ mod tests {
                     .map_err(|e| e.to_string())
             })
             .unwrap();
-        assert_eq!(ts_cols, 54);
+        assert_eq!(ts_cols, 57);
         assert_eq!(gate_cols, 13);
         assert_eq!(audit_cols, 15);
         assert_eq!(idem_cols, 6);
@@ -1501,21 +1738,59 @@ mod tests {
         *state.propr_cache.lock() = Some(json!({
             "selectedAccountId": "acc-risk-1",
             "derivedRisk": { "dailyLossUsedPct": 2.4, "equity": 10000.0 },
-            "derivedPositions": [{ "marginUsed": 350.0 }]
+            "derivedPositions": [{
+                "asset": "xyz:GOLD",
+                "positionSide": "long",
+                "quantity": 10.0,
+                "entryPrice": 2650.0,
+                "marginUsed": 350.0
+            }],
+            "openOrders": [{
+                "asset": "xyz:GOLD",
+                "side": "sell",
+                "orderKind": "stop_market",
+                "reduceOnly": true,
+                "quantity": 10.0, "triggerPrice": 2630.0
+            }]
         }));
 
         let first = resolve_account_risk_for_order(&state, "acc-risk-1");
-        assert_eq!(first.0, Some(2.4));
-        assert!((first.1.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(first.daily_loss_used_pct, Some(2.4));
+        // SL risk: |2650 - 2630| * 10 / 10000 * 100 = 2.0%; margin utilization: 350 / 10000 * 100 = 3.5%
+        assert!((first.open_risk_pct.unwrap() - 2.0).abs() < 1e-9);
+        assert!((first.open_margin_pct.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(first.equity, Some(10000.0));
 
         // Simulate post-fill cache clear
         *state.propr_cache.lock() = None;
         let after_clear = resolve_account_risk_for_order(&state, "acc-risk-1");
-        assert_eq!(after_clear.0, Some(2.4));
-        assert!((after_clear.1.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(after_clear.daily_loss_used_pct, Some(2.4));
+        assert!((after_clear.open_risk_pct.unwrap() - 2.0).abs() < 1e-9);
+        assert!((after_clear.open_margin_pct.unwrap() - 3.5).abs() < 1e-9);
+        assert_eq!(after_clear.equity, Some(10000.0));
+
+        // Open position without SL must NOT fall back to marginUsed for open_risk_pct.
+        *state.propr_cache.lock() = Some(json!({
+            "selectedAccountId": "acc-no-sl",
+            "derivedRisk": { "dailyLossUsedPct": 0.5, "equity": 10000.0 },
+            "derivedPositions": [{
+                "asset": "xyz:GOLD",
+                "positionSide": "long",
+                "quantity": 1.0,
+                "entryPrice": 2650.0,
+                "marginUsed": 500.0
+            }],
+            "openOrders": []
+        }));
+        let no_sl = resolve_account_risk_for_order(&state, "acc-no-sl");
+        assert_eq!(no_sl.open_risk_pct, None);
+        assert!((no_sl.open_margin_pct.unwrap() - 5.0).abs() < 1e-9);
 
         // Different account does not inherit another account's risk
-        assert_eq!(resolve_account_risk_for_order(&state, "other-acc"), (None, None));
+        assert_eq!(
+            resolve_account_risk_for_order(&state, "other-acc"),
+            AccountRiskSnapshot::default()
+        );
     }
 
     #[test]
@@ -1590,5 +1865,132 @@ mod tests {
         for variant in [moved_sl, dropped_legs, diff_tif, diff_pos_side, diff_pos_id] {
             assert_ne!(base, variant);
         }
+    }
+
+    #[test]
+    fn stop_coverage_counts_remaining_quantity_and_separates_positions() {
+        let pos = json!({"asset":"xyz:GOLD","positionSide":"long","positionId":"p"});
+        let mut orders = vec![
+            json!({"asset":"xyz:GOLD","orderType":"stop_market","reduceOnly":true,"side":"sell",
+                "positionId":"p","quantity":"7","filledQuantity":"2","triggerPrice":2640.0}),
+            json!({"asset":"xyz:GOLD","orderType":"stop_market","reduceOnly":true,"side":"sell",
+                "positionId":"other","quantity":"5","triggerPrice":2630.0}),
+        ];
+        assert_eq!(resolve_position_stop_loss(&pos, &orders, 10.0, true), None);
+        orders[1]["positionId"] = json!("p");
+        assert_eq!(
+            resolve_position_stop_loss(&pos, &orders, 10.0, true),
+            Some(2630.0)
+        );
+        let leg = |price, quantity| ProprConditionalLegInput {
+            kind: "sl".into(),
+            trigger_price: price,
+            limit_price: None,
+            quantity,
+        };
+        assert_eq!(
+            order_stop_price(10.0, "buy", Some(2650.0), &[leg(2640.0, 1.0)]),
+            None
+        );
+        assert_eq!(
+            order_stop_price(
+                10.0,
+                "sell",
+                Some(2650.0),
+                &[leg(2660.0, 4.0), leg(2670.0, 6.0)]
+            ),
+            Some(2670.0)
+        );
+    }
+
+    #[test]
+    fn test_compute_order_risk_pct_uses_sl_distance_over_equity() {
+        let pct = compute_order_risk_pct(1.0, Some(100.0), Some(95.0), Some(1000.0));
+        assert_eq!(pct, Some(0.5));
+        // Short order SL above entry also computes positive risk distance
+        let short_pct = compute_order_risk_pct(2.0, Some(100.0), Some(102.5), Some(1000.0));
+        assert_eq!(short_pct, Some(0.5));
+    }
+
+    #[test]
+    fn test_compute_order_risk_pct_guards_zero_equity_and_non_finite() {
+        for (qty, entry, sl, eq) in [
+            (1.0, Some(100.0), Some(95.0), Some(0.0)),
+            (1.0, Some(100.0), Some(95.0), Some(-500.0)),
+            (1.0, Some(100.0), Some(95.0), Some(f64::NAN)),
+            (1.0, Some(100.0), Some(95.0), Some(f64::INFINITY)),
+            (1.0, Some(100.0), Some(95.0), None),
+            (0.0, Some(100.0), Some(95.0), Some(1000.0)),
+            (-1.0, Some(100.0), Some(95.0), Some(1000.0)),
+            (f64::NAN, Some(100.0), Some(95.0), Some(1000.0)),
+            (1.0, None, Some(95.0), Some(1000.0)),
+            (1.0, Some(f64::NAN), Some(95.0), Some(1000.0)),
+            (1.0, Some(100.0), None, Some(1000.0)),
+            (1.0, Some(100.0), Some(0.0), Some(1000.0)),
+            (1.0, Some(100.0), Some(f64::INFINITY), Some(1000.0)),
+        ] {
+            assert_eq!(
+                compute_order_risk_pct(qty, entry, sl, eq),
+                None,
+                "expected None for qty={qty:?} entry={entry:?} sl={sl:?} eq={eq:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_abnormal_spread_blocks_when_wired() {
+        let cfg = SafetyConfig {
+            max_spread_bps: 80.0,
+            ..SafetyConfig::default()
+        };
+        let mut input = healthy_input();
+        input.spread_bps = Some(120.0);
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &input),
+            SafetyVerdict::Block {
+                code: "ABNORMAL_SPREAD",
+                status: 422,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn test_missing_safety_inputs_block_opening_orders_but_allow_reduce_only() {
+        let cfg = SafetyConfig::default();
+        let make = |spread_bps, open_risk_pct, order_risk_pct, daily_loss_used_pct, reduce_only| {
+            SafetyCheckInput {
+                reduce_only,
+                close_position: false,
+                quote_status: FeedStatus::Live,
+                quote_age_ms: Some(1),
+                reference_price: Some(2650.0),
+                requested_price: Some(2650.0),
+                spread_bps,
+                open_risk_pct,
+                order_risk_pct,
+                daily_loss_used_pct,
+            }
+        };
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(None, Some(0.5), Some(0.5), Some(0.2), false)),
+            SafetyVerdict::Block { code: "ABNORMAL_SPREAD", status: 503, .. }
+        ));
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(Some(5.0), Some(0.5), Some(0.5), None, false)),
+            SafetyVerdict::Block { code: "DAILY_LOSS_CAP", status: 403, .. }
+        ));
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(Some(5.0), None, Some(0.5), Some(0.2), false)),
+            SafetyVerdict::Block { code: "OPEN_RISK_CAP", status: 403, .. }
+        ));
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(Some(5.0), Some(0.5), None, Some(0.2), false)),
+            SafetyVerdict::Block { code: "OPEN_RISK_CAP", status: 403, .. }
+        ));
+        assert_eq!(
+            evaluate_pre_trade_safety(&cfg, &make(None, None, None, None, true)),
+            SafetyVerdict::Allow
+        );
     }
 }

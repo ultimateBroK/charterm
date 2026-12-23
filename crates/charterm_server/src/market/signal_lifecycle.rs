@@ -1,7 +1,10 @@
 use crate::db::candle_db::CandleBar;
 use crate::market::instruments::round_dec;
 use crate::market::pa_config::{get_symbol_spec, setup_metadata};
-use crate::market::schedule::{is_crypto_symbol, normalize_timeframe, timeframe_ms, to_unix_millis};
+use crate::market::schedule::{
+    is_candle_interval_hard_closed, is_crypto_symbol, normalize_timeframe, timeframe_ms,
+    to_unix_millis,
+};
 use crate::market::signal_snapshot::{summarize_snapshot_bundle, SignalSnapshotSummary};
 use chrono::DateTime;
 use serde::{Deserialize, Serialize};
@@ -104,6 +107,8 @@ pub struct TrackedSignalRecord {
     pub slippage_points: Option<f64>,
     #[serde(default)]
     pub source_divergence_bps: Option<f64>,
+    #[serde(default)]
+    pub last_evaluated_bar_time: Option<i64>,
     pub notes_vi: Vec<String>,
     pub snapshot_json: Option<String>,
     pub created_at: String,
@@ -138,6 +143,8 @@ pub struct TrackedSignalView {
     pub status_label_en: String,
     pub validity_summary_vi: String,
     pub validity_summary_en: String,
+    #[serde(default)]
+    pub verified_by_broker: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -376,6 +383,33 @@ fn to_normalized_bars(
     map.into_values().collect()
 }
 
+const MAX_GAP_PROBE_BARS: i64 = 5_000;
+
+pub(crate) fn has_missing_open_session_bar(
+    symbol: &str,
+    prev_bar_open_ms: i64,
+    next_bar_open_ms: i64,
+    tf_ms: i64,
+) -> bool {
+    if tf_ms <= 0 || next_bar_open_ms <= prev_bar_open_ms.saturating_add(tf_ms) {
+        return false;
+    }
+    let last_expected = next_bar_open_ms.saturating_sub(tf_ms);
+    let mut probe = prev_bar_open_ms.saturating_add(tf_ms);
+    let mut checked = 0_i64;
+    while probe <= last_expected {
+        if !is_candle_interval_hard_closed(symbol, probe, tf_ms) {
+            return true;
+        }
+        probe = probe.saturating_add(tf_ms);
+        checked += 1;
+        if checked >= MAX_GAP_PROBE_BARS {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn advance_signal_lifecycle(
     record: &TrackedSignalRecord,
     bars: &[CandleBar],
@@ -383,8 +417,31 @@ pub fn advance_signal_lifecycle(
     now_ms: Option<i64>,
 ) -> TrackedSignalRecord {
     let safe_live = live_bar.filter(|lb| is_plausible_live_bar_for_signal(lb, record));
-    let normalized_bars = to_normalized_bars(bars, safe_live, record.entry_price);
+    let mut normalized_bars = to_normalized_bars(bars, safe_live, record.entry_price);
     let confirmed_ts = to_unix_millis(record.confirmed_bar_time);
+    // All writers (worker, price action and shadow sync) must advance the same
+    // contiguous prefix. Never replay an already closed bar after TP1.
+    let tf_ms = timeframe_ms(&normalize_timeframe(&record.timeframe)).max(60_000);
+    let floor = confirmed_ts.max(
+        record
+            .last_evaluated_bar_time
+            .map(to_unix_millis)
+            .unwrap_or(0),
+    );
+    let mut previous = floor;
+    if let Some(gap) = normalized_bars.iter().position(|bar| {
+        if bar.timestamp <= floor {
+            return false;
+        }
+        let missing = has_missing_open_session_bar(&record.symbol, previous, bar.timestamp, tf_ms);
+        previous = bar.timestamp;
+        missing
+    }) {
+        normalized_bars.truncate(gap);
+        if normalized_bars.last().is_none_or(|b| b.timestamp <= floor) {
+            return record.clone();
+        }
+    }
     let latest_bar = normalized_bars.last();
     let latest_close = latest_bar
         .map(|b| b.close)
@@ -409,7 +466,6 @@ pub fn advance_signal_lifecycle(
     } else {
         DEFAULT_MAX_PENDING_BARS
     };
-    let tf_ms = timeframe_ms(&normalize_timeframe(&record.timeframe)).max(60_000);
     let live_bar_ts = safe_live
         .map(|lb| to_unix_millis(lb.timestamp.or(lb.time).unwrap_or(evaluated_ms)));
 
@@ -448,17 +504,10 @@ pub fn advance_signal_lifecycle(
 
     let relevant_bars: Vec<&CandleBar> = normalized_bars
         .iter()
-        .filter(|b| b.timestamp > confirmed_ts)
+        .filter(|b| b.timestamp > floor)
         .collect();
-    let mut bars_elapsed = record.bars_elapsed.max(relevant_bars.len() as i64);
-    if relevant_bars.is_empty() {
-        if let Some(lb) = latest_bar {
-            if lb.timestamp > confirmed_ts {
-                bars_elapsed = bars_elapsed.max((lb.timestamp - confirmed_ts) / tf_ms);
-            }
-        }
-    }
-
+    let mut last_closed = record.last_evaluated_bar_time;
+    let mut bars_elapsed = record.bars_elapsed;
     let update_excursions = |bar: &CandleBar, ref_entry: f64, mfe: &mut f64, mae: &mut f64| {
         let fav = if is_buy {
             bar.high - ref_entry
@@ -482,8 +531,12 @@ pub fn advance_signal_lifecycle(
     };
     let max_pending_wall_ms = max_pending * tf_ms * 2;
 
-    for (idx, &bar) in relevant_bars.iter().enumerate() {
-        let bar_num = (idx + 1) as i64;
+    for &bar in &relevant_bars {
+        let bar_num = bars_elapsed + 1;
+        if bar.timestamp.saturating_add(tf_ms) <= evaluated_ms {
+            last_closed = Some(bar.timestamp);
+            bars_elapsed = bar_num;
+        }
         let event_ts = event_ts_for(bar.timestamp);
 
         if status == "PENDING" {
@@ -879,6 +932,7 @@ pub fn advance_signal_lifecycle(
     out.active_stop_loss = active_stop_loss;
     out.invalidation_reason = invalidation_reason;
     out.bars_elapsed = bars_elapsed;
+    out.last_evaluated_bar_time = last_closed;
     out.current_price = Some(latest_close);
     out.hit_price = hit_price;
     out.hit_time = hit_time;
@@ -1099,6 +1153,7 @@ pub fn decorate_tracked_signal(
         status_label_en,
         validity_summary_vi,
         validity_summary_en,
+        verified_by_broker: false,
     }
 }
 
@@ -1459,6 +1514,7 @@ mod tests {
             actual_fill_price: None,
             slippage_points: None,
             source_divergence_bps: None,
+            last_evaluated_bar_time: None,
             notes_vi: vec![],
             snapshot_json: None,
             created_at: "2025-01-01T00:00:00Z".to_string(),

@@ -22,6 +22,47 @@ const MAX_RECONNECT_MS: u64 = 30_000;
 const BRIDGE_PREF_TTL_MS: i64 = 5 * 60_000;
 const WS_STALE_TIMEOUT_MS: i64 = 25_000;
 
+fn parse_positive_f64(val: &Value) -> Option<f64> {
+    val.as_f64()
+        .or_else(|| val.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+        .filter(|p| p.is_finite() && *p > 0.0)
+}
+
+fn extract_bid_ask(obj: &serde_json::Map<String, Value>) -> Option<(f64, f64)> {
+    let bid_ask = ["bid", "bestBid", "bidPrice", "bid_price"]
+        .into_iter()
+        .find_map(|k| obj.get(k).and_then(parse_positive_f64))
+        .zip(
+            ["ask", "bestAsk", "askPrice", "ask_price"]
+                .into_iter()
+                .find_map(|k| obj.get(k).and_then(parse_positive_f64)),
+        )
+        .or_else(|| {
+            let arr = obj.get("bbo")?.as_array()?;
+            let bid = arr.first()?.get("px").and_then(parse_positive_f64)?;
+            let ask = arr.get(1)?.get("px").and_then(parse_positive_f64)?;
+            Some((bid, ask))
+        })
+        .or_else(|| {
+            let levels = obj.get("levels")?.as_array()?;
+            let bid = levels
+                .first()?
+                .as_array()?
+                .first()?
+                .get("px")
+                .and_then(parse_positive_f64)?;
+            let ask = levels
+                .get(1)?
+                .as_array()?
+                .first()?
+                .get("px")
+                .and_then(parse_positive_f64)?;
+            Some((bid, ask))
+        })?;
+    (bid_ask.0.is_finite() && bid_ask.1.is_finite() && bid_ask.0 > 0.0 && bid_ask.1 >= bid_ask.0)
+        .then_some(bid_ask)
+}
+
 #[derive(Debug, Clone)]
 pub struct WsBridgeCommand {
     pub cmd: String,
@@ -65,6 +106,7 @@ pub fn resolve_ws_bridge_command(root_dir: Option<&Path>) -> Option<WsBridgeComm
 pub struct ProprWsHub {
     latest_marks: Mutex<HashMap<String, f64>>,
     latest_mark_timestamps: Mutex<HashMap<String, i64>>,
+    latest_quotes: Mutex<HashMap<String, (f64, f64, i64)>>,
     connected: Mutex<bool>,
     last_connected_at: Mutex<Option<i64>>,
     last_message_at: Mutex<i64>,
@@ -103,6 +145,7 @@ impl ProprWsHub {
         Self {
             latest_marks: Mutex::new(HashMap::new()),
             latest_mark_timestamps: Mutex::new(HashMap::new()),
+            latest_quotes: Mutex::new(HashMap::new()),
             connected: Mutex::new(false),
             last_connected_at: Mutex::new(None),
             last_message_at: Mutex::new(0),
@@ -147,6 +190,39 @@ impl ProprWsHub {
         None
     }
 
+    pub fn get_fresh_spread_bps(
+        &self,
+        keys: &[&str],
+        now_ms: i64,
+        max_age_ms: i64,
+    ) -> Option<f64> {
+        if !*self.connected.lock() {
+            return None;
+        }
+        let quotes = self.latest_quotes.lock();
+        for key in keys {
+            if let Some(&(bid, ask, ts)) = quotes.get(*key) {
+                let age = now_ms - ts;
+                if bid.is_finite()
+                    && ask.is_finite()
+                    && bid > 0.0
+                    && ask >= bid
+                    && age >= 0
+                    && age <= max_age_ms
+                {
+                    let mid = (bid + ask) * 0.5;
+                    if mid.is_finite() && mid > 0.0 {
+                        let bps = ((ask - bid) / mid) * 10_000.0;
+                        if bps.is_finite() && bps >= 0.0 {
+                            return Some(bps);
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+
     pub fn reset_connection(&self) {
         if let Some(handle) = self.idle_task.lock().take() {
             handle.abort();
@@ -159,6 +235,7 @@ impl ProprWsHub {
         *self.last_error.lock() = None;
         self.latest_marks.lock().clear();
         self.latest_mark_timestamps.lock().clear();
+        self.latest_quotes.lock().clear();
     }
 
     fn emit(&self, event: Value) {
@@ -196,6 +273,7 @@ impl ProprWsHub {
         };
         self.latest_marks.lock().clear();
         self.latest_mark_timestamps.lock().clear();
+        self.latest_quotes.lock().clear();
         if was_connected {
             let err = self.last_error.lock().clone();
             self.emit(json!({
@@ -232,16 +310,15 @@ impl ProprWsHub {
             let mut lock = self.latest_marks.lock();
             let mut ts_lock = self.latest_mark_timestamps.lock();
             for (k, v) in mids {
-                if let Some(px) = v
-                    .as_f64()
-                    .or_else(|| v.as_str().and_then(|s| s.parse::<f64>().ok()))
-                    .filter(|p| p.is_finite() && *p > 0.0)
-                {
+                if let Some(px) = parse_positive_f64(v) {
                     lock.insert(k.clone(), px);
                     ts_lock.insert(k.clone(), now);
                 }
             }
         }
+
+        // Update bid/ask quotes from WS ticker/book/bbo payloads when valid (bid > 0 && ask >= bid)
+        self.ingest_quote_payload(&parsed, now);
 
         // Preserve top-level event structure (`mark.updated`, `order.filled`, etc.) expected by TS stream-client
         if parsed
@@ -256,6 +333,49 @@ impl ProprWsHub {
                 "data": parsed,
                 "timestamp": now
             }));
+        }
+    }
+
+    fn ingest_quote_payload(&self, parsed: &Value, now_ms: i64) {
+        let mut updates: Vec<(String, f64, f64)> = Vec::new();
+        let data = parsed.get("data").unwrap_or(parsed);
+
+        if let Some(data_obj) = data.as_object() {
+            for container_key in ["quotes", "books", "tickers"] {
+                if let Some(container) = data_obj.get(container_key).and_then(Value::as_object) {
+                    let map = container
+                        .get("hyperliquid")
+                        .and_then(Value::as_object)
+                        .unwrap_or(container);
+                    for (sym, entry) in map {
+                        if let Some(obj) = entry.as_object() {
+                            if let Some((bid, ask)) = extract_bid_ask(obj) {
+                                updates.push((sym.clone(), bid, ask));
+                            }
+                        }
+                    }
+                }
+            }
+
+            if let Some(sym) = data_obj
+                .get("symbol")
+                .or_else(|| data_obj.get("asset"))
+                .or_else(|| data_obj.get("coin"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if let Some((bid, ask)) = extract_bid_ask(data_obj) {
+                    updates.push((sym.to_string(), bid, ask));
+                }
+            }
+        }
+
+        if !updates.is_empty() {
+            let mut quotes = self.latest_quotes.lock();
+            for (sym, bid, ask) in updates {
+                quotes.insert(sym, (bid, ask, now_ms));
+            }
         }
     }
 
@@ -286,6 +406,7 @@ impl ProprWsHub {
                 *hub.connected.lock() = false;
                 hub.latest_marks.lock().clear();
                 hub.latest_mark_timestamps.lock().clear();
+                hub.latest_quotes.lock().clear();
             }
         });
         *self.idle_task.lock() = Some(handle);
@@ -709,5 +830,59 @@ mod tests {
         hub.handle_disconnected(Some("closed".into()));
         assert!(hub.get_latest_marks().is_empty());
         assert_eq!(hub.get_fresh_mark(&["xyz:GOLD"], now + 100, 10_000), None);
+    }
+
+    #[test]
+    fn test_get_fresh_spread_bps_computes_bps_and_rejects_stale_or_crossed() {
+        let hub = ProprWsHub::new();
+        hub.ingest_raw_message(
+            r#"{"type":"quote.updated","data":{"quotes":{"hyperliquid":{"xyz:GOLD":{"bid":"2000.0","ask":"2002.0"}}}}}"#,
+        );
+        let now = chrono::Utc::now().timestamp_millis();
+
+        // Disconnected hub returns None
+        assert_eq!(hub.get_fresh_spread_bps(&["xyz:GOLD"], now, 10_000), None);
+
+        // Connected hub computes ((ask - bid) / mid) * 10_000
+        hub.handle_open();
+        let spread = hub
+            .get_fresh_spread_bps(&["xyz:GOLD"], now + 100, 10_000)
+            .expect("expected fresh spread bps");
+        let expected = (2.0 / 2001.0) * 10_000.0;
+        assert!((spread - expected).abs() < 1e-9, "got {spread}, expected {expected}");
+
+        // Stale quote beyond max_age_ms returns None
+        assert_eq!(hub.get_fresh_spread_bps(&["xyz:GOLD"], now + 20_000, 10_000), None);
+        // Future timestamp (negative age) returns None
+        assert_eq!(hub.get_fresh_spread_bps(&["xyz:GOLD"], now - 5_000, 10_000), None);
+
+        // Crossed quote (ask < bid) via ingest is rejected
+        hub.ingest_raw_message(
+            r#"{"type":"ticker","data":{"symbol":"xyz:SILVER","bid":"30.5","ask":"30.0"}}"#,
+        );
+        assert_eq!(hub.get_fresh_spread_bps(&["xyz:SILVER"], now + 100, 10_000), None);
+
+        // Hyperliquid bbo shape works and zero-spread locked book yields 0.0 bps
+        hub.ingest_raw_message(
+            r#"{"channel":"bbo","data":{"coin":"BTC","bbo":[{"px":"100000","sz":"1"},{"px":"100000","sz":"1"}]}}"#,
+        );
+        assert_eq!(hub.get_fresh_spread_bps(&["BTC"], now + 100, 10_000), Some(0.0));
+
+        // Direct crossed quote in cache is also rejected
+        hub.latest_quotes.lock().insert("CROSSED".to_string(), (101.0, 100.0, now));
+        assert_eq!(hub.get_fresh_spread_bps(&["CROSSED"], now + 100, 10_000), None);
+
+        // Hyperliquid l2Book shape parses top-of-book bid/ask
+        hub.ingest_raw_message(
+            r#"{"channel":"l2Book","data":{"coin":"ETH","levels":[[{"px":"3000","sz":"2"}],[{"px":"3003","sz":"1"}]]}}"#,
+        );
+        let eth_spread = hub
+            .get_fresh_spread_bps(&["ETH"], now + 100, 10_000)
+            .expect("expected l2Book spread");
+        assert!((eth_spread - ((3.0 / 3001.5) * 10_000.0)).abs() < 1e-9);
+
+        // Disconnect clears quotes
+        hub.handle_disconnected(Some("closed".into()));
+        assert_eq!(hub.get_fresh_spread_bps(&["xyz:GOLD"], now + 100, 10_000), None);
     }
 }

@@ -29,6 +29,11 @@ import { TooltipProvider } from "@/components/panelui/tooltip";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { loadLabSettings, saveLabSettings } from "@/lib/lab-settings";
+import {
+  buildOrderIntentSignature,
+  resolveOrderIntentKey,
+  type PendingOrderIntent,
+} from "@/lib/propr/idempotency";
 import { emitProprOrdersChanged } from "@/lib/propr/optimistic-sync";
 import { subscribeProprStream } from "@/lib/propr/stream-client";
 import { unlockTradingAudio } from "@/lib/audio/trading-sound";
@@ -58,6 +63,7 @@ import {
   useProprTpSlState,
   type ProprTpSlAssetMeta,
 } from "@/components/trading/propr-tpsl-editor";
+import { signalLinkStatus } from "@/lib/propr/signal-link";
 import { ProprMarginDialog } from "./propr-margin-dialog";
 import {
   computeOrderEstimatedBreachPrice,
@@ -78,11 +84,15 @@ export type ProprOrderSpaceProps = {
   proprSnapshot?: ProprPortfolioSnapshot | null;
   onRefreshPropr?: () => void;
   active?: boolean;
+  /** Optional tracked signal ID attached to the next opening order for broker-verified auto-linking. */
+  attachedSignalId?: string | null;
+  attachedDirection?: "BUY" | "SELL";
+  onSignalConsumed?: (signalId: string) => void;
 };
 
 type OrderFeedback =
   | { tone: "success"; message: string }
-  | { tone: "error"; message: string }
+  | { tone: "error" | "warning"; message: string }
   | null;
 
 function formatUsd(val: number, decimals = 2): string {
@@ -485,6 +495,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   proprSnapshot,
   onRefreshPropr,
   active = true,
+  attachedSignalId = null,
+  attachedDirection,
+  onSignalConsumed,
 }: ProprOrderSpaceProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -655,6 +668,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   // Order entry state
   const [orderKind, setOrderKind] = useState<ProprUiOrderKind>("market");
   const [side, setSide] = useState<ProprOrderSide>("buy");
+  useEffect(() => {
+    if (attachedSignalId && attachedDirection) setSide(attachedDirection === "BUY" ? "buy" : "sell");
+  }, [attachedSignalId, attachedDirection]);
   const [denomination, setDenomination] = useState<SizeDenomination>("quote");
   const [amountInput, setAmountInput] = useState<string>("");
   const [limitPriceInput, setLimitPriceInput] = useState<string>("");
@@ -716,6 +732,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<OrderFeedback>(null);
+  const pendingIntentRef = useRef<PendingOrderIntent | null>(null);
 
   const parsedLimitPrice = Number(limitPriceInput);
   const refPrice =
@@ -930,13 +947,38 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         sizing.quantityBase >= currentSymbolPosition.quantity - 1e-8,
     );
 
+    if (!reduceOnly && attachedDirection && attachedDirection !== side.toUpperCase()) {
+      setFeedback({ tone: "error", message: isVi
+        ? "Hướng lệnh khác hướng tín hiệu. Kiểm tra lại hoặc bỏ gắn tín hiệu."
+        : "Order side differs from the signal. Check the side or detach the signal." });
+      return;
+    }
+    const intentSig = buildOrderIntentSignature({
+      accountId: activeAccountId,
+      symbol,
+      orderKind,
+      side,
+      quantity: sizing.quantityBase,
+      limitPrice: orderKind === "limit" ? parsedLimitPrice : null,
+      reduceOnly,
+      closePosition: shouldClosePosition,
+      timeInForce,
+      positionId: currentSymbolPosition?.positionId ?? null,
+      conditionalLegs: activeConditionalLegs,
+    });
+    const intent = resolveOrderIntentKey(pendingIntentRef.current, intentSig);
+    pendingIntentRef.current = intent;
+
     setSubmitting(true);
     setFeedback(null);
     unlockTradingAudio();
     try {
       const res = await fetch("/api/propr/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": intent.key,
+        },
         body: JSON.stringify({
           accountId: activeAccountId,
           symbol,
@@ -950,13 +992,30 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           closePosition: shouldClosePosition,
           positionId: currentSymbolPosition?.positionId ?? null,
           conditionalLegs: activeConditionalLegs,
+          idempotencyKey: intent.key,
+          ...(attachedSignalId && !reduceOnly ? { signalId: attachedSignalId } : {}),
         }),
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || `HTTP ${res.status}`);
       }
-      setFeedback(null);
+      pendingIntentRef.current = null;
+      if (attachedSignalId && !reduceOnly) {
+        const status = signalLinkStatus(attachedSignalId, json.signalLink);
+        if (status === "linked") {
+          onSignalConsumed?.(attachedSignalId);
+        } else {
+          setFeedback({
+            tone: "warning",
+            message: status === "pending"
+              ? isVi ? "Đã nhận lệnh, đang chờ khớp. Kiểm tra lịch sử trước khi liên kết. Đừng gửi lại lệnh."
+                : "Order accepted, awaiting fill. Check history before linking. Do not resubmit."
+              : isVi ? "Đã nhận lệnh nhưng chưa gắn được tín hiệu. Kiểm tra lịch sử và liên kết thủ công. Đừng gửi lại lệnh."
+                : "Order accepted but not linked. Check history and link manually. Do not resubmit.",
+          });
+        }
+      }
       setAmountInput("");
       emitProprOrdersChanged({
         kind: "orders_created",
@@ -1007,6 +1066,26 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
       >
         {/* Top/Middle: Flexible Order Entry Area (fits without scroll even with TP/SL open on standard screens) */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-1.5 flex flex-col gap-1.5 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 [&::-webkit-scrollbar-thumb]:rounded-full">
+          {attachedSignalId && !reduceOnly && (
+            <div
+              data-slot="propr-attached-signal"
+              className="flex items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[10.5px] shrink-0"
+            >
+              <span className="font-mono text-foreground truncate">
+                {isVi ? "Gắn tín hiệu:" : "Signal:"} {attachedSignalId}
+              </span>
+              {onSignalConsumed && (
+                <button
+                  type="button"
+                  onClick={() => onSignalConsumed(attachedSignalId)}
+                  aria-label={isVi ? "Bỏ gắn tín hiệu" : "Detach signal"}
+                  className="text-muted-foreground hover:text-foreground shrink-0 px-1"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          )}
           {/* Optional compact Propr Account Selector when multiple Propr accounts exist */}
           {proprSnapshot && proprSnapshot.accounts.length > 1 && (
             <div className="flex items-center justify-between gap-2 text-[11px] shrink-0">
@@ -1638,7 +1717,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           {feedback && (
             <Alert
               variant="plain"
-              tone={feedback.tone === "success" ? "success" : "destructive"}
+              tone={feedback.tone === "error" ? "destructive" : feedback.tone}
               className="text-[11px] shrink-0"
             >
               <Alert.Description className="text-[11px] leading-snug">

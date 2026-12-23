@@ -569,6 +569,86 @@ impl CandleDb {
         })
     }
 
+    pub fn query_candles_strict_source_asc(
+        &self,
+        filter: &QueryCandlesFilter<'_>,
+        source: HistoricalCandleSource,
+        min_bars: usize,
+    ) -> Result<SourcedCandlesResult, String> {
+        let sym = filter.symbol.trim().to_uppercase();
+        let canon_tf = normalize_timeframe(filter.timeframe);
+        let norm_src = normalize_candle_source(source.as_str());
+        let now_tol = filter.now_ms + 60_000;
+        let upper = filter
+            .before_ts
+            .or(filter.to_ts)
+            .map(|u| u.min(now_tol))
+            .unwrap_or(now_tol);
+
+        let mut where_clause = String::from(
+            "WHERE symbol = ?1 AND timeframe = ?2 AND timestamp >= 946684800000 AND timestamp <= ?3 AND source = ?4",
+        );
+        let mut params_vec: Vec<rusqlite::types::Value> = vec![
+            sym.into(),
+            canon_tf.into(),
+            upper.into(),
+            norm_src.to_string().into(),
+        ];
+        if let Some(f) = filter.from_ts {
+            params_vec.push(f.into());
+            where_clause.push_str(&format!(" AND timestamp >= ?{}", params_vec.len()));
+        }
+        if let Some(b) = filter.before_ts {
+            params_vec.push(b.into());
+            where_clause.push_str(&format!(" AND timestamp < ?{}", params_vec.len()));
+        }
+
+        let sql = if let Some(lim) = filter.limit.filter(|&l| l > 0) {
+            params_vec.push((lim as i64).into());
+            format!(
+                "SELECT timestamp, open, high, low, close, volume FROM historical_candles {} ORDER BY timestamp ASC LIMIT ?{}",
+                where_clause,
+                params_vec.len()
+            )
+        } else {
+            format!(
+                "SELECT timestamp, open, high, low, close, volume FROM historical_candles {} ORDER BY timestamp ASC",
+                where_clause
+            )
+        };
+
+        let conn = self.conn.lock();
+        let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
+        let bars = stmt
+            .query_map(rusqlite::params_from_iter(params_vec), |r| {
+                Ok(CandleBar {
+                    timestamp: r.get(0)?,
+                    open: r.get(1)?,
+                    high: r.get(2)?,
+                    low: r.get(3)?,
+                    close: r.get(4)?,
+                    volume: r.get::<_, Option<f64>>(5)?.unwrap_or(0.0),
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+
+        let has_enough = bars.len() >= min_bars;
+        Ok(SourcedCandlesResult {
+            bars,
+            requested_source: source,
+            resolved_source: has_enough.then_some(source),
+            fallback_used: false,
+            fallback_reason: None,
+            status: if has_enough {
+                CandleQueryStatus::Ok
+            } else {
+                CandleQueryStatus::InsufficientData
+            },
+        })
+    }
+
     pub fn query_candles_with_fallback(
         &self,
         filter: &QueryCandlesFilter<'_>,

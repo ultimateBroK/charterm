@@ -1,47 +1,58 @@
 import { expect, test } from "@playwright/test";
 import { installMockApi } from "./fixtures/mock-api";
 
-test("terminal handles SSE drop gracefully and recovers on reload", async ({ page }) => {
+test("terminal handles SSE drop gracefully and recovers in-place without reload", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (e) => pageErrors.push(e.message));
 
-  const failedApi = await installMockApi(page, { failStream: true });
+  const api = await installMockApi(page, { failStream: true });
   await page.goto("/");
   await expect(page.locator("canvas").first()).toBeVisible();
+
+  const hud = page.locator('[data-slot="data-quality-hud"]');
+  await expect(hud).toBeVisible();
+  await expect(hud).toHaveAttribute("data-status", /DISCONNECTED|FALLBACK|STALE/);
+
   // Verify stream abort triggers reconnect backoff cleanly without crashing the terminal
   await expect
     .poll(
-      () => failedApi.requests.filter((r) => r.includes("/api/desk/candle-stream")).length,
+      () => api.requests.filter((r) => r.includes("/api/desk/candle-stream")).length,
       { timeout: 6_000 },
     )
     .toBeGreaterThanOrEqual(2);
   await expect(page.locator("body")).not.toContainText("Something went wrong");
-  expect(failedApi.unmocked).toEqual([]);
+  expect(api.unmocked).toEqual([]);
   expect(pageErrors).toEqual([]);
 
-  await page.unroute("**/api/**");
-  const recoveredApi = await installMockApi(page, { failStream: false });
-  let reloaded = false;
-  page.once("domcontentloaded", () => {
-    reloaded = true;
-  });
+  const countBeforeRecovery = api.requests.filter((r) =>
+    r.includes("/api/desk/candle-stream"),
+  ).length;
   const streamResponsePromise = page.waitForResponse(
-    (res) => reloaded && res.url().includes("/api/desk/candle-stream"),
+    (res) => res.url().includes("/api/desk/candle-stream") && res.status() === 200,
+    { timeout: 8_000 },
   );
-  await page.reload();
+  api.setFailStream(false);
   const streamResponse = await streamResponsePromise;
   expect(streamResponse.status()).toBe(200);
   expect(streamResponse.headers()["content-type"]).toContain("text/event-stream");
+
+  // Confirm Data Quality HUD recovers in-place to LIVE without page.reload()
+  await expect(hud).toHaveAttribute("data-status", "LIVE");
+  await expect(hud).toContainText("LIVE");
   await expect(page.locator("canvas").first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Something went wrong");
+
+  const countAfterRecovery = api.requests.filter((r) =>
+    r.includes("/api/desk/candle-stream"),
+  ).length;
+  expect(countAfterRecovery).toBeGreaterThan(countBeforeRecovery);
 
   // Wait past EventSource's 3s reconnect timer to confirm the SSE stream stays open without error loops
   await page.waitForTimeout(3_500);
   expect(
-    recoveredApi.requests.filter((r) => r.includes("/api/desk/candle-stream")),
-  ).toHaveLength(1);
-  expect(recoveredApi.unmocked).toEqual([]);
+    api.requests.filter((r) => r.includes("/api/desk/candle-stream")).length,
+  ).toBe(countAfterRecovery);
+  expect(api.unmocked).toEqual([]);
   expect(pageErrors).toEqual([]);
-  recoveredApi.close();
-  failedApi.close();
+  api.close();
 });

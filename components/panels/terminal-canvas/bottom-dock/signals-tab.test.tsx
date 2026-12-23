@@ -278,4 +278,71 @@ describe("SignalsTab", () => {
     expect(sig).not.toBeNull();
     expect(sig?.executionSource).toBe("shadow");
   });
+
+  test("renders Verified badge, venue order ID, actual fill, and slippage for broker-verified fill", () => {
+    const verifiedSig: TrackedSignalView = {
+      ...sampleSignal,
+      executionSource: "propr",
+      executionVenueOrderId: "propr-ord-77",
+      actualFillPrice: 3420.45,
+      slippagePoints: 0.45,
+      sourceDivergenceBps: 1.3,
+      verifiedByBroker: true,
+    };
+    const html = renderToStaticMarkup(
+      <SignalDetailDrawer
+        open={true}
+        onOpenChange={() => {}}
+        signal={verifiedSig}
+        events={sampleEvents}
+        loading={false}
+        isVi={false}
+      />,
+    );
+    expect(html).toContain("Verified");
+    expect(html).toContain("propr-ord-77");
+    expect(html).toContain("3420.45");
+    expect(html).toContain("slip 0.45");
+    expect(html).toContain("div 1.3bps");
+    expect(html).not.toContain('data-slot="signal-link-toggle"');
+  });
+
+  test("renders Simulated badge and Link Execution trigger for unlinked signal", () => {
+    const html = renderToStaticMarkup(
+      <SignalDetailDrawer
+        open={true}
+        onOpenChange={() => {}}
+        signal={sampleSignal}
+        events={sampleEvents}
+        loading={false}
+        isVi={false}
+      />,
+    );
+    expect(html).toContain("Simulated");
+    expect(html).toContain('data-slot="signal-link-toggle"');
+    expect(html).toContain("Link Execution");
+  });
+
+  test("renders Linked · Unverified badge for linked signal not verified by broker", () => {
+    const unverifiedLinked: TrackedSignalView = {
+      ...sampleSignal,
+      executionSource: "propr",
+      executionVenueOrderId: "propr-ord-unv-1",
+      actualFillPrice: 3420.2,
+      verifiedByBroker: false,
+    };
+    const html = renderToStaticMarkup(
+      <SignalDetailDrawer
+        open={true}
+        onOpenChange={() => {}}
+        signal={unverifiedLinked}
+        events={sampleEvents}
+        loading={false}
+        isVi={false}
+      />,
+    );
+    expect(html).toContain("Linked · Unverified");
+    expect(html).toContain("propr-ord-unv-1");
+    expect(html).not.toContain('data-slot="signal-link-toggle"');
+  });
 });

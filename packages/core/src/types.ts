@@ -303,6 +303,8 @@ export type PriceScaleConfig = {
   borderColor?: string;
   /** Show top and bottom corner labels only if entire text is visible. Default: false */
   entireTextOnly?: boolean;
+  /** Optional price bounds merged into auto-scale calculation so key overlays (e.g. SL/TP) stay visible */
+  includeBounds?: { min: number; max: number } | null;
 };
 
 export const DEFAULT_PRICE_SCALE_CONFIG: Required<PriceScaleConfig> = {
@@ -316,6 +318,7 @@ export const DEFAULT_PRICE_SCALE_CONFIG: Required<PriceScaleConfig> = {
   borderVisible: true,
   borderColor: "rgba(148, 163, 184, 0.12)",
   entireTextOnly: false,
+  includeBounds: null,
 };
 
 export interface LogicalRange {

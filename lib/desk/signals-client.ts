@@ -50,9 +50,11 @@ export interface TrackedSignalView {
   executionVenueOrderId?: string | null;
   slippagePoints?: number | null;
   sourceDivergenceBps?: number | null;
+  verifiedByBroker?: boolean;
   scoreGrade?: string | null;
   notesVi?: string[];
   snapshotCandles?: CandleDatum[];
+  snapshotTimeframe?: string;
 }
 
 export interface SignalStateEvent {
@@ -68,10 +70,13 @@ export interface SignalStateEvent {
 
 export interface ExecutionSplitStats {
   liveLinkedCount: number;
+  unverifiedLinkedCount?: number;
   shadowOnlyCount: number;
   avgLiveSlippagePoints: number | null;
-  /** Fraction in [0, 1] for live-linked closed trades only; never includes shadow fills. */
+  /** Fraction in [0, 1] for broker-verified closed live trades only (broker entry + exit confirmation). */
   liveWinRate: number | null;
+  /** Fraction in [0, 1] for candle-evaluated outcomes on broker-verified live entries (not broker exit P&L). */
+  signalWinRate?: number | null;
   /** Fraction in [0, 1] for shadow-only simulated closed trades only. */
   shadowWinRate: number | null;
 }
@@ -104,9 +109,11 @@ export interface DeskSignalDetailResponse {
 
 export const EMPTY_EXECUTION_SPLIT: ExecutionSplitStats = {
   liveLinkedCount: 0,
+  unverifiedLinkedCount: 0,
   shadowOnlyCount: 0,
   avgLiveSlippagePoints: null,
   liveWinRate: null,
+  signalWinRate: null,
   shadowWinRate: null,
 };
 
@@ -217,8 +224,12 @@ export function parseSnapshotCandles(raw: unknown): CandleDatum[] {
     null;
   if (!capture || !Array.isArray(capture.bars)) return [];
 
+  return parseSnapshotBars(capture.bars);
+}
+
+function parseSnapshotBars(bars: unknown[]): CandleDatum[] {
   const candles: CandleDatum[] = [];
-  for (const entry of capture.bars) {
+  for (const entry of bars) {
     if (Array.isArray(entry) && entry.length >= 5) {
       const ts = asNullableNumber(entry[0]);
       const clean = sanitizeOhlcValues(
@@ -284,9 +295,11 @@ export function normalizeExecutionSplit(raw: unknown): ExecutionSplitStats {
   if (!isRecord(raw)) return EMPTY_EXECUTION_SPLIT;
   return {
     liveLinkedCount: Math.max(0, Math.trunc(asFiniteNumber(raw.liveLinkedCount, 0))),
+    unverifiedLinkedCount: Math.max(0, Math.trunc(asFiniteNumber(raw.unverifiedLinkedCount, 0))),
     shadowOnlyCount: Math.max(0, Math.trunc(asFiniteNumber(raw.shadowOnlyCount, 0))),
     avgLiveSlippagePoints: asNullableNumber(raw.avgLiveSlippagePoints),
     liveWinRate: pctToFraction(raw.liveWinRate),
+    signalWinRate: pctToFraction(raw.signalWinRate),
     shadowWinRate: pctToFraction(raw.shadowWinRate),
   };
 }
@@ -408,15 +421,31 @@ export function normalizeTrackedSignal(
     executionVenueOrderId: asNullableString(raw.executionVenueOrderId),
     slippagePoints: asNullableNumber(raw.slippagePoints),
     sourceDivergenceBps: asNullableNumber(raw.sourceDivergenceBps),
+    verifiedByBroker: Boolean(raw.verifiedByBroker),
     scoreGrade: asNullableString(raw.scoreGrade),
     notesVi,
     snapshotCandles: snapshotCandles.length > 0 ? snapshotCandles : undefined,
   };
 }
 
-export function isLiveLinkedSignal(sig: TrackedSignalView): boolean {
+export const PREPARE_SIGNAL_ORDER_EVENT = "charterm:prepare-signal-order";
+
+export interface PrepareSignalOrderDetail {
+  signalId: string;
+  symbol: string;
+  direction: "BUY" | "SELL";
+  entryPrice: number;
+  stopLoss: number;
+  takeProfit1: number;
+}
+
+export function hasLinkedVenueExecution(sig: TrackedSignalView): boolean {
   const exec = sig.executionSource.toLowerCase();
   return sig.actualFillPrice !== null && (exec === "mt5" || exec === "propr");
+}
+
+export function isLiveLinkedSignal(sig: TrackedSignalView): boolean {
+  return Boolean(sig.verifiedByBroker) && hasLinkedVenueExecution(sig);
 }
 
 export function isConfirmedSignalStatus(status: string): boolean {
@@ -502,9 +531,16 @@ export function parseDeskSignalDetailPayload(payload: unknown): DeskSignalDetail
   }
   events.sort((a, b) => a.createdAtMs - b.createdAtMs);
 
+  const signal = normalizeTrackedSignal(payload.signal);
+  const snapshot = payload.snapshot;
+  if (signal && isRecord(snapshot) && snapshot.baseTimeframe === signal.timeframe &&
+      typeof snapshot.timeframe === "string" && Array.isArray(snapshot.bars)) {
+    signal.snapshotCandles = parseSnapshotBars(snapshot.bars);
+    signal.snapshotTimeframe = snapshot.timeframe;
+  }
   return {
     success: payload.success !== false,
-    signal: normalizeTrackedSignal(payload.signal),
+    signal,
     events,
     error: asNullableString(payload.error) ?? undefined,
   };
@@ -525,6 +561,56 @@ export async function fetchDeskSignals(
     throw new Error(errMsg ?? `Failed to load signals (HTTP ${res.status})`);
   }
   return parseDeskSignalsPayload(payload);
+}
+
+export interface LinkSignalExecutionRequest {
+  executionSource: "mt5" | "propr";
+  executionVenueOrderId: string;
+  actualFillPrice: number;
+  mt5Ticket?: number;
+  sourceDivergenceBps?: number;
+  verifyBroker?: boolean;
+}
+
+export interface LinkSignalExecutionResponse {
+  success: boolean;
+  signal: TrackedSignalView | null;
+  event: SignalStateEvent | null;
+  verifiedByBroker: boolean;
+  error?: string;
+  code?: string;
+}
+
+export async function linkSignalExecution(
+  id: string,
+  body: LinkSignalExecutionRequest,
+  signal?: AbortSignal,
+): Promise<LinkSignalExecutionResponse> {
+  const res = await fetch(`/api/desk/signals/${encodeURIComponent(id)}/link-execution`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+  const payload: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const errMsg = isRecord(payload) ? asNullableString(payload.error) : null;
+    const code = isRecord(payload) ? asNullableString(payload.code) : null;
+    const detail = code ? `${code}: ${errMsg ?? `HTTP ${res.status}`}` : (errMsg ?? `Failed to link execution (HTTP ${res.status})`);
+    throw new Error(detail);
+  }
+  const rec = isRecord(payload) ? payload : {};
+  return {
+    success: rec.success !== false,
+    signal: normalizeTrackedSignal(rec.signal),
+    event: normalizeSignalEvent(rec.event),
+    verifiedByBroker: Boolean(rec.verifiedByBroker),
+    error: asNullableString(rec.error) ?? undefined,
+    code: asNullableString(rec.code) ?? undefined,
+  };
 }
 
 export async function fetchDeskSignalDetail(
