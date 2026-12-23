@@ -26,6 +26,8 @@ jobs:
         run: bun run typecheck
       - name: Production SPA build
         run: bun run build
+      - name: Check bundle preload budget
+        run: bun run check:bundle
       - name: Run Bun test suite
         run: bun test
 

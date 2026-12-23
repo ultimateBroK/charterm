@@ -16,6 +16,7 @@
     "clean": "rm -rf .tanstack .cache tsconfig.tsbuildinfo dist",
     "clean:cache": "rm -rf .cache/forex",
     "build": "rsbuild build",
+    "check:bundle": "bun run scripts/check-bundle-budget.mts",
     "packages:build": "bun run scripts/build-packages.mts",
     "build:rust": "cargo build --release --workspace --locked",
     "build:prod": "bun run scripts/build-prod.ts",
