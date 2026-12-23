@@ -42,8 +42,8 @@ STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
 ## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
 CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
-EXPECT: 0 fail across all 257 TS test files
-STATUS: VERIFIED PASS (2,168 pass, 0 fail across 257 files; 27,995 expect() calls)
+EXPECT: 0 fail across all 259 TS test files
+STATUS: VERIFIED PASS (2,172 pass, 1 skip, 0 fail across 259 files; 28,021 expect() calls)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build
@@ -55,7 +55,7 @@ NOTE: `bun run build` runs `rsbuild build` and overwrites `dist/`. If a producti
 CHECK: bun test lib/chat/
 EXPECT: 0 fail
 STATUS: VERIFIED PASS (53 pass, 0 fail — 6 files)
-NOTE: Covers pure chat logic (`chat-context-builder`, `chat-storage`, `event-log`, `message-queue-state`, `message-sanitizer`, `slash-menu-state`). React wiring in `components/assistant-ui/thread.tsx` and `hooks/use-composer-message-queue.ts` still requires manual browser verification (no DOM/jsdom test env).
+NOTE: Covers pure chat logic (`chat-context-builder`, `chat-storage`, `event-log`, `message-queue-state`, `message-sanitizer`, `slash-menu-state`). Gate 17 covers composer queue pause, stream cancellation and retry in Chromium with mocked responses.
 
 ## Gate 11: Forex Domain Integration Suite (`test:gate`)
 CHECK: bun run test:forex
@@ -72,28 +72,28 @@ NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond R
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS
-NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 50 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 55 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
+NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 50 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 57 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
 
 ## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked --no-fail-fast
 EXPECT: 0 fail across 7 crates
-STATUS: VERIFIED PASS (259 pass, 0 fail, 1 ignored across 40 test binaries / 7 crates)
+STATUS: VERIFIED PASS (278 pass, 0 fail, 1 ignored across 38 test binaries / 7 crates)
 NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 50 `/api/*` endpoints without Bun or Python. Ignored test: `propr_free_trial_live_execution_roundtrip` (hits live Propr Free Trial account).
 
 ## Gate 15: Shell Bundle Preload Budget
 CHECK: bun run check:bundle
 EXPECT: exit 0
-STATUS: VERIFIED PASS (`preloads=29 rawBytes=1952480 css=1`)
+STATUS: VERIFIED PASS (`preloads=29 rawBytes=1966493 css=1`)
 
 ## Gate 16: Explicit `any` AST Budget Ratchet
 CHECK: bun run check:any
 EXPECT: exit 0 (`handwritten <= 80`)
-STATUS: VERIFIED PASS (`handwritten=79 (budget<=80) rawTotal=89`)
+STATUS: VERIFIED PASS (`handwritten=79 (budget<=80) rawTotal=90`)
 
 ## Gate 17: Playwright E2E Suite
 CHECK: bun run test:e2e
-EXPECT: 0 fail across 8 specs
-STATUS: VERIFIED PASS (8 passed, 0 failed in 14.9s)
+EXPECT: 0 fail across 10 tests
+STATUS: VERIFIED PASS (10 passed, 0 failed in 22.2s)
 
 ---
 
@@ -102,7 +102,7 @@ STATUS: VERIFIED PASS (8 passed, 0 failed in 14.9s)
 | Invariant | Check / Source | Status |
 |---|---|---|
 | Zero gamification references | `grep -rnE "lib/progression\|RankChip\|QuestList\|StreakStrip" src components hooks lib --include="*.ts" --include="*.tsx"` → 0 lines; risk guard isolated to `components/shell/challenge-meters.tsx` + `hooks/use-desk-risk.ts` | VERIFIED PASS (0 lines) |
-| 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/chat`, `/blog` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
+| 6 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/playbook`, `/macro`, `/portfolio`, `/chat`, `/blog` via `Ctrl/Cmd+1..6`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
 | Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (14 legacy paths; `next.config.js` and Vite stack removed) | VERIFIED |
 | Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 50 APIs | VERIFIED |
 

@@ -27,7 +27,7 @@
 
 | Track | Best For | Sequence |
 | :--- | :--- | :--- |
-| **1. Trader Onboarding** | Learning the 5 hubs, audio cues, MT5 Risk Guard, Gate Finance, Shadow Audit, and AI prompts | [Overview](./1-user-guide/overview.md) → [MT5, Gate & Telegram](./1-user-guide/mt5-telegram.md) → [Discipline & Shadow Audit](./1-user-guide/zen-wellness.md) → [Prompt Library](./1-user-guide/prompts.md) → [Concepts](./1-user-guide/concepts.md) |
+| **1. Trader Onboarding** | Learning the 6 hubs, audio cues, MT5 Risk Guard, Gate Finance, Shadow Audit, and AI prompts | [Overview](./1-user-guide/overview.md) → [MT5, Gate & Telegram](./1-user-guide/mt5-telegram.md) → [Discipline & Shadow Audit](./1-user-guide/zen-wellness.md) → [Prompt Library](./1-user-guide/prompts.md) → [Concepts](./1-user-guide/concepts.md) |
 | **2. Engineering Deep Dive** | Extending `AuroraChart`, PanelUI (67 primitives), Rust `charterm_server`, 50 APIs, or Dual SQLite | [System Spec](./2-architecture/system-spec.md) → [12 Tools & 50 APIs](./2-architecture/tools-api.md) → [Dual SQLite Database](./2-architecture/database.md) |
 | **3. Operations & Packaging** | Running tool pipelines, Linux/macOS/Windows setup, brand presets, Rust runtime, Docker, and refreshing doc screenshots | [Workflows & Checks](./3-operations/workflows.md) → [Platform Setup](./3-operations/platform-setup.md) → [Brand, Packaging & Docker](./3-operations/branding-packaging.md) |
 
@@ -53,7 +53,7 @@ docs/
 ├── 2-architecture/                    # Engineering specifications
 │   ├── system-spec.md                 # Pure-Rust charterm_server (7 crates), @auroragl/*, 67 PanelUI entries
 │   ├── tools-api.md                   # 12 AI tools, MAX_TOOL_STEPS = 8, 50 REST & SSE APIs
-│   └── database.md                    # Dual SQLite (rusqlite WAL), 8 tables: 55-col trading_signals, signal_state_events, 13-col gate, 31-col orb_fvg_signals, 15-col execution_audit_log, 6-col execution_idempotency_keys
+│   └── database.md                    # Dual SQLite (rusqlite WAL), 8 tables: 57-col trading_signals, signal_state_events, 13-col gate, 31-col orb_fvg_signals, 15-col execution_audit_log, 6-col execution_idempotency_keys
 ├── 3-operations/                      # Ops & release runbooks
 │   ├── workflows.md                   # Pipelines A–O, MT5/Gate/Telegram/TTS checks, test suite, anti-patterns
 │   ├── platform-setup.md              # Linux, macOS & Windows setup, .so/.dylib/.dll overrides, shell & MT5 notes
@@ -79,7 +79,7 @@ docs/
 ### 2. Architecture
 - **[System Spec](./2-architecture/system-spec.md)** — Unified Rust runtime (7 crates incl. `charterm_curl`, Before/After Rust comparison), **`@auroragl/{core,smc,react,ui}`** monorepo packages, **PanelUI Web design language (67 primitives)**, [`DESIGN.md`](../DESIGN.md), Audio/Neural TTS engine, `MarketFeedHub`, and SPA hydration rules.
 - **[12 AI Tools & 50 REST APIs](./2-architecture/tools-api.md)** — Verified tool input schemas, all **50 REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs`, `MAX_TOOL_STEPS = 8`, KV-cache prefix stabilization, and LAN guard.
-- **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` (8 tables) + `data/market-history.sqlite` (WAL, `rusqlite` in `charterm_server` with `drizzle/*.sql` DDL), **55-column `trading_signals`** with execution link columns, `last_evaluated_bar_time`, milestone `snapshot_json` and 5-column unique index, **`signal_state_events`** audit log, **13-column `gate_equity_snapshots`**, **31-column `orb_fvg_signals`**, append-only **`execution_audit_log`**, **`execution_idempotency_keys`**, `historical_candles`, and prepared-statement caching.
+- **[Dual SQLite Database](./2-architecture/database.md)** — `data/charterm.sqlite` (8 tables) + `data/market-history.sqlite` (WAL, `rusqlite` in `charterm_server` with `drizzle/*.sql` DDL), **57-column `trading_signals`** with execution link columns, `last_evaluated_bar_time`, milestone `snapshot_json` and 5-column unique index, **`signal_state_events`** audit log, **13-column `gate_equity_snapshots`**, **31-column `orb_fvg_signals`**, append-only **`execution_audit_log`**, **`execution_idempotency_keys`**, `historical_candles`, and prepared-statement caching.
 
 ### 3. Operations
 - **[Workflows, Checks & Anti-Patterns](./3-operations/workflows.md)** — Pipelines `A–O` aligned to the 12 unified tools, MT5/Gate/Propr/Telegram/TTS health checks, Bun + Cargo verification suite, Top-Down format, and runtime limits.

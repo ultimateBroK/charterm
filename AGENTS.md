@@ -20,6 +20,7 @@
 
 ## 2. Routing & Core Hubs (`src/routes/`)
 - `/` (`src/routes/_desk.index.tsx`): Trading Terminal (SSR prefetch `XAUUSD` `h1`), AuroraChart, Vela Replay, Drawings, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail`, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`).
+- `/playbook` (`src/routes/_desk.playbook.tsx`) provides read-only signal analysis, historical inspection and a 200-bar backtest.
 - `/macro` (`src/routes/_desk.macro.tsx`): PanelUI-standardized on local `UTC+7` — Sessions & ICT Killzones (`/macro`), Economic Calendar (`biquote` default + `fxempire` fallback, `/macro?tab=calendar`), Pearson Correlation (`/macro?tab=correlation`).
 - `/portfolio` (`src/routes/_desk.portfolio.tsx`): MT5 Live & Risk Guard (`/portfolio`), Gate.io Finance (`/portfolio?tab=gate`), Journal & Backtest (`/portfolio?tab=backtest`), Shadow Audit (`/portfolio?tab=shadow`: 6 biases `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit` + counterfactual equity curve).
 - `/chat` & `/chat/$threadId` (`src/routes/_desk.chat*.tsx`): AI Copilot (`@assistant-ui/react`, AI SDK v7), DeepSeek (`deepseek-flash` default, thinking ON, `DEFAULT_REASONING_EFFORT = "high"` or env `max`) / Google AI Studio (`gemini-4-hydrogen`, OpenAI-compatible endpoint).
@@ -34,7 +35,7 @@
 - **No-Repaint Anchor (`confirmed_bar_time`)**: Signals anchor to closed bar timestamps (`UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`).
 
 ## 4. Dual SQLite (`crates/charterm_server/src/db/`, `drizzle/*.sql`)
-- **Main DB (`data/charterm.sqlite`)**: 8 tables — `kv`, `trade_memories`, `trading_signals` (55 cols), `signal_state_events` (8 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols), `execution_audit_log` (15 cols, append-only), `execution_idempotency_keys` (6 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
+- **Main DB (`data/charterm.sqlite`)**: 8 tables — `kv`, `trade_memories`, `trading_signals` (57 cols), `signal_state_events` (8 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols), `execution_audit_log` (15 cols, append-only), `execution_idempotency_keys` (6 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
 - **Candle DB (`data/market-history.sqlite`)**: `historical_candles` (WAL mode, PK `(symbol, timeframe, timestamp)`, index `idx_candles_range`, auto `:memory:` in Rust tests).
 
 ## 5. 12 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)
@@ -49,8 +50,8 @@ bun run test:all                       # Full TS + Rust suite (0 fail)
 bun run test:unit                      # Pure domain/hook unit tests (lib/, hooks/)
 bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests (components/, src/, toolkit/)
 bun run test:docs                      # Docs & asset parity gates
-cargo test --workspace --locked        # Rust workspace suite (7 crates / 40 binaries: 259 pass, 0 fail, 1 ignored)
-bun test                               # Full Bun suite (2,168 pass, 0 fail across 257 files)
+cargo test --workspace --locked        # Rust workspace suite (7 crates / 38 binaries: 278 pass, 0 fail, 1 ignored)
+bun test                               # Full Bun suite (2,172 pass, 1 skip, 0 fail across 259 files)
 bun run packages:build                 # Build @auroragl/{core,smc,react,ui}
 bun test scripts/verify-docs.test.ts   # Docs & asset parity gate
 bun run test:bun                       # Bun unit tests (risk calc, calendar, interpret, native smc bridge)

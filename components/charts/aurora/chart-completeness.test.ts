@@ -138,6 +138,25 @@ describe("AuroraChart Engine Completeness", () => {
     hud.destroy();
   });
 
+  it("includes Playbook SL and TP in both price scale paths and resets when hidden", () => {
+    for (const count of [32, 200]) {
+      const chart = new GestureKinematicsController({ onViewportChange: () => {} });
+      chart.setDimensions(800, 600, 1);
+      const data = new Float32Array(count * 8);
+      for (let i = 0; i < count; i++) data.set([i, i * 60, 100, 110, 90, 105, 1, 1], i * 8);
+      chart.setCandleData(data, count, 8);
+      chart.setRange({ from: 0, to: count - 1 }, true);
+      chart.setPriceScaleConfig({ includeBounds: { min: 60, max: 140 } });
+      for (let i = 1; i <= 120; i++) chart.step(i * 16);
+      expect(chart.getPriceRange().min).toBeLessThanOrEqual(60);
+      expect(chart.getPriceRange().max).toBeGreaterThanOrEqual(140);
+      chart.setPriceScaleConfig({ includeBounds: null });
+      for (let i = 121; i <= 240; i++) chart.step(i * 16);
+      expect(chart.getPriceRange().min).toBeGreaterThan(60);
+      expect(chart.getPriceRange().max).toBeLessThan(140);
+    }
+  });
+
   it("GestureKinematicsController respects panesHeight and priceScaleConfig flags", () => {
     const controller = new GestureKinematicsController({
       onViewportChange: () => {},

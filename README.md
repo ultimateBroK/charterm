@@ -22,7 +22,7 @@
   <code>7 Rust Crates</code> ·
   <code>67 PanelUI Primitives</code> ·
   <code>Dual SQLite WAL</code> ·
-  <code>2,168 Bun + 259 Rust + 8 E2E Tests</code>
+  <code>2,172 Bun + 278 Rust + 10 E2E Tests</code>
 </p>
 
 <br />
@@ -56,6 +56,7 @@
 | Route | Hub | Built For |
 | :--- | :--- | :--- |
 | `/` | **Trading Terminal** | SSR-prefetched `XAUUSD` `h1`. `@auroragl/*` WebGL2 `AuroraChart` (**13 series styles** incl. `heikin_ashi`, borderless scale insets, corner scale menu), **7 indicator presets** (`8` active keys incl. `trend_signals`, `Alt+V` hide-all), floating pill dock (**19 drawing tools** + marquee batch ops), Vela Bar Replay, collapsible `TerminalBottomDock` (dock height lock & smooth glide), vault door loader, collapsed-by-default `MtfHud`, avionics `ContextRail` with 230° `ChallengeMeters`, mobile chart HUD & compact legend tray, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`). |
+| `/playbook` | **Playbook** | Read-only, source-specific price action, chart levels, 200-bar simulation and signal history. Broker win rate requires a verified close. |
 | `/macro` | **Macro & Intelligence** | PanelUI-standardized hub on **local `UTC+7`**: live FX Sessions + `SessionOrbitalDial`, 5 DST-aware ICT Killzones (`America/New_York`), Silver Bullet windows, Economic Calendar (**Biquote** default, `fxempire` fallback, `?tab=calendar`), responsive mobile briefing sheet, and Pearson Log-Returns Correlation observatory (`?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | Compact 2×2 sticky mobile `AccountSpine`, MT5 Live + Propr.xyz Live/Order Gateway + Prop Firm Reset Guard (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`, auto-save settings) + 2×2 `PulseBand` + 20W `HeatmapChart` / `DayGrid` calendar + symmetric signed radar (`/portfolio`), **Gate.io Finance** (`?tab=gate`), Trade Journal & Backtest Lab (`?tab=backtest`), and modularized **Shadow Audit** (`?tab=shadow`: 6 behavioral biases + mobile card ledger + unclipped M30 inspection). |
 | `/chat` | **AI Copilot** | Solo or Swarm committee modes (`@assistant-ui/react`, AI SDK v7), DeepSeek / Google AI Studio, 12 unified slash commands (`/plan`, `/smc`, `/scan`, `/propr`, `/cal`, `/news`), PanelUI `Message` + reasoning-token `Usage` ring, **12 unified server tools**, and persistent `trade_memory`. |
@@ -107,9 +108,9 @@ Switch instantaneously between **AMOLED Obsidian** (`#000000` frosted canvas wit
 
 ```mermaid
 flowchart LR
-    subgraph Client["Browser · 5 Hubs · PanelUI (67 Entries) · @auroragl/*"]
+    subgraph Client["Browser · 6 Hubs · PanelUI (67 Entries) · @auroragl/*"]
         T["/ Terminal<br/>@auroragl WebGL2 · 13 Styles · 19 Tools · Replay"]
-        M["/macro (UTC+7) · /portfolio · /blog"]
+        M["/playbook · /macro (UTC+7) · /portfolio · /blog"]
         C["/chat AI Copilot<br/>Solo & Swarm"]
     end
 
@@ -223,8 +224,8 @@ bun run test:all                       # Full Bun + Cargo workspace suite
 bun run test:unit                      # Pure domain/hook unit tests (lib/, hooks/)
 bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests
 bun run test:docs                      # Automated docs parity, link & asset checks
-cargo test --workspace --locked        # Rust workspace suite (259 passed, 0 failed, 1 ignored across 40 test binaries)
-bun test                               # Bun suite (2,168 passed, 0 failed across 257 files)
+cargo test --workspace --locked        # Rust workspace suite (278 passed, 0 failed, 1 ignored across 38 test binaries)
+bun test                               # Bun suite (2,172 passed, 1 skipped, 0 failed across 259 files)
 bun run test:forex                     # Forex domain integration gate (alias: test:gate)
 bun run test:bun                       # Core Bun unit tests (risk, calendar, interpret, bridge)
 bun run db:clean                       # Reset SQLite & default watchlist
@@ -234,7 +235,7 @@ bun run package:dist                   # Production dist + dist-meta/product.jso
 bun run scripts/train-gate.ts          # Train optional logistic signal gate
 ./target/release/charterm_news         # Scrape 20 forex news sources (pure Rust)
 ```
-*Measured 2026-12-23: 0 fail across Bun (2,168 pass), Cargo (259 pass, 1 ignored live Propr trial), and Playwright E2E (8 pass); see `GATES.md`.*
+*Linux verification on 2026-12-23 passed 2,172 Bun tests, 278 Rust tests and 10 Playwright tests. The local Julia model test and the live Propr trial were skipped. See `GATES.md`.*
 
 </details>
 

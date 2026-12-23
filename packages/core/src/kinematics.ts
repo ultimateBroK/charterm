@@ -923,29 +923,30 @@ export class GestureKinematicsController {
     range: LogicalRange,
     margins: { top: number; bottom: number },
   ): PriceRange {
+    const include = this.priceScaleConfig.includeBounds;
+    const hasInclude =
+      include !== null &&
+      include !== undefined &&
+      Number.isFinite(include.min) &&
+      Number.isFinite(include.max) &&
+      include.max >= include.min;
+
     const count = this.candleCount;
-    if (count < 128) {
-      return calculateVisiblePriceRange(
+    const startIdx = Math.max(0, Math.floor(range.from));
+    const endIdx = Math.min(count - 1, Math.ceil(range.to));
+    if (count < 128 || startIdx > endIdx) {
+      const raw = calculateVisiblePriceRange(
         this.candleData,
         count,
         this.candleStride,
         range,
-        margins,
+        hasInclude ? { top: 0, bottom: 0 } : margins,
       );
+      if (!hasInclude) return raw;
+      return this.paddedRange(Math.min(raw.min, include.min), Math.max(raw.max, include.max), margins);
     }
     if (this.priceBlocksDirty) {
       this.rebuildPriceBlocks();
-    }
-    const startIdx = Math.max(0, Math.floor(range.from));
-    const endIdx = Math.min(count - 1, Math.ceil(range.to));
-    if (startIdx > endIdx) {
-      return calculateVisiblePriceRange(
-        this.candleData,
-        count,
-        this.candleStride,
-        range,
-        margins,
-      );
     }
 
     const blockSize = this.priceBlockSize;
@@ -987,11 +988,24 @@ export class GestureKinematicsController {
       }
     }
 
+    if (hasInclude) {
+      if (include.min < minLow) minLow = include.min;
+      if (include.max > maxHigh) maxHigh = include.max;
+    }
+
     if (!Number.isFinite(minLow) || !Number.isFinite(maxHigh) || minLow > maxHigh) {
       minLow = 0;
       maxHigh = 100;
     }
 
+    return this.paddedRange(minLow, maxHigh, margins);
+  }
+
+  private paddedRange(
+    minLow: number,
+    maxHigh: number,
+    margins: { top: number; bottom: number },
+  ): PriceRange {
     const diff = maxHigh - minLow;
     const padding = diff === 0 ? (maxHigh !== 0 ? Math.abs(maxHigh) * 0.02 : 1) : diff;
     return {
