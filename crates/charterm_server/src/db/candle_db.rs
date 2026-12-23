@@ -352,7 +352,11 @@ impl CandleDb {
         fs::create_dir_all(data_dir)
             .map_err(|e| format!("Create data dir {}: {}", data_dir.display(), e))?;
         let target = data_dir.join("market-history.sqlite");
-        let conn = Connection::open(&target)
+        Self::open_path(&target)
+    }
+
+    pub fn open_path(target: &Path) -> Result<Self, String> {
+        let conn = Connection::open(target)
             .map_err(|e| format!("Open {} failed: {}", target.display(), e))?;
         init_candle_schema(conn, true)
     }
