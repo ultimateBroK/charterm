@@ -1,0 +1,39 @@
+when:
+  - event: push
+    branch: main
+  - event: pull_request
+  - event: manual
+
+steps:
+  - name: ci
+    image: node:22-trixie
+    environment:
+      DEBIAN_FRONTEND: noninteractive
+      NO_PROXY: 127.0.0.1,localhost
+      no_proxy: 127.0.0.1,localhost
+    commands:
+      - apt-get update -qq
+      - >-
+        apt-get install -y -qq --no-install-recommends
+        pkg-config libssl-dev libcurl4-openssl-dev curl ca-certificates
+        build-essential unzip git >/dev/null
+      - |
+        export PATH="$HOME/.bun/bin:$HOME/.cargo/bin:$PATH"
+        if ! command -v bun >/dev/null 2>&1; then
+          curl -fsSL https://bun.sh/install | bash
+        fi
+        bun --version
+      - |
+        export PATH="$HOME/.bun/bin:$HOME/.cargo/bin:$PATH"
+        if ! command -v cargo >/dev/null 2>&1; then
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+        fi
+        rustc --version
+        cargo --version
+      - bun install --frozen-lockfile
+      - bun run packages:build
+      - bun run typecheck
+      - bun run build
+      - cargo build --release -p charterm_core -p charterm_news -p charterm_ws_bridge -p charterm_server --locked
+      - cargo test --workspace --locked --no-fail-fast
+      - bun test
