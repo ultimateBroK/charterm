@@ -10,9 +10,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rust-native:
+    name: Native Rust Artifacts (FFI & Bins)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libssl-dev libcurl4-openssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build native binaries and cdylib for Bun FFI tests
+        run: cargo build --release -p charterm_core -p charterm_news -p charterm_ws_bridge -p charterm_server --locked
+      - name: Upload native test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-native-linux
+          path: |
+            target/release/libcharterm_core.so
+            target/release/charterm_news
+            target/release/charterm_ws_bridge
+            target/release/charterm_server
+          retention-days: 1
+
   frontend:
     name: Frontend & Docs
     runs-on: ubuntu-latest
+    needs: [rust-native]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -30,6 +56,13 @@ jobs:
         run: bun run check:bundle
       - name: Check explicit any budget
         run: bun run check:any
+      - name: Download native Rust artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: rust-native-linux
+          path: target/release
+      - name: Ensure native binaries are executable
+        run: chmod +x target/release/charterm_news target/release/charterm_ws_bridge target/release/charterm_server
       - name: Run Bun test suite
         env:
           NO_PROXY: 127.0.0.1,localhost
