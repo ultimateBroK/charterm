@@ -64,3 +64,22 @@ jobs:
       - run: bun run build
       - run: bun x playwright install --with-deps chromium
       - run: bun run test:e2e
+
+  cross-platform-check:
+    name: Cross-Platform Check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Check Rust workspace compiles
+        run: cargo check --workspace --locked
+      - name: Run dev-runner path tests
+        run: bun test lib/common/dev-runner.test.ts
