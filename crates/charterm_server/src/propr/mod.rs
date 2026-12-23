@@ -24,4 +24,5 @@ pub use http::{
 };
 pub use market::{
     fetch_hyperliquid_klines, fetch_propr_asset_trading_meta, fetch_propr_live_mark,
+    fetch_propr_live_spread_bps,
 };

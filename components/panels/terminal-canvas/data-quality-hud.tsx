@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  formatBrokerDelta,
+  formatFeedAge,
+  formatFeedBasisLabel,
+} from "@/lib/desk/data-quality-store";
 import type { FeedAgeBasis, FeedStatus } from "@/lib/desk/types";
 import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Micro } from "@/components/panelui/micro";
@@ -18,6 +23,7 @@ export interface DataQualityHudProps {
   expectedMinBars: number;
   uiRxLagMs: number | null;
   locale?: "vi" | "en";
+  slot?: string;
   className?: string;
 }
 
@@ -37,44 +43,6 @@ function statusBadgeVariant(status: FeedStatus): BadgeVariant {
   }
 }
 
-function formatAge(ageMs: number | null): string {
-  if (ageMs === null || !Number.isFinite(ageMs)) return "—";
-  const clamped = Math.max(0, Math.round(ageMs));
-  if (clamped < 1_000) return `${clamped}ms`;
-  if (clamped < 60_000) return `${(clamped / 1_000).toFixed(1)}s`;
-  return `${Math.round(clamped / 60_000)}m`;
-}
-
-function formatBasisLabel(basis: FeedAgeBasis): string {
-  switch (basis) {
-    case "vendor_ts":
-      return "vendor";
-    case "server_rx":
-      return "server rx";
-    case "none":
-      return "no tick";
-  }
-}
-
-function formatBrokerDelta(
-  chartPrice: number,
-  brokerPrice: number | null,
-  decimals: number,
-): string | null {
-  if (
-    brokerPrice === null ||
-    !Number.isFinite(brokerPrice) ||
-    brokerPrice <= 0 ||
-    !Number.isFinite(chartPrice) ||
-    chartPrice <= 0
-  ) {
-    return null;
-  }
-  const delta = brokerPrice - chartPrice;
-  const sign = delta >= 0 ? "+" : "";
-  return `${sign}${delta.toFixed(decimals)}`;
-}
-
 export function DataQualityHud({
   symbol,
   feedSource,
@@ -88,12 +56,13 @@ export function DataQualityHud({
   expectedMinBars,
   uiRxLagMs,
   locale = "en",
+  slot = "data-quality-hud",
   className,
 }: DataQualityHudProps) {
   const isVi = locale === "vi";
   const variant = statusBadgeVariant(status);
-  const ageText = formatAge(ageMs);
-  const basisText = formatBasisLabel(ageBasis);
+  const ageText = formatFeedAge(ageMs);
+  const basisText = formatFeedBasisLabel(ageBasis);
   const deltaText = formatBrokerDelta(chartPrice, brokerPrice, decimals);
   const isComplete = barCount >= expectedMinBars;
   const completenessLabel = isComplete
@@ -107,7 +76,7 @@ export function DataQualityHud({
   return (
     <Micro
       size="compact"
-      data-slot="data-quality-hud"
+      data-slot={slot}
       data-symbol={symbol}
       data-status={status}
       className={cn(
@@ -156,7 +125,7 @@ export function DataQualityHud({
       <Micro.Label
         className={cn(
           "text-[10px]",
-          isComplete ? "text-muted-foreground" : "text-warning-foreground",
+          isComplete ? "text-muted-foreground" : "text-warn",
         )}
       >
         {completenessLabel}

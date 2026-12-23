@@ -173,7 +173,14 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain("backdrop-blur-lg");
     expect(src).toContain("before:-bottom-3");
     expect(src).toContain("inset-0 flex items-center justify-center origin-center");
+    expect(src).toContain("pinGhostRef");
+    expect(src).toContain("handleRevealAnimRef");
+    expect(src).toContain("suppressOpenUntilRef.current = Date.now() + 420");
+    expect(src).toContain("[&_[data-slot=navigation-menu-label]]:transition-none!");
+    expect(src).toContain('DOCK_TRANSITION_EASE = "cubic-bezier(0.32, 0.72, 0, 1)"');
+    expect(src).toContain("setManualOpen(true)");
     expect(src).not.toContain('ref={pinGlideLayerRef} className="will-change-transform"');
+    expect(src).not.toContain("Math.max(pending.fromRect.height / toRect.height, 1.06)");
   });
 
   it("keeps SSR initial state deterministic and dispatches cockpit glide outside setIsSidebarCollapsed updater", () => {

@@ -102,6 +102,10 @@ import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-posit
 import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
 import { DataQualityHud } from "./terminal-canvas/data-quality-hud";
 import {
+  isDataQualityAbnormal,
+  publishDataQualitySnapshot,
+} from "@/lib/desk/data-quality-store";
+import {
   TerminalChartDoorPortal,
   TerminalChartEmptyState,
   TerminalChartLoading,
@@ -307,14 +311,18 @@ export function TerminalCanvas({
 
   const deskContext = useDeskContext();
   const [fallbackTextScale, setFallbackTextScale] = useState<UiTextScale>("standard");
+  const [fallbackShowDataQualityHud, setFallbackShowDataQualityHud] = useState(false);
 
   useEffect(() => {
     if (deskContext) return;
-    setFallbackTextScale(normalizeUiTextScale(loadLabSettings().textScale));
+    const initial = loadLabSettings();
+    setFallbackTextScale(normalizeUiTextScale(initial.textScale));
+    setFallbackShowDataQualityHud(Boolean(initial.showDataQualityHud));
     const onSettingsChanged = (e: Event) => {
       const detail = (e as CustomEvent<LabSettings>).detail;
       if (detail) {
         setFallbackTextScale(normalizeUiTextScale(detail.textScale));
+        setFallbackShowDataQualityHud(Boolean(detail.showDataQualityHud));
       }
     };
     window.addEventListener("charterm:settings-changed", onSettingsChanged);
@@ -324,6 +332,9 @@ export function TerminalCanvas({
   const activeTextScale = normalizeUiTextScale(
     deskContext ? deskContext.settings.textScale : fallbackTextScale,
   );
+  const showDataQualityHud = deskContext
+    ? Boolean(deskContext.settings.showDataQualityHud)
+    : fallbackShowDataQualityHud;
 
   const resolvedAuroraTheme = useMemo(
     () => resolveChartTheme(isDark, chartAppearance, activeTextScale),
@@ -580,6 +591,48 @@ export function TerminalCanvas({
     candles,
     liveCandle,
   });
+
+  const dataQualitySnapshot = useMemo(
+    () => ({
+      symbol,
+      feedSource: effectiveMarketSource,
+      status: hudFreshness.status,
+      ageMs: hudFreshness.ageMs,
+      ageBasis: hudFreshness.ageBasis,
+      chartPrice: chartLastPrice ?? 0,
+      brokerPrice: barReplay.isReplayActive ? null : mt5LivePrice,
+      decimals,
+      barCount: candles.length,
+      expectedMinBars: 200,
+      uiRxLagMs: barReplay.isReplayActive ? null : uiRxLagMs,
+    }),
+    [
+      symbol,
+      effectiveMarketSource,
+      hudFreshness.status,
+      hudFreshness.ageMs,
+      hudFreshness.ageBasis,
+      chartLastPrice,
+      barReplay.isReplayActive,
+      mt5LivePrice,
+      decimals,
+      candles.length,
+      uiRxLagMs,
+    ],
+  );
+
+  useEffect(() => {
+    publishDataQualitySnapshot(dataQualitySnapshot);
+  }, [dataQualitySnapshot]);
+
+  useEffect(() => {
+    return () => {
+      publishDataQualitySnapshot(null);
+    };
+  }, []);
+
+  const showInlineDataQualityHud =
+    showDataQualityHud || isDataQualityAbnormal(dataQualitySnapshot);
 
   const activeLockedTradeCount =
     activeBottomTab === "orders"
@@ -1189,28 +1242,26 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div className="flex flex-col @[860px]/toolbar:flex-row @[860px]/toolbar:items-center @[860px]/toolbar:justify-between gap-1.5 px-2 pb-1">
+                    <div
+                      className={cn(
+                        "flex flex-col @[860px]/toolbar:flex-row @[860px]/toolbar:items-center @[860px]/toolbar:justify-between gap-1.5 px-2 pb-1",
+                        !showInlineDataQualityHud && "@[860px]/toolbar:hidden",
+                      )}
+                    >
                       <div className="@[860px]/toolbar:hidden w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
                         />
                       </div>
-                      <DataQualityHud
-                        symbol={symbol}
-                        feedSource={effectiveMarketSource}
-                        status={hudFreshness.status}
-                        ageMs={hudFreshness.ageMs}
-                        ageBasis={hudFreshness.ageBasis}
-                        chartPrice={chartLastPrice ?? 0}
-                        brokerPrice={barReplay.isReplayActive ? null : mt5LivePrice}
-                        decimals={decimals}
-                        barCount={candles.length}
-                        expectedMinBars={200}
-                        uiRxLagMs={barReplay.isReplayActive ? null : uiRxLagMs}
-                        locale={isVi ? "vi" : "en"}
-                        className="self-start @[860px]/toolbar:self-auto @[860px]/toolbar:ml-auto shrink-0"
-                      />
+                      {showInlineDataQualityHud && (
+                        <DataQualityHud
+                          slot="data-quality-chart-hud"
+                          {...dataQualitySnapshot}
+                          locale={isVi ? "vi" : "en"}
+                          className="self-start @[860px]/toolbar:self-auto @[860px]/toolbar:ml-auto shrink-0"
+                        />
+                      )}
                     </div>
 
                     {hasChartAlertBanner && (

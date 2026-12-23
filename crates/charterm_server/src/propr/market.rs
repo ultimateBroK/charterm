@@ -41,6 +41,57 @@ pub async fn fetch_propr_live_mark(state: &AppState, symbol: &str) -> Option<f64
         .filter(|p| p.is_finite() && *p > 0.0)
 }
 
+fn parse_l2_book_spread_bps(val: &Value, now_ms: i64, max_age_ms: i64) -> Option<(f64, f64)> {
+    if let Some(book_ts) = val.get("time").and_then(|v| v.as_i64()) {
+        let age = now_ms - book_ts;
+        if age < -5_000 || age > max_age_ms {
+            return None;
+        }
+    }
+    let levels = val.get("levels")?.as_array()?;
+    let bid = levels
+        .first()?
+        .as_array()?
+        .first()?
+        .get("px")
+        .map(|v| to_f64(v, f64::NAN))?;
+    let ask = levels
+        .get(1)?
+        .as_array()?
+        .first()?
+        .get("px")
+        .map(|v| to_f64(v, f64::NAN))?;
+    if !bid.is_finite() || !ask.is_finite() || bid <= 0.0 || ask < bid {
+        return None;
+    }
+    let mid = (bid + ask) * 0.5;
+    if !mid.is_finite() || mid <= 0.0 {
+        return None;
+    }
+    let bps = ((ask - bid) / mid) * 10_000.0;
+    (bps.is_finite() && bps >= 0.0).then_some((bps, mid))
+}
+
+/// Fetches live top-of-book `(spread_bps, mid_price)` from Hyperliquid `l2Book` when
+/// the Propr WebSocket only delivers `mark.updated` frames without bid/ask quotes.
+pub async fn fetch_propr_live_spread_bps(
+    state: &AppState,
+    symbol: &str,
+    max_age_ms: i64,
+) -> Option<(f64, f64)> {
+    let coin = symbol_map::resolve_hyperliquid_coin_strict(symbol)
+        .unwrap_or_else(|| symbol_map::resolve_propr_asset(symbol).hl_coin);
+    let url = state
+        .propr_api_base_override
+        .as_deref()
+        .map(|b| format!("{}/__hl_info", b.trim_end_matches('/')))
+        .unwrap_or_else(|| HYPERLIQUID_INFO_URL.to_string());
+    let payload = json!({ "type": "l2Book", "coin": coin });
+    let val = fetch_public_json_resilient(state, &url, "POST", Some(&payload)).await?;
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    parse_l2_book_spread_bps(&val, now_ms, max_age_ms)
+}
+
 fn hl_interval(tf: &str) -> &'static str {
     match crate::market::schedule::normalize_timeframe(tf).as_str() {
         "m1" => "1m",
@@ -305,5 +356,35 @@ mod hl_resample_tests {
         assert_eq!((out[0].open, out[0].high, out[0].low, out[0].close), (20.0, 25.0, 18.0, 19.5));
         assert_eq!(out[0].volume, 3.0);
         assert_eq!(out[1].timestamp, 6 * h);
+    }
+
+    #[test]
+    fn parse_l2_book_spread_bps_validates_freshness_and_order() {
+        let now = 1_700_000_000_000_i64;
+        let ok = serde_json::json!({
+            "coin": "xyz:GOLD",
+            "time": now - 500,
+            "levels": [
+                [{"px": "3605.8", "sz": "6.0"}],
+                [{"px": "3606.2", "sz": "4.0"}]
+            ]
+        });
+        let (bps, mid) = super::parse_l2_book_spread_bps(&ok, now, 10_000).expect("valid l2Book");
+        assert!((mid - 3606.0).abs() < 1e-6);
+        assert!((bps - (0.4 / 3606.0) * 10_000.0).abs() < 1e-6);
+
+        let stale = serde_json::json!({
+            "coin": "xyz:GOLD",
+            "time": now - 20_000,
+            "levels": [[{"px": "3605.8"}], [{"px": "3606.2"}]]
+        });
+        assert_eq!(super::parse_l2_book_spread_bps(&stale, now, 10_000), None);
+
+        let crossed = serde_json::json!({
+            "coin": "xyz:GOLD",
+            "time": now - 100,
+            "levels": [[{"px": "3606.5"}], [{"px": "3606.2"}]]
+        });
+        assert_eq!(super::parse_l2_book_spread_bps(&crossed, now, 10_000), None);
     }
 }
