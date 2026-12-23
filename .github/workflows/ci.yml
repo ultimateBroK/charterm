@@ -64,10 +64,7 @@ jobs:
       - name: Ensure native binaries are executable
         run: chmod +x target/release/charterm_news target/release/charterm_ws_bridge target/release/charterm_server
       - name: Run Bun test suite
-        env:
-          NO_PROXY: 127.0.0.1,localhost
-          no_proxy: 127.0.0.1,localhost
-        run: bun test
+        run: NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost bun test
 
   rust:
     name: Rust Workspace
