@@ -21,8 +21,12 @@ test("terminal handles SSE drop gracefully and recovers on reload", async ({ pag
 
   await page.unroute("**/api/**");
   const recoveredApi = await installMockApi(page, { failStream: false });
-  const streamResponsePromise = page.waitForResponse((res) =>
-    res.url().includes("/api/desk/candle-stream"),
+  let reloaded = false;
+  page.once("domcontentloaded", () => {
+    reloaded = true;
+  });
+  const streamResponsePromise = page.waitForResponse(
+    (res) => reloaded && res.url().includes("/api/desk/candle-stream"),
   );
   await page.reload();
   const streamResponse = await streamResponsePromise;

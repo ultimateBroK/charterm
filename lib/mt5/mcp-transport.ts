@@ -92,6 +92,19 @@ export async function performMcpHandshake(
   return sessionId;
 }
 
+function extractErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "message" in err &&
+    typeof err.message === "string"
+  ) {
+    return err.message;
+  }
+  return String(err);
+}
+
 /**
  * Call a single MT5 MCP tool with session reuse and automatic re-handshake on session expiration.
  */
@@ -159,7 +172,7 @@ export async function callMcpTool<T = unknown>(
     }
     return await executeCall(headers);
   } catch (err: unknown) {
-    const errMessage = err instanceof Error ? err.message : String(err);
+    const errMessage = extractErrorMessage(err);
     const isSessionErr =
       errMessage.includes("404") ||
       errMessage.includes("400") ||
@@ -173,7 +186,7 @@ export async function callMcpTool<T = unknown>(
         await performMcpHandshake(endpoint, headers, timeoutMs, clientName);
         return await executeCall(headers);
       } catch (retryErr: unknown) {
-        const retryMessage = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        const retryMessage = extractErrorMessage(retryErr);
         throw new Error(
           `MCP tool ${toolName} call failed after handshake retry: ${retryMessage}`
         );

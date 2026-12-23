@@ -16,39 +16,57 @@ export interface ShellPreloadReport {
   stylesheets: string[];
   totalBytes: number;
   forbiddenHits: string[];
+  missingFiles: string[];
+}
+
+function getLinkAttr(tag: string, name: string): string | null {
+  const re = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
+  const match = tag.match(re);
+  return match ? (match[1] ?? match[2] ?? null) : null;
 }
 
 export function analyzeShellPreloads(
   html: string,
   clientDir: string,
 ): ShellPreloadReport {
-  const preloads = Array.from(
-    new Set(
-      [...html.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="\/([^"]+)"/g)].map(
-        (m) => m[1],
-      ),
-    ),
-  );
-  const stylesheets = Array.from(
-    new Set(
-      [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="\/([^"]+)"/g)].map(
-        (m) => m[1],
-      ),
-    ),
-  );
+  const preloadSet = new Set<string>();
+  const stylesheetSet = new Set<string>();
+  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
+    const rel = getLinkAttr(tag, "rel");
+    const href = getLinkAttr(tag, "href");
+    if (!rel || !href) continue;
+    const relTokens = rel.trim().toLowerCase().split(/\s+/);
+    const normalized = href.startsWith("/") ? href.slice(1) : href;
+    if (!normalized) continue;
+    if (relTokens.includes("modulepreload")) preloadSet.add(normalized);
+    if (relTokens.includes("stylesheet")) stylesheetSet.add(normalized);
+  }
+  const preloads = Array.from(preloadSet);
+  const stylesheets = Array.from(stylesheetSet);
   let totalBytes = 0;
+  const missingFiles: string[] = [];
   for (const rel of preloads) {
     const full = path.join(clientDir, rel);
-    if (fs.existsSync(full)) totalBytes += fs.statSync(full).size;
+    if (fs.existsSync(full)) {
+      totalBytes += fs.statSync(full).size;
+    } else {
+      missingFiles.push(rel);
+    }
   }
   const forbiddenHits = [...preloads, ...stylesheets].filter((rel) =>
     FORBIDDEN_SHELL_PATTERNS.some((re) => re.test(rel)),
   );
-  return { preloads, stylesheets, totalBytes, forbiddenHits };
+  return { preloads, stylesheets, totalBytes, forbiddenHits, missingFiles };
 }
 
 export function formatBudgetErrors(report: ShellPreloadReport): string[] {
   const errors: string[] = [];
+  if (report.missingFiles.length > 0) {
+    errors.push(
+      `Missing preload files referenced in _shell.html: ${report.missingFiles.join(", ")}`,
+    );
+  }
   if (report.forbiddenHits.length > 0) {
     errors.push(
       `Forbidden route-only assets preloaded in _shell.html: ${report.forbiddenHits.join(", ")}`,

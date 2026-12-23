@@ -273,7 +273,17 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
     }
     if (p === "/api/desk/calendar" || p === "/api/forex/calendar") {
       const nowMs = Date.now();
-      const eventIso = new Date(nowMs + 3_600_000).toISOString();
+      const now = new Date(nowMs);
+      const eventMs = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        12,
+        0,
+        0,
+        0,
+      );
+      const eventIso = new Date(eventMs).toISOString();
       const scope = url.searchParams.get("scope") ?? "week";
       return route.fulfill({
         contentType: "application/json",
@@ -294,7 +304,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
               currency: "USD",
               at: eventIso,
               impact: "high",
-              timestampMs: nowMs + 3_600_000,
+              timestampMs: eventMs,
               forecast: "2.6%",
               previous: "2.5%",
             },

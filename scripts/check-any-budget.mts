@@ -32,7 +32,7 @@ export function scanTrackedAny(files: string[]): {
   let handwritten = 0;
   const byFile: Array<{ file: string; count: number }> = [];
   for (const file of files) {
-    if (/(\.test\.|\.spec\.|\/__tests__\/)/.test(file)) continue;
+    if (/(\.test\.|\.spec\.|(?:^|\/)__tests__\/)/.test(file)) continue;
     if (!fs.existsSync(file)) continue;
     const count = countExplicitAnyInSource(file, fs.readFileSync(file, "utf8"));
     if (count === 0) continue;
@@ -47,7 +47,7 @@ export function scanTrackedAny(files: string[]): {
 }
 
 if (import.meta.main) {
-  const files = execSync('git ls-files "*.ts" "*.tsx"', { encoding: "utf8" })
+  const files = execSync('git ls-files "*.ts" "*.tsx" "*.mts" "*.cts"', { encoding: "utf8" })
     .trim()
     .split("\n")
     .filter(Boolean);
