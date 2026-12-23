@@ -2,7 +2,7 @@
 
 ## 1. Architecture & Stack
 - **Frontend & Dev**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun); builds static SPA into `dist/client`.
-- **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **50 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
+- **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **48 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
 - **UI**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000`, hairline borders), `motion/react`, `PanelUI` (`components/panelui/*` — 67 entries).
 - **Charts & `@auroragl/*` Packages (`packages/{core,smc,react,ui}`)**:
   - WebGL2 `AuroraChart` (`@auroragl/{core,smc,react,ui}` + host `components/charts/aurora/`): GPU instanced SDF rendering, frustum culling, `Float64Array` timestamps, **13 series styles** (incl. `heikin_ashi`), single-pass `label-layer.ts`, `primitives-renderer.ts`, Canvas 2D fallback, **7 indicator presets** (`8` curated active keys across `13` keys incl. `trend_signals`), `Alt+V` quick hide-all, global `textScale`.
@@ -12,7 +12,7 @@
 - **Rust Workspace Crates (`Cargo.toml` — 7 crates)**:
   - `crates/charterm_core`: SMC/ORB/backtest engine (`rlib` linked into `charterm_server`, plus `cdylib` loaded via Bun FFI `dlopen` `<0.2ms` -> TS `~1ms`).
   - `crates/charterm_curl`: Shared hardened `libcurl` HTTP & WebSocket FFI crate used by `server`, `news`, and `ws_bridge`.
-  - `crates/charterm_server`: Axum HTTP/SSE server, 50 `/api/*` routes, `rusqlite`, AI streaming, Telegram SVG/PNG chart rasterizer, MT5/Gate/Propr workers.
+  - `crates/charterm_server`: Axum HTTP/SSE server, 48 `/api/*` routes, `rusqlite`, AI streaming, Telegram SVG/PNG chart rasterizer, MT5/Gate/Propr workers.
   - `crates/charterm_ws_bridge`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_julia`: Native companion binaries for Propr WS, 20-source news scraping, Kokoro/Piper neural TTS, and local Julia-1 inference.
 - **Market Data**:
   - `MarketFeedHub`: MT5 Local MCP -> Gate Spot/TradFi WebSocket -> Gate REST (2 req/s token bucket).
@@ -20,7 +20,6 @@
 
 ## 2. Routing & Core Hubs (`src/routes/`)
 - `/` (`src/routes/_desk.index.tsx`): Trading Terminal (SSR prefetch `XAUUSD` `h1`), AuroraChart, Vela Replay, Drawings, collapsible `TerminalBottomDock` (Positions / History / News), collapsed-by-default `MtfHud`, avionics `ContextRail`, Watchlist (`/?tab=watchlist`), Overview (`/?tab=overview`).
-- `/playbook` (`src/routes/_desk.playbook.tsx`) provides read-only signal analysis, historical inspection and a 200-bar backtest.
 - `/macro` (`src/routes/_desk.macro.tsx`): PanelUI-standardized on local `UTC+7` — Sessions & ICT Killzones (`/macro`), Economic Calendar (`biquote` default + `fxempire` fallback, `/macro?tab=calendar`), Pearson Correlation (`/macro?tab=correlation`).
 - `/portfolio` (`src/routes/_desk.portfolio.tsx`): MT5 Live & Risk Guard (`/portfolio`), Gate.io Finance (`/portfolio?tab=gate`), Journal & Backtest (`/portfolio?tab=backtest`), Shadow Audit (`/portfolio?tab=shadow`: 6 biases `EarlyExit`, `Revenge`, `FOMO`, `Disposition`, `Anchoring`, `ProtectiveExit` + counterfactual equity curve).
 - `/chat` & `/chat/$threadId` (`src/routes/_desk.chat*.tsx`): AI Copilot (`@assistant-ui/react`, AI SDK v7), DeepSeek (`deepseek-flash` default, thinking ON, `DEFAULT_REASONING_EFFORT = "high"` or env `max`) / Google AI Studio (`gemini-4-hydrogen`, OpenAI-compatible endpoint).
@@ -51,7 +50,7 @@ bun run test:unit                      # Pure domain/hook unit tests (lib/, hook
 bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests (components/, src/, toolkit/)
 bun run test:docs                      # Docs & asset parity gates
 cargo test --workspace --locked        # Rust workspace suite (7 crates / 38 binaries: 278 pass, 0 fail, 1 ignored)
-bun test                               # Full Bun suite (2,172 pass, 1 skip, 0 fail across 259 files)
+bun test                               # Full Bun suite (2,170 tests across 258 files; 2,168 pass, 2 pre-existing WIP fail)
 bun run packages:build                 # Build @auroragl/{core,smc,react,ui}
 bun test scripts/verify-docs.test.ts   # Docs & asset parity gate
 bun run test:bun                       # Bun unit tests (risk calc, calendar, interpret, native smc bridge)

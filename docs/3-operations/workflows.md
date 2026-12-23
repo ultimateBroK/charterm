@@ -65,11 +65,9 @@ Pipeline L — Concurrent Batch Scan
     sessionCheck=true
   )
 
-Pipeline M — ORB, Audio Alerts & Backtest APIs
+Pipeline M — ORB & Audio Alerts APIs
   GET  /api/desk/orb?symbol=XAUUSD&timeframe=m15
   GET  /api/desk/orb/signals?symbol=XAUUSD
-  GET  /api/desk/price-action-signal?symbol=XAUUSD&timeframe=m15
-  GET  /api/desk/price-action-backtest?symbol=XAUUSD&timeframe=m15
 
 Pipeline N — Shadow Audit (/portfolio?tab=shadow)
   Closed MT5 trades + journal -> lib/desk/behavioral-bias-engine.ts (6 biases)
