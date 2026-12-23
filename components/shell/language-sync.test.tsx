@@ -444,10 +444,9 @@ describe("UI Language & Settings Synchronization", () => {
     expect(html).not.toContain("Settings");
   });
 
-  it("removes /algo and /orb from SHELL_HUBS and HUB_SUBTABS while keeping 6 top-level hubs including /playbook", () => {
+  it("removes /algo, /orb, and /playbook from SHELL_HUBS and HUB_SUBTABS while keeping 5 top-level hubs", () => {
     expect(SHELL_HUBS.map((h) => h.key)).toEqual([
       "terminal",
-      "playbook",
       "macro",
       "portfolio",
       "ai",
@@ -455,6 +454,6 @@ describe("UI Language & Settings Synchronization", () => {
     ]);
     expect(HUB_SUBTABS["/algo"]).toBeUndefined();
     expect(HUB_SUBTABS["/orb"]).toBeUndefined();
-    expect(HUB_SUBTABS["/playbook"]).toHaveLength(1);
+    expect(HUB_SUBTABS["/playbook"]).toBeUndefined();
   });
 });

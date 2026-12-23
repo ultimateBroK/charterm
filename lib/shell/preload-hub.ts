@@ -18,11 +18,6 @@ export function preloadHubRoute(href: string): void {
   const [pathPart = "/", queryPart = ""] = href.split("?");
   const tab = queryPart ? new URLSearchParams(queryPart).get("tab") : null;
 
-  if (pathPart === "/playbook") {
-    preloadOnce("hub:/playbook", () => import("@/components/playbook/playbook-page"));
-    return;
-  }
-
   if (pathPart === "/macro" || pathPart.startsWith("/macro/")) {
     preloadOnce("hub:/macro", () => import("@/components/macro/macro-intelligence-page"));
     if (tab === "calendar" || tab === "events") {

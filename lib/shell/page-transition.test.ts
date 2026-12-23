@@ -11,7 +11,6 @@ describe("page-transition directional geometry", () => {
   it("resolves hub key identically across search params and /chat/$threadId subroutes", () => {
     expect(resolveHubKey("/")).toBe("terminal");
     expect(resolveHubKey("/?symbol=EURUSD&tf=m15")).toBe("terminal");
-    expect(resolveHubKey("/playbook")).toBe("playbook");
     expect(resolveHubKey("/macro")).toBe("macro");
     expect(resolveHubKey("/portfolio")).toBe("portfolio");
     expect(resolveHubKey("/chat")).toBe("ai");
@@ -20,12 +19,10 @@ describe("page-transition directional geometry", () => {
     expect(resolveHubKey("/blog")).toBe("blog");
   });
 
-  it("computes spatial direction along the six-hub dock order", () => {
-    ["/", "/playbook", "/macro", "/portfolio", "/chat/xyz", "/blog"].forEach((route, index) => {
+  it("computes spatial forward/backward direction along the 5-hub dock order", () => {
+    ["/", "/macro", "/portfolio", "/chat/xyz", "/blog"].forEach((route, index) => {
       expect(resolveHubIndex(route)).toBe(index);
     });
-    expect(computeHubDirection("macro", "playbook")).toBe("backward");
-    expect(computeHubDirection("terminal", "playbook")).toBe("forward");
     expect(computeHubDirection("terminal", "macro")).toBe("forward");
     expect(computeHubDirection("portfolio", "terminal")).toBe("backward");
     expect(computeHubDirection("ai", "ai")).toBe("none");
