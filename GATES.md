@@ -72,7 +72,7 @@ NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond R
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS
-NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 50 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 54 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
+NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 50 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 55 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
 
 ## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked --no-fail-fast

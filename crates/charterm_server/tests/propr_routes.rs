@@ -8,7 +8,7 @@ use charterm_server::build_router;
 use charterm_server::db::candle_db::CandleDb;
 use charterm_server::db::main_db::MainDb;
 use charterm_server::state::AppState;
-use futures_util::{SinkExt, StreamExt};
+use futures_util::SinkExt;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::Path;
@@ -74,6 +74,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
 
     let ws_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let ws_addr = ws_listener.local_addr().unwrap();
+    let (ws_q_tx, mut ws_q_rx) = tokio::sync::mpsc::channel::<String>(4);
     tokio::spawn(async move {
         if let Ok((stream, _)) = ws_listener.accept().await {
             if let Ok(mut ws) = tokio_tungstenite::accept_async(stream).await {
@@ -82,12 +83,11 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
                     "data": { "marks": { "hyperliquid": { "xyz:GOLD": "2662.25" } } },
                     "timestamp": 1700000001000i64
                 }).to_string().into())).await;
-                let _ = ws.send(WsMessage::Text(json!({
-                    "type": "order.filled",
-                    "data": { "orderId": "ord-ws-1" },
-                    "timestamp": 1700000002000i64
-                }).to_string().into())).await;
-                let _ = ws.next().await;
+                while let Some(msg) = ws_q_rx.recv().await {
+                    if ws.send(WsMessage::Text(msg.into())).await.is_err() {
+                        break;
+                    }
+                }
             }
         }
     });
@@ -111,6 +111,14 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     st.propr_config_path = cfg_path.clone();
     st.propr_api_base_override = Some(format!("http://{up_addr}"));
     st.propr_ws_url_override = Some(format!("ws://{ws_addr}"));
+    st.propr_risk_cache.lock().insert(
+        "acc-1".to_string(),
+        charterm_server::propr::safety::AccountRiskSnapshot {
+            daily_loss_used_pct: Some(0.2),
+            open_risk_pct: Some(0.5),
+            equity: Some(10_000.0),
+        },
+    );
     let feed_hub = st.feed_hub.clone();
     let app = build_router(Arc::new(st));
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -203,7 +211,35 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     assert_eq!(put_mc["ok"], true);
     assert_eq!(put_mc["config"]["marginMode"], "isolated");
 
-    // 5. POST /api/propr/orders (with fresh quote), idempotency replay/conflict, safety kill switch, DELETE ?all=1, & PUT TP/SL validation
+    // 5. POST /api/propr/orders (with fresh quote, tight WS spread, SL risk & risk cache), idempotency replay/conflict, safety kill switch, DELETE ?all=1, & PUT TP/SL validation
+    let mut spread_sse = client
+        .get(format!("http://{addr}/api/propr/stream"))
+        .send()
+        .await
+        .unwrap();
+    let _ = ws_q_tx
+        .send(
+            json!({
+                "type": "quote.updated",
+                "data": { "quotes": { "hyperliquid": { "xyz:GOLD": { "bid": "2649.8", "ask": "2650.2" } } } },
+                "timestamp": chrono::Utc::now().timestamp_millis()
+            })
+            .to_string(),
+        )
+        .await;
+    {
+        let mut sbuf = String::new();
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+        while tokio::time::Instant::now() < deadline {
+            if let Ok(Ok(Some(chunk))) = tokio::time::timeout(std::time::Duration::from_millis(500), spread_sse.chunk()).await {
+                sbuf.push_str(&String::from_utf8_lossy(&chunk));
+                if sbuf.contains("\"2650.2\"") {
+                    break;
+                }
+            }
+        }
+        assert!(sbuf.contains("\"2650.2\""), "expected tight quote on SSE: {sbuf}");
+    }
     feed_hub.ingest_tick(
         "XAUUSD",
         2650.0,
@@ -216,7 +252,10 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .json(&json!({
             "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
             "quantity": 0.05, "markPrice": 2650.0,
-            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+            "conditionalLegs": [
+                { "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 },
+                { "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.05 }
+            ]
         }))
         .send()
         .await
@@ -225,7 +264,7 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .await
         .unwrap();
     assert_eq!(post_ord["ok"], true);
-    assert_eq!(post_ord["orders"].as_array().unwrap().len(), 2);
+    assert_eq!(post_ord["orders"].as_array().unwrap().len(), 3);
 
     let replayed: Value = client
         .post(format!("http://{addr}/api/propr/orders"))
@@ -233,7 +272,10 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .json(&json!({
             "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
             "quantity": 0.05, "markPrice": 2650.0,
-            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+            "conditionalLegs": [
+                { "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 },
+                { "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.05 }
+            ]
         }))
         .send()
         .await
@@ -263,7 +305,10 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
         .json(&json!({
             "accountId": "acc-1", "symbol": "XAUUSD", "orderKind": "chase", "side": "buy",
             "quantity": 0.05, "markPrice": 2651.25,
-            "conditionalLegs": [{ "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 }]
+            "conditionalLegs": [
+                { "kind": "tp", "triggerPrice": 2690.0, "quantity": 0.05 },
+                { "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.05 }
+            ]
         }))
         .send()
         .await
@@ -488,6 +533,16 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     // 6. SSE /api/propr/stream connects over WS, forwards mark.updated & top-level order.filled without wrapping
     let mut sse_resp = client.get(format!("http://{addr}/api/propr/stream")).send().await.unwrap();
     assert_eq!(sse_resp.status(), StatusCode::OK);
+    let _ = ws_q_tx
+        .send(
+            json!({
+                "type": "order.filled",
+                "data": { "orderId": "ord-ws-1" },
+                "timestamp": 1700000002000i64
+            })
+            .to_string(),
+        )
+        .await;
     let mut sse_buf = String::new();
     let mut got_order_filled = false;
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
@@ -776,6 +831,29 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
     );
     st.propr_config_path = cfg_path.clone();
     st.propr_api_base_override = Some(format!("http://{up_addr}"));
+    let (auto_ws_tx, mut auto_ws_rx) = tokio::sync::mpsc::channel::<String>(8);
+    let auto_ws_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let auto_ws_addr = auto_ws_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        if let Ok((stream, _)) = auto_ws_listener.accept().await {
+            if let Ok(mut ws) = tokio_tungstenite::accept_async(stream).await {
+                while let Some(msg) = auto_ws_rx.recv().await {
+                    if ws.send(WsMessage::Text(msg.into())).await.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+    });
+    st.propr_ws_url_override = Some(format!("ws://{auto_ws_addr}"));
+    st.propr_risk_cache.lock().insert(
+        "acc-auto".to_string(),
+        charterm_server::propr::safety::AccountRiskSnapshot {
+            daily_loss_used_pct: Some(0.2),
+            open_risk_pct: Some(0.5),
+            equity: Some(10_000.0),
+        },
+    );
     let state = Arc::new(st);
 
     let now_ms = chrono::Utc::now().timestamp_millis();
@@ -867,6 +945,40 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         .unwrap();
     assert_eq!(save_cfg.status(), StatusCode::OK);
 
+    // Seed fresh tight WS quotes for XAUUSD and EURUSD so strict safety checks pass
+    let mut auto_sse = client
+        .get(format!("http://{addr}/api/propr/stream"))
+        .send()
+        .await
+        .unwrap();
+    let _ = auto_ws_tx
+        .send(
+            json!({
+                "type": "quote.updated",
+                "data": { "quotes": { "hyperliquid": {
+                    "xyz:GOLD": { "bid": "2649.8", "ask": "2650.2" },
+                    "xyz:EUR": { "bid": "1.0849", "ask": "1.0851" },
+                    "EURUSD": { "bid": "1.0849", "ask": "1.0851" }
+                } } },
+                "timestamp": chrono::Utc::now().timestamp_millis()
+            })
+            .to_string(),
+        )
+        .await;
+    {
+        let mut abuf = String::new();
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+        while tokio::time::Instant::now() < deadline {
+            if let Ok(Ok(Some(chunk))) = tokio::time::timeout(std::time::Duration::from_millis(500), auto_sse.chunk()).await {
+                abuf.push_str(&String::from_utf8_lossy(&chunk));
+                if abuf.contains("\"1.0851\"") {
+                    break;
+                }
+            }
+        }
+        assert!(abuf.contains("\"1.0851\""), "expected auto-link WS quotes on SSE: {abuf}");
+    }
+
     // 1. Filled order with valid signalId auto-links execution and records source_divergence_bps
     let ok_resp = client
         .post(format!("http://{addr}/api/propr/orders"))
@@ -878,6 +990,7 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
             "side": "buy",
             "quantity": 0.1,
             "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.1 }],
             "signalId": sig_id,
         }))
         .send()
@@ -915,7 +1028,8 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
             "orderKind": "market",
             "side": "buy",
             "quantity": 0.1,
-            "markPrice": 2650.0
+            "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.1 }]
         }))
         .send()
         .await
@@ -936,6 +1050,7 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
             "side": "buy",
             "quantity": 0.1,
             "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.1 }],
             "signalId": "sig_does_not_exist"
         }))
         .send()
@@ -995,7 +1110,9 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         .post(format!("http://{addr}/api/propr/orders"))
         .json(&json!({
             "accountId": "acc-auto", "symbol": "EURUSD", "orderKind": "market", "side": "buy",
-            "quantity": 0.1, "markPrice": 1.0850, "signalId": sig_2_id
+            "quantity": 0.1, "markPrice": 1.0850,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 1.0800, "quantity": 0.1 }],
+            "signalId": sig_2_id
         }))
         .send()
         .await
@@ -1010,7 +1127,9 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         .post(format!("http://{addr}/api/propr/orders"))
         .json(&json!({
             "accountId": "acc-auto", "symbol": "XAUUSD", "orderKind": "market", "side": "sell",
-            "quantity": 0.1, "markPrice": 2650.0, "signalId": sig_2_id
+            "quantity": 0.1, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2660.0, "quantity": 0.1 }],
+            "signalId": sig_2_id
         }))
         .send()
         .await
@@ -1070,6 +1189,29 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
     ));
     st_no_id.propr_config_path = no_id_cfg.clone();
     st_no_id.propr_api_base_override = Some(format!("http://{no_id_addr}"));
+    let (noid_ws_tx, mut noid_ws_rx) = tokio::sync::mpsc::channel::<String>(4);
+    let noid_ws_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let noid_ws_addr = noid_ws_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        if let Ok((stream, _)) = noid_ws_listener.accept().await {
+            if let Ok(mut ws) = tokio_tungstenite::accept_async(stream).await {
+                while let Some(msg) = noid_ws_rx.recv().await {
+                    if ws.send(WsMessage::Text(msg.into())).await.is_err() {
+                        break;
+                    }
+                }
+            }
+        }
+    });
+    st_no_id.propr_ws_url_override = Some(format!("ws://{noid_ws_addr}"));
+    st_no_id.propr_risk_cache.lock().insert(
+        "acc-auto".to_string(),
+        charterm_server::propr::safety::AccountRiskSnapshot {
+            daily_loss_used_pct: Some(0.2),
+            open_risk_pct: Some(0.5),
+            equity: Some(10_000.0),
+        },
+    );
     let state_no_id = Arc::new(st_no_id);
     state_no_id.feed_hub.ingest_tick(
         "XAUUSD",
@@ -1102,11 +1244,41 @@ async fn propr_orders_auto_links_filled_order_to_signal_and_preserves_order_on_l
         .send()
         .await
         .unwrap();
+    let mut noid_sse = client
+        .get(format!("http://{addr_no_id}/api/propr/stream"))
+        .send()
+        .await
+        .unwrap();
+    let _ = noid_ws_tx
+        .send(
+            json!({
+                "type": "quote.updated",
+                "data": { "quotes": { "hyperliquid": { "xyz:GOLD": { "bid": "2649.8", "ask": "2650.2" } } } },
+                "timestamp": chrono::Utc::now().timestamp_millis()
+            })
+            .to_string(),
+        )
+        .await;
+    {
+        let mut nbuf = String::new();
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+        while tokio::time::Instant::now() < deadline {
+            if let Ok(Ok(Some(chunk))) = tokio::time::timeout(std::time::Duration::from_millis(500), noid_sse.chunk()).await {
+                nbuf.push_str(&String::from_utf8_lossy(&chunk));
+                if nbuf.contains("\"2650.2\"") {
+                    break;
+                }
+            }
+        }
+        assert!(nbuf.contains("\"2650.2\""), "expected no-id WS quote on SSE: {nbuf}");
+    }
     let no_id_resp: Value = client
         .post(format!("http://{addr_no_id}/api/propr/orders"))
         .json(&json!({
             "accountId": "acc-auto", "symbol": "XAUUSD", "orderKind": "market", "side": "buy",
-            "quantity": 0.1, "markPrice": 2650.0, "signalId": sig_no_id
+            "quantity": 0.1, "markPrice": 2650.0,
+            "conditionalLegs": [{ "kind": "sl", "triggerPrice": 2640.0, "quantity": 0.1 }],
+            "signalId": sig_no_id
         }))
         .send()
         .await

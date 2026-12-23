@@ -2,14 +2,14 @@ use crate::db::candle_db::{CandleBar, CandleDb, HistoricalCandleSource, QueryCan
 use crate::db::main_db::MainDb;
 use crate::db::signal_repo::{evaluate_live_signal_in_db, list_open_signals_for_eval};
 use crate::market::schedule::{normalize_timeframe, timeframe_ms, to_unix_millis};
-use crate::market::signal_lifecycle::{LiveBarLike, TrackedSignalRecord};
+use crate::market::signal_lifecycle::{is_open_status, LiveBarLike, TrackedSignalRecord};
 use crate::state::AppState;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 const EVAL_INTERVAL_SECS: u64 = 15;
-const CLOSED_BAR_FETCH_LIMIT: usize = 3;
+const CLOSED_BAR_PAGE_LIMIT: usize = 500;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SignalEvalSummary {
@@ -74,80 +74,124 @@ fn evaluate_open_signals_closed_bars_inner(
 
     for ((_, symbol, timeframe), (source, records)) in groups {
         let tf_ms = timeframe_ms(&timeframe).max(60_000);
-        let filter = QueryCandlesFilter {
-            symbol: &symbol,
-            timeframe: &timeframe,
-            from_ts: None,
-            to_ts: Some(now_ms),
-            before_ts: None,
-            limit: Some(CLOSED_BAR_FETCH_LIMIT),
-            now_ms,
-        };
-        let queried = match candle_db.query_candles_strict_source(&filter, source, 1) {
-            Ok(res) => res,
-            Err(err) => {
-                eprintln!(
-                    "[signal_evaluator] strict candle query failed for {} {} {}: {err}",
-                    source.as_str(),
-                    symbol,
-                    timeframe
-                );
-                summary.errors += records.len();
-                continue;
-            }
-        };
-
-        let Some(latest_closed) = queried
-            .bars
-            .into_iter()
-            .filter(|b| to_unix_millis(b.timestamp).saturating_add(tf_ms) <= now_ms)
-            .max_by_key(|b| to_unix_millis(b.timestamp))
-        else {
-            summary.skipped_no_new_bar += records.len();
-            continue;
-        };
-        let bar_open_ms = to_unix_millis(latest_closed.timestamp);
-        let live_bar = candle_to_live_bar(&latest_closed, bar_open_ms);
-
-        for rec in records {
+        let floor_for = |rec: &TrackedSignalRecord, mem_map: &Option<&mut HashMap<String, i64>>| {
             let db_floor_ms = to_unix_millis(rec.confirmed_bar_time)
-                .max(rec.tp1_hit_at.map(to_unix_millis).unwrap_or(0));
-            let mem_floor_ms = last_eval_map
+                .max(rec.tp1_hit_at.map(to_unix_millis).unwrap_or(0))
+                .max(rec.last_evaluated_bar_time.map(to_unix_millis).unwrap_or(0));
+            let mem_floor_ms = mem_map
                 .as_ref()
                 .and_then(|m| m.get(&rec.id).copied())
                 .unwrap_or(0);
-            if bar_open_ms <= db_floor_ms.max(mem_floor_ms) {
-                summary.skipped_no_new_bar += 1;
-                continue;
-            }
-            match evaluate_live_signal_in_db(
-                main_db,
-                Some(candle_db),
-                Some(&rec.id),
-                Some(&symbol),
-                Some(&timeframe),
-                &live_bar,
+            db_floor_ms.max(mem_floor_ms)
+        };
+        let min_floor_ms = records
+            .iter()
+            .map(|r| floor_for(r, &last_eval_map))
+            .min()
+            .unwrap_or(0);
+
+        let mut closed_bars: Vec<(i64, CandleBar)> = Vec::new();
+        let mut cursor_from_ms = min_floor_ms.saturating_add(1);
+        let mut query_failed = false;
+        loop {
+            let filter = QueryCandlesFilter {
+                symbol: &symbol,
+                timeframe: &timeframe,
+                from_ts: Some(cursor_from_ms),
+                to_ts: Some(now_ms),
+                before_ts: None,
+                limit: Some(CLOSED_BAR_PAGE_LIMIT),
                 now_ms,
-            ) {
-                Ok(Some(_)) => {
-                    summary.evaluated += 1;
-                    if let Some(map) = last_eval_map.as_mut() {
-                        map.insert(rec.id, bar_open_ms);
-                    }
-                }
-                Ok(None) => {
-                    summary.skipped_no_new_bar += 1;
-                }
+            };
+            let queried = match candle_db.query_candles_strict_source(&filter, source, 1) {
+                Ok(res) => res,
                 Err(err) => {
                     eprintln!(
-                        "[signal_evaluator] evaluate failed for {} ({} {} {}): {err}",
-                        rec.id,
+                        "[signal_evaluator] strict candle query failed for {} {} {}: {err}",
                         source.as_str(),
                         symbol,
                         timeframe
                     );
-                    summary.errors += 1;
+                    query_failed = true;
+                    break;
                 }
+            };
+            let page_len = queried.bars.len();
+            if page_len == 0 {
+                break;
+            }
+            let mut max_page_ts = cursor_from_ms;
+            for bar in queried.bars {
+                let ts_ms = to_unix_millis(bar.timestamp);
+                if ts_ms > max_page_ts {
+                    max_page_ts = ts_ms;
+                }
+                if ts_ms.saturating_add(tf_ms) <= now_ms {
+                    closed_bars.push((ts_ms, bar));
+                }
+            }
+            if page_len < CLOSED_BAR_PAGE_LIMIT || max_page_ts <= cursor_from_ms {
+                break;
+            }
+            cursor_from_ms = max_page_ts.saturating_add(1);
+        }
+        if query_failed {
+            summary.errors += records.len();
+            continue;
+        }
+        closed_bars.sort_by_key(|(ts_ms, _)| *ts_ms);
+        closed_bars.dedup_by_key(|(ts_ms, _)| *ts_ms);
+
+        if closed_bars.is_empty() {
+            summary.skipped_no_new_bar += records.len();
+            continue;
+        }
+
+        for rec in records {
+            let sig_floor_ms = floor_for(&rec, &last_eval_map);
+            let mut evaluated_any = false;
+            let mut had_error = false;
+            for (bar_open_ms, bar) in &closed_bars {
+                if *bar_open_ms <= sig_floor_ms {
+                    continue;
+                }
+                let live_bar = candle_to_live_bar(bar, *bar_open_ms);
+                match evaluate_live_signal_in_db(
+                    main_db,
+                    Some(candle_db),
+                    Some(&rec.id),
+                    Some(&symbol),
+                    Some(&timeframe),
+                    &live_bar,
+                    now_ms,
+                ) {
+                    Ok(Some(view)) => {
+                        evaluated_any = true;
+                        summary.evaluated += 1;
+                        if let Some(map) = last_eval_map.as_mut() {
+                            map.insert(rec.id.clone(), *bar_open_ms);
+                        }
+                        if !is_open_status(&view.record.status) {
+                            break;
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(err) => {
+                        eprintln!(
+                            "[signal_evaluator] evaluate failed for {} ({} {} {}): {err}",
+                            rec.id,
+                            source.as_str(),
+                            symbol,
+                            timeframe
+                        );
+                        summary.errors += 1;
+                        had_error = true;
+                        break;
+                    }
+                }
+            }
+            if !evaluated_any && !had_error {
+                summary.skipped_no_new_bar += 1;
             }
         }
     }

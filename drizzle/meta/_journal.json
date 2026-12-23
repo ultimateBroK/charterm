@@ -78,6 +78,13 @@
       "when": 1798000000000,
       "tag": "0010_execution_safety_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798050000000,
+      "tag": "0011_signal_last_evaluated_bar",
+      "breakpoints": true
     }
   ]
 }

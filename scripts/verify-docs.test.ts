@@ -379,7 +379,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     const docsIndex = readRepoFile("docs/README.md");
     const candleDbRs = readRepoFile("crates/charterm_server/src/db/candle_db.rs");
 
-    expect(liveColumnCount).toBe(54);
+    expect(liveColumnCount).toBe(55);
     expect(gateColumnCount).toBe(13);
     expect(dbDoc).toContain(`${liveColumnCount} Columns`);
     expect(dbDoc).toContain(`${liveColumnCount} cols`);

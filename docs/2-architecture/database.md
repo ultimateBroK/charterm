@@ -14,7 +14,7 @@ flowchart LR
     subgraph MainDB["1. Main App DB — data/charterm.sqlite (WAL · 8 Tables)"]
         KV["kv<br/>Watchlist · Prefs · Threads · MT5 Snapshot"]
         MEM["trade_memories<br/>AI Setups · Pattern Probs · Lessons"]
-        SIG["trading_signals (54 cols)<br/>5-Col No-Repaint Unique Index · Execution Link · Milestone Snapshots"]
+        SIG["trading_signals (55 cols)<br/>5-Col No-Repaint Unique Index · Execution Link · Milestone Snapshots"]
         EVT["signal_state_events (8 cols)<br/>Append-Only Lifecycle & Execution Audit Log"]
         GATE["gate_equity_snapshots (13 cols)<br/>5-Min Buckets · Multi-Wallet NAV"]
         ORB["orb_fvg_signals (31 cols)<br/>NY ORB(30m) + FVG Lifecycle"]
@@ -41,7 +41,7 @@ flowchart LR
 ### 2.2 `trade_memories`
 - Columns: `id` (`TEXT PRIMARY KEY`), `symbol`, `timeframe`, `direction` (`BUY` | `SELL`), `entry_price`, `stop_loss`, `take_profit`, `status` (`PENDING` | `TP_HIT` | `SL_HIT` | `CANCELLED` | `EXPIRED`), `pnl_pips`, `pnl_rr`, `session`, `pattern`, `setup_reason`, `outcome_reason`, `lesson`, `created_at`, `evaluated_at`.
 
-### 2.3 `trading_signals` (54 Columns + Execution Link & Frozen Milestone Snapshots)
+### 2.3 `trading_signals` (55 Columns + Execution Link & Frozen Milestone Snapshots)
 
 ```mermaid
 stateDiagram-v2

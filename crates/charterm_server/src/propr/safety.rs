@@ -418,24 +418,32 @@ pub fn evaluate_pre_trade_safety(cfg: &SafetyConfig, input: &SafetyCheckInput) -
         Some(_) => {}
     }
 
-    if let Some(spread) = input.spread_bps {
-        if !spread.is_finite() || spread < 0.0 {
+    let spread = match input.spread_bps {
+        Some(v) => v,
+        None => {
             return SafetyVerdict::Block {
                 code: "ABNORMAL_SPREAD",
-                status: 422,
-                reason: "Invalid spread reading.".to_string(),
+                status: 503,
+                reason: "Missing live bid/ask spread reading.".to_string(),
             };
         }
-        if spread > cfg.max_spread_bps {
-            return SafetyVerdict::Block {
-                code: "ABNORMAL_SPREAD",
-                status: 422,
-                reason: format!(
-                    "Spread ({spread:.2} bps) exceeds maxSpreadBps ({:.2} bps).",
-                    cfg.max_spread_bps
-                ),
-            };
-        }
+    };
+    if !spread.is_finite() || spread < 0.0 {
+        return SafetyVerdict::Block {
+            code: "ABNORMAL_SPREAD",
+            status: 422,
+            reason: "Invalid spread reading.".to_string(),
+        };
+    }
+    if spread > cfg.max_spread_bps {
+        return SafetyVerdict::Block {
+            code: "ABNORMAL_SPREAD",
+            status: 422,
+            reason: format!(
+                "Spread ({spread:.2} bps) exceeds maxSpreadBps ({:.2} bps).",
+                cfg.max_spread_bps
+            ),
+        };
     }
 
     if let Some(req_px) = input.requested_price {
@@ -481,47 +489,61 @@ pub fn evaluate_pre_trade_safety(cfg: &SafetyConfig, input: &SafetyCheckInput) -
         }
     }
 
-    if let Some(daily_loss) = input.daily_loss_used_pct {
-        if !daily_loss.is_finite() || daily_loss < 0.0 {
+    let daily_loss = match input.daily_loss_used_pct {
+        Some(v) => v,
+        None => {
             return SafetyVerdict::Block {
                 code: "DAILY_LOSS_CAP",
                 status: 403,
-                reason: "Invalid daily loss metric.".to_string(),
+                reason: "Missing account daily loss usage metric.".to_string(),
             };
         }
-        if daily_loss >= cfg.max_daily_loss_pct {
-            return SafetyVerdict::Block {
-                code: "DAILY_LOSS_CAP",
-                status: 403,
-                reason: format!(
-                    "Daily loss used ({daily_loss:.2}%) reached maxDailyLossPct ({:.2}%).",
-                    cfg.max_daily_loss_pct
-                ),
-            };
-        }
+    };
+    if !daily_loss.is_finite() || daily_loss < 0.0 {
+        return SafetyVerdict::Block {
+            code: "DAILY_LOSS_CAP",
+            status: 403,
+            reason: "Invalid daily loss metric.".to_string(),
+        };
+    }
+    if daily_loss >= cfg.max_daily_loss_pct {
+        return SafetyVerdict::Block {
+            code: "DAILY_LOSS_CAP",
+            status: 403,
+            reason: format!(
+                "Daily loss used ({daily_loss:.2}%) reached maxDailyLossPct ({:.2}%).",
+                cfg.max_daily_loss_pct
+            ),
+        };
     }
 
-    if input.open_risk_pct.is_some() || input.order_risk_pct.is_some() {
-        let open = input.open_risk_pct.unwrap_or(0.0);
-        let order = input.order_risk_pct.unwrap_or(0.0);
-        if !open.is_finite() || open < 0.0 || !order.is_finite() || order < 0.0 {
+    let (open, order) = match (input.open_risk_pct, input.order_risk_pct) {
+        (Some(o), Some(r)) => (o, r),
+        _ => {
             return SafetyVerdict::Block {
                 code: "OPEN_RISK_CAP",
                 status: 403,
-                reason: "Invalid open/order risk metric.".to_string(),
+                reason: "Missing open or order risk metric (attach SL leg and refresh account equity).".to_string(),
             };
         }
-        let projected = open + order;
-        if !projected.is_finite() || projected > cfg.max_open_risk_pct {
-            return SafetyVerdict::Block {
-                code: "OPEN_RISK_CAP",
-                status: 403,
-                reason: format!(
-                    "Projected open risk ({projected:.2}%) exceeds maxOpenRiskPct ({:.2}%).",
-                    cfg.max_open_risk_pct
-                ),
-            };
-        }
+    };
+    if !open.is_finite() || open < 0.0 || !order.is_finite() || order < 0.0 {
+        return SafetyVerdict::Block {
+            code: "OPEN_RISK_CAP",
+            status: 403,
+            reason: "Invalid open/order risk metric.".to_string(),
+        };
+    }
+    let projected = open + order;
+    if !projected.is_finite() || projected > cfg.max_open_risk_pct {
+        return SafetyVerdict::Block {
+            code: "OPEN_RISK_CAP",
+            status: 403,
+            reason: format!(
+                "Projected open risk ({projected:.2}%) exceeds maxOpenRiskPct ({:.2}%).",
+                cfg.max_open_risk_pct
+            ),
+        };
     }
 
     SafetyVerdict::Allow
@@ -1433,7 +1455,7 @@ mod tests {
                     .map_err(|e| e.to_string())
             })
             .unwrap();
-        assert_eq!(ts_cols, 54);
+        assert_eq!(ts_cols, 55);
         assert_eq!(gate_cols, 13);
         assert_eq!(audit_cols, 15);
         assert_eq!(idem_cols, 6);
@@ -1669,5 +1691,44 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn test_missing_safety_inputs_block_opening_orders_but_allow_reduce_only() {
+        let cfg = SafetyConfig::default();
+        let make = |spread_bps, open_risk_pct, order_risk_pct, daily_loss_used_pct, reduce_only| {
+            SafetyCheckInput {
+                reduce_only,
+                close_position: false,
+                quote_status: FeedStatus::Live,
+                quote_age_ms: Some(1),
+                reference_price: Some(2650.0),
+                requested_price: Some(2650.0),
+                spread_bps,
+                open_risk_pct,
+                order_risk_pct,
+                daily_loss_used_pct,
+            }
+        };
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(None, Some(0.5), Some(0.5), Some(0.2), false)),
+            SafetyVerdict::Block { code: "ABNORMAL_SPREAD", status: 503, .. }
+        ));
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(Some(5.0), Some(0.5), Some(0.5), None, false)),
+            SafetyVerdict::Block { code: "DAILY_LOSS_CAP", status: 403, .. }
+        ));
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(Some(5.0), None, Some(0.5), Some(0.2), false)),
+            SafetyVerdict::Block { code: "OPEN_RISK_CAP", status: 403, .. }
+        ));
+        assert!(matches!(
+            evaluate_pre_trade_safety(&cfg, &make(Some(5.0), Some(0.5), None, Some(0.2), false)),
+            SafetyVerdict::Block { code: "OPEN_RISK_CAP", status: 403, .. }
+        ));
+        assert_eq!(
+            evaluate_pre_trade_safety(&cfg, &make(None, None, None, None, true)),
+            SafetyVerdict::Allow
+        );
     }
 }

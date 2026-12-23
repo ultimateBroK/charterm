@@ -104,6 +104,8 @@ pub struct TrackedSignalRecord {
     pub slippage_points: Option<f64>,
     #[serde(default)]
     pub source_divergence_bps: Option<f64>,
+    #[serde(default)]
+    pub last_evaluated_bar_time: Option<i64>,
     pub notes_vi: Vec<String>,
     pub snapshot_json: Option<String>,
     pub created_at: String,
@@ -1462,6 +1464,7 @@ mod tests {
             actual_fill_price: None,
             slippage_points: None,
             source_divergence_bps: None,
+            last_evaluated_bar_time: None,
             notes_vi: vec![],
             snapshot_json: None,
             created_at: "2025-01-01T00:00:00Z".to_string(),

@@ -69,9 +69,10 @@ export interface SignalStateEvent {
 
 export interface ExecutionSplitStats {
   liveLinkedCount: number;
+  unverifiedLinkedCount?: number;
   shadowOnlyCount: number;
   avgLiveSlippagePoints: number | null;
-  /** Fraction in [0, 1] for live-linked closed trades only; never includes shadow fills. */
+  /** Fraction in [0, 1] for broker-verified live closed trades only; never includes shadow or unverified fills. */
   liveWinRate: number | null;
   /** Fraction in [0, 1] for shadow-only simulated closed trades only. */
   shadowWinRate: number | null;
@@ -105,6 +106,7 @@ export interface DeskSignalDetailResponse {
 
 export const EMPTY_EXECUTION_SPLIT: ExecutionSplitStats = {
   liveLinkedCount: 0,
+  unverifiedLinkedCount: 0,
   shadowOnlyCount: 0,
   avgLiveSlippagePoints: null,
   liveWinRate: null,
@@ -285,6 +287,7 @@ export function normalizeExecutionSplit(raw: unknown): ExecutionSplitStats {
   if (!isRecord(raw)) return EMPTY_EXECUTION_SPLIT;
   return {
     liveLinkedCount: Math.max(0, Math.trunc(asFiniteNumber(raw.liveLinkedCount, 0))),
+    unverifiedLinkedCount: Math.max(0, Math.trunc(asFiniteNumber(raw.unverifiedLinkedCount, 0))),
     shadowOnlyCount: Math.max(0, Math.trunc(asFiniteNumber(raw.shadowOnlyCount, 0))),
     avgLiveSlippagePoints: asNullableNumber(raw.avgLiveSlippagePoints),
     liveWinRate: pctToFraction(raw.liveWinRate),

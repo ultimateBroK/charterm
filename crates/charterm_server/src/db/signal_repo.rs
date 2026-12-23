@@ -93,6 +93,8 @@ pub fn list_broker_verified_signal_ids(main_db: &MainDb) -> Result<HashSet<Strin
 #[serde(rename_all = "camelCase")]
 pub struct ExecutionSplitStats {
     pub live_linked_count: usize,
+    #[serde(default)]
+    pub unverified_linked_count: usize,
     pub shadow_only_count: usize,
     pub avg_live_slippage_points: Option<f64>,
     pub live_win_rate: Option<f64>,
@@ -221,6 +223,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<TrackedSignalRecord> {
         actual_fill_price: row.get("actual_fill_price")?,
         slippage_points: row.get("slippage_points")?,
         source_divergence_bps: row.get("source_divergence_bps")?,
+        last_evaluated_bar_time: row.get("last_evaluated_bar_time")?,
         notes_vi: parse_notes_vi(notes_raw),
         snapshot_json: row.get("snapshot_json")?,
         created_at: row.get("created_at")?,
@@ -420,8 +423,12 @@ fn persist_signal_update_on_conn(
                  execution_source = CASE
                      WHEN execution_source IN ('mt5', 'propr') THEN execution_source
                      ELSE COALESCE(?18, execution_source)
+                 END,
+                 last_evaluated_bar_time = CASE
+                     WHEN ?19 IS NULL THEN last_evaluated_bar_time
+                     ELSE MAX(COALESCE(last_evaluated_bar_time, 0), ?19)
                  END
-             WHERE id = ?19",
+             WHERE id = ?20",
         )
         .map_err(|e| e.to_string())?;
     stmt.execute(params![
@@ -443,6 +450,7 @@ fn persist_signal_update_on_conn(
         rec.evaluated_at,
         rec.simulated_fill_price,
         rec.execution_source,
+        rec.last_evaluated_bar_time,
         rec.id,
     ])
     .map_err(|e| e.to_string())?;
@@ -708,6 +716,7 @@ fn build_record_from_signal(
         actual_fill_price: None,
         slippage_points: None,
         source_divergence_bps: None,
+        last_evaluated_bar_time: None,
         notes_vi: sig.notes_vi.clone(),
         snapshot_json: None,
         created_at: now_iso.clone(),
@@ -980,6 +989,21 @@ fn list_open_shadow_signals(
     })
 }
 
+fn signal_sources_match(
+    existing_source: Option<&str>,
+    incoming_source: Option<HistoricalCandleSource>,
+) -> bool {
+    let Some(existing_raw) = existing_source.map(str::trim).filter(|s| !s.is_empty()) else {
+        // Legacy rows without recorded source cannot be safely advanced by an arbitrary feed.
+        return incoming_source.is_none();
+    };
+    let Some(incoming) = incoming_source else {
+        return false;
+    };
+    HistoricalCandleSource::parse_strict(existing_raw)
+        .is_some_and(|existing| existing == incoming)
+}
+
 fn sync_shadow_signals(
     input: &SyncPlaybookSignalInput<'_>,
     symbol: &str,
@@ -988,6 +1012,10 @@ fn sync_shadow_signals(
 ) -> Result<(), String> {
     let mut open_setups = HashSet::new();
     for open in list_open_shadow_signals(input.main_db, symbol, timeframe)? {
+        if !signal_sources_match(open.signal_source.as_deref(), input.candle_source) {
+            open_setups.insert(open.setup);
+            continue;
+        }
         let mut advanced =
             advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
         apply_simulated_fill_separation(&mut advanced);
@@ -1123,31 +1151,36 @@ pub fn sync_playbook_signal_lifecycle(
 
     let mut open_signal = get_open_signal_for_pair(input.main_db, &symbol, &timeframe)?;
     if let Some(open) = open_signal.take() {
-        let advanced_raw =
-            advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
-        let mut advanced = capture_milestone_snapshots_if_needed(
-            Some(&open),
-            advanced_raw,
-            input.ltf_bars,
-            input.live_bar,
-            input.now_ms,
-            input.candle_db,
-        );
-        apply_simulated_fill_separation(&mut advanced);
-        let transition_evt = (open.status != advanced.status).then(|| {
-            build_state_event(
-                &advanced.id,
-                Some(&open.status),
-                &advanced.status,
-                advanced.invalidation_reason.clone(),
-                event_bar_time_ms(&advanced),
-                advanced.signal_source.clone(),
+        if !signal_sources_match(open.signal_source.as_deref(), input.candle_source) {
+            // Never advance an open signal with candles from a different or unspecified source.
+            open_signal = Some(open);
+        } else {
+            let advanced_raw =
+                advance_signal_lifecycle(&open, input.ltf_bars, input.live_bar, Some(input.now_ms));
+            let mut advanced = capture_milestone_snapshots_if_needed(
+                Some(&open),
+                advanced_raw,
+                input.ltf_bars,
+                input.live_bar,
                 input.now_ms,
-            )
-        });
-        persist_signal_update_with_event(input.main_db, &advanced, transition_evt.as_ref())?;
-        if is_open_status(&advanced.status) {
-            open_signal = Some(advanced);
+                input.candle_db,
+            );
+            apply_simulated_fill_separation(&mut advanced);
+            let transition_evt = (open.status != advanced.status).then(|| {
+                build_state_event(
+                    &advanced.id,
+                    Some(&open.status),
+                    &advanced.status,
+                    advanced.invalidation_reason.clone(),
+                    event_bar_time_ms(&advanced),
+                    advanced.signal_source.clone(),
+                    input.now_ms,
+                )
+            });
+            persist_signal_update_with_event(input.main_db, &advanced, transition_evt.as_ref())?;
+            if is_open_status(&advanced.status) {
+                open_signal = Some(advanced);
+            }
         }
     }
 
@@ -1404,6 +1437,14 @@ pub fn evaluate_live_signal_in_db(
         now_ms,
         candle_db,
     );
+    if live_ts.saturating_add(tf_ms) <= now_ms {
+        advanced.last_evaluated_bar_time = Some(
+            existing
+                .last_evaluated_bar_time
+                .unwrap_or(0)
+                .max(live_ts),
+        );
+    }
     apply_simulated_fill_separation(&mut advanced);
     let transition_evt = (existing.status != advanced.status).then(|| {
         build_state_event(
@@ -1662,7 +1703,9 @@ pub fn link_execution_to_signal_in_db(
 }
 
 pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplitStats, String> {
+    let verified_ids = list_broker_verified_signal_ids(main_db)?;
     let rows: Vec<(
+        String,
         Option<String>,
         Option<f64>,
         Option<f64>,
@@ -1672,7 +1715,7 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
     )> = main_db.with_conn(|conn| {
         let mut stmt = conn
             .prepare_cached(
-                "SELECT execution_source, simulated_fill_price, actual_fill_price,
+                "SELECT id, execution_source, simulated_fill_price, actual_fill_price,
                         slippage_points, status, realized_rr
                  FROM trading_signals",
             )
@@ -1686,6 +1729,7 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
                     row.get(3)?,
                     row.get(4)?,
                     row.get(5)?,
+                    row.get(6)?,
                 ))
             })
             .map_err(|e| e.to_string())?;
@@ -1693,6 +1737,7 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
     })?;
 
     let mut live_linked_count = 0usize;
+    let mut unverified_linked_count = 0usize;
     let mut shadow_only_count = 0usize;
     let mut slippage_sum = 0.0_f64;
     let mut slippage_count = 0usize;
@@ -1701,16 +1746,18 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
     let mut shadow_closed = 0usize;
     let mut shadow_wins = 0usize;
 
-    for (exec_src, sim_fill, actual_fill, slippage, status, realized_rr) in rows {
-        let is_live_linked = actual_fill.is_some()
+    for (id, exec_src, sim_fill, actual_fill, slippage, status, realized_rr) in rows {
+        let is_linked_venue = actual_fill.is_some()
             && matches!(exec_src.as_deref(), Some("mt5" | "propr"));
-        let is_shadow_only = !is_live_linked
+        let is_broker_verified = is_linked_venue && verified_ids.contains(&id);
+        let is_unverified_linked = is_linked_venue && !is_broker_verified;
+        let is_shadow_only = !is_linked_venue
             && (exec_src.as_deref() == Some("shadow") || sim_fill.is_some());
         let is_closed = is_closed_trade_status(&status);
         let is_win = status == "TP2_HIT"
             || (status == "BE_HIT" && realized_rr.unwrap_or(0.0) > 0.0);
 
-        if is_live_linked {
+        if is_broker_verified {
             live_linked_count += 1;
             if let Some(s) = slippage.filter(|v| v.is_finite()) {
                 slippage_sum += s;
@@ -1722,6 +1769,8 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
                     live_wins += 1;
                 }
             }
+        } else if is_unverified_linked {
+            unverified_linked_count += 1;
         } else if is_shadow_only {
             shadow_only_count += 1;
             if is_closed {
@@ -1735,6 +1784,7 @@ pub fn get_signal_execution_breakdown(main_db: &MainDb) -> Result<ExecutionSplit
 
     Ok(ExecutionSplitStats {
         live_linked_count,
+        unverified_linked_count,
         shadow_only_count,
         avg_live_slippage_points: if slippage_count > 0 {
             Some(round_dec(slippage_sum / slippage_count as f64, 6))
@@ -2390,8 +2440,31 @@ mod tests {
         .unwrap_err();
         assert!(overwrite_err.starts_with("CONFLICT:"), "got: {overwrite_err}");
 
+        let split_unverified = get_signal_execution_breakdown(&main_db).unwrap();
+        assert_eq!(split_unverified.live_linked_count, 0);
+        assert_eq!(split_unverified.unverified_linked_count, 1);
+        assert_eq!(split_unverified.shadow_only_count, 0);
+        assert_eq!(split_unverified.avg_live_slippage_points, None);
+
+        // Upgrade the same link to broker-verified so it enters verified live stats.
+        link_execution_to_signal_in_db(
+            &main_db,
+            &sig1_id,
+            &LinkExecutionInput {
+                execution_source: "mt5".to_string(),
+                execution_venue_order_id: "mt5-5511".to_string(),
+                actual_fill_price: 2650.40,
+                mt5_ticket: Some(5511),
+                source_divergence_bps: Some(1.5),
+                verified_by_broker: true,
+                now_ms: t0 + 3_500,
+            },
+        )
+        .unwrap();
+
         let split1 = get_signal_execution_breakdown(&main_db).unwrap();
         assert_eq!(split1.live_linked_count, 1);
+        assert_eq!(split1.unverified_linked_count, 0);
         assert_eq!(split1.shadow_only_count, 0);
         assert_eq!(split1.avg_live_slippage_points, Some(0.4));
 

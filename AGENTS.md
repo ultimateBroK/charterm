@@ -34,7 +34,7 @@
 - **No-Repaint Anchor (`confirmed_bar_time`)**: Signals anchor to closed bar timestamps (`UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`).
 
 ## 4. Dual SQLite (`crates/charterm_server/src/db/`, `drizzle/*.sql`)
-- **Main DB (`data/charterm.sqlite`)**: 8 tables — `kv`, `trade_memories`, `trading_signals` (54 cols), `signal_state_events` (8 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols), `execution_audit_log` (15 cols, append-only), `execution_idempotency_keys` (6 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
+- **Main DB (`data/charterm.sqlite`)**: 8 tables — `kv`, `trade_memories`, `trading_signals` (55 cols), `signal_state_events` (8 cols), `gate_equity_snapshots` (13 cols), `orb_fvg_signals` (31 cols), `execution_audit_log` (15 cols, append-only), `execution_idempotency_keys` (6 cols). Accessed via `rusqlite` (bundled WAL + `prepare_cached`) in `charterm_server` (with 300s periodic WAL checkpoint), migrating via `drizzle/*.sql`.
 - **Candle DB (`data/market-history.sqlite`)**: `historical_candles` (WAL mode, PK `(symbol, timeframe, timestamp)`, index `idx_candles_range`, auto `:memory:` in Rust tests).
 
 ## 5. 12 Unified AI Tools (`lib/ai/prompts/constants.ts`, `crates/charterm_server/src/ai/tools/`)

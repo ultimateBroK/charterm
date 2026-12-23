@@ -83,6 +83,9 @@ export type ProprOrderSpaceProps = {
   proprSnapshot?: ProprPortfolioSnapshot | null;
   onRefreshPropr?: () => void;
   active?: boolean;
+  /** Optional tracked signal ID attached to the next opening order for broker-verified auto-linking. */
+  attachedSignalId?: string | null;
+  onSignalConsumed?: (signalId: string) => void;
 };
 
 type OrderFeedback =
@@ -490,6 +493,8 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
   proprSnapshot,
   onRefreshPropr,
   active = true,
+  attachedSignalId = null,
+  onSignalConsumed,
 }: ProprOrderSpaceProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -976,6 +981,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           positionId: currentSymbolPosition?.positionId ?? null,
           conditionalLegs: activeConditionalLegs,
           idempotencyKey: intent.key,
+          ...(attachedSignalId && !reduceOnly ? { signalId: attachedSignalId } : {}),
         }),
       });
       const json = await res.json();
@@ -983,6 +989,9 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         throw new Error(json?.error || `HTTP ${res.status}`);
       }
       pendingIntentRef.current = null;
+      if (attachedSignalId && !reduceOnly) {
+        onSignalConsumed?.(attachedSignalId);
+      }
       setFeedback(null);
       setAmountInput("");
       emitProprOrdersChanged({

@@ -356,7 +356,8 @@ async fn desk_signals_closed_loop_lifecycle_and_error_handling() {
         .json()
         .await
         .unwrap();
-    assert_eq!(list_after_link["executionSplit"]["liveLinkedCount"], 1);
+    assert_eq!(list_after_link["executionSplit"]["liveLinkedCount"], 0);
+    assert_eq!(list_after_link["executionSplit"]["unverifiedLinkedCount"], 1);
     assert_eq!(list_after_link["executionSplit"]["shadowOnlyCount"], 0);
 
     // 5. Duplicate POST with same executionVenueOrderId on a second signal returns 409 Conflict.
