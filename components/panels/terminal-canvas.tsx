@@ -41,6 +41,7 @@ import {
   useTerminalStreamData,
   useTerminalAnnotations,
   useMobileChartHudLayout,
+  resolveEffectiveFreshness,
 } from "./terminal-canvas/index";
 import { useBarReplay } from "./terminal-canvas/use-bar-replay";
 import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
@@ -537,6 +538,14 @@ export function TerminalCanvas({
   );
   const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
   const decimals = seriesData?.snapshot?.decimals ?? 2;
+  const hudFreshness = barReplay.isReplayActive
+    ? resolveEffectiveFreshness({
+        rawFreshness: freshness,
+        isLiveConnected,
+        isMarketClosed,
+        isReplayActive: true,
+      })
+    : freshness;
 
   const { data: smcData } = useDeskFetch<DeskSmcResponse>(
     `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`,
@@ -1180,8 +1189,8 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div className="flex flex-wrap @[860px]/toolbar:flex-nowrap items-center justify-between gap-1.5 px-2 pb-1">
-                      <div className="@[860px]/toolbar:hidden min-w-0 flex-1 overflow-x-auto scrollbar-none pr-1">
+                    <div className="flex flex-col @[860px]/toolbar:flex-row @[860px]/toolbar:items-center @[860px]/toolbar:justify-between gap-1.5 px-2 pb-1">
+                      <div className="@[860px]/toolbar:hidden w-full min-w-0 overflow-x-auto scrollbar-none">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
@@ -1190,21 +1199,17 @@ export function TerminalCanvas({
                       <DataQualityHud
                         symbol={symbol}
                         feedSource={effectiveMarketSource}
-                        status={
-                          barReplay.isReplayActive
-                            ? "REPLAY"
-                            : (freshness?.status ?? "DISCONNECTED")
-                        }
-                        ageMs={freshness?.ageMs ?? null}
-                        ageBasis={freshness?.ageBasis ?? "none"}
+                        status={hudFreshness.status}
+                        ageMs={hudFreshness.ageMs}
+                        ageBasis={hudFreshness.ageBasis}
                         chartPrice={chartLastPrice ?? 0}
-                        brokerPrice={mt5LivePrice}
+                        brokerPrice={barReplay.isReplayActive ? null : mt5LivePrice}
                         decimals={decimals}
                         barCount={candles.length}
                         expectedMinBars={200}
-                        uiRxLagMs={uiRxLagMs}
+                        uiRxLagMs={barReplay.isReplayActive ? null : uiRxLagMs}
                         locale={isVi ? "vi" : "en"}
-                        className="shrink-0 @[860px]/toolbar:ml-auto"
+                        className="self-start @[860px]/toolbar:self-auto @[860px]/toolbar:ml-auto shrink-0"
                       />
                     </div>
 

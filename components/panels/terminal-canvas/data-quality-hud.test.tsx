@@ -71,4 +71,28 @@ describe("DataQualityHud", () => {
       expect(html).toContain(status);
     }
   });
+
+  test("REPLAY mode suppresses live latency, vendor basis, and broker delta", () => {
+    const html = renderToStaticMarkup(
+      <DataQualityHud
+        symbol="XAUUSD"
+        feedSource="gate"
+        status="REPLAY"
+        ageMs={null}
+        ageBasis="none"
+        chartPrice={3421.85}
+        brokerPrice={null}
+        decimals={2}
+        barCount={300}
+        expectedMinBars={200}
+        uiRxLagMs={null}
+        locale="en"
+      />,
+    );
+    expect(html).toContain("REPLAY");
+    expect(html).toContain("no tick");
+    expect(html).not.toContain("vendor");
+    expect(html).not.toContain("ui ");
+    expect(html).not.toContain("Δ");
+  });
 });

@@ -328,6 +328,46 @@ export function reconcileLiveStreamCandles(params: {
   return { candles: combined, nextSameBarOverlay };
 }
 
+export function resolveEffectiveFreshness(params: {
+  rawFreshness: FeedFreshness | null;
+  isLiveConnected: boolean;
+  isMarketClosed: boolean;
+  isReplayActive?: boolean;
+}): FeedFreshness {
+  const { rawFreshness, isLiveConnected, isMarketClosed, isReplayActive = false } = params;
+  if (isReplayActive) {
+    return {
+      status: "REPLAY",
+      vendorTsMs: null,
+      serverRxMs: null,
+      ageMs: null,
+      ageBasis: "none",
+    };
+  }
+  if (isMarketClosed) {
+    if (rawFreshness?.status === "MARKET_CLOSED") {
+      return rawFreshness;
+    }
+    return {
+      status: "MARKET_CLOSED",
+      vendorTsMs: rawFreshness?.vendorTsMs ?? null,
+      serverRxMs: rawFreshness?.serverRxMs ?? null,
+      ageMs: rawFreshness?.ageMs ?? null,
+      ageBasis: rawFreshness?.ageBasis ?? "none",
+    };
+  }
+  if (!isLiveConnected || !rawFreshness) {
+    return {
+      status: "DISCONNECTED",
+      vendorTsMs: null,
+      serverRxMs: null,
+      ageMs: null,
+      ageBasis: "none",
+    };
+  }
+  return rawFreshness;
+}
+
 export function useTerminalStreamData({
   symbol,
   timeframe,
@@ -687,6 +727,17 @@ export function useTerminalStreamData({
     }
   }, [liveCandle, liveSource, baseCandles, timeframe, triggerSeriesRefetch, isMarketClosed]);
 
+  const effectiveFreshness = useMemo(
+    () =>
+      resolveEffectiveFreshness({
+        rawFreshness: freshness,
+        isLiveConnected,
+        isMarketClosed,
+      }),
+    [freshness, isLiveConnected, isMarketClosed],
+  );
+  const effectiveUiRxLagMs = isLiveConnected && !isMarketClosed ? uiRxLagMs : null;
+
   return {
     candles,
     chartError,
@@ -703,8 +754,8 @@ export function useTerminalStreamData({
     marketStatusKind: marketStatus.status,
     isHolidayLiveOverride,
     isLiveFeedActive,
-    freshness,
-    uiRxLagMs,
+    freshness: effectiveFreshness,
+    uiRxLagMs: effectiveUiRxLagMs,
     handleLoadOlderCandles,
     isLoadingOlder,
   };
