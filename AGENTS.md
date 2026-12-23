@@ -49,8 +49,8 @@ bun run test:all                       # Full TS + Rust suite (0 fail)
 bun run test:unit                      # Pure domain/hook unit tests (lib/, hooks/)
 bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests (components/, src/, toolkit/)
 bun run test:docs                      # Docs & asset parity gates
-cargo test --workspace --locked        # Rust workspace suite (7 crates: 160 pass, 1 fail*, 1 ignored)
-bun test                               # Full Bun suite (2,121 pass, 1 fail* across 250 files)
+cargo test --workspace --locked        # Rust workspace suite (7 crates / 40 binaries: 259 pass, 0 fail, 1 ignored)
+bun test                               # Full Bun suite (2,168 pass, 0 fail across 257 files)
 bun run packages:build                 # Build @auroragl/{core,smc,react,ui}
 bun test scripts/verify-docs.test.ts   # Docs & asset parity gate
 bun run test:bun                       # Bun unit tests (risk calc, calendar, interpret, native smc bridge)
