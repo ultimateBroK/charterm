@@ -90,6 +90,9 @@ async fn async_main(cwd: PathBuf) {
         }
     });
 
+    let eval_handle =
+        charterm_server::market::signal_evaluator::spawn_signal_evaluator(state.clone());
+
     let port: u16 = std::env::var("PORT")
         .ok()
         .and_then(|p| p.parse().ok())
@@ -150,6 +153,12 @@ async fn async_main(cwd: PathBuf) {
         .is_err()
     {
         eprintln!("[charterm_server] maintenance loop did not stop within 5s deadline");
+    }
+    if tokio::time::timeout(Duration::from_secs(5), eval_handle)
+        .await
+        .is_err()
+    {
+        eprintln!("[charterm_server] signal_evaluator did not stop within 5s deadline");
     }
 
     if let Err(e) = state.main_db.checkpoint_truncate() {
