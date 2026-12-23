@@ -1,10 +1,59 @@
 #!/usr/bin/env bun
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import ts from "typescript";
 
 export const MAX_HANDWRITTEN_ANY = 80;
 export const GENERATED_EXCLUSIONS = new Set(["src/routeTree.gen.ts"]);
+const WALK_SKIP_DIRS = new Set([
+  ".git",
+  ".data",
+  ".cache",
+  ".codegraph",
+  ".dirac-cache",
+  ".superpowers",
+  ".tanstack",
+  ".agents",
+  ".impeccable",
+  "node_modules",
+  "dist",
+  "target",
+  "data",
+  "docs",
+  "models",
+  "coverage",
+  "test-results",
+  "playwright-report",
+]);
+
+export function walkSourceFiles(rootDir: string, currentDir = rootDir): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+    const full = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      if (WALK_SKIP_DIRS.has(entry.name)) continue;
+      out.push(...walkSourceFiles(rootDir, full));
+    } else if (entry.isFile() && /\.(ts|tsx|mts|cts)$/.test(entry.name)) {
+      out.push(path.relative(rootDir, full).replace(/\\/g, "/"));
+    }
+  }
+  return out;
+}
+
+function listCandidateFiles(): string[] {
+  try {
+    return execSync('git ls-files "*.ts" "*.tsx" "*.mts" "*.cts"', {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .trim()
+      .split("\n")
+      .filter(Boolean);
+  } catch {
+    return walkSourceFiles(process.cwd());
+  }
+}
 
 export function countExplicitAnyInSource(filePath: string, source: string): number {
   const sf = ts.createSourceFile(
@@ -47,10 +96,7 @@ export function scanTrackedAny(files: string[]): {
 }
 
 if (import.meta.main) {
-  const files = execSync('git ls-files "*.ts" "*.tsx" "*.mts" "*.cts"', { encoding: "utf8" })
-    .trim()
-    .split("\n")
-    .filter(Boolean);
+  const files = listCandidateFiles();
   const res = scanTrackedAny(files);
   console.log(
     `[check:any] handwritten=${res.handwritten} (budget<=${MAX_HANDWRITTEN_ANY}) rawTotal=${res.total}`,
