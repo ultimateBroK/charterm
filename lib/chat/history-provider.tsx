@@ -109,6 +109,20 @@ class FormattedStorageHistoryAdapter implements ThreadHistoryAdapter {
   }
 }
 
+export function createFormattedHistoryAdapter(
+  storage: AsyncStorageLike,
+  prefix: string,
+  getRemoteId: () => string | undefined,
+  initializeRemoteId: () => Promise<string>,
+): ThreadHistoryAdapter {
+  return new FormattedStorageHistoryAdapter(
+    storage,
+    prefix,
+    getRemoteId,
+    initializeRemoteId,
+  );
+}
+
 export function createFormattedHistoryProvider(
   storage: AsyncStorageLike,
   prefix: string,
@@ -116,7 +130,7 @@ export function createFormattedHistoryProvider(
   const Provider: FC<PropsWithChildren> = ({ children }) => {
     const aui = useAui();
     const history = useMemo(() => {
-      return new FormattedStorageHistoryAdapter(
+      return createFormattedHistoryAdapter(
         storage,
         prefix,
         () => aui.threadListItem.getState().remoteId,

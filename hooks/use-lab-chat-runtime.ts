@@ -19,8 +19,9 @@ import {
 import type { ChatTransport } from "ai";
 import { useEffect, useMemo, useRef } from "react";
 
-import { createFormattedHistoryProvider } from "@/lib/chat/history-provider";
+import { createFormattedHistoryAdapter } from "@/lib/chat/history-provider";
 import { createSqliteApiStorage } from "@/lib/chat/sqlite-storage";
+import type { AsyncStorageLike } from "@assistant-ui/core/react";
 
 import { loadLabSettings } from "@/lib/lab-settings";
 
@@ -77,7 +78,11 @@ function useDynamicChatTransport(
   );
 }
 
-function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
+function useChatThreadRuntime(
+  storage: AsyncStorageLike,
+  prefix: string,
+  options?: LabChatOptions,
+): AssistantRuntime {
   const defaultTransport = useMemo(() => createDefaultLabTransport(), []);
   const rawTransport = options?.transport ?? defaultTransport;
   const transport = useDynamicChatTransport(rawTransport);
@@ -90,7 +95,23 @@ function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
     transport,
   });
 
-  const runtime = useAISDKRuntime(chat);
+  // Pass history adapter directly to useAISDKRuntime to bypass RuntimeAdaptersContext
+  // (which splits when bun resolves two peer-hashed copies of @assistant-ui/core).
+  const history = useMemo(
+    () =>
+      createFormattedHistoryAdapter(
+        storage,
+        prefix,
+        () => aui.threadListItem.getState().remoteId,
+        async () => {
+          const { remoteId } = await aui.threadListItem.initialize();
+          return remoteId;
+        },
+      ),
+    [aui, storage, prefix],
+  );
+
+  const runtime = useAISDKRuntime(chat, { adapters: { history } });
 
   useEffect(() => {
     if (rawTransport instanceof AssistantChatTransport) {
@@ -208,13 +229,13 @@ export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
           }
         }
       },
-      unstable_Provider: createFormattedHistoryProvider(storage, prefix),
+      unstable_useAdapters: undefined,
     };
   }, [storage]);
 
   return useRemoteThreadListRuntime({
     runtimeHook: function RuntimeHook() {
-      return useChatThreadRuntime(options);
+      return useChatThreadRuntime(storage, prefix, options);
     },
     adapter,
     allowNesting: true,

@@ -827,20 +827,20 @@ function ChatInner({
 
   // The drawer has no desk topbar to portal into, so it carries its own header.
   const embeddedHeader = embedInDesk ? (
-    <div className="flex shrink-0 items-center justify-between border-b border-border/40 dark:border-white/[0.075] px-2.5 py-1.5 bg-transparent">
+    <div className="flex h-8.5 shrink-0 items-center justify-between gap-2 border-b border-border/40 dark:border-white/[0.06] px-2.5 bg-transparent">
       <div className="flex items-center gap-1.5 min-w-0">
         <DrawerThreadPopover />
-        <span className="text-muted-foreground/40 font-mono text-xs select-none">/</span>
+        <span className="text-muted-foreground/35 font-mono text-[11px] select-none">/</span>
         <ThreadTitle />
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center shrink-0">
         <ThreadListNew
           variant="ghost"
           size="icon-sm"
           fullWidth={false}
           aria-label={t.chat.newChat}
           title={t.chat.newChat}
-          className="size-7 rounded-md p-0 justify-center"
+          className="size-6.5 rounded-md p-0 justify-center focus-visible:ring-0"
         >
           <PlusIcon className="size-3.5 shrink-0 text-primary" />
           <span className="sr-only">{t.chat.newChat}</span>

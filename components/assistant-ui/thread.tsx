@@ -166,10 +166,10 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
   return (
     <ThreadPrimitive.Root
-      className="aui-root aui-thread-root @container flex h-full min-h-0 flex-1 flex-col bg-transparent"
+      className="aui-root aui-thread-root @container/chat flex h-full min-h-0 flex-1 flex-col bg-transparent"
       style={{
         ["--thread-max-width" as string]: "72rem",
-        ["--composer-radius" as string]: "1.375rem",
+        ["--composer-radius" as string]: "1.25rem",
       }}
     >
       <ThreadPrimitive.Viewport
@@ -177,12 +177,12 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
           // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
-          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-2.5 sm:px-6 pt-3 pb-2",
+          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-2.5 @[480px]/chat:px-6 pt-2.5 @[480px]/chat:pt-3 pb-2",
           isEmpty && "justify-center",
         )}
       >
         <AuiIf condition={isNewChatView}>
-          <div className="my-auto flex w-full flex-col items-center justify-center py-4">
+          <div className="my-auto flex w-full flex-col items-center justify-center py-2 @[480px]/chat:py-4">
             <Welcome />
           </div>
         </AuiIf>
@@ -203,7 +203,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-2.5 sm:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-1 bg-transparent",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 @[480px]/chat:gap-1.5 overflow-visible px-2.5 @[480px]/chat:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-1 bg-transparent",
           isEmpty && "bg-transparent",
         )}
       >
@@ -603,8 +603,8 @@ const Composer: FC = () => {
             onKeyDown={handleKeyDown}
             className="aui-composer-input"
           />
-          <Prompt.Footer>
-            <Prompt.Tools>
+          <Prompt.Footer className="gap-1.5 px-2 pb-2 pt-0.5 @[480px]/chat:px-3 @[480px]/chat:pb-2.5">
+            <Prompt.Tools className="flex-nowrap gap-1 @[480px]/chat:gap-1.5 min-w-0">
               <Prompt.Menu label={t.chat.addMenuLabel}>
                 {supportsVision ? (
                   <Prompt.AttachItem>{t.chat.attachImage}</Prompt.AttachItem>
@@ -629,14 +629,14 @@ const Composer: FC = () => {
               <Prompt.Tool
                 label={t.chat.thinking}
                 showLabel
-                labelClassName="hidden sm:inline"
-                className="max-sm:w-8 max-sm:px-0"
+                labelClassName="hidden @[480px]/chat:inline"
+                className="shrink-0 max-@[480px]/chat:w-7 max-@[480px]/chat:px-0 @[480px]/chat:px-2.5"
                 pressed={settings.thinking}
                 onPressedChange={(checked) =>
                   desk?.onSettingsChange({ ...settings, thinking: checked })
                 }
               >
-                <BrainIcon className="size-3.5 sm:size-4" />
+                <BrainIcon className="size-3.5 @[480px]/chat:size-4" />
               </Prompt.Tool>
 
               <Prompt.Model
@@ -647,10 +647,12 @@ const Composer: FC = () => {
                 }}
                 variant="ghost"
                 label={t.chat.modelLabel}
-                className="max-w-[192px] sm:max-w-none"
+                className="min-w-0 max-w-[144px] @[480px]/chat:max-w-none truncate px-1.5 @[480px]/chat:px-2 text-[11px] @[480px]/chat:text-xs"
               />
 
-              <ThreadContextUsage />
+              <span className="hidden @[400px]/chat:inline-flex shrink-0">
+                <ThreadContextUsage />
+              </span>
             </Prompt.Tools>
 
             <div className="flex shrink-0 items-center gap-1.5">

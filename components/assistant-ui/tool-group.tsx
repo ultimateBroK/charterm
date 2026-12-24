@@ -100,7 +100,6 @@ function ToolGroupRoot({
 
 import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 import { Badge } from "@/components/panelui/badge";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 
 function ToolGroupTrigger({
@@ -123,10 +122,7 @@ function ToolGroupTrigger({
         "aui-tool-group-trigger group/trigger flex origin-left items-center justify-between text-sm transition-colors duration-150",
         variant === "ghost" && "text-muted-foreground hover:text-foreground py-1.5",
         variant === "outline" &&
-          cn(
-            "w-full px-4 py-2.5 rounded-xl hover:border-primary/30",
-            FROSTED_CARD_SURFACE,
-          ),
+          "w-full px-3.5 py-2 rounded-xl border border-border/60 bg-card/65 hover:border-primary/30 shadow-none backdrop-blur-none dark:border-white/[0.08] dark:bg-white/[0.025]",
         variant === "muted" &&
           "w-full px-4 py-2.5 rounded-xl border border-border/50 bg-muted/40",
         className,

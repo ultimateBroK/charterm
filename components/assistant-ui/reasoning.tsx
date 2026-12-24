@@ -131,34 +131,13 @@ function ReasoningFade({
   className,
   ...props
 }: React.ComponentProps<"div"> & { side?: "top" | "bottom" }) {
-  if (side === "top") {
-    return (
-      <div
-        data-slot="reasoning-fade"
-        className={cn(
-          "aui-reasoning-fade pointer-events-none absolute inset-x-0 top-0 z-10 h-8",
-          "bg-[linear-gradient(to_bottom,var(--color-background),transparent)]",
-          "group-data-[variant=muted]/reasoning-root:bg-[linear-gradient(to_bottom,hsl(var(--muted)/0.5),transparent)]",
-          "fade-in-0 animate-in",
-          "duration-(--animation-duration)",
-          className,
-        )}
-        {...props}
-      />
-    );
-  }
-
+  // Handled seamlessly via CSS mask-image on ReasoningText so no opaque black/background bar cuts across tinted surfaces.
   return (
     <div
       data-slot="reasoning-fade"
-      className={cn(
-        "aui-reasoning-fade pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8",
-        "bg-[linear-gradient(to_top,var(--color-background),transparent)]",
-        "group-data-[variant=muted]/reasoning-root:bg-[linear-gradient(to_top,hsl(var(--muted)/0.5),transparent)]",
-        "fade-in-0 animate-in",
-        "duration-(--animation-duration)",
-        className,
-      )}
+      data-side={side}
+      aria-hidden="true"
+      className={cn("hidden", className)}
       {...props}
     />
   );
@@ -289,7 +268,10 @@ function ReasoningText({
       ref={scrollRef}
       data-slot="reasoning-text"
       className={cn(
-        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto ps-3.5 my-1.5 border-l-2 border-primary/30 text-xs leading-relaxed text-muted-foreground/90 font-mono",
+        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto ps-3.5 pr-1 my-1.5 py-1 border-l-2 border-primary/30 text-xs leading-relaxed text-muted-foreground/90 font-mono shadow-none",
+        isPreview
+          ? "[mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)]"
+          : "[mask-image:linear-gradient(to_bottom,transparent_0%,black_12px,black_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_12px,black_100%)]",
         "transform-gpu transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)]",
         "motion-reduce:animate-none",
         "group-data-open/collapsible-content:animate-in",
