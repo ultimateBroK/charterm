@@ -22,7 +22,6 @@ import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
 import { Label } from "@/components/panelui/label";
-import { Switch } from "@/components/panelui/switch";
 import {
   formatBrokerDelta,
   formatFeedAge,
@@ -411,28 +410,6 @@ export function DeskDisplayDeck({
                 : "Open Terminal to inspect live broker price delta (Δ) and feed latency."}
             </p>
           )}
-          <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
-            <div className="min-w-0">
-              <Label htmlFor="toggle-chart-dq-hud" className="text-[11px] font-medium text-foreground">
-                {isVi
-                  ? "Hiện thanh chất lượng dữ liệu trên chart"
-                  : "Show Data Quality HUD on chart"}
-              </Label>
-              <p className="text-[10px] text-muted-foreground">
-                {isVi
-                  ? "Mặc định ẩn khi LIVE; cảnh báo vẫn tự hiện khi đứt feed hoặc thiếu nến."
-                  : "Hidden by default when LIVE; abnormal states still show automatically."}
-              </p>
-            </div>
-            <Switch
-              id="toggle-chart-dq-hud"
-              size="sm"
-              checked={Boolean(settings.showDataQualityHud)}
-              onCheckedChange={(checked) =>
-                onChange({ ...settings, showDataQualityHud: Boolean(checked) })
-              }
-            />
-          </div>
         </div>
       </section>
 

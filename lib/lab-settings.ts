@@ -288,8 +288,6 @@ export type LabSettings = {
   modelId: string;
   /** Global UI & chart axis text scale */
   textScale?: UiTextScale;
-  /** Pin full Data Quality HUD bar directly under the chart toolbar (default: false; abnormal states always show) */
-  showDataQualityHud?: boolean;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
   /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
@@ -305,7 +303,6 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
   trackingAccount: { ...DEFAULT_TRACKING_ACCOUNT },
   textScale: "standard",
-  showDataQualityHud: false,
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
@@ -320,7 +317,6 @@ export function loadLabSettings(): LabSettings {
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
   let trackingAccount: TrackingAccountPreference = { ...DEFAULT_TRACKING_ACCOUNT };
   let textScale: UiTextScale = DEFAULT_LAB_SETTINGS.textScale ?? "standard";
-  let showDataQualityHud = Boolean(DEFAULT_LAB_SETTINGS.showDataQualityHud);
   let hasStoredTextScale = false;
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
@@ -340,9 +336,6 @@ export function loadLabSettings(): LabSettings {
       if (isUiTextScale(parsed.textScale)) {
         textScale = parsed.textScale;
         hasStoredTextScale = true;
-      }
-      if (typeof parsed.showDataQualityHud === "boolean") {
-        showDataQualityHud = parsed.showDataQualityHud;
       }
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
@@ -387,7 +380,6 @@ export function loadLabSettings(): LabSettings {
     dataSource,
     trackingAccount,
     textScale,
-    showDataQualityHud,
     provider,
     modelId,
     apiKeys,
