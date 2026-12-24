@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { computeMobileChartHudOffsets } from "./use-mobile-chart-hud-layout";
+import {
+  computeDesktopHudStackOffsets,
+  computeMobileChartHudOffsets,
+} from "./use-mobile-chart-hud-layout";
 
 describe("computeMobileChartHudOffsets", () => {
   it("returns empty offsets on desktop (>= 640px)", () => {
@@ -97,5 +100,113 @@ describe("computeMobileChartHudOffsets", () => {
     expect(out.replayBottomPx).toBe(122);
     expect(out.mtfBottomPx).toBe(176);
     expect(out.trendBottomPx).toBe(210);
+  });
+
+  it("respects arrival order on mobile when TrendSignalsHud was docked before MtfHud", () => {
+    const out = computeMobileChartHudOffsets({
+      sceneWidth: 384,
+      legendStack: null,
+      mtfHud: { position: "bottom-right", width: 154, height: 28 },
+      trendHud: { position: "bottom-right", width: 300, height: 160 },
+      positionHud: null,
+      replayToolbar: null,
+      drawingToolbarOpen: false,
+      arrivalOrder: { trend: 1, mtf: 2 },
+    });
+    // trend stays at base bottom (46..206); mtf stacks above it at 212
+    expect(out.trendBottomPx).toBeUndefined();
+    expect(out.mtfBottomPx).toBe(212);
+  });
+});
+
+describe("computeDesktopHudStackOffsets", () => {
+  it("keeps the earlier HUD anchored and stacks the later arrival on bottom-right", () => {
+    const first = computeDesktopHudStackOffsets(
+      1200,
+      [
+        { id: "trend", position: "bottom-right", width: 316, height: 200, baseEdgePx: 60 },
+        { id: "mtf", position: "bottom-right", width: 244, height: 118, baseEdgePx: 60 },
+      ],
+      { trend: 1, mtf: 2 },
+    );
+    expect(first.trendStackPx).toBeUndefined();
+    expect(first.mtfStackPx).toBe(206);
+
+    const reversed = computeDesktopHudStackOffsets(
+      1200,
+      [
+        { id: "trend", position: "bottom-right", width: 316, height: 200, baseEdgePx: 60 },
+        { id: "mtf", position: "bottom-right", width: 244, height: 118, baseEdgePx: 60 },
+      ],
+      { mtf: 1, trend: 2 },
+    );
+    expect(reversed.mtfStackPx).toBeUndefined();
+    expect(reversed.trendStackPx).toBe(124);
+  });
+
+  it("stacks later arrival downward on top-right while keeping non-overlapping slots at 0", () => {
+    const sameCorner = computeDesktopHudStackOffsets(
+      1200,
+      [
+        { id: "mtf", position: "top-right", width: 184, height: 28, baseEdgePx: 2 },
+        { id: "trend", position: "top-right", width: 316, height: 200, baseEdgePx: 2 },
+      ],
+      { mtf: 1, trend: 2 },
+    );
+    expect(sameCorner.mtfStackPx).toBeUndefined();
+    expect(sameCorner.trendStackPx).toBe(34);
+
+    const apart = computeDesktopHudStackOffsets(
+      1200,
+      [
+        { id: "mtf", position: "top-left", width: 184, height: 28, baseEdgePx: 30 },
+        { id: "trend", position: "top-right", width: 316, height: 200, baseEdgePx: 2 },
+      ],
+      { mtf: 1, trend: 2 },
+    );
+    expect(apart).toEqual({});
+  });
+
+  it("detects cross-slot horizontal overlap on narrow desktop panes and stacks cleanly", () => {
+    const out = computeDesktopHudStackOffsets(
+      680,
+      [
+        {
+          id: "trend",
+          position: "top-center",
+          width: 316,
+          height: 200,
+          baseEdgePx: 30,
+          xRange: [182, 498],
+        },
+        {
+          id: "mtf",
+          position: "top-right",
+          width: 244,
+          height: 28,
+          baseEdgePx: 30,
+          xRange: [368, 612],
+        },
+      ],
+      { trend: 1, mtf: 2 },
+    );
+    expect(out.trendStackPx).toBeUndefined();
+    expect(out.mtfStackPx).toBe(206);
+  });
+
+  it("stacks three HUDs in arrival order with zero overlap", () => {
+    const out = computeDesktopHudStackOffsets(
+      1200,
+      [
+        { id: "trend", position: "bottom-right", width: 316, height: 200, baseEdgePx: 60 },
+        { id: "orb", position: "bottom-right", width: 280, height: 100, baseEdgePx: 60 },
+        { id: "mtf", position: "bottom-right", width: 244, height: 40, baseEdgePx: 60 },
+      ],
+      { orb: 1, mtf: 2, trend: 3 },
+    );
+    // orb: 60..160 (0), mtf: 166..206 (+106), trend: 212..412 (+152)
+    expect(out.orbStackPx).toBeUndefined();
+    expect(out.mtfStackPx).toBe(106);
+    expect(out.trendStackPx).toBe(152);
   });
 });

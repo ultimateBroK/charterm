@@ -32,6 +32,7 @@ export type AuroraChartOverlaysProps = {
     handleContainerClick: (e: React.MouseEvent<HTMLDivElement>) => void;
   };
   scheduleHudDraw: () => void;
+  hideBottomLegend?: boolean;
 };
 
 export function AuroraChartOverlays({
@@ -40,6 +41,7 @@ export function AuroraChartOverlays({
   actions,
   pointer,
   scheduleHudDraw,
+  hideBottomLegend = false,
 }: AuroraChartOverlaysProps) {
   const {
     candles,
@@ -545,7 +547,7 @@ export function AuroraChartOverlays({
 
         return (
           <>
-            {hasLegend ? (
+            {hasLegend && !hideBottomLegend ? (
               <div
                 className={cn(
                   "pointer-events-none absolute left-1.5 z-[6] hidden max-w-[calc(100%-10rem)] items-center gap-x-2 overflow-hidden whitespace-nowrap rounded-xl px-2.5 py-1 font-mono text-micro leading-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex",

@@ -47,6 +47,7 @@ export interface OrbIndicatorHudProps {
   topOffset?: boolean;
   leftOffset?: boolean;
   drawingRailOffset?: boolean;
+  stackOffsetPx?: number;
   className?: string;
 }
 
@@ -77,6 +78,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
   topOffset = false,
   leftOffset = false,
   drawingRailOffset = false,
+  stackOffsetPx,
   className,
 }: OrbIndicatorHudProps) {
   const [expanded, setExpanded] = useState(true);
@@ -108,14 +110,23 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
         ? "text-bear"
         : "text-foreground";
 
+  const isTopDocked = position.startsWith("top-");
+  const stackStyle =
+    typeof stackOffsetPx === "number" && stackOffsetPx > 0
+      ? isTopDocked
+        ? { marginTop: `${stackOffsetPx}px` }
+        : { marginBottom: `${stackOffsetPx}px` }
+      : undefined;
+
   return (
     <section
       ref={hudRef}
       data-testid="orb-indicator-hud"
       data-hud-position={position}
       aria-label={isVi ? "Thống kê chỉ báo NY ORB + FVG" : "NY ORB + FVG Indicator Stats"}
+      style={stackStyle}
       className={cn(
-        "absolute z-20 pointer-events-auto select-none",
+        "absolute z-20 pointer-events-auto select-none transition-[top,bottom,margin-top,margin-bottom] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
         expanded ? "w-[min(21rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",

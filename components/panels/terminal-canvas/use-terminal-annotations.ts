@@ -34,6 +34,11 @@ import {
   DEFAULT_INDICATOR_PARAMS,
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
+import {
+  buildCalmDecisionSummary,
+  type ChartCalmMode,
+  type ChartDecisionSummary,
+} from "@/lib/desk/chart-calm-mode";
 import { toUnixSeconds } from "@/lib/forex/candle";
 import { computePivotPoints, resolvePivotAnchor } from "@/lib/forex/indicators/pivot-points";
 import {
@@ -80,6 +85,9 @@ export interface UseTerminalAnnotationsOptions {
   isPropr?: boolean;
   mtfAnchors?: MtfAnchorBars;
   isReplayActive?: boolean;
+  calmMode?: Partial<ChartCalmMode>;
+  showMarketBreaks?: boolean;
+  showMarketBreakLabels?: boolean;
 }
 
 export function isIndicatorDatasetChanged(
@@ -119,6 +127,9 @@ export function useTerminalAnnotations({
   isPropr = false,
   mtfAnchors,
   isReplayActive = false,
+  calmMode,
+  showMarketBreaks,
+  showMarketBreakLabels,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: sync immediately on symbol/timeframe/dataset switches,
   // and throttle intra-bar live ticks on the same dataset to >= 1000ms.
@@ -536,8 +547,9 @@ export function useTerminalAnnotations({
       candles: indicatorCandles,
       isDark,
       indicatorParams,
+      calmMode,
     });
-  }, [effectiveSuite, indicators, indicatorCandles, isDark, indicatorParams]);
+  }, [effectiveSuite, indicators, indicatorCandles, isDark, indicatorParams, calmMode]);
 
   const currentPrice = useMemo(() => {
     return (
@@ -684,6 +696,9 @@ export function useTerminalAnnotations({
       activePositionPrices,
       isDark,
       indicatorParams,
+      calmMode,
+      showMarketBreaks,
+      showMarketBreakLabels,
     });
     const extraOrb = orbIndicator?.boxes ?? [];
     const extraTs = trendSignalsIndicator?.boxes ?? [];
@@ -697,6 +712,9 @@ export function useTerminalAnnotations({
     effectivePivot,
     indicators,
     indicatorParams,
+    calmMode,
+    showMarketBreaks,
+    showMarketBreakLabels,
     indicatorCandles,
     currentPrice,
     atrValue,
@@ -763,6 +781,7 @@ export function useTerminalAnnotations({
       activePositionPrices,
       isDark,
       indicatorParams,
+      calmMode,
     });
     const extraOrb = orbIndicator?.segments ?? [];
     const extraTs = trendSignalsIndicator?.segments ?? [];
@@ -774,6 +793,7 @@ export function useTerminalAnnotations({
     effectivePivot,
     indicators,
     indicatorParams,
+    calmMode,
     indicatorCandles,
     currentPrice,
     atrValue,
@@ -824,10 +844,46 @@ export function useTerminalAnnotations({
 
   const orbIndicatorStats: OrbIndicatorStats | null = orbIndicator?.stats ?? null;
 
+  const decisionSummary: ChartDecisionSummary | null = useMemo(() => {
+    const emaPts = effectiveSuite?.ema?.ema89;
+    const lastEma = emaPts && emaPts.length > 0 ? emaPts[emaPts.length - 1]?.value : undefined;
+    const pivotHist = effectivePivot?.history;
+    const currentPivotLevels =
+      pivotHist && pivotHist.length > 0
+        ? pivotHist[pivotHist.length - 1]?.levels
+        : effectivePivot;
+
+    return buildCalmDecisionSummary({
+      currentPrice,
+      decimals,
+      emaPeriod: indicatorParams.ema.period,
+      emaValue: lastEma,
+      showEma: Boolean(indicators.ema),
+      showHtf: Boolean(indicators.htf),
+      showPivot: Boolean(indicators.pp),
+      htf: effectiveSuite?.htf ?? null,
+      pivotLevels: currentPivotLevels ?? null,
+      mtfDashboard: indicators.mtf_dash ? effectiveSuite?.mtfDashboard ?? null : null,
+    });
+  }, [
+    currentPrice,
+    decimals,
+    effectiveSuite?.ema?.ema89,
+    effectiveSuite?.htf,
+    effectiveSuite?.mtfDashboard,
+    effectivePivot,
+    indicators.ema,
+    indicators.htf,
+    indicators.pp,
+    indicators.mtf_dash,
+    indicatorParams.ema.period,
+  ]);
+
   return {
     indicatorCandles,
     suite: effectiveSuite,
     currentPrice,
+    decisionSummary,
     liquiditySweeps,
     slWarnings,
     orbIndicatorStats,

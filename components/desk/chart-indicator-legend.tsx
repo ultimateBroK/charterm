@@ -34,6 +34,14 @@ import {
   type IndicatorMutedMap,
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
+import {
+  CLASSIC_CALM_MODE,
+  DEFAULT_CALM_MODE,
+  buildMutedMapForLens,
+  type ChartCalmMode,
+  type ChartFocusLens,
+} from "@/lib/desk/chart-calm-mode";
+import { isKillzoneVisibleTimeframe } from "@/lib/desk/chart-cleaner";
 import type {
   TrendSignalEngine,
   TrendSlTrailMode,
@@ -80,6 +88,11 @@ export interface ChartIndicatorLegendProps {
   onCollapsedChange: (collapsed: boolean) => void;
   /** True when a left-rail drawing flyout/object tree/palette occupies the top-left overlay zone on desktop. */
   obstructed?: boolean;
+  /** Active chart timeframe (used to mark auto-hidden indicators such as ICT Killzones > M30). */
+  timeframe?: string;
+  /** Optional calm-display settings for live A/B comparison. */
+  calmMode?: ChartCalmMode;
+  onCalmModeChange?: (next: ChartCalmMode) => void;
   onOpenFullSettings?: () => void;
   extraBelowSlot?: React.ReactNode;
   className?: string;
@@ -95,6 +108,9 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   collapsed,
   onCollapsedChange,
   obstructed = false,
+  timeframe,
+  calmMode,
+  onCalmModeChange,
   onOpenFullSettings,
   extraBelowSlot,
   className,
@@ -107,6 +123,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
   const [configKey, setConfigKey] = useState<IndicatorKey>("htf");
   const [configTab, setConfigTab] = useState<IndicatorConfigTab>("inputs");
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [calmMenuOpen, setCalmMenuOpen] = useState(false);
   const [openRowMenuKey, setOpenRowMenuKey] = useState<IndicatorKey | null>(null);
   const [copiedJson, setCopiedJson] = useState(false);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
@@ -158,9 +175,56 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     [indicators],
   );
 
+  const isKzAutoHidden = Boolean(
+    timeframe && indicators.kz && !isKillzoneVisibleTimeframe(timeframe),
+  );
+  const isItemAutoHidden = useCallback(
+    (key: IndicatorKey) => key === "kz" && isKzAutoHidden,
+    [isKzAutoHidden],
+  );
+
   const activeCount = activeItems.length;
-  const visibleCount = activeItems.filter((item) => !muted[item.key]).length;
-  const allMuted = activeCount > 0 && visibleCount === 0;
+  const autoHiddenCount = activeItems.filter((item) => isItemAutoHidden(item.key)).length;
+  const visibleCount = activeItems.filter(
+    (item) => !muted[item.key] && !isItemAutoHidden(item.key),
+  ).length;
+  const allMuted = activeCount > 0 && activeItems.every((item) => Boolean(muted[item.key]));
+
+  const calmOptionCount = calmMode
+    ? ([
+        calmMode.compactLegend,
+        calmMode.proximityFocus,
+        calmMode.monochromeLevels,
+        calmMode.alignLabelsRight,
+        calmMode.quietBreaks,
+        calmMode.showDecisionStrip,
+        calmMode.hideBottomLegend,
+      ].filter(Boolean).length)
+    : 0;
+
+  const handleApplyLens = useCallback(
+    (lens: Exclude<ChartFocusLens, "custom">) => {
+      const nextMuted = buildMutedMapForLens(lens, indicators, muted);
+      onMutedChange(nextMuted);
+      if (calmMode && onCalmModeChange) {
+        onCalmModeChange({ ...calmMode, focusLens: lens });
+      }
+    },
+    [calmMode, indicators, muted, onCalmModeChange, onMutedChange],
+  );
+
+  const handleToggleCalmKey = useCallback(
+    (key: Exclude<keyof ChartCalmMode, "focusLens">) => {
+      if (!calmMode || !onCalmModeChange) return;
+      const nextVal = !calmMode[key];
+      const nextMode: ChartCalmMode = { ...calmMode, [key]: nextVal };
+      onCalmModeChange(nextMode);
+      if (key === "compactLegend") {
+        onCollapsedChange(nextVal);
+      }
+    },
+    [calmMode, onCalmModeChange, onCollapsedChange],
+  );
 
   const handleToggleMuteAll = useCallback(() => {
     if (activeItems.length === 0) return;
@@ -364,7 +428,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
     return null;
   }
 
-  const hasElevatedOverlay = configOpen || addMenuOpen || openRowMenuKey !== null || mobileTrayOpen;
+  const hasElevatedOverlay = configOpen || addMenuOpen || calmMenuOpen || openRowMenuKey !== null || mobileTrayOpen;
 
   return (
     <div
@@ -388,6 +452,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
           {activeCount > 0 && (
             <div
               data-testid="indicator-legend-controls"
+              data-compact="true"
               className={cn(
                 "pointer-events-auto relative overflow-hidden inline-flex h-[28px] items-center rounded-[14px] select-none",
                 FROSTED_COCKPIT_ISLAND,
@@ -550,8 +615,12 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     {rowTitle}
                   </span>
                   <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded bg-muted/65 dark:bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] leading-none text-muted-foreground tabular-nums">
-                    {summary}
-                    {isModified && (
+                    {isItemAutoHidden(item.key)
+                      ? isVi
+                        ? `Tự ẩn (${timeframe?.toUpperCase()})`
+                        : `Auto-hidden (${timeframe?.toUpperCase()})`
+                      : summary}
+                    {!isItemAutoHidden(item.key) && isModified && (
                       <span
                         className="size-1 rounded-full bg-foreground/70"
                         title={isVi ? "Đã tùy chỉnh thông số" : "Custom parameters"}
@@ -762,6 +831,52 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
           data-testid="indicator-legend-controls"
           className="pointer-events-auto shrink-0 flex items-center gap-1"
         >
+          {/* Single unified Suite Chip when collapsed — opens Chart Settings -> Indicators */}
+          {collapsed && onOpenFullSettings && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-testid="indicator-suite-chip"
+              onClick={onOpenFullSettings}
+              title={
+                isVi
+                  ? "Mở cài đặt biểu đồ để bật/tắt & cấu hình từng chỉ báo"
+                  : "Open Chart Settings to configure each indicator"
+              }
+              className={cn(
+                "relative overflow-hidden h-7 sm:h-5 px-2 rounded-md gap-1.5 text-micro font-medium transition-colors focus-visible:ring-0",
+                FROSTED_COCKPIT_ISLAND,
+                allMuted ? "text-warn border-warn/40" : "text-foreground hover:border-primary/45",
+              )}
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+              />
+              <span className="relative z-10 inline-flex items-center gap-0.5" aria-hidden="true">
+                {activeItems.slice(0, 4).map((item) => {
+                  const isMuted = Boolean(muted[item.key]) || isItemAutoHidden(item.key);
+                  return (
+                    <span
+                      key={item.key}
+                      className={cn("size-1.5 rounded-full shrink-0", isMuted && "opacity-30")}
+                      style={{ backgroundColor: getEffectiveAccentColor(item.key, params) }}
+                    />
+                  );
+                })}
+              </span>
+              <span className="relative z-10">
+                {isVi ? "Bộ chỉ báo" : "Indicators"}
+              </span>
+              <span className="relative z-10 font-mono tabular-nums text-muted-foreground">
+                {visibleCount}/{activeCount}
+                {autoHiddenCount > 0 ? ` · ${autoHiddenCount} ${isVi ? "tự ẩn" : "auto"}` : ""}
+              </span>
+            </Button>
+          )}
+
           <Button
             type="button"
             variant="outline"
@@ -781,7 +896,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             className={cn(
               "relative overflow-hidden h-7 sm:h-5 px-1.5 sm:px-1 rounded-md gap-1 text-micro font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
               FROSTED_COCKPIT_ISLAND,
-              collapsed ? "px-2 sm:px-1.5" : "w-7 sm:w-5 justify-center",
+              collapsed && !onOpenFullSettings ? "px-2 sm:px-1.5" : "w-7 sm:w-5 justify-center",
             )}
           >
             <span
@@ -794,7 +909,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               direction="down"
               className="relative z-10 size-3 text-muted-foreground"
             />
-            {collapsed && (
+            {collapsed && !onOpenFullSettings && (
               <span
                 className={cn(
                   "relative z-10 text-micro font-semibold",
@@ -802,9 +917,175 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 )}
               >
                 {visibleCount}/{activeCount}
+                {autoHiddenCount > 0 ? (
+                  <span className="ml-1 font-normal text-muted-foreground">
+                    · {autoHiddenCount} {isVi ? "tự ẩn" : "auto"}
+                  </span>
+                ) : null}
               </span>
             )}
           </Button>
+
+          {/* Calm Mode & Focus Lenses popover (live A/B comparison controls) */}
+          {calmMode && onCalmModeChange && (
+            <Popover open={calmMenuOpen} onOpenChange={setCalmMenuOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    data-testid="indicator-calm-btn"
+                    title={
+                      isVi
+                        ? "Chế độ Dịu mắt & lọc chỉ báo nhanh"
+                        : "Calm display & focus lenses"
+                    }
+                    className={cn(
+                      "relative overflow-hidden h-7 sm:h-5 px-2 sm:px-1.5 rounded-md gap-1 text-micro font-mono transition-colors focus-visible:ring-0",
+                      FROSTED_COCKPIT_ISLAND,
+                      calmOptionCount > 0
+                        ? "text-foreground border-primary/40"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                      style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+                    />
+                    <SlidersHorizontalIcon className="relative z-10 size-2.5" />
+                    <span className="relative z-10">
+                      {isVi ? "Dịu mắt" : "Calm"}
+                    </span>
+                    <span className="relative z-10 tabular-nums text-muted-foreground">
+                      {calmOptionCount}/7
+                    </span>
+                  </Button>
+                }
+              />
+              <PopoverContent
+                align="start"
+                sideOffset={4}
+                className={cn(
+                  "w-[min(20rem,calc(100dvw-1rem))] p-2.5 rounded-xl z-[110] flex flex-col gap-2 pointer-events-auto",
+                  FROSTED_POPOVER_SURFACE,
+                )}
+              >
+                <div className="flex items-center justify-between pb-1.5 border-b border-border/60">
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {isVi ? "Chế độ nhìn & Dịu mắt" : "Focus Lenses & Calm Mode"}
+                  </span>
+                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    {calmOptionCount}/7
+                  </span>
+                </div>
+
+                {/* Focus Lenses */}
+                <div className="space-y-1">
+                  <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    {isVi ? "Lọc nhanh 1 chạm" : "Quick Lens"}
+                  </span>
+                  <div className="grid grid-cols-2 gap-1">
+                    {(
+                      [
+                        { id: "balanced", vi: "Cân bằng (Tất cả)", en: "Balanced (All)" },
+                        { id: "trend", vi: "1 · Xu hướng", en: "1 · Trend" },
+                        { id: "levels", vi: "2 · Vùng giá", en: "2 · Levels" },
+                        { id: "naked", vi: "3 · Nến trơn", en: "3 · Naked" },
+                      ] as const
+                    ).map((lens) => {
+                      const active = calmMode.focusLens === lens.id;
+                      return (
+                        <button
+                          key={lens.id}
+                          type="button"
+                          data-testid={`calm-lens-${lens.id}`}
+                          onClick={() => handleApplyLens(lens.id)}
+                          className={cn(
+                            "h-7 rounded-md border px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-0",
+                            active
+                              ? "border-primary/50 bg-primary/12 text-foreground"
+                              : "border-border/60 bg-background/40 text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {isVi ? lens.vi : lens.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Individual toggle switches for A/B evaluation */}
+                <div className="space-y-1 pt-1 border-t border-border/60">
+                  <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    {isVi ? "Từng cải tiến (bật/tắt để đối chiếu)" : "Individual options"}
+                  </span>
+                  {(
+                    [
+                      { key: "compactLegend", vi: "Gom 6 chip thành 1 thanh", en: "Compact single-line legend" },
+                      { key: "alignLabelsRight", vi: "Gom nhãn mép phải + ±pt", en: "Align right labels + delta" },
+                      { key: "proximityFocus", vi: "Làm mờ mốc giá xa", en: "Fade distant price levels" },
+                      { key: "monochromeLevels", vi: "Màu dịu 2 tầng nhấn", en: "Calm 2-tier monochrome" },
+                      { key: "quietBreaks", vi: "Giảm rối vạch nghỉ phiên", en: "Quiet session break lines" },
+                      { key: "showDecisionStrip", vi: "Tóm tắt 3 giây dưới chart", en: "3-second decision strip" },
+                      { key: "hideBottomLegend", vi: "Ẩn thanh lặp đáy trái", en: "Hide duplicate bottom bar" },
+                    ] as const
+                  ).map((opt) => {
+                    const checked = calmMode[opt.key];
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        role="switch"
+                        aria-checked={checked}
+                        data-testid={`calm-toggle-${opt.key}`}
+                        onClick={() => handleToggleCalmKey(opt.key)}
+                        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[11px] hover:bg-muted/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-0"
+                      >
+                        <span className={checked ? "text-foreground" : "text-muted-foreground"}>
+                          {isVi ? opt.vi : opt.en}
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors",
+                            checked ? "bg-primary justify-end" : "bg-border justify-start",
+                          )}
+                        >
+                          <span className="size-3 rounded-full bg-background" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60">
+                  <button
+                    type="button"
+                    data-testid="calm-preset-classic"
+                    onClick={() => {
+                      onCalmModeChange({ ...CLASSIC_CALM_MODE });
+                      onCollapsedChange(false);
+                    }}
+                    className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-0"
+                  >
+                    {isVi ? "Về mặc định cũ" : "Classic baseline"}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="calm-preset-all"
+                    onClick={() => {
+                      onCalmModeChange({ ...DEFAULT_CALM_MODE });
+                      onCollapsedChange(true);
+                    }}
+                    className="text-[11px] font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-0"
+                  >
+                    {isVi ? "Bật hết (Dịu mắt)" : "Enable all"}
+                  </button>
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
 
           {/* Quick Hide / Show All Indicators toggle (Alt+V) */}
           <Button
@@ -972,7 +1253,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             className={cn(
               "pointer-events-auto relative mt-0.5 w-[min(19.5rem,calc(100vw-1rem))] rounded-xl overflow-hidden flex flex-col",
               FROSTED_POPOVER_SURFACE,
-              "backdrop-blur-xl dark:border-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_12px_32px_-12px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_14px_36px_-10px_rgb(0_0_0/0.78)]",
+              "backdrop-blur-xl dark:border-white/[0.07] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_12px_32px_-12px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.045),0_14px_36px_-10px_rgb(0_0_0/0.78)]",
             )}
           >
             <div

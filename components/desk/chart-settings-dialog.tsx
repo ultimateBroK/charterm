@@ -6,6 +6,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Tabs } from "@/components/panelui/tabs";
 import { Switch } from "@/components/panelui/switch";
 import { Button } from "@/components/panelui/button";
+import { AnimatedHeightSwitch, CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import {
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CARD_ACTIVE,
@@ -77,6 +78,19 @@ import {
   XIcon,
 } from "lucide-react";
 import { renderIndicatorIcon } from "@/components/desk/preset-icon";
+import {
+  resetIndicatorParam,
+  type IndicatorMutedMap,
+  type IndicatorParams,
+} from "@/lib/desk/indicator-params";
+import { isKillzoneVisibleTimeframe } from "@/lib/desk/chart-cleaner";
+import type {
+  TrendSignalEngine,
+  TrendSlTrailMode,
+} from "@/lib/forex/indicators/suite/signals/trend-signals-pro";
+import { PIVOT_METHODS } from "@/components/desk/indicator-legend/constants";
+import { IndicatorParamInputs } from "@/components/desk/indicator-legend/param-inputs";
+import { IndicatorStyleTab } from "@/components/desk/indicator-legend/style-tab";
 
 export type ChartSettingsDialogProps = {
   open: boolean;
@@ -95,6 +109,11 @@ export type ChartSettingsDialogProps = {
   // Indicator Settings
   indicators: IndicatorVisibility;
   onIndicatorsChange: (indicators: IndicatorVisibility) => void;
+  indicatorParams?: IndicatorParams;
+  onIndicatorParamsChange?: (params: IndicatorParams) => void;
+  mutedIndicators?: IndicatorMutedMap;
+  onMutedIndicatorsChange?: (muted: IndicatorMutedMap) => void;
+  timeframe?: string;
   // Trade Overlay Settings
   tradeOverlayConfig: TradeOverlayConfig;
   onTradeOverlayConfigChange: (config: TradeOverlayConfig) => void;
@@ -147,6 +166,11 @@ export function ChartSettingsDialog({
   onAutoRefreshSecChange,
   indicators,
   onIndicatorsChange,
+  indicatorParams,
+  onIndicatorParamsChange,
+  mutedIndicators = {},
+  onMutedIndicatorsChange,
+  timeframe,
   tradeOverlayConfig,
   onTradeOverlayConfigChange,
   rightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
@@ -164,6 +188,39 @@ export function ChartSettingsDialog({
   const [activeTab, setActiveTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
   >(defaultTab);
+  const [expandedIndicatorKey, setExpandedIndicatorKey] = useState<IndicatorKey | null>(null);
+  const [cachedIndicatorKey, setCachedIndicatorKey] = useState<IndicatorKey | null>(null);
+  const [expandedIndicatorTab, setExpandedIndicatorTab] = useState<"inputs" | "style">("inputs");
+
+  useEffect(() => {
+    if (expandedIndicatorKey) {
+      setCachedIndicatorKey(expandedIndicatorKey);
+    }
+  }, [expandedIndicatorKey]);
+
+  const pivotMethodSelectItems = useMemo(
+    () => PIVOT_METHODS.map((m) => ({ value: m.value, label: isVi ? m.labelVi : m.labelEn })),
+    [isVi],
+  );
+  const trendEngineSelectItems = useMemo<Array<{ value: TrendSignalEngine; label: string }>>(
+    () => [
+      { value: "twin_trend", label: isVi ? "Twin Trend Volatility (Mặc định)" : "Twin Trend Volatility (Default)" },
+      { value: "chandelier", label: "Chandelier Volatility (1-Bar)" },
+      { value: "chandelier_pro", label: "Chandelier Pro (Hysteresis)" },
+      { value: "supertrend", label: "SuperTrend ATR Trailing" },
+      { value: "range_filter", label: "Range Filter Pro" },
+    ],
+    [isVi],
+  );
+  const trendTrailModeSelectItems = useMemo<Array<{ value: TrendSlTrailMode; label: string }>>(
+    () => [
+      { value: "dynamic_trail", label: isVi ? "Bám dải động (Dynamic Trail)" : "Dynamic Trail (Post TP3)" },
+      { value: "step_lock", label: isVi ? "Khóa từng bậc (Step Lock)" : "Step Lock (BE → TP1)" },
+      { value: "be_tp1", label: isVi ? "Hòa vốn tại TP1 (BE at TP1)" : "Move to BE at TP1" },
+      { value: "fixed", label: isVi ? "Giữ SL cố định (Fixed SL)" : "Fixed SL" },
+    ],
+    [isVi],
+  );
 
   useEffect(() => {
     if (open && defaultTab) {
@@ -581,6 +638,10 @@ export function ChartSettingsDialog({
                   (item) => item.group === section.group,
                 );
                 const hasOddTrailing = items.length % 2 === 1;
+                const expandedItem = items.find((item) => item.key === expandedIndicatorKey) ?? null;
+                const displayedItem =
+                  expandedItem ??
+                  (items.find((item) => item.key === cachedIndicatorKey) ?? null);
                 return (
                   <div key={section.group} className="space-y-2 min-w-0">
                     <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
@@ -598,6 +659,10 @@ export function ChartSettingsDialog({
                         const isChecked = Boolean(indicators[item.key]);
                         const itemLabel = isVi ? item.labelVi : item.labelEn;
                         const itemDesc = isVi ? item.descVi : item.descEn;
+                        const isExpanded = expandedIndicatorKey === item.key;
+                        const isKzAutoHidden =
+                          item.key === "kz" && Boolean(timeframe && !isKillzoneVisibleTimeframe(timeframe));
+                        const canConfigure = Boolean(indicatorParams && onIndicatorParamsChange);
                         const spanFull = hasOddTrailing && idx === items.length - 1;
                         return (
                           <div
@@ -606,6 +671,7 @@ export function ChartSettingsDialog({
                               "flex flex-col justify-between gap-1.5 rounded-xl px-3.5 py-2.5 min-w-0 transition-colors hover:border-border-strong",
                               spanFull && "sm:col-span-2",
                               isChecked ? FROSTED_PANEL_CARD_ACTIVE : FROSTED_PANEL_CARD,
+                              isExpanded && "border-primary/45",
                             )}
                           >
                             <div className="flex items-center justify-between gap-2.5 min-w-0">
@@ -623,13 +689,48 @@ export function ChartSettingsDialog({
                                 <span className="text-xs font-semibold text-foreground leading-snug">
                                   {itemLabel}
                                 </span>
+                                {isKzAutoHidden && (
+                                  <span className="rounded border border-border/70 bg-muted/60 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">
+                                    {isVi
+                                      ? `Tự ẩn (${timeframe?.toUpperCase()})`
+                                      : `Auto-hidden (${timeframe?.toUpperCase()})`}
+                                  </span>
+                                )}
                               </div>
-                              <Switch
-                                className="shrink-0"
-                                label={itemLabel}
-                                checked={isChecked}
-                                onCheckedChange={() => handleIndicatorToggle(item.key)}
-                              />
+                              <div className="flex items-center gap-2 shrink-0">
+                                {canConfigure && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    data-testid={`settings-config-ind-${item.key}`}
+                                    aria-expanded={isExpanded}
+                                    onClick={() => {
+                                      if (isExpanded) {
+                                        setExpandedIndicatorKey(null);
+                                      } else {
+                                        setExpandedIndicatorKey(item.key);
+                                        setExpandedIndicatorTab("inputs");
+                                      }
+                                    }}
+                                    className={cn(
+                                      "h-6 px-2 text-[11px] gap-1 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-0",
+                                      isExpanded
+                                        ? "bg-muted text-foreground"
+                                        : "text-muted-foreground hover:text-foreground",
+                                    )}
+                                  >
+                                    <SlidersHorizontalIcon className="size-3" />
+                                    <span>{isExpanded ? (isVi ? "Đóng" : "Done") : (isVi ? "Cấu hình" : "Config")}</span>
+                                  </Button>
+                                )}
+                                <Switch
+                                  className="shrink-0"
+                                  label={itemLabel}
+                                  checked={isChecked}
+                                  onCheckedChange={() => handleIndicatorToggle(item.key)}
+                                />
+                              </div>
                             </div>
                             <p className="text-[11px] text-muted-foreground leading-snug">
                               {itemDesc}
@@ -638,6 +739,125 @@ export function ChartSettingsDialog({
                         );
                       })}
                     </div>
+
+                    {/* Stable full-width animated config drawer below the grid (zero card reflow/jump) */}
+                    {indicatorParams && onIndicatorParamsChange && (
+                      <CollapsibleContent
+                        open={Boolean(expandedItem)}
+                        className="mt-0"
+                        innerClassName="pt-1"
+                      >
+                        {displayedItem && (
+                          <div
+                            data-testid={`settings-config-drawer-${displayedItem.key}`}
+                            className={cn(
+                              "rounded-xl border border-border-strong/70 p-3.5 space-y-3",
+                              FROSTED_PANEL_CARD,
+                            )}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className="flex size-5 items-center justify-center rounded-md shrink-0 border"
+                                  style={{
+                                    backgroundColor: `${displayedItem.color}18`,
+                                    borderColor: `${displayedItem.color}38`,
+                                    color: displayedItem.color,
+                                  }}
+                                >
+                                  {renderIndicatorIcon(displayedItem.key, "size-3")}
+                                </span>
+                                <span className="text-xs font-semibold text-foreground leading-snug">
+                                  {isVi ? displayedItem.labelVi : displayedItem.labelEn}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <div className="inline-flex items-center gap-1 rounded-lg bg-muted/60 p-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedIndicatorTab("inputs")}
+                                    className={cn(
+                                      "rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-0",
+                                      expandedIndicatorTab === "inputs"
+                                        ? "bg-background text-foreground"
+                                        : "text-muted-foreground hover:text-foreground",
+                                    )}
+                                  >
+                                    {isVi ? "Thông số" : "Inputs"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedIndicatorTab("style")}
+                                    className={cn(
+                                      "rounded-md px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-0",
+                                      expandedIndicatorTab === "style"
+                                        ? "bg-background text-foreground"
+                                        : "text-muted-foreground hover:text-foreground",
+                                    )}
+                                  >
+                                    {isVi ? "Hiển thị" : "Style"}
+                                  </button>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() =>
+                                    onIndicatorParamsChange(resetIndicatorParam(indicatorParams, displayedItem.key))
+                                  }
+                                  className="h-6 px-2 text-[11px] gap-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-0"
+                                >
+                                  <RotateCcwIcon className="size-3" />
+                                  <span>{isVi ? "Mặc định" : "Reset"}</span>
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() => setExpandedIndicatorKey(null)}
+                                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-0"
+                                >
+                                  {isVi ? "Đóng" : "Done"}
+                                </Button>
+                              </div>
+                            </div>
+
+                            <AnimatedHeightSwitch
+                              switchKey={`${displayedItem.key}:${expandedIndicatorTab}`}
+                            >
+                              {expandedIndicatorTab === "inputs" ? (
+                                <IndicatorParamInputs
+                                  indicatorKey={displayedItem.key}
+                                  params={indicatorParams}
+                                  onParamsChange={onIndicatorParamsChange}
+                                  isVi={isVi}
+                                  pivotMethodSelectItems={pivotMethodSelectItems}
+                                  trendEngineSelectItems={trendEngineSelectItems}
+                                  trendTrailModeSelectItems={trendTrailModeSelectItems}
+                                />
+                              ) : (
+                                <IndicatorStyleTab
+                                  indicatorKey={displayedItem.key}
+                                  indicators={indicators}
+                                  onIndicatorsChange={onIndicatorsChange}
+                                  muted={mutedIndicators}
+                                  onToggleMuted={(k) => {
+                                    if (!onMutedIndicatorsChange) return;
+                                    const next = { ...mutedIndicators };
+                                    if (next[k]) delete next[k];
+                                    else next[k] = true;
+                                    onMutedIndicatorsChange(next);
+                                  }}
+                                  params={indicatorParams}
+                                  onParamsChange={onIndicatorParamsChange}
+                                  isVi={isVi}
+                                />
+                              )}
+                            </AnimatedHeightSwitch>
+                          </div>
+                        )}
+                      </CollapsibleContent>
+                    )}
                   </div>
                 );
               })}
@@ -967,7 +1187,9 @@ export function ChartSettingsDialog({
                   </span>
                   {(activeAppearanceTemplate === "custom" ||
                     activeSeriesStyle !== "candles" ||
-                    !chartAppearance.showGrid) &&
+                    !chartAppearance.showGrid ||
+                    chartAppearance.showMarketBreaks === false ||
+                    chartAppearance.showMarketBreakLabels === false) &&
                     onChartAppearanceChange && (
                     <Button
                       type="button"
@@ -1185,6 +1407,46 @@ export function ChartSettingsDialog({
                   checked={chartAppearance.showGrid}
                   onCheckedChange={(checked) => updateAppearance({ showGrid: checked })}
                 />
+              </div>
+
+              {/* 2b. Market / Session Breaks (moved from Indicators into Chart Settings) */}
+              <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+                <div className="flex items-center justify-between gap-2.5 px-3 py-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ClockIcon className="size-4 text-primary shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground leading-snug">
+                        {isVi ? "Vạch nghỉ phiên (Market Breaks)" : "Session & Market Breaks"}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground leading-snug">
+                        {isVi
+                          ? "Hiển thị đường phân cách hết phiên, sang ngày, cuối tuần và nghỉ lễ"
+                          : "Show vertical dividers for session breaks, weekends, and holidays"}
+                      </div>
+                    </div>
+                  </div>
+                  <Switch
+                    className="shrink-0"
+                    label={isVi ? "Vạch nghỉ phiên (Market Breaks)" : "Session & Market Breaks"}
+                    checked={chartAppearance.showMarketBreaks !== false}
+                    onCheckedChange={(checked) => updateAppearance({ showMarketBreaks: checked })}
+                  />
+                </div>
+                {chartAppearance.showMarketBreaks !== false && (
+                  <div className="flex items-center justify-between gap-2.5 px-3 py-2">
+                    <span className="text-[11px] text-muted-foreground">
+                      {isVi ? "Hiện nhãn ngày trên vạch nghỉ" : "Show date label on break dividers"}
+                    </span>
+                    <Switch
+                      className="shrink-0"
+                      label={isVi ? "Hiện nhãn ngày trên vạch nghỉ" : "Show date label on break dividers"}
+                      checked={chartAppearance.showMarketBreakLabels !== false}
+                      onCheckedChange={(checked) =>
+                        updateAppearance({ showMarketBreakLabels: checked })
+                      }
+                    />
+                  </div>
+                )}
               </div>
 
               {/* 3. Background Color */}

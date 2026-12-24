@@ -11,11 +11,11 @@ export const FROSTED_DOCK_SURFACE =
 
 /** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (translucent frosted glass + specular hairline). */
 export const FROSTED_COCKPIT_ISLAND =
-  "border border-border-strong/85 dark:border-white/[0.10] bg-[rgb(245_248_252/0.82)] dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.92),0_2px_6px_-1px_rgb(15_23_42/0.07),0_10px_24px_-10px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_10px_28px_-10px_rgb(0_0_0/0.82)]";
+  "border border-border-strong/85 dark:border-white/[0.07] bg-[rgb(245_248_252/0.82)] dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.92),0_2px_6px_-1px_rgb(15_23_42/0.07),0_10px_24px_-10px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.045),0_10px_28px_-10px_rgb(0_0_0/0.82)]";
 
 /** Frosted chart HUD card & floating inspector surface over live candlesticks (translucent frosted glass + specular hairline). */
 export const FROSTED_CHART_HUD_CARD =
-  "frosted-host border border-border-strong/85 dark:border-white/[0.10] bg-[rgb(246_249_253/0.86)] dark:bg-[rgb(10_10_10/0.82)] text-popover-foreground backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.92),0_4px_12px_-3px_rgb(15_23_42/0.10),0_14px_32px_-12px_rgb(15_23_42/0.16)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.10),0_14px_36px_-10px_rgb(0_0_0/0.86)]";
+  "frosted-host border border-border-strong/85 dark:border-white/[0.07] bg-[rgb(246_249_253/0.86)] dark:bg-[rgb(10_10_12/0.62)] text-popover-foreground backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.92),0_4px_12px_-3px_rgb(15_23_42/0.10),0_14px_32px_-12px_rgb(15_23_42/0.16)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.045),0_14px_36px_-10px_rgb(0_0_0/0.82)]";
 
 /** Standalone cards: Card, TiltCard, Frame panels, inline Command/Combobox, feature cards. */
 export const FROSTED_CARD_SURFACE =

@@ -149,10 +149,15 @@ export type MtfHudProps = {
   drawingRailOffset?: boolean;
   /** Lift bottom-docked HUD above the mobile bottom drawing toolbar */
   bottomOffset?: boolean;
+  /** Lift bottom-docked HUD clear of the flat bottom decision strip */
+  decisionStripOffset?: boolean;
+  /** Dynamic mobile-only (<640px) top offset to clear top chart overlays */
   /** Dynamic mobile-only (<640px) top offset to clear top chart overlays */
   mobileTopOffsetPx?: number;
   /** Dynamic mobile-only (<640px) bottom offset to clear bottom chart overlays */
   mobileBottomOffsetPx?: number;
+  /** Relative desktop (>=640px) stacking offset away from the docked edge */
+  stackOffsetPx?: number;
   className?: string;
 };
 
@@ -166,8 +171,10 @@ function MtfHudImpl({
   leftOffset = false,
   drawingRailOffset = false,
   bottomOffset = false,
+  decisionStripOffset = false,
   mobileTopOffsetPx,
   mobileBottomOffsetPx,
+  stackOffsetPx,
   className,
 }: MtfHudProps) {
   const { locale } = useI18n();
@@ -349,18 +356,25 @@ function MtfHudImpl({
       ? ({ "--hud-mobile-bottom": `${mobileBottomOffsetPx}px` } as React.CSSProperties)
       : undefined;
 
+  const stackStyle: React.CSSProperties | undefined =
+    typeof stackOffsetPx === "number" && stackOffsetPx > 0
+      ? isTopDocked
+        ? { marginTop: `${stackOffsetPx}px` }
+        : { marginBottom: `${stackOffsetPx}px` }
+      : undefined;
+
   return (
     <div
       ref={hudRef}
       data-testid="mtf-hud"
       data-hud-position={position}
       data-chart-theme={chartTheme}
-      style={{ ...mobileTopStyle, ...mobileBottomStyle }}
+      style={{ ...mobileTopStyle, ...mobileBottomStyle, ...stackStyle }}
       className={cn(
-        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/78 overflow-hidden [contain:layout_style_paint] transition-[top,bottom,width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/78 overflow-hidden [contain:layout_style_paint] transition-[top,bottom,margin-top,margin-bottom,width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
         isOpen ? "z-[22]" : "z-20",
         FROSTED_CHART_HUD_CARD,
-        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset }),
+        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset, decisionStripOffset }),
         mobileTopStyle && "max-sm:top-[var(--hud-mobile-top)]",
         mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
         isOpen

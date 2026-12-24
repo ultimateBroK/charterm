@@ -34,6 +34,13 @@ import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { normalizeSeriesStyle } from "@auroragl/core";
 import type { SeriesStyle } from "@auroragl/core";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
+import { ChartDecisionStrip } from "@/components/desk/chart-decision-strip";
+import {
+  DEFAULT_CALM_MODE,
+  loadChartCalmMode,
+  saveChartCalmMode,
+  type ChartCalmMode,
+} from "@/lib/desk/chart-calm-mode";
 import { TrendSignalsHud } from "@/components/desk/trend-signals-hud";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import {
@@ -100,11 +107,7 @@ import { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timelin
 import { useTerminalIndicatorPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
 import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-position-hud";
 import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
-import { DataQualityHud } from "./terminal-canvas/data-quality-hud";
-import {
-  isDataQualityAbnormal,
-  publishDataQualitySnapshot,
-} from "@/lib/desk/data-quality-store";
+import { publishDataQualitySnapshot } from "@/lib/desk/data-quality-store";
 import {
   TerminalChartDoorPortal,
   TerminalChartEmptyState,
@@ -187,7 +190,8 @@ export function TerminalCanvas({
   const [indicatorParams, setIndicatorParams] =
     useState<IndicatorParams>(DEFAULT_INDICATOR_PARAMS);
   const [mutedIndicators, setMutedIndicators] = useState<IndicatorMutedMap>({});
-  const [indicatorLegendCollapsed, setIndicatorLegendCollapsed] = useState(false);
+  const [calmMode, setCalmMode] = useState<ChartCalmMode>(DEFAULT_CALM_MODE);
+  const [indicatorLegendCollapsed, setIndicatorLegendCollapsed] = useState(true);
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const [chartSettingsTab, setChartSettingsTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
@@ -199,14 +203,16 @@ export function TerminalCanvas({
     setIndicators(loadIndicatorPrefs());
     setIndicatorParams(loadIndicatorParams());
     setMutedIndicators(loadIndicatorMuted());
+    const loadedCalm = loadChartCalmMode();
+    setCalmMode(loadedCalm);
     try {
       const savedLegendCollapsed = window.localStorage.getItem(
         scopedViewportStorageKey(IND_LEGEND_COLLAPSED_KEY),
       );
       if (savedLegendCollapsed !== null) {
         setIndicatorLegendCollapsed(savedLegendCollapsed === "1");
-      } else if (window.innerWidth < 640) {
-        setIndicatorLegendCollapsed(true);
+      } else {
+        setIndicatorLegendCollapsed(loadedCalm.compactLegend || window.innerWidth < 640);
       }
       setChartDrawingToolbarOpen(
         window.localStorage.getItem(
@@ -311,18 +317,14 @@ export function TerminalCanvas({
 
   const deskContext = useDeskContext();
   const [fallbackTextScale, setFallbackTextScale] = useState<UiTextScale>("standard");
-  const [fallbackShowDataQualityHud, setFallbackShowDataQualityHud] = useState(false);
 
   useEffect(() => {
     if (deskContext) return;
-    const initial = loadLabSettings();
-    setFallbackTextScale(normalizeUiTextScale(initial.textScale));
-    setFallbackShowDataQualityHud(Boolean(initial.showDataQualityHud));
+    setFallbackTextScale(normalizeUiTextScale(loadLabSettings().textScale));
     const onSettingsChanged = (e: Event) => {
       const detail = (e as CustomEvent<LabSettings>).detail;
       if (detail) {
         setFallbackTextScale(normalizeUiTextScale(detail.textScale));
-        setFallbackShowDataQualityHud(Boolean(detail.showDataQualityHud));
       }
     };
     window.addEventListener("charterm:settings-changed", onSettingsChanged);
@@ -332,9 +334,6 @@ export function TerminalCanvas({
   const activeTextScale = normalizeUiTextScale(
     deskContext ? deskContext.settings.textScale : fallbackTextScale,
   );
-  const showDataQualityHud = deskContext
-    ? Boolean(deskContext.settings.showDataQualityHud)
-    : fallbackShowDataQualityHud;
 
   const resolvedAuroraTheme = useMemo(
     () => resolveChartTheme(isDark, chartAppearance, activeTextScale),
@@ -631,9 +630,6 @@ export function TerminalCanvas({
     };
   }, []);
 
-  const showInlineDataQualityHud =
-    showDataQualityHud || isDataQualityAbnormal(dataQualitySnapshot);
-
   const activeLockedTradeCount =
     activeBottomTab === "orders"
       ? isTrackingPropr
@@ -680,9 +676,15 @@ export function TerminalCanvas({
     ),
   });
 
+  const handleCalmModeChange = useCallback((next: ChartCalmMode) => {
+    setCalmMode(next);
+    saveChartCalmMode(next);
+  }, []);
+
   const {
     suite: effectiveSuite,
     currentPrice,
+    decisionSummary,
     liquiditySweeps,
     slWarnings,
     trendSignalsIndicator,
@@ -714,6 +716,9 @@ export function TerminalCanvas({
     isPropr: isTrackingPropr,
     mtfAnchors,
     isReplayActive: barReplay.isReplayActive,
+    calmMode,
+    showMarketBreaks: chartAppearance.showMarketBreaks !== false,
+    showMarketBreakLabels: chartAppearance.showMarketBreakLabels !== false,
   });
 
   const chartCountdownTarget = useMemo(
@@ -1242,26 +1247,13 @@ export function TerminalCanvas({
                 }
                 subHeaderSlot={
                   <>
-                    <div
-                      className={cn(
-                        "flex flex-col @[860px]/toolbar:flex-row @[860px]/toolbar:items-center @[860px]/toolbar:justify-between gap-1.5 px-2 pb-1",
-                        !showInlineDataQualityHud && "@[860px]/toolbar:hidden",
-                      )}
-                    >
-                      <div className="@[860px]/toolbar:hidden w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
+                    <div className="@[860px]/toolbar:hidden flex flex-col gap-1.5 px-2 pb-1">
+                      <div className="w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
                         <TimeframeBar
                           timeframe={timeframe}
                           onTimeframeChange={handleTimeframeChange}
                         />
                       </div>
-                      {showInlineDataQualityHud && (
-                        <DataQualityHud
-                          slot="data-quality-chart-hud"
-                          {...dataQualitySnapshot}
-                          locale={isVi ? "vi" : "en"}
-                          className="self-start @[860px]/toolbar:self-auto @[860px]/toolbar:ml-auto shrink-0"
-                        />
-                      )}
                     </div>
 
                     {hasChartAlertBanner && (
@@ -1365,8 +1357,16 @@ export function TerminalCanvas({
                       isDark={resolvedAuroraTheme.isDark}
                       theme={resolvedAuroraTheme}
                       showGrid={chartAppearance.showGrid}
+                      hideBottomLegend={calmMode.hideBottomLegend}
                       onOpenChartSettings={handleOpenAppearanceSettings}
                     />
+                    {calmMode.showDecisionStrip && (
+                      <ChartDecisionStrip
+                        summary={decisionSummary}
+                        isVi={isVi}
+                        drawingRailOffset={chartDrawingToolbarOpen}
+                      />
+                    )}
                     <PerformanceHud
                       suite={displayChart.suite}
                       showMtfDash={effectiveIndicators.mtf_dash}
@@ -1376,8 +1376,10 @@ export function TerminalCanvas({
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       bottomOffset={chartDrawingToolbarOpen}
+                      decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
                       mobileTopOffsetPx={mobileHudOffsets.mtfTopPx}
                       mobileBottomOffsetPx={mobileHudOffsets.mtfBottomPx}
+                      stackOffsetPx={mobileHudOffsets.mtfStackPx}
                       className=""
                     />
 
@@ -1389,8 +1391,10 @@ export function TerminalCanvas({
                       topOffset={showChartPositionHud}
                       drawingRailOffset={chartDrawingToolbarOpen}
                       bottomOffset={chartDrawingToolbarOpen}
+                      decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
                       mobileTopOffsetPx={mobileHudOffsets.trendTopPx}
                       mobileBottomOffsetPx={mobileHudOffsets.trendBottomPx}
+                      stackOffsetPx={mobileHudOffsets.trendStackPx}
                     />
 
                     <ChartIndicatorLegend
@@ -1403,6 +1407,9 @@ export function TerminalCanvas({
                       collapsed={indicatorLegendCollapsed}
                       onCollapsedChange={handleIndicatorLegendCollapsedChange}
                       obstructed={isDrawingSideDrawerOpen}
+                      timeframe={displayChart.timeframe}
+                      calmMode={calmMode}
+                      onCalmModeChange={handleCalmModeChange}
                       className={cn(
                         "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                         chartDrawingToolbarOpen && "sm:left-[50px] sm:max-w-[calc(100%-8.5rem)]",
@@ -1535,6 +1542,11 @@ export function TerminalCanvas({
         onAutoRefreshSecChange={setAutoRefreshSec}
         indicators={indicators}
         onIndicatorsChange={handleIndicatorsChange}
+        indicatorParams={indicatorParams}
+        onIndicatorParamsChange={handleIndicatorParamsChange}
+        mutedIndicators={mutedIndicators}
+        onMutedIndicatorsChange={handleMutedIndicatorsChange}
+        timeframe={displayChart?.timeframe ?? timeframe}
         tradeOverlayConfig={tradeOverlayConfig}
         onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
         rightMarginPreset={rightMarginPreset}

@@ -61,6 +61,7 @@ export const AuroraChart = memo(function AuroraChart({
   syncCrosshair = false,
   priceScale,
   showScaleReset = true,
+  hideBottomLegend = false,
   countdown,
   countdownTarget,
   onLoadOlderCandles,
@@ -90,7 +91,7 @@ export const AuroraChart = memo(function AuroraChart({
   countdownProvider: propCountdownProvider,
   layers,
   renderToolbar,
-}: AuroraChartReactProps<ReactNode>) {
+}: AuroraChartReactProps<ReactNode> & { hideBottomLegend?: boolean }) {
   const { resolvedTheme } = useTheme();
   const { locale: hostLocale } = useI18n();
   const locale = propLocale ?? (hostLocale === "vi" ? "vi" : "en");
@@ -320,6 +321,7 @@ export const AuroraChart = memo(function AuroraChart({
         actions={actions}
         pointer={pointer}
         scheduleHudDraw={scheduleHudDraw}
+        hideBottomLegend={hideBottomLegend}
       />
     </div>
   );
