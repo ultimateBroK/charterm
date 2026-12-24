@@ -178,8 +178,12 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
     smcConfluenceBands,
   } = ctx;
   const { suite, indicators, candles } = options;
-  // 4. Market Weekend & Holiday Break Overlays
-  if (indicators.breaks && options.symbol && candles && candles.length > 0) {
+  // 4. Market Weekend & Holiday Break Overlays (chart display setting, falls back to legacy indicators.breaks)
+  const marketBreaksEnabled =
+    options.showMarketBreaks !== undefined
+      ? options.showMarketBreaks
+      : Boolean(indicators.breaks);
+  if (marketBreaksEnabled && options.symbol && candles && candles.length > 0) {
     const profile = getSymbolProfile(options.symbol, options.dataSource);
     const isAlwaysOpen =
       Boolean(profile.isContinuous247) ||
@@ -204,7 +208,10 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
         const effectiveEndSec = Math.max(lastCandle.time, nowSec);
 
         const breaksParam = options.indicatorParams?.breaks;
-        const breaksShowLabels = breaksParam?.showLabels !== false;
+        const breaksShowLabels =
+          options.showMarketBreakLabels !== undefined
+            ? options.showMarketBreakLabels
+            : breaksParam?.showLabels !== false;
         const breaksShowHist = breaksParam?.showHistoricalGaps !== false;
         const breaksShowSessionBreaks = breaksParam?.showSessionBreaks !== false;
         const breaksShowLive = breaksParam?.showLiveHalt !== false;
@@ -313,8 +320,10 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
 
             const dt = new Date(cNext.time * 1000);
             const dateTag = `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}`;
-            const label =
-              options.locale === "en"
+            const quietBreaks = Boolean(options.calmMode?.quietBreaks);
+            const label = quietBreaks
+              ? dateTag
+              : options.locale === "en"
                 ? isDailyGap
                   ? `Session Break · ${dateTag}`
                   : `New Day · ${dateTag}`
@@ -330,12 +339,16 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
               endTime: cNext.time,
               top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
               bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
-              color: isDailyGap
-                ? "rgba(245, 158, 11, 0.03)"
-                : "rgba(148, 163, 184, 0.025)",
-              borderColor: isDailyGap
-                ? (isDark ? "rgba(251, 191, 36, 0.32)" : "rgba(180, 83, 9, 0.34)")
-                : (isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(71, 85, 105, 0.32)"),
+              color: quietBreaks
+                ? "rgba(148, 163, 184, 0.015)"
+                : isDailyGap
+                  ? "rgba(245, 158, 11, 0.03)"
+                  : "rgba(148, 163, 184, 0.025)",
+              borderColor: quietBreaks
+                ? (isDark ? "rgba(148, 163, 184, 0.18)" : "rgba(100, 116, 139, 0.22)")
+                : isDailyGap
+                  ? (isDark ? "rgba(251, 191, 36, 0.32)" : "rgba(180, 83, 9, 0.34)")
+                  : (isDark ? "rgba(148, 163, 184, 0.28)" : "rgba(71, 85, 105, 0.32)"),
               borderWidth: 1,
               borderStyle: "dashed",
               dashed: true,
@@ -344,9 +357,11 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
               isSeparator: true,
               sessionTag: isDailyGap ? "Daily Break" : "Session Break",
               label: breaksShowLabels ? label : "",
-              labelColor: isDailyGap
-                ? (isDark ? "#FBBF24" : "#B45309")
-                : (isDark ? "#94A3B8" : "#475569"),
+              labelColor: quietBreaks
+                ? (isDark ? "#94A3B8" : "#64748B")
+                : isDailyGap
+                  ? (isDark ? "#FBBF24" : "#B45309")
+                  : (isDark ? "#94A3B8" : "#475569"),
               ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.88)" }),
               labelAlign: "top-center",
               locale: options.locale ?? "vi",

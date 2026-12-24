@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("Indicator presets & constants", () => {
-  it("exposes 8 active indicators with 13 keys and clean HTF default", () => {
+  it("exposes 7 active indicators with 13 keys and clean HTF default (breaks moved to chart appearance)", () => {
     for (const k of [
       "sr",
       "structure",
@@ -76,11 +76,10 @@ describe("Indicator presets & constants", () => {
       "pp",
       "ema",
       "mtf_dash",
-      "breaks",
       "trend_signals",
     ]);
-    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 8);
-    assert.equal(REMOVED_INDICATOR_KEYS.length, 5);
+    assert.equal(ACTIVE_INDICATOR_META_LIST.length, 7);
+    assert.equal(REMOVED_INDICATOR_KEYS.length, 6);
     assert.equal(Object.keys(PRESETS).length, 7);
     assert.equal(Object.keys(INDICATOR_PRESETS_META).length, 7);
 
@@ -93,7 +92,7 @@ describe("Indicator presets & constants", () => {
     assert.equal(DEFAULT_INDICATORS.breaks, false);
     assert.equal(DEFAULT_INDICATORS.trend_signals, false);
 
-    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v27-curated");
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v28-curated");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
         assert.equal(typeof PRESETS[id][k], "boolean");

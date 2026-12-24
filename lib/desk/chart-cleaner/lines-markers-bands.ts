@@ -170,11 +170,20 @@ export function buildCleanLines(options: CleanLinesOptions): LineOverlay[] {
           : emaParam?.lineStyle === "dotted"
             ? 1
             : 0;
+      const emaCalmMono = Boolean(options.calmMode?.monochromeLevels);
       lines.push({
         key: `ema-${emaPeriod}`,
-        color: emaColor || (isDark ? "rgba(203, 213, 225, 0.58)" : "#EF4444"),
+        color:
+          emaColor ||
+          (emaCalmMono
+            ? isDark
+              ? "rgba(203, 213, 225, 0.62)"
+              : "rgba(71, 85, 105, 0.72)"
+            : isDark
+              ? "rgba(203, 213, 225, 0.58)"
+              : "#EF4444"),
         data: suite.ema.ema89,
-        lineWidth: emaLineWidth && emaLineWidth > 0 ? emaLineWidth : isDark ? 1 : 1.5,
+        lineWidth: emaLineWidth && emaLineWidth > 0 ? emaLineWidth : emaCalmMono ? 1.25 : isDark ? 1 : 1.5,
         lineStyle: emaLineStyleNum,
         priceLineVisible: false,
         lastValueVisible: emaParam?.showPriceLine !== false,

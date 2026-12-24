@@ -55,6 +55,9 @@ export type ChartAppearanceConfig = {
   template: ChartAppearanceTemplateId;
   seriesStyle?: SeriesStyle;
   showGrid: boolean;
+  /** Session/day breaks, weekends & holiday dividers (chart setting, not an indicator) */
+  showMarketBreaks?: boolean;
+  showMarketBreakLabels?: boolean;
   textScale?: UiTextScale;
   /** null = follow app light/dark theme */
   background: string | null;
@@ -71,6 +74,8 @@ export const DEFAULT_CHART_APPEARANCE: ChartAppearanceConfig = {
   template: "default",
   seriesStyle: "candles",
   showGrid: true,
+  showMarketBreaks: true,
+  showMarketBreakLabels: true,
   textScale: "standard",
   background: null,
   bullColor: null,
@@ -156,6 +161,8 @@ export function applyChartAppearanceTemplate(
     ...CHART_APPEARANCE_TEMPLATES[templateId].config,
     seriesStyle: normalizeSeriesStyle(current.seriesStyle),
     showGrid: current.showGrid ?? true,
+    showMarketBreaks: current.showMarketBreaks ?? true,
+    showMarketBreakLabels: current.showMarketBreakLabels ?? true,
     textScale: normalizeUiTextScale(current.textScale),
   };
 }
@@ -246,6 +253,12 @@ export function loadChartAppearancePrefs(): ChartAppearanceConfig {
       template: "default",
       seriesStyle: normalizeSeriesStyle(parsed.seriesStyle),
       showGrid: typeof parsed.showGrid === "boolean" ? parsed.showGrid : true,
+      showMarketBreaks:
+        typeof parsed.showMarketBreaks === "boolean" ? parsed.showMarketBreaks : true,
+      showMarketBreakLabels:
+        typeof parsed.showMarketBreakLabels === "boolean"
+          ? parsed.showMarketBreakLabels
+          : true,
       textScale: normalizeUiTextScale(parsed.textScale),
       background: normalizeHexColor(parsed.background),
       bullColor: normalizeHexColor(parsed.bullColor),

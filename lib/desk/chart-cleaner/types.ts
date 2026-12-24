@@ -4,6 +4,7 @@ import type {
 } from "@/lib/charts/types";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { IndicatorParams } from "@/lib/desk/indicator-params";
+import type { ChartCalmMode } from "@/lib/desk/chart-calm-mode";
 import type { DeskIndicatorSuite, DeskSeriesIndicators } from "@/lib/desk/types";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
 import type { LiquiditySweepResult } from "@/lib/forex/indicators/suite-engine";
@@ -128,6 +129,10 @@ export type CleanBoxesOptions = {
   activePositionPrices?: number[];
   isDark?: boolean;
   indicatorParams?: IndicatorParams;
+  calmMode?: Partial<ChartCalmMode>;
+  /** Chart-level Market Breaks toggle (overrides legacy indicators.breaks when set) */
+  showMarketBreaks?: boolean;
+  showMarketBreakLabels?: boolean;
 };
 
 export type ProximityScale = {
@@ -163,6 +168,7 @@ export type CleanLinesOptions = {
   candles?: Candle[];
   isDark?: boolean;
   indicatorParams?: IndicatorParams;
+  calmMode?: Partial<ChartCalmMode>;
 };
 
 export type CleanSegmentsOptions = {
@@ -184,6 +190,10 @@ export type CleanSegmentsOptions = {
   activePositionPrices?: number[];
   isDark?: boolean;
   indicatorParams?: IndicatorParams;
+  calmMode?: Partial<ChartCalmMode>;
+  /** Chart-level Market Breaks toggle (overrides legacy indicators.breaks when set) */
+  showMarketBreaks?: boolean;
+  showMarketBreakLabels?: boolean;
 };
 
 export type CleanPolylinesOptions = {

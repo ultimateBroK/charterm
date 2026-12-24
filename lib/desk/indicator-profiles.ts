@@ -64,7 +64,8 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "trend_signals",
 ];
 
-/** Curated indicator keys exposed in the Chart Settings & Legend UI. */
+/** Curated indicator keys exposed in the Chart Settings & Legend UI.
+ * Note: Market Breaks (`breaks`) moved to Chart Appearance settings (`showMarketBreaks`). */
 export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "htf",
   "ob",
@@ -72,7 +73,6 @@ export const ACTIVE_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "pp",
   "ema",
   "mtf_dash",
-  "breaks",
   "trend_signals",
 ] as const;
 
@@ -83,6 +83,7 @@ export const REMOVED_INDICATOR_KEYS: readonly IndicatorKey[] = [
   "liq",
   "orb_fvg",
   "vwap",
+  "breaks",
 ] as const;
 
 /** Keys compared when matching active preset (`breaks` is controlled independently from Market Status Badge). */
@@ -146,8 +147,8 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
   htf: true,
 };
 
-/** Bump to v27-curated to clear deprecated indicator toggles from browser storage */
-export const IND_PREF_KEY = "desk:analyze:indicators:v27-curated";
+/** Bump to v28-curated after moving Market Breaks to Chart Appearance settings */
+export const IND_PREF_KEY = "desk:analyze:indicators:v28-curated";
 
 export type IndicatorPresetMeta = {
   icon: string;

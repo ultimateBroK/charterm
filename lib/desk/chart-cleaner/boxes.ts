@@ -17,7 +17,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): BoxOverlay[] {
   const isDark = options.isDark ?? true;
   const boxes: BoxOverlay[] = [];
 
-  if (Object.values(indicators).every((v) => !v)) {
+  if (!options.showMarketBreaks && Object.values(indicators).every((v) => !v)) {
     return [];
   }
 

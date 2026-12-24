@@ -7,6 +7,7 @@ import { detectSwings } from "@/lib/forex/smc/swing";
 import { detectBosChoch } from "@/lib/forex/smc/bos-choch";
 import { computePremiumDiscount } from "@/lib/forex/smc/premium-discount";
 import { computeReachableCorridor, isZoneReachable } from "@/lib/desk/zone-scoring";
+import { formatLevelDelta } from "@/lib/desk/chart-calm-mode";
 import type { CleanSegmentsOptions } from "./types";
 import {
   PIVOT_CORE_KEYS,
@@ -50,6 +51,30 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
 
   const proxScale = createProximityScale(options.currentPrice, candles, options.atrValue);
   const segCorridor = computeReachableCorridor(options.currentPrice, candles, options.atrValue);
+  const calm = options.calmMode;
+  const calmProximity = Boolean(calm?.proximityFocus);
+  const calmMono = Boolean(calm?.monochromeLevels);
+  const calmAlignRight = Boolean(calm?.alignLabelsRight);
+  const calmAccentColor = isDark ? "#2DD4BF" : "#0F766E";
+  const calmMutedColor = isDark ? "#94A3B8" : "#64748B";
+  const hasCalmPrice =
+    typeof options.currentPrice === "number" &&
+    Number.isFinite(options.currentPrice) &&
+    options.currentPrice > 0;
+  const formatDeltaSuffix = (levelPrice: number): string => {
+    if (!calmAlignRight || !hasCalmPrice) return "";
+    return ` (${formatLevelDelta(levelPrice - options.currentPrice!, options.decimals ?? 2)})`;
+  };
+  const resolveCalmColor = (fallback: string, prox: number | undefined): string => {
+    if (!calmMono) return fallback;
+    const isNear = prox !== undefined ? prox >= 0.6 : true;
+    return isNear ? calmAccentColor : calmMutedColor;
+  };
+  const resolveCalmOpacity = (fallback: number, prox: number | undefined, isCurrent = true): number => {
+    if (!isCurrent) return Math.min(fallback, calmProximity ? 0.2 : 0.42);
+    if (!calmProximity || prox === undefined) return fallback;
+    return prox >= 0.6 ? Math.max(fallback, 0.88) : Number((0.18 + 0.34 * prox).toFixed(2));
+  };
 
   // Pivot Points MTF Fibonacci Segments (TradingView-standard P, R1-R3, S1-S3 + dynamic R4-R5/S4-S5)
   if (indicators.pp && pivot) {
@@ -203,10 +228,14 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
           const val = spec.getter(h.levels);
           if (typeof val === "number" && !isNaN(val)) {
             periodVals.push(val);
-            const pivotColor = resolvePivotColor(spec, isDark);
+            const ppProx = isCurrent && proxScale ? computePriceProximity(val, val, proxScale) : undefined;
+            const pivotColor = resolveCalmColor(resolvePivotColor(spec, isDark), ppProx);
             const priceText = formatPivotPrice(val, options.decimals);
-            const opacity = pivotTierOpacity(spec.key, isCurrent);
-            const currentLabel = formatPpLabel(spec.name, priceText);
+            const baseOpacity = pivotTierOpacity(spec.key, isCurrent);
+            const opacity = resolveCalmOpacity(baseOpacity, ppProx, isCurrent);
+            const baseLabel = formatPpLabel(spec.name, priceText);
+            const currentLabel = baseLabel ? `${baseLabel}${formatDeltaSuffix(val)}` : undefined;
+            const isNearCalm = isCurrent && ppProx !== undefined && ppProx >= 0.6;
             segments.push({
               id: `pp-${h.periodKey}-${spec.key}`,
               t1,
@@ -214,17 +243,18 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
               y1: val,
               y2: val,
               color: pivotColor,
-              lineWidth: ppLineWidth,
+              lineWidth: calmProximity && isNearCalm ? Math.max(ppLineWidth, 1.5) : ppLineWidth,
               lineStyle: ppLineStyle,
               opacity,
-              fadeStart: false,
+              fadeStart: isCurrent && calmAlignRight,
               glow: false,
-              ...(isCurrent ? { labelLane: "inline" as const } : {}),
+              ...(isCurrent && calmAlignRight ? { extend: "right" as const, labelLane: "analysis" as const } : {}),
+              ...(isCurrent && !calmAlignRight ? { labelLane: "inline" as const } : {}),
               label: isCurrent ? currentLabel : undefined,
               ...(!isCurrent
                 ? {
                   hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
-                  ...(ppShowLabels ? { inlineTag: spec.name } : {}),
+                  ...(ppShowLabels && !calmAlignRight ? { inlineTag: spec.name } : {}),
                 }
                 : {}),
               ...(isCurrent && ppShowLabels ? { compactLabel: spec.name } : {}),
@@ -278,8 +308,11 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
         const val = spec.getter(pivot);
         if (typeof val === "number" && !isNaN(val)) {
           periodVals.push(val);
-          const pivotColor = resolvePivotColor(spec, isDark);
+          const ppProx = proxScale ? computePriceProximity(val, val, proxScale) : undefined;
+          const pivotColor = resolveCalmColor(resolvePivotColor(spec, isDark), ppProx);
           const priceText = formatPivotPrice(val, options.decimals);
+          const baseLabel = formatPpLabel(spec.name, priceText);
+          const isNearCalm = ppProx !== undefined && ppProx >= 0.6;
           segments.push({
             id: `pp-${periodKey}-${spec.key}`,
             t1,
@@ -287,13 +320,13 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
             y1: val,
             y2: val,
             color: pivotColor,
-            lineWidth: ppLineWidth,
+            lineWidth: calmProximity && isNearCalm ? Math.max(ppLineWidth, 1.5) : ppLineWidth,
             lineStyle: ppLineStyle,
-            opacity: pivotTierOpacity(spec.key, true),
-            fadeStart: false,
+            opacity: resolveCalmOpacity(pivotTierOpacity(spec.key, true), ppProx, true),
+            fadeStart: calmAlignRight,
             glow: false,
-            labelLane: "inline",
-            label: formatPpLabel(spec.name, priceText),
+            ...(calmAlignRight ? { extend: "right" as const, labelLane: "analysis" as const } : { labelLane: "inline" as const }),
+            label: baseLabel ? `${baseLabel}${formatDeltaSuffix(val)}` : undefined,
             ...(ppShowLabels ? { compactLabel: spec.name } : {}),
             labelPosition: "right",
             labelColor: pivotColor,
@@ -375,35 +408,38 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
     for (const item of htfItems) {
       if (item.val != null && Number.isFinite(item.val)) {
         const htfProx = proxScale ? computePriceProximity(item.val, item.val, proxScale) : undefined;
-        const htfOpacity =
+        const baseOpacity =
           htfProx !== undefined
             ? htfProx >= 0.65
               ? 0.86 + 0.14 * htfProx
               : 0.18 + 0.42 * htfProx
             : 0.78;
+        const htfColor = resolveCalmColor(item.color, htfProx);
+        const htfOpacity = resolveCalmOpacity(baseOpacity, htfProx, true);
+        const isNearHot = htfProx !== undefined && htfProx >= (calmProximity ? 0.6 : 0.85);
         segments.push({
           id: `htf-${item.key}`,
           t1: startTs,
           t2: endTs,
           y1: item.val,
           y2: item.val,
-          color: item.color,
-          lineWidth: htfProx !== undefined && htfProx >= 0.85 ? 1.5 : 1,
+          color: htfColor,
+          lineWidth: isNearHot ? 1.5 : 1,
           lineStyle: htfLineStyle,
           opacity: htfOpacity,
           fadeStart: true,
-          glow: htfProx !== undefined && htfProx >= 0.85,
+          glow: !calmMono && htfProx !== undefined && htfProx >= 0.85,
           ...(htfProx !== undefined ? { proximity: htfProx } : {}),
           extend: "right",
           labelLane: "analysis",
           ...(htfShowLabels
             ? {
-                label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
+                label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}${formatDeltaSuffix(item.val)}`,
                 compactLabel: item.name,
               }
             : {}),
           labelPosition: "right",
-          labelColor: item.color,
+          labelColor: htfColor,
           labelBgColor: isDark ? "rgba(19, 23, 34, 0.88)" : "rgba(255, 255, 255, 0.88)",
           glassBorderColor: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(15, 23, 42, 0.13)",
           kind: "ray",
