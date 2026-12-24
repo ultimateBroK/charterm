@@ -49,6 +49,10 @@ graphify-out/
 .crush/
 .impeccable/
 .tanstack/
+.ruff_cache/
+.superpowers/
+/outputs/
+/research/
 .codedbignore
 docs/superpowers/
 docs/gate-api/
