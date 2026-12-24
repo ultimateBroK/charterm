@@ -4,6 +4,8 @@ import {
 } from "@/lib/desk/defaults";
 import {
   MAX_PREPENDED_BARS,
+  canonicalizeSeriesUrl,
+  coalescedBypassFetch,
   mergePrependedCandles,
   normalizeBaseCandles,
   reconcileLiveStreamCandles,
@@ -341,5 +343,58 @@ describe("use-terminal-stream-data candle continuity", () => {
       ageMs: null,
       ageBasis: "none",
     });
+  });
+
+  it("canonicalizeSeriesUrl normalizes symbol/timeframe casing and param order", () => {
+    expect(canonicalizeSeriesUrl("xauusd", "H1", "gate", INITIAL_SERIES_LIMIT)).toBe(
+      canonicalizeSeriesUrl("XAUUSD", "h1", "gate", INITIAL_SERIES_LIMIT),
+    );
+    expect(canonicalizeSeriesUrl("eurusd", "15m", "MT5", 500)).toBe(
+      "/api/desk/series?symbol=EURUSD&timeframe=m15&source=mt5&limit=500",
+    );
+  });
+
+  it("coalescedBypassFetch deduplicates concurrent bypass requests and enforces 15s cooldown", async () => {
+    let calls = 0;
+    let resolveFetch!: (res: Response) => void;
+    const fakeFetch = () => {
+      calls += 1;
+      return new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      });
+    };
+
+    const url = canonicalizeSeriesUrl("XAUUSD", "h1", "gate", 500);
+    const p1 = coalescedBypassFetch(url, fakeFetch, { nowMs: 1_000 });
+    const p2 = coalescedBypassFetch(url, fakeFetch, { nowMs: 1_100 });
+    expect(calls).toBe(1);
+
+    resolveFetch(
+      new Response(JSON.stringify({ symbol: "XAUUSD", timeframe: "h1" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(r1?.symbol).toBe("XAUUSD");
+    expect(r2?.symbol).toBe("XAUUSD");
+
+    // Within 15s cooldown -> suppressed (no extra fetch)
+    const r3 = await coalescedBypassFetch(url, fakeFetch, { nowMs: 10_000 });
+    expect(r3).toBeNull();
+    expect(calls).toBe(1);
+
+    // After 15s cooldown -> allowed again
+    const p4 = coalescedBypassFetch(url, fakeFetch, { nowMs: 17_000 });
+    expect(calls).toBe(2);
+    resolveFetch(
+      new Response(JSON.stringify({ symbol: "XAUUSD", timeframe: "h1" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const r4 = await p4;
+    expect(r4?.symbol).toBe("XAUUSD");
   });
 });

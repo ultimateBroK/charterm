@@ -19,6 +19,62 @@ import { INITIAL_SERIES_LIMIT } from "@/lib/desk/defaults";
 
 export const MAX_PREPENDED_BARS = 48_500;
 export const OLDER_PAGE_LIMIT = 2_000;
+export const SERIES_STALE_TIME_MS = 30_000;
+export const BYPASS_COOLDOWN_MS = 15_000;
+
+export function canonicalizeSeriesUrl(
+  symbol: string,
+  timeframe: string,
+  source: string,
+  limit: number = INITIAL_SERIES_LIMIT,
+): string {
+  const sym = symbol.trim().toUpperCase();
+  const tf = normalizeTimeframe(timeframe);
+  const src = source.trim().toLowerCase();
+  return `/api/desk/series?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}&source=${encodeURIComponent(src)}&limit=${limit}`;
+}
+
+type BypassCoalesceEntry = {
+  inFlight: Promise<DeskSeriesResponse | null> | null;
+  lastCompletedMs: number;
+};
+
+const bypassCoalesceMap = new Map<string, BypassCoalesceEntry>();
+
+export function coalescedBypassFetch(
+  seriesUrl: string,
+  fetcher: (url: string) => Promise<Response> = (u) => fetch(u),
+  options?: { nowMs?: number; cooldownMs?: number },
+): Promise<DeskSeriesResponse | null> {
+  const nowMs = options?.nowMs ?? Date.now();
+  const cooldownMs = options?.cooldownMs ?? BYPASS_COOLDOWN_MS;
+  const existing = bypassCoalesceMap.get(seriesUrl);
+
+  if (existing?.inFlight) {
+    return existing.inFlight;
+  }
+  if (existing && existing.lastCompletedMs > 0 && nowMs - existing.lastCompletedMs <= cooldownMs) {
+    return Promise.resolve(null);
+  }
+
+  const bypassUrl = `${seriesUrl}${seriesUrl.includes("?") ? "&" : "?"}bypassCache=true`;
+  const entry: BypassCoalesceEntry = {
+    inFlight: null,
+    lastCompletedMs: existing?.lastCompletedMs ?? 0,
+  };
+
+  const promise = fetcher(bypassUrl)
+    .then((res) => (res.ok ? (res.json() as Promise<DeskSeriesResponse>) : null))
+    .catch(() => null)
+    .finally(() => {
+      entry.inFlight = null;
+      entry.lastCompletedMs = nowMs;
+    });
+
+  entry.inFlight = promise;
+  bypassCoalesceMap.set(seriesUrl, entry);
+  return promise;
+}
 
 export function mergePrependedCandles(
   prev: Candle[],
@@ -384,7 +440,7 @@ export function useTerminalStreamData({
           : 900_000;
 
   const queryClient = useQueryClient();
-  const seriesUrl = `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}&source=${dataSource}&limit=${INITIAL_SERIES_LIMIT}`;
+  const seriesUrl = canonicalizeSeriesUrl(symbol, timeframe, dataSource, INITIAL_SERIES_LIMIT);
   const {
     data: seriesData,
     error: chartError,
@@ -393,7 +449,7 @@ export function useTerminalStreamData({
     refetch: refetchSeries,
   } = useDeskFetch<DeskSeriesResponse>(
     seriesUrl,
-    { refreshIntervalMs },
+    { refreshIntervalMs, staleTime: SERIES_STALE_TIME_MS },
   );
 
   const [freshness, setFreshness] = useState<FeedFreshness | null>(null);
@@ -467,12 +523,11 @@ export function useTerminalStreamData({
     (forceBypassCache = false) => {
       const now = Date.now();
       if (forceBypassCache) {
-        if (now - lastBypassRefetchRef.current <= 15_000) return;
+        if (now - lastBypassRefetchRef.current <= BYPASS_COOLDOWN_MS) return;
         lastBypassRefetchRef.current = now;
         lastRefetchRef.current = now;
         const targetUrl = seriesUrl;
-        void fetch(`${targetUrl}&bypassCache=true`)
-          .then((res) => (res.ok ? (res.json() as Promise<DeskSeriesResponse>) : null))
+        void coalescedBypassFetch(targetUrl)
           .then((fresh) => {
             if (fresh && activeSeriesUrlRef.current === targetUrl) {
               queryClient.setQueryData([targetUrl], fresh);
