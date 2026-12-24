@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const terminalCanvasSrc = readFileSync(
-  resolve(process.cwd(), "components/panels/terminal-canvas.tsx"),
+  resolve(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"),
   "utf8",
 );
 const statusBadgeSrc = readFileSync(

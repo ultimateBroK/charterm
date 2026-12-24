@@ -1,18 +1,15 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef, useCallback, type CSSProperties } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useGroupRef, type Layout } from "react-resizable-panels";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { TerminalBottomDock, type BottomDockTab } from "./terminal-canvas/terminal-bottom-dock";
-import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import type { DeskSmcResponse } from "@/lib/desk";
-import { AuroraChart } from "@/components/charts/aurora-chart";
-import type { ChartDrawingTool } from "@auroragl/core";
-import { PerformanceHud } from "@/components/desk/mtf-hud";
+import { TerminalChartPane, type PanePriceReport } from "./terminal-canvas/terminal-chart-pane";
 import {
   DEFAULT_TRADE_OVERLAY_CONFIG,
   loadTradeOverlayPrefs,
@@ -28,30 +25,28 @@ import {
   type ChartAppearanceConfig,
   type UiTextScale,
 } from "@/lib/desk/chart-appearance";
+import {
+  DEFAULT_CHART_LAYOUT_PREFS,
+  getDefaultSecondaryTimeframe,
+  loadChartLayoutPrefs,
+  resolveEffectiveLayoutMode,
+  saveChartLayoutPrefs,
+  type ChartLayoutMode,
+  type ChartLayoutPrefs,
+  type ChartLayoutSync,
+  type ChartPaneId,
+} from "@/lib/desk/chart-layout";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
-import { ChartStyleButton } from "@/components/desk/chart-style-button";
+import { ChartLayoutPopover } from "@/components/desk/chart-layout-popover";
 import { normalizeSeriesStyle } from "@auroragl/core";
 import type { SeriesStyle } from "@auroragl/core";
-import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
-import { ChartDecisionStrip } from "@/components/desk/chart-decision-strip";
 import {
   DEFAULT_CALM_MODE,
   loadChartCalmMode,
   saveChartCalmMode,
   type ChartCalmMode,
 } from "@/lib/desk/chart-calm-mode";
-import { TrendSignalsHud } from "@/components/desk/trend-signals-hud";
-import { TimeframeBar } from "@/components/desk/timeframe-bar";
-import {
-  useMtfAnchorBars,
-  useTerminalStreamData,
-  useTerminalAnnotations,
-  useMobileChartHudLayout,
-  resolveEffectiveFreshness,
-} from "./terminal-canvas/index";
-import { useBarReplay } from "./terminal-canvas/use-bar-replay";
-import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -64,36 +59,29 @@ import {
   type TrackingAccountPreference,
 } from "@/lib/lab-settings";
 import { DEFAULT_FOREX_DATA_SOURCE, isForexDataSource, type ForexDataSource } from "@/lib/forex/data-source";
-import {
-  HistoryIcon,
-  SlidersHorizontalIcon,
-  ShieldAlertIcon,
-  XIcon,
-} from "lucide-react";
-import { DeskChartFrame } from "@/components/charts/desk-chart-frame";
-import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
-import { DeskSymbolPicker } from "@/components/desk/desk-symbol-picker";
-import { Button } from "@/components/panelui/button";
-import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
-import { Toolbar } from "@/components/panelui/toolbar";
-import { appToaster } from "@/lib/ui/toaster";
 import { cn } from "@/lib/utils";
-import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
 import {
   type IndicatorVisibility,
   ACTIVE_INDICATOR_KEYS,
   DEFAULT_INDICATORS,
+  EMPTY_INDICATORS,
   loadIndicatorPrefs,
+  loadIndicatorPrefsForKey,
   saveIndicatorPrefs,
+  saveIndicatorPrefsForKey,
 } from "@/lib/desk/indicator-profiles";
 import {
   applyMutedVisibility,
   DEFAULT_INDICATOR_PARAMS,
   IND_LEGEND_COLLAPSED_KEY,
   loadIndicatorMuted,
+  loadIndicatorMutedForKey,
   loadIndicatorParams,
+  loadIndicatorParamsForKey,
   saveIndicatorMuted,
+  saveIndicatorMutedForKey,
   saveIndicatorParams,
+  saveIndicatorParamsForKey,
   type IndicatorMutedMap,
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
@@ -103,18 +91,8 @@ import {
   useTerminalLayout,
 } from "./terminal-canvas/use-terminal-layout";
 import { useTerminalProprStream } from "./terminal-canvas/use-terminal-propr-stream";
-import { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timeline-marks";
-import { useTerminalIndicatorPipeline } from "./terminal-canvas/use-terminal-indicator-pipeline";
-import { TerminalChartPositionHud } from "./terminal-canvas/terminal-chart-position-hud";
-import { TerminalChartToolbarOverflow } from "./terminal-canvas/terminal-chart-toolbar-overflow";
+import type { useTerminalTimelineMarks } from "./terminal-canvas/use-terminal-timeline-marks";
 import { publishDataQualitySnapshot } from "@/lib/desk/data-quality-store";
-import {
-  TerminalChartDoorPortal,
-  TerminalChartEmptyState,
-  TerminalChartLoading,
-  TerminalChartSyncBadge,
-  type ChartDoorPhase,
-} from "./terminal-canvas/terminal-chart-loading";
 
 type BottomTab = BottomDockTab;
 
@@ -124,7 +102,15 @@ type TerminalCanvasProps = {
   className?: string;
 };
 
-const CHART_DRAWING_TOOLBAR_OPEN_KEY = "charterm:chart-drawing-toolbar-open";
+const PANE_1_IND_KEY = "charterm:indicators:pane-1:v2";
+const PANE_1_PARAMS_KEY = "charterm:indicator-params:pane-1";
+const PANE_1_MUTED_KEY = "charterm:indicator-muted:pane-1";
+const PANE_1_LEGEND_KEY = `${IND_LEGEND_COLLAPSED_KEY}:pane-1`;
+const PANE_1_DEFAULT_INDICATORS: IndicatorVisibility = {
+  ...EMPTY_INDICATORS,
+  kz: true,
+  pp: true,
+};
 
 function scopedViewportStorageKey(baseKey: string): string {
   if (typeof window !== "undefined" && window.innerWidth < 640) {
@@ -132,6 +118,8 @@ function scopedViewportStorageKey(baseKey: string): string {
   }
   return baseKey;
 }
+
+const EMPTY_NEWS_EVENTS: ReturnType<typeof useTerminalTimelineMarks>["filteredNewsEvents"] = [];
 
 export function TerminalCanvas({
   symbol: propSymbol,
@@ -162,10 +150,6 @@ export function TerminalCanvas({
   const [dockSearchTerm, setDockSearchTerm] = useState("");
   const [dockLockedContentPx, setDockLockedContentPx] = useState<number | null>(null);
   const [dockInnerScrollDisabled, setDockInnerScrollDisabled] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-  const [chartDrawingToolbarOpen, setChartDrawingToolbarOpen] = useState(false);
-  const [isDrawingSideDrawerOpen, setIsDrawingSideDrawerOpen] = useState(false);
-  const [chartHeaderInsetPx, setChartHeaderInsetPx] = useState(44);
   const [isCompactMobileChart, setIsCompactMobileChart] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -175,23 +159,39 @@ export function TerminalCanvas({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-  const seamlessPriceScale = useMemo(
-    () => ({
-      topInsetPx: chartHeaderInsetPx,
-      bottomInsetPx: isCompactMobileChart && chartDrawingToolbarOpen ? 50 : 0,
-      borderVisible: false,
-    }),
-    [chartHeaderInsetPx, isCompactMobileChart, chartDrawingToolbarOpen],
+
+  // Dual-chart layout state (strictly 1 or 2 panes max)
+  const [chartLayoutPrefs, setChartLayoutPrefs] = useState<ChartLayoutPrefs>(
+    DEFAULT_CHART_LAYOUT_PREFS,
   );
-  const [chartActiveDrawingTool, setChartActiveDrawingTool] = useState<ChartDrawingTool>("cursor");
-  const [chartDrawingCount, setChartDrawingCount] = useState(0);
-  const [indicators, setIndicators] =
-    useState<IndicatorVisibility>(DEFAULT_INDICATORS);
-  const [indicatorParams, setIndicatorParams] =
-    useState<IndicatorParams>(DEFAULT_INDICATOR_PARAMS);
-  const [mutedIndicators, setMutedIndicators] = useState<IndicatorMutedMap>({});
+  const [activePaneId, setActivePaneId] = useState<ChartPaneId>("pane-0");
+  const [settingsPaneId, setSettingsPaneId] = useState<ChartPaneId>("pane-0");
+  const [secondarySymbol, setSecondarySymbol] = useState<string>(symbol);
+  const [secondaryTimeframe, setSecondaryTimeframe] = useState<string>(() =>
+    getDefaultSecondaryTimeframe(timeframe),
+  );
+  const hasInitializedSecondaryRef = useRef(false);
+
+  // Per-pane independent indicator state:
+  // pane-0 keeps existing global storage keys; pane-1 defaults to Session (kz) + Pivot (pp).
+  const [indicatorsByPane, setIndicatorsByPane] = useState<Record<ChartPaneId, IndicatorVisibility>>({
+    "pane-0": DEFAULT_INDICATORS,
+    "pane-1": PANE_1_DEFAULT_INDICATORS,
+  });
+  const [paramsByPane, setParamsByPane] = useState<Record<ChartPaneId, IndicatorParams>>({
+    "pane-0": DEFAULT_INDICATOR_PARAMS,
+    "pane-1": DEFAULT_INDICATOR_PARAMS,
+  });
+  const [mutedByPane, setMutedByPane] = useState<Record<ChartPaneId, IndicatorMutedMap>>({
+    "pane-0": {},
+    "pane-1": {},
+  });
+  const [legendCollapsedByPane, setLegendCollapsedByPane] = useState<Record<ChartPaneId, boolean>>({
+    "pane-0": true,
+    "pane-1": true,
+  });
+
   const [calmMode, setCalmMode] = useState<ChartCalmMode>(DEFAULT_CALM_MODE);
-  const [indicatorLegendCollapsed, setIndicatorLegendCollapsed] = useState(true);
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const [chartSettingsTab, setChartSettingsTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
@@ -200,25 +200,36 @@ export function TerminalCanvas({
   const [chartAppearance, setChartAppearance] = useState<ChartAppearanceConfig>(DEFAULT_CHART_APPEARANCE);
 
   useEffect(() => {
-    setIndicators(loadIndicatorPrefs());
-    setIndicatorParams(loadIndicatorParams());
-    setMutedIndicators(loadIndicatorMuted());
+    const loadedLayout = loadChartLayoutPrefs();
+    setChartLayoutPrefs(loadedLayout);
+    setIndicatorsByPane({
+      "pane-0": loadIndicatorPrefs(),
+      "pane-1": loadIndicatorPrefsForKey(PANE_1_IND_KEY, PANE_1_DEFAULT_INDICATORS),
+    });
+    setParamsByPane({
+      "pane-0": loadIndicatorParams(),
+      "pane-1": loadIndicatorParamsForKey(PANE_1_PARAMS_KEY),
+    });
+    setMutedByPane({
+      "pane-0": loadIndicatorMuted(),
+      "pane-1": loadIndicatorMutedForKey(PANE_1_MUTED_KEY),
+    });
     const loadedCalm = loadChartCalmMode();
     setCalmMode(loadedCalm);
     try {
-      const savedLegendCollapsed = window.localStorage.getItem(
+      const savedLegend0 = window.localStorage.getItem(
         scopedViewportStorageKey(IND_LEGEND_COLLAPSED_KEY),
       );
-      if (savedLegendCollapsed !== null) {
-        setIndicatorLegendCollapsed(savedLegendCollapsed === "1");
-      } else {
-        setIndicatorLegendCollapsed(loadedCalm.compactLegend || window.innerWidth < 640);
-      }
-      setChartDrawingToolbarOpen(
-        window.localStorage.getItem(
-          scopedViewportStorageKey(CHART_DRAWING_TOOLBAR_OPEN_KEY),
-        ) === "1",
+      const savedLegend1 = window.localStorage.getItem(
+        scopedViewportStorageKey(PANE_1_LEGEND_KEY),
       );
+      setLegendCollapsedByPane({
+        "pane-0":
+          savedLegend0 !== null
+            ? savedLegend0 === "1"
+            : loadedCalm.compactLegend || window.innerWidth < 640,
+        "pane-1": savedLegend1 !== null ? savedLegend1 === "1" : true,
+      });
     } catch {
       /* ignore */
     }
@@ -226,71 +237,276 @@ export function TerminalCanvas({
     setChartAppearance(loadChartAppearancePrefs());
   }, []);
 
-  const handleIndicatorsChange = useCallback(
-    (next: IndicatorVisibility) => {
-      setIndicators(next);
-      saveIndicatorPrefs(next);
-      setMutedIndicators((prevMuted) => {
-        let changed = false;
-        const cleaned = { ...prevMuted };
-        for (const k of Object.keys(next) as Array<keyof IndicatorVisibility>) {
-          if (next[k] && !indicators[k] && cleaned[k]) {
-            delete cleaned[k];
-            changed = true;
-          }
-        }
-        if (changed) {
-          saveIndicatorMuted(cleaned);
-          return cleaned;
-        }
-        return prevMuted;
+  const effectiveLayoutMode = resolveEffectiveLayoutMode(
+    chartLayoutPrefs.mode,
+    isCompactMobileChart,
+  );
+  const isSplit = effectiveLayoutMode !== "single";
+  const resolvedActivePaneId: ChartPaneId = isSplit ? activePaneId : "pane-0";
+  const resolvedSettingsPaneId: ChartPaneId = isSplit ? settingsPaneId : "pane-0";
+
+  // Keep pane-0 mounted across single <-> split transitions (zero SSE/WebGL churn)
+  // while deterministically applying 50/50 (or user's saved splitRatio) whenever split opens.
+  const splitGroupRef = useGroupRef();
+  const isSplitRef = useRef(isSplit);
+  isSplitRef.current = isSplit;
+  const splitRatioRef = useRef(chartLayoutPrefs.splitRatio);
+  splitRatioRef.current = chartLayoutPrefs.splitRatio;
+  const isApplyingSplitLayoutRef = useRef(false);
+
+  useEffect(() => {
+    if (!isSplit) {
+      isApplyingSplitLayoutRef.current = true;
+      const raf = window.requestAnimationFrame(() => {
+        splitGroupRef.current?.setLayout({ "pane-0": 100 });
+        window.requestAnimationFrame(() => {
+          isApplyingSplitLayoutRef.current = false;
+        });
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    const ratio = splitRatioRef.current;
+    isApplyingSplitLayoutRef.current = true;
+    const raf = window.requestAnimationFrame(() => {
+      splitGroupRef.current?.setLayout({
+        "pane-0": ratio,
+        "pane-1": 100 - ratio,
+      });
+      window.requestAnimationFrame(() => {
+        isApplyingSplitLayoutRef.current = false;
+      });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [isSplit, effectiveLayoutMode]);
+
+  useEffect(() => {
+    if (!isSplit) return;
+    if (!hasInitializedSecondaryRef.current) {
+      hasInitializedSecondaryRef.current = true;
+      setSecondarySymbol(symbol);
+      setSecondaryTimeframe(
+        chartLayoutPrefs.sync.interval ? timeframe : getDefaultSecondaryTimeframe(timeframe),
+      );
+    }
+  }, [isSplit, symbol, timeframe, chartLayoutPrefs.sync.interval]);
+
+  const handleLayoutModeChange = useCallback(
+    (nextMode: ChartLayoutMode) => {
+      if (nextMode !== "single" && !hasInitializedSecondaryRef.current) {
+        hasInitializedSecondaryRef.current = true;
+        setSecondarySymbol(symbol);
+        setSecondaryTimeframe(
+          chartLayoutPrefs.sync.interval ? timeframe : getDefaultSecondaryTimeframe(timeframe),
+        );
+      }
+      if (nextMode === "single") {
+        setActivePaneId("pane-0");
+        setSettingsPaneId("pane-0");
+      }
+      setChartLayoutPrefs((prev) => {
+        const next: ChartLayoutPrefs = { ...prev, mode: nextMode };
+        saveChartLayoutPrefs(next);
+        return next;
       });
     },
-    [indicators],
+    [symbol, timeframe, chartLayoutPrefs.sync.interval],
   );
 
-  const handleIndicatorParamsChange = useCallback((next: IndicatorParams) => {
-    setIndicatorParams(next);
-    saveIndicatorParams(next);
-  }, []);
-
-  const handleMutedIndicatorsChange = useCallback((next: IndicatorMutedMap) => {
-    setMutedIndicators(next);
-    saveIndicatorMuted(next);
-  }, []);
-
-  const handleChartDrawingToolbarOpenChange = useCallback((open: boolean) => {
-    setChartDrawingToolbarOpen(open);
-    try {
-      window.localStorage.setItem(
-        scopedViewportStorageKey(CHART_DRAWING_TOOLBAR_OPEN_KEY),
-        open ? "1" : "0",
-      );
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const handleIndicatorLegendCollapsedChange = useCallback((collapsed: boolean) => {
-    setIndicatorLegendCollapsed(collapsed);
-    try {
-      window.localStorage.setItem(
-        scopedViewportStorageKey(IND_LEGEND_COLLAPSED_KEY),
-        collapsed ? "1" : "0",
-      );
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const effectiveIndicators = useMemo(
-    () => applyMutedVisibility(indicators, mutedIndicators),
-    [indicators, mutedIndicators],
+  const navigatePrimary = useCallback(
+    (nextSymbol: string, nextTf: string) => {
+      navigate({
+        to: ".",
+        search: (prev: Record<string, unknown>) => {
+          const next: Record<string, unknown> = {
+            ...prev,
+            symbol: nextSymbol.toUpperCase(),
+            tf: nextTf.toLowerCase(),
+          };
+          delete next.timeframe;
+          return next;
+        },
+      });
+    },
+    [navigate],
   );
 
-  const activeIndicatorCount = useMemo(
-    () => ACTIVE_INDICATOR_KEYS.filter((k) => Boolean(indicators[k])).length,
-    [indicators],
+  const handleLayoutSyncChange = useCallback(
+    (key: keyof ChartLayoutSync, checked: boolean) => {
+      setChartLayoutPrefs((prev) => {
+        const next: ChartLayoutPrefs = {
+          ...prev,
+          sync: { ...prev.sync, [key]: checked },
+        };
+        saveChartLayoutPrefs(next);
+        return next;
+      });
+      if (checked && isSplit) {
+        if (key === "symbol") {
+          if (resolvedActivePaneId === "pane-0") {
+            setSecondarySymbol(symbol);
+          } else {
+            navigatePrimary(secondarySymbol, timeframe);
+          }
+        } else if (key === "interval") {
+          if (resolvedActivePaneId === "pane-0") {
+            setSecondaryTimeframe(timeframe);
+          } else {
+            navigatePrimary(symbol, secondaryTimeframe);
+          }
+        }
+      }
+    },
+    [isSplit, resolvedActivePaneId, symbol, timeframe, secondarySymbol, secondaryTimeframe, navigatePrimary],
+  );
+
+  const handleSplitLayoutChanged = useCallback((layout: Layout) => {
+    if (!isSplitRef.current || isApplyingSplitLayoutRef.current) return;
+    const ratio = layout["pane-0"];
+    const second = layout["pane-1"];
+    if (typeof ratio !== "number" || typeof second !== "number" || !Number.isFinite(ratio)) return;
+    setChartLayoutPrefs((prev) => {
+      if (Math.abs(prev.splitRatio - ratio) < 0.5) return prev;
+      const next: ChartLayoutPrefs = { ...prev, splitRatio: ratio };
+      saveChartLayoutPrefs(next);
+      return next;
+    });
+  }, []);
+
+  const handlePrimarySymbolChange = useCallback(
+    (newSymbol: string) => {
+      const upper = newSymbol.toUpperCase();
+      navigatePrimary(upper, timeframe);
+      if (isSplit && chartLayoutPrefs.sync.symbol) {
+        setSecondarySymbol(upper);
+      }
+    },
+    [navigatePrimary, timeframe, isSplit, chartLayoutPrefs.sync.symbol],
+  );
+
+  const handlePrimaryTimeframeChange = useCallback(
+    (newTf: string) => {
+      const cleanTf = newTf.toLowerCase();
+      navigatePrimary(symbol, cleanTf);
+      if (isSplit && chartLayoutPrefs.sync.interval) {
+        setSecondaryTimeframe(cleanTf);
+      }
+    },
+    [navigatePrimary, symbol, isSplit, chartLayoutPrefs.sync.interval],
+  );
+
+  const handleSecondarySymbolChange = useCallback(
+    (newSymbol: string) => {
+      const upper = newSymbol.toUpperCase();
+      setSecondarySymbol(upper);
+      if (isSplit && chartLayoutPrefs.sync.symbol) {
+        navigatePrimary(upper, timeframe);
+      }
+    },
+    [isSplit, chartLayoutPrefs.sync.symbol, navigatePrimary, timeframe],
+  );
+
+  const handleSecondaryTimeframeChange = useCallback(
+    (newTf: string) => {
+      const cleanTf = newTf.toLowerCase();
+      setSecondaryTimeframe(cleanTf);
+      if (isSplit && chartLayoutPrefs.sync.interval) {
+        navigatePrimary(symbol, cleanTf);
+      }
+    },
+    [isSplit, chartLayoutPrefs.sync.interval, navigatePrimary, symbol],
+  );
+
+  // Per-pane indicator updaters
+  const makeIndicatorsHandler = useCallback(
+    (pane: ChartPaneId) => (next: IndicatorVisibility) => {
+      setIndicatorsByPane((prev) => {
+        const old = prev[pane];
+        if (pane === "pane-0") saveIndicatorPrefs(next);
+        else saveIndicatorPrefsForKey(PANE_1_IND_KEY, next);
+        setMutedByPane((prevMuted) => {
+          const curMuted = prevMuted[pane];
+          let changed = false;
+          const cleaned = { ...curMuted };
+          for (const k of Object.keys(next) as Array<keyof IndicatorVisibility>) {
+            if (next[k] && !old[k] && cleaned[k]) {
+              delete cleaned[k];
+              changed = true;
+            }
+          }
+          if (!changed) return prevMuted;
+          if (pane === "pane-0") saveIndicatorMuted(cleaned);
+          else saveIndicatorMutedForKey(PANE_1_MUTED_KEY, cleaned);
+          return { ...prevMuted, [pane]: cleaned };
+        });
+        return { ...prev, [pane]: next };
+      });
+    },
+    [],
+  );
+
+  const handlePane0IndicatorsChange = useMemo(() => makeIndicatorsHandler("pane-0"), [makeIndicatorsHandler]);
+  const handlePane1IndicatorsChange = useMemo(() => makeIndicatorsHandler("pane-1"), [makeIndicatorsHandler]);
+
+  const makeParamsHandler = useCallback(
+    (pane: ChartPaneId) => (next: IndicatorParams) => {
+      setParamsByPane((prev) => ({ ...prev, [pane]: next }));
+      if (pane === "pane-0") saveIndicatorParams(next);
+      else saveIndicatorParamsForKey(PANE_1_PARAMS_KEY, next);
+    },
+    [],
+  );
+  const handlePane0ParamsChange = useMemo(() => makeParamsHandler("pane-0"), [makeParamsHandler]);
+  const handlePane1ParamsChange = useMemo(() => makeParamsHandler("pane-1"), [makeParamsHandler]);
+
+  const makeMutedHandler = useCallback(
+    (pane: ChartPaneId) => (next: IndicatorMutedMap) => {
+      setMutedByPane((prev) => ({ ...prev, [pane]: next }));
+      if (pane === "pane-0") saveIndicatorMuted(next);
+      else saveIndicatorMutedForKey(PANE_1_MUTED_KEY, next);
+    },
+    [],
+  );
+  const handlePane0MutedChange = useMemo(() => makeMutedHandler("pane-0"), [makeMutedHandler]);
+  const handlePane1MutedChange = useMemo(() => makeMutedHandler("pane-1"), [makeMutedHandler]);
+
+  const makeLegendCollapsedHandler = useCallback(
+    (pane: ChartPaneId) => (collapsed: boolean) => {
+      setLegendCollapsedByPane((prev) => ({ ...prev, [pane]: collapsed }));
+      try {
+        window.localStorage.setItem(
+          scopedViewportStorageKey(pane === "pane-0" ? IND_LEGEND_COLLAPSED_KEY : PANE_1_LEGEND_KEY),
+          collapsed ? "1" : "0",
+        );
+      } catch {
+        /* ignore */
+      }
+    },
+    [],
+  );
+  const handlePane0LegendCollapsedChange = useMemo(() => makeLegendCollapsedHandler("pane-0"), [makeLegendCollapsedHandler]);
+  const handlePane1LegendCollapsedChange = useMemo(() => makeLegendCollapsedHandler("pane-1"), [makeLegendCollapsedHandler]);
+
+  const handleCalmModeChange = useCallback((next: ChartCalmMode) => {
+    setCalmMode(next);
+    saveChartCalmMode(next);
+  }, []);
+
+  const effectiveIndicators0 = useMemo(
+    () => applyMutedVisibility(indicatorsByPane["pane-0"], mutedByPane["pane-0"]),
+    [indicatorsByPane, mutedByPane],
+  );
+  const effectiveIndicators1 = useMemo(
+    () => applyMutedVisibility(indicatorsByPane["pane-1"], mutedByPane["pane-1"]),
+    [indicatorsByPane, mutedByPane],
+  );
+  const activeCount0 = useMemo(
+    () => ACTIVE_INDICATOR_KEYS.filter((k) => Boolean(indicatorsByPane["pane-0"][k])).length,
+    [indicatorsByPane],
+  );
+  const activeCount1 = useMemo(
+    () => ACTIVE_INDICATOR_KEYS.filter((k) => Boolean(indicatorsByPane["pane-1"][k])).length,
+    [indicatorsByPane],
   );
 
   const handleTradeOverlayConfigChange = useCallback((nextConfig: TradeOverlayConfig) => {
@@ -304,16 +520,13 @@ export function TerminalCanvas({
   }, []);
 
   const activeSeriesStyle = normalizeSeriesStyle(chartAppearance.seriesStyle);
-  const handleSeriesStyleChange = useCallback(
-    (seriesStyle: SeriesStyle) => {
-      setChartAppearance((prev) => {
-        const next = { ...prev, seriesStyle };
-        saveChartAppearancePrefs(next);
-        return next;
-      });
-    },
-    [],
-  );
+  const handleSeriesStyleChange = useCallback((seriesStyle: SeriesStyle) => {
+    setChartAppearance((prev) => {
+      const next = { ...prev, seriesStyle };
+      saveChartAppearancePrefs(next);
+      return next;
+    });
+  }, []);
 
   const deskContext = useDeskContext();
   const [fallbackTextScale, setFallbackTextScale] = useState<UiTextScale>("standard");
@@ -340,55 +553,25 @@ export function TerminalCanvas({
     [isDark, chartAppearance, activeTextScale],
   );
 
-  const handleSymbolChange = useCallback(
-    (newSymbol: string) => {
-      navigate({
-        to: ".",
-        search: (prev: any) => {
-          const next = {
-            ...prev,
-            symbol: newSymbol.toUpperCase(),
-            tf: timeframe,
-          };
-          delete next.timeframe;
-          return next;
-        },
-      });
-    },
-    [navigate, timeframe],
-  );
-
   const handleOpenPositionsTabSetting = useCallback(() => {
     setActiveBottomTab("positions");
   }, []);
 
-  const handleToggleMeasure = useCallback(() => {
-    setChartActiveDrawingTool((prev) => (prev === "measure" ? "cursor" : "measure"));
-  }, []);
-
-  const handleToggleDrawingToolbar = useCallback(() => {
-    handleChartDrawingToolbarOpenChange(!chartDrawingToolbarOpen);
-  }, [chartDrawingToolbarOpen, handleChartDrawingToolbarOpenChange]);
-
-  const handleOpenIndicatorSettings = useCallback(() => {
-    setChartSettingsTab("indicators");
-    setChartSettingsOpen(true);
-  }, []);
-
-  const handleOpenAppearanceSettings = useCallback(() => {
-    setChartSettingsTab("appearance");
-    setChartSettingsOpen(true);
-  }, []);
+  const openSettingsFor = useCallback(
+    (pane: ChartPaneId, tab: "feed" | "indicators" | "overlays" | "appearance") => {
+      setSettingsPaneId(pane);
+      setActivePaneId(pane);
+      setChartSettingsTab(tab);
+      setChartSettingsOpen(true);
+    },
+    [],
+  );
 
   const handleOpenOverlaySettings = useCallback(() => {
+    setSettingsPaneId(resolvedActivePaneId);
     setChartSettingsTab("overlays");
     setChartSettingsOpen(true);
-  }, []);
-
-  const handleOpenFeedSettings = useCallback(() => {
-    setChartSettingsTab("feed");
-    setChartSettingsOpen(true);
-  }, []);
+  }, [resolvedActivePaneId]);
 
   const handleOpenCommandPalette = useCallback(() => {
     window.dispatchEvent(
@@ -433,21 +616,6 @@ export function TerminalCanvas({
     onOpenPositionsTab: handleOpenPositionsTabSetting,
   });
 
-  const handleTimeframeChange = useCallback(
-    (newTf: string) => {
-      const cleanTf = newTf.toLowerCase();
-      navigate({
-        to: ".",
-        search: (prev: any) => {
-          const next = { ...prev, symbol, tf: cleanTf };
-          delete next.timeframe;
-          return next;
-        },
-      });
-    },
-    [navigate, symbol],
-  );
-
   const [dataSource, setDataSource] = useState<ForexDataSource>(
     DEFAULT_FOREX_DATA_SOURCE,
   );
@@ -482,91 +650,25 @@ export function TerminalCanvas({
     void persistDataSourceToServer(nextSource);
   }, []);
 
-  const {
-    candles: streamCandles,
-    chartError,
-    chartLoading,
-    chartFetching,
-    refetchSeries,
-    seriesData,
-    liveCandle,
-    isLiveConnected,
-    effectiveMarketSource,
-    isMarketClosed,
-    isHolidayLiveOverride,
-    isLiveFeedActive,
-    freshness,
-    uiRxLagMs,
-    handleLoadOlderCandles,
-    isLoadingOlder,
-  } = useTerminalStreamData({ symbol, timeframe, dataSource, locale: isVi ? "vi" : "en" });
-
-  const streamSwitchKey = `${symbol}:${timeframe}:${dataSource}`;
-  const prevStreamSwitchKeyRef = useRef(streamSwitchKey);
-  const [pendingSwitchKey, setPendingSwitchKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (prevStreamSwitchKeyRef.current !== streamSwitchKey) {
-      prevStreamSwitchKeyRef.current = streamSwitchKey;
-      setPendingSwitchKey(streamSwitchKey);
-    }
-  }, [streamSwitchKey]);
-
-  useEffect(() => {
-    if (pendingSwitchKey === streamSwitchKey && !chartFetching) {
-      setPendingSwitchKey(null);
-    }
-  }, [pendingSwitchKey, streamSwitchKey, chartFetching]);
-
-  const isSwitchSyncing =
-    pendingSwitchKey === streamSwitchKey && chartFetching && streamCandles.length > 0;
-  const refreshIntervalMs =
-    timeframe === "m5"
-      ? 180_000
-      : timeframe === "m15"
-        ? 300_000
-        : timeframe === "m30"
-          ? 600_000
-          : 900_000;
-
-  const barReplay = useBarReplay({
-    candles: streamCandles,
-    timeframe,
+  const [activePriceReport, setActivePriceReport] = useState<PanePriceReport>({
+    symbol,
+    chartLastPrice: null,
+    liveCandle: null,
+    candles: [],
+    decimals: 2,
+    isLiveConnected: false,
   });
-  const startBarReplay = barReplay.startReplay;
-  const stopBarReplay = barReplay.stopReplay;
-  const isReplayActive = barReplay.isReplayActive;
-  const handleToggleReplay = useCallback(() => {
-    if (isReplayActive) stopBarReplay();
-    else startBarReplay();
-  }, [isReplayActive, startBarReplay, stopBarReplay]);
-  const handleReplayFromTime = useCallback(
-    (_timeSec: number, barIndex: number) => {
-      startBarReplay(barIndex);
-    },
-    [startBarReplay],
-  );
-  const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
-  const decimals = seriesData?.snapshot?.decimals ?? 2;
-  const hudFreshness = barReplay.isReplayActive
-    ? resolveEffectiveFreshness({
-        rawFreshness: freshness,
-        isLiveConnected,
-        isMarketClosed,
-        isReplayActive: true,
-      })
-    : freshness;
+  const [filteredNewsEvents, setFilteredNewsEvents] = useState(EMPTY_NEWS_EVENTS);
 
-  const { data: smcData } = useDeskFetch<DeskSmcResponse>(
-    `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`,
-    { refreshIntervalMs }
-  );
+  const activeSymbol = resolvedActivePaneId === "pane-1" ? secondarySymbol : symbol;
+  const settingsSymbol = resolvedSettingsPaneId === "pane-1" ? secondarySymbol : symbol;
+  const settingsTimeframe = resolvedSettingsPaneId === "pane-1" ? secondaryTimeframe : timeframe;
 
+  // Lifted once for both panes: 0 duplicate MT5, Propr, or Economic Calendar requests
   const {
     calendarData,
     autoRefreshSec,
     setAutoRefreshSec,
-    mt5IsLive,
     proprData,
     refetchPropr,
     isTrackingPropr,
@@ -575,54 +677,19 @@ export function TerminalCanvas({
     pendingOrders,
     history,
     account,
-    currentSymbolPositions,
-    currentSymbolHistory,
     mt5LivePrice,
     chartLastPrice,
     brokerDeltaStr,
     serverOffsetHours,
   } = useTerminalProprStream({
-    symbol,
+    symbol: activeSymbol,
     dataSource,
     trackingAccount,
     activeBottomTab,
     onActiveBottomTabChange: setActiveBottomTab,
-    candles,
-    liveCandle,
+    candles: activePriceReport.candles,
+    liveCandle: activePriceReport.liveCandle,
   });
-
-  const dataQualitySnapshot = useMemo(
-    () => ({
-      symbol,
-      feedSource: effectiveMarketSource,
-      status: hudFreshness.status,
-      ageMs: hudFreshness.ageMs,
-      ageBasis: hudFreshness.ageBasis,
-      chartPrice: chartLastPrice ?? 0,
-      brokerPrice: barReplay.isReplayActive ? null : mt5LivePrice,
-      decimals,
-      barCount: candles.length,
-      expectedMinBars: 200,
-      uiRxLagMs: barReplay.isReplayActive ? null : uiRxLagMs,
-    }),
-    [
-      symbol,
-      effectiveMarketSource,
-      hudFreshness.status,
-      hudFreshness.ageMs,
-      hudFreshness.ageBasis,
-      chartLastPrice,
-      barReplay.isReplayActive,
-      mt5LivePrice,
-      decimals,
-      candles.length,
-      uiRxLagMs,
-    ],
-  );
-
-  useEffect(() => {
-    publishDataQualitySnapshot(dataQualitySnapshot);
-  }, [dataQualitySnapshot]);
 
   useEffect(() => {
     return () => {
@@ -645,372 +712,75 @@ export function TerminalCanvas({
     setDockInnerScrollDisabled(fitsWithoutScroll);
   }, [dockLockedContentPx, isDockHeightLocked, syncDockHeightLock]);
 
-  const { filteredNewsEvents, timelineMarks } = useTerminalTimelineMarks({
-    calendarData,
-    symbol,
-    newsPriorityFilter: tradeOverlayConfig.newsPriorityFilter,
-    showTimelineNews: tradeOverlayConfig.showTimelineNews,
-    showTimelineTrades: tradeOverlayConfig.showTimelineTrades,
-    currentSymbolHistory,
-    isDark: resolvedAuroraTheme.isDark,
-    decimals,
-    isTrackingPropr,
-  });
+  const layoutControlSlot = useMemo(
+    () => (
+      <ChartLayoutPopover
+        prefs={chartLayoutPrefs}
+        onModeChange={handleLayoutModeChange}
+        onSyncChange={handleLayoutSyncChange}
+        isCompactMobile={isCompactMobileChart}
+        isVi={isVi}
+      />
+    ),
+    [chartLayoutPrefs, handleLayoutModeChange, handleLayoutSyncChange, isCompactMobileChart, isVi],
+  );
 
-  const isLiveBarUnclosed = !barReplay.isReplayActive && Boolean(liveCandle && !liveCandle.isClosed);
-
-  const mtfAnchors = useMtfAnchorBars({
-    symbol,
+  const sharedPaneProps = {
+    isSplit,
     dataSource,
-    enabled: Boolean(
-      effectiveIndicators.mtf_dash &&
-        !barReplay.isReplayActive &&
-        !seriesData?.indicators?.suite?.mtfDashboard,
-    ),
-    htfEnabled: Boolean(
-      !barReplay.isReplayActive &&
-        (effectiveIndicators.pp ||
-          effectiveIndicators.htf ||
-          effectiveIndicators.liq ||
-          effectiveIndicators.mtf_dash),
-    ),
-  });
-
-  const handleCalmModeChange = useCallback((next: ChartCalmMode) => {
-    setCalmMode(next);
-    saveChartCalmMode(next);
-  }, []);
-
-  const {
-    suite: effectiveSuite,
-    currentPrice,
-    decisionSummary,
-    liquiditySweeps,
-    slWarnings,
-    trendSignalsIndicator,
-    chartLines,
-    chartBoxes,
-    chartPolylines,
-    chartBands,
-    combinedLevels,
-    combinedMarkers,
-    combinedSegments,
-  } = useTerminalAnnotations({
-    candles,
-    liveCandle: barReplay.isReplayActive ? null : liveCandle,
-    seriesData,
-    smcData,
+    locale: (isVi ? "vi" : "en") as "vi" | "en",
+    isVi,
+    isCompactMobileChart,
+    calmMode,
+    onCalmModeChange: handleCalmModeChange,
+    tradeOverlayConfig,
+    chartAppearance,
+    activeSeriesStyle,
+    onSeriesStyleChange: handleSeriesStyleChange,
+    resolvedAuroraTheme,
+    chartVisibleBars,
+    chartExtraRightBars,
+    syncCrosshair: chartLayoutPrefs.sync.crosshair,
+    syncTime: chartLayoutPrefs.sync.time,
+    syncDateRange: chartLayoutPrefs.sync.dateRange,
+    syncDrawings: chartLayoutPrefs.sync.drawings,
+    calendarData,
     positions,
     pendingOrders,
     history,
-    symbol,
-    dataSource: effectiveMarketSource,
-    timeframe,
-    indicators: effectiveIndicators,
-    indicatorParams,
-    tradeOverlayConfig,
-    locale,
-    isDark: resolvedAuroraTheme.isDark,
-    brokerOffsetHours: serverOffsetHours,
-    isLiveBarUnclosed,
-    isPropr: isTrackingPropr,
-    mtfAnchors,
-    isReplayActive: barReplay.isReplayActive,
-    calmMode,
-    showMarketBreaks: chartAppearance.showMarketBreaks !== false,
-    showMarketBreakLabels: chartAppearance.showMarketBreakLabels !== false,
-  });
-
-  const chartCountdownTarget = useMemo(
-    () => ({
-      timeframe,
-      symbol,
-      disabled: barReplay.isReplayActive || isMarketClosed,
-      ignoreHolidayClosed: isHolidayLiveOverride,
-      source: effectiveMarketSource,
-    }),
-    [timeframe, symbol, barReplay.isReplayActive, isMarketClosed, isHolidayLiveOverride, effectiveMarketSource],
-  );
-
-  const [dismissedSlWarningSig, setDismissedSlWarningSig] = useState<string | null>(null);
-  const activeSlWarning = slWarnings[0] ?? null;
-  const slWarningSig = activeSlWarning
-    ? `${activeSlWarning.ticket}:${activeSlWarning.poolLevel.toFixed(decimals)}:${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-    : null;
-  const showSlWarning = Boolean(activeSlWarning && dismissedSlWarningSig !== slWarningSig);
-  const hasChartAlertBanner = showSlWarning;
-  const activeLiveSweeps = useMemo(
-    () => (effectiveIndicators.liq && liquiditySweeps ? liquiditySweeps.liveSweeps.slice(0, 2) : []),
-    [effectiveIndicators.liq, liquiditySweeps],
-  );
-
-  const liveSweepToastsRef = useRef<
-    Map<
-      string,
-      {
-        toastId: string;
-        liveId: string;
-        sideLabel: "BSL" | "SSL";
-        levelText: string;
-        symbol: string;
-        timeframe: string;
-      }
-    >
-  >(new Map());
-  const announcedSweepKeysRef = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    const activeMap = new Map<string, (typeof activeLiveSweeps)[number]>();
-    for (const live of activeLiveSweeps) {
-      const key = `${symbol}:${timeframe}:${live.id}:${live.sweepTime ?? 0}`;
-      activeMap.set(key, live);
-    }
-
-    for (const [key, entry] of [...liveSweepToastsRef.current.entries()]) {
-      if (activeMap.has(key)) continue;
-      liveSweepToastsRef.current.delete(key);
-      const confirmed =
-        entry.symbol === symbol &&
-        entry.timeframe === timeframe &&
-        Boolean(liquiditySweeps?.recentSweeps.some((s) => s.id === entry.liveId));
-      if (confirmed) {
-        appToaster.update(entry.toastId, {
-          title: isVi
-            ? `Đã xác nhận quét ${entry.sideLabel} @ ${entry.levelText}`
-            : `Confirmed ${entry.sideLabel} sweep @ ${entry.levelText}`,
-          description: isVi
-            ? `${symbol} ${timeframe.toUpperCase()} · Nến đã đóng rút râu`
-            : `${symbol} ${timeframe.toUpperCase()} · Candle closed with rejection`,
-          type: "success",
-          timeout: 4500,
-        });
-      } else {
-        appToaster.close(entry.toastId);
-      }
-    }
-
-    for (const [key, live] of activeMap.entries()) {
-      if (announcedSweepKeysRef.current.has(key)) continue;
-      announcedSweepKeysRef.current.add(key);
-      if (announcedSweepKeysRef.current.size > 40) {
-        const oldest = announcedSweepKeysRef.current.values().next().value;
-        if (oldest !== undefined) announcedSweepKeysRef.current.delete(oldest);
-      }
-      const sideLabel = live.side === "buy_side" ? "BSL" : "SSL";
-      const levelText = live.level.toFixed(decimals);
-      const toastId = appToaster.add({
-        title: isVi
-          ? `Đang quét ${sideLabel} @ ${levelText}`
-          : `Sweeping ${sideLabel} @ ${levelText}`,
-        description: isVi
-          ? `${symbol} ${timeframe.toUpperCase()} · Chờ đóng nến xác nhận`
-          : `${symbol} ${timeframe.toUpperCase()} · Wait for candle close`,
-        type: "warning",
-        timeout: 6500,
-        data: { effect: "timer" },
-        onClose: () => {
-          liveSweepToastsRef.current.delete(key);
-        },
-      });
-      liveSweepToastsRef.current.set(key, {
-        toastId,
-        liveId: live.id,
-        sideLabel,
-        levelText,
-        symbol,
-        timeframe,
-      });
-    }
-  }, [activeLiveSweeps, liquiditySweeps, symbol, timeframe, decimals, isVi]);
-
-  useEffect(() => {
-    const map = liveSweepToastsRef.current;
-    return () => {
-      for (const entry of map.values()) {
-        appToaster.close(entry.toastId);
-      }
-      map.clear();
-    };
-  }, []);
-
-  const { effectiveChartOverlays } = useTerminalIndicatorPipeline({
-    barReplay,
-    chartBoxes,
-    chartBands,
-    combinedLevels,
-    combinedSegments,
-    combinedMarkers,
-    chartLines,
-    chartPolylines,
-    timelineMarks,
-  });
-
-  const showChartPositionHud =
-    candles.length > 0 &&
-    tradeOverlayConfig.showPositionHud &&
-    (!tradeOverlayConfig.showPositions ||
-      tradeOverlayConfig.entryStyle === "none" ||
-      tradeOverlayConfig.density === "detailed") &&
-    currentSymbolPositions.length > 0;
-
-  type ReadyChartSnapshot = {
-    key: string;
-    symbol: string;
-    timeframe: string;
-    candles: typeof candles;
-    decimals: number;
-    suite: typeof effectiveSuite;
-    trendSignalsIndicator: typeof trendSignalsIndicator;
-    overlays: typeof effectiveChartOverlays;
-    countdownTarget: typeof chartCountdownTarget;
+    isTrackingPropr,
+    serverOffsetHours,
+    mt5LivePrice,
+    brokerDeltaStr,
+    autoRefreshSec,
+    isPositionHudExpanded,
+    onTogglePositionHud: handleTogglePositionHud,
+    onOpenPositionsTab: handleOpenPositionsTab,
+    onOpenCommandPalette: handleOpenCommandPalette,
+    isChartFullscreen,
+    fullscreenPhase,
+    onToggleChartFullscreen: toggleChartFullscreen,
+    onActivePriceReport: setActivePriceReport,
+    onCalendarEventsChange: setFilteredNewsEvents,
   };
-  const lastReadyChartRef = useRef<ReadyChartSnapshot | null>(null);
-  const [doorPhase, setDoorPhase] = useState<ChartDoorPhase>("idle");
-  const [lastDoorSignal, setLastDoorSignal] = useState<string>("empty");
-  const doorTimerRef = useRef<number | null>(null);
-  const doorClosedAtRef = useRef<number | null>(null);
-  const doorFromSymbolRef = useRef<string | null>(null);
 
-  const settleDoorPortal = useCallback(() => {
-    if (doorTimerRef.current !== null && typeof window !== "undefined") {
-      window.clearTimeout(doorTimerRef.current);
-      doorTimerRef.current = null;
-    }
-    doorClosedAtRef.current = null;
-    setDoorPhase("idle");
-  }, []);
-
-  const prevReadySymbol = lastReadyChartRef.current?.symbol ?? null;
-
-  if (candles.length > 0) {
-    lastReadyChartRef.current = {
-      key: streamSwitchKey,
-      symbol,
-      timeframe,
-      candles,
-      decimals,
-      suite: effectiveSuite ?? seriesData?.indicators?.suite,
-      trendSignalsIndicator,
-      overlays: effectiveChartOverlays,
-      countdownTarget: chartCountdownTarget,
-    };
-  }
-
-  const isSwitchingUncached =
-    candles.length === 0 && chartLoading && lastReadyChartRef.current !== null;
-  const displayChart: ReadyChartSnapshot | null =
-    candles.length > 0
-      ? lastReadyChartRef.current
-      : isSwitchingUncached
-        ? lastReadyChartRef.current
-        : null;
-
-  const chartSceneRef = useRef<HTMLDivElement>(null);
-  const mobileHudOffsets = useMobileChartHudLayout(chartSceneRef, {
-    active: Boolean(displayChart),
-    drawingToolbarOpen: chartDrawingToolbarOpen,
-    indicatorLegendCollapsed,
-    activeIndicatorCount,
-    showMtfDash: Boolean(effectiveIndicators.mtf_dash && displayChart?.suite?.mtfDashboard),
-    showTrendSignals: Boolean(
-      effectiveIndicators.trend_signals &&
-        indicatorParams.trend_signals.showPerfTable &&
-        displayChart?.trendSignalsIndicator,
-    ),
-    showChartPositionHud,
-    isReplayActive: barReplay.isReplayActive,
-  });
-
-  const targetDoorSignal = isSwitchingUncached
-    ? `closed:${streamSwitchKey}`
-    : candles.length > 0
-      ? `ready:${streamSwitchKey}`
-      : "empty";
-
-  const [pendingOpenAfterClose, setPendingOpenAfterClose] = useState(false);
-
-  if (targetDoorSignal !== lastDoorSignal) {
-    setLastDoorSignal(targetDoorSignal);
-    if (targetDoorSignal.startsWith("closed:")) {
-      doorClosedAtRef.current = Date.now();
-      doorFromSymbolRef.current = prevReadySymbol;
-      setPendingOpenAfterClose(false);
-      setDoorPhase("closed");
-    } else if (targetDoorSignal.startsWith("ready:")) {
-      const reduced =
-        typeof window !== "undefined" &&
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) {
-        doorClosedAtRef.current = null;
-        doorFromSymbolRef.current = null;
-        setPendingOpenAfterClose(false);
-        setDoorPhase("idle");
-      } else if (doorPhase === "closed") {
-        setPendingOpenAfterClose(true);
-      } else if (prevReadySymbol === null) {
-        // Initial entry: hold doors shut while WebGL2 paints first frame, then open
-        doorClosedAtRef.current = null;
-        doorFromSymbolRef.current = null;
-        setPendingOpenAfterClose(true);
-        setDoorPhase("hold");
-      } else {
-        // Cached switch: close doors smoothly while new chart paints, then open
-        doorClosedAtRef.current = Date.now();
-        doorFromSymbolRef.current = prevReadySymbol;
-        setPendingOpenAfterClose(true);
-        setDoorPhase("closed");
-      }
-    } else {
-      doorClosedAtRef.current = null;
-      doorFromSymbolRef.current = null;
-      setPendingOpenAfterClose(false);
-      setDoorPhase("idle");
-    }
-  }
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (doorTimerRef.current !== null) {
-      window.clearTimeout(doorTimerRef.current);
-      doorTimerRef.current = null;
-    }
-    let raf1: number | null = null;
-
-    if (pendingOpenAfterClose && (doorPhase === "closed" || doorPhase === "hold")) {
-      const MIN_DOOR_CLOSED_MS = 160;
-      const elapsed =
-        doorPhase === "hold"
-          ? MIN_DOOR_CLOSED_MS
-          : doorClosedAtRef.current != null
-            ? Date.now() - doorClosedAtRef.current
-            : MIN_DOOR_CLOSED_MS;
-      const waitMs = Math.max(0, MIN_DOOR_CLOSED_MS - elapsed);
-      doorTimerRef.current = window.setTimeout(() => {
-        doorTimerRef.current = null;
-        // Wait 1 animation frame after candles commit so WebGL2 + HUDs finish painting before opening
-        raf1 = window.requestAnimationFrame(() => {
-          doorClosedAtRef.current = null;
-          setPendingOpenAfterClose(false);
-          setDoorPhase("opening");
-        });
-      }, waitMs);
-    } else if (doorPhase === "opening") {
-      doorTimerRef.current = window.setTimeout(settleDoorPortal, 540);
-    }
-    return () => {
-      if (doorTimerRef.current !== null) {
-        window.clearTimeout(doorTimerRef.current);
-        doorTimerRef.current = null;
-      }
-      if (raf1 !== null) window.cancelAnimationFrame(raf1);
-    };
-  }, [doorPhase, pendingOpenAfterClose, streamSwitchKey, settleDoorPortal]);
+  const splitDefaultLayout: Layout | undefined = useMemo(
+    () =>
+      isSplit
+        ? {
+            "pane-0": chartLayoutPrefs.splitRatio,
+            "pane-1": 100 - chartLayoutPrefs.splitRatio,
+          }
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isSplit],
+  );
 
   return (
     <div
       className={cn(
         "bg-transparent h-full w-full overflow-hidden flex flex-col",
-        className
+        className,
       )}
     >
       <ResizablePanelGroup
@@ -1039,6 +809,7 @@ export function TerminalCanvas({
               ref={chartStageHostRef}
               data-slot="terminal-chart-fullscreen-host"
               data-fullscreen-phase={fullscreenPhase}
+              data-layout-mode={effectiveLayoutMode}
               className={cn(
                 "@container/chart flex flex-col min-h-0 bg-card",
                 fullscreenPhase === "inline"
@@ -1048,423 +819,90 @@ export function TerminalCanvas({
                     : "fixed z-[45] overflow-hidden [contain:layout_style_paint] ring-1 ring-inset ring-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
               )}
             >
-              <DeskChartFrame
-                isVi={isVi}
-                surface="flush"
-                seamlessHeader={true}
-                onHeaderInsetChange={setChartHeaderInsetPx}
-                className="h-full"
-                headerClassName={
-                  fullscreenPhase === "entering" || fullscreenPhase === "exiting"
-                    ? "[&_[role=toolbar]]:flex-nowrap [&_[role=toolbar]]:overflow-hidden"
-                    : undefined
-                }
-                chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
-                chartBackground={resolvedAuroraTheme.background}
-                measureActive={chartActiveDrawingTool === "measure"}
-                onToggleMeasure={handleToggleMeasure}
-                drawingOpen={chartDrawingToolbarOpen}
-                drawingActive={
-                  chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure"
-                }
-                drawingCount={chartDrawingCount}
-                onToggleDrawing={handleToggleDrawingToolbar}
-                hideDrawActionsOnNarrow={true}
-                expanded={isChartFullscreen}
-                onToggleExpand={toggleChartFullscreen}
-                expandLabel={
-                  isChartFullscreen
-                    ? isVi
-                      ? "Thu nhỏ biểu đồ"
-                      : "Exit fullscreen"
-                    : isVi
-                      ? "Mở biểu đồ toàn màn hình"
-                      : "Fullscreen chart"
-                }
-                expandTitle={
-                  isChartFullscreen
-                    ? isVi
-                      ? "Thu nhỏ biểu đồ (Esc)"
-                      : "Exit fullscreen (Esc)"
-                    : isVi
-                      ? "Mở biểu đồ toàn màn hình"
-                      : "Fullscreen chart"
-                }
-                leftSlot={
-                  <div
-                    data-slot="chart-island-identity"
-                    className={cn(
-                      "inline-flex items-center rounded-xl p-0.5 gap-0.5 min-w-0 max-w-full",
-                      FROSTED_COCKPIT_ISLAND,
-                    )}
-                  >
-                    <DeskSymbolPicker
-                      symbol={symbol}
-                      dataSource={dataSource}
-                      isVi={isVi}
-                      surface="island"
-                      livePrice={liveCandle?.close ?? null}
-                      priceTrend={
-                        liveCandle
-                          ? liveCandle.close > liveCandle.open
-                            ? "bull"
-                            : liveCandle.close < liveCandle.open
-                              ? "bear"
-                              : "flat"
-                          : "flat"
-                      }
-                      decimals={decimals}
-                      onSelect={handleSymbolChange}
-                      onOpenCommandPalette={handleOpenCommandPalette}
-                    />
-                    <span className="h-3.5 w-px shrink-0 bg-border/80 dark:bg-white/12" aria-hidden="true" />
-                    <ChartMarketStatusBadge
-                      symbol={symbol}
-                      dataSource={effectiveMarketSource}
-                      indicators={indicators}
-                      onIndicatorsChange={handleIndicatorsChange}
-                      isLiveFeedActive={isLiveFeedActive}
-                      surface="island"
-                    />
-                  </div>
-                }
-                controlsSlot={
-                  <>
-                    <div
-                      data-slot="chart-island-lens"
-                      className={cn(
-                        "hidden @[700px]/toolbar:inline-flex items-center rounded-xl p-0.5 gap-0.5 min-w-0 max-w-full",
-                        FROSTED_COCKPIT_ISLAND,
-                      )}
-                    >
-                      <div
-                        role="group"
-                        aria-label={isVi ? "Khung thời gian" : "Timeframes"}
-                        className="hidden @[860px]/toolbar:inline-flex items-center min-w-0 max-w-full overflow-x-auto scrollbar-none"
-                      >
-                        <TimeframeBar
-                          timeframe={timeframe}
-                          onTimeframeChange={handleTimeframeChange}
-                          surface="island"
-                        />
-                      </div>
-
-                      <span
-                        aria-hidden="true"
-                        className="hidden @[860px]/toolbar:inline-block mx-0.5 h-3.5 w-px shrink-0 bg-border/80 dark:bg-white/12"
-                      />
-
-                      <div
-                        role="group"
-                        aria-label={isVi ? "Kiểu nến & chỉ báo" : "Chart style & indicators"}
-                        className="inline-flex items-center gap-0.5 shrink-0"
-                      >
-                        <ChartStyleButton
-                          seriesStyle={activeSeriesStyle}
-                          onSeriesStyleChange={handleSeriesStyleChange}
-                          surface="island"
-                        />
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={handleOpenIndicatorSettings}
-                          data-testid="chart-indicators-trigger"
-                          className={`gap-1 px-2 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} rounded-lg border border-transparent bg-transparent font-mono text-xs touch-manipulation text-foreground/90 hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.08]`}
-                          title={
-                            isVi
-                              ? `Chỉ báo trên biểu đồ (${activeIndicatorCount} đang bật)`
-                              : `Chart Indicators (${activeIndicatorCount} active)`
-                          }
-                          aria-label={
-                            isVi
-                              ? `Chỉ báo (${activeIndicatorCount})`
-                              : `Indicators (${activeIndicatorCount})`
-                          }
-                        >
-                          <span className="italic font-semibold text-xs leading-none text-primary">fx</span>
-                          {activeIndicatorCount > 0 ? (
-                            <>
-                              <span className="text-muted-foreground/55 text-[10px]" aria-hidden="true">·</span>
-                              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-primary/14 border border-primary/30 px-1 font-mono text-[11px] font-semibold leading-none text-primary tabular-nums">
-                                {activeIndicatorCount}
-                              </span>
-                            </>
-                          ) : null}
-                        </Button>
-                      </div>
-                    </div>
-                  </>
-                }
-                overflowSlot={
-                  <TerminalChartToolbarOverflow
-                    isVi={isVi}
-                    open={mobileToolsOpen}
-                    onOpenChange={setMobileToolsOpen}
-                    seriesStyle={activeSeriesStyle}
-                    onSeriesStyleChange={handleSeriesStyleChange}
-                    activeIndicatorCount={activeIndicatorCount}
-                    onOpenAdvancedSettings={handleOpenIndicatorSettings}
-                    chartActiveDrawingTool={chartActiveDrawingTool}
-                    onToggleMeasure={handleToggleMeasure}
-                    chartDrawingToolbarOpen={chartDrawingToolbarOpen}
-                    onToggleDrawingToolbar={handleToggleDrawingToolbar}
-                    chartDrawingCount={chartDrawingCount}
-                    isReplayActive={barReplay.isReplayActive}
-                    onToggleReplay={handleToggleReplay}
-                  />
-                }
-                extraActionsSlot={
-                  <>
-                    <Toolbar.Button
-                      label={
-                        isVi
-                          ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
-                          : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
-                      }
-                      onClick={handleOpenFeedSettings}
-                      className="border border-transparent"
-                    >
-                      <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
-                    </Toolbar.Button>
-
-                    <Toolbar.Button
-                      label={
-                        isVi
-                          ? "Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias"
-                          : "Vela Bar Replay: Step through historical candles without lookahead bias"
-                      }
-                      aria-pressed={barReplay.isReplayActive}
-                      onClick={handleToggleReplay}
-                      className={cn(
-                        "hidden @[700px]/toolbar:inline-flex border border-transparent",
-                        barReplay.isReplayActive &&
-                        "border-warn/45 bg-warn/15 text-warn shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--warn)] hover:bg-warn/20 hover:text-warn"
-                      )}
-                    >
-                      <HistoryIcon aria-hidden="true" />
-                    </Toolbar.Button>
-                  </>
-                }
-                subHeaderSlot={
-                  <>
-                    <div className="@[860px]/toolbar:hidden flex flex-col gap-1.5 px-2 pb-1">
-                      <div className="w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
-                        <TimeframeBar
-                          timeframe={timeframe}
-                          onTimeframeChange={handleTimeframeChange}
-                        />
-                      </div>
-                    </div>
-
-                    {hasChartAlertBanner && (
-                      <div
-                        role="status"
-                        className={cn(
-                          "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-[11px] font-mono min-w-0",
-                          showSlWarning
-                            ? "border-bear/25 bg-bear/[0.08]"
-                            : "border-info/20 bg-info/[0.04]"
-                        )}
-                      >
-                        <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
-                          {showSlWarning && activeSlWarning && (
-                            <div
-                              title={isVi ? activeSlWarning.reasonVi : activeSlWarning.reasonEn}
-                              className="flex items-center gap-1.5 min-w-0 flex-1 text-bear font-semibold"
-                            >
-                              <ShieldAlertIcon className="size-3.5 shrink-0" />
-                              <span className="truncate sm:hidden">
-                                {isVi
-                                  ? `SL #${activeSlWarning.ticket} sát ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-                                  : `SL #${activeSlWarning.ticket} · ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
-                              </span>
-                              <span className="hidden sm:inline truncate">
-                                {isVi
-                                  ? `SL #${activeSlWarning.ticket} sát vùng ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Nên dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-                                  : `SL #${activeSlWarning.ticket} near ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} (${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {showSlWarning && slWarningSig && (
-                          <button
-                            type="button"
-                            onClick={() => setDismissedSlWarningSig(slWarningSig)}
-                            aria-label={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
-                            title={isVi ? "Ẩn cảnh báo SL" : "Dismiss SL warning"}
-                            className="shrink-0 size-5 rounded-md inline-flex items-center justify-center text-bear/80 hover:text-bear hover:bg-bear/15 transition-colors touch-manipulation"
-                          >
-                            <XIcon className="size-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </>
-                }
+              <ResizablePanelGroup
+                groupRef={splitGroupRef}
+                orientation={effectiveLayoutMode === "split-vertical" ? "horizontal" : "vertical"}
+                id="desk-chart-split-group"
+                className="h-full w-full"
+                defaultLayout={splitDefaultLayout}
+                onLayoutChanged={handleSplitLayoutChanged}
               >
-                {showChartPositionHud && (
-                  <TerminalChartPositionHud
-                    currentSymbolPositions={currentSymbolPositions}
-                    currentPrice={currentPrice}
-                    decimals={decimals}
-                    isTrackingPropr={isTrackingPropr}
-                    locale={locale}
-                    isPositionHudExpanded={isPositionHudExpanded}
-                    drawingToolbarOpen={chartDrawingToolbarOpen}
-                    onToggleExpanded={handleTogglePositionHud}
-                    onOpenPositionsTab={handleOpenPositionsTab}
-                  />
-                )}
-
-                {displayChart ? (
-                  <div
-                    ref={chartSceneRef}
-                    data-slot="terminal-chart-scene"
-                    className="relative flex flex-1 min-h-0 flex-col"
-                  >
-                    <AuroraChart
-                      candles={displayChart.candles}
-                      chartStyle={activeSeriesStyle}
-                      symbol={displayChart.symbol}
-                      timeframe={displayChart.timeframe}
-                      enableDrawingTools={true}
-                      hideFloatingDrawingTriggers={true}
-                      drawingToolbarOpen={chartDrawingToolbarOpen}
-                      onDrawingToolbarOpenChange={handleChartDrawingToolbarOpenChange}
-                      onDrawingSideDrawerOpenChange={setIsDrawingSideDrawerOpen}
-                      activeDrawingTool={chartActiveDrawingTool}
-                      onActiveDrawingToolChange={setChartActiveDrawingTool}
-                      onDrawingCountChange={setChartDrawingCount}
-                      priceScale={seamlessPriceScale}
-                      lines={displayChart.overlays.lines}
-                      boxes={displayChart.overlays.boxes}
-                      segments={displayChart.overlays.segments}
-                      polylines={displayChart.overlays.polylines}
-                      levels={displayChart.overlays.levels}
-                      bands={displayChart.overlays.bands}
-                      markers={displayChart.overlays.markers}
-                      marks={displayChart.overlays.marks}
-                      fitContainerHeight={true}
-                      decimals={displayChart.decimals}
-                      visibleBars={chartVisibleBars}
-                      className="h-full w-full"
-                      extraRightBars={chartExtraRightBars}
-                      countdownTarget={displayChart.countdownTarget}
-                      onLoadOlderCandles={handleLoadOlderCandles}
-                      isLoadingOlder={isLoadingOlder}
-                      onReplayFromTime={handleReplayFromTime}
-                      isDark={resolvedAuroraTheme.isDark}
-                      theme={resolvedAuroraTheme}
-                      showGrid={chartAppearance.showGrid}
-                      hideBottomLegend={calmMode.hideBottomLegend}
-                      onOpenChartSettings={handleOpenAppearanceSettings}
-                    />
-                    {calmMode.showDecisionStrip && (
-                      <ChartDecisionStrip
-                        summary={decisionSummary}
-                        isVi={isVi}
-                        drawingRailOffset={chartDrawingToolbarOpen}
-                      />
-                    )}
-                    <PerformanceHud
-                      suite={displayChart.suite}
-                      showMtfDash={effectiveIndicators.mtf_dash}
-                      currentTimeframe={displayChart.timeframe}
-                      onSelectTimeframe={handleTimeframeChange}
-                      chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
-                      topOffset={showChartPositionHud}
-                      drawingRailOffset={chartDrawingToolbarOpen}
-                      bottomOffset={chartDrawingToolbarOpen}
-                      decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
-                      mobileTopOffsetPx={mobileHudOffsets.mtfTopPx}
-                      mobileBottomOffsetPx={mobileHudOffsets.mtfBottomPx}
-                      stackOffsetPx={mobileHudOffsets.mtfStackPx}
-                      className=""
-                    />
-
-                    <TrendSignalsHud
-                      visible={Boolean(effectiveIndicators.trend_signals)}
-                      indicator={displayChart.trendSignalsIndicator}
-                      params={indicatorParams.trend_signals}
-                      isVi={isVi}
-                      topOffset={showChartPositionHud}
-                      drawingRailOffset={chartDrawingToolbarOpen}
-                      bottomOffset={chartDrawingToolbarOpen}
-                      decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
-                      mobileTopOffsetPx={mobileHudOffsets.trendTopPx}
-                      mobileBottomOffsetPx={mobileHudOffsets.trendBottomPx}
-                      stackOffsetPx={mobileHudOffsets.trendStackPx}
-                    />
-
-                    <ChartIndicatorLegend
-                      indicators={indicators}
-                      onIndicatorsChange={handleIndicatorsChange}
-                      muted={mutedIndicators}
-                      onMutedChange={handleMutedIndicatorsChange}
-                      params={indicatorParams}
-                      onParamsChange={handleIndicatorParamsChange}
-                      collapsed={indicatorLegendCollapsed}
-                      onCollapsedChange={handleIndicatorLegendCollapsedChange}
-                      obstructed={isDrawingSideDrawerOpen}
-                      timeframe={displayChart.timeframe}
-                      calmMode={calmMode}
-                      onCalmModeChange={handleCalmModeChange}
-                      className={cn(
-                        "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                        chartDrawingToolbarOpen && "sm:left-[50px] sm:max-w-[calc(100%-8.5rem)]",
-                      )}
-                      onOpenFullSettings={handleOpenIndicatorSettings}
-                    />
-
-                    {doorPhase !== "idle" && (
-                      <TerminalChartDoorPortal
-                        key={streamSwitchKey}
-                        phase={doorPhase}
-                        fromSymbol={
-                          doorPhase === "closed" || doorPhase === "hold"
-                            ? doorFromSymbolRef.current
-                            : undefined
-                        }
-                        toSymbol={symbol}
-                        timeframe={timeframe}
-                        onOpenEnd={settleDoorPortal}
-                      />
-                    )}
-
-                    {doorPhase === "idle" && isSwitchSyncing && (
-                      <TerminalChartSyncBadge
-                        symbol={symbol}
-                        timeframe={timeframe}
-                      />
-                    )}
-
-                    {barReplay.isReplayActive && (
-                      <div
-                        style={
-                          typeof mobileHudOffsets.replayBottomPx === "number"
-                            ? ({ "--replay-mobile-bottom": `${mobileHudOffsets.replayBottomPx}px` } as CSSProperties)
-                            : undefined
-                        }
-                        className="absolute bottom-[var(--replay-mobile-bottom,2rem)] sm:top-[calc(var(--desk-chart-top-inset,0px)+2.25rem)] sm:bottom-auto left-1/2 -translate-x-1/2 z-30 pointer-events-auto w-[calc(100%-1rem)] sm:w-auto max-w-[calc(100%-1rem)]"
-                      >
-                        <ReplayToolbar
-                          replay={barReplay}
-                          className="max-w-full"
-                        />
-                      </div>
-                    )}
-                  </div>
-                ) : chartLoading ? (
-                  <TerminalChartLoading symbol={symbol} timeframe={timeframe} />
-                ) : (
-                  <TerminalChartEmptyState
+                <ResizablePanel
+                  id="pane-0"
+                  defaultSize={isSplit ? `${chartLayoutPrefs.splitRatio}%` : "100%"}
+                  minSize="25%"
+                  className="flex flex-col min-h-0 min-w-0"
+                >
+                  <TerminalChartPane
+                    {...sharedPaneProps}
+                    paneId="pane-0"
+                    isActive={!isSplit || resolvedActivePaneId === "pane-0"}
+                    onActivate={() => setActivePaneId("pane-0")}
                     symbol={symbol}
-                    error={chartError}
-                    onRetry={refetchSeries}
+                    timeframe={timeframe}
+                    onSymbolChange={handlePrimarySymbolChange}
+                    onTimeframeChange={handlePrimaryTimeframeChange}
+                    indicators={indicatorsByPane["pane-0"]}
+                    effectiveIndicators={effectiveIndicators0}
+                    indicatorParams={paramsByPane["pane-0"]}
+                    mutedIndicators={mutedByPane["pane-0"]}
+                    activeIndicatorCount={activeCount0}
+                    indicatorLegendCollapsed={legendCollapsedByPane["pane-0"]}
+                    onIndicatorsChange={handlePane0IndicatorsChange}
+                    onIndicatorParamsChange={handlePane0ParamsChange}
+                    onMutedIndicatorsChange={handlePane0MutedChange}
+                    onIndicatorLegendCollapsedChange={handlePane0LegendCollapsedChange}
+                    onOpenIndicatorSettings={() => openSettingsFor("pane-0", "indicators")}
+                    onOpenAppearanceSettings={() => openSettingsFor("pane-0", "appearance")}
+                    onOpenFeedSettings={() => openSettingsFor("pane-0", "feed")}
+                    layoutControlSlot={layoutControlSlot}
                   />
-                )}
-              </DeskChartFrame>
+                </ResizablePanel>
+
+                {isSplit ? (
+                  <>
+                    <ResizableHandle
+                      className={cn(
+                        effectiveLayoutMode === "split-vertical"
+                          ? "w-px aria-[orientation=vertical]:w-px after:absolute after:inset-y-0 after:-left-[3px] after:w-[7px]"
+                          : "h-px aria-[orientation=horizontal]:h-px after:absolute after:inset-x-0 after:-top-[3px] after:h-[7px]",
+                        "relative bg-border/80 dark:bg-white/[0.10] before:hidden hover:bg-primary/80 data-[resize-handle-active]:bg-primary transition-colors",
+                      )}
+                    />
+
+                    <ResizablePanel
+                      id="pane-1"
+                      defaultSize={`${100 - chartLayoutPrefs.splitRatio}%`}
+                      minSize="25%"
+                      className="flex flex-col min-h-0 min-w-0"
+                    >
+                      <TerminalChartPane
+                        {...sharedPaneProps}
+                        paneId="pane-1"
+                        isActive={resolvedActivePaneId === "pane-1"}
+                        onActivate={() => setActivePaneId("pane-1")}
+                        symbol={secondarySymbol}
+                        timeframe={secondaryTimeframe}
+                        onSymbolChange={handleSecondarySymbolChange}
+                        onTimeframeChange={handleSecondaryTimeframeChange}
+                        indicators={indicatorsByPane["pane-1"]}
+                        effectiveIndicators={effectiveIndicators1}
+                        indicatorParams={paramsByPane["pane-1"]}
+                        mutedIndicators={mutedByPane["pane-1"]}
+                        activeIndicatorCount={activeCount1}
+                        indicatorLegendCollapsed={legendCollapsedByPane["pane-1"]}
+                        onIndicatorsChange={handlePane1IndicatorsChange}
+                        onIndicatorParamsChange={handlePane1ParamsChange}
+                        onMutedIndicatorsChange={handlePane1MutedChange}
+                        onIndicatorLegendCollapsedChange={handlePane1LegendCollapsedChange}
+                        onOpenIndicatorSettings={() => openSettingsFor("pane-1", "indicators")}
+                        onOpenAppearanceSettings={() => openSettingsFor("pane-1", "appearance")}
+                        onOpenFeedSettings={() => openSettingsFor("pane-1", "feed")}
+                      />
+                    </ResizablePanel>
+                  </>
+                ) : null}
+              </ResizablePanelGroup>
             </div>
           </div>
         </ResizablePanel>
@@ -1502,7 +940,7 @@ export function TerminalCanvas({
               onSearchTermChange={setDockSearchTerm}
               isChartMaximized={isChartMaximized}
               onToggleMaximizeChart={toggleMaximizeChart}
-              symbol={symbol}
+              symbol={activeSymbol}
               locale={locale}
               positions={positions}
               proprPositions={isTrackingPropr ? (proprData?.openPositions ?? []) : undefined}
@@ -1519,7 +957,11 @@ export function TerminalCanvas({
               tradeOverlayConfig={tradeOverlayConfig}
               onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
               onOpenOverlaySettings={handleOpenOverlaySettings}
-              onSelectSymbol={handleSymbolChange}
+              onSelectSymbol={
+                resolvedActivePaneId === "pane-1"
+                  ? handleSecondarySymbolChange
+                  : handlePrimarySymbolChange
+              }
               isHeightLocked={isDockHeightLocked}
               disableInnerScroll={dockInnerScrollDisabled}
               onLockedContentHeightChange={setDockLockedContentPx}
@@ -1533,20 +975,32 @@ export function TerminalCanvas({
         defaultTab={chartSettingsTab}
         dataSource={dataSource}
         onDataSourceChange={handleDataSourceChange}
-        isLiveConnected={isLiveConnected}
-        symbol={symbol}
-        chartLastPrice={chartLastPrice}
+        isLiveConnected={activePriceReport.isLiveConnected}
+        symbol={settingsSymbol}
+        chartLastPrice={chartLastPrice ?? activePriceReport.chartLastPrice}
         mt5LivePrice={mt5LivePrice}
         brokerDeltaStr={brokerDeltaStr}
         autoRefreshSec={autoRefreshSec}
         onAutoRefreshSecChange={setAutoRefreshSec}
-        indicators={indicators}
-        onIndicatorsChange={handleIndicatorsChange}
-        indicatorParams={indicatorParams}
-        onIndicatorParamsChange={handleIndicatorParamsChange}
-        mutedIndicators={mutedIndicators}
-        onMutedIndicatorsChange={handleMutedIndicatorsChange}
-        timeframe={displayChart?.timeframe ?? timeframe}
+        indicators={indicatorsByPane[resolvedSettingsPaneId]}
+        onIndicatorsChange={
+          resolvedSettingsPaneId === "pane-1"
+            ? handlePane1IndicatorsChange
+            : handlePane0IndicatorsChange
+        }
+        indicatorParams={paramsByPane[resolvedSettingsPaneId]}
+        onIndicatorParamsChange={
+          resolvedSettingsPaneId === "pane-1"
+            ? handlePane1ParamsChange
+            : handlePane0ParamsChange
+        }
+        mutedIndicators={mutedByPane[resolvedSettingsPaneId]}
+        onMutedIndicatorsChange={
+          resolvedSettingsPaneId === "pane-1"
+            ? handlePane1MutedChange
+            : handlePane0MutedChange
+        }
+        timeframe={settingsTimeframe}
         tradeOverlayConfig={tradeOverlayConfig}
         onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
         rightMarginPreset={rightMarginPreset}

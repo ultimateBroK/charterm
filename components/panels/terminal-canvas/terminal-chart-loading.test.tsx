@@ -143,7 +143,7 @@ describe("TerminalChartLoading, Trader Vault Doors & locale sync", () => {
 
   it("guards TerminalCanvas paint-before-open RAF wait, AuroraChartOverlays, and _desk.index invariants", () => {
     const terminalCanvasSrc = readFileSync(
-      path.join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      path.join(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"),
       "utf8",
     );
     expect(terminalCanvasSrc).not.toContain("Đang tải dữ liệu biểu đồ...");

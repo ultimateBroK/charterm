@@ -123,10 +123,10 @@ describe("ChartSettingsDialog non-truncating layout", () => {
   });
 
   it("keeps chart alert banner compact without floating Playbook pill", () => {
-    const terminalCanvasSrc = readFileSync(
-      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
-      "utf8",
-    );
+    const terminalCanvasSrc =
+      readFileSync(join(process.cwd(), "components/panels/terminal-canvas.tsx"), "utf8") +
+      "\n" +
+      readFileSync(join(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"), "utf8");
     expect(terminalCanvasSrc).toContain(
       "const hasChartAlertBanner = showSlWarning;",
     );

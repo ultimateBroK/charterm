@@ -167,7 +167,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(src).toContain("AnimatePresence");
 
     const canvasSrc = readFileSync(
-      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"),
       "utf8",
     );
     expect(canvasSrc).toContain("sm:left-[50px]");
@@ -516,7 +516,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(legendSrc).toContain('hasElevatedOverlay ? "z-30" : "z-[15]"');
 
     const canvasSrc = readFileSync(
-      join(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"),
       "utf8",
     );
     expect(canvasSrc).toContain('sm:left-[50px]');
