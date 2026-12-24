@@ -1738,7 +1738,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       {hideFloatingTriggers && (
         <div
           data-slot="aurora-drawing-edge-toggle"
-          className="pointer-events-none hidden sm:block absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
+          className="pointer-events-none hidden sm:block [[data-hide-edge-toggle=true]_&]:hidden absolute left-0 top-1/2 -translate-y-1/2 z-[12]"
         >
           <AnimatePresence initial={false}>
             {!isOpen && (

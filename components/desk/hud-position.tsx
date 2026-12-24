@@ -74,13 +74,13 @@ export function getHudPositionClasses(
     : "left-1.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
   const rightInsetCls = "right-[calc(var(--aurora-price-scale-width,64px)+4px)]";
   const desktopBottomExpr = decisionStripOffset
-    ? "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+38px)]"
-    : "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]";
+    ? "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]"
+    : "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]";
   const bottomCls = bottomOffset
     ? `bottom-[80px] ${desktopBottomExpr}`
     : decisionStripOffset
-      ? "bottom-[calc(var(--aurora-time-scale-height,22px)+38px)]"
-      : "bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]";
+      ? "bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]"
+      : "bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]";
   switch (pos) {
     case "top-left":
       return cn(

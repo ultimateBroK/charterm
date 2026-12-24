@@ -155,7 +155,12 @@ describe("MTF HUD Helpers", () => {
     assert.equal(isMtfHudPosition("invalid"), false);
     assert.ok(
       getMtfHudPositionClasses("bottom-right").includes(
-        "bottom-[calc(var(--aurora-time-scale-height,22px)+24px)]",
+        "bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]",
+      ),
+    );
+    assert.ok(
+      getMtfHudPositionClasses("bottom-right", { decisionStripOffset: true }).includes(
+        "bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]",
       ),
     );
     assert.ok(

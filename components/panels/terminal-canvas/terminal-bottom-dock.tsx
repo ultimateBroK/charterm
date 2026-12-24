@@ -633,7 +633,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               <Tabs.List
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
                 className={cn(
-                  "h-full w-fit max-w-full gap-0.5 shadow-none overflow-x-auto desk-scroll-x",
+                  "h-full w-fit max-w-full gap-0.5 shadow-none overflow-x-auto scrollbar-none",
                   isChartMaximized &&
                     "shadow-none! items-center gap-1 [&_[data-slot=tabs-indicator]]:hidden",
                 )}

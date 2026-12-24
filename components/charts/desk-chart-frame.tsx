@@ -260,6 +260,7 @@ export function DeskChartFrame({
                     onClick={onToggleDrawing}
                     className={cn(
                       "relative border border-transparent",
+                      drawingCount > 0 && "mr-1",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       (drawingOpen || drawingActive) &&
                         "border-primary/45 bg-primary/15 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--primary)] hover:bg-primary/20 hover:text-primary",
@@ -270,7 +271,7 @@ export function DeskChartFrame({
                       <Badge
                         variant="default"
                         size="sm"
-                        className="absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-[9px] font-mono leading-none"
+                        className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-[9px] font-mono leading-none ring-1 ring-card"
                       >
                         {drawingCount}
                       </Badge>
@@ -281,7 +282,7 @@ export function DeskChartFrame({
                 {extraActionsSlot}
 
                 {showExpand && (showMeasure || showDrawing || extraActionsSlot) ? (
-                  <Toolbar.Separator className="mx-0.5 h-3.5 bg-border/80 dark:bg-white/12" />
+                  <Toolbar.Separator className="hidden @[430px]/toolbar:block mx-0.5 h-3.5 bg-border/80 dark:bg-white/12" />
                 ) : null}
 
                 {showExpand ? (

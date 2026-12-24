@@ -11,6 +11,8 @@ export interface ChartDecisionStripProps {
   summary: ChartDecisionSummary | null;
   isVi: boolean;
   drawingRailOffset?: boolean;
+  /** Extra vertical clearance above the 24px timeline marks lane ([S], [3], [R]). */
+  hasTimelineMarks?: boolean;
   className?: string;
 }
 
@@ -18,6 +20,7 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
   summary,
   isVi,
   drawingRailOffset = false,
+  hasTimelineMarks = false,
   className,
 }: ChartDecisionStripProps) {
   if (!summary) return null;
@@ -36,7 +39,10 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
     <div
       data-testid="chart-decision-strip"
       className={cn(
-        "pointer-events-none absolute left-1.5 bottom-[calc(var(--aurora-time-scale-height,22px)+6px)] z-[14] hidden max-w-[calc(100%-10rem)] items-center gap-x-2.5 overflow-hidden whitespace-nowrap rounded-lg border border-border-strong/70 bg-background/95 px-2.5 py-1.5 font-mono text-[10.5px] leading-none text-foreground tabular-nums shadow-none transition-[left,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex dark:border-white/[0.14] dark:bg-[#0d1117]/95",
+        "pointer-events-none absolute left-1.5 z-[14] hidden max-w-[calc(100%-10rem)] items-center gap-x-2.5 overflow-hidden whitespace-nowrap rounded-lg border border-border-strong/70 bg-background/95 px-2.5 py-1.5 font-mono text-[10.5px] leading-none text-foreground tabular-nums shadow-none transition-[left,bottom,max-width] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex dark:border-white/[0.14] dark:bg-[#0d1117]/95",
+        hasTimelineMarks
+          ? "bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]"
+          : "bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]",
         drawingRailOffset && "sm:left-[50px] sm:max-w-[calc(100%-12.5rem)]",
         className,
       )}
