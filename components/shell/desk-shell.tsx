@@ -20,7 +20,11 @@ import {
   NAV_DOCK_PINNED_EVENT,
   RailNav,
 } from "./rail-nav";
-import { ContextRail } from "./context-rail";
+import {
+  COCKPIT_SPACE_STORAGE_KEY,
+  ContextRail,
+  type CockpitSpace,
+} from "./context-rail";
 import { PageTransitionStage, RouteProgressBar } from "./page-transition-stage";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
@@ -104,6 +108,10 @@ function formatStatusSessionLabel(
 }
 
 const COCKPIT_COLLAPSED_WIDTH = 42;
+const COCKPIT_NORMAL_REM_XL = 21.5;
+const COCKPIT_NORMAL_REM_2XL = 23;
+const COCKPIT_CHAT_REM_XL = 27;
+const COCKPIT_CHAT_REM_2XL = 29;
 const COCKPIT_TRANSITION_MS = 300;
 const COCKPIT_SETTLE_FALLBACK_MS = 420;
 
@@ -141,21 +149,33 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const isSidebarCollapsedRef = useRef(isSidebarCollapsed);
   isSidebarCollapsedRef.current = isSidebarCollapsed;
+  const [cockpitSpace, setCockpitSpace] = useState<CockpitSpace>("cockpit");
+  const cockpitSpaceRef = useRef<CockpitSpace>("cockpit");
   const [cockpitPhase, setCockpitPhase] = useState<CockpitPhase>("open");
   const cockpitPhaseRef = useRef<CockpitPhase>("open");
+  const isWidthGlidingRef = useRef(false);
   const [hasToggledSidebar, setHasToggledSidebar] = useState(false);
   const cockpitAsideRef = useRef<HTMLElement>(null);
   const cockpitDoorRef = useRef<HTMLDivElement>(null);
   const cockpitSettleTimerRef = useRef<number | null>(null);
+  const isChatExpanded = cockpitSpace === "chat";
 
-  const getCockpitExpandedWidth = () => {
+  const getCockpitExpandedWidth = useCallback((space: CockpitSpace = cockpitSpaceRef.current) => {
     const isWide = typeof window !== "undefined" && window.innerWidth >= 1536;
     const remPx =
       typeof document !== "undefined"
         ? parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 17
         : 17;
-    return Math.round((isWide ? 23 : 21.5) * remPx);
-  };
+    const remWidth =
+      space === "chat"
+        ? isWide
+          ? COCKPIT_CHAT_REM_2XL
+          : COCKPIT_CHAT_REM_XL
+        : isWide
+          ? COCKPIT_NORMAL_REM_2XL
+          : COCKPIT_NORMAL_REM_XL;
+    return Math.round(remWidth * remPx);
+  }, []);
 
   const setMiddleRowAnimating = useCallback(
     (animating: boolean) => {
@@ -185,16 +205,26 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
     if (phase === "opening") {
       cockpitPhaseRef.current = "open";
       setCockpitPhase("open");
+      isWidthGlidingRef.current = false;
       notifyChartLayoutGlideEnd();
     } else if (phase === "closing") {
       cockpitPhaseRef.current = "closed";
       setCockpitPhase("closed");
+      isWidthGlidingRef.current = false;
+      notifyChartLayoutGlideEnd();
+    } else if (isWidthGlidingRef.current) {
+      isWidthGlidingRef.current = false;
       notifyChartLayoutGlideEnd();
     }
   }, [clearPendingToggleTimers, setMiddleRowAnimating]);
 
   useEffect(() => {
     try {
+      const storedSpace = localStorage.getItem(COCKPIT_SPACE_STORAGE_KEY);
+      if (storedSpace === "cockpit" || storedSpace === "propr" || storedSpace === "chat") {
+        cockpitSpaceRef.current = storedSpace;
+        setCockpitSpace(storedSpace);
+      }
       const stored = getMigratedLocalStorageItem(
         TERMINAL_SIDEBAR_COLLAPSED_KEY,
         LEGACY_TERMINAL_SIDEBAR_COLLAPSED_KEY,
@@ -234,8 +264,77 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
     };
   }, [clearPendingToggleTimers, setMiddleRowAnimating]);
 
+  const handleCockpitSpaceChange = useCallback(
+    (next: CockpitSpace) => {
+      const prev = cockpitSpaceRef.current;
+      if (prev === next) return;
+      const prevIsChat = prev === "chat";
+      const nextIsChat = next === "chat";
+      cockpitSpaceRef.current = next;
+
+      if (prevIsChat === nextIsChat || isSidebarCollapsedRef.current) {
+        setCockpitSpace(next);
+        return;
+      }
+
+      clearPendingToggleTimers();
+
+      const targetAsideW = getCockpitExpandedWidth(next);
+      const asideEl = cockpitAsideRef.current;
+      const asideRectW = asideEl?.getBoundingClientRect().width ?? 0;
+      const isAsideVisible =
+        asideRectW > 0 &&
+        (typeof window === "undefined" ||
+          window.getComputedStyle(asideEl!).display !== "none");
+      const currentAsideW =
+        asideRectW > 0 ? asideRectW : getCockpitExpandedWidth(prev);
+      const deltaPx = Math.round(currentAsideW - targetAsideW);
+
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      if (reducedMotion || (isAsideVisible && deltaPx === 0)) {
+        isWidthGlidingRef.current = false;
+        setMiddleRowAnimating(false);
+        setHasToggledSidebar(true);
+        setCockpitSpace(next);
+        notifyChartLayoutGlideEnd();
+        return;
+      }
+
+      isWidthGlidingRef.current = true;
+      setHasToggledSidebar(true);
+      setMiddleRowAnimating(true);
+
+      if (isAsideVisible && Math.abs(deltaPx) > 0) {
+        notifyChartLayoutGlide({
+          axis: "x",
+          deltaPx,
+          durationMs: COCKPIT_TRANSITION_MS,
+          mode: "resize-track",
+        });
+      }
+
+      setCockpitSpace(next);
+
+      if (typeof window !== "undefined") {
+        cockpitSettleTimerRef.current = window.setTimeout(
+          settleCockpitTransition,
+          COCKPIT_SETTLE_FALLBACK_MS,
+        );
+      }
+    },
+    [
+      clearPendingToggleTimers,
+      getCockpitExpandedWidth,
+      setMiddleRowAnimating,
+      settleCockpitTransition,
+    ],
+  );
+
   const toggleSidebar = useCallback(() => {
     clearPendingToggleTimers();
+    isWidthGlidingRef.current = false;
 
     const prevCollapsed = isSidebarCollapsedRef.current;
     const nextCollapsed = !prevCollapsed;
@@ -300,7 +399,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         COCKPIT_SETTLE_FALLBACK_MS,
       );
     }
-  }, [clearPendingToggleTimers, setMiddleRowAnimating, settleCockpitTransition]);
+  }, [clearPendingToggleTimers, getCockpitExpandedWidth, setMiddleRowAnimating, settleCockpitTransition]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -317,6 +416,8 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
     <aside
       ref={cockpitAsideRef}
       data-expanded={!isSidebarCollapsed}
+      data-space={cockpitSpace}
+      data-chat-expanded={isChatExpanded}
       data-cockpit-door="right"
       onTransitionEnd={(e) => {
         if (e.target === e.currentTarget && e.propertyName === "width") {
@@ -327,7 +428,11 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         "hidden xl:flex relative h-full max-h-full min-h-0 shrink-0 overflow-hidden py-0.5 pr-1 [contain:layout_style]",
         hasToggledSidebar &&
           "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-        !isSidebarCollapsed ? "w-[21.5rem] 2xl:w-[23rem]" : "w-[42px]",
+        isSidebarCollapsed
+          ? "w-[42px]"
+          : isChatExpanded
+            ? "w-[27rem] 2xl:w-[29rem]"
+            : "w-[21.5rem] 2xl:w-[23rem]",
       )}
     >
       {/* Collapsed Vertical Rail Strip running full height of chart & dock */}
@@ -446,7 +551,13 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         aria-hidden={cockpitPhase === "closed" || undefined}
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
-          "absolute inset-y-0.5 left-0.5 z-20 w-[21.125rem] 2xl:w-[22.625rem]",
+          "absolute inset-y-0.5 left-0.5 z-20",
+          isChatExpanded
+            ? "w-[26.625rem] 2xl:w-[28.625rem]"
+            : "w-[21.125rem] 2xl:w-[22.625rem]",
+          hasToggledSidebar &&
+            cockpitPhase === "open" &&
+            "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
@@ -468,6 +579,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           timeframe={currentTimeframe}
           dataSource={dataSource}
           onCollapse={toggleSidebar}
+          onSpaceChange={handleCockpitSpaceChange}
         />
       </div>
     </aside>
@@ -492,6 +604,7 @@ export function DeskShell({
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileCockpitOpen, setMobileCockpitOpen] = useState(false);
+  const [mobileCockpitSpace, setMobileCockpitSpace] = useState<CockpitSpace>("cockpit");
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -777,7 +890,12 @@ export function DeskShell({
             detached={false}
             showClose={false}
             blur={false}
-            className="p-0 w-[min(92vw,23rem)] max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none overflow-hidden"
+            className={cn(
+              "p-0 max-w-none h-full max-h-dvh rounded-l-[22px] rounded-r-none overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              mobileCockpitSpace === "chat"
+                ? "w-[min(94vw,29rem)]"
+                : "w-[min(92vw,23rem)]",
+            )}
           >
             <Sheet.Title className="sr-only">
               {isVi ? "Thanh Ngữ Cảnh Giao Dịch" : "Trading Cockpit"}
@@ -793,6 +911,7 @@ export function DeskShell({
                 timeframe={currentTimeframe}
                 dataSource={settings.dataSource}
                 onCollapse={() => setMobileCockpitOpen(false)}
+                onSpaceChange={setMobileCockpitSpace}
                 className="rounded-none border-0 bg-transparent"
               />
             </div>

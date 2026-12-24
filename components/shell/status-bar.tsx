@@ -63,6 +63,7 @@ type StatusSegmentProps = {
   className?: string;
   "data-slot"?: string;
   "aria-live"?: "off" | "polite" | "assertive";
+  "aria-current"?: "page" | undefined;
 };
 
 function StatusSegment({
@@ -72,6 +73,7 @@ function StatusSegment({
   className,
   "data-slot": dataSlot,
   "aria-live": ariaLive,
+  "aria-current": ariaCurrent,
 }: StatusSegmentProps) {
   const baseClass = cn(
     "inline-flex items-center gap-1.5 h-7 rounded-md px-1.5 transition-colors duration-150 shrink-0",
@@ -88,6 +90,7 @@ function StatusSegment({
         title={title}
         data-slot={dataSlot}
         aria-live={ariaLive}
+        aria-current={ariaCurrent}
         className={baseClass}
       >
         {children}

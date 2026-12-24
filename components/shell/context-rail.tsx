@@ -1,7 +1,23 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import {
+  ChevronRightIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  ZapIcon,
+} from "lucide-react";
+import ChatLoading from "@/components/chat/chat-loading";
 import { useDeskFetch, useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { DeskCalendarResponse } from "@/lib/desk";
@@ -36,9 +52,15 @@ import {
   ProprOrderSpace,
 } from "./context-rail/index";
 
-const COCKPIT_SPACE_STORAGE_KEY = "charterm:cockpit-space";
+const LazyCockpitChat = lazy(() =>
+  import("@/components/layout/chat-workspace").then((m) => ({
+    default: m.ChatWorkspace,
+  })),
+);
 
-export type CockpitSpace = "cockpit" | "propr";
+export const COCKPIT_SPACE_STORAGE_KEY = "charterm:cockpit-space";
+
+export type CockpitSpace = "cockpit" | "propr" | "chat";
 
 export type ContextRailProps = {
   className?: string;
@@ -51,6 +73,7 @@ export type ContextRailProps = {
   timeframe?: string;
   dataSource?: string;
   onCollapse?: () => void;
+  onSpaceChange?: (space: CockpitSpace) => void;
   active?: boolean;
   defaultSpace?: CockpitSpace;
 };
@@ -65,6 +88,7 @@ function ContextRailImpl({
   symbol,
   dataSource,
   onCollapse,
+  onSpaceChange,
   active = true,
   defaultSpace = "cockpit",
 }: ContextRailProps) {
@@ -182,31 +206,41 @@ function ContextRailImpl({
     Boolean(account?.broker?.toLowerCase().includes("propr"));
 
   const [activeSpace, setActiveSpace] = useState<CockpitSpace>(defaultSpace);
+  const onSpaceChangeRef = useRef(onSpaceChange);
+  onSpaceChangeRef.current = onSpaceChange;
 
   useEffect(() => {
-    if (!isProprAccount) {
-      setActiveSpace("cockpit");
-      return;
-    }
     try {
       const saved = localStorage.getItem(COCKPIT_SPACE_STORAGE_KEY);
-      if (saved === "cockpit" || saved === "propr") {
+      if (saved === "cockpit" || saved === "chat" || (saved === "propr" && isProprAccount)) {
         setActiveSpace(saved);
+        onSpaceChangeRef.current?.(saved);
+      } else if (!isProprAccount && saved === "propr") {
+        setActiveSpace("cockpit");
+        onSpaceChangeRef.current?.("cockpit");
       }
     } catch {
       /* ignore */
     }
   }, [isProprAccount]);
 
-  const effectiveSpace: CockpitSpace = isProprAccount ? activeSpace : "cockpit";
+  const availableSpaces = useMemo<CockpitSpace[]>(
+    () => (isProprAccount ? ["cockpit", "propr", "chat"] : ["cockpit", "chat"]),
+    [isProprAccount],
+  );
+  const effectiveSpace: CockpitSpace =
+    activeSpace === "propr" && !isProprAccount ? "cockpit" : activeSpace;
+  const activeSpaceIndex = Math.max(0, availableSpaces.indexOf(effectiveSpace));
   const isProprSpace = effectiveSpace === "propr" && isProprAccount;
+  const isChatSpace = effectiveSpace === "chat";
+  const isCockpitSpace = effectiveSpace === "cockpit";
   const [hasOpenedPropr, setHasOpenedPropr] = useState<boolean>(isProprSpace);
+  const [hasOpenedChat, setHasOpenedChat] = useState<boolean>(isChatSpace);
   const [proprLayerReady, setProprLayerReady] = useState<boolean>(isProprSpace);
   const [isSpaceTransitioning, setIsSpaceTransitioning] = useState<boolean>(false);
   const [attachedSignal, setAttachedSignal] = useState<{ id: string; symbol: string; direction: PrepareSignalOrderDetail["direction"] } | null>(null);
   const spaceSettleTimerRef = useRef<number | null>(null);
-  const cockpitTabRef = useRef<HTMLButtonElement>(null);
-  const proprTabRef = useRef<HTMLButtonElement>(null);
+  const tabRefs = useRef<Partial<Record<CockpitSpace, HTMLButtonElement | null>>>({});
 
   const settleSpaceTransition = useCallback(() => {
     if (spaceSettleTimerRef.current !== null && typeof window !== "undefined") {
@@ -218,7 +252,10 @@ function ContextRailImpl({
 
   const handleSpaceChange = useCallback(
     (next: string) => {
-      if (next !== "cockpit" && next !== "propr") return;
+      if (next !== "cockpit" && next !== "propr" && next !== "chat") return;
+      if (next === "propr" && !isProprAccount) return;
+      if (next === "chat") setHasOpenedChat(true);
+      if (next === "propr") setHasOpenedPropr(true);
       if (next === effectiveSpace) return;
       const reducedMotion =
         typeof window !== "undefined" &&
@@ -231,6 +268,7 @@ function ContextRailImpl({
         spaceSettleTimerRef.current = window.setTimeout(settleSpaceTransition, 360);
       }
       setActiveSpace(next);
+      onSpaceChangeRef.current?.(next);
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem(COCKPIT_SPACE_STORAGE_KEY, next);
@@ -239,22 +277,30 @@ function ContextRailImpl({
         }
       }
     },
-    [effectiveSpace, settleSpaceTransition],
+    [effectiveSpace, isProprAccount, settleSpaceTransition],
   );
 
   const handleSpaceTabKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === "ArrowRight" || e.key === "End") {
-        e.preventDefault();
-        handleSpaceChange("propr");
-        proprTabRef.current?.focus();
-      } else if (e.key === "ArrowLeft" || e.key === "Home") {
-        e.preventDefault();
-        handleSpaceChange("cockpit");
-        cockpitTabRef.current?.focus();
+      const curIdx = availableSpaces.indexOf(effectiveSpace);
+      let targetIdx = curIdx;
+      if (e.key === "ArrowRight") {
+        targetIdx = (curIdx + 1) % availableSpaces.length;
+      } else if (e.key === "ArrowLeft") {
+        targetIdx = (curIdx - 1 + availableSpaces.length) % availableSpaces.length;
+      } else if (e.key === "Home") {
+        targetIdx = 0;
+      } else if (e.key === "End") {
+        targetIdx = availableSpaces.length - 1;
+      } else {
+        return;
       }
+      e.preventDefault();
+      const target = availableSpaces[targetIdx]!;
+      handleSpaceChange(target);
+      tabRefs.current[target]?.focus();
     },
-    [handleSpaceChange],
+    [availableSpaces, effectiveSpace, handleSpaceChange],
   );
 
   useEffect(() => {
@@ -395,10 +441,28 @@ function ContextRailImpl({
           ? "bg-bull"
           : "bg-primary";
 
-  const proprTitle = isVi ? "Vào Lệnh Propr" : "Propr Order";
-  const cockpitTitle = isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit";
-  const toCockpitLabel = isVi ? "Tổng quan" : "Cockpit";
-  const toOrderLabel = isVi ? "Vào lệnh" : "Order";
+  const toCockpitLabel = isVi ? "Tổng quan" : "Overview";
+  const toOrderLabel = isVi ? "Lệnh" : "Order";
+  const toChatLabel = "AI Chat";
+
+  const spaceTabsMeta: Record<CockpitSpace, { label: string; title: string }> = {
+    cockpit: {
+      label: toCockpitLabel,
+      title: isVi ? "Tổng quan Telemetry Cockpit" : "Telemetry Cockpit Overview",
+    },
+    propr: {
+      label: toOrderLabel,
+      title: isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
+    },
+    chat: {
+      label: toChatLabel,
+      title: isVi ? "Trợ lý AI giao dịch trực tiếp" : "Embedded AI Trading Assistant",
+    },
+  };
+
+  const cockpitIdx = availableSpaces.indexOf("cockpit");
+  const proprIdx = availableSpaces.indexOf("propr");
+  const chatIdx = availableSpaces.indexOf("chat");
 
   return (
     <div
@@ -409,150 +473,105 @@ function ContextRailImpl({
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
-      {/* 1. Master Flight Deck Header Bezel */}
-      <div className={cn("flex items-center justify-between gap-1.5 h-9 px-2.5 border-b border-border/70 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
-        <div className="flex flex-1 items-center gap-1.5 min-w-0 text-foreground font-sans font-semibold text-micro uppercase">
+      {/* 1. Smart Segmented Flight Deck Header Bezel */}
+      <div className={cn("flex items-center justify-between gap-2 h-10 px-2.5 border-b border-border/70 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+        <div
+          role="tablist"
+          aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
+          data-slot="cockpit-space-toggle"
+          onKeyDown={handleSpaceTabKeyDown}
+          className={cn(
+            "relative flex-1 min-w-0 grid items-center h-7 p-[2px] rounded-lg select-none overflow-hidden",
+            isProprAccount ? "grid-cols-3" : "grid-cols-2",
+            FROSTED_PANEL_SUBCARD,
+          )}
+        >
+          {/* GPU-composited sliding selector pill */}
           <span
-            className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
             aria-hidden="true"
+            style={{
+              width: `calc((100% - 4px) / ${availableSpaces.length})`,
+              transform: `translate3d(${activeSpaceIndex * 100}%, 0, 0)`,
+            }}
+            className={cn(
+              "pointer-events-none absolute inset-y-[2px] left-[2px] rounded-[6px] overflow-hidden",
+              "transition-[transform,border-color] duration-[260ms] ease-[cubic-bezier(0.22,1.12,0.36,1)] motion-reduce:transition-none",
+              "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16]",
+            )}
           />
-          <ShieldCheckIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <div className="relative flex-1 overflow-hidden min-w-0 h-4 flex items-center">
-            <span
-              aria-hidden={isProprSpace}
-              style={{
-                transform: isProprSpace
-                  ? "translate3d(-10px, 0, 0)"
-                  : "translate3d(0px, 0, 0)",
-              }}
-              className={cn(
-                "block truncate transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                isProprSpace
-                  ? "opacity-0 pointer-events-none"
-                  : "opacity-100",
-              )}
-            >
-              {cockpitTitle}
-            </span>
-            <span
-              aria-hidden={!isProprSpace}
-              style={{
-                transform: isProprSpace
-                  ? "translate3d(0px, 0, 0)"
-                  : "translate3d(10px, 0, 0)",
-              }}
-              className={cn(
-                "absolute inset-0 flex items-center truncate transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                isProprSpace
-                  ? "opacity-100"
-                  : "opacity-0 pointer-events-none",
-              )}
-            >
-              {proprTitle}
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {isProprAccount && (
-            <div
-              role="tablist"
-              aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
-              data-slot="cockpit-space-toggle"
-              onKeyDown={handleSpaceTabKeyDown}
-              className={cn(
-                "relative grid grid-cols-2 items-center h-[1.625rem] min-w-[6.75rem] w-auto p-[2px] rounded-lg select-none overflow-hidden shrink-0",
-                FROSTED_PANEL_SUBCARD,
-              )}
-            >
-              {/* GPU-composited sliding selector pill */}
-              <span
-                aria-hidden="true"
-                style={{
-                  transform: isProprSpace
-                    ? "translate3d(100%, 0, 0)"
-                    : "translate3d(0%, 0, 0)",
+          {availableSpaces.map((spaceKey) => {
+            const isSelected = effectiveSpace === spaceKey;
+            const meta = spaceTabsMeta[spaceKey];
+            return (
+              <button
+                key={spaceKey}
+                ref={(el) => {
+                  tabRefs.current[spaceKey] = el;
                 }}
-                className={cn(
-                  "pointer-events-none absolute inset-y-[2px] left-[2px] w-[calc(50%-2px)] rounded-[6px] overflow-hidden",
-                  "transition-[transform,border-color,box-shadow] duration-[280ms] ease-[cubic-bezier(0.22,1.14,0.36,1)] motion-reduce:transition-none",
-                  "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16] shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]",
-                )}
-              >
-                <span className="absolute inset-0 bg-foreground/[0.04]" />
-              </span>
-              <button
-                ref={cockpitTabRef}
                 type="button"
                 role="tab"
-                aria-selected={!isProprSpace}
-                tabIndex={!isProprSpace ? 0 : -1}
-                onClick={() => handleSpaceChange("cockpit")}
-                title={isVi ? "Tổng quan Telemetry Cockpit" : "Telemetry Cockpit Overview"}
+                data-testid={`cockpit-tab-${spaceKey}`}
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => handleSpaceChange(spaceKey)}
+                title={meta.title}
                 className={cn(
-                  "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-micro leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
-                  "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
-                  !isProprSpace
+                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-[5px] text-[11px] leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none min-w-0",
+                  "transition-colors duration-200 focus-visible:ring-0 focus-visible:outline-none",
+                  isSelected
                     ? "font-semibold text-foreground"
                     : "font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
-                {toCockpitLabel}
-              </button>
-              <button
-                ref={proprTabRef}
-                type="button"
-                role="tab"
-                aria-selected={isProprSpace}
-                tabIndex={isProprSpace ? 0 : -1}
-                onClick={() => handleSpaceChange("propr")}
-                title={isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space"}
-                className={cn(
-                  "relative z-10 flex items-center justify-center h-full px-1.5 rounded-[5px] text-micro leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none",
-                  "transition-colors duration-200 focus-visible:ring-1 focus-visible:ring-ring",
-                  isProprSpace
-                    ? "font-semibold text-foreground"
-                    : "font-medium text-muted-foreground hover:text-foreground",
+                {spaceKey === "cockpit" && (
+                  <>
+                    <span
+                      className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
+                      aria-hidden="true"
+                    />
+                    <ShieldCheckIcon className="size-3 shrink-0 hidden sm:inline" />
+                  </>
                 )}
-              >
-                {toOrderLabel}
+                {spaceKey === "propr" && (
+                  <ZapIcon className="size-3 shrink-0" />
+                )}
+                {spaceKey === "chat" && (
+                  <SparklesIcon className="size-3 shrink-0 text-primary" />
+                )}
+                <span className="truncate">{meta.label}</span>
               </button>
-            </div>
-          )}
-          {onCollapse && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={onCollapse}
-              className="group size-6 text-muted-foreground backdrop-blur-none transition-[color,background-color] duration-150"
-              title={
-                isVi
-                  ? "Thu gọn thanh bên (Ctrl+B)"
-                  : "Collapse sidebar (Ctrl+B)"
-              }
-              aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
-            >
-              <ChevronRightIcon className="size-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
-            </Button>
-          )}
+            );
+          })}
         </div>
+
+        {onCollapse && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={onCollapse}
+            className="group size-6 shrink-0 text-muted-foreground backdrop-blur-none transition-[color,background-color] duration-150 focus-visible:ring-0"
+            title={
+              isVi
+                ? "Thu gọn thanh bên (Ctrl+B)"
+                : "Collapse sidebar (Ctrl+B)"
+            }
+            aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
+          >
+            <ChevronRightIcon className="size-3.5 group-hover:translate-x-0.5 transition-transform duration-150" />
+          </Button>
+        )}
       </div>
 
-      {/* 2. Persistent GPU-layered Spaces (cockpit <-> propr) with synchronized directional deck glide */}
+      {/* 2. Persistent GPU-layered Spaces (cockpit <-> propr <-> chat) with directional deck glide */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
         <div
           ref={scrollContainerRef}
           onScroll={checkScrollOverflow}
-          aria-hidden={isProprSpace || undefined}
-          inert={isProprSpace ? true : undefined}
-          style={
-            isProprAccount
-              ? {
-                  transform: isProprSpace
-                    ? "translate3d(-100%, 0, 0) scale(0.985)"
-                    : "translate3d(0%, 0, 0) scale(1)",
-                }
-              : undefined
-          }
+          aria-hidden={!isCockpitSpace || undefined}
+          inert={!isCockpitSpace ? true : undefined}
+          style={{
+            transform: `translate3d(${(cockpitIdx - activeSpaceIndex) * 100}%, 0, 0) scale(${isCockpitSpace ? 1 : 0.985})`,
+          }}
           onTransitionEnd={(e) => {
             if (e.target === e.currentTarget && e.propertyName === "transform") {
               settleSpaceTransition();
@@ -560,11 +579,11 @@ function ContextRailImpl({
           }}
           className={cn(
             "absolute inset-0 overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] [contain:layout_style_paint]",
-            "transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
-            isProprSpace
-              ? "opacity-0 pointer-events-none"
-              : "opacity-100 pointer-events-auto",
+            isCockpitSpace
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none",
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
@@ -590,10 +609,7 @@ function ContextRailImpl({
             aria-hidden={!isProprSpace || undefined}
             inert={!isProprSpace ? true : undefined}
             style={{
-              transform:
-                isProprSpace && proprLayerReady
-                  ? "translate3d(0%, 0, 0) scale(1)"
-                  : "translate3d(100%, 0, 0) scale(0.985)",
+              transform: `translate3d(${(proprIdx - activeSpaceIndex) * 100}%, 0, 0) scale(${isProprSpace && proprLayerReady ? 1 : 0.985})`,
             }}
             onTransitionEnd={(e) => {
               if (e.target === e.currentTarget && e.propertyName === "transform") {
@@ -602,7 +618,7 @@ function ContextRailImpl({
             }}
             className={cn(
               "absolute inset-0 flex flex-col overflow-hidden [contain:layout_style_paint]",
-              "transition-[transform,opacity] duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isProprSpace && proprLayerReady
                 ? "opacity-100 pointer-events-auto"
@@ -622,13 +638,41 @@ function ContextRailImpl({
             />
           </div>
         )}
+
+        {(hasOpenedChat || isChatSpace) && (
+          <div
+            data-testid="cockpit-chat-panel"
+            aria-hidden={!isChatSpace || undefined}
+            inert={!isChatSpace ? true : undefined}
+            style={{
+              transform: `translate3d(${(chatIdx - activeSpaceIndex) * 100}%, 0, 0) scale(${isChatSpace ? 1 : 0.985})`,
+            }}
+            onTransitionEnd={(e) => {
+              if (e.target === e.currentTarget && e.propertyName === "transform") {
+                settleSpaceTransition();
+              }
+            }}
+            className={cn(
+              "absolute inset-0 flex flex-col min-h-0 overflow-hidden select-text [contain:layout_style_paint]",
+              "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              isSpaceTransitioning && "will-change-[transform,opacity]",
+              isChatSpace
+                ? "opacity-100 pointer-events-auto"
+                : "opacity-0 pointer-events-none",
+            )}
+          >
+            <Suspense fallback={<ChatLoading />}>
+              <LazyCockpitChat embedInDesk />
+            </Suspense>
+          </div>
+        )}
       </div>
 
       {/* 3. Subtle bottom gradient glow indicating content below (cockpit mode only) */}
       <div
         className={cn(
           "absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-card/85 dark:from-black/80 via-card/35 dark:via-black/30 to-transparent transition-opacity duration-200 z-10 flex items-end justify-center pb-1",
-          hasMoreBelow && !isProprSpace
+          hasMoreBelow && isCockpitSpace
             ? "opacity-100"
             : "opacity-0",
         )}

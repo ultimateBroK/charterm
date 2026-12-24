@@ -117,6 +117,10 @@ describe("App Shell PanelUI compliance", () => {
     );
     expect(deskShellSrc).toContain('data-cockpit-door="right"');
     expect(deskShellSrc).toContain('data-cockpit-panel="right"');
+    expect(deskShellSrc).toContain('data-chat-expanded={isChatExpanded}');
+    expect(deskShellSrc).toContain('w-[27rem] 2xl:w-[29rem]');
+    expect(deskShellSrc).toContain('w-[26.625rem] 2xl:w-[28.625rem]');
+    expect(deskShellSrc).toContain('onSpaceChange={handleCockpitSpaceChange}');
     expect(deskShellSrc).toContain("cubic-bezier(0.32,0.72,0,1)");
     expect(deskShellSrc).toContain("transition-[width]");
     expect(deskShellSrc).toContain("notifyChartLayoutGlide");

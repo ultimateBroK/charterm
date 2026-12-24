@@ -207,7 +207,9 @@ describe("ContextRail Visual & Collapse Verification", () => {
       </QueryClientProvider>,
     ).replace(/<!--.*?-->/g, "");
 
-    expect(html).not.toContain('data-slot="cockpit-space-toggle"');
+    expect(html).toContain('data-slot="cockpit-space-toggle"');
+    expect(html).toContain('data-testid="cockpit-tab-chat"');
+    expect(html).not.toContain('data-testid="cockpit-tab-propr"');
     expect(html).not.toContain('data-slot="cockpit-space-switcher"');
     expect(html).not.toContain('data-slot="propr-order-space"');
     expect(html).toContain("Số dư (Balance)");
