@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { defaultBrowserStorage } from "@auroragl/core";
+import { auroraDrawingBus, defaultBrowserStorage } from "@auroragl/core";
 import type {
   AuroraChartProps,
   Candle,
@@ -67,6 +67,9 @@ export type ResolvedAuroraChartProps = {
   fitContainerHeight: boolean;
   paneId: string;
   syncCrosshair: boolean;
+  syncTime: boolean;
+  syncDateRange: boolean;
+  viewportSync: AuroraChartProps["viewportSync"];
   priceScale: AuroraChartProps["priceScale"];
   showScaleReset: boolean;
   countdown: AuroraChartProps["countdown"];
@@ -87,6 +90,8 @@ export type ResolvedAuroraChartProps = {
   onActiveDrawingToolChange: AuroraChartProps["onActiveDrawingToolChange"];
   onDrawingCountChange: AuroraChartProps["onDrawingCountChange"];
   drawingStorageKey: AuroraChartProps["drawingStorageKey"];
+  syncDrawings: boolean;
+  drawingSync: AuroraChartProps["drawingSync"];
   onPriceScaleChange: AuroraChartProps["onPriceScaleChange"];
   onOpenChartSettings: AuroraChartProps["onOpenChartSettings"];
   onReplayFromTime: AuroraChartProps["onReplayFromTime"];
@@ -132,10 +137,14 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
     onActiveDrawingToolChange,
     onDrawingCountChange,
     drawingStorageKey,
+    syncDrawings,
+    drawingSync,
     onPriceScaleChange,
     locale,
     storage = defaultBrowserStorage,
   } = props;
+  const activeDrawingBus = drawingSync ?? auroraDrawingBus;
+  const isApplyingExternalDrawingsRef = useRef(false);
 
   const isVi = locale === "vi";
   const isDark = propIsDark !== undefined ? propIsDark : true;
@@ -396,9 +405,33 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
       onDrawingCountChange?.(drawings.length);
       return;
     }
+    if (isApplyingExternalDrawingsRef.current) {
+      isApplyingExternalDrawingsRef.current = false;
+      onDrawingCountChange?.(drawings.length);
+      return;
+    }
     saveChartDrawings(resolvedDrawingKey, drawings, storage);
     onDrawingCountChange?.(drawings.length);
-  }, [resolvedDrawingKey, drawings, onDrawingCountChange, storage]);
+    if (syncDrawings) {
+      activeDrawingBus.emit({
+        sourcePaneId: paneId,
+        storageKey: resolvedDrawingKey,
+        drawings,
+      });
+    }
+  }, [resolvedDrawingKey, drawings, onDrawingCountChange, storage, syncDrawings, activeDrawingBus, paneId]);
+
+  useEffect(() => {
+    if (!syncDrawings) return;
+    return activeDrawingBus.subscribe((evt) => {
+      if (evt.sourcePaneId === paneId || evt.storageKey !== resolvedDrawingKey) return;
+      isApplyingExternalDrawingsRef.current = true;
+      hoveredDrawingRef.current = null;
+      setSelectedDrawingIds([]);
+      setDrawings(evt.drawings);
+      drawHudOnlyRef.current?.();
+    });
+  }, [syncDrawings, activeDrawingBus, paneId, resolvedDrawingKey]);
 
   useEffect(() => {
     return () => {

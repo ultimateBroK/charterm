@@ -259,6 +259,7 @@ export class HUDController {
   private paneId: string;
   private syncCrosshair: boolean;
   private decimals: number;
+  private symbol: string | null = null;
 
   private crosshairX: number | null = null;
   private crosshairY: number | null = null;
@@ -266,6 +267,9 @@ export class HUDController {
   private hoverPrice: number | null = null;
   private hoverData: HoverData | null = null;
   private syncedTime: number | null = null;
+  private syncedPrice: number | null = null;
+  private isExternalSync = false;
+  private hasLocalPointer = false;
   private lastHoverKey: string | null = null;
   private cachedSpotlightCtx: CanvasRenderingContext2D | null = null;
   private cachedSpotlightKey = "";
@@ -283,10 +287,12 @@ export class HUDController {
     onHoverChange?: (hover: HoverData | null) => void,
     onSyncUpdate?: () => void,
     crosshairSync: CrosshairSyncAdapter = auroraCrosshairBus,
+    symbol?: string,
   ) {
     this.paneId = paneId;
     this.syncCrosshair = syncCrosshair;
     this.decimals = decimals;
+    this.symbol = symbol?.trim() ? symbol.trim().toUpperCase() : null;
     this.onHoverChange = onHoverChange || null;
     this.onSyncUpdate = onSyncUpdate || null;
     this.crosshairSync = crosshairSync;
@@ -296,9 +302,17 @@ export class HUDController {
     }
   }
 
-  public updateConfig(paneId: string, syncCrosshair: boolean, decimals: number): void {
+  public updateConfig(
+    paneId: string,
+    syncCrosshair: boolean,
+    decimals: number,
+    symbol?: string,
+  ): void {
     this.paneId = paneId;
     this.decimals = decimals;
+    if (symbol !== undefined) {
+      this.symbol = symbol.trim() ? symbol.trim().toUpperCase() : null;
+    }
 
     if (this.syncCrosshair !== syncCrosshair) {
       this.syncCrosshair = syncCrosshair;
@@ -306,6 +320,18 @@ export class HUDController {
         this.subscribeToBus();
       } else {
         this.unsubscribeFromBus();
+        this.syncedTime = null;
+        this.syncedPrice = null;
+        if (this.isExternalSync) {
+          this.isExternalSync = false;
+          this.crosshairX = null;
+          this.crosshairY = null;
+          this.hoverLogical = null;
+          this.hoverPrice = null;
+          this.hoverData = null;
+          this.lastHoverKey = null;
+          this.onHoverChange?.(null);
+        }
       }
     }
   }
@@ -316,20 +342,30 @@ export class HUDController {
       if (evt.sourcePaneId === this.paneId) return;
 
       if (evt.time == null) {
-        this.crosshairX = null;
-        this.hoverLogical = null;
         this.syncedTime = null;
-        if (this.crosshairY == null) {
+        this.syncedPrice = null;
+        if (!this.hasLocalPointer) {
+          this.isExternalSync = false;
+          this.crosshairX = null;
+          this.crosshairY = null;
+          this.hoverLogical = null;
           this.hoverPrice = null;
           this.hoverData = null;
           this.lastHoverKey = null;
           this.onHoverChange?.(null);
         }
       } else {
-        // Clear stale cached crosshairX so next render recomputes from the new syncedTime
         this.syncedTime = evt.time;
-        if (this.crosshairY == null) {
+        const evtSym = evt.symbol?.trim() ? evt.symbol.trim().toUpperCase() : null;
+        const sameSymbol = Boolean(this.symbol && evtSym && this.symbol === evtSym);
+        this.syncedPrice =
+          sameSymbol && typeof evt.price === "number" && Number.isFinite(evt.price)
+            ? evt.price
+            : null;
+        if (!this.hasLocalPointer) {
+          this.isExternalSync = true;
           this.crosshairX = null;
+          this.crosshairY = null;
           this.hoverLogical = null;
         }
       }
@@ -363,6 +399,8 @@ export class HUDController {
       screenY > plotHeight
     ) {
       const shouldNotify = this.lastHoverKey !== null || this.hoverData !== null;
+      this.hasLocalPointer = false;
+      this.isExternalSync = false;
       this.crosshairX = null;
       this.crosshairY = null;
       this.hoverLogical = null;
@@ -375,11 +413,14 @@ export class HUDController {
         this.crosshairSync.emit({
           sourcePaneId: this.paneId,
           time: null,
+          ...(this.symbol ? { symbol: this.symbol } : {}),
         });
       }
       return;
     }
 
+    this.hasLocalPointer = true;
+    this.isExternalSync = false;
     this.crosshairX = screenX;
     this.crosshairY = screenY;
 
@@ -424,6 +465,7 @@ export class HUDController {
         sourcePaneId: this.paneId,
         time: projectedTime,
         price: this.hoverPrice,
+        ...(this.symbol ? { symbol: this.symbol } : {}),
       });
     }
   }
@@ -485,14 +527,35 @@ export class HUDController {
     const { plotWidth, plotHeight } = viewport.dimensions;
     const activeMainH = mainPlotHeight ?? plotHeight;
 
-    // Handle external synced time from other panes when pointer is not hovering locally
-    if (this.crosshairY == null && this.syncedTime != null) {
-      const logical = timeToLogical(this.syncedTime, times);
-      this.crosshairX = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-      this.hoverLogical = logical;
-      if (candleData && candleCount && candleCount > 0) {
-        this.hoverData = this.buildHoverData(Math.round(logical), candleData, candleCount, times);
-        this.onHoverChange?.(this.hoverData);
+    // Handle external synced crosshair from sibling panes when local pointer is not hovering
+    if (this.isExternalSync && this.syncedTime != null) {
+      const rawLogical = timeToLogical(this.syncedTime, times);
+      const snappedLogical =
+        times.length > 0 && rawLogical >= 0 && rawLogical < times.length
+          ? Math.floor(rawLogical + 1e-6)
+          : Math.round(rawLogical);
+      this.crosshairX = logicalToScreenX(snappedLogical, viewport.logicalRange, plotWidth);
+      this.hoverLogical = snappedLogical;
+
+      if (this.syncedPrice != null && Number.isFinite(this.syncedPrice)) {
+        this.hoverPrice = this.syncedPrice;
+        this.crosshairY = priceToScreenY(this.syncedPrice, viewport.priceRange, activeMainH);
+      } else {
+        this.hoverPrice = null;
+        this.crosshairY = null;
+      }
+
+      if (candleData && candleCount && candleCount > 0 && snappedLogical >= 0) {
+        const displayIdx = Math.min(candleCount - 1, snappedLogical);
+        const offset = displayIdx * 8;
+        const candleTime =
+          displayIdx < times.length ? times[displayIdx]! : logicalToTime(displayIdx, times);
+        const syncKey = `sync|${displayIdx}|${candleTime}|${candleData[offset + 5]}|${this.decimals}`;
+        if (syncKey !== this.lastHoverKey) {
+          this.lastHoverKey = syncKey;
+          this.hoverData = this.buildHoverData(displayIdx, candleData, candleCount, times);
+          this.onHoverChange?.(this.hoverData);
+        }
       }
     }
 

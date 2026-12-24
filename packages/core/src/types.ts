@@ -4,7 +4,9 @@ import type {
   CountdownProvider,
   CountdownTarget,
   CrosshairSyncAdapter,
+  DrawingSyncAdapter,
   StorageAdapter,
+  ViewportSyncAdapter,
 } from "./adapters";
 
 export type Candle = {
@@ -491,6 +493,12 @@ export type AuroraChartProps = {
   paneId?: string;
   /** Whether to sync crosshair across panes */
   syncCrosshair?: boolean;
+  /** Whether to sync horizontal time center across panes (preserves each pane's zoom span) */
+  syncTime?: boolean;
+  /** Whether to sync visible UTC date range across panes (supersedes center-only syncTime) */
+  syncDateRange?: boolean;
+  /** Optional viewport sync bus adapter (defaults to built-in auroraViewportBus) */
+  viewportSync?: ViewportSyncAdapter;
   /** Custom or default price scale configuration */
   priceScale?: PriceScaleConfig;
   /** Whether to show on-chart reset/default scale button. Default: true */
@@ -536,6 +544,10 @@ export type AuroraChartProps = {
   onDrawingCountChange?: (count: number) => void;
   /** Optional storage scope key for user drawings */
   drawingStorageKey?: string;
+  /** Live-sync drawings across panes sharing the same storage key (default: true) */
+  syncDrawings?: boolean;
+  /** Optional drawing sync bus adapter (defaults to built-in auroraDrawingBus) */
+  drawingSync?: DrawingSyncAdapter;
   /** Callback when user toggles price scale settings (Auto/Log/%/Invert) from chart UI */
   onPriceScaleChange?: (config: PriceScaleConfig) => void;
   /** Optional callback to open host chart appearance/scale settings dialog */

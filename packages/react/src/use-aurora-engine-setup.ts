@@ -1,9 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AuroraGLPipeline } from "@auroragl/core";
-import { HUDController, type HoverData } from "@auroragl/core";
-import { GestureKinematicsController } from "@auroragl/core";
+import {
+  AuroraGLPipeline,
+  HUDController,
+  GestureKinematicsController,
+  auroraViewportBus,
+  computeSyncedLogicalRange,
+  logicalToTime,
+  type HoverData,
+} from "@auroragl/core";
 import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
 
 export function useAuroraEngineSetup(
@@ -24,9 +30,22 @@ export function useAuroraEngineSetup(
     visibleBars,
     paneId,
     syncCrosshair,
+    syncTime,
+    syncDateRange,
+    viewportSync,
     decimals,
     priceScale,
   } = props;
+  const syncTimeRef = useRef(syncTime);
+  syncTimeRef.current = syncTime;
+  const syncDateRangeRef = useRef(syncDateRange);
+  syncDateRangeRef.current = syncDateRange;
+  const viewportSyncRef = useRef(viewportSync ?? auroraViewportBus);
+  viewportSyncRef.current = viewportSync ?? auroraViewportBus;
+  const paneIdRef = useRef(paneId);
+  paneIdRef.current = paneId;
+  const isApplyingExternalViewportRef = useRef(false);
+  const lastEmittedViewportKeyRef = useRef("");
   const {
     containerRef,
     backgroundCanvasRef,
@@ -119,14 +138,50 @@ export function useAuroraEngineSetup(
       updateDomLegend,
       () => drawHudOnlyRef.current(),
       props.crosshairSync,
+      props.symbol,
     );
     hudControllerRef.current = hud;
+    drawHudOnlyRef.current();
 
     return () => {
       hud.destroy();
       hudControllerRef.current = null;
     };
-  }, [paneId, syncCrosshair, decimals, updateDomLegend, props.crosshairSync]);
+  }, [paneId, syncCrosshair, decimals, updateDomLegend, props.crosshairSync, props.symbol]);
+
+  // Subscribe to sibling pane viewport sync (Time / Date range) without React re-renders
+  useEffect(() => {
+    if (!syncTime && !syncDateRange) return;
+    const bus = viewportSync ?? auroraViewportBus;
+    const unsubscribe = bus.subscribe((evt) => {
+      if (evt.sourcePaneId === paneIdRef.current) return;
+      const controller = kinematicsRef.current;
+      const layout = bufferRef.current.getLayout();
+      if (!controller || layout.count === 0) return;
+
+      const effectiveMode: "time" | "range" = syncDateRangeRef.current ? "range" : "time";
+      const nextRange = computeSyncedLogicalRange({
+        event: { ...evt, mode: evt.mode === "range" && effectiveMode === "range" ? "range" : "time" },
+        times: layout.times,
+        currentRange: controller.getLogicalRange(),
+      });
+      if (!nextRange) return;
+
+      const fromKey = nextRange.from.toFixed(2);
+      const toKey = nextRange.to.toFixed(2);
+      lastEmittedViewportKeyRef.current = `${effectiveMode}|${fromKey}|${toKey}`;
+
+      isApplyingExternalViewportRef.current = true;
+      try {
+        controller.setRange(nextRange, true);
+        viewportRef.current = controller.getViewportState(effectiveDprRef.current);
+        drawFrameRef.current();
+      } finally {
+        isApplyingExternalViewportRef.current = false;
+      }
+    });
+    return unsubscribe;
+  }, [syncTime, syncDateRange, viewportSync]);
 
   // Sync priceScale configuration and drawing pan-pause without tearing down kinematics
   useEffect(() => {
@@ -223,6 +278,30 @@ export function useAuroraEngineSetup(
           if (layout.count > 0) {
             const away = vp.logicalRange.to < layout.count - 2;
             setIsAwayFromLive((prev) => (prev === away ? prev : away));
+
+            if (
+              (syncTimeRef.current || syncDateRangeRef.current) &&
+              !isApplyingExternalViewportRef.current
+            ) {
+              const mode: "time" | "range" = syncDateRangeRef.current ? "range" : "time";
+              const key = `${mode}|${vp.logicalRange.from.toFixed(2)}|${vp.logicalRange.to.toFixed(2)}`;
+              if (key !== lastEmittedViewportKeyRef.current) {
+                lastEmittedViewportKeyRef.current = key;
+                const fromTimeSec = logicalToTime(vp.logicalRange.from, layout.times);
+                const toTimeSec = logicalToTime(vp.logicalRange.to, layout.times);
+                const centerTimeSec = logicalToTime(
+                  (vp.logicalRange.from + vp.logicalRange.to) / 2,
+                  layout.times,
+                );
+                viewportSyncRef.current.emit({
+                  sourcePaneId: paneIdRef.current,
+                  mode,
+                  centerTimeSec,
+                  fromTimeSec,
+                  toTimeSec,
+                });
+              }
+            }
           }
           const manualY = controller.isManualScaled();
           setIsManualYScale((prev) => (prev === manualY ? prev : manualY));

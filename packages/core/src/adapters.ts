@@ -3,6 +3,9 @@
  * Zero host or framework dependencies.
  */
 
+import { timeToLogical } from "./spatial-math";
+import type { ChartDrawing } from "./drawings/types";
+
 export type AuroraLocale = "en" | "vi";
 
 // ---------------------------------------------------------------------------
@@ -69,6 +72,7 @@ export type CrosshairSyncEvent = {
   sourcePaneId: string;
   time: number | null; // UTC timestamp in seconds, or null if cursor left
   price?: number;
+  symbol?: string;
 };
 
 export type CrosshairListener = (event: CrosshairSyncEvent) => void;
@@ -100,6 +104,131 @@ export class CrosshairBus implements CrosshairSyncAdapter {
 }
 
 export const auroraCrosshairBus = new CrosshairBus();
+
+// ---------------------------------------------------------------------------
+// 2b. Viewport Sync Adapter (Time & Date Range)
+// ---------------------------------------------------------------------------
+
+export type ViewportSyncEvent = {
+  sourcePaneId: string;
+  mode: "time" | "range";
+  centerTimeSec: number;
+  fromTimeSec: number;
+  toTimeSec: number;
+};
+
+export type ViewportSyncListener = (event: ViewportSyncEvent) => void;
+
+export interface ViewportSyncAdapter {
+  subscribe(listener: ViewportSyncListener): () => void;
+  emit(event: ViewportSyncEvent): void;
+}
+
+export class ViewportSyncBus implements ViewportSyncAdapter {
+  private listeners = new Set<ViewportSyncListener>();
+
+  subscribe(listener: ViewportSyncListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  emit(event: ViewportSyncEvent): void {
+    this.listeners.forEach((listener) => {
+      try {
+        listener(event);
+      } catch (err) {
+        console.error("[AuroraViewportBus] Error in listener:", err);
+      }
+    });
+  }
+}
+
+export const auroraViewportBus = new ViewportSyncBus();
+
+/**
+ * Projects a synced UTC viewport event onto a sibling pane's logical bar indices.
+ * Returns null if the event or timeline is non-finite or empty.
+ */
+export function computeSyncedLogicalRange(params: {
+  event: ViewportSyncEvent;
+  times: Float64Array | number[];
+  currentRange: { from: number; to: number };
+  minBars?: number;
+}): { from: number; to: number } | null {
+  const { event, times, currentRange, minBars = 5 } = params;
+  if (times.length === 0) return null;
+  if (
+    !Number.isFinite(event.centerTimeSec) ||
+    !Number.isFinite(event.fromTimeSec) ||
+    !Number.isFinite(event.toTimeSec)
+  ) {
+    return null;
+  }
+
+  if (event.mode === "range") {
+    let from = timeToLogical(event.fromTimeSec, times);
+    let to = timeToLogical(event.toTimeSec, times);
+    if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
+    if (to < from) {
+      const tmp = from;
+      from = to;
+      to = tmp;
+    }
+    if (to - from < minBars) {
+      const center = (from + to) / 2;
+      from = center - minBars / 2;
+      to = center + minBars / 2;
+    }
+    return { from, to };
+  }
+
+  const span = Math.max(minBars, currentRange.to - currentRange.from);
+  const center = timeToLogical(event.centerTimeSec, times);
+  if (!Number.isFinite(center) || !Number.isFinite(span)) return null;
+  return { from: center - span / 2, to: center + span / 2 };
+}
+
+// ---------------------------------------------------------------------------
+// 2c. Drawing Sync Adapter (Live multi-pane drawing sync)
+// ---------------------------------------------------------------------------
+
+export type DrawingSyncEvent = {
+  sourcePaneId: string;
+  storageKey: string;
+  drawings: ChartDrawing[];
+};
+
+export type DrawingSyncListener = (event: DrawingSyncEvent) => void;
+
+export interface DrawingSyncAdapter {
+  subscribe(listener: DrawingSyncListener): () => void;
+  emit(event: DrawingSyncEvent): void;
+}
+
+export class DrawingSyncBus implements DrawingSyncAdapter {
+  private listeners = new Set<DrawingSyncListener>();
+
+  subscribe(listener: DrawingSyncListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  emit(event: DrawingSyncEvent): void {
+    this.listeners.forEach((listener) => {
+      try {
+        listener(event);
+      } catch (err) {
+        console.error("[AuroraDrawingBus] Error in listener:", err);
+      }
+    });
+  }
+}
+
+export const auroraDrawingBus = new DrawingSyncBus();
 
 // ---------------------------------------------------------------------------
 // 3. Countdown Adapter
