@@ -605,10 +605,10 @@ export function sanitizeIndicatorParams(raw: unknown): IndicatorParams {
   return base;
 }
 
-export function loadIndicatorParams(): IndicatorParams {
+export function loadIndicatorParamsForKey(storageKey: string): IndicatorParams {
   if (typeof window === "undefined") return cloneDefaults();
   try {
-    const raw = window.localStorage.getItem(IND_PARAMS_PREF_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return cloneDefaults();
     return sanitizeIndicatorParams(JSON.parse(raw));
   } catch {
@@ -616,13 +616,21 @@ export function loadIndicatorParams(): IndicatorParams {
   }
 }
 
-export function saveIndicatorParams(params: IndicatorParams): void {
+export function saveIndicatorParamsForKey(storageKey: string, params: IndicatorParams): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(IND_PARAMS_PREF_KEY, JSON.stringify(params));
+    window.localStorage.setItem(storageKey, JSON.stringify(params));
   } catch {
     /* ignore */
   }
+}
+
+export function loadIndicatorParams(): IndicatorParams {
+  return loadIndicatorParamsForKey(IND_PARAMS_PREF_KEY);
+}
+
+export function saveIndicatorParams(params: IndicatorParams): void {
+  saveIndicatorParamsForKey(IND_PARAMS_PREF_KEY, params);
 }
 
 export function resetIndicatorParam(
@@ -651,10 +659,10 @@ export function isIndicatorParamModified(
   return JSON.stringify(params[key]) !== JSON.stringify(DEFAULT_INDICATOR_PARAMS[key]);
 }
 
-export function loadIndicatorMuted(): IndicatorMutedMap {
+export function loadIndicatorMutedForKey(storageKey: string): IndicatorMutedMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(IND_MUTED_PREF_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return {};
@@ -664,13 +672,21 @@ export function loadIndicatorMuted(): IndicatorMutedMap {
   }
 }
 
-export function saveIndicatorMuted(muted: IndicatorMutedMap): void {
+export function saveIndicatorMutedForKey(storageKey: string, muted: IndicatorMutedMap): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(IND_MUTED_PREF_KEY, JSON.stringify(muted));
+    window.localStorage.setItem(storageKey, JSON.stringify(muted));
   } catch {
     /* ignore */
   }
+}
+
+export function loadIndicatorMuted(): IndicatorMutedMap {
+  return loadIndicatorMutedForKey(IND_MUTED_PREF_KEY);
+}
+
+export function saveIndicatorMuted(muted: IndicatorMutedMap): void {
+  saveIndicatorMutedForKey(IND_MUTED_PREF_KEY, muted);
 }
 
 export function applyMutedVisibility(

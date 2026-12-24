@@ -396,20 +396,53 @@ export function detectPreset(
 }
 
 export function loadIndicatorPrefs(): IndicatorVisibility {
-  if (typeof window === "undefined") return { ...DEFAULT_INDICATORS };
-  try {
-    const raw = localStorage.getItem(IND_PREF_KEY);
-    if (!raw) return { ...DEFAULT_INDICATORS };
-    return sanitizeVisibility(JSON.parse(raw));
-  } catch {
-    return { ...DEFAULT_INDICATORS };
-  }
+  return loadIndicatorPrefsForKey(IND_PREF_KEY, DEFAULT_INDICATORS);
 }
 
 export function saveIndicatorPrefs(value: IndicatorVisibility) {
+  saveIndicatorPrefsForKey(IND_PREF_KEY, value);
+}
+
+/** All indicators disabled (clean naked candles — default for newly opened secondary chart pane). */
+export const EMPTY_INDICATORS: IndicatorVisibility = allOff();
+
+export function sanitizeVisibilityWithFallback(
+  raw: unknown,
+  fallback: IndicatorVisibility,
+): IndicatorVisibility {
+  const base = { ...fallback };
+  if (!raw || typeof raw !== "object") return base;
+  const obj = raw as Record<string, unknown>;
+  for (const k of ACTIVE_INDICATOR_KEYS) {
+    if (typeof obj[k] === "boolean") base[k] = obj[k];
+  }
+  for (const k of REMOVED_INDICATOR_KEYS) {
+    base[k] = false;
+  }
+  return base;
+}
+
+export function loadIndicatorPrefsForKey(
+  storageKey: string,
+  fallback: IndicatorVisibility = DEFAULT_INDICATORS,
+): IndicatorVisibility {
+  if (typeof window === "undefined") return { ...fallback };
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return { ...fallback };
+    return sanitizeVisibilityWithFallback(JSON.parse(raw), fallback);
+  } catch {
+    return { ...fallback };
+  }
+}
+
+export function saveIndicatorPrefsForKey(
+  storageKey: string,
+  value: IndicatorVisibility,
+): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(IND_PREF_KEY, JSON.stringify(value));
+    localStorage.setItem(storageKey, JSON.stringify(value));
   } catch {
     /* ignore */
   }
