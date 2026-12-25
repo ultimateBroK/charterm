@@ -6,12 +6,15 @@ test("terminal handles SSE drop gracefully and recovers in-place without reload"
   page.on("pageerror", (e) => pageErrors.push(e.message));
 
   const api = await installMockApi(page, { failStream: true });
-  await page.goto("/");
+  // Use a continuous market so scheduled FX closures cannot mask a dropped stream.
+  await page.goto("/?symbol=BTCUSD");
   await expect(page.locator("canvas").first()).toBeVisible();
 
-  const hud = page.locator('[data-slot="data-quality-hud"]');
-  await expect(hud).toBeVisible();
-  await expect(hud).toHaveAttribute("data-status", /DISCONNECTED|FALLBACK|STALE/);
+  await page.getByRole("button", { name: /System Settings|Cài đặt hệ thống/i }).click();
+  const feedStatus = page.locator('[data-slot="settings-data-quality-status"]');
+  await expect(feedStatus).toBeVisible();
+  await expect(feedStatus).toHaveAttribute("data-symbol", "BTCUSD");
+  await expect(feedStatus).toHaveAttribute("data-status", /DISCONNECTED|FALLBACK|STALE/);
 
   // Verify stream abort triggers reconnect backoff cleanly without crashing the terminal
   await expect
@@ -36,9 +39,9 @@ test("terminal handles SSE drop gracefully and recovers in-place without reload"
   expect(streamResponse.status()).toBe(200);
   expect(streamResponse.headers()["content-type"]).toContain("text/event-stream");
 
-  // Confirm Data Quality HUD recovers in-place to LIVE without page.reload()
-  await expect(hud).toHaveAttribute("data-status", "LIVE");
-  await expect(hud).toContainText("LIVE");
+  // Confirm feed status in Settings recovers in-place to LIVE without page.reload()
+  await expect(feedStatus).toHaveAttribute("data-status", "LIVE");
+  await expect(feedStatus).toContainText(/Live|Trực tiếp/);
   await expect(page.locator("canvas").first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Something went wrong");
 
