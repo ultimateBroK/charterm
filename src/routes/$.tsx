@@ -1,21 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { NotFoundPage } from "@/components/shell/not-found-page";
+import legacyRedirects from "@/lib/shell/legacy-redirects.json";
 
-const REDIRECTS: Record<string, string> = {
-  "/terminal": "/",
-  "/analyze": "/",
-  "/forecast": "/",
-  "/overview": "/",
-  "/watchlist": "/",
-  "/sessions": "/macro",
-  "/calendar": "/macro?tab=calendar",
-  "/correlation": "/macro?tab=correlation",
-  "/mt5": "/portfolio",
-  "/backtest": "/portfolio?tab=backtest",
-  "/journal": "/portfolio?tab=backtest",
-  "/knowledge": "/blog",
-  "/academy": "/",
-};
+const REDIRECTS: Record<string, string> = legacyRedirects;
 
 export const Route = createFileRoute("/$")({
   head: () => ({

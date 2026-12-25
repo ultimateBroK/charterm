@@ -122,3 +122,57 @@ async fn desk_series_returns_snapshot_candles_and_gate6_safe_indicators() {
     assert_eq!(propr["source"], "propr");
     assert_eq!(propr["candle"]["data"][0]["volume"], 5.7729);
 }
+
+#[tokio::test]
+async fn cold_series_streams_head_then_history_and_caches_only_the_final_series() {
+    use axum::extract::Query;
+    use std::collections::HashMap;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let now = chrono::Utc::now().timestamp() / 86_400 * 86_400;
+    let upstream = Router::new().route(
+        "/spot/candlesticks",
+        get(move |Query(q): Query<HashMap<String, String>>| {
+            count.fetch_add(1, Ordering::SeqCst);
+            async move {
+                let end = q.get("to").map(|s| s.parse().unwrap()).unwrap_or(now);
+                let n = if q.contains_key("from") { 900 } else { 450 };
+                let rows: Vec<_> = (0..n).rev().map(|i| {
+                    json!([end - i * 86_400_i64, 1, 60100, 60200, 59900, 60000])
+                }).collect();
+                Json(rows)
+            }
+        }),
+    );
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let gate = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let drizzle = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+    let tmp = std::env::temp_dir();
+    let mut state = AppState::for_test(
+        MainDb::open_in_memory(&drizzle).unwrap(), CandleDb::open_in_memory().unwrap(),
+        tmp.clone(), tmp.clone(), tmp,
+    );
+    state.gate_rest = GateRestClient::with_base(state.http.clone(), gate);
+    let app = build_router(Arc::new(state));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/api/desk/series?symbol=BTCUSD&tf=d1&source=gate&limit=1000",
+        listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let response = client.get(&url).header("accept", "application/x-ndjson").send().await.unwrap();
+    assert_eq!(response.headers()["content-type"], "application/x-ndjson");
+    let frames: Vec<Value> = response.text().await.unwrap().lines()
+        .map(|line| serde_json::from_str(line).unwrap()).collect();
+    assert_eq!(frames.len(), 2);
+    assert_eq!(frames[0]["candle"]["data"].as_array().unwrap().len(), 450);
+    assert!(frames[0].get("indicators").is_none());
+    assert_eq!(frames[1]["candle"]["data"].as_array().unwrap().len(), 1000);
+    assert_eq!(frames[0]["candle"]["data"][449], frames[1]["candle"]["data"][999]);
+    assert!(frames[1]["indicators"].is_object());
+    let warm: Value = client.get(&url).send().await.unwrap().json().await.unwrap();
+    assert_eq!(warm["candle"]["data"], frames[1]["candle"]["data"]);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+}

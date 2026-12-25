@@ -2,11 +2,18 @@ use crate::state::AppState;
 use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
+use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 const MIN_COMPRESS_BYTES: usize = 1024;
+
+// Share the SPA's destinations so bookmarked URLs redirect before loading the shell.
+static LEGACY_REDIRECTS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../lib/shell/legacy-redirects.json"))
+        .expect("invalid legacy route map")
+});
 
 pub fn safe_resolve(base_dir: &Path, raw_pathname: &str) -> Option<PathBuf> {
     let lower = raw_pathname.to_ascii_lowercase();
@@ -153,6 +160,12 @@ pub async fn serve_public_or_spa_handler(
             .into_response();
     }
 
+    if matches!(*req.method(), axum::http::Method::GET | axum::http::Method::HEAD) {
+        if let Some(dest) = LEGACY_REDIRECTS.get(pathname) {
+            return Redirect::permanent(dest).into_response();
+        }
+    }
+
     if pathname != "/" {
         let Some(pub_path) = safe_resolve(&state.public_dir, pathname) else {
             return (StatusCode::FORBIDDEN, "Forbidden").into_response();
@@ -257,6 +270,18 @@ mod tests {
             res.headers().get("cache-control").unwrap(),
             "public, max-age=31536000, immutable"
         );
+
+        let direct = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        for (alias, dest) in LEGACY_REDIRECTS.iter() {
+            assert!(!LEGACY_REDIRECTS.contains_key(dest));
+            let response = direct.get(format!("{base}{alias}")).send().await.unwrap();
+            assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+            assert_eq!(response.headers()[header::LOCATION], *dest);
+        }
 
         let miss = client
             .get(format!("{}/assets/stale-chunk.js", base))

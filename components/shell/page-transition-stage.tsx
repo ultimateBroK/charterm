@@ -69,8 +69,8 @@ export interface PageTransitionStageProps {
 
 /**
  * Pure GPU-composited directional route stage for Charterm's primary hubs.
- * - Keyed by canonical hub key (`terminal` | `macro` | `portfolio` | `ai` | `blog`) so
- *   symbol/timeframe search changes and `/chat/$threadId` switches NEVER remount children.
+ * - Keep the outlet mounted. The URL can change before the next match commits,
+ *   so keying this wrapper by hub would briefly mount the outgoing route again.
  * - Zero `document.startViewTransition` readback (WebGL2 AuroraChart stays tear-free at 120Hz).
  * - Zero entrance animation on SSR / initial hydration (deterministic HTML, 0ms LCP penalty).
  * - Releases `will-change` immediately on `onAnimationEnd` so idle pages keep minimal VRAM.
@@ -97,7 +97,6 @@ export function PageTransitionStage({
 
   return (
     <div
-      key={hubKey}
       data-page-transition={hubKey}
       data-transition-direction={direction}
       data-transition-state={isAnimating ? "entering" : "idle"}

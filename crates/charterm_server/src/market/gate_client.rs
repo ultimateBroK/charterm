@@ -5,9 +5,13 @@ use crate::market::schedule::{
     to_unix_millis,
 };
 use serde::Deserialize;
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Weak};
 use std::time::Duration;
-use tokio::sync::Semaphore;
+use tokio::sync::{OnceCell, Semaphore};
+
+type KlineRequest = OnceCell<Result<Vec<CandleBar>, String>>;
+type PendingKlines = parking_lot::Mutex<HashMap<String, Weak<KlineRequest>>>;
 
 pub const DEFAULT_GATE_BASE: &str = "https://api.gateio.ws/api/v4";
 
@@ -16,6 +20,7 @@ pub struct GateRestClient {
     http: reqwest::Client,
     base_url: String,
     tradfi_sem: Arc<Semaphore>,
+    pending: Arc<PendingKlines>,
 }
 
 #[derive(Deserialize)]
@@ -101,6 +106,7 @@ impl GateRestClient {
             http,
             base_url: base_url.trim_end_matches('/').to_string(),
             tradfi_sem: Arc::new(Semaphore::new(3)),
+            pending: Arc::default(),
         }
     }
 
@@ -169,33 +175,22 @@ impl GateRestClient {
 
                     let mut all = Vec::new();
                     let mut last_err: Option<String> = None;
-                    for batch in windows.chunks(3) {
+                    let mut remaining = windows.as_slice();
+                    while !remaining.is_empty() {
+                        // Only start as many windows as needed. Weekends and gaps may
+                        // require a follow-up, so count unique timestamps after each batch.
+                        let desired = if limit == 0 {
+                            3
+                        } else {
+                            limit.saturating_sub(all.len()).div_ceil(max_bars_per_chunk as usize).clamp(1, 3)
+                        };
+                        let (batch, rest) = remaining.split_at(desired.min(remaining.len()));
+                        remaining = rest;
                         let futs = batch.iter().map(|&(chunk_start, chunk_end)| {
-                            let gate_sym_ref = &gate_sym;
-                            let tf_ref = &tf;
-                            let sym_ref = &info.symbol;
-                            async move {
-                                if market_type == GateMarketType::Spot {
-                                    self.fetch_spot_klines(
-                                        gate_sym_ref,
-                                        tf_ref,
-                                        Some(chunk_start),
-                                        Some(chunk_end),
-                                        limit,
-                                    )
-                                    .await
-                                } else {
-                                    self.fetch_tradfi_klines(
-                                        sym_ref,
-                                        gate_sym_ref,
-                                        tf_ref,
-                                        Some(chunk_start),
-                                        Some(chunk_end),
-                                        limit,
-                                    )
-                                    .await
-                                }
-                            }
+                            self.fetch_chunk(
+                                &info.symbol, &gate_sym, &tf, Some(chunk_start), Some(chunk_end),
+                                limit, market_type == GateMarketType::Spot,
+                            )
                         });
                         let results = futures_util::future::join_all(futs).await;
                         let mut batch_had_err = false;
@@ -208,6 +203,8 @@ impl GateRestClient {
                                 }
                             }
                         }
+                        all.sort_by_key(|b| b.timestamp);
+                        all.dedup_by_key(|b| b.timestamp);
                         if (limit > 0 && all.len() >= limit) || (batch_had_err && !all.is_empty()) {
                             break;
                         }
@@ -217,8 +214,6 @@ impl GateRestClient {
                             return Err(err);
                         }
                     }
-                    all.sort_by_key(|b| b.timestamp);
-                    all.dedup_by_key(|b| b.timestamp);
                     if limit > 0 && all.len() > limit {
                         all = all.split_off(all.len() - limit);
                     }
@@ -227,13 +222,46 @@ impl GateRestClient {
             }
         }
 
-        if market_type == GateMarketType::Spot {
-            return self
-                .fetch_spot_klines(&gate_sym, &tf, from_ms, to_ms, limit)
-                .await;
-        }
-        self.fetch_tradfi_klines(&info.symbol, &gate_sym, &tf, from_ms, to_ms, limit)
-            .await
+        self.fetch_chunk(
+            &info.symbol, &gate_sym, &tf, from_ms, to_ms, limit, market_type == GateMarketType::Spot,
+        ).await
+    }
+
+    // The terminal, SMC and HTF anchors often ask for the same upstream window.
+    // Share only overlapping requests. No TTL or retained prices after the last reader.
+    async fn fetch_chunk(
+        &self,
+        symbol: &str,
+        gate_sym: &str,
+        tf: &str,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+        limit: usize,
+        spot: bool,
+    ) -> Result<Vec<CandleBar>, String> {
+        let range = match (from_ms, to_ms) {
+            (Some(f), Some(t)) => format!("{}-{}", f / 1000, t / 1000),
+            _ => format!("latest-{limit}"),
+        };
+        let key = format!("{spot}:{symbol}:{gate_sym}:{tf}:{range}");
+        let request = {
+            let mut pending = self.pending.lock();
+            pending.retain(|_, req| req.strong_count() > 0);
+            if let Some(req) = pending.get(&key).and_then(Weak::upgrade) {
+                req
+            } else {
+                let req = Arc::new(OnceCell::new());
+                pending.insert(key, Arc::downgrade(&req));
+                req
+            }
+        };
+        request.get_or_init(|| async {
+            if spot {
+                self.fetch_spot_klines(gate_sym, tf, from_ms, to_ms, limit).await
+            } else {
+                self.fetch_tradfi_klines(symbol, gate_sym, tf, from_ms, to_ms, limit).await
+            }
+        }).await.clone()
     }
 
     async fn fetch_spot_klines(

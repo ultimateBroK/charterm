@@ -361,7 +361,15 @@ async fn backfill_gate_internal_gaps(
 
 pub async fn fetch_forex_series_for_state(
     state: &AppState,
+    params: FetchSeriesParams,
+) -> Result<ForexSeriesData, String> {
+    fetch_series_with_preview(state, params, None).await
+}
+
+pub(crate) async fn fetch_series_with_preview(
+    state: &AppState,
     mut params: FetchSeriesParams,
+    preview: Option<tokio::sync::oneshot::Sender<ForexSeriesData>>,
 ) -> Result<ForexSeriesData, String> {
     let raw_upper = params.symbol.trim().to_uppercase();
     let norm_src = params
@@ -759,7 +767,7 @@ pub async fn fetch_forex_series_for_state(
     }
 
     // 3. Gate TradFi / Spot (primary or fallback)
-    fetch_forex_series(&state.forex_cache, &state.candle_db, &state.gate_rest, params).await
+    fetch_gate_series(&state.forex_cache, &state.candle_db, &state.gate_rest, params, preview).await
 }
 
 pub async fn fetch_forex_series(
@@ -767,6 +775,16 @@ pub async fn fetch_forex_series(
     candle_db: &CandleDb,
     gate: &GateRestClient,
     params: FetchSeriesParams,
+) -> Result<ForexSeriesData, String> {
+    fetch_gate_series(cache, candle_db, gate, params, None).await
+}
+
+async fn fetch_gate_series(
+    cache: &ForexCache,
+    candle_db: &CandleDb,
+    gate: &GateRestClient,
+    params: FetchSeriesParams,
+    preview: Option<tokio::sync::oneshot::Sender<ForexSeriesData>>,
 ) -> Result<ForexSeriesData, String> {
     let symbol = resolve_symbol(&params.symbol)
         .ok_or_else(|| format!("Invalid symbol: {}", params.symbol))?;
@@ -944,6 +962,15 @@ pub async fn fetch_forex_series(
                 .map(|b| b.timestamp > start_ms + step_ms * 2)
                 .unwrap_or(true);
 
+        // Only publish a confirmed live head, never stale DB fallback or a partial cache entry.
+        if needs_more_history && latest_gate_ts.is_some() && !bars.is_empty() {
+            if let Some(tx) = preview {
+                let _ = tx.send(build_series_payload(
+                    &symbol, &tf, "gate", bars.clone(), false, start_ms, end_ms,
+                ));
+            }
+        }
+
         if needs_more_history || is_head_stale {
             let deep_end = if !is_head_stale && latest_gate_ts.is_some() && !bars.is_empty() {
                 bars[0].timestamp
@@ -957,7 +984,8 @@ pub async fn fetch_forex_series(
                     &tf,
                     Some(start_ms),
                     Some(deep_end),
-                    limit,
+                    // The oldest live bar may be included at the range boundary.
+                    if deep_end < end_ms { limit.saturating_sub(bars.len()) + 1 } else { limit },
                 )
                 .await
                 {

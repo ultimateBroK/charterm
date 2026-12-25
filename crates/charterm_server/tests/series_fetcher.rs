@@ -512,3 +512,31 @@ async fn backfills_internal_m1_gate_gaps_even_when_sqlite_reaches_limit() {
         assert_eq!(w[1].timestamp - w[0].timestamp, min_ms, "m1 series must have zero gaps after backfill");
     }
 }
+
+#[tokio::test]
+async fn gate_shares_only_identical_in_flight_windows() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let count = calls.clone();
+    let mock = Router::new().route(
+        "/tradfi/symbols/{sym}/klines",
+        get(move || {
+            count.fetch_add(1, Ordering::SeqCst);
+            async { Json(json!([])) }
+        }),
+    );
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, mock).await.unwrap() });
+    let http = reqwest::Client::builder().no_proxy().build().unwrap();
+    let gate = GateRestClient::with_base(http, format!("http://{addr}"));
+    let head = || gate.fetch_klines("XAUUSD", "h1", None, None, 450);
+    let (a, b, daily) = tokio::join!(
+        head(), head(), gate.fetch_klines("XAUUSD", "d1", None, None, 450)
+    );
+    a.unwrap();
+    b.unwrap();
+    daily.unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    head().await.unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 3);
+}

@@ -3,7 +3,7 @@ use crate::market::freshness::FeedFreshness;
 use crate::market::indicators::{build_desk_series_indicators_with_htf, DeskSeriesIndicators};
 use crate::market::schedule::normalize_timeframe;
 use crate::market::series_fetcher::{
-    fetch_forex_series_for_state, FetchSeriesParams, ForexSeriesData,
+    fetch_forex_series_for_state, fetch_series_with_preview, FetchSeriesParams, ForexSeriesData,
 };
 use crate::routes::prefs::load_saved_data_source;
 use crate::state::AppState;
@@ -203,8 +203,13 @@ pub async fn get_desk_series(
     let norm_tf = normalize_timeframe(&timeframe);
     let needs_htf_anchor = !candles_only && !matches!(norm_tf.as_str(), "d1" | "w1" | "mn");
 
-    let (series_res, htf_res) = if needs_htf_anchor {
-        let primary_fut = fetch_forex_series_for_state(
+    let progressive = headers.get(header::ACCEPT).is_some_and(|v| v == "application/x-ndjson")
+        && source.as_deref() == Some("gate")
+        && q.before_ts.is_none() && !bypass && !candles_only && q.limit.unwrap_or(0) > 450;
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let preview = progressive.then_some(tx);
+    let mut result = Box::pin(async move {
+        let primary_fut = fetch_series_with_preview(
             &state,
             FetchSeriesParams {
                 symbol: symbol.clone(),
@@ -215,51 +220,67 @@ pub async fn get_desk_series(
                 source: source.clone(),
                 bypass_cache: bypass,
             },
+            preview,
         );
-        let htf_fut = fetch_forex_series_for_state(
-            &state,
-            FetchSeriesParams {
-                symbol: symbol.clone(),
-                timeframe: "d1".to_string(),
-                lookback_days: Some(400),
-                limit: Some(400),
-                before_ts: None,
-                source,
-                bypass_cache: bypass,
-            },
-        );
-        let (p, h) = tokio::join!(primary_fut, htf_fut);
-        (p, Some(h))
-    } else {
-        let p = fetch_forex_series_for_state(
-            &state,
-            FetchSeriesParams {
-                symbol,
-                timeframe,
-                lookback_days: q.lookback_days,
-                limit: q.limit,
-                before_ts: q.before_ts,
-                source,
-                bypass_cache: bypass,
-            },
-        )
-        .await;
-        (p, None)
-    };
+        let (series_res, htf_res) = if needs_htf_anchor {
+            let htf_fut = fetch_forex_series_for_state(
+                &state,
+                FetchSeriesParams {
+                    symbol: symbol.clone(),
+                    timeframe: "d1".to_string(),
+                    lookback_days: Some(400),
+                    limit: Some(400),
+                    before_ts: None,
+                    source,
+                    bypass_cache: bypass,
+                },
+            );
+            let (p, h) = tokio::join!(primary_fut, htf_fut);
+            (p, Some(h))
+        } else {
+            (primary_fut.await, None)
+        };
 
+        let series = series_res?;
+        let htf_bars = htf_res.and_then(Result::ok);
+        let mut body = build_series_response_with_htf(
+            series,
+            htf_bars.as_ref().map(|h| h.bars.as_slice()),
+            candles_only,
+        );
+        body.freshness = Some(
+            state.feed_hub.get_feed_freshness(&body.symbol, chrono::Utc::now().timestamp_millis()),
+        );
+        Ok::<_, String>(body)
+    });
+
+    // One request and one upstream fetch. Dropping the HTTP body cancels any remaining work.
+    let series_res = tokio::select! {
+        full = &mut result => full,
+        Ok(head) = rx, if progressive => {
+            use futures_util::{stream, StreamExt};
+            let first = stream::once(async move {
+                let mut bytes = serde_json::to_vec(&build_series_response_with_options(head, true))?;
+                bytes.push(b'\n');
+                Ok::<_, serde_json::Error>(bytes)
+            });
+            let last = stream::once(async move {
+                let mut bytes = match result.await {
+                    Ok(body) => serde_json::to_vec(&body)?,
+                    Err(error) => serde_json::to_vec(&json!({ "error": error }))?,
+                };
+                bytes.push(b'\n');
+                Ok::<_, serde_json::Error>(bytes)
+            });
+            return ([
+                (header::CONTENT_TYPE, "application/x-ndjson"),
+                (header::CACHE_CONTROL, "no-store"),
+                (header::VARY, "Accept"),
+            ], axum::body::Body::from_stream(first.chain(last))).into_response();
+        }
+    };
     match series_res {
-        Ok(series) => {
-            let htf_bars = htf_res.and_then(Result::ok);
-            let mut body = build_series_response_with_htf(
-                series,
-                htf_bars.as_ref().map(|h| h.bars.as_slice()),
-                candles_only,
-            );
-            body.freshness = Some(
-                state
-                    .feed_hub
-                    .get_feed_freshness(&body.symbol, chrono::Utc::now().timestamp_millis()),
-            );
+        Ok(body) => {
             let mut resp = (StatusCode::OK, Json(body)).into_response();
             resp.headers_mut().insert(
                 axum::http::header::CACHE_CONTROL,
@@ -269,6 +290,7 @@ pub async fn get_desk_series(
                     "private, max-age=15"
                 }),
             );
+            resp.headers_mut().insert(header::VARY, HeaderValue::from_static("Accept"));
             resp
         }
         Err(err) => {

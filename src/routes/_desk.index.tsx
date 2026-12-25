@@ -6,6 +6,7 @@ import {
   INITIAL_SERIES_LIMIT,
 } from "@/lib/desk/defaults";
 import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
+import { readInitialSeries } from "@/lib/desk/initial-series";
 import { loadLabSettings } from "@/lib/lab-settings";
 
 export const Route = createFileRoute("/_desk/")({
@@ -29,10 +30,19 @@ export const Route = createFileRoute("/_desk/")({
     void queryClient
       .prefetchQuery({
         queryKey: [url],
-        queryFn: async () => {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
+        staleTime: 30_000,
+        queryFn: async ({ signal }) => {
+          const cold = source === "gate" && !queryClient.getQueryData([url]);
+          const res = await fetch(url, {
+            signal,
+            headers: cold ? { Accept: "application/x-ndjson" } : undefined,
+          });
+          return readInitialSeries(res, (head) => {
+            if (!signal.aborted && !queryClient.getQueryData([url])) {
+              // A preview must never count as fresh, complete history on re-entry.
+              queryClient.setQueryData([url], head, { updatedAt: 0 });
+            }
+          });
         },
       })
       .catch(() => {});

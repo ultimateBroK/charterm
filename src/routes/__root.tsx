@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
+  ClientOnly,
   Outlet,
   createRootRouteWithContext,
   HeadContent,
@@ -103,7 +104,10 @@ function RootComponent() {
               effect="timer"
               toastManager={appToaster}
             >
-              <Outlet />
+              {/* The prerendered SPA shell has no page content, even on warm deep links. */}
+              <ClientOnly>
+                <Outlet />
+              </ClientOnly>
             </Toast.Provider>
           </Tooltip.Provider>
         </ThemeProvider>

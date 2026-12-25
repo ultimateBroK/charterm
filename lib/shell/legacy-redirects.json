@@ -1,0 +1,15 @@
+{
+  "/terminal": "/",
+  "/analyze": "/",
+  "/forecast": "/",
+  "/overview": "/",
+  "/watchlist": "/",
+  "/sessions": "/macro",
+  "/calendar": "/macro?tab=calendar",
+  "/correlation": "/macro?tab=correlation",
+  "/mt5": "/portfolio",
+  "/backtest": "/portfolio?tab=backtest",
+  "/journal": "/portfolio?tab=backtest",
+  "/knowledge": "/blog",
+  "/academy": "/"
+}
