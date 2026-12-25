@@ -1874,12 +1874,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
           <Dialog.Content size="sm" variant="inset">
             <Dialog.Header
-              title={isVi ? "Cài Đặt Vào Lệnh Propr" : "Propr Execution Settings"}
-              description={
-                isVi
-                  ? "Tùy chỉnh Time-in-Force, trượt giá tối đa và xác nhận trước khi gửi."
-                  : "Configure Time-in-Force, max slippage, and pre-trade confirmation."
-              }
+              title={isVi ? "Cài đặt vào lệnh Propr" : "Propr execution settings"}
             />
             <Dialog.Body className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">

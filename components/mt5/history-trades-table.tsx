@@ -217,7 +217,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
     },
     {
       id: "volume",
-      header: isPropr ? (isVi ? "KHỐI LƯỢNG" : "SIZE") : "VOL",
+      header: isPropr ? (isVi ? "Khối lượng" : "Size") : "Vol",
       accessorKey: "volume",
       sortable: true,
       cell: (h) => (
@@ -323,7 +323,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
     },
     {
       id: "volume",
-      header: isPropr ? "SIZE" : "VOL (LOT)",
+      header: isPropr ? "Size" : "Vol (lot)",
       accessorKey: "volume",
       align: "right",
       cell: (h) => (

@@ -258,7 +258,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
       {
         id: "volume",
-        header: isPropr ? (isVi ? "KHỐI LƯỢNG" : "SIZE") : m.volume,
+        header: isPropr ? (isVi ? "Khối lượng" : "Size") : m.volume,
         accessorKey: "volume",
         sortable: true,
         cell: (pos) => (

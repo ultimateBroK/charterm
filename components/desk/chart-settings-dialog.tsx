@@ -329,14 +329,9 @@ export function ChartSettingsDialog({
               <SlidersHorizontalIcon className="size-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <Sheet.Title className="text-sm sm:text-base font-bold text-foreground leading-tight">
+              <Sheet.Title className="text-sm sm:text-base font-semibold text-foreground leading-tight">
                 {isVi ? "Cấu hình biểu đồ" : "Chart Configuration"}
               </Sheet.Title>
-              <Sheet.Description className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                {isVi
-                  ? "Nguồn dữ liệu · Chỉ báo · Lệnh MT5 · Giao diện nến"
-                  : "Data stream · Indicators · MT5 trades · Candle theme"}
-              </Sheet.Description>
             </div>
           </div>
           <Sheet.Close
@@ -402,9 +397,9 @@ export function ChartSettingsDialog({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 min-w-0">
               {/* Left Column: Feed Provider + Refresh Interval */}
               <div className="space-y-3 min-w-0">
-                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                   <RadioIcon className="size-3.5 text-primary" />
-                  <span>{isVi ? "Nguồn phát nến" : "Candle Stream Feed"}</span>
+                  <span>{isVi ? "Nguồn phát nến" : "Candle feed"}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2">
                   {/* Gate TradFi WS Card */}
@@ -419,20 +414,15 @@ export function ChartSettingsDialog({
                         : FROSTED_PANEL_CARD_INTERACTIVE
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2 w-full mb-1">
-                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="font-medium text-xs text-foreground flex items-center gap-1.5">
                         <ZapIcon className="size-3.5 text-bull" />
                         <span>Gate TradFi WS</span>
                       </span>
-                      <Badge variant="success" size="sm" className="font-mono tabular-nums text-[10px]">
+                      <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
                         ~250ms
-                      </Badge>
+                      </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-snug">
-                      {isVi
-                        ? "Đẩy nến sub-second liên tục qua WebSocket, không tốn quota."
-                        : "Sub-second WebSocket stream with zero rate limit."}
-                    </p>
                   </Button>
 
                   {/* MT5 Native Card */}
@@ -447,20 +437,15 @@ export function ChartSettingsDialog({
                         : FROSTED_PANEL_CARD_INTERACTIVE
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2 w-full mb-1">
-                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="font-medium text-xs text-foreground flex items-center gap-1.5">
                         <ActivityIcon className="size-3.5 text-primary" />
                         <span>MetaTrader 5 Native</span>
                       </span>
-                      <Badge variant="default" size="sm" className="text-[10px]">
-                        1:1 Broker
-                      </Badge>
+                      <span className="font-mono text-[11px] text-muted-foreground">
+                        1:1 broker
+                      </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-snug">
-                      {isVi
-                        ? "Nến trực tiếp từ server MT5 (~600ms), khớp 100% giá đặt lệnh."
-                        : "Local MT5 stream (~600ms) matching exact broker order prices."}
-                    </p>
                   </Button>
 
                   {/* Propr Live (Hyperliquid) Card */}
@@ -475,20 +460,15 @@ export function ChartSettingsDialog({
                         : FROSTED_PANEL_CARD_INTERACTIVE
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2 w-full mb-1">
-                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="font-medium text-xs text-foreground flex items-center gap-1.5">
                         <ZapIcon className="size-3.5 text-bull" />
                         <span>Propr Live (Hyperliquid)</span>
                       </span>
-                      <Badge variant="success" size="sm" className="font-mono tabular-nums text-[10px]">
+                      <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
                         ~4Hz WS
-                      </Badge>
+                      </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-snug">
-                      {isVi
-                        ? "Giá & nến Hyperliquid khớp 100% tài khoản Propr Live ($5K) — tự động fallback Gate với mã không niêm yết."
-                        : "Hyperliquid candles + ~4Hz Propr WS marks matching live Propr account prices."}
-                    </p>
                   </Button>
                 </div>
 
@@ -530,7 +510,7 @@ export function ChartSettingsDialog({
 
               {/* Right Column: Basis Delta + Gap Healing */}
               <div className="space-y-3 min-w-0">
-                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center justify-between">
+                <div className="text-xs font-medium text-muted-foreground flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <ArrowRightLeftIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Chênh lệch giá Broker" : "Broker Basis Delta"}</span>
@@ -644,7 +624,7 @@ export function ChartSettingsDialog({
                   (items.find((item) => item.key === cachedIndicatorKey) ?? null);
                 return (
                   <div key={section.group} className="space-y-2 min-w-0">
-                    <label className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                    <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                       {section.icon === "layers" ? (
                         <LayersIcon className="size-3.5 text-primary" />
                       ) : section.icon === "target" ? (
@@ -870,7 +850,7 @@ export function ChartSettingsDialog({
               {/* Column 1: Economic News & Bottom Timeline */}
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <NewspaperIcon className="size-3.5 text-bear" />
                     <span>{isVi ? "Tin Tức & Timeline Đáy" : "News & Bottom Timeline"}</span>
                   </span>
@@ -972,7 +952,7 @@ export function ChartSettingsDialog({
               {/* Column 2: Chart Trade Overlays (Live Positions + Closed History) */}
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <CrosshairIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Lớp Phủ Lệnh Trên Biểu Đồ" : "Chart Trade Overlays"}</span>
                   </span>
@@ -1097,7 +1077,7 @@ export function ChartSettingsDialog({
                     <div className="grid grid-cols-3 gap-1.5">
                       {(
                         [
-                          { id: "sleek", label: "Sleek" },
+                          { id: "sleek", label: "Compact" },
                           { id: "compact", label: "Compact" },
                           { id: "detailed", label: "Detailed" },
                         ] as const
@@ -1181,7 +1161,7 @@ export function ChartSettingsDialog({
               {/* 1. Templates */}
               <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <PaletteIcon className="size-3.5 text-primary" />
                     <span>{isVi ? "Giao diện Nến & Nền" : "Canvas Theme"}</span>
                   </span>
@@ -1502,7 +1482,7 @@ export function ChartSettingsDialog({
                         aria-label={`${isVi ? "Màu nền" : "Background"} ${hex}`}
                         onClick={() => updateAppearance({ background: hex })}
                         className={cn(
-                          "size-6 rounded-md border transition-transform hover:scale-105 cursor-pointer",
+                          "size-6 rounded-md border transition-colors cursor-pointer",
                           isActive
                             ? "border-primary ring-2 ring-primary/35"
                             : "border-border-strong",
