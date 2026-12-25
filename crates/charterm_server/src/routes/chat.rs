@@ -20,6 +20,25 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 use tokio_stream::wrappers::ReceiverStream;
 
+// Only an unambiguous first turn may skip model-based tool selection.
+fn direct_plan_symbol(messages: &[crate::ai::sanitizer::ChatUiMessage], text: &str) -> Option<String> {
+    let [user] = messages else { return None };
+    if user.role != "user" || user.parts.iter().any(|p| p["type"] != "text") {
+        return None;
+    }
+    let mut words = text.split_whitespace();
+    let command = words.next()?.to_ascii_lowercase();
+    let ticker = words.next()?;
+    if !matches!(command.as_str(), "plan" | "/plan") || words.next().is_some()
+        || !ticker.bytes().all(|b| b.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    let symbol = crate::market::instruments::resolve_symbol(ticker)?;
+    crate::market::instruments::all_known_pairs().iter()
+        .any(|p| p.symbol == symbol).then_some(symbol)
+}
+
 fn resolve_request_locale(body_locale: Option<&str>, headers: &HeaderMap) -> &'static str {
     if let Some(raw) = body_locale.map(str::trim) {
         if raw.eq_ignore_ascii_case("vi") {
@@ -200,6 +219,11 @@ pub async fn post_chat(
         .as_str()
         .or_else(|| headers.get("x-active-timeframe").and_then(|v| v.to_str().ok()));
 
+    let direct_plan = if provider == ProviderId::DeepSeek && supports_tools {
+        direct_plan_symbol(&normalized, &last_user_text)
+    } else {
+        None
+    };
     let cleaned = sanitize_messages_for_provider(normalized.clone(), provider.as_str(), &model_id);
     let mut base_messages = if cleaned.is_empty() { normalized } else { cleaned };
 
@@ -216,6 +240,7 @@ pub async fn post_chat(
         active_tf,
         body["system"].as_str(),
         prefetched.as_deref(),
+        direct_plan.as_deref(),
     )
     .await;
     inject_trailing_request_context(&mut base_messages, &trailing_ctx);
@@ -282,6 +307,7 @@ pub async fn post_chat(
             key_source,
             thinking_enabled,
             supports_tools,
+            direct_plan,
             is_vi,
             messages: base_messages,
             client_tools: body.get("tools").cloned(),
@@ -292,4 +318,20 @@ pub async fn post_chat(
     *resp.status_mut() = StatusCode::OK;
     stream_response_headers(&mut resp, provider.as_str(), &model_id, false);
     resp
+}
+
+#[test]
+fn fast_plan_requires_a_standalone_text_command_and_known_symbol() {
+    let mut user: crate::ai::sanitizer::ChatUiMessage = serde_json::from_value(
+        json!({"role":"user", "parts":[{"type":"text","text":"plan BTCUSD"}]})
+    ).unwrap();
+    for text in ["plan BTCUSD", " /PLAN btcusd "] {
+        assert_eq!(direct_plan_symbol(std::slice::from_ref(&user), text).as_deref(), Some("BTCUSD"));
+    }
+    for text in ["plan", "plan BTCUSD h1", "plan BTCUSD news", "plan tomorrow", "buy BTCUSD"] {
+        assert!(direct_plan_symbol(std::slice::from_ref(&user), text).is_none());
+    }
+    assert!(direct_plan_symbol(&[user.clone(), user.clone()], "plan BTCUSD").is_none());
+    user.parts.push(json!({"type":"image"}));
+    assert!(direct_plan_symbol(&[user], "plan BTCUSD").is_none());
 }

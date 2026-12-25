@@ -8,16 +8,16 @@ use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
-use tokio::sync::{oneshot, Mutex};
+use tokio::sync::{oneshot, Mutex, OnceCell};
 
-const JULIA_TIMEOUT: Duration = Duration::from_millis(8_000);
-const JULIA_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+const DECISION_TIMEOUT: Duration = Duration::from_millis(8_000);
+const DECISION_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const CACHE_TTL: Duration = Duration::from_secs(120);
 const MAX_CACHE_ENTRIES: usize = 100;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JuliaSmcContext {
+pub struct DecisionSmcContext {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bias: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -30,7 +30,7 @@ pub struct JuliaSmcContext {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JuliaSessionsContext {
+pub struct DecisionSessionsContext {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub killzones: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -39,7 +39,7 @@ pub struct JuliaSessionsContext {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JuliaMarketStateInput {
+pub struct DecisionInput {
     pub symbol: String,
     pub timeframe: String,
     pub stance: String,
@@ -49,16 +49,16 @@ pub struct JuliaMarketStateInput {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tier: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub smc: Option<JuliaSmcContext>,
+    pub smc: Option<DecisionSmcContext>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sessions: Option<JuliaSessionsContext>,
+    pub sessions: Option<DecisionSessionsContext>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub macro_context: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JuliaDecisionResult {
+pub struct DecisionResult {
     pub available: bool,
     pub decision: Option<bool>,
     pub win_probability: Option<f64>,
@@ -71,7 +71,7 @@ pub struct JuliaDecisionResult {
     pub reason: Option<String>,
 }
 
-impl JuliaDecisionResult {
+impl DecisionResult {
     pub fn unavailable(reason: impl Into<String>) -> Self {
         Self {
             available: false,
@@ -87,7 +87,7 @@ impl JuliaDecisionResult {
 }
 
 #[derive(Deserialize)]
-struct JuliaWorkerRawLine {
+struct DecisionWorkerRawLine {
     #[serde(default)]
     id: Option<String>,
     #[serde(default)]
@@ -111,11 +111,14 @@ struct JuliaWorkerRawLine {
 }
 
 struct CachedDecision {
-    result: JuliaDecisionResult,
+    result: DecisionResult,
     inserted_at: Instant,
 }
 
+type InFlightDecision = OnceCell<DecisionResult>;
+
 struct DecisionCache {
+    pending: HashMap<String, Weak<InFlightDecision>>,
     map: HashMap<String, CachedDecision>,
     order: VecDeque<String>,
 }
@@ -123,14 +126,26 @@ struct DecisionCache {
 impl DecisionCache {
     fn new() -> Self {
         Self {
+            pending: HashMap::new(),
             map: HashMap::new(),
             order: VecDeque::new(),
         }
     }
 
-    fn key(input: &JuliaMarketStateInput) -> String {
-        let rounded = (input.last_price * 10.0).round() / 10.0;
-        format!("{}:{}:{}:{rounded:.1}", input.symbol, input.timeframe, input.stance)
+    fn key(input: &DecisionInput) -> String {
+        // All fields here are model inputs, including session, news, structure and score.
+        // Rounding prices to tenths would also merge distinct FX ticks.
+        serde_json::to_string(input).expect("Decision input is serializable")
+    }
+
+    fn in_flight(&mut self, key: &str) -> Arc<InFlightDecision> {
+        self.pending.retain(|_, cell| cell.strong_count() > 0);
+        if let Some(cell) = self.pending.get(key).and_then(Weak::upgrade) {
+            return cell;
+        }
+        let cell = Arc::new(OnceCell::new());
+        self.pending.insert(key.to_owned(), Arc::downgrade(&cell));
+        cell
     }
 
     fn prune(&mut self) {
@@ -154,15 +169,13 @@ impl DecisionCache {
         }
     }
 
-    fn get(&mut self, input: &JuliaMarketStateInput) -> Option<JuliaDecisionResult> {
+    fn get(&mut self, key: &str) -> Option<DecisionResult> {
         self.prune();
-        let k = Self::key(input);
-        self.map.get(&k).map(|e| e.result.clone())
+        self.map.get(key).map(|e| e.result.clone())
     }
 
-    fn put(&mut self, input: &JuliaMarketStateInput, result: JuliaDecisionResult) {
+    fn put(&mut self, k: String, result: DecisionResult) {
         self.prune();
-        let k = Self::key(input);
         if self.map.contains_key(&k) {
             self.order.retain(|x| x != &k);
         }
@@ -177,7 +190,7 @@ impl DecisionCache {
     }
 }
 
-type PendingMap = Arc<Mutex<HashMap<String, oneshot::Sender<JuliaWorkerRawLine>>>>;
+type PendingMap = Arc<Mutex<HashMap<String, oneshot::Sender<DecisionWorkerRawLine>>>>;
 
 struct WorkerProc {
     child: Child,
@@ -215,7 +228,7 @@ impl Drop for PendingCleanup {
     }
 }
 
-pub struct JuliaManager {
+pub struct DecisionManager {
     root_dir: PathBuf,
     bin_path: Option<PathBuf>,
     http: reqwest::Client,
@@ -264,7 +277,7 @@ pub fn resolve_julia_binary(root_dir: &Path) -> Option<PathBuf> {
     None
 }
 
-impl JuliaManager {
+impl DecisionManager {
     pub fn discover(root_dir: &Path, http: reqwest::Client) -> Self {
         Self {
             root_dir: root_dir.to_path_buf(),
@@ -322,7 +335,7 @@ impl JuliaManager {
                     let mut guard = arc.lock().await;
                     let should_reap = if let Some(w) = guard.as_ref() {
                         !w.reader_alive.load(Ordering::SeqCst)
-                            || (w.last_used.elapsed() > JULIA_IDLE_TIMEOUT
+                            || (w.last_used.elapsed() > DECISION_IDLE_TIMEOUT
                                 && w.pending.lock().await.is_empty())
                     } else {
                         false
@@ -330,7 +343,7 @@ impl JuliaManager {
                     if should_reap {
                         if let Some(mut old) = guard.take() {
                             let _ = old.child.kill().await;
-                            crate::http::logging::info("julia", "worker stopped (idle 60s)");
+                            crate::http::logging::info("decision", "worker stopped (idle 60s)");
                         }
                     }
                 }
@@ -343,13 +356,13 @@ impl JuliaManager {
         bin: &Path,
         id: &str,
         payload_line: &str,
-    ) -> Result<(oneshot::Receiver<JuliaWorkerRawLine>, PendingMap), String> {
+    ) -> Result<(oneshot::Receiver<DecisionWorkerRawLine>, PendingMap), String> {
         self.ensure_reaper_started();
         let mut guard = self.worker.lock().await;
         if let Some(w) = guard.as_mut() {
             let dead = !w.reader_alive.load(Ordering::SeqCst)
                 || w.child.try_wait().ok().flatten().is_some()
-                || (w.last_used.elapsed() > JULIA_IDLE_TIMEOUT
+                || (w.last_used.elapsed() > DECISION_IDLE_TIMEOUT
                     && w.pending.lock().await.is_empty());
             if dead {
                 let _ = w.child.kill().await;
@@ -369,7 +382,7 @@ impl JuliaManager {
                 .spawn()
                 .map_err(|e| format!("Failed to spawn charterm_julia: {e}"))?;
             crate::http::logging::info(
-                "julia",
+                "decision",
                 format!(
                     "worker spawned bin={}",
                     bin.file_name().and_then(|s| s.to_str()).unwrap_or("charterm_julia")
@@ -401,11 +414,11 @@ impl JuliaManager {
                             if trimmed.is_empty() {
                                 continue;
                             }
-                            if let Ok(msg) = serde_json::from_str::<JuliaWorkerRawLine>(trimmed) {
+                            if let Ok(msg) = serde_json::from_str::<DecisionWorkerRawLine>(trimmed) {
                                 if msg.ready == Some(true) {
                                     let mname = msg.model.as_deref().unwrap_or("Julia-2-Flash-Local");
                                     crate::http::logging::info(
-                                        "julia",
+                                        "decision",
                                         format!("worker ready model={mname}"),
                                     );
                                     continue;
@@ -458,45 +471,45 @@ impl JuliaManager {
 
     async fn run_local_worker(
         &self,
-        input: &JuliaMarketStateInput,
+        input: &DecisionInput,
         timeout: Duration,
-    ) -> JuliaDecisionResult {
+    ) -> DecisionResult {
         let Some(ref bin) = self.bin_path else {
-            return JuliaDecisionResult::unavailable("charterm_julia binary not found");
+            return DecisionResult::unavailable("charterm_julia binary not found");
         };
-        let id = format!("j_{}", self.next_id.fetch_add(1, Ordering::SeqCst));
+        let id = format!("d_{}", self.next_id.fetch_add(1, Ordering::SeqCst));
         let line = match serde_json::to_string(&json!({ "id": id, "payload": input })) {
             Ok(s) => s,
-            Err(e) => return JuliaDecisionResult::unavailable(e.to_string()),
+            Err(e) => return DecisionResult::unavailable(e.to_string()),
         };
         let (rx, pending_map) = match tokio::time::timeout(timeout, self.send_ndjson(bin, &id, &line))
             .await
         {
             Ok(Ok(v)) => v,
-            Ok(Err(e)) => return JuliaDecisionResult::unavailable(e),
+            Ok(Err(e)) => return DecisionResult::unavailable(e),
             Err(_) => {
-                return JuliaDecisionResult::unavailable("charterm_julia send timed out");
+                return DecisionResult::unavailable("charterm_julia send timed out");
             }
         };
         let mut cleanup = PendingCleanup::new(pending_map, id);
         let raw = match tokio::time::timeout(timeout, rx).await {
             Ok(Ok(r)) => r,
-            Ok(Err(_)) => return JuliaDecisionResult::unavailable("charterm_julia exited"),
+            Ok(Err(_)) => return DecisionResult::unavailable("charterm_julia exited"),
             Err(_) => {
-                return JuliaDecisionResult::unavailable(format!(
-                    "Rust Julia worker timed out (>{}ms)",
+                return DecisionResult::unavailable(format!(
+                    "Decision worker timed out (>{}ms)",
                     timeout.as_millis()
                 ));
             }
         };
         cleanup.disarm();
         if !raw.available {
-            return JuliaDecisionResult::unavailable(
+            return DecisionResult::unavailable(
                 raw.reason
                     .unwrap_or_else(|| "Decision model returned unavailable".into()),
             );
         }
-        JuliaDecisionResult {
+        DecisionResult {
             available: true,
             decision: raw.decision,
             win_probability: raw.win_probability,
@@ -510,10 +523,10 @@ impl JuliaManager {
 
     async fn query_jev_api(
         &self,
-        input: &JuliaMarketStateInput,
+        input: &DecisionInput,
         api_key: &str,
         timeout: Duration,
-    ) -> JuliaDecisionResult {
+    ) -> DecisionResult {
         let root = std::env::var("TYPESAFE_BASE_URL")
             .ok()
             .filter(|s| !s.trim().is_empty())
@@ -573,11 +586,11 @@ impl JuliaManager {
             .await
         {
             Ok(r) if r.status().is_success() => r,
-            Ok(r) => return JuliaDecisionResult::unavailable(format!("Jev API HTTP {}", r.status())),
-            Err(e) => return JuliaDecisionResult::unavailable(format!("Jev API error: {e}")),
+            Ok(r) => return DecisionResult::unavailable(format!("Jev API HTTP {}", r.status())),
+            Err(e) => return DecisionResult::unavailable(format!("Jev API error: {e}")),
         };
         let Ok(data) = resp.json::<Value>().await else {
-            return JuliaDecisionResult::unavailable("Invalid JSON from Jev API");
+            return DecisionResult::unavailable("Invalid JSON from Jev API");
         };
         let answers = data.get("answers").unwrap_or(&data);
         let sd = answers.get("should_dispatch");
@@ -596,7 +609,7 @@ impl JuliaManager {
             .and_then(|v| v.get("answer").and_then(|a| a.as_f64()))
             .map(|n| (n * 25.0).clamp(0.0, 100.0).round() as i64);
 
-        JuliaDecisionResult {
+        DecisionResult {
             available: true,
             decision,
             win_probability: win_prob,
@@ -608,15 +621,15 @@ impl JuliaManager {
         }
     }
 
-    pub async fn get_cached(&self, input: &JuliaMarketStateInput) -> Option<JuliaDecisionResult> {
-        self.cache.lock().await.get(input)
+    pub async fn get_cached(&self, input: &DecisionInput) -> Option<DecisionResult> {
+        self.cache.lock().await.get(&DecisionCache::key(input))
     }
 
-    pub async fn evaluate(&self, input: JuliaMarketStateInput) -> JuliaDecisionResult {
-        self.evaluate_with_timeout(input, JULIA_TIMEOUT).await
+    pub async fn evaluate(&self, input: DecisionInput) -> DecisionResult {
+        self.evaluate_with_timeout(input, DECISION_TIMEOUT).await
     }
 
-    fn log_decision(&self, tag: &str, input: &JuliaMarketStateInput, res: &JuliaDecisionResult, ms: u64) {
+    fn log_decision(&self, tag: &str, input: &DecisionInput, res: &DecisionResult, ms: u64) {
         let stance = input.stance.to_ascii_uppercase();
         let dur = crate::http::logging::format_duration_ms(ms);
         if res.available {
@@ -640,7 +653,7 @@ impl JuliaManager {
                 .unwrap_or_else(|| "n/a".into());
             let model = res.model.as_deref().unwrap_or("Julia-2-Flash-Local");
             crate::http::logging::info(
-                "julia",
+                "decision",
                 format!(
                     "{tag:<4} {} {} {stance} -> {dec} win={win} regime={reg}{rconf} score={q} model={model} {dur}",
                     input.symbol, input.timeframe
@@ -649,7 +662,7 @@ impl JuliaManager {
         } else {
             let reason = res.reason.as_deref().unwrap_or("unavailable");
             crate::http::logging::warn(
-                "julia",
+                "decision",
                 format!(
                     "MISS {} {} {stance} -> {reason} {dur}",
                     input.symbol, input.timeframe
@@ -660,15 +673,44 @@ impl JuliaManager {
 
     pub async fn evaluate_with_timeout(
         &self,
-        input: JuliaMarketStateInput,
+        input: DecisionInput,
         timeout: Duration,
-    ) -> JuliaDecisionResult {
+    ) -> DecisionResult {
         let t0 = Instant::now();
-        if let Some(hit) = self.cache.lock().await.get(&input) {
-            self.log_decision("HIT", &input, &hit, t0.elapsed().as_millis() as u64);
-            return hit;
+        let key = DecisionCache::key(&input);
+        let pending = {
+            let mut cache = self.cache.lock().await;
+            if let Some(hit) = cache.get(&key) {
+                self.log_decision("HIT", &input, &hit, t0.elapsed().as_millis() as u64);
+                return hit;
+            }
+            cache.in_flight(&key)
+        };
+        // No cache lock is held while waiting for the provider. A cancelled waiter
+        // cannot cancel the owner, and a dropped owner leaves the cell retryable.
+        let result = pending.get_or_init(|| async {
+            let res = self.evaluate_uncached(&input, timeout).await;
+            if res.available {
+                self.cache.lock().await.put(key, res.clone());
+            }
+            res
+        });
+        match tokio::time::timeout(timeout, result).await {
+            Ok(result) => result.clone(),
+            Err(_) => {
+                let result = DecisionResult::unavailable("Decision deadline exceeded");
+                self.log_decision("TIMEOUT", &input, &result, t0.elapsed().as_millis() as u64);
+                result
+            }
         }
+    }
 
+    async fn evaluate_uncached(
+        &self,
+        input: &DecisionInput,
+        timeout: Duration,
+    ) -> DecisionResult {
+        let t0 = Instant::now();
         let provider = std::env::var("DECISION_PROVIDER")
             .unwrap_or_else(|_| "julia".into())
             .trim()
@@ -680,35 +722,29 @@ impl JuliaManager {
                 .trim()
                 .to_string();
             if api_key.is_empty() {
-                let res = JuliaDecisionResult::unavailable("TYPESAFE_API_KEY is not configured");
-                self.log_decision("MISS", &input, &res, t0.elapsed().as_millis() as u64);
+                let res = DecisionResult::unavailable("TYPESAFE_API_KEY is not configured");
+                self.log_decision("MISS", input, &res, t0.elapsed().as_millis() as u64);
                 return res;
             }
-            let res = self.query_jev_api(&input, &api_key, timeout).await;
-            if res.available {
-                self.cache.lock().await.put(&input, res.clone());
-            }
-            self.log_decision("JEV", &input, &res, t0.elapsed().as_millis() as u64);
+            let res = self.query_jev_api(input, &api_key, timeout).await;
+            self.log_decision("JEV", input, &res, t0.elapsed().as_millis() as u64);
             return res;
         }
 
         if self.model_exists() {
-            let res = self.run_local_worker(&input, timeout).await;
-            if res.available {
-                self.cache.lock().await.put(&input, res.clone());
-            }
-            self.log_decision("EVAL", &input, &res, t0.elapsed().as_millis() as u64);
+            let res = self.run_local_worker(input, timeout).await;
+            self.log_decision("EVAL", input, &res, t0.elapsed().as_millis() as u64);
             return res;
         }
 
-        let res = JuliaDecisionResult::unavailable(
+        let res = DecisionResult::unavailable(
             "Local Julia-2-Flash model not found at models/julia-2-flash",
         );
-        self.log_decision("MISS", &input, &res, t0.elapsed().as_millis() as u64);
+        self.log_decision("MISS", input, &res, t0.elapsed().as_millis() as u64);
         res
     }
 
-    pub fn trigger_background(self: &Arc<Self>, input: JuliaMarketStateInput) {
+    pub fn trigger_background(self: &Arc<Self>, input: DecisionInput) {
         let mgr = Arc::clone(self);
         tokio::spawn(async move {
             if mgr.get_cached(&input).await.is_some() {
@@ -721,7 +757,7 @@ impl JuliaManager {
     }
 }
 
-pub fn format_julia_brief(res: &JuliaDecisionResult) -> String {
+pub fn format_decision_brief(res: &DecisionResult) -> String {
     if !res.available {
         return String::new();
     }
@@ -746,12 +782,12 @@ pub fn format_julia_brief(res: &JuliaDecisionResult) -> String {
     let model = res.model.as_deref().unwrap_or("Julia-2-Flash-Local");
 
     format!(
-        "- Đánh Giá Mô Hình Định Lượng Local (Julia-2-Flash Meta-Filter):\n  \
+        "- Đánh Giá Mô Hình Quyết Định ({model} Meta-Filter):\n  \
          * Quyết định: {decision_tag}\n  \
          * Xác suất thắng ước tính (Win Prob): {win_pct}\n  \
          * Điểm chất lượng kèo (Quality Score): {q_score}\n  \
          * Trạng thái thị trường (Regime): {regime}{regime_conf}\n  \
-         * Engine: {model} (Thuần Rust, chạy trực tiếp trên máy)"
+         * Engine: {model}"
     )
 }
 
@@ -762,9 +798,9 @@ mod tests {
     #[tokio::test]
     async fn missing_model_fails_open_without_spawning() {
         let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let mgr = JuliaManager::discover(&std::env::temp_dir(), http);
+        let mgr = DecisionManager::discover(&std::env::temp_dir(), http);
         let res = mgr
-            .evaluate(JuliaMarketStateInput {
+            .evaluate(DecisionInput {
                 symbol: "XAUUSD".into(),
                 timeframe: "h1".into(),
                 stance: "buy".into(),
@@ -781,8 +817,8 @@ mod tests {
     }
 
     #[test]
-    fn cache_key_rounds_price_and_formats_brief() {
-        let input = JuliaMarketStateInput {
+    fn cache_identity_includes_precise_price_and_market_context() {
+        let input = DecisionInput {
             symbol: "XAUUSD".into(),
             timeframe: "h1".into(),
             stance: "buy".into(),
@@ -793,8 +829,58 @@ mod tests {
             sessions: None,
             macro_context: None,
         };
-        assert_eq!(DecisionCache::key(&input), "XAUUSD:h1:buy:2650.2");
-        let brief = format_julia_brief(&JuliaDecisionResult {
+        let key = DecisionCache::key(&input);
+        let mut cache = DecisionCache::new();
+        let first = cache.in_flight(&key);
+        assert!(Arc::ptr_eq(&first, &cache.in_flight(&key)));
+        for changed in [
+            DecisionInput { last_price: 2650.241, ..input.clone() },
+            DecisionInput { confluence_score: Some(70), ..input.clone() },
+            DecisionInput { macro_context: Some("high_impact_news_today".into()), ..input.clone() },
+            DecisionInput { sessions: Some(DecisionSessionsContext {
+                killzones: Some(vec!["London".into()]), silver_bullet: Some(true),
+            }), ..input.clone() },
+        ] {
+            assert_ne!(DecisionCache::key(&changed), key);
+            assert!(!Arc::ptr_eq(&first, &cache.in_flight(&DecisionCache::key(&changed))));
+        }
+        drop(first);
+        assert_eq!(Arc::strong_count(&cache.in_flight(&key)), 1);
+    }
+
+    #[tokio::test]
+    #[ignore = "requires local Julia weights and a release worker"]
+    async fn shared_local_inference_runs_once_and_reuses_the_result() {
+        assert_ne!(std::env::var("DECISION_PROVIDER").unwrap_or_default().to_lowercase(), "jev");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mgr = DecisionManager::discover(&root, reqwest::Client::new());
+        let input = DecisionInput {
+            symbol: "BTCUSD".into(),
+            timeframe: "m15".into(),
+            stance: "wait".into(),
+            last_price: 50000.0,
+            confluence_score: Some(56),
+            tier: None,
+            smc: None,
+            sessions: None,
+            macro_context: None,
+        };
+        let start = Instant::now();
+        let (a, b) = tokio::join!(mgr.evaluate(input.clone()), mgr.evaluate(input.clone()));
+        let cold = start.elapsed();
+        assert!(a.available && b.available);
+        assert_eq!(serde_json::to_value(&a).unwrap(), serde_json::to_value(&b).unwrap());
+        let warm = Instant::now();
+        assert!(mgr.evaluate(input.clone()).await.available);
+        eprintln!("Concurrent pair {cold:?}, cache hit {:?}", warm.elapsed());
+        assert_eq!(mgr.next_id.load(Ordering::SeqCst), 2);
+        let changed = DecisionInput { confluence_score: Some(57), ..input };
+        assert!(mgr.get_cached(&changed).await.is_none());
+    }
+
+    #[test]
+    fn formats_decision_brief() {
+        let brief = format_decision_brief(&DecisionResult {
             available: true,
             decision: Some(true),
             win_probability: Some(0.742),

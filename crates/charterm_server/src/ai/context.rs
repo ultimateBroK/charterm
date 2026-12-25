@@ -279,8 +279,10 @@ pub async fn build_live_price_snapshot(
     state: &Arc<AppState>,
     user_text: &str,
     default_symbol: Option<&str>,
+    direct_plan: Option<&str>,
 ) -> Option<String> {
-    let sym = extract_symbol_from_text(user_text)
+    let sym = direct_plan.map(str::to_owned)
+        .or_else(|| extract_symbol_from_text(user_text))
         .or_else(|| default_symbol.and_then(resolve_symbol))?;
 
     let mt5_ep = state.mt5_worker.active_endpoint();
@@ -301,8 +303,11 @@ pub async fn build_live_price_snapshot(
         FetchSeriesParams {
             symbol: sym.clone(),
             timeframe: "m15".to_string(),
-            lookback_days: Some(1),
-            limit: Some(96),
+            // Prime the exact M15 cache key used by market_plan with a fresh read.
+            lookback_days: Some(if direct_plan.is_some() {
+                crate::market::pa_config::desk_analyze_lookback("m15")
+            } else { 1 }),
+            limit: Some(if direct_plan.is_some() { 250 } else { 96 }),
             before_ts: None,
             source: None,
             bypass_cache: true,
@@ -310,7 +315,12 @@ pub async fn build_live_price_snapshot(
     );
 
     let (mt5_tick, series_res) = tokio::join!(mt5_fut, series_fut);
-    let series = series_res.ok()?;
+    let mut series = series_res.ok()?;
+    // Preserve the 24-hour snapshot window even when the plan needs more history.
+    if direct_plan.is_some() {
+        let cutoff = Utc::now().timestamp_millis() - 86_400_000;
+        series.bars.retain(|bar| bar.timestamp >= cutoff);
+    }
     let last_bar = series.bars.last()?;
     let live_price = mt5_tick
         .as_ref()
@@ -405,6 +415,7 @@ pub async fn assemble_dynamic_request_context(
     default_timeframe: Option<&str>,
     client_system: Option<&str>,
     prefetched_analysis: Option<&str>,
+    direct_plan: Option<&str>,
 ) -> String {
     let now = Utc::now();
     let resolved_default = default_symbol
@@ -422,7 +433,7 @@ pub async fn assemble_dynamic_request_context(
     });
 
     let (price_snapshot, news_line) = tokio::join!(
-        build_live_price_snapshot(state, last_user_text, default_symbol),
+        build_live_price_snapshot(state, last_user_text, default_symbol, direct_plan),
         load_upcoming_high_impact_news_line(
             &state.http,
             &state.forex_cache,

@@ -23,6 +23,7 @@ pub struct ChatLoopConfig {
     pub key_source: &'static str,
     pub thinking_enabled: bool,
     pub supports_tools: bool,
+    pub direct_plan: Option<String>,
     pub is_vi: bool,
     pub messages: Vec<ChatUiMessage>,
     pub client_tools: Option<Value>,
@@ -343,7 +344,43 @@ pub fn spawn_openai_chat_loop(
         }
 
         let mut openai_messages = ui_messages_to_openai_for_provider(&cfg.messages, cfg.provider);
-        let tools_payload = if cfg.supports_tools {
+        // For a plain plan command the tool and its arguments are already fully known.
+        // Keep the same UI events and provider transcript as a model-selected tool.
+        if let Some(symbol) = &cfg.direct_plan {
+            let id = format!("plan_{}", chrono::Utc::now().timestamp_micros());
+            let args = json!({"symbol": symbol, "mode": "full", "timeframe": "m15"});
+            for event in [
+                json!({"type":"start-step"}),
+                json!({"type":"tool-input-start", "toolCallId":id, "toolName":"market_plan"}),
+                json!({"type":"tool-input-available", "toolCallId":id, "toolName":"market_plan", "input":args}),
+            ] {
+                if !emit(&tx, event).await { return; }
+            }
+            let out = tokio::select! {
+                _ = tx.closed() => return,
+                out = execute_server_tool(&state, "market_plan", args.clone()) => out,
+            };
+            total_tool_calls += 1;
+            let status = if out.is_error { "err" } else { "ok" };
+            crate::http::logging::info("tool", format!(
+                "market_plan(symbol={symbol} timeframe=m15 mode=full) -> {status} {}ms direct",
+                turn_start.elapsed().as_millis()
+            ));
+            if !emit(&tx, json!({
+                "type":"tool-output-available", "toolCallId":id, "output":out.ui_output
+            })).await || !emit(&tx, json!({"type":"finish-step"})).await {
+                return;
+            }
+            openai_messages.push(json!({
+                "role":"assistant", "content": null, "reasoning_content":"",
+                "tool_calls":[{"id":id, "type":"function",
+                    "function":{"name":"market_plan", "arguments":args.to_string()}}]
+            }));
+            openai_messages.push(json!({
+                "role":"tool", "tool_call_id":id, "content":out.model_text
+            }));
+        }
+        let tools_payload = if cfg.supports_tools && cfg.direct_plan.is_none() {
             merge_openai_tools(cfg.client_tools.as_ref())
         } else {
             Vec::new()

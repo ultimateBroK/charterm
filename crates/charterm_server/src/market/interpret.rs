@@ -1,6 +1,5 @@
-use crate::ai::julia::{
-    JuliaDecisionResult, JuliaManager, JuliaMarketStateInput, JuliaSessionsContext,
-    JuliaSmcContext,
+use crate::ai::decision::{
+    DecisionInput, DecisionManager, DecisionResult, DecisionSessionsContext, DecisionSmcContext,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -458,7 +457,7 @@ fn chat_completions_url(base: &str) -> String {
     }
 }
 
-fn build_julia_input(input: &InterpretInput, pre: &PreScoreSummary) -> JuliaMarketStateInput {
+fn build_decision_input(input: &InterpretInput, pre: &PreScoreSummary) -> DecisionInput {
     let tier_info = resolve_tier(pre.score);
     let sym = input.symbol.as_deref().unwrap_or("XAUUSD").to_string();
     let tf = input.timeframe.as_deref().unwrap_or("h1").to_string();
@@ -482,7 +481,7 @@ fn build_julia_input(input: &InterpretInput, pre: &PreScoreSummary) -> JuliaMark
             .and_then(|item| item.get("type"))
             .and_then(|v| v.as_str())
             .map(str::to_string);
-        JuliaSmcContext {
+        DecisionSmcContext {
             bias,
             zone,
             last_structure,
@@ -500,13 +499,13 @@ fn build_julia_input(input: &InterpretInput, pre: &PreScoreSummary) -> JuliaMark
                     .collect::<Vec<_>>()
             });
         let silver_bullet = sess.get("silverBulletActive").and_then(|v| v.as_bool());
-        JuliaSessionsContext {
+        DecisionSessionsContext {
             killzones,
             silver_bullet,
         }
     });
 
-    JuliaMarketStateInput {
+    DecisionInput {
         symbol: sym,
         timeframe: tf,
         stance: tier_info.signal.to_string(),
@@ -521,7 +520,7 @@ fn build_julia_input(input: &InterpretInput, pre: &PreScoreSummary) -> JuliaMark
 
 pub async fn run_interpret(
     http: &reqwest::Client,
-    julia: Option<&JuliaManager>,
+    decision: Option<&DecisionManager>,
     llm_base: Option<&str>,
     llm_key: Option<&str>,
     input: &InterpretInput,
@@ -580,27 +579,27 @@ pub async fn run_interpret(
     }
 
     let url = chat_completions_url(&base_url);
-    let julia_input = build_julia_input(input, &pre);
+    let decision_input = build_decision_input(input, &pre);
     let llm_fut = http
         .post(url)
         .bearer_auth(api_key)
         .timeout(std::time::Duration::from_secs(20))
         .json(&req_body)
         .send();
-    let julia_fut = async {
-        match julia {
-            Some(mgr) => mgr.evaluate(julia_input).await,
-            None => JuliaDecisionResult::unavailable("JuliaManager not attached"),
+    let decision_fut = async {
+        match decision {
+            Some(mgr) => mgr.evaluate(decision_input).await,
+            None => DecisionResult::unavailable("DecisionManager not attached"),
         }
     };
     let t_start = std::time::Instant::now();
-    let (llm_res, jev_res) = tokio::join!(llm_fut, julia_fut);
+    let (llm_res, decision_res) = tokio::join!(llm_fut, decision_fut);
     let dur = crate::http::logging::format_duration_ms(t_start.elapsed().as_millis() as u64);
     let sym_log = input.symbol.as_deref().unwrap_or("XAUUSD");
     let tf_log = input.timeframe.as_deref().unwrap_or("h1");
-    let j_tag = if jev_res.available {
-        let dec = if jev_res.decision == Some(true) { "GO" } else { "NO-GO" };
-        let pct = jev_res
+    let d_tag = if decision_res.available {
+        let dec = if decision_res.decision == Some(true) { "GO" } else { "NO-GO" };
+        let pct = decision_res
             .win_probability
             .map(|p| format!("{:.0}%", p * 100.0))
             .unwrap_or_else(|| "?".into());
@@ -613,13 +612,13 @@ pub async fn run_interpret(
         _ => {
             crate::http::logging::warn(
                 "interpret",
-                format!("{sym_log} {tf_log} -> fallback score={} julia={j_tag} {dur}", pre.score),
+                format!("{sym_log} {tf_log} -> fallback score={} decision={d_tag} {dur}", pre.score),
             );
             let mut fb = build_fallback_interpret(input, &pre, &model_name);
-            if jev_res.available {
+            if decision_res.available {
                 if let Some(obj) = fb.as_object_mut() {
-                    if let Ok(jev_val) = serde_json::to_value(&jev_res) {
-                        obj.insert("jev".into(), jev_val);
+                    if let Ok(dec_val) = serde_json::to_value(&decision_res) {
+                        obj.insert("decision".into(), dec_val);
                     }
                 }
             }
@@ -705,16 +704,16 @@ pub async fn run_interpret(
         "preScore": pre,
         "fallback": false,
     });
-    if jev_res.available {
+    if decision_res.available {
         if let Some(obj) = payload.as_object_mut() {
-            if let Ok(jev_val) = serde_json::to_value(&jev_res) {
-                obj.insert("jev".into(), jev_val);
+            if let Ok(dec_val) = serde_json::to_value(&decision_res) {
+                obj.insert("decision".into(), dec_val);
             }
         }
     }
     crate::http::logging::info(
         "interpret",
-        format!("{sym} {tf} -> signal={final_sig} score={} model={model_name} julia={j_tag} {dur}", pre.score),
+        format!("{sym} {tf} -> signal={final_sig} score={} model={model_name} decision={d_tag} {dur}", pre.score),
     );
     payload
 }

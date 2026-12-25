@@ -1,6 +1,6 @@
 pub mod context;
 pub mod diagnostics;
-pub mod julia;
+pub mod decision;
 pub mod loop_runner;
 pub mod memory;
 pub mod memory_replay;

@@ -207,7 +207,7 @@ bun run test:all
 | :--- | :--- | :--- |
 | `CHARTERM_RUST_PORT` | `scripts/dev.ts` | Dev backend port (default `3001`; UI proxies `/api` and `/healthz` from `:3000`). |
 | `CHARTERM_TTS_BIN` | `crates/charterm_server/src/tts/mod.rs` | Explicit path to `charterm_tts` / `charterm_tts.exe` (auto-checks `target/release/`, `target/debug/`, sibling dir). |
-| `CHARTERM_JULIA_BIN` | `crates/charterm_server/src/ai/julia.rs` | Explicit path to `charterm_julia` / `charterm_julia.exe`. |
+| `CHARTERM_JULIA_BIN` | `crates/charterm_server/src/ai/decision.rs` | Explicit path to `charterm_julia` / `charterm_julia.exe`. |
 | `CHARTERM_CURL_LIB` | `crates/charterm_curl/src/lib.rs` | Explicit `libcurl` shared library (`.so` / `.dylib` / `.dll`) — required on macOS if system `libcurl` lacks `curl_ws_recv`. |
 | `CHARTERM_ORT_LIB` | `crates/charterm_tts/src/ort_ffi.rs` | Explicit ONNX Runtime library path (required on macOS). |
 | `CHARTERM_ESPEAK_LIB` | `crates/charterm_tts/src/espeak_ffi.rs` | Explicit eSpeak NG library path (required on macOS). |

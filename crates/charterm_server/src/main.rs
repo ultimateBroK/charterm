@@ -222,7 +222,7 @@ fn print_startup_summary(state: &AppState, env_loaded: usize) {
         .unwrap_or_else(|_| "julia".into())
         .trim()
         .to_ascii_lowercase();
-    let julia_status = state.julia.startup_status_line();
+    let decision_status = state.decision.startup_status_line();
 
     logging::info(
         "boot",
@@ -251,14 +251,14 @@ fn print_startup_summary(state: &AppState, env_loaded: usize) {
                 if jev_ok { "ok" } else { "missing" }
             ),
         );
-    } else if julia_status.contains("ready") {
-        logging::info("boot", format!("decision {julia_status}"));
+    } else if decision_status.contains("ready") {
+        logging::info("boot", format!("decision {decision_status}"));
     } else {
-        logging::warn("boot", format!("decision {julia_status}"));
+        logging::warn("boot", format!("decision {decision_status}"));
     }
     logging::info(
         "boot",
-        "workers mt5_worker=on signal_evaluator=on wal_checkpoint=300s",
+        format!("workers mt5_enabled={} signal_evaluator=on wal_checkpoint=300s", state.mt5_worker.config_store().load().enabled),
     );
 }
 

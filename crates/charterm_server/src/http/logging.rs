@@ -293,7 +293,7 @@ fn scope_ansi(scope: &str) -> &'static str {
         "http" => "\x1b[34m",
         "chat" => "\x1b[36m",
         "tool" => "\x1b[96m",
-        "julia" => "\x1b[35m",
+        "decision" => "\x1b[35m",
         "interpret" => "\x1b[94m",
         _ => "\x1b[37m",
     }

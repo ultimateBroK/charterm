@@ -1,5 +1,5 @@
-use crate::ai::julia::{
-    format_julia_brief, JuliaMarketStateInput, JuliaSessionsContext, JuliaSmcContext,
+use crate::ai::decision::{
+    format_decision_brief, DecisionInput, DecisionSessionsContext, DecisionSmcContext,
 };
 use crate::ai::tools::ToolExecutionOutput;
 use crate::market::calendar::{build_desk_calendar, CalendarFilterParams};
@@ -852,35 +852,35 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
     if mode == "score" {
         let mut ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
         let mut brief = ui["modelBrief"].as_str().unwrap_or("").to_string();
-        let julia_in = JuliaMarketStateInput {
+        let decision_in = DecisionInput {
             symbol: symbol.clone(),
             timeframe: tf.clone(),
             stance: ui["signal"].as_str().unwrap_or("wait").to_string(),
             last_price: ltf_series.analysis.last,
             confluence_score: ui["score"].as_i64(),
             tier: ui["tier"].as_str().map(str::to_string),
-            smc: Some(JuliaSmcContext {
+            smc: Some(DecisionSmcContext {
                 bias: Some(ltf_bias.clone()),
                 zone: None,
                 last_structure: main_frame["swingPattern"].as_str().map(str::to_string),
                 sweep: None,
             }),
-            sessions: Some(JuliaSessionsContext {
+            sessions: Some(DecisionSessionsContext {
                 killzones: Some(sess_now.killzones.iter().map(|k| k.label.to_string()).collect()),
                 silver_bullet: Some(!sess_now.silver_bullets.is_empty()),
             }),
             macro_context: None,
         };
-        let jres = state.julia.evaluate(julia_in).await;
-        if jres.available {
-            let jbrief = format_julia_brief(&jres);
-            if !jbrief.is_empty() {
+        let dres = state.decision.evaluate(decision_in).await;
+        if dres.available {
+            let dbrief = format_decision_brief(&dres);
+            if !dbrief.is_empty() {
                 brief.push_str("\n\n");
-                brief.push_str(&jbrief);
+                brief.push_str(&dbrief);
                 ui["modelBrief"] = json!(brief);
             }
-            if let Ok(jv) = serde_json::to_value(&jres) {
-                ui["julia"] = jv;
+            if let Ok(dv) = serde_json::to_value(&dres) {
+                ui["decision"] = dv;
             }
         }
         return ToolExecutionOutput {
@@ -935,11 +935,39 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
             },
         );
 
-        let (cal_res, extra) = tokio::join!(calendar_fut, extra_fut);
-        let cal_res = cal_res.ok();
-        let has_high_news = cal_res
-            .as_ref()
-            .is_some_and(|c| c.high_impact_count > 0);
+        let score_ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
+        // Decision model needs the calendar and primary frames, but not the other timeframes
+        // or the session card. Start it as soon as its own inputs are complete.
+        let decision_fut = async {
+            let cal_res = calendar_fut.await.ok();
+            let has_high_news = cal_res.as_ref().is_some_and(|c| c.high_impact_count > 0);
+            let decision_in = DecisionInput {
+                symbol: symbol.clone(),
+                timeframe: tf.clone(),
+                stance: score_ui["signal"].as_str().unwrap_or("wait").to_string(),
+                last_price: ltf_series.analysis.last,
+                confluence_score: score_ui["score"].as_i64(),
+                tier: score_ui["tier"].as_str().map(str::to_string),
+                smc: Some(DecisionSmcContext {
+                    bias: Some(ltf_bias.clone()),
+                    zone: None,
+                    last_structure: main_frame["swingPattern"].as_str().map(str::to_string),
+                    sweep: None,
+                }),
+                sessions: Some(DecisionSessionsContext {
+                    killzones: Some(sess_now.killzones.iter().map(|k| k.label.to_string()).collect()),
+                    silver_bullet: Some(!sess_now.silver_bullets.is_empty()),
+                }),
+                macro_context: has_high_news.then(|| "high_impact_news_today".to_string()),
+            };
+            let dres = state.decision.evaluate(decision_in).await;
+            (cal_res, has_high_news, dres)
+        };
+        let ((cal_res, has_high_news, dres), extra, sess_card) = tokio::join!(
+            decision_fut,
+            extra_fut,
+            build_session_ui_payload(state, &symbol, &tf, Some(&ltf_series)),
+        );
         let cal_line = cal_res
             .as_ref()
             .map(|c| {
@@ -951,8 +979,6 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
             })
             .unwrap_or_default();
 
-        let score_ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
-        let sess_card = build_session_ui_payload(state, &symbol, &tf, Some(&ltf_series)).await;
         let cal_card = cal_res.as_ref().map(|c| {
             json!({
                 "kind": "economic_calendar",
@@ -995,7 +1021,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
 
         if tf != htf_tf {
             if let Some(hs) = htf_series.as_ref() {
-                ui[format!("pa{}", htf_tf.to_ascii_uppercase())] = build_pa_frame_payload(
+                let htf_frame = build_pa_frame_payload(
                     &symbol,
                     &htf_tf,
                     hs,
@@ -1005,6 +1031,9 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
                     in_kz,
                     has_high_news,
                 );
+                brief.push_str(&format!(" | {htf_tf} S/R={}/{}",
+                    htf_frame["nearestLevels"]["support"], htf_frame["nearestLevels"]["resistance"]));
+                ui[format!("pa{}", htf_tf.to_ascii_uppercase())] = htf_frame;
             } else {
                 missing.push(htf_tf.to_ascii_uppercase());
             }
@@ -1028,41 +1057,24 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
             let bias = payload["swingBias"].as_str().unwrap_or("NEUTRAL").to_string();
             let pat = payload["swingPattern"].as_str().unwrap_or("MIXED").to_string();
             let last = series.analysis.last;
+            let levels = &payload["nearestLevels"];
+            brief.push_str(&format!(" | {frame}={bias}({pat}) @ {last} S/R={}/{}",
+                levels["support"], levels["resistance"]));
             ui[format!("pa{}", frame.to_ascii_uppercase())] = payload;
-            brief.push_str(&format!(" | {frame}={bias}({pat}) @ {last}"));
+
         }
 
         if cal_res.is_none() {
             missing.push("calendar".into());
         }
-        let julia_in = JuliaMarketStateInput {
-            symbol: symbol.clone(),
-            timeframe: tf.clone(),
-            stance: score_ui["signal"].as_str().unwrap_or("wait").to_string(),
-            last_price: ltf_series.analysis.last,
-            confluence_score: score_ui["score"].as_i64(),
-            tier: score_ui["tier"].as_str().map(str::to_string),
-            smc: Some(JuliaSmcContext {
-                bias: Some(ltf_bias.clone()),
-                zone: None,
-                last_structure: main_frame["swingPattern"].as_str().map(str::to_string),
-                sweep: None,
-            }),
-            sessions: Some(JuliaSessionsContext {
-                killzones: Some(sess_now.killzones.iter().map(|k| k.label.to_string()).collect()),
-                silver_bullet: Some(!sess_now.silver_bullets.is_empty()),
-            }),
-            macro_context: has_high_news.then(|| "high_impact_news_today".to_string()),
-        };
-        let jres = state.julia.evaluate(julia_in).await;
-        if jres.available {
-            let jbrief = format_julia_brief(&jres);
-            if !jbrief.is_empty() {
+        if dres.available {
+            let dbrief = format_decision_brief(&dres);
+            if !dbrief.is_empty() {
                 brief.push_str("\n\n");
-                brief.push_str(&jbrief);
+                brief.push_str(&dbrief);
             }
-            if let Ok(jv) = serde_json::to_value(&jres) {
-                ui["julia"] = jv;
+            if let Ok(dv) = serde_json::to_value(&dres) {
+                ui["decision"] = dv;
             }
         }
         if !missing.is_empty() {

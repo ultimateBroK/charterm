@@ -67,7 +67,7 @@ Zero Python runtime dependencies: all 7 Rust crates compile cleanly via `cargo b
 ./target/release/charterm_server      # Axum SPA + API server (Windows: charterm_server.exe)
 ./target/release/charterm_news        # Forex & macro news aggregator (20 sources)
 ./target/release/charterm_tts         # Kokoro EN + Piper VI neural TTS worker (dlopen / LoadLibraryExW)
-./target/release/charterm_julia       # Local Julia-1 144M decision meta-filter
+./target/release/charterm_julia       # Local Julia-2-Flash decision meta-filter
 ./target/release/charterm_ws_bridge   # libcurl FFI WebSocket bridge for Propr
 ```
 
