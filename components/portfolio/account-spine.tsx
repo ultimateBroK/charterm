@@ -264,10 +264,10 @@ export function AccountSpine({
 
     const remainingRText = `${Math.max(0, propBufferVm.bindingMetric.remainingInR).toFixed(1)}R`;
     const cellClass =
-      "flex items-center justify-between gap-1.5 sm:gap-2 min-w-0 px-2.5 py-1.5 sm:px-3";
+      "flex items-center justify-between gap-1 sm:gap-2 min-w-0 px-2 py-1.5 sm:px-3";
 
     return (
-      <Card className="grid grid-cols-2 lg:grid-cols-4 text-caption tabular-nums min-w-0 overflow-hidden">
+      <Card className="grid grid-cols-2 lg:grid-cols-4 text-[11px] sm:text-caption tabular-nums min-w-0 overflow-hidden">
           {/* 1. Balance & Equity */}
           <div
             className={cn(
@@ -275,9 +275,9 @@ export function AccountSpine({
               "border-r border-b border-border/50 dark:border-white/[0.07] lg:border-b-0"
             )}
           >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <WalletIcon className="size-3.5 text-muted-foreground shrink-0" />
-              <span className="font-mono font-bold text-foreground truncate">
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+              <WalletIcon className="hidden sm:block size-3.5 text-muted-foreground shrink-0" />
+              <span className="font-mono font-semibold text-foreground whitespace-nowrap">
                 <RollingNumber
                   value={equity}
                   format={{ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
@@ -293,7 +293,7 @@ export function AccountSpine({
             {!isLiveConnected ? (
               <span
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-micro leading-none font-sans font-semibold uppercase border shrink-0",
+                  "px-1 sm:px-1.5 py-0.5 rounded text-[10px] sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
                   source === "disconnected"
                     ? "bg-bear/10 text-bear border-bear/30"
                     : "bg-muted text-muted-foreground border-border/50"

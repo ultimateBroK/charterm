@@ -589,7 +589,7 @@ export function Mt5Dashboard({
         >
           <Tabs.List
             aria-label={isVi ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-            className="h-10 shadow-none max-w-full overflow-x-auto scrollbar-none lg:w-auto"
+            className="h-10 shadow-none max-w-full overflow-x-auto scrollbar-none pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent)] lg:w-auto lg:pr-0 lg:[mask-image:none]"
           >
             {toolbarItems.map((tab) => {
               const Icon = tab.icon;

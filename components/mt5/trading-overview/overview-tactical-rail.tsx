@@ -143,17 +143,17 @@ export function OverviewTacticalRail({
   return (
     <div className={cn("flex flex-col gap-3 min-w-0 lg:h-full lg:min-h-0", className)}>
       {/* Panel 1: Session Edge — pure Frame + Frame.Row list */}
-      <Frame className="flex-1 flex flex-col justify-between min-h-0">
+      <Frame className="shrink-0 flex flex-col">
         <Frame.Header>
           <Frame.Title>{isVi ? "Hiệu suất theo phiên" : "Session Edge"}</Frame.Title>
           <Frame.Action>
-            <Badge variant="success" dot="pulse" size="sm" className="font-mono">
+            <Badge variant="success" dot size="sm" className="font-mono">
               {liveSessionName === "Outside" && isVi ? "Ngoài phiên" : liveSessionName} Live
             </Badge>
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="flex-1">
+        <Frame.Panel className="shrink-0">
           {sessionSummary.items.map(({ session: sess }) => {
             const meta = SESSION_META[sess.name] ?? { code: "SES", color: "muted" as const };
             const wins = sess.wins ?? Math.round((sess.trades * sess.winRate) / 100);
@@ -164,7 +164,7 @@ export function OverviewTacticalRail({
             const netPnl = sess.netPnl ?? 0;
 
             return (
-              <Frame.Row key={sess.name} className="py-2.5">
+              <Frame.Row key={sess.name} className="py-1.5">
                 <Frame.Media className={cn("size-8 rounded-lg font-mono text-micro font-semibold text-foreground", FROSTED_PANEL_SUBCARD)}>
                   {meta.code}
                 </Frame.Media>
@@ -241,7 +241,7 @@ export function OverviewTacticalRail({
       </Frame>
 
       {/* Panel 2: Live Guard & Form — actionable Frame.Row navigation */}
-      <Frame className="flex-1 flex flex-col justify-between min-h-0">
+      <Frame className="flex-1 flex flex-col justify-between min-h-0 overflow-y-auto scrollbar-thin">
         <Frame.Header>
           <Frame.Title>{isVi ? "Giám sát & Kỷ luật" : "Live Guard & Form"}</Frame.Title>
           <Frame.Action className="font-mono text-micro tabular-nums">
@@ -256,7 +256,7 @@ export function OverviewTacticalRail({
           <Frame.Row
             chevron
             onClick={onNavigateTab ? () => onNavigateTab("positions") : undefined}
-            className="py-2.5"
+            className="py-2"
           >
             <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <LayersIcon className="size-4" />
@@ -294,7 +294,7 @@ export function OverviewTacticalRail({
           <Frame.Row
             chevron
             onClick={onNavigateTab ? () => onNavigateTab("history") : undefined}
-            className="py-2.5"
+            className="py-2"
           >
             <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ActivityIcon className="size-4" />
@@ -350,7 +350,7 @@ export function OverviewTacticalRail({
           <Frame.Row
             chevron
             onClick={onNavigateTab ? () => onNavigateTab("rules") : undefined}
-            className="py-2.5"
+            className="py-2"
           >
             <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ShieldAlertIcon className="size-4" />
@@ -391,7 +391,7 @@ export function OverviewTacticalRail({
           <Frame.Row
             chevron
             onClick={onOpenShadow}
-            className="py-2.5"
+            className="py-2"
           >
             <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ScaleIcon className="size-4" />

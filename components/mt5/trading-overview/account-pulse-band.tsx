@@ -182,11 +182,11 @@ export function AccountPulseBand({
         >
           {/* Cell 1: Equity */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+              <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                 {isVi ? "Vốn (Equity)" : "Equity"}
               </Kpi.Title>
-              <Kpi.Actions>
+              <Kpi.Actions className="ms-0 sm:ms-auto">
                 {!isLiveConnected ? (
                   <Badge
                     variant={source === "disconnected" ? "destructive" : "secondary"}
@@ -232,8 +232,8 @@ export function AccountPulseBand({
 
           {/* Cell 2: Open Floating P/L or Realized P&L */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+              <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                 {hasPositions
                   ? isVi
                     ? "Vị thế đang mở"
@@ -246,9 +246,9 @@ export function AccountPulseBand({
                       ? "Lãi đã chốt"
                       : "Realized P&L"}
               </Kpi.Title>
-              <Kpi.Actions>
+              <Kpi.Actions className="ms-0 sm:ms-auto">
                 {hasPositions ? (
-                  <Badge variant="success" dot="pulse" size="sm" className="font-mono">
+                  <Badge variant="success" dot size="sm" className="font-mono whitespace-nowrap">
                     {positions.length} {isVi ? "mở" : "open"} ·{" "}
                     {summarizeVenueVolume(positions, isProprAccount(account, source), "L").formatted}
                   </Badge>
@@ -334,8 +334,8 @@ export function AccountPulseBand({
 
           {/* Cell 3: Prop Runway */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider inline-flex items-center gap-1">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+              <Kpi.Title className="text-xs font-medium text-muted-foreground inline-flex items-center gap-1 whitespace-nowrap">
                 {(vm.tone === "danger" || vm.tone === "warn") && (
                   <AlertTriangleIcon
                     className={cn(
@@ -346,7 +346,7 @@ export function AccountPulseBand({
                 )}
                 <span>{isVi ? "Hạn mức Quỹ" : "Prop Runway"}</span>
               </Kpi.Title>
-              <Kpi.Actions>
+              <Kpi.Actions className="ms-0 sm:ms-auto">
                 <Badge variant={propBadgeVariant} size="sm" className="font-mono">
                   {remainingR.toFixed(1)}R
                 </Badge>
@@ -404,11 +404,11 @@ export function AccountPulseBand({
 
           {/* Cell 4: System Edge */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+              <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                 {isVi ? "Lợi thế Hệ thống" : "System Edge"}
               </Kpi.Title>
-              <Kpi.Actions>
+              <Kpi.Actions className="ms-0 sm:ms-auto">
                 <Badge variant={pfVariant} size="sm" className="font-mono">
                   PF {profitFactor.toFixed(2)}
                 </Badge>
