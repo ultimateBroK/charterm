@@ -39,7 +39,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
   return (
     <div
       className={cn(
-        "my-2.5 overflow-hidden rounded-xl transition-colors duration-200",
+        "@container/tool my-2 min-w-0 overflow-hidden rounded-xl",
         FROSTED_CARD_SURFACE,
         status === "running" && "border-primary/40",
         className,
@@ -49,8 +49,9 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       <Button
         variant="ghost"
         fullWidth
+        aria-expanded={isOpen}
         onClick={toggleOpen}
-        className="h-auto justify-between gap-3 rounded-none px-4 py-2.5 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40"
+        className="h-auto min-h-11 justify-between gap-2 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {status === "running" ? (
@@ -60,18 +61,18 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
           ) : (
             icon ?? <CheckCircle2 className="h-4 w-4 shrink-0 text-bull" />
           )}
-          <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
+          <span className="text-xs font-medium text-foreground [overflow-wrap:anywhere] @[440px]/tool:text-sm">
             {title}
           </span>
           {badge ? (
-            <span className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20">
+            <span className="hidden @[620px]/tool:inline-flex shrink-0 text-xs text-muted-foreground">
               {badge}
             </span>
           ) : null}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted-foreground transition-colors">
+          <span className="hidden @[440px]/tool:inline shrink-0 whitespace-nowrap text-xs text-muted-foreground">
             {isOpen
               ? locale === "vi"
                 ? "Thu gọn"
@@ -90,7 +91,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       <CollapsibleContent
         open={isOpen}
         className={cn(isOpen ? "border-t border-border/40" : "border-t-0")}
-        innerClassName="bg-background/50 p-3"
+        innerClassName="bg-background/50 p-2 @[440px]/tool:p-3"
       >
         {children}
       </CollapsibleContent>
