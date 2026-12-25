@@ -51,10 +51,14 @@ describe("SplitChartHeaderIslands & consolidated split HUD", () => {
 
     const text = html.replace(/<!-- -->/g, "");
     expect(html).toContain('data-slot="split-seamless-header"');
+    expect(html).toContain("grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
     expect(html).toContain('data-chart-theme="light"');
     expect(html).toContain('data-slot="split-island-identity"');
+    expect(html).toContain("justify-self-start");
     expect(html).toContain('data-slot="split-island-timeframe"');
+    expect(html).toContain("justify-self-center");
     expect(html).toContain('data-slot="split-island-tools"');
+    expect(html).toContain("justify-self-end");
     expect(text).toContain("L:M5");
     expect(text).toContain("R:H1");
     expect(html).toContain('data-testid="split-fx-calm-trigger"');

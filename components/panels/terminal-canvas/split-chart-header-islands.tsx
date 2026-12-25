@@ -168,13 +168,13 @@ export function SplitChartHeaderIslands({
       data-slot="split-seamless-header"
       data-chart-theme={chartTheme}
       style={wrapperStyle}
-      className="pointer-events-none absolute inset-x-0 top-0 z-[36] flex items-start justify-between gap-2 px-1.5 pt-1.5 pb-2 bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/82 via-[var(--chart-surface-bg,var(--background))]/32 to-transparent"
+      className="pointer-events-none absolute inset-x-0 top-0 z-[36] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-1.5 pt-1.5 pb-2 bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/82 via-[var(--chart-surface-bg,var(--background))]/32 to-transparent"
     >
       {/* Island 1: Single Shared Symbol & Market Status */}
       <div
         data-slot="split-island-identity"
         className={cn(
-          "pointer-events-auto inline-flex items-center rounded-xl p-0.5 gap-0.5 min-w-0 max-w-full shrink-0",
+          "pointer-events-auto justify-self-start inline-flex items-center rounded-xl p-0.5 gap-0.5 min-w-0 max-w-full shrink-0",
           FROSTED_COCKPIT_ISLAND,
         )}
       >
@@ -204,7 +204,7 @@ export function SplitChartHeaderIslands({
       <div
         data-slot="split-island-timeframe"
         className={cn(
-          "pointer-events-auto inline-flex items-center rounded-xl p-0.5 gap-1 min-w-0 max-w-full border-primary/40",
+          "pointer-events-auto justify-self-center inline-flex items-center rounded-xl p-0.5 gap-1 min-w-0 max-w-full border-primary/40",
           FROSTED_COCKPIT_ISLAND,
         )}
       >
@@ -263,7 +263,7 @@ export function SplitChartHeaderIslands({
       <div
         data-slot="split-island-tools"
         className={cn(
-          "pointer-events-auto inline-flex items-center rounded-xl p-0.5 gap-0.5 shrink-0",
+          "pointer-events-auto justify-self-end inline-flex items-center rounded-xl p-0.5 gap-0.5 shrink-0",
           FROSTED_COCKPIT_ISLAND,
         )}
       >
