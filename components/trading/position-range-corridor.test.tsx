@@ -287,8 +287,8 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain('data-slot="trade-chronometer"');
     expect(html).toContain('data-slot="dock-search-toggle"');
     expect(html).toContain('data-slot="dock-display-trigger"');
-    expect(html).toContain("Open Positions");
-    expect(html).toContain("Trade History");
+    expect(html).toContain("Open positions");
+    expect(html).toContain("Trade history");
     expect(html).toContain("News");
     expect(html).not.toContain("News:");
     expect(html).not.toContain("Filter symbol...");
@@ -496,7 +496,7 @@ describe("TerminalBottomDock", () => {
       />,
     ).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("Open Orders");
+    expect(html).toContain("Open orders");
     expect(html).toContain('data-slot="open-orders-table"');
     expect(html).toContain('data-slot="orders-execution-deck"');
     expect(html).toContain('data-slot="order-deck-row"');

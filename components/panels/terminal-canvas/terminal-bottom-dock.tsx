@@ -179,6 +179,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   const lastDeckHeightByCountRef = useRef<Map<string, number>>(new Map());
   const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
   const showDesktopSearch = desktopSearchOpen || searchTerm.trim().length > 0;
+  const searchLabel = activeTab === "signals"
+    ? (isVi ? "Tìm tín hiệu" : "Search signals")
+    : activeTab === "news"
+      ? (isVi ? "Tìm tin tức" : "Search news")
+      : (isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket");
   const dockDoor = useSlidingDoor(!isChartMaximized, { durationMs: 220 });
   const [hasMountedBody, setHasMountedBody] = useState(!isChartMaximized);
   const wasBodyMountedRef = useRef(!isChartMaximized);
@@ -568,8 +573,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         {
           id: "positions" as const,
           Icon: LayersIcon,
-          labelFull: isVi ? "Vị Thế Đang Mở" : "Open Positions",
-          labelShort: isVi ? "Vị Thế" : "Positions",
+          labelFull: isVi ? "Vị thế đang mở" : "Open positions",
+          labelShort: isVi ? "Vị thế" : "Positions",
           count: positions.length,
         },
         ...(hasOpenOrdersTab
@@ -577,8 +582,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               {
                 id: "orders" as const,
                 Icon: ListOrderedIcon,
-                labelFull: isVi ? "Lệnh Chờ (Propr)" : "Open Orders",
-                labelShort: isVi ? "Lệnh Chờ" : "Orders",
+                labelFull: isVi ? "Lệnh chờ (Propr)" : "Open orders",
+                labelShort: isVi ? "Lệnh chờ" : "Orders",
                 count: openOrders?.length ?? 0,
               },
             ]
@@ -586,22 +591,22 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         {
           id: "history" as const,
           Icon: HistoryIcon,
-          labelFull: isVi ? "Lịch Sử Vị Thế" : "Trade History",
-          labelShort: isVi ? "Lịch Sử" : "History",
+          labelFull: isVi ? "Lịch sử Vị thế" : "Trade history",
+          labelShort: isVi ? "Lịch sử" : "History",
           count: history.length,
         },
         {
           id: "news" as const,
           Icon: NewspaperIcon,
-          labelFull: isVi ? "Tin Tức" : "News",
-          labelShort: isVi ? "Tin Tức" : "News",
+          labelFull: isVi ? "Tin tức" : "News",
+          labelShort: isVi ? "Tin tức" : "News",
           count: filteredNewsEvents.length,
         },
         {
           id: "signals" as const,
           Icon: ActivityIcon,
-          labelFull: isVi ? "Tín Hiệu" : "Signals",
-          labelShort: isVi ? "Tín Hiệu" : "Signals",
+          labelFull: isVi ? "Tín hiệu" : "Signals",
+          labelShort: isVi ? "Tín hiệu" : "Signals",
           count: signals.length,
         },
       ] as const,
@@ -671,14 +676,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       }
                       className={cn(
                         isChartMaximized
-                          ? "h-6 min-h-0 shrink-0 px-1.5 sm:px-2 rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
-                          : `h-full shrink-0 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
+                          ? "h-6 min-h-0 shrink-0 px-1 max-[359px]:px-0.5 sm:px-2 rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
+                          : `h-full shrink-0 px-1 max-[359px]:px-0.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
                       <TabIcon
                         className={cn(
-                          "hidden min-[420px]:inline-block size-3.5 shrink-0 transition-colors",
+                          "hidden min-[520px]:inline-block size-3.5 shrink-0 transition-colors",
                           isActive
                             ? "text-primary"
                             : isChartMaximized
@@ -690,7 +695,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       {tab.count > 0 && (
                         <span
                           className={cn(
-                            "hidden min-[420px]:inline font-mono tabular-nums text-[10.5px] font-normal text-muted-foreground",
+                            "hidden min-[520px]:inline font-mono tabular-nums text-[11px] font-normal text-muted-foreground",
                             isChartMaximized &&
                               (tab.id === "positions" || tab.id === "orders") &&
                               "text-primary",
@@ -716,7 +721,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     onTabChange("positions");
                     onToggleMaximizeChart();
                   }}
-                  title={isVi ? "Mở bảng Vị thế đang mở" : "Open Positions dock"}
+                  title={isVi ? "Mở bảng Vị thế đang mở" : "Open positions dock"}
                   className={cn(
                     "hidden sm:inline-flex items-center gap-1.5 h-6 px-2.5 rounded-lg border text-[11px] font-mono font-semibold tabular-nums shrink-0 transition-colors cursor-pointer",
                     dockPositionsProfit > 0
@@ -1043,8 +1048,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   ref={desktopSearchInputRef}
                   size="sm"
                   type="text"
-                  aria-label={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
-                  placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
+                  aria-label={searchLabel}
+                  placeholder={searchLabel}
                   value={searchTerm}
                   onChange={(e) => onSearchTermChange(e.target.value)}
                   onKeyDown={(e) => {
@@ -1080,8 +1085,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 size="icon-xs"
                 onClick={() => setDesktopSearchOpen(true)}
                 className="hidden sm:inline-flex size-7 pointer-fine:size-5 rounded-[6px] text-muted-foreground hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/75"
-                title={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
-                aria-label={isVi ? "Lọc mã hoặc ticket" : "Filter symbol or ticket"}
+                title={searchLabel}
+                aria-label={searchLabel}
               >
                 <SearchIcon className="size-3.5" />
               </Button>
@@ -1294,10 +1299,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 <div className="space-y-2 pt-2 border-t border-border-subtle">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] text-foreground">
-                      {isVi ? "Vị thế đang mở (MT5)" : "Open Positions"}
+                      {isVi ? "Vị thế đang mở (MT5)" : "Open positions"}
                     </span>
                     <Switch
-                      label={isVi ? "Vị thế đang mở (MT5)" : "Open Positions"}
+                      label={isVi ? "Vị thế đang mở (MT5)" : "Open positions"}
                       checked={tradeOverlayConfig.showPositions}
                       onCheckedChange={(checked) =>
                         onTradeOverlayConfigChange({
@@ -1415,36 +1420,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
         {/* Mobile-only Compact Telemetry Strip */}
         <CollapsibleContent
-          open={!isChartMaximized}
+          open={!isChartMaximized && activeTab !== "signals"}
           className="sm:hidden"
           innerClassName={cn(
             "flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[26px] border-t border-border-subtle dark:border-white/[0.08] text-[10.5px] text-muted-foreground",
             FROSTED_PANEL_CHROME,
           )}
         >
-            {activeTab === "signals" ? (
-              <>
-                <div className="flex items-center gap-1.5 min-w-0 flex-1 font-mono text-[10.5px] tabular-nums">
-                  <span className="text-bull">Live: {executionSplit.liveLinkedCount}</span>
-                  <span className="text-border/60 shrink-0">·</span>
-                  <span className="text-warn">Shadow: {executionSplit.shadowOnlyCount}</span>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-pressed={showMobileSearch}
-                  aria-label={isVi ? "Lọc tín hiệu" : "Filter signals"}
-                  onClick={() => setMobileSearchOpen((prev) => !prev)}
-                  className={cn(
-                    "size-7 rounded-md shrink-0 text-muted-foreground",
-                    showMobileSearch && "bg-primary/10 text-primary",
-                  )}
-                >
-                  <SearchIcon className="size-3.5" />
-                </Button>
-              </>
-            ) : activeTab === "news" ? (
+            {activeTab === "news" ? (
               <>
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <span
@@ -1770,8 +1753,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               <Input
                 size="sm"
                 type="text"
-                aria-label={isVi ? "Lọc mã hoặc ticket (di động)" : "Filter symbol or ticket (mobile)"}
-                placeholder={isVi ? "Lọc mã / ticket..." : "Filter symbol..."}
+                aria-label={searchLabel}
+                placeholder={searchLabel}
                 value={searchTerm}
                 onChange={(e) => onSearchTermChange(e.target.value)}
                 className="h-full ps-0! pe-2! text-xs leading-none font-mono placeholder:font-sans placeholder:text-xs"
@@ -1886,6 +1869,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               error={signalsError}
               searchTerm={searchTerm}
               onRefresh={handleRefreshSignals}
+              mobileSearchOpen={showMobileSearch}
+              onToggleMobileSearch={() => setMobileSearchOpen((prev) => !prev)}
               onSelectSignal={handleOpenSignalDetail}
               onSelectSymbol={onSelectSymbol}
             />

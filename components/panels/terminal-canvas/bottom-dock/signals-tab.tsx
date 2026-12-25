@@ -2,13 +2,12 @@
 
 import { useMemo, useState } from "react";
 import {
-  ActivityIcon,
+  SearchIcon,
   AlertTriangleIcon,
   RefreshCwIcon,
 } from "lucide-react";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { Micro } from "@/components/panelui/micro";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   FROSTED_PANEL_CARD,
@@ -36,6 +35,8 @@ export interface SignalsTabProps {
   error: string | null;
   searchTerm?: string;
   onRefresh?: () => void;
+  mobileSearchOpen?: boolean;
+  onToggleMobileSearch?: () => void;
   onSelectSignal: (signal: TrackedSignalView) => void;
   onSelectSymbol: (symbol: string) => void;
 }
@@ -64,6 +65,8 @@ export function SignalsTab({
   error,
   searchTerm = "",
   onRefresh,
+  mobileSearchOpen,
+  onToggleMobileSearch,
   onSelectSignal,
   onSelectSymbol,
 }: SignalsTabProps) {
@@ -105,65 +108,32 @@ export function SignalsTab({
       {/* Execution Split Telemetry Strip + Filter Bar */}
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1 shrink-0 border-b border-border/55 dark:border-white/[0.08]",
+          "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 py-1 shrink-0 border-b border-border-subtle",
           FROSTED_PANEL_CHROME,
         )}
       >
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          <Micro size="compact" className="h-6 pointer-fine:h-6 px-2 bg-card/80 dark:bg-black/60 shadow-none ring-border/60 dark:ring-white/[0.08]">
-            <Micro.Label className="text-[10.5px]">Live:</Micro.Label>
-            <Micro.Mono className="text-[11px] font-semibold text-bull">
-              {executionSplit.liveLinkedCount}
-            </Micro.Mono>
-            {executionSplit.liveWinRate !== null && (
-              <>
-                <Micro.Separator className="h-3" />
-                <Micro.Mono className="text-[10.5px] text-foreground/85">
-                  {isVi ? "Thực" : "Real"} WR {liveWrLabel}
-                </Micro.Mono>
-              </>
-            )}
-            {executionSplit.signalWinRate != null && (
-              <>
-                <Micro.Separator className="h-3" />
-                <Micro.Mono className="text-[10.5px] text-muted-foreground">
-                  {isVi ? "Tín hiệu" : "Sig"} WR {signalWrLabel}
-                </Micro.Mono>
-              </>
-            )}
-          </Micro>
-
-          <Micro size="compact" className="h-6 pointer-fine:h-6 px-2 bg-card/80 dark:bg-black/60 shadow-none ring-border/60 dark:ring-white/[0.08]">
-            <Micro.Label className="text-[10.5px]">Shadow:</Micro.Label>
-            <Micro.Mono className="text-[11px] font-semibold text-warn">
-              {executionSplit.shadowOnlyCount}
-            </Micro.Mono>
-            <Micro.Label className="text-[10px] text-muted-foreground/80">
-              {isVi ? "(Mô phỏng)" : "(Simulated)"}
-            </Micro.Label>
-            {executionSplit.shadowWinRate !== null && (
-              <>
-                <Micro.Separator className="h-3" />
-                <Micro.Mono className="text-[10.5px] text-muted-foreground">
-                  WR {shadowWrLabel}
-                </Micro.Mono>
-              </>
-            )}
-          </Micro>
-
+        <div
+          data-slot="signal-stats"
+          className="flex items-center gap-3 min-w-0 max-w-full overflow-x-auto scrollbar-thin whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
+        >
+          <span>
+            Live <strong className="font-mono font-medium text-foreground">{executionSplit.liveLinkedCount}</strong>
+            {executionSplit.liveWinRate !== null && ` · ${isVi ? "Thực" : "Real"} WR ${liveWrLabel}`}
+            {executionSplit.signalWinRate != null && ` · ${isVi ? "Tín hiệu" : "Signal"} WR ${signalWrLabel}`}
+          </span>
+          <span>
+            Shadow <strong className="font-mono font-medium text-foreground">{executionSplit.shadowOnlyCount}</strong>
+            {isVi ? " (mô phỏng)" : " (simulated)"}
+            {executionSplit.shadowWinRate !== null && ` · WR ${shadowWrLabel}`}
+          </span>
           {executionSplit.avgLiveSlippagePoints !== null && (
-            <Micro size="compact" className="h-6 pointer-fine:h-6 px-2 bg-card/80 dark:bg-black/60 shadow-none ring-border/60 dark:ring-white/[0.08]">
-              <Micro.Label className="text-[10.5px]">
-                {isVi ? "Trượt Live:" : "Live Slip:"}
-              </Micro.Label>
-              <Micro.Mono className="text-[10.5px] text-foreground/85">
-                {executionSplit.avgLiveSlippagePoints.toFixed(2)} pts
-              </Micro.Mono>
-            </Micro>
+            <span>
+              {isVi ? "Trượt giá" : "Live slippage"} {executionSplit.avgLiveSlippagePoints.toFixed(2)} pts
+            </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
           <div
             role="group"
             aria-label={isVi ? "Lọc tín hiệu" : "Filter signals"}
@@ -178,9 +148,9 @@ export function SignalsTab({
                   aria-pressed={active}
                   onClick={() => setFilterMode(opt.id)}
                   className={cn(
-                    "px-2 py-0.5 rounded-md text-[10.5px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60",
+                    "px-1.5 max-[359px]:px-1 sm:px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60",
                     active
-                      ? "bg-primary/15 text-foreground"
+                      ? "bg-foreground/10 text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
                   )}
                 >
@@ -190,6 +160,19 @@ export function SignalsTab({
             })}
           </div>
 
+          {onToggleMobileSearch && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-pressed={mobileSearchOpen}
+              aria-label={isVi ? "Tìm tín hiệu" : "Search signals"}
+              onClick={onToggleMobileSearch}
+              className="sm:hidden size-7 rounded-md text-muted-foreground aria-pressed:text-primary"
+            >
+              <SearchIcon className="size-3.5" />
+            </Button>
+          )}
           {onRefresh && (
             <Button
               type="button"
@@ -199,9 +182,9 @@ export function SignalsTab({
               onClick={onRefresh}
               aria-label={isVi ? "Làm mới tín hiệu" : "Refresh signals"}
               title={isVi ? "Làm mới tín hiệu" : "Refresh signals"}
-              className="size-6 rounded-md text-muted-foreground hover:text-foreground"
+              className="size-7 sm:size-6 rounded-md text-muted-foreground hover:text-foreground"
             >
-              <RefreshCwIcon className={cn("size-3", loading && "animate-spin")} />
+              <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />
             </Button>
           )}
         </div>
@@ -239,20 +222,12 @@ export function SignalsTab({
           )}
         </div>
       ) : filteredSignals.length === 0 ? (
-        <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-1.5 px-4 py-3 text-center">
-          <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75">
-            <ActivityIcon className="size-3.5" />
-          </div>
-          <p className="text-xs font-semibold text-foreground/90 leading-tight">
-            {isVi
-              ? "Chưa có tín hiệu khớp bộ lọc"
-              : "No tracked signals match current filter"}
-          </p>
-          <p className="text-[11px] text-muted-foreground/85">
+        <div className="flex-1 min-h-0 overflow-auto text-center text-xs text-muted-foreground">
+          <p className="mt-2">
             <span className="font-mono">{symbol}</span> ·{" "}
-            {isVi
-              ? "Tín hiệu shadow và live được tách riêng, không trộn Win Rate."
-              : "Shadow and live fills are tracked separately without blending win rate."}
+            {signals.length === 0
+              ? (isVi ? "Chưa có tín hiệu" : "No signals yet")
+              : (isVi ? "Không có tín hiệu khớp bộ lọc" : "No matching signals")}
           </p>
           {filterMode !== "all" && (
             <Button
@@ -262,35 +237,35 @@ export function SignalsTab({
               onClick={() => setFilterMode("all")}
               className="mt-0.5 h-6 px-2.5 text-[11px]"
             >
-              {isVi ? "Hiện tất cả" : "Show All"}
+              {isVi ? "Hiện tất cả" : "Show all"}
             </Button>
           )}
         </div>
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col px-2 py-1.5 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col sm:px-2 sm:py-1.5 overflow-hidden">
           <div
             role="region"
             aria-label={isVi ? "Bảng theo dõi tín hiệu" : "Signal monitor table"}
             tabIndex={0}
             className={cn(
-              "flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin rounded-lg border border-border/55 dark:border-white/[0.08]",
+              "flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin rounded-lg border border-border/55 dark:border-white/[0.08] max-sm:rounded-none max-sm:border-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
               FROSTED_PANEL_CARD,
             )}
           >
-            <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left text-[11px]">
-              <thead className="sticky top-0 z-10 bg-card dark:bg-[#09090b] text-[11px] text-muted-foreground">
+            <table className="w-full max-sm:block sm:min-w-[680px] border-separate border-spacing-0 text-left text-[11px]">
+              <thead className="max-sm:sr-only sm:sticky top-0 z-10 bg-card text-[11px] text-muted-foreground">
                 <tr>
-                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Symbol</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">{isVi ? "Mã" : "Symbol"}</th>
                   <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Setup</th>
                   <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">TF</th>
-                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">Score</th>
+                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">{isVi ? "Điểm" : "Score"}</th>
                   <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">R:R</th>
-                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Source</th>
-                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Exec</th>
-                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">State</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">{isVi ? "Nguồn" : "Source"}</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">{isVi ? "Thực thi" : "Execution"}</th>
+                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">{isVi ? "Trạng thái" : "State"}</th>
                 </tr>
               </thead>
-              <tbody className="[&_tr:not(:last-child)>td]:border-b [&_tr:not(:last-child)>td]:border-border/40 dark:[&_tr:not(:last-child)>td]:border-white/[0.06]">
+              <tbody className="max-sm:block max-sm:divide-y max-sm:divide-border-subtle sm:[&_tr:not(:last-child)>td]:border-b [&_tr:not(:last-child)>td]:border-border/40 dark:[&_tr:not(:last-child)>td]:border-white/[0.06]">
                 {filteredSignals.map((sig) => {
                   const isLive = isLiveLinkedSignal(sig);
                   const setupLabel = isVi
@@ -308,9 +283,12 @@ export function SignalsTab({
                         if (target instanceof Element && target.closest("button")) return;
                         onSelectSignal(sig);
                       }}
-                      className="cursor-pointer transition-colors hover:bg-muted/40 dark:hover:bg-white/[0.04]"
+                      className={cn(
+                        "cursor-pointer transition-colors hover:bg-muted/40 focus-within:bg-muted/60",
+                        "max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-2 max-sm:py-1.5 max-sm:[&>td]:p-0",
+                      )}
                     >
-                      <td className="px-2.5 py-1.5 whitespace-nowrap">
+                      <td className="max-sm:row-start-1 max-sm:col-start-1 px-2.5 py-1.5 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -323,7 +301,7 @@ export function SignalsTab({
                           {sig.symbol}
                         </button>
                       </td>
-                      <td className="px-2.5 py-1.5 whitespace-nowrap">
+                      <td className="max-sm:row-start-2 max-sm:col-span-full px-2.5 py-1.5 whitespace-nowrap">
                         <button
                           type="button"
                           data-slot="signal-open-detail"
@@ -333,40 +311,40 @@ export function SignalsTab({
                               ? `Xem chi tiết tín hiệu ${sig.symbol} ${setupLabel}`
                               : `Inspect ${sig.symbol} ${setupLabel} signal`
                           }
-                          className="inline-flex items-center gap-1.5 text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline"
+                          className="inline-flex max-w-full items-center gap-1.5 text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline"
                         >
-                          <span className={cn("font-mono text-[10px] font-bold", dirClass)}>
+                          <span className={cn("font-mono text-[11px] font-semibold", dirClass)}>
                             {sig.direction}
                           </span>
-                          <span className="text-foreground/90 max-w-[180px] truncate">
+                          <span className="text-foreground/90 sm:max-w-[180px] truncate">
                             {setupLabel}
                           </span>
                         </button>
                       </td>
-                      <td className="px-2.5 py-1.5 font-mono uppercase text-muted-foreground whitespace-nowrap">
+                      <td className="max-sm:col-start-2 max-sm:row-start-1 px-2.5 py-1.5 font-mono uppercase text-muted-foreground whitespace-nowrap">
                         {sig.timeframe}
                       </td>
-                      <td className="px-2.5 py-1.5 font-mono tabular-nums text-right text-foreground font-semibold whitespace-nowrap">
+                      <td className="max-sm:col-start-4 max-sm:row-start-1 px-2.5 py-1.5 font-mono tabular-nums text-right text-foreground font-semibold whitespace-nowrap">
                         {sig.score}/{sig.maxScore}
                       </td>
-                      <td className="px-2.5 py-1.5 font-mono tabular-nums text-right text-foreground/90 whitespace-nowrap">
-                        {sig.rr.toFixed(1)}
+                      <td className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-left px-2.5 py-1.5 font-mono tabular-nums text-right text-foreground/90 whitespace-nowrap">
+                        <span className="sm:hidden text-muted-foreground">R:R </span>{sig.rr.toFixed(1)}
                       </td>
-                      <td className="px-2.5 py-1.5 whitespace-nowrap font-mono text-[10.5px] text-muted-foreground lowercase">
+                      <td className="max-sm:row-start-3 px-2.5 py-1.5 whitespace-nowrap font-mono text-[11px] text-muted-foreground lowercase">
                         {sig.signalSource}
                       </td>
-                      <td className="px-2.5 py-1.5 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1">
+                      <td className="max-sm:row-start-3 max-sm:col-span-2 px-2.5 py-1.5 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 max-sm:flex-wrap">
                           <Badge
                             variant={execBadgeVariant(isLive, sig.executionSource)}
                             size="sm"
-                            className="font-mono text-[10px] lowercase"
+                            className="font-mono text-[11px] lowercase"
                           >
                             {sig.executionSource}
                           </Badge>
                           <span
                             className={cn(
-                              "text-[10px]",
+                              "text-[11px]",
                               isLive ? "text-bull font-medium" : "text-muted-foreground",
                             )}
                           >
@@ -382,11 +360,11 @@ export function SignalsTab({
                           </span>
                         </span>
                       </td>
-                      <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                      <td className="max-sm:row-start-3 px-2.5 py-1.5 text-right whitespace-nowrap">
                         <Badge
                           variant={statusBadgeVariant(sig.status)}
                           size="sm"
-                          className="font-mono text-[10px]"
+                          className="font-mono text-[11px]"
                         >
                           {sig.status}
                         </Badge>
