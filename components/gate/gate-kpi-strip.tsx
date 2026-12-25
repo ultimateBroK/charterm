@@ -66,11 +66,11 @@ export function GateKpiStrip({
   const cashSharePct = navTotal > 0 ? Math.max(0, 100 - stocksSharePct - earnSharePct - spotSharePct) : 0;
 
   return (
-    <div className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4 shrink-0">
+    <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 shrink-0">
       {/* Card 1: Total Net Asset Value — Segmented NAV composition */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "Tổng Tài Sản (NAV)" : "Total Net Asset Value"}
+        title={isVi ? "Tổng tài sản (NAV)" : "Total Net Asset Value"}
         action={snapshot?.unifiedMode ? snapshot.unifiedMode.toUpperCase() : "GATE"}
         label={`UID ${snapshot?.accountUid || "—"}`}
         value={
@@ -104,7 +104,7 @@ export function GateKpiStrip({
       {/* Card 2: Unrealized & Today PnL — Kpi.Trend + Today footer */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "PnL Chưa Chốt & Hôm Nay" : "Unrealized & Today PnL"}
+        title={isVi ? "PnL chưa chốt & hôm nay" : "Unrealized & Today PnL"}
         action={<Kpi.Trend value={pnlPct} variant="badge" />}
         label={isVi ? "Lãi / lỗ chưa chốt" : "Unrealized return"}
         value={
@@ -158,7 +158,7 @@ export function GateKpiStrip({
       {/* Card 4: Dividends, Earn & Spot — Compact footer breakdown */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "Cổ Tức, Earn & Spot" : "Dividends, Earn & Spot"}
+        title={isVi ? "Cổ tức, Earn & Spot" : "Dividends, Earn & Spot"}
         action={`Fee ${formatMoney(totalStockFeesUsdt, "USDT", fx)}`}
         label={isVi ? "Tổng lợi suất thụ động" : "Dividends & Earn"}
         value={

@@ -148,7 +148,7 @@ export function GateChartsRow({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              {isVi ? "Phân Bổ Tài Sản" : "Asset Allocation"}
+              {isVi ? "Phân bổ tài sản" : "Asset Allocation"}
             </h3>
             <p className="text-micro text-muted-foreground truncate">
               {allocMode === "wallet"
@@ -164,18 +164,18 @@ export function GateChartsRow({
             <Button
               type="button"
               size="xs"
-              variant={allocMode === "holding" ? "default" : "ghost"}
+              variant={allocMode === "holding" ? "secondary" : "ghost"}
               onClick={() => setAllocMode("holding")}
             >
-              {isVi ? "Theo Mã" : "Holdings"}
+              {isVi ? "Theo mã" : "Holdings"}
             </Button>
             <Button
               type="button"
               size="xs"
-              variant={allocMode === "wallet" ? "default" : "ghost"}
+              variant={allocMode === "wallet" ? "secondary" : "ghost"}
               onClick={() => setAllocMode("wallet")}
             >
-              {isVi ? "Theo Ví" : "Wallets"}
+              {isVi ? "Theo ví" : "Wallets"}
             </Button>
           </div>
         </div>
@@ -278,10 +278,10 @@ export function GateChartsRow({
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
               {curveMode === "equity"
                 ? isVi
-                  ? "Đường Cong Tăng Trưởng NAV"
+                  ? "Đường cong tăng trưởng NAV"
                   : "NAV Equity Curve"
                 : isVi
-                  ? "Cổ Tức Tích Lũy (Dividends)"
+                  ? "Cổ tức tích lũy (Dividends)"
                   : "Cumulative Dividends"}
             </h3>
             <p className="text-micro text-muted-foreground truncate">
@@ -299,7 +299,7 @@ export function GateChartsRow({
               <Button
                 type="button"
                 size="xs"
-                variant={curveMode === "equity" ? "default" : "ghost"}
+                variant={curveMode === "equity" ? "secondary" : "ghost"}
                 onClick={() => setCurveMode("equity")}
               >
                 NAV
@@ -307,7 +307,7 @@ export function GateChartsRow({
               <Button
                 type="button"
                 size="xs"
-                variant={curveMode === "dividends" ? "default" : "ghost"}
+                variant={curveMode === "dividends" ? "secondary" : "ghost"}
                 onClick={() => setCurveMode("dividends")}
               >
                 {isVi ? "Cổ tức" : "Dividends"}

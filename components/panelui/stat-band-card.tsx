@@ -150,7 +150,7 @@ export function StatBandCard({
         )}
       >
         {hasStatRow ? (
-          <Stat aria-live={ariaLive} className="items-end gap-2 min-w-0">
+          <Stat aria-live={ariaLive} className="flex-wrap items-end gap-x-2 gap-y-1.5 min-w-0">
             <Stat.Content className="min-w-0 flex-1 gap-0.5">
               {label !== undefined ? (
                 <Stat.Label className={cn("truncate", compact ? "text-xs" : "text-sm")}>

@@ -171,16 +171,19 @@ export function GateFinanceDashboard() {
             variant="segmented"
             value={activeView}
             onValueChange={(value) => handleSelectView(value as GateViewTab)}
-            className="gap-0 max-w-full"
+            className="gap-0 max-w-full min-w-0"
           >
-            <Tabs.List aria-label={isVi ? "Chế độ xem tài khoản Gate" : "Gate account views"}>
+            <Tabs.List
+              aria-label={isVi ? "Chế độ xem tài khoản Gate" : "Gate account views"}
+              className="max-w-full overflow-x-auto scrollbar-none"
+            >
               {viewTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <Tabs.Trigger
                     key={tab.id}
                     value={tab.id}
-                    className="h-7 px-2 text-caption gap-1.5"
+                    className="h-7 px-1.5 sm:px-2 text-[11px] sm:text-caption gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
                   >
                     <Icon className="size-3.5 shrink-0" />
                     <span>{tab.label}</span>

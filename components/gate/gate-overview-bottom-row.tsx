@@ -65,7 +65,7 @@ export function GateOverviewBottomRow({
             )}
             <div className="min-w-0">
               <div className="font-semibold text-xs text-foreground">{pos.symbol}</div>
-              <div className="max-w-[150px] truncate text-micro text-muted-foreground">
+              <div className="max-w-[200px] truncate text-micro text-muted-foreground">
                 {pos.symbolDesc}
               </div>
             </div>
@@ -275,7 +275,7 @@ export function GateOverviewBottomRow({
           <div className="flex items-center gap-2 min-w-0">
             <LandmarkIcon className="size-4 text-muted-foreground shrink-0" />
             <h3 className="text-sm font-semibold tracking-tight text-foreground truncate">
-              {isVi ? "Vị Thế Stocks / ETF Đang Giữ" : "Active Stocks / ETF Holdings"}
+              {isVi ? "Vị thế Stocks / ETF đang giữ" : "Active Stocks / ETF Holdings"}
             </h3>
             <Badge
               size="sm"
@@ -315,7 +315,7 @@ export function GateOverviewBottomRow({
           <div className="flex items-center gap-2 min-w-0">
             <CoinsIcon className="size-4 text-muted-foreground shrink-0" />
             <h3 className="text-sm font-semibold tracking-tight text-foreground truncate">
-              {isVi ? "Dòng Tiền, Cổ Tức & Ví Khác" : "Cashflow, Dividends & Wallets"}
+              {isVi ? "Dòng tiền, cổ tức & ví khác" : "Cashflow, Dividends & Wallets"}
             </h3>
           </div>
           <Button
@@ -369,7 +369,7 @@ export function GateOverviewBottomRow({
           rowKey={(row) => row.id}
           defaultSort={{ field: "timeMs", direction: "desc" }}
           stickyHeader
-          containerClassName="flex-1 min-h-0"
+          containerClassName="flex-1 min-h-0 [mask-image:linear-gradient(to_bottom,black_88%,transparent)]"
           emptyText={isVi ? "Chưa có dòng tiền gần đây." : "No recent account activity."}
         />
       </Card>
