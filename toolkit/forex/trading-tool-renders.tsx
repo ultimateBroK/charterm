@@ -350,7 +350,9 @@ export const CalculatePositionSizeRender = createToolRenderer<
           </div>
           <div className="text-[11px] text-muted-foreground px-1">
             {isVi ? "Số dư tính toán:" : "Account balance:"}{" "}
-            <strong className="text-foreground">${res.accountBalance?.toLocaleString() ?? "—"}</strong>
+            <strong className="font-mono tabular-nums text-foreground">
+              ${res.accountBalance != null ? res.accountBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
+            </strong>
           </div>
         </div>
       );
@@ -601,7 +603,7 @@ export const ExportTradeJournalRender = createToolRenderer<
       ? "Đang truy xuất nhật ký lịch sử giao dịch…"
       : "Exporting trade journal entries…",
   render: ({ data: res }) => {
-    const trades = res.trades || [];
+    const trades = res.trades || (res as { recentTrades?: typeof res.trades }).recentTrades || [];
     const totalTrades = res.totalTrades ?? res.tradeCount ?? trades.length;
     const totalPnl = res.totalPnl ?? res.totalNetProfit ?? 0;
     const isProfitable = totalPnl >= 0;
@@ -684,10 +686,14 @@ export const AccountJournalRender = React.memo(function AccountJournalRender(pro
   status?: { type: string };
   args?: { period?: string; symbolFilter?: string; includeJournal?: boolean };
 }) {
-  const res = props.result as { journalMarkdown?: string; includeJournal?: boolean } | undefined;
+  const res = props.result as { journalMarkdown?: string; includeJournal?: boolean; trades?: unknown[]; recentTrades?: unknown[] } | undefined;
+  const hasTrades = Boolean(
+    (Array.isArray(res?.trades) && res.trades.length > 0) ||
+    (Array.isArray(res?.recentTrades) && res.recentTrades.length > 0),
+  );
   const showJournal = Boolean(res?.journalMarkdown || res?.includeJournal || props.args?.includeJournal);
 
-  if (showJournal && res?.journalMarkdown) {
+  if (showJournal && (res?.journalMarkdown || hasTrades)) {
     return (
       <div className="space-y-2">
         <TradeAnalyticsRender {...(props as any)} />

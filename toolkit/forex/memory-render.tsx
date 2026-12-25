@@ -1,11 +1,6 @@
 "use client";
 
-import React, { memo } from "react";
-import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
-import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
-import { cn } from "@/lib/utils";
-import { LoadingRow, ErrorCard } from "./common";
-import { useI18n } from "@/lib/i18n";
+import React from "react";
 import {
   BrainIcon,
   CheckCircle2Icon,
@@ -16,148 +11,157 @@ import {
   TrendingUpIcon,
   FlameIcon,
 } from "lucide-react";
+import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 
-export const TradeMemoryRender = memo(function TradeMemoryRender({
-  result,
-  status,
-  args,
-}: {
-  result?: unknown;
-  status?: { type: string };
-  args?: { symbol?: string; action?: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const sym = (args?.symbol || (result as any)?.symbol || "FOREX").toUpperCase();
+interface TradeMemoryOutput {
+  kind?: string;
+  symbol?: string;
+  totalMemories?: number;
+  winCount?: number;
+  lossCount?: number;
+  winRate?: number | null;
+  memories?: Array<{
+    id: string;
+    symbol: string;
+    direction: string;
+    timeframe: string;
+    session?: string;
+    status: string;
+    pnlPips?: number;
+    entryPrice: number;
+    stopLoss: number;
+    takeProfit: number;
+    lesson?: string;
+    setupReason?: string;
+  }>;
+  patterns?: Array<{
+    patternId: string;
+    name: string;
+    session: string;
+    sessionTimeUtc7: string;
+    winRate: number;
+    avgRr: number;
+    expectancy: number;
+  }>;
+  profile?: {
+    symbol: string;
+    name: string;
+    minSlBufferPips: number;
+    personalityRules: string;
+    knownTraps?: string[];
+  };
+}
 
-  const title = isVi
-    ? `Hệ Thống Trí Tuệ 3 Tầng & Ký Ức Thực Chiến - ${sym}`
-    : `3-Tier AI Intelligence & Trade Memory - ${sym}`;
+export const TradeMemoryRender = createToolRenderer<
+  TradeMemoryOutput,
+  { symbol?: string; action?: string }
+>({
+  title: ({ isVi, data, args }) => {
+    const sym = (args?.symbol || data?.symbol || "FX").toUpperCase();
+    return isVi ? `Bộ nhớ giao dịch · ${sym}` : `Trade memory · ${sym}`;
+  },
+  badge: ({ isVi, data }) => {
+    if (data?.totalMemories != null) {
+      return isVi ? `${data.totalMemories} bản ghi` : `${data.totalMemories} records`;
+    }
+    return isVi ? "Bộ nhớ" : "Memory";
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang truy vấn lịch sử thiết lập & xác suất mẫu hình…"
+      : "Retrieving trade memories & pattern probabilities…",
+  render: ({ data, isVi }) => {
+    const hasBody =
+      data.kind === "trade_memory_overview" ||
+      (Array.isArray(data.memories) && data.memories.length > 0) ||
+      (Array.isArray(data.patterns) && data.patterns.length > 0) ||
+      Boolean(data.profile) ||
+      data.kind === "trade_memory_recorded";
 
-  if (isRunning) {
+    if (!hasBody) return null;
+
     return (
-      <CollapsibleToolWrapper
-        title={title}
-        badge={isVi ? "Ký Ức & Xác Suất" : "Memory & Stats"}
-        status="running"
-      >
-        <LoadingRow
-          label={
-            isVi
-              ? "Đang truy vấn ký ức lệnh cũ & tính toán xác suất mẫu hình..."
-              : "Retrieving trade memories & pattern probabilities..."
-          }
-        />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  const data = result as any;
-
-  return (
-    <CollapsibleToolWrapper
-      title={title}
-      badge={isVi ? "3 Tầng Trí Tuệ" : "3-Tier Intelligence"}
-      status="complete"
-    >
-      <div className="space-y-4 p-1 text-xs text-foreground">
-        {/* Tầng 1: Header Stats Ký Ức Thực Chiến */}
+      <div className="space-y-3 text-xs text-foreground">
         {data.kind === "trade_memory_overview" && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
-              <span className="text-[10px] text-muted-foreground">Tổng Ký Ức</span>
-              <span className="text-base font-bold text-foreground mt-0.5">
-                {data.totalMemories ?? 0} <span className="text-xs font-normal text-muted-foreground">lệnh</span>
-              </span>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border/50 pb-2.5 sm:grid-cols-4">
+            <div>
+              <span className="text-[10px] text-muted-foreground">{isVi ? "Tổng bản ghi" : "Total"}</span>
+              <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                {data.totalMemories ?? 0}
+              </div>
             </div>
-            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
-              <span className="text-[10px] text-muted-foreground">Thắng / Thua</span>
-              <span className="text-base font-bold mt-0.5 flex items-center gap-1.5">
-                <span className="text-bull font-semibold">{data.winCount ?? 0}W</span>
-                <span className="text-muted-foreground/50">/</span>
-                <span className="text-bear font-semibold">{data.lossCount ?? 0}L</span>
-              </span>
+            <div>
+              <span className="text-[10px] text-muted-foreground">{isVi ? "Thắng / Thua" : "W / L"}</span>
+              <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
+                <span className="text-bull">{data.winCount ?? 0}W</span>
+                <span className="mx-1 text-muted-foreground/50">/</span>
+                <span className="text-bear">{data.lossCount ?? 0}L</span>
+              </div>
             </div>
-            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
-              <span className="text-[10px] text-muted-foreground">Win Rate Lịch Sử</span>
-              <span className="text-base font-bold text-primary mt-0.5">
-                {data.winRate != null ? `${data.winRate}%` : "Chưa có"}
-              </span>
+            <div>
+              <span className="text-[10px] text-muted-foreground">Win Rate</span>
+              <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-primary">
+                {data.winRate != null ? `${data.winRate}%` : "—"}
+              </div>
             </div>
-            <div className={cn("flex flex-col p-2.5 rounded-xl", FROSTED_PANEL_SUBCARD)}>
-              <span className="text-[10px] text-muted-foreground">Cơ Chế Học Hỏi</span>
-              <span className="text-xs font-semibold text-info mt-1 flex items-center gap-1">
+            <div>
+              <span className="text-[10px] text-muted-foreground">{isVi ? "Phản tư" : "Learning"}</span>
+              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-info">
                 <BrainIcon className="size-3.5" /> Auto-Reflection
-              </span>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Danh sách Ký ức bài học gần nhất */}
+        {data.kind === "trade_memory_recorded" && (
+          <p className="border-l-2 border-bull pl-2.5 text-[11px] text-foreground">
+            {isVi ? "Đã lưu thiết lập vào bộ nhớ giao dịch." : "Setup recorded to trade memory."}
+          </p>
+        )}
+
         {Array.isArray(data.memories) && data.memories.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
               <SparklesIcon className="size-3 text-warn" />
-              <span>Ký Ức Lệnh & Bài Học Rút Ra Gần Nhất (Tầng 1)</span>
+              <span>{isVi ? "Bài học gần nhất" : "Recent lessons"}</span>
             </div>
-            <div className="space-y-1.5">
-              {data.memories.slice(0, 4).map((m: any) => {
+            <div className="divide-y divide-border/40 border-y border-border/50">
+              {data.memories.slice(0, 4).map((m) => {
                 const isWin = m.status === "TP_HIT";
                 const isLoss = m.status === "SL_HIT";
                 return (
-                  <div
-                    key={m.id}
-                    className={cn("p-2.5 rounded-xl hover:bg-muted/50 transition-colors space-y-1", FROSTED_PANEL_SUBCARD)}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
+                  <div key={m.id} className="space-y-1 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         {isWin ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-bull/15 text-bull text-[10px] font-bold">
-                            <CheckCircle2Icon className="size-3" /> WIN ({m.pnlPips > 0 ? `+${m.pnlPips}p` : ""})
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-bull">
+                            <CheckCircle2Icon className="size-3" /> WIN {m.pnlPips && m.pnlPips > 0 ? `+${m.pnlPips}p` : ""}
                           </span>
                         ) : isLoss ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-bear/15 text-bear text-[10px] font-bold">
-                            <XCircleIcon className="size-3" /> LOSS ({m.pnlPips}p)
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-bear">
+                            <XCircleIcon className="size-3" /> LOSS {m.pnlPips != null ? `${m.pnlPips}p` : ""}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-warn/15 text-warn text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-warn">
                             <ClockIcon className="size-3" /> PENDING
                           </span>
                         )}
-                        <span className="font-bold">{m.direction} {m.symbol}</span>
-                        <span className="text-[10px] text-muted-foreground uppercase font-mono">[{m.timeframe}]</span>
-                        {m.session && (
-                          <span className="text-[9px] px-1 py-0.2 rounded bg-muted text-muted-foreground font-mono">
-                            {m.session}
-                          </span>
-                        )}
+                        <span className="font-semibold">{m.direction} {m.symbol}</span>
+                        <span className="font-mono text-[10px] uppercase text-muted-foreground">{m.timeframe}</span>
                       </div>
-                      <span className="text-[10px] text-muted-foreground font-mono">
-                        Entry: {m.entryPrice} | SL: {m.stopLoss} | TP: {m.takeProfit}
+                      <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                        E {m.entryPrice} · SL {m.stopLoss} · TP {m.takeProfit}
                       </span>
                     </div>
-
                     {m.lesson ? (
-                      <p className="text-[11px] text-foreground/90 pl-1 border-l-2 border-primary/50 italic">
-                        💡 <strong>Bài học:</strong> {m.lesson}
+                      <p className="border-l-2 border-primary/50 pl-2 text-[11px] text-foreground/90">
+                        {isVi ? "Bài học: " : "Lesson: "}
+                        {m.lesson}
                       </p>
                     ) : m.setupReason ? (
-                      <p className="text-[11px] text-muted-foreground pl-1">
-                        🎯 <em>Lý do:</em> {m.setupReason}
+                      <p className="pl-2 text-[11px] text-muted-foreground">
+                        {isVi ? "Lý do: " : "Reason: "}
+                        {m.setupReason}
                       </p>
                     ) : null}
                   </div>
@@ -167,33 +171,25 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
           </div>
         )}
 
-        {/* Tầng 2: Bảng Xác Suất Mẫu Hình Phiên Mỹ & Phiên Âu */}
         {Array.isArray(data.patterns) && data.patterns.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
               <TrendingUpIcon className="size-3 text-info" />
-              <span>Xác Suất Mẫu Hình Định Lượng Đa Phiên (Tầng 2)</span>
+              <span>{isVi ? "Xác suất mẫu hình theo phiên" : "Session pattern probabilities"}</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {data.patterns.map((p: any) => (
-                <div
-                  key={p.patternId}
-                  className={cn("p-2.5 rounded-xl space-y-1.5 flex flex-col justify-between", FROSTED_PANEL_SUBCARD)}
-                >
+            <div className="divide-y divide-border/40 border-y border-border/50">
+              {data.patterns.map((p) => (
+                <div key={p.patternId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-bold text-[11px] text-foreground">{p.name}</span>
-                      <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-mono text-[10px] font-bold shrink-0">
-                        {p.session}
-                      </span>
+                    <div className="font-medium text-foreground">{p.name}</div>
+                    <div className="text-[10px] text-muted-foreground">
+                      {p.session} · {p.sessionTimeUtc7}
                     </div>
-                    <div className="text-[10px] text-muted-foreground mt-0.5">{p.sessionTimeUtc7}</div>
                   </div>
-
-                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/30">
-                    <span className="text-bull font-bold">Win Rate: {p.winRate}%</span>
-                    <span className="text-muted-foreground">Avg R:R: 1:{p.avgRr}</span>
-                    <span className="font-semibold text-info">+{p.expectancy}R</span>
+                  <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+                    <span className="font-semibold text-bull">WR {p.winRate}%</span>
+                    <span className="text-muted-foreground">1:{p.avgRr}</span>
+                    <span className="text-info">+{p.expectancy}R</span>
                   </div>
                 </div>
               ))}
@@ -201,41 +197,35 @@ export const TradeMemoryRender = memo(function TradeMemoryRender({
           </div>
         )}
 
-        {/* Tầng 3: Hồ Sơ Cá Tính Cặp Tiền */}
         {data.profile && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
-              <FlameIcon className="size-3 text-warn" />
-              <span>Hồ Sơ Đặc Tính & Cạm Bẫy Cặp Tiền (Tầng 3)</span>
+          <div className="space-y-1.5 border-l-2 border-warn pl-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                <FlameIcon className="size-3.5 text-warn" />
+                {data.profile.symbol} · {data.profile.name}
+              </span>
+              <span className="font-mono text-[10px] text-warn tabular-nums">
+                {isVi ? "Đệm SL ≥" : "SL buffer ≥"} {data.profile.minSlBufferPips}p
+              </span>
             </div>
-            <div className="p-3 rounded-xl bg-warn/10 border border-warn/25 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-foreground">
-                  {data.profile.symbol} - {data.profile.name}
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              {data.profile.personalityRules}
+            </p>
+            {Array.isArray(data.profile.knownTraps) && data.profile.knownTraps.length > 0 && (
+              <div className="space-y-0.5 pt-1">
+                <span className="flex items-center gap-1 text-[10px] font-medium text-bear">
+                  <ShieldAlertIcon className="size-3" /> {isVi ? "Cạm bẫy cần tránh" : "Known traps"}
                 </span>
-                <span className="text-[10px] text-warn font-medium">
-                  Đệm SL khuyến nghị: ≥ {data.profile.minSlBufferPips} pips
-                </span>
+                <ul className="list-inside list-disc text-[10px] text-muted-foreground">
+                  {data.profile.knownTraps.map((trap, idx) => (
+                    <li key={idx}>{trap}</li>
+                  ))}
+                </ul>
               </div>
-              <p className="text-[11px] leading-relaxed text-foreground/80">
-                {data.profile.personalityRules}
-              </p>
-              {Array.isArray(data.profile.knownTraps) && data.profile.knownTraps.length > 0 && (
-                <div className="space-y-1 pt-1 border-t border-warn/20">
-                  <span className="text-[10px] font-semibold text-bear flex items-center gap-1">
-                    <ShieldAlertIcon className="size-3" /> Cạm bẫy cần tránh:
-                  </span>
-                  <ul className="list-disc list-inside text-[10px] text-muted-foreground space-y-0.5">
-                    {data.profile.knownTraps.map((trap: string, idx: number) => (
-                      <li key={idx}>{trap}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            )}
           </div>
         )}
       </div>
-    </CollapsibleToolWrapper>
-  );
+    );
+  },
 });

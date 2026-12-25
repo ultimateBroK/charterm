@@ -91,9 +91,9 @@ export function fullAnalysisBody(data: FullAnalysis, isVi: boolean) {
       )}
       {sections.length <= 1 ? first?.body : (
         <Tabs key={sections.map(s => s.id).join("-")} defaultValue={first.id} variant="underline" className="gap-3">
-          <Tabs.List aria-label={isVi ? "Phân tích ICT" : "ICT analysis"}>
-            {sections.map(s => <Tabs.Trigger key={s.id} value={s.id} className="h-9 px-2.5 text-xs">{s.label}</Tabs.Trigger>)}
-            <Tabs.Trigger value="all" className="h-9 px-2.5 text-xs">{isVi ? "Tất cả" : "All"}</Tabs.Trigger>
+          <Tabs.List aria-label={isVi ? "Phân tích ICT" : "ICT analysis"} className="gap-0.5">
+            {sections.map(s => <Tabs.Trigger key={s.id} value={s.id} className="h-8 px-2 text-[11px] @[440px]/tool:h-9 @[440px]/tool:px-2.5 @[440px]/tool:text-xs">{s.label}</Tabs.Trigger>)}
+            <Tabs.Trigger value="all" className="h-8 px-2 text-[11px] @[440px]/tool:h-9 @[440px]/tool:px-2.5 @[440px]/tool:text-xs">{isVi ? "Tất cả" : "All"}</Tabs.Trigger>
           </Tabs.List>
           {sections.map(s => <Tabs.Content key={s.id} value={s.id}>{s.body}</Tabs.Content>)}
           <Tabs.Content value="all" className="divide-y divide-border/60">

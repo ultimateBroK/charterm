@@ -8,6 +8,7 @@ import { SessionPanel, type SessionPanelProps } from "./panels/session-panel";
 import { SmcPanel, type SmcPanelProps } from "./panels/smc-panel";
 import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview";
 import { analysisFrames, fullAnalysisBody, hasSession, type FullAnalysis } from "./panels/full-analysis";
+import { paFrames, paPlanBody, PaPanel, type PaPanelProps, type PaPlanFull } from "./panels/pa-panel";
 import { cn } from "@/lib/utils";
 import { ChartFromResult } from "./common";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
@@ -233,15 +234,61 @@ export const ForexFullRender = createToolRenderer<
   render: ({ data, isVi }) => fullAnalysisBody(data, isVi),
 });
 
+export const ForexPaRender = createToolRenderer<
+  PaPanelProps,
+  { symbol?: string; timeframe?: string }
+>({
+  title: ({ isVi, data, args }) => {
+    const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "";
+    const tfStr = data?.timeframe ?? args?.timeframe;
+    const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
+    return isVi ? `Price Action & S/R · ${sym}${tfLabel}` : `Price Action & S/R · ${sym}${tfLabel}`;
+  },
+  badge: ({ data, isVi }) => {
+    const bias = data?.swingBias?.toLowerCase();
+    const dir = isVi && bias ? ({ bullish: "Tăng", bearish: "Giảm", neutral: "Đi ngang" }[bias] || bias) : bias;
+    return [dir, data?.swingPattern].filter(Boolean).join(" · ") || undefined;
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang phân tích Price Action & vùng S/R…" : "Analyzing Price Action & S/R zones…",
+  render: ({ data }) => (Number.isFinite(data.last) ? <PaPanel {...data} /> : null),
+});
+
+export const ForexPlanFullRender = createToolRenderer<
+  PaPlanFull,
+  { symbol?: string; timeframe?: string }
+>({
+  title: ({ isVi, data, args }) =>
+    [isVi ? "Kế hoạch PA & S/R" : "PA & S/R plan", data?.symbol?.toUpperCase() || args?.symbol?.toUpperCase()]
+      .filter(Boolean)
+      .join(" · "),
+  badge: ({ data }) =>
+    data &&
+    [
+      data.source?.toUpperCase(),
+      ...paFrames(data).map((frame) => frame.id),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang phân tích đa khung H4–M5, S/R, Pivot & lịch…" : "Analyzing multi-TF PA, S/R, Pivot & calendar…",
+  render: ({ data, isVi }) => paPlanBody(data, isVi),
+});
+
 export const ForexWebAnalysisRender = createToolRenderer<
   {
     kind?: string;
     fetchedAt?: string;
     totalArticles?: number;
+    activeSourcesCount?: number;
+    failedSourcesCount?: number;
+    failedSources?: Array<{ name?: string; status?: string }>;
+    sourceStatuses?: Array<{ name?: string; key?: string; status?: string; error?: string }>;
     articles?: Array<{
       title?: string;
       url?: string;
       source?: string;
+      sourceName?: string;
       sourceKey?: string;
       category?: "technical" | "fundamental";
       symbol?: string;
@@ -254,34 +301,78 @@ export const ForexWebAnalysisRender = createToolRenderer<
   title: ({ isVi, args }) => [isVi ? "Tin thị trường" : "Market news", args?.symbol].filter(Boolean).join(" · "),
   badge: ({ isVi, data }) => {
     const total = data?.totalArticles ?? (Array.isArray(data?.articles) ? data.articles.length : 0);
-    return isVi ? `${total} bài báo` : `${total} ${total === 1 ? "article" : "articles"}`;
+    const failed =
+      data?.failedSourcesCount ??
+      (Array.isArray(data?.failedSources) ? data.failedSources.length : 0);
+    const countText = isVi ? `${total} bài` : `${total} ${total === 1 ? "article" : "articles"}`;
+    return failed > 0
+      ? `${countText} · ${isVi ? `${failed} nguồn lỗi` : `${failed} failed`}`
+      : countText;
   },
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang tổng hợp tin tức…" : "Aggregating web news & analysis…",
   render: ({ data, isVi }) => {
     const articles = Array.isArray(data.articles) ? data.articles : [];
-    if (!articles.length) {
-      return <p className="text-xs text-muted-foreground">{isVi ? "Không có bài viết phù hợp." : "No matching articles."}</p>;
-    }
-    const totalCount = data.totalArticles ?? articles.length;
+    const failedList =
+      Array.isArray(data.failedSources) && data.failedSources.length > 0
+        ? data.failedSources
+        : (data.sourceStatuses ?? [])
+            .filter((s) => s.status && s.status !== "success" && s.status !== "ok")
+            .map((s) => ({
+              name: s.name || s.key || "source",
+              status: s.error || s.status || "failed",
+            }));
+    const activeCount = data.activeSourcesCount;
+    const totalSources =
+      activeCount != null ? activeCount + failedList.length : undefined;
 
     const listData = {
       id: `link-preview-${articles.length}`,
-      title: isVi ? "Tin tức & Phân tích Forex từ Web" : "Forex Web News & Analysis",
-      totalCount,
+      title: isVi ? "Tin thị trường" : "Market news",
+      totalCount: data.totalArticles ?? articles.length,
       articles: articles.map((a, i) => ({
         id: `article-${i}-${a.sourceKey || "src"}`,
         href: a.url || "#",
-        title: a.title || (isVi ? "Bài viết tin tức" : "News Article"),
+        title: a.title || (isVi ? "Bài viết tin tức" : "News article"),
         description: a.snippet || "",
-        siteName: a.source || (isVi ? "Nguồn ngoài" : "External Source"),
-        symbol: a.symbol || "FOREX",
+        siteName: a.sourceName || a.source || (isVi ? "Nguồn ngoài" : "External source"),
+        symbol: a.symbol || "FX",
         category: a.category || "fundamental",
         publishedAt: a.fetchedAt,
       })),
     };
 
-    return <LinkPreviewList data={listData} embedded />;
+    return (
+      <div className="space-y-2.5">
+        {articles.length > 0 ? (
+          <LinkPreviewList data={listData} embedded />
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {isVi ? "Không có bài viết phù hợp." : "No matching articles."}
+          </p>
+        )}
+        {failedList.length > 0 ? (
+          <details className="text-[11px] text-muted-foreground">
+            <summary className="cursor-pointer select-none hover:text-foreground">
+              {totalSources != null
+                ? isVi
+                  ? `${activeCount}/${totalSources} nguồn hoạt động · ${failedList.length} nguồn lỗi`
+                  : `${activeCount}/${totalSources} sources active · ${failedList.length} failed`
+                : isVi
+                  ? `${failedList.length} nguồn lỗi`
+                  : `${failedList.length} failed sources`}
+            </summary>
+            <ul className="mt-1 space-y-0.5 pl-3 font-mono text-[10px]">
+              {failedList.slice(0, 8).map((s, idx) => (
+                <li key={`${s.name}-${idx}`}>
+                  {s.name}: {s.status}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </div>
+    );
   },
 });
 
@@ -317,14 +408,14 @@ export const BatchScanWorkflowRender = createToolRenderer<
     const count = data?.scannedCount ?? args?.targets?.length ?? 0;
     const qualified = data?.qualifiedCount ?? data?.topSetups?.length ?? 0;
     return isVi
-      ? `Quét thị trường hàng loạt PTC (${qualified}/${count} setup đạt chuẩn)`
-      : `PTC Batch Market Scan (${qualified}/${count} qualified setups)`;
+      ? `Quét thị trường PA & S/R (${qualified}/${count} đạt chuẩn)`
+      : `PA & S/R Market Scan (${qualified}/${count} qualified)`;
   },
-  badge: ({ data }) => (data?.durationMs ? `⚡ PTC ${data.durationMs}ms` : "⚡ PTC Batch"),
+  badge: ({ data }) => (data?.durationMs ? `${data.durationMs}ms` : "PA Scan"),
   loadingMessage: ({ isVi }) =>
     isVi
-      ? "Đang quét song song SMC & Killzone trên nhiều cặp tiền…"
-      : "Executing parallel SMC & Killzone scans across pairs…",
+      ? "Đang quét song song Price Action & S/R trên nhiều cặp tiền…"
+      : "Scanning Price Action & S/R across pairs…",
   render: ({ data, isVi }) => {
     const setups = Array.isArray(data.topSetups) ? data.topSetups : [];
     const discarded = Array.isArray(data.discarded) ? data.discarded : [];
@@ -405,6 +496,29 @@ export const BatchScanWorkflowRender = createToolRenderer<
       </div>
     );
   },
+});
+
+export const MarketPlanRender = memo(function MarketPlanRender(props: {
+  result?: unknown;
+  status?: { type: string };
+  args?: { symbol?: string; timeframe?: string; mode?: "structure" | "full" | "score"; lookbackDays?: number };
+}) {
+  const res = props.result as { kind?: string } | undefined;
+  const mode = props.args?.mode;
+
+  if (res?.kind === "market_plan_full" || (!res?.kind && (!mode || mode === "full"))) {
+    return <ForexPlanFullRender {...(props as any)} />;
+  }
+  if (res?.kind === "forex_interpret" || (!res?.kind && mode === "score")) {
+    return <ForexInterpretRender {...(props as any)} />;
+  }
+  if (res?.kind === "forex_full") {
+    return <ForexFullRender {...(props as any)} />;
+  }
+  if (res?.kind === "forex_smc") {
+    return <ForexSmcRender {...(props as any)} />;
+  }
+  return <ForexPaRender {...(props as any)} />;
 });
 
 export const MarketSmcRender = memo(function MarketSmcRender(props: {

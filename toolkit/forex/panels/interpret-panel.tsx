@@ -4,7 +4,7 @@ import { memo } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
-import { FROSTED_CARD_SURFACE, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
+import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 
 export type InterpretPanelProps = {
   symbol: string;
@@ -34,6 +34,19 @@ export type InterpretPanelProps = {
   disclaimer?: string;
   className?: string;
 };
+
+function familyLabel(raw: string, isVi: boolean): string {
+  const map: Record<string, [string, string]> = {
+    structure: ["Cấu trúc", "Structure"],
+    sr_location: ["Vùng S/R", "S/R zone"],
+    location: ["Vị trí giá", "Location"],
+    pivot: ["Pivot Fib", "Pivot"],
+    price_action: ["Hành động giá", "Price action"],
+    timing: ["Phiên", "Session"],
+    poi_liquidity: ["POI / Thanh khoản", "POI / Liquidity"],
+  };
+  return map[raw]?.[isVi ? 0 : 1] ?? raw.replace(/_/g, " ");
+}
 
 export const InterpretPanel = memo(function InterpretPanel({
   symbol,
@@ -97,8 +110,7 @@ export const InterpretPanel = memo(function InterpretPanel({
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-3 rounded-xl p-3.5 text-xs text-foreground",
-        FROSTED_CARD_SURFACE,
+        "flex w-full flex-col gap-3 text-xs text-foreground",
         className,
       )}
     >
@@ -210,7 +222,7 @@ export const InterpretPanel = memo(function InterpretPanel({
           <div className="text-[11px] font-medium text-muted-foreground">
             {isVi ? "Danh sách yếu tố hội tụ (Factors):" : "Confluence Factor Breakdown:"}
           </div>
-          <div className={cn("divide-y divide-border/20 rounded-lg overflow-hidden", FROSTED_PANEL_SUBCARD)}>
+          <div className={cn("divide-y divide-border/35 border-y border-border/50")}>
             {factors.map((f, i) => {
               const sideBadge = {
                 bull: "text-bull bg-bull/10 border-bull/25",
@@ -219,25 +231,25 @@ export const InterpretPanel = memo(function InterpretPanel({
               }[f.side];
 
               return (
-                <div key={i} className="flex items-start justify-between gap-2 p-2 hover:bg-muted/10">
-                  <div className="flex items-start gap-2">
+                <div key={i} className="flex items-start justify-between gap-2 py-2">
+                  <div className="flex items-start gap-2 min-w-0">
                     <span
                       className={cn(
-                        "mt-0.5 rounded border px-1.5 py-0.2 font-mono text-[10px] font-semibold uppercase",
+                        "mt-0.5 shrink-0 rounded border px-1.5 py-0.2 font-mono text-[10px] font-semibold uppercase",
                         sideBadge,
                       )}
                     >
                       {f.side}
                     </span>
-                    <div className="flex flex-col">
+                    <div className="flex flex-col min-w-0">
                       <span className="text-foreground">{f.detail}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">
-                        {f.family} · {f.id}
+                      <span className="text-[10px] text-muted-foreground">
+                        {familyLabel(f.family, isVi)} · {f.id}
                       </span>
                     </div>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-muted-foreground shrink-0">
-                    {f.weight > 0 ? `+${f.weight}` : f.weight}
+                  <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums shrink-0">
+                    {Math.abs(f.weight).toFixed(1)} pt
                   </span>
                 </div>
               );

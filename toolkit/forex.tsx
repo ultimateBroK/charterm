@@ -9,7 +9,7 @@ import {
   ForexWebAnalysisRender,
   MarketAnalyzeRender,
   MarketCompareRender,
-  MarketSmcRender,
+  MarketPlanRender,
 } from "./forex/renders";
 import {
   AccountJournalRender,
@@ -25,10 +25,10 @@ export const forexToolkit: Toolkit = {
     display: "standalone",
     render: MarketAnalyzeRender,
   },
-  [TOOLS.marketSmc]: {
+  [TOOLS.marketPlan]: {
     type: "backend",
     display: "standalone",
-    render: MarketSmcRender,
+    render: MarketPlanRender,
   },
   [TOOLS.marketCompare]: {
     type: "backend",

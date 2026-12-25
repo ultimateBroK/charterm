@@ -97,9 +97,9 @@ export const ProprAccountRender = createToolRenderer<
   },
   badge: ({ data }) => {
     const tone = data?.risk?.statusTone;
-    if (tone === "danger") return "🔴 DANGER";
-    if (tone === "warn") return "🟡 WARN";
-    if (tone === "safe") return "🟢 SAFE";
+    if (tone === "danger") return "DANGER";
+    if (tone === "warn") return "WARN";
+    if (tone === "safe") return "SAFE";
     return "Propr";
   },
   loadingMessage: ({ isVi }) =>
@@ -132,7 +132,7 @@ export const ProprAccountRender = createToolRenderer<
 
     return (
       <div className="space-y-3 font-mono text-xs">
-        <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl p-3", FROSTED_PANEL_CARD)}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2.5">
           <div className="flex items-center gap-2">
             <ToneIcon
               className={cn(
@@ -169,31 +169,31 @@ export const ProprAccountRender = createToolRenderer<
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border/50 pb-2.5 sm:grid-cols-4">
+          <div>
             <div className="text-[10px] text-muted-foreground">Balance</div>
-            <div className="text-sm font-bold text-foreground">${risk.balance.toFixed(2)}</div>
+            <div className="text-sm font-semibold tabular-nums text-foreground">${risk.balance.toFixed(2)}</div>
           </div>
-          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
+          <div>
             <div className="text-[10px] text-muted-foreground">Equity</div>
-            <div className="text-sm font-bold text-foreground">${risk.equity.toFixed(2)}</div>
+            <div className="text-sm font-semibold tabular-nums text-foreground">${risk.equity.toFixed(2)}</div>
           </div>
-          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
+          <div>
             <div className="text-[10px] text-muted-foreground">Unrealized PnL</div>
             <div
               className={cn(
-                "text-sm font-bold",
+                "text-sm font-semibold tabular-nums",
                 risk.totalUnrealizedPnl >= 0 ? "text-bull" : "text-bear",
               )}
             >
               {risk.totalUnrealizedPnl >= 0 ? "+" : ""}${risk.totalUnrealizedPnl.toFixed(2)}
             </div>
           </div>
-          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
+          <div>
             <div className="text-[10px] text-muted-foreground">
               {risk.profitTargetEquity != null ? "Profit Target" : "Available"}
             </div>
-            <div className="text-sm font-bold text-info">
+            <div className="text-sm font-semibold tabular-nums text-info">
               {risk.profitTargetEquity != null
                 ? `${risk.profitTargetPct.toFixed(2)}% / ${sel.profitTargetPercent}%`
                 : `$${risk.availableBalance.toFixed(2)}`}

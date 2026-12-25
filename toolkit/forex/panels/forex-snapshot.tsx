@@ -160,7 +160,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
               isDesk && "px-2.5 first:pl-0 last:pr-0 sm:px-3",
             )}
           >
-            <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            <div className="text-[10px] font-medium tracking-[0.06em] text-muted-foreground">
               {it.k}
             </div>
             <div
