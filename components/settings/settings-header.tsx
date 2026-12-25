@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   SearchIcon,
   Volume2Icon,
   VolumeXIcon,
   XIcon,
   CornerDownLeftIcon,
-  CpuIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
-import { DualClock } from "@/components/desk/dual-clock";
 import { IconMorph } from "@/components/ui/icon-morph";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -23,7 +21,6 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { stopAllTradingSounds, unlockTradingAudio } from "@/lib/audio/trading-sound";
-import { PROVIDERS } from "@/lib/ai/providers";
 import { cn } from "@/lib/utils";
 import {
   FROSTED_PANEL_CHIP,
@@ -48,7 +45,6 @@ const DECK_LABEL: Record<SettingsDeckId, { vi: string; en: string }> = {
 export type SettingsHeaderProps = {
   settings: LabSettings;
   onChange: (next: LabSettings) => void;
-  activeDeck: SettingsDeckId;
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
   onJumpToResult: (entry: SettingsSearchEntry) => void;
@@ -60,7 +56,6 @@ export type SettingsHeaderProps = {
 export function SettingsHeader({
   settings,
   onChange,
-  activeDeck,
   searchQuery,
   onSearchQueryChange,
   onJumpToResult,
@@ -91,7 +86,7 @@ export function SettingsHeader({
     lastVolumeRef.current = tradingSound.volume;
   }
   const soundOn = isTradingSoundAudible(tradingSound);
-  const providerMeta = PROVIDERS[settings.provider];
+  const resultsId = useId();
 
   const handleToggleQuickMute = () => {
     const nextTradingSound = toggleTradingSoundMute(tradingSound, lastVolumeRef.current);
@@ -115,6 +110,12 @@ export function SettingsHeader({
 
   const showDropdown = searchFocused && searchQuery.trim().length > 0;
 
+  useEffect(() => {
+    if (showDropdown) {
+      document.getElementById(`${resultsId}-${activeResultIdx}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeResultIdx, resultsId, showDropdown]);
+
   return (
     <header
       className={cn(
@@ -122,31 +123,15 @@ export function SettingsHeader({
         FROSTED_PANEL_CHROME,
       )}
     >
-      {/* Unified Single-Row Telemetry + Search Header on md+, wraps cleanly on mobile */}
       <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3">
-        {/* Left: Title + Live Clock */}
-        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-[15px] font-semibold tracking-tight text-foreground">
-                {isVi ? "Cài đặt" : "Settings"}
-              </h2>
-              <span className={cn("hidden sm:inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shrink-0", FROSTED_PANEL_CHIP)}>
-                <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
-                <span>{DECK_LABEL[activeDeck][isVi ? "vi" : "en"]}</span>
-              </span>
-            </div>
-            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-              <DualClock variant="inline" live className="text-[10px]" />
-            </div>
-          </div>
-        </div>
-
+        <h2 className="text-base font-semibold text-foreground md:w-36">
+          {isVi ? "Cài đặt" : "Settings"}
+        </h2>
         {/* Center: Instant Search Bar (inline on md+, full-width row 2 on < md) */}
         <div className="relative order-3 md:order-2 w-full md:flex-1 md:max-w-[380px] min-w-0">
           <Input.Group
             size={isMobile ? "md" : "sm"}
-            className={cn("rounded-xl", FROSTED_PANEL_SUBCARD)}
+            className={cn("rounded-lg", FROSTED_PANEL_SUBCARD)}
           >
             <Input.Addon align="start">
               <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -156,9 +141,7 @@ export function SettingsHeader({
               type="search"
               value={searchQuery}
               onFocus={() => setSearchFocused(true)}
-              onBlur={() => {
-                window.setTimeout(() => setSearchFocused(false), 140);
-              }}
+              onBlur={() => setSearchFocused(false)}
               onChange={(e) => onSearchQueryChange(e.target.value)}
               onKeyDown={(e) => {
                 if (!showDropdown) return;
@@ -172,16 +155,17 @@ export function SettingsHeader({
                   e.preventDefault();
                   handleSelectEntry(results[activeResultIdx]);
                 } else if (e.key === "Escape") {
+                  e.preventDefault();
                   e.stopPropagation();
                   onSearchQueryChange("");
-                  setSearchFocused(false);
                 }
               }}
-              placeholder={
-                isVi
-                  ? "Tìm cài đặt: giao diện, kokoro, telegram..."
-                  : "Search settings: theme, kokoro, telegram..."
-              }
+              placeholder={isVi ? "Tìm cài đặt" : "Search settings"}
+              role="combobox"
+              aria-expanded={showDropdown}
+              aria-controls={showDropdown ? resultsId : undefined}
+              aria-activedescendant={showDropdown && results[activeResultIdx] ? `${resultsId}-${activeResultIdx}` : undefined}
+              aria-autocomplete="list"
               aria-label={isVi ? "Tìm kiếm cài đặt" : "Search settings"}
               autoComplete="off"
               spellCheck={false}
@@ -201,7 +185,7 @@ export function SettingsHeader({
                   <XIcon className="size-3.5" aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden sm:inline-flex items-center font-mono text-[10px] text-muted-foreground">
+                <kbd className="hidden sm:inline-flex items-center font-mono text-[11px] text-muted-foreground">
                   /
                 </kbd>
               )}
@@ -211,19 +195,20 @@ export function SettingsHeader({
           {/* Instant Search Results Popover */}
           {showDropdown && (
             <div
+              id={resultsId}
               role="listbox"
               aria-label={isVi ? "Kết quả tìm kiếm cài đặt" : "Settings search results"}
               className={cn(
-                "absolute inset-x-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl p-1.5",
+                "absolute inset-x-0 top-full mt-1.5 z-40 max-h-[min(18rem,55dvh)] overflow-y-auto rounded-lg p-1.5",
                 FROSTED_POPOVER_SURFACE,
-                "shadow-none",
+                "bg-popover dark:bg-popover shadow-none",
               )}
             >
               {results.length === 0 ? (
-                <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                <p className="px-3 py-4 [overflow-wrap:anywhere] text-center text-xs text-muted-foreground">
                   {isVi
-                    ? `Không tìm thấy mục nào khớp "${searchQuery.trim()}". Thử: audio, mt5, model, ngôn ngữ.`
-                    : `No settings matched "${searchQuery.trim()}". Try: audio, mt5, model, language.`}
+                    ? `Không tìm thấy cài đặt cho “${searchQuery.trim()}”.`
+                    : `No settings found for “${searchQuery.trim()}”.`}
                 </p>
               ) : (
                 results.map((entry, idx) => {
@@ -232,13 +217,13 @@ export function SettingsHeader({
                     <button
                       key={entry.id}
                       type="button"
+                      id={`${resultsId}-${idx}`}
+                      tabIndex={-1}
                       role="option"
                       aria-selected={selected}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handleSelectEntry(entry);
-                      }}
-                      onMouseEnter={() => setActiveResultIdx(idx)}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSelectEntry(entry)}
+                      onMouseMove={() => setActiveResultIdx(idx)}
                       className={cn(
                         "w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer min-h-[44px] sm:min-h-0",
                         selected
@@ -254,8 +239,8 @@ export function SettingsHeader({
                           {isVi ? entry.hintVi : entry.hintEn}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className={cn("rounded-md px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground", FROSTED_PANEL_CHIP)}>
+                      <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                        <span className={cn("rounded-md px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground", FROSTED_PANEL_CHIP)}>
                           {DECK_LABEL[entry.deck][isVi ? "vi" : "en"]}
                         </span>
                         {selected && (
@@ -273,19 +258,7 @@ export function SettingsHeader({
           )}
         </div>
 
-        {/* Right: Telemetry pills & Close */}
-        <div className="order-2 md:order-3 flex items-center gap-1.5 shrink-0">
-          <span
-            className={cn(
-              "hidden lg:inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-mono text-muted-foreground max-w-[180px]",
-              FROSTED_PANEL_SUBCARD,
-            )}
-            title={`${providerMeta?.label ?? settings.provider}: ${settings.modelId}`}
-          >
-            <CpuIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
-            <span className="truncate text-foreground">{settings.modelId || providerMeta?.label}</span>
-          </span>
-
+        <div className="order-2 md:order-3 flex items-center justify-end gap-1 shrink-0 md:w-36">
           <Button
             type="button"
             variant="ghost"
@@ -301,12 +274,7 @@ export function SettingsHeader({
                   ? "Bật nhanh âm thanh Trading"
                   : "Quick unmute trading audio"
             }
-            className={cn(
-              "h-9 sm:h-8 px-2.5 gap-1.5 rounded-lg border text-xs font-mono touch-manipulation transition-[color,background-color,border-color] duration-150",
-              soundOn
-                ? "border-primary/35 bg-primary/10 text-primary hover:not-disabled:bg-primary/15"
-                : FROSTED_PANEL_CHIP,
-            )}
+            className="size-10 sm:h-8 sm:w-auto sm:px-2 gap-2 rounded-lg text-muted-foreground"
           >
             <IconMorph
               active={soundOn}
@@ -314,7 +282,7 @@ export function SettingsHeader({
               iconOff={<VolumeXIcon className="size-3.5 shrink-0" aria-hidden="true" />}
             />
             <span className="hidden sm:inline tabular-nums text-[11px]">
-              {soundOn ? `${Math.round(tradingSound.volume * 100)}%` : "MUTE"}
+              {soundOn ? `${Math.round(tradingSound.volume * 100)}%` : isVi ? "Tắt" : "Muted"}
             </span>
           </Button>
 
@@ -325,10 +293,7 @@ export function SettingsHeader({
               size="icon-sm"
               onClick={onClose}
               aria-label={isVi ? "Đóng cài đặt" : "Close settings"}
-              className={cn(
-                "size-10 sm:size-8 rounded-lg touch-manipulation",
-                FROSTED_PANEL_CHIP,
-              )}
+              className="size-10 sm:size-8 rounded-lg text-muted-foreground"
             >
               <XIcon className="size-4" aria-hidden="true" />
             </Button>

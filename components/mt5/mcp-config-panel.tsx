@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import {
-  CpuIcon,
+  CheckIcon,
   RadioIcon,
   ShieldCheckIcon,
   KeyIcon,
@@ -21,6 +21,7 @@ import {
   type ServerMt5ConfigResponse,
 } from "@/lib/mt5/config-hydration";
 import { cn } from "@/lib/utils";
+import { SETTINGS_SEGMENT } from "@/components/settings/settings-styles";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { Badge } from "@/components/panelui/badge";
@@ -196,21 +197,12 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
 
   return (
     <ConfigCard
-      icon={CpuIcon}
-      iconTone="primary"
       title={isVi ? "Kết nối MT5 Native MCP" : "MT5 Native MCP"}
-      badge={
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <Badge variant="default" size="sm" className="uppercase font-mono text-[10px]">
-            {m.mcpNativeBadge}
-          </Badge>
-          {keyConfigured && (
-            <Badge variant="success" size="sm" dot className="font-mono text-[10px]">
-              {isVi ? "Đã cấu hình" : "Configured"}
-            </Badge>
-          )}
-        </div>
-      }
+      badge={keyConfigured && (
+        <Badge variant="success" size="sm" dot className="text-[11px]">
+          {isVi ? "Đã cấu hình" : "Configured"}
+        </Badge>
+      )}
       description={m.mcpDesc}
       enabled={config.enabled}
       onEnabledChange={(val) => updateConfig("enabled", val)}
@@ -243,13 +235,13 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="mt5McpApiKey" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <KeyIcon className="size-3.5 text-muted-foreground" />
                 <span>{m.mcpApiKeyLabel}</span>
               </Label>
               {serverHasApiKey && !config.apiKey && (
-                <Badge variant="success" size="sm" className="font-mono text-[10px] shrink-0 whitespace-nowrap">
+                <Badge variant="success" size="sm" className="font-mono text-[11px] shrink-0 whitespace-nowrap">
                   {isVi ? "Đã lưu trên server" : "Saved on server"}
                 </Badge>
               )}
@@ -294,10 +286,10 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
 
         {/* Interactive Candidate Ports Matrix (always populated, zero dead cave) */}
         <ConfigSubPanel bodyClassName="space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <RadioIcon className="size-3.5 text-primary" />
-              {isVi ? "Chọn nhanh cổng MCP" : "MCP Port Matrix"}
+              {isVi ? "Chọn nhanh cổng MCP" : "MCP ports"}
             </span>
             <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap">
               {detectedEndpoints.length > 0
@@ -306,7 +298,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
             </span>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             {CANDIDATE_PORTS.map((port) => {
               const detected = detectedByPort.get(port);
               const isSelected = activePort === port;
@@ -318,18 +310,19 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 <Button
                   key={port}
                   type="button"
-                  variant={isSelected ? "default" : "outline"}
+                  variant="outline"
+                  aria-pressed={isSelected}
                   size="xs"
                   disabled={isOffline}
                   onClick={() => updateConfig("endpoint", targetUrl)}
-                  className="justify-between px-2 font-mono text-[11px]"
+                  className={cn("h-9 justify-between px-2 font-mono text-[12px]", SETTINGS_SEGMENT)}
                 >
                   <span className="flex items-center gap-1.5">
                     <span
                       className={cn(
                         "size-1.5 rounded-full shrink-0",
                         isSelected
-                          ? "bg-primary-foreground"
+                          ? "bg-primary"
                           : isOnline
                             ? "bg-bull"
                             : isOffline
@@ -340,9 +333,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                     <span>:{port}</span>
                   </span>
                   {isSelected && (
-                    <span className="text-[9px] uppercase font-sans opacity-90">
-                      {isVi ? "Chọn" : "Use"}
-                    </span>
+                    <CheckIcon className="size-3.5" aria-hidden />
                   )}
                 </Button>
               );
@@ -365,10 +356,11 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
             {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
               <Button
                 key={sec}
-                variant={autoRefreshSec === sec ? "default" : "outline"}
+                variant="outline"
+                aria-pressed={autoRefreshSec === sec}
                 size="xs"
                 onClick={() => updateRefreshSec(sec)}
-                className="px-1.5 font-mono text-xs"
+                className={cn("h-9 px-1 font-mono text-[12px]", SETTINGS_SEGMENT)}
               >
                 {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
               </Button>

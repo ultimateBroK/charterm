@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import {
   SendIcon,
-  Settings2Icon,
   BotIcon,
   BellIcon,
   EyeIcon,
@@ -17,7 +16,6 @@ import {
   SendHorizonalIcon,
   FlaskConicalIcon,
   TrendingUpIcon,
-  KeyRoundIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
@@ -330,10 +328,10 @@ export function TelegramConfigPanel({
   /* ── Block 1: Credentials (Bot Token + Multi-Channel Chat IDs) ── */
   const botTokenField = (
     <div className="space-y-2 min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="tgBotToken" className="text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label htmlFor="tgBotToken" className="w-auto text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
           <BotIcon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="truncate">{m.tgBotTokenLabel}</span>
+          <span className="whitespace-normal">{m.tgBotTokenLabel}</span>
         </Label>
         {config.botToken && (
           <span className="text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
@@ -378,10 +376,10 @@ export function TelegramConfigPanel({
 
   const chatIdsField = (
     <div className="space-y-2 min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label className="w-auto text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
           <SendIcon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="truncate">{m.tgChatIdsLabel}</span>
+          <span className="whitespace-normal">{m.tgChatIdsLabel}</span>
         </Label>
         <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap shrink-0">
           {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh bật" : "active"}
@@ -397,6 +395,8 @@ export function TelegramConfigPanel({
                 type="button"
                 variant="outline"
                 size="icon-sm"
+                aria-pressed={isSelected}
+                aria-label={isVi ? `Nhận tin kênh ${idx + 1}` : `Enable alerts for channel ${idx + 1}`}
                 onClick={() => toggleChannel(chatId.trim())}
                 title={
                   isSelected
@@ -420,7 +420,8 @@ export function TelegramConfigPanel({
               <Input
                 type="text"
                 size="sm"
-                placeholder="-100xxxxxxxxx or @channel_name"
+                aria-label={`${m.tgChatIdsLabel} ${idx + 1}`}
+                placeholder="@channel_name"
                 value={chatId}
                 onChange={(e) => handleUpdateChatId(idx, e.target.value)}
                 className="flex-1 font-mono text-xs shadow-none"
@@ -431,6 +432,7 @@ export function TelegramConfigPanel({
                   type="button"
                   variant="outline"
                   size="icon-sm"
+                  aria-label={isVi ? `Xóa kênh ${idx + 1}` : `Remove channel ${idx + 1}`}
                   onClick={() => handleRemoveChatId(idx)}
                   className="hover:not-disabled:bg-bear/10 hover:not-disabled:border-bear/30 text-muted-foreground hover:not-disabled:text-bear shrink-0 shadow-none"
                 >
@@ -457,15 +459,15 @@ export function TelegramConfigPanel({
 
   /* ── Block 2: Quick Dispatch & Test Cards ── */
   const dispatchCard = (
-    <div className="p-3.5 rounded-xl border border-info/30 bg-info/[0.045] flex flex-col justify-between gap-3 min-w-0">
+    <div className="p-3.5 rounded-xl border border-border flex flex-col justify-between gap-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
-          <span className="text-xs font-bold text-foreground truncate">
+          <span className="text-xs font-semibold text-foreground">
             {m.tgManualPushSectionTitle}
           </span>
         </div>
-        <Badge variant="info" size="sm" dot="pulse" className="font-mono text-[10px] shrink-0">
+        <Badge variant="info" size="sm" dot className="font-mono text-[11px] shrink-0">
           MT5 Live
         </Badge>
       </div>
@@ -481,17 +483,17 @@ export function TelegramConfigPanel({
               : handleRunRealDispatch("direct")
           }
           disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
-          className="text-xs font-semibold gap-2 shadow-none"
+          className="min-h-9 h-auto whitespace-normal text-xs font-semibold gap-2 shadow-none"
         >
           <SendHorizonalIcon className={cn("size-3.5 shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
-          <span className="truncate">
+          <span>
             {realPosLoading || realDispatchLoading
               ? isVi
                 ? "Đang gửi..."
                 : "Sending..."
               : isVi
-                ? `Đẩy Vị Thế ${config.showPositionChart ? "(Chart)" : "(Text)"}`
-                : `Push Position ${config.showPositionChart ? "(Chart)" : "(Text)"}`}
+                ? `Gửi vị thế ${config.showPositionChart ? "(Chart)" : "(Text)"}`
+                : `Send position ${config.showPositionChart ? "(Chart)" : "(Text)"}`}
           </span>
         </Button>
 
@@ -501,10 +503,10 @@ export function TelegramConfigPanel({
             size="sm"
             onClick={() => handleRunRealDispatch("positions")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="text-xs font-medium gap-1.5 shadow-none"
+            className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
           >
             <SendIcon className="size-3.5 text-info shrink-0" />
-            <span className="truncate">{isVi ? "Tóm Tắt Lệnh" : "Summary"}</span>
+            <span>{isVi ? "Tóm tắt" : "Summary"}</span>
           </Button>
 
           <Button
@@ -512,10 +514,10 @@ export function TelegramConfigPanel({
             size="sm"
             onClick={() => handleRunRealDispatch("growth")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="text-xs font-medium gap-1.5 shadow-none"
+            className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
           >
             <TrendingUpIcon className="size-3.5 text-bull shrink-0" />
-            <span className="truncate">{isVi ? "Tăng Trưởng" : "Growth"}</span>
+            <span>{isVi ? "Tăng trưởng" : "Growth"}</span>
           </Button>
         </div>
       </div>
@@ -527,11 +529,11 @@ export function TelegramConfigPanel({
       title={
         <>
           <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
-          <span className="truncate">{m.tgTestSectionTitle}</span>
+          <span className="whitespace-normal">{m.tgTestSectionTitle}</span>
         </>
       }
       headerRight={
-        <Badge variant="secondary" size="sm" className="font-mono text-[10px] shrink-0">
+        <Badge variant="secondary" size="sm" className="font-mono text-[11px] shrink-0">
           Test
         </Badge>
       }
@@ -544,14 +546,14 @@ export function TelegramConfigPanel({
           size="sm"
           onClick={() => handleRunTestAlert("ping")}
           disabled={testLoading || !config.botToken || !hasValidChatId}
-          className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
+          className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
         >
           {testLoading ? (
             <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="shrink-0 text-primary" />
           ) : (
             <ZapIcon className="size-3.5 shrink-0 text-primary" />
           )}
-          <span className="truncate">{testLoading ? "..." : "Ping"}</span>
+          <span>{testLoading ? "..." : "Ping"}</span>
         </Button>
 
         <Button
@@ -559,10 +561,10 @@ export function TelegramConfigPanel({
           size="sm"
           onClick={handleTestChart}
           disabled={chartLoading || !config.botToken || !hasValidChatId}
-          className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
+          className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
         >
           <ImageIcon className={cn("size-3.5 text-primary shrink-0", chartLoading && "animate-pulse")} />
-          <span className="truncate">{chartLoading ? "..." : "Chart"}</span>
+          <span>{chartLoading ? "..." : "Chart"}</span>
         </Button>
 
         <Button
@@ -570,10 +572,10 @@ export function TelegramConfigPanel({
           size="sm"
           onClick={() => handleSendPositionCharts(true)}
           disabled={demoPosLoading || !config.botToken || !hasValidChatId}
-          className="text-xs font-medium gap-1.5 px-2.5 shadow-none"
+          className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
         >
           <FlaskConicalIcon className={cn("size-3.5 text-primary shrink-0", demoPosLoading && "animate-pulse")} />
-          <span className="truncate">{demoPosLoading ? "..." : "Demo"}</span>
+          <span>{demoPosLoading ? "..." : "Demo"}</span>
         </Button>
       </div>
 
@@ -605,7 +607,7 @@ export function TelegramConfigPanel({
             { value: "en", label: "English" },
           ]}
         >
-          <Select.Trigger size="sm" className="h-7 w-[112px] text-[11px] px-2 shadow-none">
+          <Select.Trigger size="sm" className="h-8 w-[132px] text-[11px] px-2 shadow-none">
             <GlobeIcon className="size-3 text-muted-foreground mr-1 shrink-0" />
             <Select.Value />
           </Select.Trigger>
@@ -723,13 +725,11 @@ export function TelegramConfigPanel({
 
   return (
     <ConfigCard
-      icon={BotIcon}
-      iconTone="info"
       title={m.tgHeaderTitle}
       badge={
         <div className="flex items-center gap-1.5 flex-wrap">
           {isConfigured ? (
-            <Badge variant="success" size="sm" dot className="font-mono text-[10px]">
+            <Badge variant="success" size="sm" dot className="font-mono text-[11px]">
               {configSource === "server"
                 ? isVi
                   ? `Đã đồng bộ · ${selectedChannels.length} kênh`
@@ -739,13 +739,10 @@ export function TelegramConfigPanel({
                   : `Configured · ${selectedChannels.length} ch`}
             </Badge>
           ) : (
-            <Badge variant="warning" size="sm" className="font-mono text-[10px]">
-              {isVi ? "Chưa cấu hình" : "Not Configured"}
+            <Badge variant="warning" size="sm" className="font-mono text-[11px]">
+              {isVi ? "Chưa cấu hình" : "Not configured"}
             </Badge>
           )}
-          <Badge variant="secondary" size="sm" className="uppercase font-mono text-[10px]">
-            Read-Only Safe
-          </Badge>
         </div>
       }
       description={m.tgHeaderDesc}
@@ -783,13 +780,11 @@ export function TelegramConfigPanel({
           className="w-full gap-3.5"
         >
           <Tabs.List className="w-full grid grid-cols-2">
-            <Tabs.Trigger value="connect" className="gap-1.5 text-xs font-semibold">
-              <KeyRoundIcon className="size-3.5 shrink-0" />
-              <span className="truncate">{isVi ? "Kết nối & Gửi" : "Connect & Push"}</span>
+            <Tabs.Trigger value="connect" className="px-1 text-xs">
+              {isVi ? "Kết nối" : "Connection"}
             </Tabs.Trigger>
-            <Tabs.Trigger value="display" className="gap-1.5 text-xs font-semibold">
-              <Settings2Icon className="size-3.5 shrink-0" />
-              <span className="truncate">{isVi ? "Sự kiện & Hiển thị" : "Events & Display"}</span>
+            <Tabs.Trigger value="display" className="px-1 text-xs">
+              {isVi ? "Thông báo" : "Alerts"}
             </Tabs.Trigger>
           </Tabs.List>
 

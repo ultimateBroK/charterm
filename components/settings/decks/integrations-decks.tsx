@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { ProprConfigSection } from "@/components/propr/propr-config-dialog";
-import { FROSTED_PANEL_CARD } from "@/components/panelui/frosted-surface";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
+
+const integrationPanel =
+  "rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none [&>div]:px-0 [&>div:first-child]:pt-0";
 
 export function Mt5BridgeDeck({
   highlightedSection,
@@ -59,10 +61,10 @@ export function Mt5BridgeDeck({
           highlightedSection === "mt5-mcp" && "ring-2 ring-primary/60",
         )}
       >
-        <McpConfigPanel />
+        <McpConfigPanel className={integrationPanel} />
       </div>
 
-      <section className={cn("rounded-2xl p-2", FROSTED_PANEL_CARD)}>
+      <section className="border-t border-border pt-3">
         <ProprConfigSection configStatus={proprConfig} onSave={handleSavePropr} />
       </section>
     </div>
@@ -84,7 +86,7 @@ export function TelegramBotDeck({
         highlightedSection === "telegram-bot" && "ring-2 ring-primary/60",
       )}
     >
-      <TelegramConfigPanel layout={isDesktop ? "wide" : "stacked"} />
+      <TelegramConfigPanel className={integrationPanel} layout={isDesktop ? "wide" : "stacked"} />
     </div>
   );
 }

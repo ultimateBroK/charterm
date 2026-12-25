@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  BrainIcon,
   CheckIcon,
   EyeIcon,
   EyeOffIcon,
@@ -33,9 +32,8 @@ import {
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import { SETTINGS_OPTION, SETTINGS_SECTION } from "../settings-styles";
 import {
-  FROSTED_PANEL_CARD,
-  FROSTED_PANEL_CARD_ACTIVE,
   FROSTED_PANEL_CARD_INTERACTIVE,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
@@ -166,30 +164,27 @@ export function AiCopilotDeck({
   const isKeyDirty = inputKey !== apiKey;
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-5">
       {/* 1. Provider & Model Card */}
       <section
         data-setting-section="ai-provider"
         className={cn(
-          "rounded-2xl p-3 sm:p-3.5 space-y-3 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "ai-provider" && "ring-2 ring-primary/60",
+          "space-y-3",
+          SETTINGS_SECTION,
+          highlightedSection === "ai-provider" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-xs font-semibold text-foreground">
-              {isVi ? "Nhà cung cấp AI" : "AI Provider"}
+              {isVi ? "Nhà cung cấp AI" : "AI provider"}
             </Label>
-            <span className="font-mono text-[11px] text-muted-foreground truncate">
-              {provider?.name ?? settings.provider}
-            </span>
           </div>
 
           <div
             role="radiogroup"
-            aria-label={isVi ? "Nhà cung cấp AI" : "AI Provider"}
-            className="grid grid-cols-2 @md:grid-cols-3 gap-2"
+            aria-label={isVi ? "Nhà cung cấp AI" : "AI provider"}
+            className="grid grid-cols-2 gap-2"
           >
             {PROVIDER_IDS.map((pid) => {
               const p = PROVIDERS[pid];
@@ -218,22 +213,17 @@ export function AiCopilotDeck({
                     });
                   }}
                   className={cn(
-                    "flex min-h-[52px] flex-col justify-between gap-1.5 rounded-xl border p-2.5 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    active
-                      ? FROSTED_PANEL_CARD_ACTIVE
-                      : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
+                    "flex min-h-[52px] items-center justify-between gap-1.5 rounded-lg border p-2.5 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    SETTINGS_OPTION,
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="size-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: p.accent }}
-                    />
-                    {hasKey ? (
-                      <span className="font-mono text-[9px] uppercase text-bull">KEY</span>
-                    ) : null}
-                  </div>
-                  <span className="text-xs font-semibold truncate w-full">{p.label}</span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold">{p.label}</span>
+                    {hasKey && (
+                      <span className="text-[11px] text-muted-foreground">{isVi ? "Đã lưu khóa" : "Key saved"}</span>
+                    )}
+                  </span>
+                  {active && <CheckIcon className="size-4 shrink-0 text-primary" aria-hidden />}
                 </button>
               );
             })}
@@ -271,11 +261,11 @@ export function AiCopilotDeck({
                 onClick={() => setPickerOpen((v) => !v)}
                 aria-expanded={pickerOpen}
                 className={cn(
-                  "w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "w-full min-h-[44px] flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   FROSTED_PANEL_CARD_INTERACTIVE,
                 )}
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-auto">
                   <p className="text-xs font-semibold text-foreground truncate">
                     {(selectedModel?.name ?? settings.modelId) ||
                       (fetching
@@ -287,12 +277,12 @@ export function AiCopilotDeck({
                           : "Select model...")}
                   </p>
                   {settings.modelId && (
-                    <p className="font-mono text-[10px] text-muted-foreground truncate mt-0.5">
+                    <p className="font-mono text-[11px] text-muted-foreground truncate mt-0.5">
                       {settings.modelId}
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {selectedModel?.reasoning && (
                     <Badge variant="outline" size="sm">
                       thinking
@@ -310,7 +300,7 @@ export function AiCopilotDeck({
                 </div>
               </button>
 
-              <CollapsibleContent open={pickerOpen} innerClassName={cn("rounded-xl p-2 space-y-2", FROSTED_PANEL_SUBCARD)}>
+              <CollapsibleContent open={pickerOpen} innerClassName={cn("rounded-lg p-2 space-y-2", FROSTED_PANEL_SUBCARD)}>
                   <Input.Group size="sm" className={cn("rounded-lg", FROSTED_PANEL_SUBCARD)}>
                     <Input.Addon align="start">
                       <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -319,7 +309,8 @@ export function AiCopilotDeck({
                       type="search"
                       value={modelFilter}
                       onChange={(e) => setModelFilter(e.target.value)}
-                      placeholder={isVi ? "Lọc theo tên hoặc ID model..." : "Filter models by name or ID..."}
+                      aria-label={isVi ? "Tìm mô hình" : "Search models"}
+                      placeholder={isVi ? "Tên hoặc ID" : "Name or ID"}
                       autoComplete="off"
                       spellCheck={false}
                       className="text-xs [&::-webkit-search-cancel-button]:hidden"
@@ -332,6 +323,7 @@ export function AiCopilotDeck({
                       return (
                         <button
                           key={m.id}
+                          aria-pressed={active}
                           type="button"
                           onClick={() => {
                             onChange({ ...settings, modelId: m.id });
@@ -340,17 +332,17 @@ export function AiCopilotDeck({
                           className={cn(
                             "w-full min-h-[40px] sm:min-h-[34px] flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer touch-manipulation",
                             active
-                              ? "bg-primary/12 text-foreground"
+                              ? "bg-muted text-foreground"
                               : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
                           )}
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium truncate">{m.name}</p>
-                            <p className="font-mono text-[10px] opacity-70 truncate">{m.id}</p>
+                            <p className="text-xs font-medium [overflow-wrap:anywhere]">{m.name}</p>
+                            <p className="font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">{m.id}</p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {m.vision && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-info/15 px-1.5 py-0.5 text-[9px] font-bold text-info">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-info/15 px-1.5 py-0.5 text-[11px] font-semibold text-info">
                                 Vision
                               </span>
                             )}
@@ -381,15 +373,12 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-thinking"
         className={cn(
-          "rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-3 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "ai-thinking" && "ring-2 ring-primary/60",
+          "flex items-center justify-between gap-3",
+          SETTINGS_SECTION,
+          highlightedSection === "ai-thinking" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10 text-primary">
-            <BrainIcon className="size-4" aria-hidden="true" />
-          </div>
           <div className="min-w-0 space-y-0.5">
             <Label htmlFor="settings-thinking-toggle" className="text-xs font-semibold block">
               {t.settings.thinking}
@@ -410,9 +399,9 @@ export function AiCopilotDeck({
       <section
         data-setting-section="ai-apikey"
         className={cn(
-          "rounded-2xl p-3 sm:p-3.5 space-y-2.5 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "ai-apikey" && "ring-2 ring-primary/60",
+          "space-y-2.5",
+          SETTINGS_SECTION,
+          highlightedSection === "ai-apikey" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -429,7 +418,7 @@ export function AiCopilotDeck({
           )}
         </div>
 
-        <Input.Group size="md" className={cn("rounded-xl", FROSTED_PANEL_SUBCARD)}>
+        <Input.Group size="md" className={cn("rounded-lg", FROSTED_PANEL_SUBCARD)}>
           <Input
             id="settings-api-key-input"
             type={showKey ? "text" : "password"}

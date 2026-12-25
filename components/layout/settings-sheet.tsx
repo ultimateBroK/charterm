@@ -13,6 +13,7 @@ import type {
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import { SETTINGS_DRAWER } from "@/components/settings/settings-styles";
 
 export type { LabSettings, SettingsTab, SettingsDeckId };
 
@@ -117,12 +118,8 @@ export function SettingsSheet({
           showGrabber={false}
           blur={false}
           data-settings-door="right"
-          className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),820px)] lg:w-[min(calc(100vw-2rem),1120px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
+          className={SETTINGS_DRAWER}
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1.5 top-1/2 z-30 hidden sm:block h-10 w-1 -translate-y-1/2 rounded-full bg-muted-foreground/25"
-          />
           <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
           <Sheet.Description className="sr-only">{t.settings.description}</Sheet.Description>
           <Suspense fallback={<SettingsSkeletonBody />}>

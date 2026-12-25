@@ -3,13 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
-  ClockIcon,
-  DatabaseIcon,
-  GlobeIcon,
   RefreshCwIcon,
-  TypeIcon,
-  WalletIcon,
-  WrenchIcon,
 } from "lucide-react";
 import { deskToast } from "@/lib/ui/toaster";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
@@ -18,7 +12,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
-import { Label } from "@/components/panelui/label";
+import { getAuroraTheme } from "@auroragl/core";
 import {
   formatBrokerDelta,
   formatFeedAge,
@@ -52,15 +46,18 @@ import type {
   ProprPortfolioSnapshot,
 } from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
-import {
-  FROSTED_PANEL_CARD,
-  FROSTED_PANEL_CARD_ACTIVE,
-  FROSTED_PANEL_CARD_BULL_ACTIVE,
-  FROSTED_PANEL_CARD_INTERACTIVE,
-  FROSTED_PANEL_CHIP,
-  FROSTED_PANEL_CHIP_ACTIVE,
-  FROSTED_PANEL_SUBCARD,
-} from "@/components/panelui/frosted-surface";
+import { SETTINGS_OPTION, SETTINGS_SECTION } from "../settings-styles";
+import { FROSTED_PANEL_CHIP } from "@/components/panelui/frosted-surface";
+
+const FEED_STATUS_LABELS = {
+  LIVE: ["Trực tiếp", "Live"],
+  MARKET_CLOSED: ["Thị trường đóng cửa", "Market closed"],
+  DELAYED: ["Chậm", "Delayed"],
+  FALLBACK: ["Nguồn dự phòng", "Fallback"],
+  STALE: ["Dữ liệu cũ", "Stale"],
+  DISCONNECTED: ["Mất kết nối", "Disconnected"],
+  REPLAY: ["Phát lại", "Replay"],
+} as const;
 
 const ALL_TOOL_IDS = Object.values(TOOLS);
 
@@ -203,48 +200,43 @@ export function DeskDisplayDeck({
     title: string;
     descVi: string;
     descEn: string;
-    accent: "bull" | "primary";
   }> = [
     {
       id: "propr",
       title: "Propr Live (Hyperliquid)",
       descVi: "Dùng giá Hyperliquid. Chuyển sang Gate nếu không có mã.",
       descEn: "Hyperliquid prices with Gate as a fallback for unlisted symbols.",
-      accent: "bull",
     },
     {
       id: "gate",
       title: "Gate TradFi WS",
       descVi: "Ngoại hối, kim loại, chỉ số và hàng hóa qua WebSocket.",
       descEn: "Forex, metals, indices and commodities via WebSocket.",
-      accent: "bull",
     },
     {
       id: "mt5",
       title: "MetaTrader 5",
       descVi: "Lấy nến từ MT5 trên máy này.",
       descEn: "Candles from your local MT5 terminal.",
-      accent: "primary",
     },
   ];
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-5">
       {/* 1. Price Data Source Selector */}
       <section
         data-setting-section="desk-datasource"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "desk-datasource" && "ring-2 ring-primary/60",
+          "space-y-3",
+          SETTINGS_SECTION,
+          highlightedSection === "desk-datasource" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <DatabaseIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-            <Label className="text-xs font-semibold truncate">
+            <h3 className="text-sm font-semibold">
               {isVi ? "Nguồn giá" : "Price source"}
-            </Label>
+            </h3>
           </div>
           {savingSource && <Spinner size="sm" aria-label={isVi ? "Đang lưu" : "Saving"} />}
         </div>
@@ -252,7 +244,7 @@ export function DeskDisplayDeck({
           <div
             role="radiogroup"
             aria-label={isVi ? "Chọn nguồn dữ liệu giá" : "Select price data source"}
-            className="grid grid-cols-1 @md:grid-cols-3 gap-2"
+            className="grid grid-cols-1 @xl:grid-cols-3 gap-2"
           >
             {feedOptions.map((opt) => {
               const active = settings.dataSource === opt.id;
@@ -264,19 +256,15 @@ export function DeskDisplayDeck({
                   aria-checked={active}
                   onClick={() => void handleSelectDataSource(opt.id)}
                   className={cn(
-                    "flex flex-col items-stretch justify-between gap-1.5 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    active
-                      ? opt.accent === "bull"
-                        ? FROSTED_PANEL_CARD_BULL_ACTIVE
-                        : FROSTED_PANEL_CARD_ACTIVE
-                      : FROSTED_PANEL_CARD_INTERACTIVE,
+                    "flex flex-col items-stretch justify-start gap-1.5 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    SETTINGS_OPTION,
                   )}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-semibold text-foreground">{opt.title}</span>
                     {active && <CheckIcon className="size-3.5 text-primary shrink-0" />}
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-snug">
+                  <p className="text-[12px] text-muted-foreground leading-snug">
                     {isVi ? opt.descVi : opt.descEn}
                   </p>
                 </button>
@@ -286,7 +274,7 @@ export function DeskDisplayDeck({
         </div>
 
         {/* Live Feed Status & Diagnostics (moved off StatusBar & chart canvas) */}
-        <div className={cn("rounded-xl p-2.5 sm:p-3 space-y-2.5", FROSTED_PANEL_SUBCARD)}>
+        <div className="rounded-lg bg-muted/50 p-3">
           {dataQuality ? (() => {
             const isFeedLive = dataQuality.status === "LIVE";
             const isFeedWarn =
@@ -299,7 +287,9 @@ export function DeskDisplayDeck({
               dataQuality.decimals,
             );
             const ageText = formatFeedAge(dataQuality.ageMs);
-            const basisText = formatFeedBasisLabel(dataQuality.ageBasis);
+            const basisText = isVi
+              ? { vendor_ts: "nguồn giá", server_rx: "máy chủ", none: "chưa có tick" }[dataQuality.ageBasis]
+              : formatFeedBasisLabel(dataQuality.ageBasis);
             const shortSource = formatShortFeedLabel(dataQuality.feedSource);
             const isComplete = dataQuality.barCount >= dataQuality.expectedMinBars;
             return (
@@ -308,36 +298,20 @@ export function DeskDisplayDeck({
                   data-slot="settings-data-quality-status"
                   data-symbol={dataQuality.symbol}
                   data-status={dataQuality.status}
-                  className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/50"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Badge
-                      variant={
-                        isFeedLive
-                          ? "success"
-                          : isFeedWarn
-                            ? "warning"
-                            : isFeedBad
-                              ? "destructive"
-                              : "default"
-                      }
-                      size="sm"
-                      dot
-                      className="font-mono text-[10px] font-semibold tracking-wide shrink-0"
-                    >
-                      {dataQuality.status}
-                    </Badge>
-                    <span className="font-mono text-[11px] font-medium text-foreground truncate">
-                      {shortSource} · {dataQuality.symbol}
-                    </span>
-                  </div>
-                  <span className="font-mono tabular-nums text-[11px] text-muted-foreground shrink-0">
-                    {dataQuality.ageMs !== null ? ageText : "—"}
+                  <span className={cn(
+                    "flex items-center gap-1.5 text-xs font-medium",
+                    isFeedLive ? "text-bull" : isFeedWarn ? "text-warn" : isFeedBad ? "text-bear" : "text-muted-foreground",
+                  )}>
+                    <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                    {FEED_STATUS_LABELS[dataQuality.status][isVi ? 0 : 1]}
                   </span>
+                  <span className="font-mono text-[12px] text-foreground">{shortSource} · {dataQuality.symbol}</span>
                 </div>
-                <div className="grid grid-cols-2 @md:grid-cols-4 gap-2 text-[11px] font-mono tabular-nums">
+                <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 text-[12px] font-mono tabular-nums">
                 <div>
-                  <div className="font-sans text-[10px] text-muted-foreground">
+                  <div className="font-sans text-[11px] text-muted-foreground">
                     {isVi ? "Chênh broker (Δ)" : "Broker Δ (vs MT5)"}
                   </div>
                   <div className="font-semibold text-foreground">
@@ -345,18 +319,18 @@ export function DeskDisplayDeck({
                   </div>
                 </div>
                 <div>
-                  <div className="font-sans text-[10px] text-muted-foreground">
+                  <div className="font-sans text-[11px] text-muted-foreground">
                     {isVi ? "Độ trễ tick" : "Tick age"}
                   </div>
                   <div className="text-foreground">
                     {ageText}{" "}
-                    <span className="font-sans text-[10px] text-muted-foreground">
+                    <span className="font-sans text-[11px] text-muted-foreground">
                       ({basisText})
                     </span>
                   </div>
                 </div>
                 <div>
-                  <div className="font-sans text-[10px] text-muted-foreground">
+                  <div className="font-sans text-[11px] text-muted-foreground">
                     {isVi ? "Trễ UI" : "UI lag"}
                   </div>
                   <div className="text-foreground">
@@ -366,7 +340,7 @@ export function DeskDisplayDeck({
                   </div>
                 </div>
                 <div>
-                  <div className="font-sans text-[10px] text-muted-foreground">
+                  <div className="font-sans text-[11px] text-muted-foreground">
                     {isVi ? "Lịch sử nến" : "Candles"}
                   </div>
                   <div className={isComplete ? "text-foreground" : "text-warn"}>
@@ -391,23 +365,23 @@ export function DeskDisplayDeck({
       <section
         data-setting-section="desk-account"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "desk-account" && "ring-2 ring-primary/60",
+          "space-y-3",
+          SETTINGS_SECTION,
+          highlightedSection === "desk-account" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex items-start gap-2 min-w-0">
-            <WalletIcon className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <h3 className="text-xs font-semibold text-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground">
               {isVi ? "Tài khoản theo dõi" : "Tracked account"}
             </h3>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <Button
               type="button"
-              size="icon-xs"
-              variant="outline"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={isVi ? "Quét lại tài khoản" : "Refresh accounts"}
               disabled={discovered.loading}
               onClick={() => void refreshAccounts()}
               title={isVi ? "Quét lại tài khoản MT5 & Propr" : "Rescan MT5 & Propr accounts"}
@@ -434,10 +408,8 @@ export function DeskDisplayDeck({
               aria-checked={trackingAccount.mode === "auto"}
               onClick={() => handleSelectTrackingAccount({ mode: "auto", proprAccountId: trackingAccount.proprAccountId })}
               className={cn(
-                "flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                trackingAccount.mode === "auto"
-                  ? FROSTED_PANEL_CARD_ACTIVE
-                  : FROSTED_PANEL_CARD_INTERACTIVE,
+                "flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                SETTINGS_OPTION,
               )}
             >
               <div className="min-w-0 space-y-0.5">
@@ -446,7 +418,7 @@ export function DeskDisplayDeck({
                     {isVi ? "Tự động" : "Automatic"}
                   </span>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
+                <p className="text-[12px] text-muted-foreground leading-snug">
                   {isVi
                     ? "Dùng MT5 khi có kết nối, nếu mất kết nối thì dùng Propr."
                     : "Use MT5 when connected, otherwise use Propr."}
@@ -464,30 +436,28 @@ export function DeskDisplayDeck({
               aria-checked={trackingAccount.mode === "mt5"}
               onClick={() => handleSelectTrackingAccount({ mode: "mt5", proprAccountId: trackingAccount.proprAccountId })}
               className={cn(
-                "flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                trackingAccount.mode === "mt5"
-                  ? FROSTED_PANEL_CARD_ACTIVE
-                  : FROSTED_PANEL_CARD_INTERACTIVE,
+                "flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                SETTINGS_OPTION,
               )}
             >
               <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-semibold text-foreground">MetaTrader 5</span>
                   <Badge
                     variant={discovered.mt5Connected ? "success" : "secondary"}
                     size="sm"
                     dot={discovered.mt5Connected}
-                    className="font-mono text-[10px]"
+                    className="font-mono text-[11px]"
                   >
-                    {discovered.mt5Connected ? "ONLINE" : "OFFLINE"}
+                    {discovered.mt5Connected ? (isVi ? "Đã kết nối" : "Online") : (isVi ? "Ngoại tuyến" : "Offline")}
                   </Badge>
                 </div>
-                <p className="font-mono text-[11px] text-muted-foreground truncate">
+                <p className="text-[12px] text-muted-foreground [overflow-wrap:anywhere]">
                   {discovered.mt5Account
                     ? `#${discovered.mt5Account.login} · $${discovered.mt5Account.balance.toFixed(2)} · ${discovered.mt5Account.broker}`
                     : isVi
-                      ? "Chưa phát hiện MT5 MCP local"
-                      : "No local MT5 MCP detected"}
+                      ? "Chưa kết nối MT5 trên máy này"
+                      : "No local MT5 connection"}
                 </p>
               </div>
               {trackingAccount.mode === "mt5" && (
@@ -519,15 +489,13 @@ export function DeskDisplayDeck({
                     })
                   }
                   className={cn(
-                    "flex items-start justify-between gap-2 rounded-xl border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isSelected
-                      ? FROSTED_PANEL_CARD_BULL_ACTIVE
-                      : FROSTED_PANEL_CARD_INTERACTIVE,
+                    "flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    SETTINGS_OPTION,
                   )}
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-semibold text-foreground truncate">
+                      <span className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">
                         Propr · {safeLabel}
                         {safePhase ? ` (${safePhase})` : ""}
                       </span>
@@ -535,12 +503,12 @@ export function DeskDisplayDeck({
                         variant={isFunded ? "success" : "info"}
                         size="sm"
                         dot
-                        className="font-mono text-[10px]"
+                        className="font-mono text-[11px]"
                       >
-                        {isFunded ? "FUNDED" : "CHALLENGE"}
+                        {isFunded ? "Funded" : "Challenge"}
                       </Badge>
                     </div>
-                    <p className="font-mono text-[11px] text-muted-foreground truncate">
+                    <p className="font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
                       ${acc.balance.toFixed(2)} {safeCurrency} · DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
                     </p>
                   </div>
@@ -566,16 +534,16 @@ export function DeskDisplayDeck({
       <section
         data-setting-section="desk-appearance"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "desk-appearance" && "ring-2 ring-primary/60",
+          "space-y-3",
+          SETTINGS_SECTION,
+          highlightedSection === "desk-appearance" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
-        <h3 className="text-xs font-semibold text-foreground">{t.settings.appearance}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t.settings.appearance}</h3>
         <div>
           <ChoiceCards
             columns={2}
-            aspect="16 / 5"
+            aspect="5 / 1"
             value={currentTheme}
             onValueChange={(next) => {
               if (next === "dark" || next === "light") {
@@ -584,59 +552,40 @@ export function DeskDisplayDeck({
             }}
             aria-label={t.settings.appearance}
           >
-            {/* Obsidian Dark Swatch */}
-            <ChoiceCards.Item
-              value="dark"
-              onClick={(e) => {
-                lastThemePointerEventRef.current = e;
-              }}
-            >
-              <ChoiceCards.Media className="p-2" style={{ backgroundColor: "#000000" }}>
-                <div className="flex h-full w-full flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="h-1.5 w-10 rounded-full" style={{ backgroundColor: "#26282e" }} />
-                    <span className="h-1.5 w-4 rounded-full" style={{ backgroundColor: "#4ade80" }} />
-                  </div>
-                  <div className="flex items-end gap-1.5 h-6">
-                    <span className="w-1.5 h-3 rounded-xs" style={{ backgroundColor: "#ef4444" }} />
-                    <span className="w-1.5 h-4 rounded-xs" style={{ backgroundColor: "#34d399" }} />
-                    <span className="w-1.5 h-2.5 rounded-xs" style={{ backgroundColor: "#ef4444" }} />
-                    <span className="w-1.5 h-5 rounded-xs" style={{ backgroundColor: "#34d399" }} />
-                    <span className="w-1.5 h-6 rounded-xs" style={{ backgroundColor: "#34d399" }} />
-                    <span className="ml-auto h-4 w-12 rounded-sm" style={{ backgroundColor: "#14161a" }} />
-                  </div>
-                </div>
-              </ChoiceCards.Media>
-              <ChoiceCards.Label>AMOLED Obsidian</ChoiceCards.Label>
-            </ChoiceCards.Item>
-
-            {/* Bone Paper Light Swatch */}
-            <ChoiceCards.Item
-              value="light"
-              onClick={(e) => {
-                lastThemePointerEventRef.current = e;
-              }}
-            >
-              <ChoiceCards.Media className="p-2" style={{ backgroundColor: "#f8f9fa" }}>
-                <div className="flex h-full w-full flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="h-1.5 w-10 rounded-full" style={{ backgroundColor: "#cbd5e1" }} />
-                    <span className="h-1.5 w-4 rounded-full" style={{ backgroundColor: "#0f766e" }} />
-                  </div>
-                  <div className="flex items-end gap-1.5 h-6">
-                    <span className="w-1.5 h-3 rounded-xs" style={{ backgroundColor: "#dc2626" }} />
-                    <span className="w-1.5 h-4 rounded-xs" style={{ backgroundColor: "#0f766e" }} />
-                    <span className="w-1.5 h-2.5 rounded-xs" style={{ backgroundColor: "#dc2626" }} />
-                    <span className="w-1.5 h-5 rounded-xs" style={{ backgroundColor: "#0f766e" }} />
-                    <span className="w-1.5 h-6 rounded-xs" style={{ backgroundColor: "#0f766e" }} />
-                    <span className="ml-auto h-4 w-12 rounded-sm" style={{ backgroundColor: "#e2e8f0" }} />
-                  </div>
-                </div>
-              </ChoiceCards.Media>
-              <ChoiceCards.Label>
-                {isVi ? "Bone Paper Sáng" : "Bone Paper Light"}
-              </ChoiceCards.Label>
-            </ChoiceCards.Item>
+            {(["dark", "light"] as const).map((theme) => {
+              const colors = getAuroraTheme(theme === "dark");
+              return (
+                <ChoiceCards.Item
+                  key={theme}
+                  value={theme}
+                  className="rounded-lg shadow-none dark:shadow-none data-checked:outline-none data-checked:bg-muted/60 dark:data-checked:bg-muted/60"
+                  onClick={(event) => { lastThemePointerEventRef.current = event; }}
+                >
+                  <ChoiceCards.Media className="h-16 rounded-md group-data-checked/choice:[&>*]:scale-100 [&>*]:transition-none" style={{ backgroundColor: colors.background }}>
+                    <svg aria-hidden="true" viewBox="0 0 216 56" preserveAspectRatio="none" className="size-full">
+                      {[14, 28, 42].map((y) => (
+                        <path key={y} d={`M0 ${y}h216`} stroke={theme === "dark" ? "white" : "black"} opacity=".1" />
+                      ))}
+                      {[40, 33, 37, 28, 31, 36, 26, 19, 23, 17, 20, 28, 24, 18, 12, 16, 10].map((close, i, bars) => {
+                        const open = bars[i - 1] ?? 34;
+                        const top = Math.min(open, close);
+                        const height = Math.abs(close - open);
+                        const color = close < open ? colors.bull : colors.bear;
+                        return (
+                          <g key={i} transform={`translate(${10 + i * 11}, ${top})`}>
+                            <path d={`M0 -4V${height + 4}`} stroke={color} />
+                            <rect x="-3" width="6" height={height} fill={color} />
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </ChoiceCards.Media>
+                  <ChoiceCards.Label className="whitespace-normal text-[12px] leading-snug">
+                    {theme === "dark" ? "AMOLED Obsidian" : isVi ? "Bone Paper sáng" : "Bone Paper Light"}
+                  </ChoiceCards.Label>
+                </ChoiceCards.Item>
+              );
+            })}
           </ChoiceCards>
         </div>
       </section>
@@ -645,20 +594,19 @@ export function DeskDisplayDeck({
       <section
         data-setting-section="desk-text-scale"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "desk-text-scale" && "ring-2 ring-primary/60",
+          "space-y-3",
+          SETTINGS_SECTION,
+          highlightedSection === "desk-text-scale" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
-        <h3 className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <TypeIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-          {isVi ? "Cỡ chữ" : "Text Size & Legibility"}
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          {isVi ? "Cỡ chữ" : "Text size"}
         </h3>
 
         <div
           role="radiogroup"
           aria-label={isVi ? "Chọn cỡ chữ hiển thị" : "Select display text size"}
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-3 gap-1.5"
         >
           {(["compact", "standard", "large"] as const satisfies readonly UiTextScale[]).map((scaleKey) => {
             const meta = UI_TEXT_SCALE_CONFIG[scaleKey];
@@ -673,14 +621,14 @@ export function DeskDisplayDeck({
                 aria-checked={selected}
                 onClick={() => onChange({ ...settings, textScale: scaleKey })}
                 className={cn(
-                  "h-auto py-2.5 px-2.5 rounded-xl text-xs font-medium whitespace-normal flex flex-col items-center gap-0.5",
-                  selected ? FROSTED_PANEL_CHIP_ACTIVE : FROSTED_PANEL_CHIP,
+                  "h-auto py-2 px-1 text-xs font-medium whitespace-normal flex flex-col items-center gap-1",
+                  SETTINGS_OPTION,
                 )}
               >
-                <span>{isVi ? meta.labelVi : meta.labelEn}</span>
-                {(isVi || scaleKey === "standard") && (
-                  <span className="font-mono text-micro opacity-80">{meta.badge}</span>
-                )}
+                <span>{(isVi ? meta.labelVi : meta.labelEn).split(" (")[0]}</span>
+                <span className={cn("font-mono text-[11px]", selected ? "text-primary" : "text-muted-foreground")}>
+                  {meta.badge}
+                </span>
               </Button>
             );
           })}
@@ -688,19 +636,18 @@ export function DeskDisplayDeck({
       </section>
 
       {/* 4. Language & Live Clock Row */}
-      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-5 border-b border-border pb-5 [&>section]:border-b-0 [&>section]:pb-0">
         <section
           data-setting-section="desk-language"
           className={cn(
-            "rounded-2xl p-3.5 sm:p-4 space-y-3 transition-shadow",
-            FROSTED_PANEL_CARD,
-            highlightedSection === "desk-language" && "ring-2 ring-primary/60",
+            "space-y-3",
+            SETTINGS_SECTION,
+            highlightedSection === "desk-language" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
           )}
         >
           <div>
             <div className="flex items-center gap-2 min-w-0">
-              <GlobeIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <h3 className="text-xs font-semibold text-foreground truncate">
+              <h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
                 {t.settings.language}
               </h3>
             </div>
@@ -728,17 +675,15 @@ export function DeskDisplayDeck({
                       })
                     }
                     className={cn(
-                      "flex min-h-[44px] sm:min-h-[40px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      active
-                        ? FROSTED_PANEL_CARD_ACTIVE
-                        : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
+                      "flex min-h-[44px] sm:min-h-[40px] items-center justify-between gap-1 rounded-lg border px-2 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      SETTINGS_OPTION,
                     )}
                   >
                     <div className="min-w-0">
-                      <span className="block text-xs font-semibold truncate">
+                      <span className="block text-xs font-semibold">
                         {LOCALE_LABEL[loc]}
                       </span>
-                      <span className="font-mono text-[10px] uppercase opacity-70">
+                      <span className="font-mono text-[11px] uppercase opacity-70">
                         {loc}
                       </span>
                     </div>
@@ -753,16 +698,15 @@ export function DeskDisplayDeck({
         <section
           data-setting-section="desk-clock"
           className={cn(
-            "rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3 transition-shadow",
-            FROSTED_PANEL_CARD,
-            highlightedSection === "desk-clock" && "ring-2 ring-primary/60",
+            "flex flex-col gap-3",
+            SETTINGS_SECTION,
+            highlightedSection === "desk-clock" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
           )}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <ClockIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <h3 className="text-xs font-semibold text-foreground truncate">
-                {isVi ? "Đồng hồ phiên giao dịch" : "Market Session Clock"}
+              <h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                {isVi ? "Đồng hồ phiên giao dịch" : "Market session clock"}
               </h3>
             </div>
           </div>
@@ -776,9 +720,8 @@ export function DeskDisplayDeck({
       <section
         data-setting-section="desk-pwa"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "desk-pwa" && "ring-2 ring-primary/60",
+          SETTINGS_SECTION,
+          highlightedSection === "desk-pwa" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
         <InstallAppSection />
@@ -788,9 +731,8 @@ export function DeskDisplayDeck({
       <section
         data-setting-section="desk-tools"
         className={cn(
-          "rounded-2xl p-3.5 sm:p-4 transition-shadow",
-          FROSTED_PANEL_CARD,
-          highlightedSection === "desk-tools" && "ring-2 ring-primary/60",
+          SETTINGS_SECTION,
+          highlightedSection === "desk-tools" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
         )}
       >
         <div>
@@ -801,11 +743,10 @@ export function DeskDisplayDeck({
             className="w-full flex items-center justify-between gap-2 text-left cursor-pointer touch-manipulation min-h-[36px] outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <WrenchIcon className="size-4 text-muted-foreground shrink-0" aria-hidden="true" />
-              <span className="text-xs font-semibold text-foreground truncate">
+              <span className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">
                 {isVi
-                  ? `Công cụ AI đã đăng ký (${ALL_TOOL_IDS.length})`
-                  : `Registered AI Copilot Tools (${ALL_TOOL_IDS.length})`}
+                  ? `Công cụ AI (${ALL_TOOL_IDS.length})`
+                  : `AI Copilot tools (${ALL_TOOL_IDS.length})`}
               </span>
             </div>
             <ToggleChevron

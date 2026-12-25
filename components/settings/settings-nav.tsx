@@ -18,11 +18,7 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
-import {
-  FROSTED_PANEL_CARD,
-  FROSTED_PANEL_CHIP,
-  FROSTED_PANEL_CHROME,
-} from "@/components/panelui/frosted-surface";
+import { FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
 import type { SettingsDeckId } from "./settings-types";
 
 export type DeckNavItem = {
@@ -33,12 +29,12 @@ export type DeckNavItem = {
   shortVi: string;
   shortEn: string;
   meta: string;
-  activeDot?: "bull" | "muted";
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 };
 
 export function useSettingsDeckItems(settings: LabSettings): DeckNavItem[] {
   const { resolvedTheme } = useTheme();
+  const isVi = useI18n().locale === "vi";
   const tradingSound = sanitizeTradingSoundSettings(
     settings.tradingSounds ?? DEFAULT_TRADING_SOUND_SETTINGS,
   );
@@ -64,8 +60,7 @@ export function useSettingsDeckItems(settings: LabSettings): DeckNavItem[] {
       labelEn: "AI Copilot",
       shortVi: "AI",
       shortEn: "AI",
-      meta: providerLabel,
-      activeDot: settings.thinking ? "bull" : "muted",
+      meta: settings.modelId || providerLabel,
       icon: BotIcon,
     },
     {
@@ -75,8 +70,7 @@ export function useSettingsDeckItems(settings: LabSettings): DeckNavItem[] {
       labelEn: "Audio Studio",
       shortVi: "Audio",
       shortEn: "Audio",
-      meta: soundOn ? `ON · ${Math.round(tradingSound.volume * 100)}%` : "MUTED",
-      activeDot: soundOn ? "bull" : "muted",
+      meta: soundOn ? `${Math.round(tradingSound.volume * 100)}%` : isVi ? "Đã tắt" : "Muted",
       icon: AudioLinesIcon,
     },
     {
@@ -96,7 +90,7 @@ export function useSettingsDeckItems(settings: LabSettings): DeckNavItem[] {
       labelEn: "Telegram Bot",
       shortVi: "Bot",
       shortEn: "Bot",
-      meta: "Alerts & Charts",
+      meta: isVi ? "Cảnh báo và biểu đồ" : "Alerts & charts",
       icon: SendIcon,
     },
   ];
@@ -117,7 +111,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
       className={cn(
-        "hidden lg:flex w-[200px] shrink-0 flex-col justify-between border-r border-border/80 p-2.5",
+        "hidden lg:flex w-[13rem] overflow-y-auto shrink-0 flex-col justify-between border-r border-border/80 p-2.5",
         FROSTED_PANEL_CHROME,
       )}
     >
@@ -132,10 +126,10 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
               onClick={() => onSelect(item.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer outline-none",
+                "group relative w-full flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer outline-none",
                 "focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "border-primary/25 bg-primary/[0.09] text-foreground"
+                  ? "border-transparent bg-muted text-foreground"
                   : "border-transparent text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
               )}
             >
@@ -145,21 +139,12 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
                   <span className="text-xs font-semibold truncate">
                     {isVi ? item.labelVi : item.labelEn}
                   </span>
-                  <kbd className="font-mono text-[10px] text-muted-foreground/60">
+                  <kbd className="font-mono text-[11px] text-muted-foreground">
                     {item.shortcut}
                   </kbd>
                 </div>
-                <div className="mt-0.5 flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground truncate">
-                  {item.activeDot && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "size-1.5 rounded-full shrink-0",
-                        item.activeDot === "bull" ? "bg-bull" : "bg-muted-foreground/40",
-                      )}
-                    />
-                  )}
-                  <span className="truncate">{item.meta}</span>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
+                  <span className="truncate" title={item.meta}>{item.meta}</span>
                 </div>
               </div>
             </button>
@@ -168,7 +153,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
       </div>
 
       {/* Keyboard cheat footer */}
-      <div className={cn("mt-3 rounded-xl px-3 py-2 text-[10px] text-muted-foreground space-y-1", FROSTED_PANEL_CARD)}>
+      <div className="mt-3 border-t border-border px-2 pt-3 text-[11px] text-muted-foreground space-y-1.5">
         <div className="flex items-center justify-between">
           <span>{isVi ? "Mở nhanh" : "Toggle"}</span>
           <kbd className="font-mono text-foreground/80">Ctrl + ,</kbd>
@@ -195,7 +180,7 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
       className={cn(
-        "hidden sm:flex lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border/80 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "hidden sm:grid sm:grid-cols-5 lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border/80 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         FROSTED_PANEL_CHROME,
       )}
     >
@@ -209,20 +194,18 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
             onClick={() => onSelect(item.id)}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer min-h-[38px] touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex items-center justify-center gap-2 rounded-md border px-1 py-2 text-[12px] font-medium transition-colors cursor-pointer min-h-[38px] touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "border-primary/40 bg-primary/12 text-foreground"
-                : cn(FROSTED_PANEL_CHIP, "border-transparent"),
+                ? "border-transparent bg-muted text-foreground"
+                : "border-transparent text-muted-foreground hover:bg-muted/60",
             )}
           >
             <Icon
               className={cn("size-3.5 shrink-0", active && "text-primary")}
               aria-hidden={true}
             />
-            <span>{isVi ? item.labelVi : item.labelEn}</span>
-            {item.activeDot === "bull" && (
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-bull shrink-0" />
-            )}
+            <span className="hidden min-[820px]:inline">{isVi ? item.labelVi : item.labelEn}</span>
+            <span className="min-[820px]:hidden">{isVi ? item.shortVi : item.shortEn}</span>
           </button>
         );
       })}
@@ -254,21 +237,13 @@ export function SettingsMobileDock({ items, activeDeck, onSelect }: NavProps) {
               onClick={() => onSelect(item.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-primary/12 text-primary"
+                  ? "bg-muted text-primary"
                   : "text-muted-foreground active:bg-muted/60",
               )}
             >
-              <div className="relative">
-                <Icon className="size-4" aria-hidden={true} />
-                {item.activeDot === "bull" && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-0.5 -right-1 size-1.5 rounded-full bg-bull"
-                  />
-                )}
-              </div>
+              <Icon className="size-4" aria-hidden />
               <span className="truncate max-w-full leading-none">
                 {isVi ? item.shortVi : item.shortEn}
               </span>

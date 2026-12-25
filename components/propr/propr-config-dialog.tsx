@@ -5,7 +5,7 @@ import { ChevronDownIcon, KeyRoundIcon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
-import { FROSTED_PANEL_CARD_ACTIVE, FROSTED_PANEL_CARD_INTERACTIVE } from "@/components/panelui/frosted-surface";
+import { SETTINGS_OPTION } from "@/components/settings/settings-styles";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
@@ -157,7 +157,7 @@ function ProprConfigForm({
         )}
         <fieldset disabled={submitting || saved} className="min-w-0 space-y-3">
           <legend className="font-medium">{isVi ? "Môi trường" : "Environment"}</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
             {(["live", "beta"] as const).map((item) => (
               <button
                 key={item}
@@ -165,12 +165,12 @@ function ProprConfigForm({
                 aria-pressed={env === item}
                 onClick={() => setSelectedEnv(item)}
                 className={cn(
-                  "rounded-lg border px-3 py-2 text-left focus-visible:outline-ring",
-                  env === item ? FROSTED_PANEL_CARD_ACTIVE : FROSTED_PANEL_CARD_INTERACTIVE,
+                  "min-w-0 cursor-pointer px-2 py-2 text-left focus-visible:outline-ring",
+                  SETTINGS_OPTION,
                 )}
               >
                 <span className="block font-mono uppercase">{item}</span>
-                <span className="text-micro text-muted-foreground">
+                <span className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
                   {item === "live" ? "api.propr.xyz" : "api.beta.propr.xyz"}
                 </span>
               </button>

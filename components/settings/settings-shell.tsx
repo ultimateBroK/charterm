@@ -12,6 +12,7 @@ import { Sheet } from "@/components/panelui/sheet";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+import { SETTINGS_DRAWER } from "@/components/settings/settings-styles";
 import {
   resolveInitialDeck,
   type SettingsDeckId,
@@ -83,7 +84,7 @@ export function SettingsShell({
       const target = stageRef.current?.querySelector<HTMLElement>(
         `[data-setting-section="${sectionId}"]`,
       );
-      target?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
     }, 60);
     highlightTimerRef.current = window.setTimeout(() => {
       setHighlightedSection(null);
@@ -163,7 +164,6 @@ export function SettingsShell({
       <SettingsHeader
         settings={settings}
         onChange={onChange}
-        activeDeck={activeDeck}
         searchQuery={searchQuery}
         onSearchQueryChange={setSearchQuery}
         onJumpToResult={handleJumpToResult}
@@ -262,12 +262,8 @@ export function SettingsShell({
         showGrabber={false}
         blur={false}
         data-settings-door="right"
-        className="w-[min(calc(100vw-1rem),440px)] sm:w-[min(calc(100vw-1.5rem),820px)] lg:w-[min(calc(100vw-2rem),1120px)] max-w-none h-full rounded-[24px] p-0 overflow-hidden"
+        className={SETTINGS_DRAWER}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1.5 top-1/2 z-30 hidden sm:block h-10 w-1 -translate-y-1/2 rounded-full bg-muted-foreground/25"
-        />
         <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
         <Sheet.Description className="sr-only">{t.settings.description}</Sheet.Description>
         {innerContent}
@@ -295,7 +291,7 @@ export function SettingsShell({
       variant="plain"
       showClose={false}
       blur={true}
-      className="w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] max-h-[calc(100dvh-2rem)] p-0 rounded-[24px] overflow-hidden"
+      className="w-[min(96vw,1060px)] max-w-[1060px] h-[min(88dvh,760px)] max-h-[calc(100dvh-2rem)] p-0 rounded-xl sm:rounded-2xl overflow-hidden"
     >
       <Dialog.Title className="sr-only">{t.settings.title}</Dialog.Title>
       <Dialog.Description className="sr-only">{t.settings.description}</Dialog.Description>

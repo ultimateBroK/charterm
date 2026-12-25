@@ -14,7 +14,6 @@ import { Spinner } from "@/components/panelui/spinner";
 import { Label } from "@/components/panelui/label";
 import { Switch } from "@/components/panelui/switch";
 import {
-  FROSTED_PANEL_CARD,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
@@ -36,10 +35,7 @@ export function AudioMasterCard({
 }) {
   return (
     <div
-      className={cn(
-        "flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5",
-        FROSTED_PANEL_CARD,
-      )}
+      className="flex items-center justify-between gap-3 border-b border-border pb-4"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         {audible ? (
@@ -51,7 +47,7 @@ export function AudioMasterCard({
           />
         )}
         <div className="space-y-0.5 min-w-0">
-          <Label htmlFor={id} className="text-xs font-semibold block">
+          <Label htmlFor={id} className="text-sm font-semibold block [&_span]:whitespace-normal">
             {title}
           </Label>
           <p className="text-[11px] text-muted-foreground leading-snug">
@@ -76,8 +72,7 @@ export function AudioConsoleCard({
   return (
     <div
       className={cn(
-        "rounded-2xl p-3 sm:p-3.5 space-y-3 transition-opacity min-w-0",
-        FROSTED_PANEL_CARD,
+        "space-y-4 transition-opacity min-w-0",
         !enabled && "opacity-55",
         className,
       )}
@@ -133,11 +128,11 @@ export function AudioEventRow({
   return (
     <div
       className={cn(
-        "flex flex-wrap @xs:flex-nowrap items-center justify-between gap-2 rounded-xl px-3 py-2",
+        "grid @md:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-3 py-2",
         FROSTED_PANEL_SUBCARD,
       )}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <Label htmlFor={switchId} className="text-xs font-medium leading-tight block">
           {title}
         </Label>
@@ -145,9 +140,10 @@ export function AudioEventRow({
           {hint}
         </p>
       </div>
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center justify-end gap-1.5">
         <input
           id={uploadInputId}
+          aria-label={uploadAriaLabel}
           type="file"
           accept="audio/*"
           className="sr-only"
@@ -201,7 +197,7 @@ export function AudioEventRow({
           ) : (
             <PlayIcon className="size-3" aria-hidden="true" />
           )}
-          <span className="text-[10px] tabular-nums opacity-80">
+          <span className="text-[11px] tabular-nums opacity-80">
             {durationSec.toFixed(1)}s
           </span>
         </Button>

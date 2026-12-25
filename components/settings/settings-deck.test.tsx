@@ -52,7 +52,7 @@ describe("Charterm Settings Command Deck", () => {
     expect(searchSettingsIndex("zzzz-not-a-setting")).toEqual([]);
   });
 
-  it("renders SettingsShell inline with telemetry header, desktop rail, tablet bar, and mobile dock", () => {
+  it("renders SettingsShell inline with search header, desktop rail, tablet bar, and mobile dock", () => {
     const html = renderToString(
       <ThemeProvider defaultTheme="dark">
         <I18nProvider locale="vi">
@@ -93,11 +93,12 @@ describe("Charterm Settings Command Deck", () => {
     expect(html).toContain("AMOLED Obsidian");
     expect(html).toContain("Bone Paper Light");
     expect(html).toContain('data-setting-section="desk-text-scale"');
-    expect(html).toContain("Text Size &amp; Legibility");
-    expect(html).toContain("Compact (100%)");
-    expect(html).toContain("Standard (Crisp)");
-    expect(html).toContain("Large (115%)");
-    expect(html).toContain("Registered AI Copilot Tools (12)");
+    expect(html).toContain("Text size");
+    expect(html).toContain("Compact");
+    expect(html).toContain("Standard");
+    expect(html).toContain("Large");
+    for (const scale of ["100%", "108%", "115%"]) expect(html).toContain(scale);
+    expect(html).toContain("AI Copilot tools (12)");
   });
 
   it("renders AiCopilotDeck and AudioStudioDeck cleanly without raw range inputs", () => {
@@ -111,7 +112,7 @@ describe("Charterm Settings Command Deck", () => {
         />
       </I18nProvider>,
     );
-    expect(aiHtml).toContain("AI Provider");
+    expect(aiHtml).toContain("AI provider");
     expect(aiHtml).toContain("API Key");
     expect(aiHtml).toContain('role="switch"');
 
