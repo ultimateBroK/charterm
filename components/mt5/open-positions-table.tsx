@@ -668,15 +668,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     onSelectSymbol ? cn("cursor-pointer", FROSTED_PANEL_CARD_INTERACTIVE) : FROSTED_PANEL_CARD,
                   )}
                 >
-                  {/* Semantic Directional Left Rail */}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "absolute inset-y-2.5 left-0 w-[3px] rounded-r-full opacity-85 group-hover:opacity-100 transition-opacity",
-                      isBuy ? "bg-bull" : "bg-bear",
-                    )}
-                  />
-
                   {/* Tier 1: Command Header (identity · hero PnL · actions) */}
                   <div
                     data-slot="position-tier-header"
@@ -1068,27 +1059,9 @@ function TerminalEmptyPositions({
 }) {
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
-      <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
-        <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
-          <LayersIcon className="size-3.5" />
-        </div>
-        <p className="text-xs font-semibold text-foreground/90 leading-tight">
-          {hasFilter
-            ? emptyText
-            : isVi
-              ? "Chưa có vị thế nào đang mở"
-              : "No active market exposure"}
-        </p>
-        <p className="font-sans text-[11px] text-muted-foreground/85 leading-snug">
-          {hasFilter
-            ? isVi
-              ? "Xóa từ khóa tìm kiếm để xem toàn bộ vị thế."
-              : "Clear search filter to view all open trades."
-            : isVi
-              ? "Các lệnh đang mở sẽ hiển thị trực tiếp kèm SL↔TP."
-              : "Open trades appear here with live SL↔TP tracking."}
-        </p>
-      </div>
+      <p className="m-auto text-xs text-muted-foreground">
+        {hasFilter ? emptyText : isVi ? "Không có vị thế mở" : "No open positions"}
+      </p>
     </div>
   );
 }

@@ -490,7 +490,7 @@ export function Mt5Dashboard({
 
                   <Menu.Group>
                     <Menu.GroupLabel>
-                      {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
+                      Propr.xyz
                     </Menu.GroupLabel>
                     {proprAccounts.length === 0 ? (
                       <div className="px-2 py-1.5 text-xs text-muted-foreground">
@@ -978,16 +978,14 @@ export function Mt5Dashboard({
                     <div className="flex items-center gap-2 min-w-0">
                       <KeyRoundIcon className="size-4 text-primary shrink-0" />
                       <span className="text-caption font-semibold text-foreground truncate">
-                        {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
+                        Propr.xyz
                       </span>
                     </div>
-                    <Badge
-                      variant={shared.proprConfigured ? "success" : "secondary"}
-                      size="sm"
-                      className="font-mono"
-                    >
-                      {shared.proprConfigured ? "LIVE" : isVi ? "CHƯA KẾT NỐI" : "OFF"}
-                    </Badge>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {shared.proprConfigured
+                        ? shared.proprConfigStatus?.env.toUpperCase()
+                        : isVi ? "Chưa kết nối" : "Disconnected"}
+                    </span>
                   </div>
                   <div className="space-y-1 font-mono text-micro text-muted-foreground">
                     <div className="flex justify-between gap-2">

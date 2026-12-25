@@ -262,14 +262,6 @@ export function OrdersTab({
       return isStopLoss ? estSlPnl : estTpPnl;
     })();
 
-    const railStripeColor = isStopLoss
-      ? "bg-bear"
-      : isTakeProfit
-        ? "bg-bull"
-        : isBuyOrd
-          ? "bg-bull"
-          : "bg-bear";
-
     const barFillColor = isStopLoss
       ? hasLinkedEntry && linkedProgressPct <= 0
         ? "bg-muted-foreground/45"
@@ -319,16 +311,8 @@ export function OrdersTab({
           orderCardClassName,
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-y-2 left-0 w-[3px] rounded-r-full opacity-85 group-hover:opacity-100 transition-opacity",
-            railStripeColor,
-          )}
-        />
-
         {/* Mobile / Tablet Balanced Layout (< xl) — matches Position card height & rhythm */}
-        <div className="xl:hidden pl-1.5 min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+        <div className="xl:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
           {/* Row 1: Identity + Hero Outcome/Target */}
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
             <div className="flex flex-col gap-1 min-w-0">
@@ -488,7 +472,7 @@ export function OrdersTab({
         </div>
 
         {/* Module 1 (Left): Identity + Order Value (Desktop xl+) */}
-        <div className="hidden xl:flex pl-1.5 lg:order-1 flex-col justify-between gap-2.5 min-w-0 xl:pr-3.5 xl:border-r xl:border-border/45">
+        <div className="hidden xl:flex lg:order-1 flex-col justify-between gap-2.5 min-w-0 xl:pr-3.5 xl:border-r xl:border-border/45">
           <div className="flex flex-col gap-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
               <button

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ClockIcon, InfoIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
+import { ClockIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
 import { PieChart } from "@/components/panelui/pie-chart";
 import type {
   DirectionSideStats,
@@ -9,7 +9,6 @@ import type {
   QuantEdgeMetrics,
   TradingOverviewData,
 } from "@/lib/mt5/analytics-types";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Progress } from "@/components/panelui/progress";
@@ -69,9 +68,9 @@ export function QuantEdgeStrip({
         <div
           key={item.label}
           title={item.hint}
-          className="rounded-lg bg-muted/40 border border-border/60 px-2 py-1 flex items-center justify-between gap-2 font-mono tabular-nums"
+          className="flex flex-col gap-0.5 font-mono tabular-nums xl:flex-row xl:items-baseline xl:justify-between xl:pr-2"
         >
-          <span className="text-[10px] font-sans text-muted-foreground truncate">{item.label}</span>
+          <span className="text-micro font-sans text-muted-foreground truncate">{item.label}</span>
           <span className={cn("text-xs font-bold shrink-0", item.tone)}>{item.value}</span>
         </div>
       ))}
@@ -94,18 +93,13 @@ function SideCard({
   return (
     <div className="bg-muted/45 border border-border rounded-xl p-2 space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <div
-          className={cn(
-            "flex items-center gap-1.5 text-xs font-bold border-l-2 pl-2",
-            accent === "bull" ? "text-bull border-bull" : "text-info border-info",
-          )}
-        >
-          <Icon className="size-3.5" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold">
+          <Icon className={cn("size-3.5", accent === "bull" ? "text-bull" : "text-info")} />
           <span>{title}</span>
         </div>
-        <Badge variant="secondary" size="sm" className="font-mono text-[10px]">
-          {side.trades}T ({side.sharePct.toFixed(0)}%)
-        </Badge>
+        <span className="font-mono text-micro tabular-nums text-muted-foreground">
+          {side.trades} {isVi ? "lệnh" : side.trades === 1 ? "trade" : "trades"} · {side.sharePct.toFixed(0)}%
+        </span>
       </div>
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums">
@@ -176,17 +170,14 @@ export function DirectionAndDurationPanel({
     <div
       className={cn(
         cardClassName,
-        "flex flex-col justify-between gap-2 relative overflow-hidden",
+        "flex flex-col justify-between gap-2 relative overflow-y-auto scrollbar-thin",
       )}
     >
-      <div className="flex items-center justify-between relative z-10 shrink-0 gap-2">
-        <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground">
-          <span className="size-2 rounded-full bg-info animate-pulse shadow-xs" />
-          <span>{isVi ? "Long / Short & Thời Gian Giữ Lệnh" : "Long/Short & Hold-Time Edge"}</span>
-          <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
-        </div>
-
-        <ButtonGroup aria-label="Direction filter">
+      <div className="flex flex-wrap items-center justify-between relative z-10 shrink-0 gap-2">
+        <h3 className="text-sm font-semibold">
+          {isVi ? "Hướng và thời gian giữ lệnh" : "Trade direction and duration"}
+        </h3>
+        <ButtonGroup aria-label={isVi ? "Hướng lệnh" : "Direction filter"}>
           {(["All", "Long", "Short"] as const).map((dir) => (
             <Button
               key={dir}
@@ -196,7 +187,7 @@ export function DirectionAndDurationPanel({
               onClick={() => onDirectionChange(dir)}
               className="h-6 px-2.5 text-xs font-semibold"
             >
-              {dir}
+              {isVi && dir === "All" ? "Tất cả" : dir}
             </Button>
           ))}
         </ButtonGroup>
@@ -206,14 +197,6 @@ export function DirectionAndDurationPanel({
       {directionFilter === "All" && longSide && shortSide ? (
         <div className="space-y-2 relative z-10">
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-              <span className="text-bull font-semibold">
-                LONG {longSide.trades} ({longSide.sharePct.toFixed(0)}%)
-              </span>
-              <span className="text-info font-semibold">
-                SHORT {shortSide.trades} ({shortSide.sharePct.toFixed(0)}%)
-              </span>
-            </div>
             <Progress
               size="xs"
               aria-label="Long vs Short split"
@@ -267,7 +250,7 @@ export function DirectionAndDurationPanel({
 
           <div className="md:col-span-8 grid grid-cols-2 gap-2.5 text-xs">
             <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
-              <div className="flex items-center gap-2 font-bold text-bull border-l-2 border-bull pl-2">
+              <div className="flex items-center gap-2 font-bold text-bull">
                 <span>Win Statistics</span>
               </div>
               <div className="space-y-1 text-[11px]">
@@ -299,7 +282,7 @@ export function DirectionAndDurationPanel({
             </div>
 
             <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
-              <div className="flex items-center gap-2 font-bold text-bear border-l-2 border-bear pl-2">
+              <div className="flex items-center gap-2 font-bold text-bear">
                 <span>Loss Statistics</span>
               </div>
               <div className="space-y-1 text-[11px]">
@@ -335,11 +318,11 @@ export function DirectionAndDurationPanel({
 
       {/* Bottom Block: Holding Duration vs P&L Buckets */}
       {durationBuckets.length > 0 && (
-        <div className="pt-2 border-t border-border/70 flex-1 min-h-0 flex flex-col justify-between gap-1.5 relative z-10">
+        <div className="pt-2 border-t border-border/70 flex-auto shrink-0 flex flex-col justify-between gap-1.5 relative z-10">
           <div className="flex items-center justify-between text-xs shrink-0">
             <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
               <ClockIcon className="size-3.5 text-warn" />
-              <span>{isVi ? "Lợi Nhuận Theo Thời Gian Giữ Lệnh" : "Holding-Time vs P&L Edge"}</span>
+              <span>{isVi ? "Lợi nhuận theo thời gian giữ lệnh" : "P&L by holding time"}</span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground">
               {isVi
@@ -391,7 +374,6 @@ export function DirectionAndDurationPanel({
         </div>
       )}
 
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(6,182,212,0.08),transparent)] pointer-events-none" />
     </div>
   );
 }

@@ -242,7 +242,9 @@ describe("Trading UI Smoke Test", () => {
         cardClassName=""
       />,
     );
-    expect(perfHtml).toContain("Holding-Time vs P&amp;L Edge");
+    expect(perfHtml).toContain("P&amp;L by holding time");
+    expect(perfHtml).not.toContain("border-l-2");
+    expect(perfHtml).not.toContain("animate-pulse");
     expect(perfHtml).toContain("LONG (BUY)");
     expect(perfHtml).toContain("SHORT (SELL)");
 

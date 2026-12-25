@@ -441,16 +441,8 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           FROSTED_PANEL_CARD_INTERACTIVE,
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute inset-y-2 left-0 w-[3px] rounded-r-full",
-            isWin ? "bg-bull" : "bg-bear",
-          )}
-        />
-
         {/* Mobile / Tablet Balanced Layout (< lg) — matches Position card height & rhythm */}
-        <div className="lg:hidden pl-1.5 min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+        <div className="lg:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
           {/* Row 1: Identity + Hero Realized PnL */}
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
             <div className="flex flex-col gap-1 min-w-0">
@@ -611,7 +603,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         </div>
 
         {/* Module 1: Identity, Size & Closed Value (Desktop lg+) */}
-        <div className="hidden lg:flex min-w-0 pl-1.5 flex-col justify-between gap-2">
+        <div className="hidden lg:flex min-w-0 flex-col justify-between gap-2">
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               {onSelectSymbol ? (

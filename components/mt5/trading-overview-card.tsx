@@ -12,8 +12,6 @@ import {
   ArrowRightIcon,
   LayersIcon,
   HistoryIcon,
-  FlameIcon,
-  CoinsIcon,
 } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -837,8 +835,6 @@ export function TradingOverviewCard({
           </EvilComposedChart>
         </div>
 
-        {/* Ambient Glow (pure radial gradient, zero GPU blur pass) */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(0,223,129,0.08),transparent)] pointer-events-none" />
       </div>
       </div>
 
@@ -858,36 +854,24 @@ export function TradingOverviewCard({
       )}
 
       {overviewLens === "performance" && (
-      <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0">
-      {/* Section 5: Institutional performance & expectancy bento matrix */}
-      <div className={cn(CARD, "shrink-0 p-2 sm:p-2.5 relative overflow-hidden")}>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 relative z-10">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="size-2 rounded-full bg-primary shadow-xs shrink-0" />
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-foreground tracking-tight">
-                Institutional Performance & Expectancy Matrix
-              </h3>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="bg-muted/60 border border-border px-2 py-0.5 rounded-lg text-[11px] font-mono text-muted-foreground font-semibold">
-              {data.tradingActivity.totalTrades} {isVi ? "lệnh đóng" : "trades"} · {data.tradingActivity.tradingDays} {isVi ? "ngày gd" : "days"}
-            </span>
-          </div>
+      <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
+      <div className={cn(CARD, "shrink-0 p-3")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <h3 className="text-sm font-semibold">{isVi ? "Kết quả giao dịch" : "Trading results"}</h3>
+          <span className="text-xs font-mono tabular-nums text-muted-foreground">
+            {data.tradingActivity.totalTrades} {isVi ? "lệnh đã đóng" : data.tradingActivity.totalTrades === 1 ? "closed trade" : "closed trades"}
+            {" · "}
+            {data.tradingActivity.tradingDays} {isVi ? "ngày giao dịch" : data.tradingActivity.tradingDays === 1 ? "trading day" : "trading days"}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2 relative z-10">
-          {/* Bento Block 1: Profit & Expectancy */}
-          <div className="space-y-1 bg-muted/50 border border-border p-2 rounded-xl flex flex-col justify-between">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3">
+          <div className="space-y-2 border-t border-border/60 pt-2 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-bull border-l-2 border-bull pl-2 mb-1">
-                <TrendingUpIcon className="size-3.5" />
-                <span>{isVi ? "Lợi Nhuận & Expectancy" : "Profit & Expectancy"}</span>
-              </div>
-              <div className="space-y-0.5 text-[11px] leading-tight">
+              <h4 className="text-xs font-semibold mb-1.5">{isVi ? "Lợi nhuận và kỳ vọng" : "Profit & Expectancy"}</h4>
+              <div className="space-y-1 text-micro">
                 <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">{isVi ? "Profit Factor" : "Profit Factor"}</span>
+                  <span className="text-muted-foreground">Profit Factor</span>
                   <span
                     className={cn(
                       "font-bold font-mono text-xs tabular-nums",
@@ -942,16 +926,12 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          {/* Bento Block 2: Win / Loss Dynamics */}
-          <div className="space-y-1 bg-muted/50 border border-border p-2 rounded-xl flex flex-col justify-between">
+          <div className="space-y-2 border-t border-border/60 pt-2 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-info border-l-2 border-info pl-2 mb-1">
-                <Target className="size-3.5" />
-                <span>{isVi ? "Động Học Thắng / Thua" : "Win / Loss Dynamics"}</span>
-              </div>
-              <div className="space-y-0.5 text-[11px] leading-tight">
+              <h4 className="text-xs font-semibold mb-1.5">{isVi ? "Thắng và thua" : "Wins and losses"}</h4>
+              <div className="space-y-1 text-micro">
                 <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">{isVi ? "Tỷ lệ thắng (Win Rate)" : "Win Rate"}</span>
+                  <span className="text-muted-foreground">{isVi ? "Tỷ lệ thắng" : "Win Rate"}</span>
                   <span className="font-bold font-mono text-xs text-foreground tabular-nums">
                     {data.winRatePercent.toFixed(1)}%
                   </span>
@@ -988,24 +968,20 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          {/* Bento Block 3: Streaks & Records */}
-          <div className="space-y-1 bg-muted/50 border border-border p-2 rounded-xl flex flex-col justify-between">
+          <div className="space-y-2 border-t border-border/60 pt-2 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-primary border-l-2 border-primary pl-2 mb-1">
-                <FlameIcon className="size-3.5" />
-                <span>{isVi ? "Chuỗi Lệnh & Kỷ Lục" : "Streaks & Records"}</span>
-              </div>
-              <div className="space-y-0.5 text-[11px] leading-tight">
+              <h4 className="text-xs font-semibold mb-1.5">{isVi ? "Chuỗi lệnh và kỷ lục" : "Streaks & Records"}</h4>
+              <div className="space-y-1 text-micro">
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Chuỗi thắng kỷ lục" : "Max Win Streak"}</span>
                   <span className="font-bold font-mono text-xs text-bull tabular-nums">
-                    {data.streaksAndPatterns.maxWinStreak} {isVi ? "lệnh" : "trades"}
+                    {data.streaksAndPatterns.maxWinStreak} {isVi ? "lệnh" : data.streaksAndPatterns.maxWinStreak === 1 ? "trade" : "trades"}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Chuỗi thua kỷ lục" : "Max Loss Streak"}</span>
                   <span className="font-bold font-mono text-xs text-bear tabular-nums">
-                    {data.streaksAndPatterns.maxLossStreak} {isVi ? "lệnh" : "trades"}
+                    {data.streaksAndPatterns.maxLossStreak} {isVi ? "lệnh" : data.streaksAndPatterns.maxLossStreak === 1 ? "trade" : "trades"}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -1034,14 +1010,10 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          {/* Bento Block 4: Volume & Costs */}
-          <div className="space-y-1 bg-muted/50 border border-border p-2 rounded-xl flex flex-col justify-between">
+          <div className="space-y-2 border-t border-border/60 pt-2 flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-warn border-l-2 border-warn pl-2 mb-1">
-                <CoinsIcon className="size-3.5" />
-                <span>{isVi ? "Khối Lượng & Chi Phí" : "Volume & Fees"}</span>
-              </div>
-              <div className="space-y-0.5 text-[11px] leading-tight">
+              <h4 className="text-xs font-semibold mb-1.5">{isVi ? "Khối lượng và phí" : "Volume & Fees"}</h4>
+              <div className="space-y-1 text-micro">
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Tổng lệnh đã đóng" : "Total Closed Trades"}</span>
                   <span className="font-bold font-mono text-xs text-foreground tabular-nums">
@@ -1094,12 +1066,10 @@ export function TradingOverviewCard({
         {/* Quant Edge Strip */}
         <QuantEdgeStrip quant={data.quantMetrics} isVi={isVi} />
 
-        {/* Ambient Glow (pure radial gradient, zero GPU blur pass) */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-56 rounded-full bg-[radial-gradient(closest-side,rgba(var(--primary-rgb,16,185,129),0.08),transparent)] pointer-events-none" />
       </div>
 
       {/* Section 6: Long/short & hold-time edge + Execution & Positions Hub */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-1 lg:min-h-0">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-auto lg:shrink-0 lg:min-h-[24rem]">
         <div className="lg:col-span-7 min-w-0 lg:h-full">
           <DirectionAndDurationPanel
             directionFilter={directionFilter}
@@ -1116,20 +1086,12 @@ export function TradingOverviewCard({
         <div className={cn("lg:col-span-5", CARD, "p-2.5 flex flex-col gap-1.5 max-h-[460px] lg:max-h-none lg:h-full lg:min-h-0 relative overflow-hidden")}>
           {/* Header */}
           <div className="relative z-10 flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground min-w-0">
-              <span className="size-2 rounded-full bg-warn shadow-xs shrink-0" />
-              <span className="truncate">{isVi ? "Khớp Lệnh & Vị Thế" : "Execution & Positions Hub"}</span>
-            </div>
-            <span
-              className={cn(
-                "text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full border shrink-0",
-                positions.length > 0
-                  ? "bg-bull/10 text-bull border-bull/25"
-                  : "bg-warn/10 text-warn border-warn/20"
-              )}
-            >
-              {positions.length > 0 ? `${positions.length} Live` : "Flat"}
-            </span>
+            <h3 className="text-sm font-semibold">
+              {isVi ? "Lệnh và vị thế" : "Trades and positions"}
+            </h3>
+            {positions.length === 0 && (
+              <span className="text-xs text-muted-foreground">{isVi ? "Không có vị thế mở" : "No open positions"}</span>
+            )}
           </div>
 
           {/* Open Positions Snapshot OR Pre-Trade Readiness when Flat */}
@@ -1218,12 +1180,12 @@ export function TradingOverviewCard({
             </div>
           )}
 
-          {/* Scrollable Recent Executions Feed */}
+          {/* Scrollable Recent trades Feed */}
           <div className="relative z-10 flex-1 min-h-0 flex flex-col bg-muted/50 border border-border p-2.5 rounded-xl gap-1.5">
             <div className="flex items-center justify-between gap-2 text-xs shrink-0">
               <span className="text-muted-foreground font-medium flex items-center gap-1.5">
                 <HistoryIcon className="size-3.5 text-info" />
-                {isVi ? "Lệnh đóng gần nhất" : "Recent Executions"}
+                {isVi ? "Lệnh đã đóng gần đây" : "Recent trades"}
               </span>
               <div className="flex items-center gap-1.5">
                 {data.quantMetrics && data.quantMetrics.recentForm.length > 0 && (
@@ -1301,13 +1263,11 @@ export function TradingOverviewCard({
               onClick={() => onNavigateTab("history")}
               className="relative z-10 text-xs font-semibold gap-1.5 shrink-0"
             >
-              <span>{isVi ? "Xem toàn bộ lịch sử lệnh & Biểu đồ tăng trưởng" : "View full history & growth chart"}</span>
+              <span>{isVi ? "Xem lịch sử lệnh" : "View trade history"}</span>
               <ArrowRightIcon className="size-3 text-primary" />
             </Button>
           )}
 
-          {/* Ambient Glow */}
-          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-warn/[0.08] blur-2xl pointer-events-none" />
         </div>
       </div>
       </div>
