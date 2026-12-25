@@ -89,11 +89,11 @@ describe("markdown-text: defaultComponents styling & attributes", () => {
     assert.ok(!element.props.className.includes("flex items-center gap-1.5"));
   });
 
-  it("renders h1 with standardized border and sizing", () => {
+  it("sizes h1 by the chat pane width and keeps its divider", () => {
     const H1 = defaultComponents.h1 as React.FC<{ className?: string; children?: React.ReactNode }>;
     const element = H1({ children: "Chiến Lược Giao Dịch" }) as React.ReactElement<{ className: string }>;
     assert.ok(element.props.className.includes("aui-md-h1"));
-    assert.ok(element.props.className.includes("text-xl sm:text-2xl font-bold"));
+    assert.ok(element.props.className.includes("text-xl @[560px]/chat:text-2xl font-semibold"));
     assert.ok(element.props.className.includes("border-b"));
   });
 

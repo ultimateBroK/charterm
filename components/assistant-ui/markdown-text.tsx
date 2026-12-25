@@ -1,5 +1,6 @@
 "use client";
 
+import { AnalysisTable } from "./analysis-widget";
 import { AuiProvider, useAui } from "@assistant-ui/react";
 import {
   type CodeHeaderProps,
@@ -40,7 +41,7 @@ import {
 const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
     fallback={
-      <div className="h-32 rounded border border-border/40 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+      <div className="h-32 rounded border border-border/40 bg-muted/20 motion-safe:animate-pulse flex items-center justify-center text-xs text-muted-foreground">
         Đang tải sơ đồ...
       </div>
     }
@@ -52,7 +53,7 @@ const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
 const InlineCandleChartWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
     fallback={
-      <div className="my-2 h-[260px] rounded-xl border border-border/50 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+      <div className="my-2 h-[260px] rounded-xl border border-border/50 bg-muted/20 motion-safe:animate-pulse flex items-center justify-center text-xs text-muted-foreground">
         Đang tải biểu đồ...
       </div>
     }
@@ -397,12 +398,12 @@ export const MarkdownText = memo(MarkdownTextImpl);
 
 export const defaultComponents: Components = {
   h1: ({ className, children, ...props }) => (
-    <h1 className={cn("aui-md-h1 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground mt-6 mb-2.5 pb-2 border-b border-border-subtle scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
+    <h1 className={cn("aui-md-h1 text-xl @[560px]/chat:text-2xl font-semibold tracking-[-0.02em] text-foreground mt-6 mb-2.5 pb-2 border-b border-border-subtle scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h1>
   ),
   h2: ({ className, children, ...props }) => (
-    <h2 className={cn("aui-md-h2 text-lg sm:text-xl font-semibold tracking-[-0.018em] text-foreground mt-5 mb-2 scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
+    <h2 className={cn("aui-md-h2 text-lg @[560px]/chat:text-xl font-semibold tracking-[-0.018em] text-foreground mt-5 mb-2 scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h2>
   ),
@@ -427,7 +428,7 @@ export const defaultComponents: Components = {
     </h6>
   ),
   p: ({ className, children, ...props }) => (
-    <p className={cn("aui-md-p my-2.5 leading-[1.72] text-[var(--md-ink,var(--foreground))] text-pretty first:mt-0 last:mb-0", className)} {...props}>
+    <p className={cn("aui-md-p my-3 max-w-[72ch] leading-[1.72] text-[var(--md-ink,var(--foreground))] text-pretty first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </p>
   ),
@@ -464,17 +465,20 @@ export const defaultComponents: Components = {
     </ol>
   ),
   hr: ({ className, ...props }) => (
-    <hr className={cn("aui-md-hr my-4 border-0 h-px bg-gradient-to-r from-transparent via-border/70 to-transparent", className)} {...props} />
+    <hr className={cn("aui-md-hr my-4 border-0 h-px bg-border/70", className)} {...props} />
   ),
-  table: ({ className, ...props }) => (
-    <Table
-      density="compact"
-      framed
-      striped
-      containerClassName="aui-md-table-container my-4 rounded-xl border border-border-subtle bg-card/70"
-      className={cn("aui-md-table text-xs sm:text-sm", className)}
-      {...props}
-    />
+  table: ({ node, className, ...props }) => (
+    <AnalysisTable node={node}>
+      <Table
+        density="compact"
+        framed
+        striped
+        containerProps={{ tabIndex: 0 }}
+        containerClassName="aui-md-table-container my-4 max-w-full rounded-lg border border-border bg-card focus-visible:outline-2 focus-visible:outline-primary"
+        className={cn("aui-md-table text-xs @[560px]/chat:text-sm [&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-10 [&_tr>*:first-child]:bg-card [&_tr>*:first-child]:border-r [&_tr>*:first-child]:border-border", className)}
+        {...props}
+      />
+    </AnalysisTable>
   ),
   thead: ({ className, ...props }) => (
     <TableHeader className={cn("bg-muted/70 dark:bg-muted/30", className)} {...props} />
@@ -493,7 +497,7 @@ export const defaultComponents: Components = {
       <TableHead
         align={align}
         className={cn(
-          "aui-md-th px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase whitespace-nowrap",
+          "aui-md-th min-w-[5rem] max-w-[36cqw] px-2 py-2 @[560px]/chat:px-3 text-xs font-medium normal-case tracking-normal text-muted-foreground whitespace-normal [overflow-wrap:break-word]",
           alignClass,
           className,
         )}
@@ -514,7 +518,7 @@ export const defaultComponents: Components = {
       <TableCell
         align={align}
         className={cn(
-          "aui-md-td px-4 py-2 text-foreground/90 tabular-nums",
+          "aui-md-td max-w-[36cqw] px-2 py-2 @[560px]/chat:px-3 whitespace-normal [overflow-wrap:break-word] text-foreground tabular-nums",
           alignClass,
           className,
         )}
