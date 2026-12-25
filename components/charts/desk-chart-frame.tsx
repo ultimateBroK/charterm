@@ -65,6 +65,10 @@ export interface DeskChartFrameProps {
   chartBackground?: string;
   /** Float the top header seamlessly inside the chart canvas with atmospheric fade and `--desk-chart-top-inset`. */
   seamlessHeader?: boolean;
+  /** Suppress the built-in header strip (e.g. when a parent split-view renders a shared floating header). */
+  hideHeader?: boolean;
+  /** Explicit top inset (px) applied to `--desk-chart-top-inset` when `hideHeader` is true. */
+  forcedTopInsetPx?: number;
   /** Notifies host when the measured floating header height (`--desk-chart-top-inset`) changes. */
   onHeaderInsetChange?: (px: number) => void;
   children: ReactNode;
@@ -108,21 +112,42 @@ export function DeskChartFrame({
   chartTheme,
   chartBackground,
   seamlessHeader = false,
+  hideHeader = false,
+  forcedTopInsetPx,
   onHeaderInsetChange,
   children,
 }: DeskChartFrameProps) {
   const isFlush = surface === "flush";
+  const effectiveSeamlessHeader = seamlessHeader && !hideHeader;
+  const effectiveTopInset =
+    hideHeader && typeof forcedTopInsetPx === "number"
+      ? forcedTopInsetPx
+      : effectiveSeamlessHeader
+        ? undefined
+        : 0;
   const showMeasure = typeof onToggleMeasure === "function";
   const showDrawing = typeof onToggleDrawing === "function";
   const showExpand = typeof onToggleExpand === "function";
   const seamlessHeaderRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
-  const lastReportedInsetRef = useRef<number>(seamlessHeader ? DEFAULT_SEAMLESS_HEADER_HEIGHT : 0);
+  const lastReportedInsetRef = useRef<number>(
+    effectiveTopInset !== undefined ? effectiveTopInset : DEFAULT_SEAMLESS_HEADER_HEIGHT,
+  );
   const [headerInsetPx, setHeaderInsetPx] = useState<number>(
-    seamlessHeader ? DEFAULT_SEAMLESS_HEADER_HEIGHT : 0,
+    effectiveTopInset !== undefined ? effectiveTopInset : DEFAULT_SEAMLESS_HEADER_HEIGHT,
   );
 
   useEffect(() => {
+    if (hideHeader) {
+      const next = typeof forcedTopInsetPx === "number" ? forcedTopInsetPx : 0;
+      if (lastReportedInsetRef.current !== next) {
+        lastReportedInsetRef.current = next;
+        setHeaderInsetPx(next);
+        onHeaderInsetChange?.(next);
+      }
+      return;
+    }
+
     if (!seamlessHeader) {
       if (lastReportedInsetRef.current !== 0) {
         lastReportedInsetRef.current = 0;
@@ -149,7 +174,7 @@ export function DeskChartFrame({
     const ro = new ResizeObserver(measure);
     ro.observe(node);
     return () => ro.disconnect();
-  }, [seamlessHeader, onHeaderInsetChange]);
+  }, [seamlessHeader, hideHeader, forcedTopInsetPx, onHeaderInsetChange]);
 
   // Keep chart-scoped polarity and CSS surface variables synced even if SSR hydrated before client theme/appearance prefs resolved
   useIsomorphicLayoutEffect(() => {
@@ -165,12 +190,12 @@ export function DeskChartFrame({
     } else {
       node.style.removeProperty("--chart-surface-bg");
     }
-    if (seamlessHeader) {
+    if (effectiveSeamlessHeader || (hideHeader && typeof forcedTopInsetPx === "number")) {
       node.style.setProperty("--desk-chart-top-inset", `${headerInsetPx}px`);
     } else {
       node.style.removeProperty("--desk-chart-top-inset");
     }
-  }, [chartTheme, chartBackground, seamlessHeader, headerInsetPx]);
+  }, [chartTheme, chartBackground, effectiveSeamlessHeader, hideHeader, forcedTopInsetPx, headerInsetPx]);
   const resolvedExpandLabel =
     expandLabel ??
     (expanded
@@ -317,10 +342,12 @@ export function DeskChartFrame({
   );
 
   const canvasStyle: CSSProperties | undefined =
-    chartBackground || seamlessHeader
+    chartBackground || effectiveSeamlessHeader || (hideHeader && typeof forcedTopInsetPx === "number")
       ? ({
           ...(chartBackground ? { "--chart-surface-bg": chartBackground } : {}),
-          ...(seamlessHeader ? { "--desk-chart-top-inset": `${headerInsetPx}px` } : {}),
+          ...(effectiveSeamlessHeader || (hideHeader && typeof forcedTopInsetPx === "number")
+            ? { "--desk-chart-top-inset": `${headerInsetPx}px` }
+            : {}),
         } as CSSProperties)
       : undefined;
 
@@ -336,7 +363,7 @@ export function DeskChartFrame({
         className,
       )}
     >
-      {!seamlessHeader && headerStrip}
+      {!hideHeader && !seamlessHeader && headerStrip}
 
       {/* Concentric Inner Chart Panel */}
       <Frame.Panel
@@ -356,7 +383,7 @@ export function DeskChartFrame({
           style={canvasStyle}
           className="relative flex-1 min-h-0 flex flex-col text-foreground"
         >
-          {seamlessHeader && headerStrip}
+          {!hideHeader && seamlessHeader && headerStrip}
           {children}
         </div>
         {footerSlot}

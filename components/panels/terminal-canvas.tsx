@@ -9,7 +9,12 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { TerminalBottomDock, type BottomDockTab } from "./terminal-canvas/terminal-bottom-dock";
-import { TerminalChartPane, type PanePriceReport } from "./terminal-canvas/terminal-chart-pane";
+import {
+  TerminalChartPane,
+  type PanePriceReport,
+  type PaneSplitActions,
+} from "./terminal-canvas/terminal-chart-pane";
+import { SplitChartHeaderIslands } from "./terminal-canvas/split-chart-header-islands";
 import {
   DEFAULT_TRADE_OVERLAY_CONFIG,
   loadTradeOverlayPrefs,
@@ -165,12 +170,38 @@ export function TerminalCanvas({
     DEFAULT_CHART_LAYOUT_PREFS,
   );
   const [activePaneId, setActivePaneId] = useState<ChartPaneId>("pane-0");
+  const [paneActionsById, setPaneActionsById] = useState<Partial<Record<ChartPaneId, PaneSplitActions>>>({});
   const [settingsPaneId, setSettingsPaneId] = useState<ChartPaneId>("pane-0");
   const [secondarySymbol, setSecondarySymbol] = useState<string>(symbol);
   const [secondaryTimeframe, setSecondaryTimeframe] = useState<string>(() =>
     getDefaultSecondaryTimeframe(timeframe),
   );
   const hasInitializedSecondaryRef = useRef(false);
+
+  const handleRegisterPaneActions = useCallback(
+    (paneId: ChartPaneId, actions: PaneSplitActions) => {
+      setPaneActionsById((prev) => {
+        const cur = prev[paneId];
+        if (
+          cur &&
+          cur.drawingOpen === actions.drawingOpen &&
+          cur.drawingActive === actions.drawingActive &&
+          cur.drawingCount === actions.drawingCount &&
+          cur.measureActive === actions.measureActive &&
+          cur.replayActive === actions.replayActive &&
+          cur.livePrice === actions.livePrice &&
+          cur.priceTrend === actions.priceTrend &&
+          cur.decimals === actions.decimals &&
+          cur.effectiveMarketSource === actions.effectiveMarketSource &&
+          cur.isLiveFeedActive === actions.isLiveFeedActive
+        ) {
+          return prev;
+        }
+        return { ...prev, [paneId]: actions };
+      });
+    },
+    [],
+  );
 
   // Per-pane independent indicator state:
   // pane-0 keeps existing global storage keys; pane-1 defaults to Session (kz) + Pivot (pp).
@@ -776,6 +807,18 @@ export function TerminalCanvas({
     [isSplit],
   );
 
+  const seamlessSplitHeader =
+    isSplit && !isCompactMobileChart && effectiveLayoutMode === "split-vertical";
+  const sameSplitSymbol =
+    symbol.trim().toUpperCase() === secondarySymbol.trim().toUpperCase();
+  const splitTargetPaneId: ChartPaneId = resolvedActivePaneId;
+  const splitTargetSymbol = splitTargetPaneId === "pane-0" ? symbol : secondarySymbol;
+  const splitTargetTimeframe = splitTargetPaneId === "pane-0" ? timeframe : secondaryTimeframe;
+  const splitTargetIndicators = indicatorsByPane[splitTargetPaneId];
+  const splitTargetMuted = mutedByPane[splitTargetPaneId];
+  const splitTargetParams = paramsByPane[splitTargetPaneId];
+  const splitTargetActiveCount = splitTargetPaneId === "pane-0" ? activeCount0 : activeCount1;
+
   return (
     <div
       className={cn(
@@ -811,7 +854,7 @@ export function TerminalCanvas({
               data-fullscreen-phase={fullscreenPhase}
               data-layout-mode={effectiveLayoutMode}
               className={cn(
-                "@container/chart flex flex-col min-h-0 bg-card",
+                "@container/chart relative flex flex-col min-h-0 bg-card",
                 fullscreenPhase === "inline"
                   ? "h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]"
                   : fullscreenPhase === "fullscreen"
@@ -819,6 +862,57 @@ export function TerminalCanvas({
                     : "fixed z-[45] overflow-hidden [contain:layout_style_paint] ring-1 ring-inset ring-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
               )}
             >
+              {seamlessSplitHeader ? (
+                <SplitChartHeaderIslands
+                  isVi={isVi}
+                  chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                  chartBackground={resolvedAuroraTheme.background}
+                  focusedPaneId={splitTargetPaneId}
+                  symbol={splitTargetSymbol}
+                  timeframe={splitTargetTimeframe}
+                  leftTimeframe={timeframe}
+                  rightTimeframe={secondaryTimeframe}
+                  onFocusPane={setActivePaneId}
+                  dataSource={dataSource}
+                  onSelectSymbol={
+                    splitTargetPaneId === "pane-0"
+                      ? handlePrimarySymbolChange
+                      : handleSecondarySymbolChange
+                  }
+                  onSelectTimeframe={
+                    splitTargetPaneId === "pane-0"
+                      ? handlePrimaryTimeframeChange
+                      : handleSecondaryTimeframeChange
+                  }
+                  onOpenCommandPalette={handleOpenCommandPalette}
+                  seriesStyle={activeSeriesStyle}
+                  onSeriesStyleChange={handleSeriesStyleChange}
+                  indicators={splitTargetIndicators}
+                  onIndicatorsChange={
+                    splitTargetPaneId === "pane-0"
+                      ? handlePane0IndicatorsChange
+                      : handlePane1IndicatorsChange
+                  }
+                  muted={splitTargetMuted}
+                  onMutedChange={
+                    splitTargetPaneId === "pane-0"
+                      ? handlePane0MutedChange
+                      : handlePane1MutedChange
+                  }
+                  params={splitTargetParams}
+                  activeIndicatorCount={splitTargetActiveCount}
+                  calmMode={calmMode}
+                  onCalmModeChange={handleCalmModeChange}
+                  onOpenIndicatorSettings={() => openSettingsFor(splitTargetPaneId, "indicators")}
+                  onOpenFeedSettings={() => openSettingsFor(splitTargetPaneId, "feed")}
+                  layoutControlSlot={layoutControlSlot}
+                  isFullscreen={isChartFullscreen}
+                  onToggleFullscreen={toggleChartFullscreen}
+                  brokerDeltaStr={brokerDeltaStr}
+                  autoRefreshSec={autoRefreshSec}
+                  actions={paneActionsById[splitTargetPaneId]}
+                />
+              ) : null}
               <ResizablePanelGroup
                 groupRef={splitGroupRef}
                 orientation={effectiveLayoutMode === "split-vertical" ? "horizontal" : "vertical"}
@@ -837,6 +931,9 @@ export function TerminalCanvas({
                     {...sharedPaneProps}
                     paneId="pane-0"
                     isActive={!isSplit || resolvedActivePaneId === "pane-0"}
+                    seamlessSplitHeader={seamlessSplitHeader}
+                    sameSplitSymbol={sameSplitSymbol}
+                    onRegisterPaneActions={handleRegisterPaneActions}
                     onActivate={() => setActivePaneId("pane-0")}
                     symbol={symbol}
                     timeframe={timeframe}
@@ -880,6 +977,9 @@ export function TerminalCanvas({
                         {...sharedPaneProps}
                         paneId="pane-1"
                         isActive={resolvedActivePaneId === "pane-1"}
+                        seamlessSplitHeader={seamlessSplitHeader}
+                        sameSplitSymbol={sameSplitSymbol}
+                        onRegisterPaneActions={handleRegisterPaneActions}
                         onActivate={() => setActivePaneId("pane-1")}
                         symbol={secondarySymbol}
                         timeframe={secondaryTimeframe}

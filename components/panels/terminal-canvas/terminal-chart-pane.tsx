@@ -86,10 +86,32 @@ export type PanePriceReport = {
   isLiveConnected: boolean;
 };
 
+export type PaneSplitActions = {
+  toggleDraw: () => void;
+  toggleMeasure: () => void;
+  toggleReplay: () => void;
+  drawingOpen: boolean;
+  drawingActive: boolean;
+  drawingCount: number;
+  measureActive: boolean;
+  replayActive: boolean;
+  livePrice: number | null;
+  priceTrend: "bull" | "bear" | "flat";
+  decimals: number;
+  effectiveMarketSource: string;
+  isLiveFeedActive: boolean;
+};
+
 export type TerminalChartPaneProps = {
   paneId: ChartPaneId;
   isActive: boolean;
   isSplit: boolean;
+  /** Desktop split mode uses the 3 shared floating islands above both panes. */
+  seamlessSplitHeader?: boolean;
+  /** True when both split panes show the same symbol (deduplicates S/R & compacts secondary SL/TP). */
+  sameSplitSymbol?: boolean;
+  /** Reports live toolbar action callbacks & price snapshot to the shared split header islands. */
+  onRegisterPaneActions?: (paneId: ChartPaneId, actions: PaneSplitActions) => void;
   onActivate: () => void;
   symbol: string;
   timeframe: string;
@@ -151,6 +173,9 @@ export function TerminalChartPane({
   paneId,
   isActive,
   isSplit,
+  seamlessSplitHeader = false,
+  sameSplitSymbol = false,
+  onRegisterPaneActions,
   onActivate,
   symbol,
   timeframe,
@@ -433,6 +458,14 @@ export function TerminalChartPane({
     ),
   });
 
+  const effectiveTradeOverlayConfig = useMemo(
+    () =>
+      seamlessSplitHeader && sameSplitSymbol && paneId === "pane-1"
+        ? { ...tradeOverlayConfig, density: "compact" as const }
+        : tradeOverlayConfig,
+    [seamlessSplitHeader, sameSplitSymbol, paneId, tradeOverlayConfig],
+  );
+
   const {
     suite: effectiveSuite,
     currentPrice,
@@ -460,7 +493,7 @@ export function TerminalChartPane({
     timeframe,
     indicators: effectiveIndicators,
     indicatorParams,
-    tradeOverlayConfig,
+    tradeOverlayConfig: effectiveTradeOverlayConfig,
     locale,
     isDark: resolvedAuroraTheme.isDark,
     brokerOffsetHours: serverOffsetHours,
@@ -759,26 +792,83 @@ export function TerminalChartPane({
   }, [doorPhase, pendingOpenAfterClose, streamSwitchKey, settleDoorPortal]);
 
   const auroraPaneId = paneId === "pane-0" ? "terminal-pane-0" : "terminal-pane-1";
+  const isSecondaryCompactSplit = seamlessSplitHeader && sameSplitSymbol && paneId === "pane-1";
+  const livePriceVal = liveCandle?.close ?? null;
+  const livePriceTrend: "bull" | "bear" | "flat" = liveCandle
+    ? liveCandle.close > liveCandle.open
+      ? "bull"
+      : liveCandle.close < liveCandle.open
+        ? "bear"
+        : "flat"
+    : "flat";
+  const isDrawingActive =
+    chartActiveDrawingTool !== "cursor" && chartActiveDrawingTool !== "measure";
+  const isMeasureActive = chartActiveDrawingTool === "measure";
+
+  useEffect(() => {
+    if (!onRegisterPaneActions) return;
+    onRegisterPaneActions(paneId, {
+      toggleDraw: handleToggleDrawingToolbar,
+      toggleMeasure: handleToggleMeasure,
+      toggleReplay: handleToggleReplay,
+      drawingOpen: chartDrawingToolbarOpen,
+      drawingActive: isDrawingActive,
+      drawingCount: chartDrawingCount,
+      measureActive: isMeasureActive,
+      replayActive: isReplayActive,
+      livePrice: livePriceVal,
+      priceTrend: livePriceTrend,
+      decimals,
+      effectiveMarketSource,
+      isLiveFeedActive,
+    });
+  }, [
+    onRegisterPaneActions,
+    paneId,
+    handleToggleDrawingToolbar,
+    handleToggleMeasure,
+    handleToggleReplay,
+    chartDrawingToolbarOpen,
+    isDrawingActive,
+    chartDrawingCount,
+    isMeasureActive,
+    isReplayActive,
+    livePriceVal,
+    livePriceTrend,
+    decimals,
+    effectiveMarketSource,
+    isLiveFeedActive,
+  ]);
+
+  const showMtfInDecisionStrip =
+    seamlessSplitHeader &&
+    calmMode.showDecisionStrip &&
+    activeIndicatorCount > 0 &&
+    Boolean(decisionSummary?.mtfTotalCount);
 
   return (
     <div
       data-slot="terminal-chart-pane"
       data-pane-id={paneId}
       data-pane-active={isActive ? "true" : "false"}
-      data-hide-edge-toggle={isSplit && !isActive ? "true" : undefined}
+      data-hide-edge-toggle={seamlessSplitHeader || (isSplit && !isActive) ? "true" : undefined}
       onPointerDownCapture={isSplit && !isActive ? onActivate : undefined}
       onFocusCapture={isSplit && !isActive ? onActivate : undefined}
       className={cn(
         "relative flex flex-col min-h-0 min-w-0 h-full w-full overflow-hidden bg-card",
         isSplit &&
           isActive &&
-          "after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:z-[35] after:h-[2px] after:bg-primary/80 after:content-['']",
+          "after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:z-[35] after:h-[2px] after:bg-primary after:content-['']",
+        seamlessSplitHeader &&
+          "[&_[data-slot=aurora-ohlc-bar]]:opacity-0 [&_[data-slot=aurora-ohlc-bar]]:transition-opacity [&_[data-slot=aurora-ohlc-bar]]:duration-150 hover:[&_[data-slot=aurora-ohlc-bar]]:opacity-100",
       )}
     >
       <DeskChartFrame
         isVi={isVi}
         surface="flush"
         seamlessHeader={true}
+        hideHeader={seamlessSplitHeader}
+        forcedTopInsetPx={seamlessSplitHeader ? 44 : undefined}
         onHeaderInsetChange={setChartHeaderInsetPx}
         className="h-full"
         headerClassName={
@@ -1118,29 +1208,32 @@ export function TerminalChartPane({
               hideBottomLegend={calmMode.hideBottomLegend}
               onOpenChartSettings={onOpenAppearanceSettings}
             />
-            {calmMode.showDecisionStrip && activeIndicatorCount > 0 && (
+            {calmMode.showDecisionStrip && activeIndicatorCount > 0 && !isSecondaryCompactSplit && (
               <ChartDecisionStrip
                 summary={decisionSummary}
                 isVi={isVi}
                 drawingRailOffset={chartDrawingToolbarOpen}
                 hasTimelineMarks={displayChart.overlays.marks.length > 0}
+                hideEma={seamlessSplitHeader}
               />
             )}
-            <PerformanceHud
-              suite={displayChart.suite}
-              showMtfDash={effectiveIndicators.mtf_dash}
-              currentTimeframe={displayChart.timeframe}
-              onSelectTimeframe={onTimeframeChange}
-              chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
-              topOffset={showChartPositionHud}
-              drawingRailOffset={chartDrawingToolbarOpen}
-              bottomOffset={chartDrawingToolbarOpen}
-              decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
-              mobileTopOffsetPx={mobileHudOffsets.mtfTopPx}
-              mobileBottomOffsetPx={mobileHudOffsets.mtfBottomPx}
-              stackOffsetPx={mobileHudOffsets.mtfStackPx}
-              className=""
-            />
+            {!isSecondaryCompactSplit && !showMtfInDecisionStrip && (
+              <PerformanceHud
+                suite={displayChart.suite}
+                showMtfDash={effectiveIndicators.mtf_dash}
+                currentTimeframe={displayChart.timeframe}
+                onSelectTimeframe={onTimeframeChange}
+                chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+                topOffset={showChartPositionHud}
+                drawingRailOffset={chartDrawingToolbarOpen}
+                bottomOffset={chartDrawingToolbarOpen}
+                decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
+                mobileTopOffsetPx={mobileHudOffsets.mtfTopPx}
+                mobileBottomOffsetPx={mobileHudOffsets.mtfBottomPx}
+                stackOffsetPx={mobileHudOffsets.mtfStackPx}
+                className=""
+              />
+            )}
 
             <TrendSignalsHud
               visible={Boolean(effectiveIndicators.trend_signals)}
@@ -1156,7 +1249,7 @@ export function TerminalChartPane({
               stackOffsetPx={mobileHudOffsets.trendStackPx}
             />
 
-            {activeIndicatorCount > 0 ? (
+            {activeIndicatorCount > 0 && !seamlessSplitHeader ? (
               <ChartIndicatorLegend
                 indicators={indicators}
                 onIndicatorsChange={onIndicatorsChange}

@@ -13,6 +13,8 @@ export interface ChartDecisionStripProps {
   drawingRailOffset?: boolean;
   /** Extra vertical clearance above the 24px timeline marks lane ([S], [3], [R]). */
   hasTimelineMarks?: boolean;
+  /** Hide EMA readout (e.g. when already visible on canvas in compact split mode). */
+  hideEma?: boolean;
   className?: string;
 }
 
@@ -21,12 +23,14 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
   isVi,
   drawingRailOffset = false,
   hasTimelineMarks = false,
+  hideEma = false,
   className,
 }: ChartDecisionStripProps) {
   if (!summary) return null;
 
+  const showEma = !hideEma && summary.emaValue !== undefined;
   const hasAnyRef =
-    summary.emaValue !== undefined ||
+    showEma ||
     summary.nearestSupport !== null ||
     summary.nearestResistance !== null ||
     summary.mtfTotalCount !== undefined;
@@ -47,7 +51,7 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
         className,
       )}
     >
-      {summary.emaValue !== undefined && (
+      {showEma && summary.emaValue !== undefined && (
         <span className="inline-flex shrink-0 items-center gap-1.5 text-foreground">
           <span
             className={cn(
@@ -64,7 +68,7 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
       )}
 
       {summary.nearestSupport && (
-        <span className="inline-flex shrink-0 items-center gap-1 border-l border-border/70 pl-2.5">
+        <span className={cn("inline-flex shrink-0 items-center gap-1", showEma && "border-l border-border/70 pl-2.5")}>
           <span className="text-muted-foreground font-medium">{isVi ? "Dưới" : "Sup"}</span>
           <span className="font-semibold text-foreground">{summary.nearestSupport.label}</span>
           <span className="text-foreground/85">
@@ -77,7 +81,7 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
       )}
 
       {summary.nearestResistance && (
-        <span className="inline-flex shrink-0 items-center gap-1 border-l border-border/70 pl-2.5">
+        <span className={cn("inline-flex shrink-0 items-center gap-1", (showEma || summary.nearestSupport) && "border-l border-border/70 pl-2.5")}>
           <span className="text-muted-foreground font-medium">{isVi ? "Trên" : "Res"}</span>
           <span className="font-semibold text-foreground">{summary.nearestResistance.label}</span>
           <span className="text-foreground/85">
@@ -90,7 +94,7 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
       )}
 
       {summary.mtfTotalCount !== undefined && summary.mtfBullCount !== undefined && (
-        <span className="hidden @[680px]/aurora:inline-flex shrink-0 items-center gap-1 border-l border-border/70 pl-2.5 text-muted-foreground font-medium">
+        <span className={cn("inline-flex shrink-0 items-center gap-1 text-muted-foreground font-medium", (showEma || summary.nearestSupport || summary.nearestResistance) && "border-l border-border/70 pl-2.5")}>
           MTF
           <span className="font-semibold text-foreground">
             {summary.mtfBullCount}/{summary.mtfTotalCount}
