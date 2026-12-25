@@ -91,7 +91,7 @@ export function TerminalChartToolbarOverflow({
           className="w-full justify-between px-3 rounded-lg border-border/75 bg-background/60 font-mono text-xs font-semibold touch-manipulation"
         >
           <span className="inline-flex items-center gap-2 min-w-0">
-            <LayersIcon className="size-3.5 text-primary shrink-0" />
+            <LayersIcon className="size-3.5 text-muted-foreground shrink-0" />
             <span className="truncate">{isVi ? "Chỉ báo" : "Indicators"}</span>
           </span>
           {activeIndicatorCount > 0 ? (

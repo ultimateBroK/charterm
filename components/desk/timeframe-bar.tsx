@@ -271,11 +271,9 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  `h-[22px] min-h-0 min-w-0 px-2 text-[11px] font-mono font-semibold uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-all`,
+                  `h-6 min-h-0 min-w-0 px-1.5 max-[359px]:px-1 text-[11px] font-mono font-medium uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-colors`,
                   isActive
-                    ? surface === "island"
-                      ? "bg-primary/16 text-primary ring-1 ring-inset ring-primary/45 shadow-[0_0_12px_-4px_var(--primary)] font-bold hover:not-disabled:bg-primary/22 dark:bg-primary/18 dark:text-primary"
-                      : "bg-primary/15 text-primary ring-1 ring-inset ring-primary/40 font-bold hover:not-disabled:bg-primary/20"
+                    ? "bg-foreground/10 text-foreground ring-1 ring-inset ring-border font-semibold hover:not-disabled:bg-foreground/15"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -294,8 +292,8 @@ function TimeframeBarImpl({
                 size="icon-xs"
                 data-active={open || undefined}
                 aria-expanded={open}
-                className={`size-[22px] min-h-0 min-w-0 touch-manipulation pointer-coarse:size-8 ${PHONE_CHROME_SIZE_SM}`}
-                title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
+                className={`size-6 min-h-0 min-w-0 touch-manipulation pointer-coarse:size-8 ${PHONE_CHROME_SIZE_SM}`}
+                title={isVi ? "Khung thời gian khác" : "More timeframes"}
                 aria-label="Timeframe menu"
               >
                 <ToggleChevron open={open} className="size-3" />

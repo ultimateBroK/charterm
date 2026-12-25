@@ -133,6 +133,7 @@ export function CommandBar({
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
+        currentHubInfo.key === "terminal" && "max-[359px]:px-1.5",
         className
       )}
     >
@@ -147,9 +148,8 @@ export function CommandBar({
           <Breadcrumb.List
             className={cn(
               "gap-1.5",
-              hasSubtabs &&
-                "[&>[data-slot=breadcrumb-separator]]:hidden sm:[&>[data-slot=breadcrumb-separator]]:flex",
-              isChatHub &&
+              currentHubInfo.key === "terminal" && "max-[359px]:gap-0",
+              (hasSubtabs || isChatHub || currentHubInfo.key === "terminal") &&
                 "[&>[data-slot=breadcrumb-separator]]:hidden sm:[&>[data-slot=breadcrumb-separator]]:flex"
             )}
           >
@@ -206,7 +206,7 @@ export function CommandBar({
               </>
             ) : (
               <Breadcrumb.Item>
-                <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 text-caption font-semibold tracking-tight">
+                <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 max-[359px]:px-0 text-caption font-semibold">
                   {currentHubInfo.label}
                 </Breadcrumb.Page>
               </Breadcrumb.Item>

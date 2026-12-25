@@ -218,7 +218,7 @@ export function SplitChartHeaderIslands({
               : "Left pane timeframe (click to focus)"
           }
           className={cn(
-            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-[10px] font-bold uppercase leading-none transition-colors cursor-pointer select-none",
+            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-[11px] font-semibold uppercase leading-none transition-colors cursor-pointer select-none",
             isLeft
               ? "bg-primary text-primary-foreground shadow-sm"
               : "bg-muted/60 text-muted-foreground hover:text-foreground",
@@ -249,7 +249,7 @@ export function SplitChartHeaderIslands({
               : "Right pane timeframe (click to focus)"
           }
           className={cn(
-            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-[10px] font-bold uppercase leading-none transition-colors cursor-pointer select-none",
+            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-[11px] font-semibold uppercase leading-none transition-colors cursor-pointer select-none",
             !isLeft
               ? "bg-primary text-primary-foreground shadow-sm"
               : "bg-muted/60 text-muted-foreground hover:text-foreground",
@@ -288,8 +288,8 @@ export function SplitChartHeaderIslands({
                 aria-label={isVi ? "Chỉ báo và chế độ Calm" : "Indicators and Calm mode"}
                 className="gap-1 px-2 h-7 rounded-lg border border-transparent bg-transparent font-mono text-xs text-foreground/90 hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.08]"
               >
-                <span className="italic font-semibold text-xs leading-none text-primary">fx</span>
-                <span className="inline-flex h-4 min-w-[20px] items-center justify-center rounded-md bg-primary/14 border border-primary/30 px-1 font-mono text-[10.5px] font-semibold leading-none text-primary tabular-nums">
+                <span className="font-medium text-xs leading-none text-foreground">fx</span>
+                <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
                   {activeIndicatorCount > 0 ? `${visibleCount}/${activeIndicatorCount}` : "0"}
                 </span>
                 {calmActiveCount > 0 ? (
@@ -317,14 +317,14 @@ export function SplitChartHeaderIslands({
                   ? `Chỉ báo · ${isLeft ? "Trái" : "Phải"} (${timeframe.toUpperCase()})`
                   : `Indicators · ${isLeft ? "Left" : "Right"} (${timeframe.toUpperCase()})`}
               </span>
-              <span className="rounded-md border border-primary/30 bg-primary/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary tabular-nums">
+              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 Calm {calmActiveCount}/7
               </span>
             </div>
 
             {/* Focus Lens Pills */}
             <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="text-[11px] font-medium text-muted-foreground">
                 {isVi ? "Góc nhìn nhanh" : "Focus lens"}
               </div>
               <div className="grid grid-cols-4 gap-1">
@@ -474,7 +474,7 @@ export function SplitChartHeaderIslands({
             onClick={onOpenFeedSettings}
             className="border border-transparent"
           >
-            <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
+            <SlidersHorizontalIcon aria-hidden="true" />
           </Toolbar.Button>
 
           <Toolbar.Button

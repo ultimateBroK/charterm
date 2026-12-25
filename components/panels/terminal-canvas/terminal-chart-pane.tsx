@@ -920,6 +920,7 @@ export function TerminalChartPane({
               dataSource={dataSource}
               isVi={isVi}
               surface="island"
+              className="@max-[480px]/toolbar:gap-1 @max-[480px]/toolbar:px-1 @max-[330px]/toolbar:px-0.5"
               livePrice={liveCandle?.close ?? null}
               priceTrend={
                 liveCandle
@@ -942,6 +943,7 @@ export function TerminalChartPane({
               onIndicatorsChange={onIndicatorsChange}
               isLiveFeedActive={isLiveFeedActive}
               surface="island"
+              className="@max-[480px]/toolbar:px-1"
             />
           </div>
         }
@@ -997,11 +999,10 @@ export function TerminalChartPane({
                     : `Indicators (${activeIndicatorCount})`
                 }
               >
-                <span className="italic font-semibold text-xs leading-none text-primary">fx</span>
+                <span className="font-medium text-xs leading-none text-foreground">fx</span>
                 {activeIndicatorCount > 0 ? (
                   <>
-                    <span className="text-muted-foreground/55 text-[10px]" aria-hidden="true">·</span>
-                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-primary/14 border border-primary/30 px-1 font-mono text-[11px] font-semibold leading-none text-primary tabular-nums">
+                    <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
                       {activeIndicatorCount}
                     </span>
                   </>
@@ -1046,7 +1047,7 @@ export function TerminalChartPane({
                   activeIndicatorCount > 0 && "text-primary",
                 )}
               >
-                <span className="italic font-semibold text-[11px] leading-none text-primary">fx</span>
+                <span className="font-medium text-[11px] leading-none">fx</span>
               </Toolbar.Button>
             ) : null}
             {layoutControlSlot}
@@ -1062,7 +1063,7 @@ export function TerminalChartPane({
               }}
               className="border border-transparent"
             >
-              <SlidersHorizontalIcon className="text-primary" aria-hidden="true" />
+              <SlidersHorizontalIcon aria-hidden="true" />
             </Toolbar.Button>
 
             <Toolbar.Button
@@ -1076,7 +1077,7 @@ export function TerminalChartPane({
               className={cn(
                 "hidden @[700px]/toolbar:inline-flex border border-transparent",
                 barReplay.isReplayActive &&
-                  "border-warn/45 bg-warn/15 text-warn shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--warn)] hover:bg-warn/20 hover:text-warn",
+                  "border-warn/45 bg-warn/15 text-warn hover:bg-warn/20 hover:text-warn",
               )}
             >
               <HistoryIcon aria-hidden="true" />
@@ -1085,7 +1086,7 @@ export function TerminalChartPane({
         }
         subHeaderSlot={
           <>
-            <div className="@[860px]/toolbar:hidden flex flex-col gap-1.5 px-2 pb-1">
+            <div className="@[860px]/toolbar:hidden flex flex-col gap-1 px-1.5 pb-1">
               <div className="w-full min-w-0 overflow-x-auto scrollbar-none pr-1">
                 <TimeframeBar
                   timeframe={timeframe}

@@ -499,7 +499,7 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   .desk-phone-h-sm {
     height: 1.5rem;
     min-height: 0;
-    min-width: 2rem;
+    min-width: min(2rem, 9.5vw);
   }
   .desk-phone-pad {
     padding: 0.125rem;

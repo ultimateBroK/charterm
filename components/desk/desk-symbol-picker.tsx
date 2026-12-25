@@ -679,7 +679,7 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
               size="sm"
               ringClassName="ring-card"
             />
-            <span className="font-bold text-xs tracking-tight text-foreground">{displaySymbol}</span>
+            <span className="font-semibold text-xs text-foreground">{displaySymbol}</span>
             {livePrice != null && Number.isFinite(livePrice) && livePrice > 0 ? (
               <Badge
                 variant={
@@ -690,7 +690,7 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
                       : "outline"
                 }
                 size="sm"
-                className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums"
+                className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums @max-[28rem]/toolbar:hidden"
               >
                 <RollingNumber
                   value={livePrice}

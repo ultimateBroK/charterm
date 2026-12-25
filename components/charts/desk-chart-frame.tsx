@@ -225,10 +225,7 @@ export function DeskChartFrame({
           data-testid={toolbarTestId}
           role="toolbar"
           aria-label={isVi ? "Thanh công cụ biểu đồ" : "Chart toolbar"}
-          className={cn(
-            "flex flex-wrap items-center justify-between gap-1.5 px-1.5 min-w-0",
-            seamlessHeader ? "py-1 min-h-9" : "py-1 min-h-9",
-          )}
+          className="flex flex-wrap items-center justify-between gap-1.5 px-1.5 min-w-0 py-1 min-h-9"
         >
           {/* Left Identity & Status Group */}
           <div className={cn("flex flex-wrap items-center gap-1.5 min-w-0", seamlessHeader && "pointer-events-auto")}>
@@ -267,7 +264,7 @@ export function DeskChartFrame({
                       "border border-transparent",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       measureActive &&
-                        "border-info/45 bg-info/15 text-info shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--info)] hover:bg-info/20 hover:text-info",
+                        "border-primary/35 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
                     )}
                   >
                     <RulerIcon aria-hidden="true" />
@@ -288,7 +285,7 @@ export function DeskChartFrame({
                       drawingCount > 0 && "mr-1",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       (drawingOpen || drawingActive) &&
-                        "border-primary/45 bg-primary/15 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--primary)] hover:bg-primary/20 hover:text-primary",
+                        "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
                     )}
                   >
                     <PenToolIcon aria-hidden="true" />
@@ -317,9 +314,9 @@ export function DeskChartFrame({
                     aria-pressed={expanded}
                     onClick={onToggleExpand}
                     className={cn(
-                      "border border-transparent transition-[color,background-color,border-color,box-shadow] duration-200",
+                      "border border-transparent transition-colors duration-150",
                       expanded &&
-                        "border-primary/45 bg-primary/15 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_0_12px_-4px_var(--primary)] hover:bg-primary/20 hover:text-primary",
+                        "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
                       expandClassName,
                     )}
                   >
