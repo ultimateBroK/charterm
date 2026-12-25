@@ -87,6 +87,12 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
     let hasSized = false;
     let snapCrispUntil = 0;
 
+    const shouldShrinkBacking = (targetW: number, targetH: number) => {
+      const backing = backingSizeRef.current;
+      const maxWidthSlack = Math.min(420, Math.max(180, Math.round(targetW * 0.35)));
+      return backing.w - targetW > maxWidthSlack || backing.h - targetH > 120;
+    };
+
     const applyCanvasBackingSizes = (
       targetW: number,
       targetH: number,
@@ -270,8 +276,7 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
           }
           isResizingRef.current = false;
           syncSettledPriceRange();
-          const backing = backingSizeRef.current;
-          const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
+          const shouldShrink = shouldShrinkBacking(lastW, lastH);
           applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
             allowShrink: shouldShrink,
           });
@@ -281,8 +286,7 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
         return;
       }
 
-      const backing = backingSizeRef.current;
-      const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
+      const shouldShrink = shouldShrinkBacking(lastW, lastH);
 
       // Expanding x-glide / xy-glide already rendered 1 crisp full-detail frame at target frozenW/frozenH
       if (
@@ -487,6 +491,9 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
             };
           }
 
+          needsFullBackingClearRef.current = true;
+          lastBgKeyRef.current = "";
+          lastScalesKeyRef.current = "";
           applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
           drawFrameRef.current();
 
@@ -684,6 +691,9 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
             }
 
             clearHudForGlide();
+            needsFullBackingClearRef.current = true;
+            lastBgKeyRef.current = "";
+            lastScalesKeyRef.current = "";
             applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
             drawFrameRef.current();
 
@@ -777,6 +787,9 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
             };
           }
 
+          needsFullBackingClearRef.current = true;
+          lastBgKeyRef.current = "";
+          lastScalesKeyRef.current = "";
           applyCanvasBackingSizes(frozenW, frozenH, frozenPlotW, frozenPlotH, lastDpr);
           drawFrameRef.current();
 
@@ -1055,8 +1068,7 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
           kinematicsRef.current.syncPriceRangeForHeight(nextVp.targetPriceRange, false);
           viewportRef.current = kinematicsRef.current.getViewportState(dpr);
         }
-        const backing = backingSizeRef.current;
-        const shouldShrink = backing.w - w > 420 || backing.h - h > 120;
+        const shouldShrink = shouldShrinkBacking(w, h);
         applyCanvasBackingSizes(w, h, plotW, currentMainPlotH, dpr, {
           allowShrink: shouldShrink,
         });
@@ -1081,8 +1093,7 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
           isResizingRef.current = false;
           activeVerticalResize = false;
           syncSettledPriceRange();
-          const backing = backingSizeRef.current;
-          const shouldShrink = backing.w - lastW > 420 || backing.h - lastH > 120;
+          const shouldShrink = shouldShrinkBacking(lastW, lastH);
           applyCanvasBackingSizes(lastW, lastH, lastPlotW, lastMainPlotH, lastDpr, {
             allowShrink: shouldShrink,
           });

@@ -322,7 +322,7 @@ export function AuroraChartOverlays({
                 fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-px right-px top-0 items-center justify-center overflow-hidden rounded-[3px] px-px font-mono font-bold leading-none text-white select-none"
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[3px] px-1 font-mono font-bold leading-none text-white select-none"
             >
               <span ref={livePriceTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>

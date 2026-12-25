@@ -47,6 +47,7 @@ export function useAuroraRenderLoop(
   scaleApi: ScaleAndLegendApi,
 ) {
   const { getCachedTimeTicks, syncScaleOverlay, applyCrosshairPosition } = scaleApi;
+  const lastRenderedScalesDimsRef = useRef<{ w: number; pw: number }>({ w: 0, pw: 0 });
   const { lines, markers, bands, panes, marks, decimals, enableDrawingTools, layers } = props;
   const {
     theme,
@@ -530,8 +531,16 @@ export function useAuroraRenderLoop(
         if (ctx) {
           ctx.save();
           ctx.scale(canvasDpr, canvasDpr);
-          if (fullClear) {
-            ctx.clearRect(0, 0, clearW, clearH);
+          const scalesDimsChanged =
+            lastRenderedScalesDimsRef.current.w !== vp.dimensions.width ||
+            lastRenderedScalesDimsRef.current.pw !== vp.dimensions.plotWidth;
+          if (fullClear || scalesDimsChanged) {
+            ctx.clearRect(
+              0,
+              0,
+              Math.max(clearW, backingSizeRef.current.w),
+              Math.max(clearH, backingSizeRef.current.h),
+            );
           } else {
             const pw = Math.floor(vp.dimensions.plotWidth);
             const clearTop = Math.floor(
@@ -540,6 +549,10 @@ export function useAuroraRenderLoop(
             ctx.clearRect(pw, 0, clearW - pw, clearH);
             ctx.clearRect(0, clearTop, pw, clearH - clearTop);
           }
+          lastRenderedScalesDimsRef.current = {
+            w: vp.dimensions.width,
+            pw: vp.dimensions.plotWidth,
+          };
 
           const lastCandle = resolveLiveMarketCandle(buffer, layout.count, rawCandles);
           const lastPrice = lastCandle ? lastCandle.close : null;

@@ -639,8 +639,8 @@ export function useAuroraChartState(props: ResolvedAuroraChartProps) {
   }, [lastCandleClose, decimals]);
   const getPriceScaleWidth = useCallback(
     (w: number) => {
-      const extraPx = Math.max(0, priceScaleCharEstimate - 7) * 6;
-      const baseW = (w < 640 ? 50 : 58) + extraPx;
+      const extraPx = Math.max(0, priceScaleCharEstimate - 7) * 7;
+      const baseW = (w < 640 ? 58 : 68) + extraPx;
       return Math.round(baseW * Math.max(1, chartTextScale));
     },
     [chartTextScale, priceScaleCharEstimate],
