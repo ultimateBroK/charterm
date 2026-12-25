@@ -5,14 +5,14 @@ import { describe, it } from "node:test";
 import { test } from "bun:test";
 import { evaluateJevSignal, evaluateJuliaSignal, queryJevApi } from "./jev-bridge";
 
-const juliaModelPath = path.join(process.cwd(), "models", "julia-1", "model.safetensors");
+const juliaModelPath = path.join(process.cwd(), "models", "julia-2-flash", "text.safetensors");
 const juliaBinName = process.platform === "win32" ? "charterm_julia.exe" : "charterm_julia";
 const hasLocalJuliaArtifacts =
   existsSync(juliaModelPath) &&
   (existsSync(path.join(process.cwd(), "target", "release", juliaBinName)) ||
     existsSync(path.join(process.cwd(), "target", "debug", juliaBinName)));
 
-describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
+describe("Decision AI Bridge (Julia-2-Flash Local & Jev TypeSafe AI)", () => {
   it("gracefully falls back when TYPESAFE_API_KEY is not set for Jev provider", async () => {
     const originalProvider = process.env.DECISION_PROVIDER;
     const originalKey = process.env.TYPESAFE_API_KEY;
@@ -74,65 +74,40 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
       else process.env.DECISION_PROVIDER = originalProvider;
     }
   });
-  it("returns disabled fast when ENABLE_LOCAL_JULIA_INFERENCE is not set", async () => {
-    const originalEnable = process.env.ENABLE_LOCAL_JULIA_INFERENCE;
-    delete process.env.ENABLE_LOCAL_JULIA_INFERENCE;
-    try {
-      const result = await evaluateJuliaSignal({
-        symbol: "XAUUSD",
-        timeframe: "m15",
-        stance: "buy",
-        lastPrice: 2685.5,
-      });
-      assert.strictEqual(result.available, false);
-      assert.ok(result.reason?.includes("disabled"));
-    } finally {
-      if (originalEnable) {
-        process.env.ENABLE_LOCAL_JULIA_INFERENCE = originalEnable;
-      }
-    }
-  });
-
   test.skipIf(!hasLocalJuliaArtifacts)(
-    "executes local Julia 1 decision model successfully without any API key when enabled",
+    "executes local Julia-2-Flash decision model by default without any flag or API key",
     { timeout: 30000 },
     async () => {
-    const originalProvider = process.env.DECISION_PROVIDER;
-    const originalEnable = process.env.ENABLE_LOCAL_JULIA_INFERENCE;
-    process.env.DECISION_PROVIDER = "julia";
-    process.env.ENABLE_LOCAL_JULIA_INFERENCE = "true";
+      const originalProvider = process.env.DECISION_PROVIDER;
+      delete process.env.DECISION_PROVIDER;
 
-    try {
-      const result = await evaluateJuliaSignal(
-        {
-          symbol: "XAUUSD",
-          timeframe: "m15",
-          stance: "buy",
-          lastPrice: 2685.5,
-          confluenceScore: 78,
-        },
-        25000,
-      );
+      try {
+        const result = await evaluateJuliaSignal(
+          {
+            symbol: "XAUUSD",
+            timeframe: "m15",
+            stance: "buy",
+            lastPrice: 2685.5,
+            confluenceScore: 78,
+          },
+          25000,
+        );
 
-      assert.strictEqual(result.available, true);
-      assert.strictEqual(typeof result.decision, "boolean");
-      assert.strictEqual(typeof result.winProbability, "number");
-      assert.strictEqual(typeof result.regime, "string");
-      assert.strictEqual(typeof result.qualityScore, "number");
-      assert.strictEqual(result.model, "Julia-1-144M-Local");
-    } finally {
-      if (originalEnable) {
-        process.env.ENABLE_LOCAL_JULIA_INFERENCE = originalEnable;
-      } else {
-        delete process.env.ENABLE_LOCAL_JULIA_INFERENCE;
+        assert.strictEqual(result.available, true);
+        assert.strictEqual(typeof result.decision, "boolean");
+        assert.strictEqual(typeof result.winProbability, "number");
+        assert.strictEqual(typeof result.regime, "string");
+        assert.strictEqual(typeof result.qualityScore, "number");
+        assert.strictEqual(result.model, "Julia-2-Flash-Local");
+      } finally {
+        if (originalProvider) {
+          process.env.DECISION_PROVIDER = originalProvider;
+        } else {
+          delete process.env.DECISION_PROVIDER;
+        }
       }
-      if (originalProvider) {
-        process.env.DECISION_PROVIDER = originalProvider;
-      } else {
-        delete process.env.DECISION_PROVIDER;
-      }
-    }
-  });
+    },
+  );
 
   it("queryJevApi sends TypeSafe /v1/systemone payload and maps answers cleanly", async () => {
     let seenAuth = "";

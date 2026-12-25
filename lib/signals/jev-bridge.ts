@@ -107,7 +107,7 @@ async function queryJuliaDaemon(
       regime: parsed.regime ?? null,
       regimeConfidence: typeof parsed.regime_confidence === "number" ? parsed.regime_confidence : null,
       qualityScore: typeof parsed.quality_score === "number" ? parsed.quality_score : null,
-      model: parsed.model ?? "Julia-1-Daemon",
+      model: parsed.model ?? "Julia-2-Flash-Daemon",
     };
   } catch {
     return null;
@@ -299,22 +299,12 @@ export async function evaluateJevSignal(
     }
   }
 
-  // 3. Default: Run local Julia 1 Decision Model via subprocess if enabled
-  const isJuliaEnabled = process.env.ENABLE_LOCAL_JULIA_INFERENCE === "true";
-  if (!isJuliaEnabled) {
-    return {
-      available: false,
-      decision: null,
-      winProbability: null,
-      regime: null,
-      regimeConfidence: null,
-      qualityScore: null,
-      reason: "Local Julia inference is disabled (set ENABLE_LOCAL_JULIA_INFERENCE=true to enable)",
-    };
-  }
-
-  const localModelPath = path.join(process.cwd(), "models", "julia-1", "model.safetensors");
-  const hasLocalJulia = fs.existsSync(localModelPath);
+  // 3. Default: Run local Julia-2-Flash Decision Model via pure-Rust worker when present
+  const juliaDir = path.join(process.cwd(), "models", "julia-2-flash");
+  const hasLocalJulia =
+    fs.existsSync(path.join(juliaDir, "text.safetensors")) &&
+    fs.existsSync(path.join(juliaDir, "trunk", "config.json")) &&
+    fs.existsSync(path.join(juliaDir, "tokenizer", "tokenizer.json"));
 
   if (hasLocalJulia) {
     const res = await runRustJuliaWorker(input, timeoutMs);
@@ -335,16 +325,6 @@ export async function evaluateJevSignal(
     };
   }
 
-  // 4. Fallback to Jev if Julia model files are missing but Jev API key is present
-  const apiKey = process.env.TYPESAFE_API_KEY?.trim();
-  if (apiKey) {
-    const res = await queryJevApi(input, apiKey, timeoutMs);
-    if (res.available) {
-      setCachedJuliaDecision(input, res);
-    }
-    return res;
-  }
-
   return {
     available: false,
     decision: null,
@@ -352,7 +332,7 @@ export async function evaluateJevSignal(
     regime: null,
     regimeConfidence: null,
     qualityScore: null,
-    reason: "Neither local Julia-1 model nor TYPESAFE_API_KEY is available",
+    reason: "Local Julia-2-Flash model not found at models/julia-2-flash",
   };
 }
 
@@ -444,7 +424,7 @@ function parseJuliaJsonLine(parsed: unknown): JevDecisionResult {
     regimeConfidence:
       typeof rec.regime_confidence === "number" ? rec.regime_confidence : null,
     qualityScore: typeof rec.quality_score === "number" ? rec.quality_score : null,
-    model: typeof rec.model === "string" ? rec.model : "Julia-1-144M-Local",
+    model: typeof rec.model === "string" ? rec.model : "Julia-2-Flash-Local",
   };
 }
 

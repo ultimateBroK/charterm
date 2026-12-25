@@ -158,7 +158,7 @@ flowchart LR
 | **Neural TTS** | Python Kokoro/Piper worker (`onnxruntime`) | Pure-Rust `crates/charterm_tts` (`623K`) NDJSON daemon (`dlopen` / `LoadLibraryExW` for ONNX Runtime + eSpeak NG) |
 | **News & Propr WS** | TS fetchers & JS WebSocket wrapper | `crates/charterm_news` (`675K`, `libcurl` FFI, 20 sources) + `crates/charterm_ws_bridge` (`494K`) |
 | **Shared `libcurl` FFI** | Duplicated C bindings per crate | `crates/charterm_curl` shared HTTP/WS FFI crate |
-| **Local Decision Model** | Python PyTorch `Julia-1` | Pure-Rust `crates/charterm_julia` (`712K`) safetensors + BLAS inference |
+| **Local Decision Model** | Python PyTorch `Julia-1` | Pure-Rust `crates/charterm_julia` (`Julia-2-Flash` Qwen3.5 hybrid, packed int4/int8 `text.safetensors`, AVX2+FMA) |
 | **Docker Runner** | Required Bun + `node_modules` + Python/PyTorch/`sharp` | `debian:bookworm-slim` with `charterm_server` + static `dist/client` (**zero Bun, zero Node, zero Python**) |
 
 ---

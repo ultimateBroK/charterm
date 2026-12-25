@@ -13,7 +13,7 @@
   - `crates/charterm_core`: SMC/ORB/backtest engine (`rlib` linked into `charterm_server`, plus `cdylib` loaded via Bun FFI `dlopen` `<0.2ms` -> TS `~1ms`).
   - `crates/charterm_curl`: Shared hardened `libcurl` HTTP & WebSocket FFI crate used by `server`, `news`, and `ws_bridge`.
   - `crates/charterm_server`: Axum HTTP/SSE server, 48 `/api/*` routes, `rusqlite`, AI streaming, Telegram SVG/PNG chart rasterizer, MT5/Gate/Propr workers.
-  - `crates/charterm_ws_bridge`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_julia`: Native companion binaries for Propr WS, 20-source news scraping, Kokoro/Piper neural TTS, and local Julia-1 inference.
+  - `crates/charterm_ws_bridge`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_julia`: Native companion binaries for Propr WS, 20-source news scraping, Kokoro/Piper neural TTS, and local `Julia-2-Flash` Qwen3.5 hybrid decision inference.
 - **Market Data**:
   - `MarketFeedHub`: MT5 Local MCP -> Gate Spot/TradFi WebSocket -> Gate REST (2 req/s token bucket).
   - SSE stream (`/api/desk/candle-stream`) + Economic Calendar (stale cache fallback) + Propr.xyz gateway (`/api/propr/*`).
