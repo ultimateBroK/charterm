@@ -197,15 +197,77 @@ mod tests {
     }
 }
 
+fn print_startup_summary(state: &AppState, env_loaded: usize) {
+    use charterm_server::http::logging;
+    let ds_ok = !charterm_server::ai::provider::resolve_provider_server_key(
+        state,
+        charterm_server::ai::provider::ProviderId::DeepSeek,
+    )
+    .is_empty();
+    let gg_ok = !charterm_server::ai::provider::resolve_provider_server_key(
+        state,
+        charterm_server::ai::provider::ProviderId::Google,
+    )
+    .is_empty();
+    let ds_model = charterm_server::ai::provider::resolve_model_id(
+        charterm_server::ai::provider::ProviderId::DeepSeek,
+        None,
+    );
+    let gg_model = charterm_server::ai::provider::resolve_model_id(
+        charterm_server::ai::provider::ProviderId::Google,
+        None,
+    );
+    let effort = charterm_server::ai::provider::resolve_reasoning_effort();
+    let decision_provider = std::env::var("DECISION_PROVIDER")
+        .unwrap_or_else(|_| "julia".into())
+        .trim()
+        .to_ascii_lowercase();
+    let julia_status = state.julia.startup_status_line();
+
+    logging::info(
+        "boot",
+        format!(
+            "env={env_loaded} log={} format={} db=data/{{charterm,market-history}}.sqlite",
+            logging::active_level().json_label(),
+            logging::active_format_name()
+        ),
+    );
+    logging::info(
+        "boot",
+        format!(
+            "ai deepseek={}({ds_model}, effort={effort}) google={}({gg_model})",
+            if ds_ok { "key:ok" } else { "key:none" },
+            if gg_ok { "key:ok" } else { "key:none" }
+        ),
+    );
+    if decision_provider == "jev" {
+        let jev_ok = std::env::var("TYPESAFE_API_KEY")
+            .ok()
+            .is_some_and(|s| !s.trim().is_empty());
+        logging::info(
+            "boot",
+            format!(
+                "decision provider=jev api_key={}",
+                if jev_ok { "ok" } else { "missing" }
+            ),
+        );
+    } else if julia_status.contains("ready") {
+        logging::info("boot", format!("decision {julia_status}"));
+    } else {
+        logging::warn("boot", format!("decision {julia_status}"));
+    }
+    logging::info(
+        "boot",
+        "workers mt5_worker=on signal_evaluator=on wal_checkpoint=300s",
+    );
+}
+
 fn main() {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     // Load `.env` and `.env.local` before initializing Tokio worker threads or reading config env vars.
     let loaded = charterm_server::env_loader::load_dotenv_dir(&cwd);
-    if loaded > 0 {
-        println!("[charterm_server] loaded {loaded} env entries from .env / .env.local");
-    }
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
-    rt.block_on(async_main(cwd));
+    rt.block_on(async_main(cwd, loaded));
 }
 
 async fn wait_for_shutdown_signal() {
@@ -231,7 +293,7 @@ async fn wait_for_shutdown_signal() {
     }
 }
 
-async fn async_main(cwd: PathBuf) {
+async fn async_main(cwd: PathBuf, env_loaded: usize) {
     let data_dir = cwd.join("data");
     let drizzle_dir = cwd.join("drizzle");
     let client_dir = cwd.join("dist/client");
@@ -291,6 +353,7 @@ async fn async_main(cwd: PathBuf) {
     let raw_host = std::env::var("HOST").ok();
     let listeners = bind_listeners(raw_host.as_deref(), port).await;
     print_listen_banner(raw_host.as_deref(), port, &listeners);
+    print_startup_summary(&state, env_loaded);
 
     let (signal_tx, signal_rx) = tokio::sync::oneshot::channel::<()>();
     let serve_state = state.clone();

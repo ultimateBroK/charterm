@@ -176,12 +176,6 @@ impl ServerMetrics {
     }
 }
 
-fn access_log_enabled() -> bool {
-    std::env::var("CHARTERM_ACCESS_LOG")
-        .ok()
-        .is_some_and(|v| v.trim() == "1")
-}
-
 pub async fn request_metrics_middleware(
     State(state): State<Arc<AppState>>,
     req: Request,
@@ -190,6 +184,7 @@ pub async fn request_metrics_middleware(
     let start = Instant::now();
     let method = req.method().as_str().to_string();
     let path = req.uri().path().to_string();
+    let query = req.uri().query().map(ToOwned::to_owned);
     let req_id = req
         .headers()
         .get("x-request-id")
@@ -208,19 +203,14 @@ pub async fn request_metrics_middleware(
         res.headers_mut().insert("x-request-id", hv);
     }
 
-    if access_log_enabled() && !path.starts_with("/assets/") && (path != "/healthz" || status >= 400)
-    {
-        let log_line = serde_json::json!({
-            "ts": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-            "level": if status >= 500 { "error" } else if status >= 400 { "warn" } else { "info" },
-            "requestId": req_id,
-            "method": method,
-            "path": path,
-            "status": status,
-            "durationMs": duration_ms,
-        });
-        println!("{log_line}");
-    }
+    crate::http::logging::log_http_request(
+        &req_id,
+        &method,
+        &path,
+        query.as_deref(),
+        status,
+        duration_ms,
+    );
 
     res
 }

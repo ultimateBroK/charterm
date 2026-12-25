@@ -333,6 +333,11 @@ pub fn spawn_openai_chat_loop(
     let (tx, rx) = mpsc::channel::<Result<Bytes, Infallible>>(128);
 
     tokio::spawn(async move {
+        let turn_start = std::time::Instant::now();
+        let mut total_tool_calls: usize = 0;
+        let mut total_prompt_tokens: u64 = 0;
+        let mut total_completion_tokens: u64 = 0;
+
         if !emit(&tx, json!({ "type": "start" })).await {
             return;
         }
@@ -346,6 +351,22 @@ pub fn spawn_openai_chat_loop(
         let completions_url = format!("{}/chat/completions", cfg.base_url.trim_end_matches('/'));
         let effort = resolve_reasoning_effort();
         let google_effort = resolve_google_reasoning_effort(cfg.thinking_enabled, &cfg.model_id);
+        let active_effort = if cfg.provider == ProviderId::DeepSeek {
+            if cfg.thinking_enabled { effort } else { "off" }
+        } else {
+            google_effort
+        };
+        crate::http::logging::info(
+            "chat",
+            format!(
+                "start provider={} model={} key={} effort={active_effort} tools={} msgs={}",
+                cfg.provider.as_str(),
+                cfg.model_id,
+                cfg.key_source,
+                tools_payload.len(),
+                cfg.messages.len()
+            ),
+        );
 
         for step in 0..MAX_TOOL_STEPS {
             if !emit(&tx, json!({ "type": "start-step" })).await {
@@ -456,6 +477,14 @@ pub fn spawn_openai_chat_loop(
                     let Ok(parsed) = serde_json::from_str::<Value>(data) else {
                         continue;
                     };
+                    if let Some(usage) = parsed.get("usage").and_then(Value::as_object) {
+                        if let Some(pt) = usage.get("prompt_tokens").and_then(Value::as_u64) {
+                            total_prompt_tokens += pt;
+                        }
+                        if let Some(ct) = usage.get("completion_tokens").and_then(Value::as_u64) {
+                            total_completion_tokens += ct;
+                        }
+                    }
                     let Some(choice) = parsed["choices"].as_array().and_then(|c| c.first()) else {
                         continue;
                     };
@@ -633,6 +662,15 @@ pub fn spawn_openai_chat_loop(
             if let Some(raw_err) = stream_err {
                 let msg =
                     translate_stream_error(&raw_err, cfg.provider, cfg.key_source, cfg.is_vi);
+                crate::http::logging::error(
+                    "chat",
+                    format!(
+                        "error provider={} model={} step={} err={raw_err}",
+                        cfg.provider.as_str(),
+                        cfg.model_id,
+                        step + 1
+                    ),
+                );
                 let _ = emit(&tx, json!({ "type": "error", "errorText": msg })).await;
                 let _ = emit(&tx, json!({ "type": "finish-step" })).await;
                 let _ = emit(&tx, json!({ "type": "finish", "finishReason": "error" })).await;
@@ -641,6 +679,21 @@ pub fn spawn_openai_chat_loop(
             }
 
             if pending_calls.is_empty() {
+                let dur = crate::http::logging::format_duration_ms(turn_start.elapsed().as_millis() as u64);
+                let tok_info = if total_prompt_tokens > 0 || total_completion_tokens > 0 {
+                    format!(" tok={total_prompt_tokens}+{total_completion_tokens}")
+                } else {
+                    String::new()
+                };
+                crate::http::logging::info(
+                    "chat",
+                    format!(
+                        "done  provider={} model={} steps={} tools={total_tool_calls} reason=stop{tok_info} {dur}",
+                        cfg.provider.as_str(),
+                        cfg.model_id,
+                        step + 1
+                    ),
+                );
                 let _ = emit(&tx, json!({ "type": "finish-step" })).await;
                 let _ = emit(&tx, json!({ "type": "finish", "finishReason": "stop" })).await;
                 emit_done(&tx).await;
@@ -712,12 +765,30 @@ pub fn spawn_openai_chat_loop(
                 let args_c = args.clone();
                 async move {
                     if !is_server_tool(&name_c) {
+                        crate::http::logging::info("tool", format!("client-handoff {name_c}"));
                         return None;
                     }
+                    let arg_summary = crate::http::logging::summarize_tool_args(&args_c);
+                    let t_tool = std::time::Instant::now();
                     let out = execute_server_tool(&st, &name_c, args_c).await;
+                    let t_ms = t_tool.elapsed().as_millis() as u64;
+                    let dur = crate::http::logging::format_duration_ms(t_ms);
+                    let status = if out.is_error { "err" } else { "ok" };
+                    let bytes = out.model_text.len();
+                    let line = if arg_summary.is_empty() {
+                        format!("{name_c} -> {status} {dur} ({bytes}B)")
+                    } else {
+                        format!("{name_c}({arg_summary}) -> {status} {dur} ({bytes}B)")
+                    };
+                    if out.is_error {
+                        crate::http::logging::warn("tool", line);
+                    } else {
+                        crate::http::logging::info("tool", line);
+                    }
                     Some((id_c, out))
                 }
             });
+            total_tool_calls += parsed_calls.len();
 
             let outputs = join_all(futs).await;
             for item in outputs.into_iter().flatten() {
@@ -747,6 +818,16 @@ pub fn spawn_openai_chat_loop(
                 } else {
                     "length"
                 };
+                let dur = crate::http::logging::format_duration_ms(turn_start.elapsed().as_millis() as u64);
+                crate::http::logging::info(
+                    "chat",
+                    format!(
+                        "done  provider={} model={} steps={} tools={total_tool_calls} reason={reason} {dur}",
+                        cfg.provider.as_str(),
+                        cfg.model_id,
+                        step + 1
+                    ),
+                );
                 let _ = emit(&tx, json!({ "type": "finish", "finishReason": reason })).await;
                 emit_done(&tx).await;
                 return;

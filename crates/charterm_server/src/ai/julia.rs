@@ -277,6 +277,19 @@ impl JuliaManager {
         }
     }
 
+    pub fn startup_status_line(&self) -> String {
+        let model_ok = self.model_exists();
+        match (self.bin_path.as_ref(), model_ok) {
+            (Some(bin), true) => format!(
+                "provider=julia status=ready model=Julia-2-Flash-Local bin={}",
+                bin.file_name().and_then(|s| s.to_str()).unwrap_or("charterm_julia")
+            ),
+            (None, true) => "provider=julia status=missing_binary (charterm_julia)".into(),
+            (Some(_), false) => "provider=julia status=missing_weights (models/julia-2-flash)".into(),
+            (None, false) => "provider=julia status=missing_binary_and_weights".into(),
+        }
+    }
+
     fn has_model_files(dir: &Path) -> bool {
         (dir.join("text.safetensors").is_file() || dir.join("model.safetensors").is_file())
             && dir.join("trunk").join("config.json").is_file()
@@ -317,6 +330,7 @@ impl JuliaManager {
                     if should_reap {
                         if let Some(mut old) = guard.take() {
                             let _ = old.child.kill().await;
+                            crate::http::logging::info("julia", "worker stopped (idle 60s)");
                         }
                     }
                 }
@@ -354,6 +368,13 @@ impl JuliaManager {
             let mut child = cmd
                 .spawn()
                 .map_err(|e| format!("Failed to spawn charterm_julia: {e}"))?;
+            crate::http::logging::info(
+                "julia",
+                format!(
+                    "worker spawned bin={}",
+                    bin.file_name().and_then(|s| s.to_str()).unwrap_or("charterm_julia")
+                ),
+            );
             let Some(stdin) = child.stdin.take() else {
                 let _ = child.kill().await;
                 return Err("charterm_julia missing stdin".into());
@@ -382,6 +403,11 @@ impl JuliaManager {
                             }
                             if let Ok(msg) = serde_json::from_str::<JuliaWorkerRawLine>(trimmed) {
                                 if msg.ready == Some(true) {
+                                    let mname = msg.model.as_deref().unwrap_or("Julia-2-Flash-Local");
+                                    crate::http::logging::info(
+                                        "julia",
+                                        format!("worker ready model={mname}"),
+                                    );
                                     continue;
                                 }
                                 if let Some(ref msg_id) = msg.id {
@@ -590,12 +616,56 @@ impl JuliaManager {
         self.evaluate_with_timeout(input, JULIA_TIMEOUT).await
     }
 
+    fn log_decision(&self, tag: &str, input: &JuliaMarketStateInput, res: &JuliaDecisionResult, ms: u64) {
+        let stance = input.stance.to_ascii_uppercase();
+        let dur = crate::http::logging::format_duration_ms(ms);
+        if res.available {
+            let dec = match res.decision {
+                Some(true) => "GO",
+                Some(false) => "NO-GO",
+                None => "N/A",
+            };
+            let win = res
+                .win_probability
+                .map(|p| format!("{:.1}%", p * 100.0))
+                .unwrap_or_else(|| "n/a".into());
+            let reg = res.regime.as_deref().unwrap_or("n/a");
+            let rconf = res
+                .regime_confidence
+                .map(|c| format!("({:.0}%)", c * 100.0))
+                .unwrap_or_default();
+            let q = res
+                .quality_score
+                .map(|s| format!("{s}/100"))
+                .unwrap_or_else(|| "n/a".into());
+            let model = res.model.as_deref().unwrap_or("Julia-2-Flash-Local");
+            crate::http::logging::info(
+                "julia",
+                format!(
+                    "{tag:<4} {} {} {stance} -> {dec} win={win} regime={reg}{rconf} score={q} model={model} {dur}",
+                    input.symbol, input.timeframe
+                ),
+            );
+        } else {
+            let reason = res.reason.as_deref().unwrap_or("unavailable");
+            crate::http::logging::warn(
+                "julia",
+                format!(
+                    "MISS {} {} {stance} -> {reason} {dur}",
+                    input.symbol, input.timeframe
+                ),
+            );
+        }
+    }
+
     pub async fn evaluate_with_timeout(
         &self,
         input: JuliaMarketStateInput,
         timeout: Duration,
     ) -> JuliaDecisionResult {
+        let t0 = Instant::now();
         if let Some(hit) = self.cache.lock().await.get(&input) {
+            self.log_decision("HIT", &input, &hit, t0.elapsed().as_millis() as u64);
             return hit;
         }
 
@@ -610,12 +680,15 @@ impl JuliaManager {
                 .trim()
                 .to_string();
             if api_key.is_empty() {
-                return JuliaDecisionResult::unavailable("TYPESAFE_API_KEY is not configured");
+                let res = JuliaDecisionResult::unavailable("TYPESAFE_API_KEY is not configured");
+                self.log_decision("MISS", &input, &res, t0.elapsed().as_millis() as u64);
+                return res;
             }
             let res = self.query_jev_api(&input, &api_key, timeout).await;
             if res.available {
                 self.cache.lock().await.put(&input, res.clone());
             }
+            self.log_decision("JEV", &input, &res, t0.elapsed().as_millis() as u64);
             return res;
         }
 
@@ -624,12 +697,15 @@ impl JuliaManager {
             if res.available {
                 self.cache.lock().await.put(&input, res.clone());
             }
+            self.log_decision("EVAL", &input, &res, t0.elapsed().as_millis() as u64);
             return res;
         }
 
-        JuliaDecisionResult::unavailable(
+        let res = JuliaDecisionResult::unavailable(
             "Local Julia-2-Flash model not found at models/julia-2-flash",
-        )
+        );
+        self.log_decision("MISS", &input, &res, t0.elapsed().as_millis() as u64);
+        res
     }
 
     pub fn trigger_background(self: &Arc<Self>, input: JuliaMarketStateInput) {

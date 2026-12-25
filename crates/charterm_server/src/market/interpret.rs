@@ -593,10 +593,28 @@ pub async fn run_interpret(
             None => JuliaDecisionResult::unavailable("JuliaManager not attached"),
         }
     };
+    let t_start = std::time::Instant::now();
     let (llm_res, jev_res) = tokio::join!(llm_fut, julia_fut);
+    let dur = crate::http::logging::format_duration_ms(t_start.elapsed().as_millis() as u64);
+    let sym_log = input.symbol.as_deref().unwrap_or("XAUUSD");
+    let tf_log = input.timeframe.as_deref().unwrap_or("h1");
+    let j_tag = if jev_res.available {
+        let dec = if jev_res.decision == Some(true) { "GO" } else { "NO-GO" };
+        let pct = jev_res
+            .win_probability
+            .map(|p| format!("{:.0}%", p * 100.0))
+            .unwrap_or_else(|| "?".into());
+        format!("{dec}({pct})")
+    } else {
+        "off".into()
+    };
     let resp = match llm_res {
         Ok(r) if r.status().is_success() => r,
         _ => {
+            crate::http::logging::warn(
+                "interpret",
+                format!("{sym_log} {tf_log} -> fallback score={} julia={j_tag} {dur}", pre.score),
+            );
             let mut fb = build_fallback_interpret(input, &pre, &model_name);
             if jev_res.available {
                 if let Some(obj) = fb.as_object_mut() {
@@ -694,5 +712,9 @@ pub async fn run_interpret(
             }
         }
     }
+    crate::http::logging::info(
+        "interpret",
+        format!("{sym} {tf} -> signal={final_sig} score={} model={model_name} julia={j_tag} {dur}", pre.score),
+    );
     payload
 }
