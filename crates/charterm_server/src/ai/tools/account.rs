@@ -7,12 +7,13 @@ use crate::db::trade_memory_repo::{insert_trade_memory, list_trade_memories, Tra
 use crate::market::instruments::{resolve_symbol, round_dec};
 use crate::market::pa_config::{calculate_loss_per_lot, compute_risk_based_lot_size};
 use crate::mt5::types::{Mt5AccountSummary, Mt5HistoryTrade, Mt5Position};
+use crate::propr::symbol_map::resolve_propr_asset;
 use crate::propr::{fetch_propr_snapshot, load_propr_credentials};
 use crate::state::AppState;
 use charterm_core::overview_analytics::{calculate_overview_packed, OVERVIEW_TRADE_STRIDE};
 use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveDateTime, Utc};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -29,6 +30,265 @@ fn val_f64(v: &Value) -> f64 {
     v.as_f64()
         .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
         .unwrap_or(0.0)
+}
+
+fn val_opt_f64(v: &Value) -> Option<f64> {
+    v.as_f64()
+        .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+        .filter(|n| n.is_finite())
+}
+
+fn non_empty_str<'a>(v: &'a Value) -> Option<&'a str> {
+    v.as_str().map(str::trim).filter(|s| !s.is_empty())
+}
+
+fn hash_propr_id_to_number(raw_id: &str) -> i64 {
+    let mut hash: u32 = 2_166_136_261;
+    for unit in raw_id.encode_utf16() {
+        hash ^= u32::from(unit);
+        hash = hash.wrapping_mul(16_777_619);
+    }
+    10_000_000 + i64::from(hash % 89_999_999)
+}
+
+fn to_charterm_display_symbol(asset: &str, base: Option<&str>) -> String {
+    let trimmed = asset.trim();
+    if !trimmed.is_empty() {
+        let meta = resolve_propr_asset(trimmed);
+        if !meta.charterm_symbol.is_empty() {
+            return meta.charterm_symbol;
+        }
+    }
+    let clean_base = base
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(trimmed)
+        .to_ascii_uppercase();
+    let stripped = clean_base.strip_prefix("XYZ:").unwrap_or(&clean_base);
+    if stripped.ends_with("USD") {
+        stripped.to_string()
+    } else {
+        format!("{stripped}USD")
+    }
+}
+
+fn is_closing_fill_type(fill_type: &str) -> bool {
+    matches!(
+        fill_type.to_ascii_lowercase().as_str(),
+        "close" | "reduce" | "liquidation" | "flip"
+    )
+}
+
+fn build_propr_history_trades(
+    closed_positions: &[Value],
+    trades: &[Value],
+) -> Vec<Mt5HistoryTrade> {
+    let mut trades_by_pos: HashMap<&str, Vec<&Value>> = HashMap::new();
+    for t in trades {
+        if let Some(pid) = non_empty_str(&t["positionId"]) {
+            trades_by_pos.entry(pid).or_default().push(t);
+        }
+    }
+
+    let mut result = Vec::with_capacity(closed_positions.len());
+    let mut covered_position_ids: HashSet<&str> = HashSet::new();
+
+    // 1. Reconstruct full round-trip trades from closed positions + their executions
+    for (idx, pos) in closed_positions.iter().enumerate() {
+        let pos_id = non_empty_str(&pos["positionId"]);
+        if let Some(pid) = pos_id {
+            covered_position_ids.insert(pid);
+        }
+
+        let mut pos_trades = pos_id
+            .and_then(|pid| trades_by_pos.get(pid))
+            .cloned()
+            .unwrap_or_default();
+        pos_trades.sort_by(|a, b| {
+            let ta = non_empty_str(&a["executedAt"])
+                .or_else(|| non_empty_str(&a["createdAt"]))
+                .unwrap_or("");
+            let tb = non_empty_str(&b["executedAt"])
+                .or_else(|| non_empty_str(&b["createdAt"]))
+                .unwrap_or("");
+            ta.cmp(tb)
+        });
+
+        let open_fill = pos_trades
+            .iter()
+            .copied()
+            .find(|t| t["type"].as_str().is_some_and(|s| s.eq_ignore_ascii_case("open")))
+            .or_else(|| pos_trades.first().copied());
+        let close_fills: Vec<&Value> = pos_trades
+            .iter()
+            .copied()
+            .filter(|t| t["type"].as_str().is_some_and(is_closing_fill_type))
+            .collect();
+        let last_close_fill = close_fills
+            .last()
+            .copied()
+            .or_else(|| pos_trades.last().copied());
+
+        let total_close_qty: f64 = close_fills
+            .iter()
+            .map(|t| val_f64(&t["quantity"]).max(val_f64(&t["size"])).abs())
+            .sum();
+        let volume = if total_close_qty > 0.0 {
+            total_close_qty
+        } else {
+            open_fill
+                .map(|t| val_f64(&t["quantity"]).max(val_f64(&t["size"])).abs())
+                .filter(|q| *q > 0.0)
+                .unwrap_or_else(|| val_f64(&pos["quantity"]).abs())
+        };
+
+        let entry_price = val_opt_f64(&pos["entryPrice"])
+            .filter(|p| *p > 0.0)
+            .or_else(|| open_fill.and_then(|t| val_opt_f64(&t["price"])))
+            .unwrap_or(0.0);
+        let weighted_close_price = if total_close_qty > 0.0 {
+            close_fills
+                .iter()
+                .map(|t| {
+                    val_f64(&t["quantity"]).max(val_f64(&t["size"])).abs() * val_f64(&t["price"])
+                })
+                .sum::<f64>()
+                / total_close_qty
+        } else {
+            last_close_fill
+                .and_then(|t| val_opt_f64(&t["price"]))
+                .or_else(|| val_opt_f64(&pos["markPrice"]))
+                .filter(|p| *p > 0.0)
+                .unwrap_or(entry_price)
+        };
+
+        let realized_pnl = val_f64(&pos["realizedPnl"]);
+        let total_fees = val_opt_f64(&pos["cumulativeTradingFees"]).unwrap_or_else(|| {
+            pos_trades
+                .iter()
+                .map(|t| val_f64(&t["fee"]).abs())
+                .sum()
+        });
+        let funding = val_f64(&pos["cumulativeFunding"]);
+
+        let open_time = non_empty_str(&pos["createdAt"])
+            .or_else(|| open_fill.and_then(|t| non_empty_str(&t["executedAt"])))
+            .or_else(|| non_empty_str(&pos["closedAt"]))
+            .unwrap_or("")
+            .to_string();
+        let close_time = non_empty_str(&pos["closedAt"])
+            .or_else(|| last_close_fill.and_then(|t| non_empty_str(&t["executedAt"])))
+            .or_else(|| non_empty_str(&pos["updatedAt"]))
+            .unwrap_or(&open_time)
+            .to_string();
+
+        let asset = non_empty_str(&pos["asset"]).unwrap_or("BTC");
+        let base = non_empty_str(&pos["base"]);
+        let side_raw = non_empty_str(&pos["positionSide"])
+            .or_else(|| non_empty_str(&pos["side"]))
+            .unwrap_or("long");
+        let side = if side_raw.eq_ignore_ascii_case("short") || side_raw.eq_ignore_ascii_case("sell")
+        {
+            "SELL"
+        } else {
+            "BUY"
+        };
+        let margin_mode = non_empty_str(&pos["marginMode"])
+            .unwrap_or("cross")
+            .to_ascii_uppercase();
+        let leverage = val_opt_f64(&pos["leverage"]).unwrap_or(1.0);
+        let reason_suffix = non_empty_str(&pos["closeReason"])
+            .map(|r| format!(" ({r})"))
+            .unwrap_or_default();
+        let ticket = pos_id
+            .map(hash_propr_id_to_number)
+            .unwrap_or_else(|| (idx + 1) as i64);
+
+        result.push(Mt5HistoryTrade {
+            ticket,
+            symbol: to_charterm_display_symbol(asset, base),
+            side: side.to_string(),
+            volume,
+            open_price: entry_price,
+            close_price: weighted_close_price,
+            sl: None,
+            tp: None,
+            profit: realized_pnl,
+            swap: funding,
+            commission: -total_fees.abs(),
+            open_time: if open_time.is_empty() {
+                None
+            } else {
+                Some(open_time)
+            },
+            close_time,
+            comment: Some(format!(
+                "Propr {margin_mode} {leverage}x · {asset}{reason_suffix}"
+            )),
+        });
+    }
+
+    // 2. Include realized partial closes / reductions from trades whose position isn't in closedPositions
+    for (idx, t) in trades.iter().enumerate() {
+        if let Some(pid) = non_empty_str(&t["positionId"]) {
+            if covered_position_ids.contains(pid) {
+                continue;
+            }
+        }
+        let Some(fill_type) = non_empty_str(&t["type"]) else {
+            continue;
+        };
+        if !is_closing_fill_type(fill_type) {
+            continue;
+        }
+        let close_price = val_f64(&t["price"]);
+        let open_price = val_opt_f64(&t["markPriceAtOrder"])
+            .filter(|p| *p > 0.0)
+            .unwrap_or(close_price);
+        let side_raw = non_empty_str(&t["positionSide"])
+            .or_else(|| non_empty_str(&t["side"]))
+            .unwrap_or("long");
+        let side = if side_raw.eq_ignore_ascii_case("short") || side_raw.eq_ignore_ascii_case("sell")
+        {
+            "SELL"
+        } else {
+            "BUY"
+        };
+        let asset = non_empty_str(&t["asset"]).unwrap_or("BTC");
+        let base = non_empty_str(&t["base"]);
+        let created_at = non_empty_str(&t["createdAt"]).map(str::to_string);
+        let close_time = non_empty_str(&t["executedAt"])
+            .or(created_at.as_deref())
+            .unwrap_or("")
+            .to_string();
+        let liq = non_empty_str(&t["liquidityType"]).unwrap_or("taker");
+        let ticket = non_empty_str(&t["tradeId"])
+            .map(hash_propr_id_to_number)
+            .unwrap_or_else(|| (closed_positions.len() + idx + 1) as i64);
+
+        result.push(Mt5HistoryTrade {
+            ticket,
+            symbol: to_charterm_display_symbol(asset, base),
+            side: side.to_string(),
+            volume: val_f64(&t["quantity"]).max(val_f64(&t["size"])).abs(),
+            open_price,
+            close_price,
+            sl: None,
+            tp: None,
+            profit: val_f64(&t["realizedPnl"]),
+            swap: 0.0,
+            commission: -val_f64(&t["fee"]).abs(),
+            open_time: created_at,
+            close_time,
+            comment: Some(format!(
+                "Propr {} ({liq}) · {asset}",
+                fill_type.to_ascii_uppercase()
+            )),
+        });
+    }
+
+    result.sort_by(|a, b| b.close_time.cmp(&a.close_time));
+    result
 }
 
 fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
@@ -110,43 +370,16 @@ fn adapt_propr_to_unified(snap: &Value) -> Option<UnifiedAccountData> {
         })
         .collect();
 
-    let history = snap["trades"]
+    let empty_slice: [Value; 0] = [];
+    let closed_positions = snap["closedPositions"]
         .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .enumerate()
-        .map(|(i, t)| {
-            let side_raw = t["side"].as_str().unwrap_or("buy");
-            let side = if side_raw.eq_ignore_ascii_case("sell") || side_raw.eq_ignore_ascii_case("short") {
-                "SELL"
-            } else {
-                "BUY"
-            };
-            let ts = t["executedAt"]
-                .as_str()
-                .or_else(|| t["createdAt"].as_str())
-                .or_else(|| t["timestamp"].as_str())
-                .unwrap_or("")
-                .to_string();
-            Mt5HistoryTrade {
-                ticket: (i + 1) as i64,
-                symbol: t["asset"].as_str().unwrap_or("BTC").to_string(),
-                side: side.to_string(),
-                volume: val_f64(&t["quantity"]).max(val_f64(&t["size"])).abs(),
-                open_price: val_f64(&t["price"]),
-                close_price: val_f64(&t["price"]),
-                sl: None,
-                tp: None,
-                profit: val_f64(&t["realizedPnl"]),
-                swap: 0.0,
-                commission: -val_f64(&t["fee"]).abs(),
-                open_time: Some(ts.clone()),
-                close_time: ts,
-                comment: t["orderId"].as_str().map(str::to_string),
-            }
-        })
-        .collect();
+        .map(Vec::as_slice)
+        .unwrap_or(&empty_slice);
+    let raw_trades = snap["trades"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(&empty_slice);
+    let history = build_propr_history_trades(closed_positions, raw_trades);
 
     Some(UnifiedAccountData {
         provider: "propr",
@@ -1321,5 +1554,239 @@ pub async fn run_trade_memory(state: &Arc<AppState>, args: Value) -> ToolExecuti
                 is_error: false,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_propr_snapshot() -> Value {
+        json!({
+            "configured": true,
+            "env": "live",
+            "selectedAccount": {
+                "accountId": "acc-1",
+                "label": "Propr Live",
+                "balance": "5000",
+                "initialBalance": "5000",
+                "currency": "USDC",
+                "isolatedPositionMargin": "0",
+                "crossPositionMargin": "0",
+                "isolatedOrderMargin": "0",
+                "crossOrderMargin": "0"
+            },
+            "dailyMetrics": { "startingBalance": "5000" },
+            "derivedRisk": { "balance": "5000", "equity": "5000", "availableBalance": "5000" },
+            "derivedPositions": [],
+            "closedPositions": [
+                {
+                    "positionId": "pos-gold-1",
+                    "asset": "xyz:GOLD",
+                    "base": "GOLD",
+                    "positionSide": "long",
+                    "marginMode": "cross",
+                    "leverage": "20",
+                    "quantity": "0",
+                    "entryPrice": "2600",
+                    "markPrice": "2630",
+                    "realizedPnl": "80.00",
+                    "cumulativeTradingFees": "2.40",
+                    "cumulativeFunding": "-0.50",
+                    "closeReason": "tp",
+                    "createdAt": "2026-12-10T08:00:00Z",
+                    "closedAt": "2026-12-10T10:00:00Z"
+                },
+                {
+                    "positionId": "pos-btc-2",
+                    "asset": "BTC",
+                    "base": "BTC",
+                    "positionSide": "short",
+                    "marginMode": "isolated",
+                    "leverage": "10",
+                    "quantity": "0.02",
+                    "entryPrice": "95000",
+                    "markPrice": "96000",
+                    "realizedPnl": "-20.00",
+                    "cumulativeTradingFees": null,
+                    "createdAt": "2026-12-11T08:00:00Z",
+                    "closedAt": "2026-12-11T09:00:00Z"
+                }
+            ],
+            "trades": [
+                {
+                    "tradeId": "t-1",
+                    "positionId": "pos-gold-1",
+                    "asset": "xyz:GOLD",
+                    "type": "open",
+                    "side": "buy",
+                    "positionSide": "long",
+                    "quantity": "1.0",
+                    "price": "2600",
+                    "fee": "0.80",
+                    "realizedPnl": "0",
+                    "executedAt": "2026-12-10T08:00:00Z"
+                },
+                {
+                    "tradeId": "t-2",
+                    "positionId": "pos-gold-1",
+                    "asset": "xyz:GOLD",
+                    "type": "reduce",
+                    "side": "sell",
+                    "positionSide": "long",
+                    "quantity": "0.5",
+                    "price": "2620",
+                    "fee": "0.80",
+                    "realizedPnl": "10",
+                    "executedAt": "2026-12-10T09:00:00Z"
+                },
+                {
+                    "tradeId": "t-3",
+                    "positionId": "pos-gold-1",
+                    "asset": "xyz:GOLD",
+                    "type": "close",
+                    "side": "sell",
+                    "positionSide": "long",
+                    "quantity": "0.5",
+                    "price": "2640",
+                    "fee": "0.80",
+                    "realizedPnl": "70",
+                    "executedAt": "2026-12-10T10:00:00Z"
+                },
+                {
+                    "tradeId": "t-4",
+                    "positionId": "pos-btc-2",
+                    "asset": "BTC",
+                    "type": "open",
+                    "side": "sell",
+                    "positionSide": "short",
+                    "quantity": "0.02",
+                    "price": "95000",
+                    "fee": "0.50",
+                    "realizedPnl": "0",
+                    "executedAt": "2026-12-11T08:00:00Z"
+                },
+                {
+                    "tradeId": "t-5",
+                    "positionId": "pos-btc-2",
+                    "asset": "BTC",
+                    "type": "close",
+                    "side": "buy",
+                    "positionSide": "short",
+                    "quantity": "0.02",
+                    "price": "96000",
+                    "fee": "0.60",
+                    "realizedPnl": "-20",
+                    "executedAt": "2026-12-11T09:00:00Z"
+                },
+                {
+                    "tradeId": "t-open-only",
+                    "positionId": "pos-open-3",
+                    "asset": "ETH",
+                    "type": "open",
+                    "side": "buy",
+                    "positionSide": "long",
+                    "quantity": "0.1",
+                    "price": "3500",
+                    "fee": "0.35",
+                    "realizedPnl": "0",
+                    "executedAt": "2026-12-12T08:00:00Z"
+                }
+            ]
+        })
+    }
+
+    #[test]
+    fn adapt_propr_counts_closed_positions_not_raw_fills() {
+        let unified = adapt_propr_to_unified(&sample_propr_snapshot()).expect("unified account");
+        assert_eq!(unified.history.len(), 2, "must count 2 closed positions, not 6 raw fills");
+
+        // Sorted descending by close_time: BTC (Dec 11) before GOLD (Dec 10)
+        let btc = &unified.history[0];
+        assert_eq!(btc.symbol, "BTCUSD");
+        assert_eq!(btc.side, "SELL");
+        assert!((btc.volume - 0.02).abs() < 1e-9);
+        assert!((btc.profit - (-20.0)).abs() < 1e-9);
+        // cumulativeTradingFees is null -> falls back to sum of pos trade fees (0.50 + 0.60)
+        assert!((btc.commission - (-1.10)).abs() < 1e-9);
+
+        let gold = &unified.history[1];
+        assert_eq!(gold.symbol, "XAUUSD");
+        assert_eq!(gold.side, "BUY");
+        assert!((gold.volume - 1.0).abs() < 1e-9);
+        assert!((gold.open_price - 2600.0).abs() < 1e-9);
+        assert!((gold.close_price - 2630.0).abs() < 1e-9);
+        assert!((gold.profit - 80.0).abs() < 1e-9);
+        assert!((gold.swap - (-0.50)).abs() < 1e-9);
+        assert!((gold.commission - (-2.40)).abs() < 1e-9);
+        assert_eq!(gold.ticket, hash_propr_id_to_number("pos-gold-1"));
+    }
+
+    #[test]
+    fn adapt_propr_includes_uncovered_partial_reduce_but_skips_open_fill() {
+        let mut snap = sample_propr_snapshot();
+        snap["trades"].as_array_mut().unwrap().push(json!({
+            "tradeId": "t-open-reduce",
+            "positionId": "pos-open-3",
+            "asset": "ETH",
+            "type": "reduce",
+            "side": "sell",
+            "positionSide": "long",
+            "quantity": "0.05",
+            "price": "3600",
+            "markPriceAtOrder": "3500",
+            "fee": "0.20",
+            "realizedPnl": "5.00",
+            "liquidityType": "maker",
+            "createdAt": "2026-12-12T08:00:00Z",
+            "executedAt": "2026-12-12T10:00:00Z"
+        }));
+
+        let unified = adapt_propr_to_unified(&snap).expect("unified account");
+        assert_eq!(unified.history.len(), 3);
+        let eth = &unified.history[0];
+        assert_eq!(eth.symbol, "ETHUSD");
+        assert_eq!(eth.side, "BUY");
+        assert!((eth.volume - 0.05).abs() < 1e-9);
+        assert!((eth.open_price - 3500.0).abs() < 1e-9);
+        assert!((eth.close_price - 3600.0).abs() < 1e-9);
+        assert!((eth.profit - 5.0).abs() < 1e-9);
+        assert!((eth.commission - (-0.20)).abs() < 1e-9);
+        assert_eq!(eth.ticket, hash_propr_id_to_number("t-open-reduce"));
+    }
+
+    #[test]
+    fn adapt_propr_empty_closed_positions_ignores_open_only_fills() {
+        let snap = json!({
+            "configured": true,
+            "env": "live",
+            "selectedAccount": { "accountId": "acc-1", "balance": "5000" },
+            "closedPositions": [],
+            "trades": [
+                {
+                    "tradeId": "t-open-only",
+                    "positionId": "pos-open-1",
+                    "asset": "xyz:GOLD",
+                    "type": "open",
+                    "side": "buy",
+                    "quantity": "0.1",
+                    "price": "2600",
+                    "fee": "0.50",
+                    "realizedPnl": "0",
+                    "executedAt": "2026-12-12T08:00:00Z"
+                }
+            ]
+        });
+
+        let unified = adapt_propr_to_unified(&snap).expect("unified account");
+        assert!(unified.history.is_empty());
+    }
+
+    #[test]
+    fn hash_propr_id_is_deterministic_eight_digit_ticket() {
+        let h1 = hash_propr_id_to_number("pos-gold-1");
+        let h2 = hash_propr_id_to_number("pos-gold-1");
+        assert_eq!(h1, h2);
+        assert!((10_000_000..99_999_999).contains(&h1));
     }
 }
