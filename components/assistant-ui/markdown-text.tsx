@@ -28,6 +28,9 @@ const LazyMermaidDiagram = lazy(() =>
 const LazyInlineCandleChart = lazy(() =>
   import("@/components/assistant-ui/inline-candle-chart").then((m) => ({ default: m.InlineCandleChart }))
 );
+const LazyTradePlanWidget = lazy(() =>
+  import("@/components/assistant-ui/trade-plan-widget").then((m) => ({ default: m.TradePlanWidget }))
+);
 import {
   Table,
   TableBody,
@@ -59,6 +62,18 @@ const InlineCandleChartWrapper: FC<SyntaxHighlighterProps> = (props) => (
     }
   >
     <LazyInlineCandleChart {...props} />
+  </Suspense>
+);
+
+const TradePlanWidgetWrapper: FC<SyntaxHighlighterProps> = (props) => (
+  <Suspense
+    fallback={
+      <div className="my-3 h-40 rounded-xl border border-border bg-card motion-safe:animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+        Đang tải kế hoạch giao dịch...
+      </div>
+    }
+  >
+    <LazyTradePlanWidget {...props} />
   </Suspense>
 );
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
@@ -144,11 +159,13 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
   const label = resolveLanguageLabel(language);
 
-  // Hide the header bar entirely for mermaid, chart & markdown blocks
+  // Hide the header bar entirely for mermaid, chart, trade-plan & markdown blocks
   if (
     language === "mermaid" ||
     language === "chart" ||
     language === "pricechart" ||
+    language === "trade-plan" ||
+    language === "tradeplan" ||
     language === "markdown" ||
     language === "md"
   ) return null;
@@ -359,6 +376,8 @@ const STREAMDOWN_COMPONENTS_BY_LANGUAGE = {
   mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
   chart: { SyntaxHighlighter: InlineCandleChartWrapper },
   pricechart: { SyntaxHighlighter: InlineCandleChartWrapper },
+  "trade-plan": { SyntaxHighlighter: TradePlanWidgetWrapper },
+  tradeplan: { SyntaxHighlighter: TradePlanWidgetWrapper },
   markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
   md: { SyntaxHighlighter: MarkdownBlockRenderer },
 };
