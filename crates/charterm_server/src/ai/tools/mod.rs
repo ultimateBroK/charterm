@@ -2,7 +2,6 @@ pub mod account;
 pub mod market;
 
 use crate::ai::context::extract_symbol_from_text;
-use crate::ai::julia::{format_julia_brief, JuliaMarketStateInput, JuliaSmcContext};
 use crate::ai::slash_commands::match_slash_command;
 use crate::market::instruments::resolve_symbol;
 use crate::state::AppState;
@@ -338,43 +337,7 @@ pub async fn prefetch_slash_analysis_for_non_tools(
     if out.is_error || out.model_text.trim().is_empty() {
         None
     } else {
-        let mut combined = format!("[PREFETCH {}]\n{}", matched.command, out.model_text);
-        if matched.id == "plan" {
-            let last_price = out.ui_output["currentPrice"]
-                .as_f64()
-                .or_else(|| out.ui_output["lastPrice"].as_f64())
-                .unwrap_or(0.0);
-            if last_price > 0.0 {
-                let lower = out.model_text.to_ascii_lowercase();
-                let is_bullish = lower.contains("bullish") || lower.contains("buy");
-                let julia_input = JuliaMarketStateInput {
-                    symbol: sym,
-                    timeframe: "h1".into(),
-                    stance: if is_bullish { "buy".into() } else { "sell".into() },
-                    last_price,
-                    confluence_score: None,
-                    tier: None,
-                    smc: Some(JuliaSmcContext {
-                        bias: Some(if is_bullish { "bullish".into() } else { "bearish".into() }),
-                        zone: None,
-                        last_structure: None,
-                        sweep: None,
-                    }),
-                    sessions: None,
-                    macro_context: None,
-                };
-                if let Some(cached) = state.julia.get_cached(&julia_input).await {
-                    let brief = format_julia_brief(&cached);
-                    if !brief.is_empty() {
-                        combined.push_str("\n\n");
-                        combined.push_str(&brief);
-                    }
-                } else {
-                    state.julia.trigger_background(julia_input);
-                }
-            }
-        }
-        Some(combined)
+        Some(format!("[PREFETCH {}]\n{}", matched.command, out.model_text))
     }
 }
 

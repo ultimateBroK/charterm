@@ -1,3 +1,6 @@
+use crate::ai::julia::{
+    format_julia_brief, JuliaMarketStateInput, JuliaSessionsContext, JuliaSmcContext,
+};
 use crate::ai::tools::ToolExecutionOutput;
 use crate::market::calendar::{build_desk_calendar, CalendarFilterParams};
 use crate::market::indicators::build_desk_series_indicators_with_htf;
@@ -847,8 +850,39 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
     let ltf_bias = main_frame["swingBias"].as_str().unwrap_or("NEUTRAL").to_string();
 
     if mode == "score" {
-        let ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
-        let brief = ui["modelBrief"].as_str().unwrap_or("").to_string();
+        let mut ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
+        let mut brief = ui["modelBrief"].as_str().unwrap_or("").to_string();
+        let julia_in = JuliaMarketStateInput {
+            symbol: symbol.clone(),
+            timeframe: tf.clone(),
+            stance: ui["signal"].as_str().unwrap_or("wait").to_string(),
+            last_price: ltf_series.analysis.last,
+            confluence_score: ui["score"].as_i64(),
+            tier: ui["tier"].as_str().map(str::to_string),
+            smc: Some(JuliaSmcContext {
+                bias: Some(ltf_bias.clone()),
+                zone: None,
+                last_structure: main_frame["swingPattern"].as_str().map(str::to_string),
+                sweep: None,
+            }),
+            sessions: Some(JuliaSessionsContext {
+                killzones: Some(sess_now.killzones.iter().map(|k| k.label.to_string()).collect()),
+                silver_bullet: Some(!sess_now.silver_bullets.is_empty()),
+            }),
+            macro_context: None,
+        };
+        let jres = state.julia.evaluate(julia_in).await;
+        if jres.available {
+            let jbrief = format_julia_brief(&jres);
+            if !jbrief.is_empty() {
+                brief.push_str("\n\n");
+                brief.push_str(&jbrief);
+                ui["modelBrief"] = json!(brief);
+            }
+            if let Ok(jv) = serde_json::to_value(&jres) {
+                ui["julia"] = jv;
+            }
+        }
         return ToolExecutionOutput {
             ui_output: ui,
             model_text: brief,
@@ -1000,6 +1034,36 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
 
         if cal_res.is_none() {
             missing.push("calendar".into());
+        }
+        let julia_in = JuliaMarketStateInput {
+            symbol: symbol.clone(),
+            timeframe: tf.clone(),
+            stance: score_ui["signal"].as_str().unwrap_or("wait").to_string(),
+            last_price: ltf_series.analysis.last,
+            confluence_score: score_ui["score"].as_i64(),
+            tier: score_ui["tier"].as_str().map(str::to_string),
+            smc: Some(JuliaSmcContext {
+                bias: Some(ltf_bias.clone()),
+                zone: None,
+                last_structure: main_frame["swingPattern"].as_str().map(str::to_string),
+                sweep: None,
+            }),
+            sessions: Some(JuliaSessionsContext {
+                killzones: Some(sess_now.killzones.iter().map(|k| k.label.to_string()).collect()),
+                silver_bullet: Some(!sess_now.silver_bullets.is_empty()),
+            }),
+            macro_context: has_high_news.then(|| "high_impact_news_today".to_string()),
+        };
+        let jres = state.julia.evaluate(julia_in).await;
+        if jres.available {
+            let jbrief = format_julia_brief(&jres);
+            if !jbrief.is_empty() {
+                brief.push_str("\n\n");
+                brief.push_str(&jbrief);
+            }
+            if let Ok(jv) = serde_json::to_value(&jres) {
+                ui["julia"] = jv;
+            }
         }
         if !missing.is_empty() {
             brief.push_str(&format!(" | Unavailable: {}", missing.join(", ")));

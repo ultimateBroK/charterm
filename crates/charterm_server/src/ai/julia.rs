@@ -10,7 +10,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::{oneshot, Mutex};
 
-const JULIA_TIMEOUT: Duration = Duration::from_millis(2_500);
+const JULIA_TIMEOUT: Duration = Duration::from_millis(8_000);
 const JULIA_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const CACHE_TTL: Duration = Duration::from_secs(120);
 const MAX_CACHE_ENTRIES: usize = 100;
@@ -277,17 +277,19 @@ impl JuliaManager {
         }
     }
 
+    fn has_model_files(dir: &Path) -> bool {
+        (dir.join("text.safetensors").is_file() || dir.join("model.safetensors").is_file())
+            && dir.join("trunk").join("config.json").is_file()
+            && dir.join("tokenizer").join("tokenizer.json").is_file()
+    }
+
     fn model_exists(&self) -> bool {
         if let Ok(dir) = std::env::var("CHARTERM_JULIA_MODEL_DIR") {
-            if Path::new(dir.trim()).join("model.safetensors").is_file() {
+            if Self::has_model_files(Path::new(dir.trim())) {
                 return true;
             }
         }
-        self.root_dir
-            .join("models")
-            .join("julia-1")
-            .join("model.safetensors")
-            .is_file()
+        Self::has_model_files(&self.root_dir.join("models").join("julia-2-flash"))
     }
 
     fn ensure_reaper_started(&self) {
@@ -475,7 +477,7 @@ impl JuliaManager {
             regime: raw.regime,
             regime_confidence: raw.regime_confidence,
             quality_score: raw.quality_score,
-            model: Some(raw.model.unwrap_or_else(|| "Julia-1-144M-Local".into())),
+            model: Some(raw.model.unwrap_or_else(|| "Julia-2-Flash-Local".into())),
             reason: None,
         }
     }
@@ -617,15 +619,6 @@ impl JuliaManager {
             return res;
         }
 
-        let enabled = std::env::var("ENABLE_LOCAL_JULIA_INFERENCE")
-            .map(|v| v.trim() == "true")
-            .unwrap_or(false);
-        if !enabled {
-            return JuliaDecisionResult::unavailable(
-                "Local Julia inference is disabled (set ENABLE_LOCAL_JULIA_INFERENCE=true to enable)",
-            );
-        }
-
         if self.model_exists() {
             let res = self.run_local_worker(&input, timeout).await;
             if res.available {
@@ -634,20 +627,8 @@ impl JuliaManager {
             return res;
         }
 
-        let api_key = std::env::var("TYPESAFE_API_KEY")
-            .unwrap_or_default()
-            .trim()
-            .to_string();
-        if !api_key.is_empty() {
-            let res = self.query_jev_api(&input, &api_key, timeout).await;
-            if res.available {
-                self.cache.lock().await.put(&input, res.clone());
-            }
-            return res;
-        }
-
         JuliaDecisionResult::unavailable(
-            "Neither local Julia-1 model nor TYPESAFE_API_KEY is available",
+            "Local Julia-2-Flash model not found at models/julia-2-flash",
         )
     }
 
@@ -686,15 +667,15 @@ pub fn format_julia_brief(res: &JuliaDecisionResult) -> String {
         .map(|c| format!(" (Độ tin cậy: {:.0}%)", c * 100.0))
         .unwrap_or_default();
     let regime = res.regime.as_deref().unwrap_or("N/A");
-    let model = res.model.as_deref().unwrap_or("Julia-1-144M-Local");
+    let model = res.model.as_deref().unwrap_or("Julia-2-Flash-Local");
 
     format!(
-        "- Đánh Giá Mô Hình Định Lượng Local (Julia-1 144M Meta-Filter):\n  \
+        "- Đánh Giá Mô Hình Định Lượng Local (Julia-2-Flash Meta-Filter):\n  \
          * Quyết định: {decision_tag}\n  \
          * Xác suất thắng ước tính (Win Prob): {win_pct}\n  \
          * Điểm chất lượng kèo (Quality Score): {q_score}\n  \
          * Trạng thái thị trường (Regime): {regime}{regime_conf}\n  \
-         * Engine: {model} (Chạy trực tiếp trên máy)"
+         * Engine: {model} (Thuần Rust, chạy trực tiếp trên máy)"
     )
 }
 
@@ -703,9 +684,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn disabled_julia_fails_open_without_spawning() {
-        let prev = std::env::var("ENABLE_LOCAL_JULIA_INFERENCE").ok();
-        std::env::remove_var("ENABLE_LOCAL_JULIA_INFERENCE");
+    async fn missing_model_fails_open_without_spawning() {
         let http = reqwest::Client::builder().no_proxy().build().unwrap();
         let mgr = JuliaManager::discover(&std::env::temp_dir(), http);
         let res = mgr
@@ -721,11 +700,8 @@ mod tests {
                 macro_context: None,
             })
             .await;
-        if let Some(v) = prev {
-            std::env::set_var("ENABLE_LOCAL_JULIA_INFERENCE", v);
-        }
         assert!(!res.available);
-        assert!(res.reason.unwrap_or_default().contains("disabled"));
+        assert!(res.reason.unwrap_or_default().contains("not found"));
     }
 
     #[test]
@@ -749,7 +725,7 @@ mod tests {
             regime: Some("TRENDING".into()),
             regime_confidence: Some(0.88),
             quality_score: Some(82),
-            model: Some("Julia-1-144M-Local".into()),
+            model: Some("Julia-2-Flash-Local".into()),
             reason: None,
         });
         assert!(brief.contains("74.2%"));
