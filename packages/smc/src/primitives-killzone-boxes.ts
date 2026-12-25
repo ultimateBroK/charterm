@@ -173,23 +173,23 @@ export function renderSessionBox(
           : "rgba(255, 255, 255, 0.95)";
         const hudBorder = isDark
           ? isHolidayHalt
-            ? "rgba(192, 132, 252, 0.42)"
+            ? "rgba(148, 163, 184, 0.42)"
             : isDailyHalt
               ? "rgba(251, 191, 36, 0.42)"
               : "rgba(251, 113, 133, 0.42)"
           : isHolidayHalt
-            ? "rgba(126, 34, 206, 0.35)"
+            ? "rgba(100, 116, 139, 0.35)"
             : isDailyHalt
               ? "rgba(180, 83, 9, 0.38)"
               : "rgba(190, 18, 60, 0.35)";
         const hudTitleColor = isDark
           ? isHolidayHalt
-            ? "#C084FC"
+            ? "#CBD5E1"
             : isDailyHalt
               ? "#FBBF24"
               : "#FB7185"
           : isHolidayHalt
-            ? "#7E22CE"
+            ? "#475569"
             : isDailyHalt
               ? "#B45309"
               : "#BE123C";

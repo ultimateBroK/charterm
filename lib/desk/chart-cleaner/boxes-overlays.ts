@@ -67,9 +67,9 @@ export function appendKillzoneBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): 
         borderCol = isDark ? "rgba(52, 211, 153, 0.42)" : "rgba(5, 150, 105, 0.58)";
         txtCol = isDark ? "#6EE7B7" : "#047857";
       } else if (kz.name === "NY PM") {
-        col = isDark ? "rgba(168, 85, 247, 0.035)" : "rgba(147, 51, 234, 0.11)";
-        borderCol = isDark ? "rgba(192, 132, 252, 0.42)" : "rgba(126, 34, 206, 0.52)";
-        txtCol = isDark ? "#D8B4FE" : "#6D28D9";
+        col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.11)";
+        borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.52)";
+        txtCol = isDark ? "#93C5FD" : "#1D4ED8";
       }
 
       let kzProx: number | undefined;
@@ -265,8 +265,8 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
               endTime: cNext.time,
               top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
               bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
-              color: isHoliday ? "rgba(168, 85, 247, 0.04)" : "rgba(148, 163, 184, 0.03)",
-              borderColor: isHoliday ? "rgba(168, 85, 247, 0.35)" : "rgba(148, 163, 184, 0.28)",
+              color: isHoliday ? "rgba(148, 163, 184, 0.04)" : "rgba(148, 163, 184, 0.03)",
+              borderColor: isHoliday ? "rgba(148, 163, 184, 0.35)" : "rgba(148, 163, 184, 0.28)",
               borderWidth: 1,
               dashed: true,
               kind: "session",
@@ -278,7 +278,7 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
               gapText: isDaily ? undefined : gap.gapText,
               label: breaksShowLabels ? label : "",
               labelColor: isHoliday
-                ? (isDark ? "#C084FC" : "#7E22CE")
+                ? (isDark ? "#CBD5E1" : "#475569")
                 : (isDark ? "#94A3B8" : "#475569"),
               ...(isDark ? {} : { labelBgColor: "rgba(255, 255, 255, 0.88)" }),
               labelAlign: "top-center",
@@ -413,16 +413,16 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
             top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
             bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
             color: isHoliday
-              ? "rgba(168, 85, 247, 0.08)"
+              ? "rgba(148, 163, 184, 0.06)"
               : isDailyHalt
-                ? "rgba(245, 158, 11, 0.08)"
-                : "rgba(244, 63, 94, 0.08)",
+                ? "rgba(245, 158, 11, 0.06)"
+                : "rgba(148, 163, 184, 0.06)",
             borderColor: isHoliday
-              ? "rgba(168, 85, 247, 0.6)"
+              ? "rgba(148, 163, 184, 0.4)"
               : isDailyHalt
-                ? "rgba(245, 158, 11, 0.6)"
-                : "rgba(244, 63, 94, 0.6)",
-            borderWidth: 1.5,
+                ? "rgba(245, 158, 11, 0.45)"
+                : "rgba(148, 163, 184, 0.4)",
+            borderWidth: 1,
             borderStyle: "dashed",
             dashed: true,
             kind: "session",
@@ -430,7 +430,7 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
             sessionTag: tag,
             ...(breaksShowLabels ? { label, reopenTimeStr } : {}),
             labelColor: isHoliday
-              ? (isDark ? "#C084FC" : "#7E22CE")
+              ? (isDark ? "#CBD5E1" : "#475569")
               : isDailyHalt
                 ? (isDark ? "#FBBF24" : "#B45309")
                 : (isDark ? "#FB7185" : "#BE123C"),
