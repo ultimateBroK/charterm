@@ -76,9 +76,9 @@ function PortfolioContent() {
     return "mt5";
   })();
 
-  const subtabParam = searchParams ? searchParams.get("subtab") : null;
-  const isLiveOverview =
-    mainTab === "mt5" && (!subtabParam || subtabParam === "overview");
+  const subtabParam = searchParams?.get("subtab") || searchParams?.get("tab") || "";
+  const isLiveOverview = mainTab === "mt5" &&
+    !["positions", "history", "analytics", "strategy", "calendar", "rules", "integrations"].includes(subtabParam);
 
   const handleOpenRules = useCallback(() => {
     navigate({ to: "/portfolio", search: { subtab: "rules" } as any });
@@ -106,14 +106,14 @@ function PortfolioContent() {
           collapsed={spineCollapsed}
           className={
             spineCollapsed
-              ? "shrink-0 sticky top-0 z-30 w-auto! -mx-1.5 -mt-1.5 px-1.5 pt-1.5 pb-1.5 bg-background/92 backdrop-blur-xl border-b border-border/40 dark:border-white/[0.06] lg:static lg:w-full! lg:mx-0 lg:mt-0 lg:px-0 lg:pt-0 lg:pb-0 lg:bg-transparent lg:backdrop-blur-none lg:border-b-0"
+              ? "shrink-0 min-w-0 sm:sticky sm:top-0 sm:z-30 bg-background lg:static"
               : "shrink-0"
           }
         />
       )}
       <Suspense
         fallback={
-          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground animate-pulse">
+          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground" role="status">
             {isVi ? "Đang tải dữ liệu..." : "Loading data..."}
           </div>
         }

@@ -58,6 +58,6 @@ describe("ShadowAuditDashboard Component", () => {
     expect(html).toContain("Per-Trade Shadow Divergence");
     expect(html).toContain("Actual vs Shadow");
     expect(html).toContain("Biases Ranked by $");
-    expect(html).toContain("Priority Prescription");
+    expect(html).toContain("Review notes");
   });
 });

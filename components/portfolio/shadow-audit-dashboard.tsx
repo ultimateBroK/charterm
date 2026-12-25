@@ -7,7 +7,6 @@ import {
   FlaskConical,
   Info,
   RefreshCw,
-  Sparkles,
   X,
 } from "lucide-react";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
@@ -542,7 +541,7 @@ export function ShadowAuditDashboard({
                 setHasExplicitSourceChoice(true);
                 setSourceMode("live");
               }}
-              className="h-7 px-2.5 text-micro font-medium"
+              className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium"
             >
               {isProprActive
                 ? isVi
@@ -561,7 +560,7 @@ export function ShadowAuditDashboard({
                 setHasExplicitSourceChoice(true);
                 setSourceMode("demo");
               }}
-              className="h-7 px-2.5 text-micro font-medium gap-1"
+              className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium gap-1"
             >
               <FlaskConical className={cn("size-3", isDemo && "text-warn")} />
               <span>{isVi ? "Mẫu đối soát" : "Sample"}</span>
@@ -569,10 +568,10 @@ export function ShadowAuditDashboard({
           </ButtonGroup>
         </div>
 
-        <div className="order-3 basis-full sm:order-2 sm:basis-auto flex items-center gap-1.5 min-w-0 max-w-full">
+        <div className="order-3 basis-full sm:order-2 sm:basis-auto flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
           <ButtonGroup
             aria-label={isVi ? "Lọc kỷ luật" : "Discipline filter"}
-            className="max-w-full overflow-x-auto scrollbar-none"
+            className="max-sm:w-full max-sm:*:flex-auto max-w-full overflow-x-auto scrollbar-none"
           >
             <Button
               type="button"
@@ -580,7 +579,7 @@ export function ShadowAuditDashboard({
               size="xs"
               aria-pressed={violationFilter === "all"}
               onClick={() => setViolationFilter("all")}
-              className="h-7 px-2.5 text-micro font-medium shrink-0"
+              className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium shrink-0"
             >
               {isVi
                 ? `Tất cả (${report.summary.totalTrades})`
@@ -592,11 +591,11 @@ export function ShadowAuditDashboard({
               size="xs"
               aria-pressed={violationFilter === "violations-only"}
               onClick={() => setViolationFilter("violations-only")}
-              className="h-7 px-2.5 text-micro font-medium gap-1.5 shrink-0"
+              className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium gap-1.5 shrink-0"
             >
               <span className="size-1.5 rounded-full bg-bear shrink-0" />
               {isVi
-                ? `Lệch kỷ luật (${report.summary.violationCount})`
+                ? `Vi phạm (${report.summary.violationCount})`
                 : `Violations (${report.summary.violationCount})`}
             </Button>
             <Button
@@ -605,7 +604,7 @@ export function ShadowAuditDashboard({
               size="xs"
               aria-pressed={violationFilter === "disciplined-only"}
               onClick={() => setViolationFilter("disciplined-only")}
-              className="h-7 px-2.5 text-micro font-medium gap-1.5 shrink-0"
+              className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium gap-1.5 shrink-0"
             >
               <span className="size-1.5 rounded-full bg-bull shrink-0" />
               {isVi ? "Đúng chuẩn" : "Clean"}
@@ -626,29 +625,28 @@ export function ShadowAuditDashboard({
           )}
         </div>
 
-        <div className="order-2 ml-auto sm:order-3 sm:ml-0 flex items-center gap-1.5 shrink-0">
+        <div className="order-2 ml-auto sm:order-3 sm:ml-0 flex flex-wrap items-center gap-1.5 max-w-full">
           {(isVerifyingCandles || unverifiedTrades.length > 0) && (
             <Button
               variant="outline"
               size="xs"
               onClick={handleVerifyCandles}
               disabled={isVerifyingCandles}
-              className="h-7 gap-1 border-bull/35 bg-bull/10 text-bull text-micro hover:not-disabled:bg-bull/15"
+              className="h-9 sm:h-7 gap-1 max-sm:px-2 text-micro"
               title={
                 isVi
                   ? "Kiểm chứng hàng loạt toàn bộ lệnh với dữ liệu nến thực tế và đồng bộ bộ nhớ đệm"
                   : "Batch-verify all trades against real market candles"
               }
             >
-              <Sparkles className={cn("size-3", isVerifyingCandles && "animate-pulse")} />
               <span>
                 {isVerifyingCandles
                   ? isVi
                     ? "Đang kiểm chứng nến..."
                     : "Verifying candles..."
                   : isVi
-                    ? `Kiểm chứng nến (${unverifiedTrades.length})`
-                    : `Verify Candles (${unverifiedTrades.length})`}
+                    ? `Đối chiếu nến (${unverifiedTrades.length})`
+                    : `Verify candles (${unverifiedTrades.length})`}
               </span>
             </Button>
           )}
@@ -671,7 +669,8 @@ export function ShadowAuditDashboard({
               aria-pressed={showMethodology}
               aria-expanded={showMethodology}
               onClick={() => setShowMethodology((v) => !v)}
-              className="h-7 gap-1 text-micro transition-colors duration-150"
+              aria-label={isVi ? "Phương pháp" : "Method"}
+              className="h-9 sm:h-7 gap-1 text-micro transition-colors duration-150"
             >
               <Info className={cn("size-3", showMethodology && "text-info")} />
               <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
@@ -680,15 +679,16 @@ export function ShadowAuditDashboard({
             <Button
               variant="ghost"
               size="xs"
+              aria-label={isVi ? "Sao chép báo cáo Markdown" : "Copy Markdown report"}
               onClick={handleCopyReport}
-              className="h-7 gap-1 text-micro"
+              className="h-9 sm:h-7 gap-1 text-micro"
             >
               {copiedReport ? (
                 <Check className="size-3 text-bull" />
               ) : (
                 <Copy className="size-3" />
               )}
-              <span>{copiedReport ? (isVi ? "Đã chép" : "Copied") : "MD"}</span>
+              <span className="hidden sm:inline">{copiedReport ? (isVi ? "Đã chép" : "Copied") : "MD"}</span>
             </Button>
 
             <Button
@@ -698,7 +698,7 @@ export function ShadowAuditDashboard({
               disabled={loading}
               title={isVi ? "Làm mới dữ liệu" : "Refresh audit data"}
               aria-label={isVi ? "Làm mới dữ liệu" : "Refresh audit data"}
-              className="size-7"
+              className="size-9 sm:size-7"
             >
               {loading ? (
                 <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3" />
@@ -748,7 +748,7 @@ export function ShadowAuditDashboard({
       />
 
       {/* ── Main 12-Col Cockpit: Divergence Ledger (8) + Tactical Rail (4) ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-y-auto xl:overflow-hidden">
         <ShadowDivergencePanel
           report={report}
           sortedComparisons={sortedComparisons}

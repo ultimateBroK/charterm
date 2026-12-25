@@ -238,8 +238,8 @@ function tryNativeBehavioralBiases(
   const comparisons: ShadowTradeComparison[] = raw.comparisons.map((c) => {
     const t = trades[c.origIdx]!;
     const cf = counterfactualMap[t.ticket];
-    let reasonVi = "Giao dịch tuân thủ đúng kế hoạch và kỷ luật đề ra.";
-    let reasonEn = "Trade adhered strictly to discipline and execution rules.";
+    let reasonVi = "Mô hình không ghi nhận vi phạm ở lệnh này.";
+    let reasonEn = "No rule violations flagged for this trade.";
 
     if (c.msgKind === 1 || c.msgKind === 2) {
       const ctxVi =
@@ -573,8 +573,8 @@ export function analyzeBehavioralBiases(
     let shadowPnl = actualPnl;
     let shadowDurationMin = dur;
     let ruleViolated: ShadowTradeComparison["ruleViolated"] = null;
-    let reasonVi = "Giao dịch tuân thủ đúng kế hoạch và kỷ luật đề ra.";
-    let reasonEn = "Trade adhered strictly to discipline and execution rules.";
+    let reasonVi = "Mô hình không ghi nhận vi phạm ở lệnh này.";
+    let reasonEn = "No rule violations flagged for this trade.";
     let isHypothetical = false;
     let isReplayVerified = false;
 
@@ -914,10 +914,10 @@ function generateCoachRecommendations(params: {
   if (recs.length === 0) {
     recs.push({
       id: "rec-good-discipline",
-      titleVi: "Kỷ Luật Giao Dịch Đạt Chuẩn Tổ Chức",
-      titleEn: "Institutional-Grade Trade Discipline",
-      descVi: "Dữ liệu cho thấy bạn duy trì tỷ số gồng lãi tốt và không có dấu hiệu phục thù. Hãy tiếp tục duy trì quy trình kiểm soát rủi ro hiện tại.",
-      descEn: "Your metrics show disciplined holding times and zero revenge behavior. Continue maintaining your risk parameters.",
+      titleVi: "Chưa có cảnh báo ưu tiên",
+      titleEn: "No priority alerts",
+      descVi: "Các lệnh trong mẫu chưa kích hoạt gợi ý nào. Xem số lệnh đã đối chiếu với dữ liệu nến để đánh giá kết quả.",
+      descEn: "No recommendations were triggered by this sample. Check how many trades were verified against candle data.",
       severity: "info",
     });
   }

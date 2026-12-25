@@ -431,6 +431,57 @@ export function TradeJournalPage() {
     align: "center",
   });
 
+  const timeOptions = [
+    { value: "all", label: isVi ? "Mọi lúc" : "All time" },
+    { value: "today", label: isVi ? "Hôm nay" : "Today" },
+    { value: "7d", label: isVi ? "7 ngày" : "7 days" },
+    { value: "month", label: isVi ? "30 ngày" : "30 days" },
+  ];
+  const outcomeOptions = [
+    { value: "all", label: isVi ? "Mọi kết quả" : "All outcomes" },
+    { value: "win", label: isVi ? "Lệnh lãi" : "Winners only" },
+    { value: "loss", label: isVi ? "Lệnh lỗ" : "Losers only" },
+  ];
+  const quickFilters = (
+    <>
+      {/* Control 3: Time Chip Select */}
+      <Select
+        value={timeFilter}
+        onValueChange={(v) => {
+          if (v !== null) setTimeFilter(v as TimeFilter);
+        }}
+        items={timeOptions}
+      >
+        <Select.Trigger size="sm" aria-label={isVi ? "Thời gian" : "Time range"} className="h-9 sm:h-8 px-2.5 text-xs w-full sm:w-auto gap-1">
+          <Select.Value />
+        </Select.Trigger>
+        <Select.Content positionerClassName="z-[110]" align="end" className="text-xs">
+          {timeOptions.map(({ value, label }) => (
+            <Select.Item key={value} value={value}>{label}</Select.Item>
+          ))}
+        </Select.Content>
+      </Select>
+
+      {/* Control 4: Outcome Chip Select */}
+      <Select
+        value={outcomeFilter}
+        onValueChange={(v) => {
+          if (v !== null) setOutcomeFilter(v as OutcomeFilter);
+        }}
+        items={outcomeOptions}
+      >
+        <Select.Trigger size="sm" aria-label={isVi ? "Kết quả" : "Outcome"} className="h-9 sm:h-8 px-2.5 text-xs w-full sm:w-auto gap-1">
+          <Select.Value />
+        </Select.Trigger>
+        <Select.Content positionerClassName="z-[110]" align="end" className="text-xs">
+          {outcomeOptions.map(({ value, label }) => (
+            <Select.Item key={value} value={value}>{label}</Select.Item>
+          ))}
+        </Select.Content>
+      </Select>
+    </>
+  );
+
   return (
     <div className="w-full text-foreground flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* Compact Journal Toolbar (<= 5 filter controls) */}
@@ -440,7 +491,7 @@ export function TradeJournalPage() {
           <ButtonGroup
             ref={categoryStripRef}
             aria-label={isVi ? "Danh mục lệnh" : "Trade category"}
-            className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="max-sm:w-full max-sm:*:flex-1 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {[
               { id: "all", label: isVi ? `Tất cả ${history.length + positions.length}` : `All ${history.length + positions.length}` },
@@ -453,72 +504,29 @@ export function TradeJournalPage() {
                 size="xs"
                 aria-pressed={categoryTab === tab.id}
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
-                className="h-7 px-2.5 text-xs font-semibold shrink-0"
+                className="h-9 sm:h-7 px-1 sm:px-2.5 text-[11px] sm:text-xs font-medium shrink-0"
               >
                 {tab.label}
               </Button>
             ))}
           </ButtonGroup>
 
-          <div className="flex-1 min-w-[12px]" />
+          <div className="hidden sm:block flex-1 min-w-[12px]" />
 
           {/* Control 2: Search */}
-          <div className="relative w-full sm:w-52">
+          <div className="relative min-w-0 max-sm:flex-1 sm:w-52">
             <SearchIcon className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={isVi ? "Tìm giao dịch" : "Search trades"}
               placeholder={isVi ? "Tìm ticket, giá, ghi chú…" : "Search ticket, price, notes…"}
-              className="w-full h-8 pl-8 pr-3 text-xs bg-background/70 dark:bg-black/45 border border-border/70 dark:border-white/[0.10] rounded-lg text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/55 focus:ring-1 focus:ring-primary/20 transition-colors"
+              className="w-full h-9 sm:h-8 pl-8 pr-3 text-xs bg-background/70 dark:bg-black/45 border border-border/70 dark:border-white/[0.10] rounded-lg text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/55 focus:ring-1 focus:ring-primary/20 transition-colors"
             />
           </div>
 
-          {/* Control 3: Time Chip Select */}
-          <Select
-            value={timeFilter}
-            onValueChange={(v) => {
-              if (v !== null) setTimeFilter(v as TimeFilter);
-            }}
-            items={[
-              { value: "all", label: isVi ? "Mọi lúc" : "All time" },
-              { value: "today", label: isVi ? "Hôm nay" : "Today" },
-              { value: "7d", label: isVi ? "7 ngày" : "7 days" },
-              { value: "month", label: isVi ? "30 ngày" : "30 days" },
-            ]}
-          >
-            <Select.Trigger size="sm" className="h-8 px-2.5 text-xs w-auto gap-1">
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content align="end" className="text-xs">
-              <Select.Item value="all">{isVi ? "Mọi lúc" : "All time"}</Select.Item>
-              <Select.Item value="today">{isVi ? "Hôm nay" : "Today"}</Select.Item>
-              <Select.Item value="7d">{isVi ? "7 ngày" : "7 days"}</Select.Item>
-              <Select.Item value="month">{isVi ? "30 ngày" : "30 days"}</Select.Item>
-            </Select.Content>
-          </Select>
-
-          {/* Control 4: Outcome Chip Select */}
-          <Select
-            value={outcomeFilter}
-            onValueChange={(v) => {
-              if (v !== null) setOutcomeFilter(v as OutcomeFilter);
-            }}
-            items={[
-              { value: "all", label: isVi ? "Kết quả: Tất cả" : "Outcome: All" },
-              { value: "win", label: isVi ? "Chỉ lệnh Lãi" : "Winners only" },
-              { value: "loss", label: isVi ? "Chỉ lệnh Lỗ" : "Losers only" },
-            ]}
-          >
-            <Select.Trigger size="sm" className="h-8 px-2.5 text-xs w-auto gap-1">
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Content align="end" className="text-xs">
-              <Select.Item value="all">{isVi ? "Kết quả: Tất cả" : "Outcome: All"}</Select.Item>
-              <Select.Item value="win">{isVi ? "Chỉ lệnh Lãi" : "Winners only"}</Select.Item>
-              <Select.Item value="loss">{isVi ? "Chỉ lệnh Lỗ" : "Losers only"}</Select.Item>
-            </Select.Content>
-          </Select>
+          <div className="hidden sm:contents">{quickFilters}</div>
 
           {/* Control 5: More Filters + Saved Views Popover */}
           <Popover open={moreFiltersOpen} onOpenChange={setMoreFiltersOpen}>
@@ -528,12 +536,13 @@ export function TradeJournalPage() {
                   variant="outline"
                   size="sm"
                   className={cn(
-                    "px-2.5 text-xs gap-1.5",
+                    "max-sm:h-9 px-2.5 text-xs gap-1.5",
                     secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10 hover:not-disabled:bg-primary/15"
                   )}
                 >
                   <SlidersHorizontalIcon className="size-3.5" />
-                  <span>{isVi ? "Lọc thêm" : "More"}</span>
+                  <span className="sm:hidden">{isVi ? "Bộ lọc" : "Filters"}</span>
+                  <span className="hidden sm:inline">{isVi ? "Lọc thêm" : "More"}</span>
                   {secondaryFilterCount > 0 && (
                     <span className="px-1 rounded bg-primary/20 text-primary font-mono text-[11px]">
                       {secondaryFilterCount}
@@ -542,7 +551,8 @@ export function TradeJournalPage() {
                 </Button>
               }
             />
-            <PopoverContent align="end" className="w-72 p-3 space-y-3 text-xs">
+            <PopoverContent align="end" className="w-72 max-w-[calc(100vw-1.5rem)] p-3 space-y-3 text-xs">
+              <div className="grid gap-2 sm:hidden">{quickFilters}</div>
               <div className="space-y-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {isVi ? "Chiều lệnh" : "Direction"}
@@ -578,10 +588,10 @@ export function TradeJournalPage() {
                       ...availableSymbols.map((sym) => ({ value: sym, label: sym })),
                     ]}
                   >
-                    <Select.Trigger size="sm" className="h-8 text-xs w-full">
+                    <Select.Trigger size="sm" aria-label={isVi ? "Mã giao dịch" : "Symbol"} className="h-8 text-xs w-full">
                       <Select.Value />
                     </Select.Trigger>
-                    <Select.Content>
+                    <Select.Content positionerClassName="z-[110]">
                       <Select.Item value="all">{isVi ? `Tất cả (${availableSymbols.length})` : `All (${availableSymbols.length})`}</Select.Item>
                       {availableSymbols.map((sym) => (
                         <Select.Item key={sym} value={sym}>{sym}</Select.Item>
@@ -605,10 +615,10 @@ export function TradeJournalPage() {
                     ...COMMON_SMC_TAGS.map((tag) => ({ value: tag, label: tag })),
                   ]}
                 >
-                  <Select.Trigger size="sm" className="h-8 text-xs w-full">
+                  <Select.Trigger size="sm" aria-label={isVi ? "Nhãn chiến thuật" : "Setup tag"} className="h-8 text-xs w-full">
                     <Select.Value />
                   </Select.Trigger>
-                  <Select.Content className="max-h-60">
+                  <Select.Content positionerClassName="z-[110]" className="max-h-60">
                     <Select.Item value="all">{isVi ? "Tất cả tags" : "All tags"}</Select.Item>
                     {COMMON_SMC_TAGS.map((tag) => (
                       <Select.Item key={tag} value={tag}>{tag}</Select.Item>
@@ -629,7 +639,7 @@ export function TradeJournalPage() {
                     value={newViewName}
                     onChange={(e) => setNewViewName(e.target.value)}
                     placeholder={isVi ? "Tên khung nhìn…" : "View name…"}
-                    className="flex-1 h-7 px-2 text-xs rounded border border-border/50 bg-background/60 focus:outline-none focus:border-primary/50"
+                    className="min-w-0 flex-1 h-8 px-2 text-xs rounded border border-border/50 bg-background/60 focus:outline-none focus:border-primary/50"
                   />
                   <Button size="xs" variant="outline" onClick={handleSaveView}>
                     {isVi ? "Lưu" : "Save"}
@@ -664,82 +674,84 @@ export function TradeJournalPage() {
             </PopoverContent>
           </Popover>
 
-          {/* View Switcher: Table | Cards | Calendar (Theo ngày) */}
-          <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"} className="shrink-0">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-pressed={viewMode === "table"}
-              onClick={() => setViewMode("table")}
-              aria-label={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
-              title={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
-            >
-              <TableIcon className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-pressed={viewMode === "cards"}
-              onClick={() => setViewMode("cards")}
-              aria-label={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
-              title={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
-            >
-              <LayoutGridIcon className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={viewMode === "calendar"}
-              onClick={() => setViewMode("calendar")}
-              className="gap-1 px-2 font-medium"
-              aria-label={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
-              title={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
-            >
-              <CalendarIcon className="size-3.5" />
-            </Button>
-          </ButtonGroup>
+          <div className="flex w-full items-center gap-2 sm:contents">
+            {/* View Switcher: Table | Cards | Calendar (Theo ngày) */}
+            <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "View mode"} className="shrink-0 max-sm:mr-auto max-sm:*:h-9 max-sm:*:w-11">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-pressed={viewMode === "table"}
+                onClick={() => setViewMode("table")}
+                aria-label={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
+                title={isVi ? "Bảng nhóm theo ngày" : "Grouped table"}
+              >
+                <TableIcon className="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-pressed={viewMode === "cards"}
+                onClick={() => setViewMode("cards")}
+                aria-label={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
+                title={isVi ? "Thẻ gọn (Mobile)" : "Compact cards"}
+              >
+                <LayoutGridIcon className="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-pressed={viewMode === "calendar"}
+                onClick={() => setViewMode("calendar")}
+                className="gap-1 px-2 font-medium"
+                aria-label={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
+                title={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
+              >
+                <CalendarIcon className="size-3.5" />
+              </Button>
+            </ButtonGroup>
 
-          {/* Export + Refresh */}
-          <Menu>
-            <Menu.Trigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="px-2 text-xs gap-1"
-                  title={isVi ? "Xuất nhật ký" : "Export journal"}
-                />
-              }
-            >
-              <DownloadIcon className="size-3.5 text-muted-foreground" />
-              <ChevronDownIcon className="size-3 text-muted-foreground" />
-            </Menu.Trigger>
-            <Menu.Content align="end" className="min-w-44">
-              <Menu.Item onClick={() => exportJournalToCsv(history, journalEntries)}>
-                <FileSpreadsheetIcon className="text-bull" />
-                <span>{isVi ? "Xuất CSV" : "Export CSV"}</span>
-              </Menu.Item>
-              <Menu.Item onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)}>
-                <FileTextIcon className="text-info" />
-                <span>{isVi ? "Xuất Markdown" : "Export Markdown"}</span>
-              </Menu.Item>
-            </Menu.Content>
-          </Menu>
+            {/* Export + Refresh */}
+            <Menu>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="px-2 text-xs gap-1"
+                    aria-label={isVi ? "Xuất nhật ký" : "Export journal"} title={isVi ? "Xuất nhật ký" : "Export journal"}
+                  />
+                }
+              >
+                <DownloadIcon className="size-3.5 text-muted-foreground" />
+                <ChevronDownIcon className="size-3 text-muted-foreground" />
+              </Menu.Trigger>
+              <Menu.Content align="end" className="min-w-44">
+                <Menu.Item onClick={() => exportJournalToCsv(history, journalEntries)}>
+                  <FileSpreadsheetIcon className="text-bull" />
+                  <span>{isVi ? "Xuất CSV" : "Export CSV"}</span>
+                </Menu.Item>
+                <Menu.Item onClick={() => exportJournalToMarkdown(history, journalEntries, isVi)}>
+                  <FileTextIcon className="text-info" />
+                  <span>{isVi ? "Xuất Markdown" : "Export Markdown"}</span>
+                </Menu.Item>
+              </Menu.Content>
+            </Menu>
 
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="text-muted-foreground"
-            title={isVi ? "Làm mới" : "Refresh"}
-          >
-            {loading ? (
-              <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
-            ) : (
-              <RefreshCwIcon className="size-3.5" />
-            )}
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="text-muted-foreground"
+              aria-label={isVi ? "Làm mới" : "Refresh"} title={isVi ? "Làm mới" : "Refresh"}
+            >
+              {loading ? (
+                <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
+              ) : (
+                <RefreshCwIcon className="size-3.5" />
+              )}
+            </Button>
+          </div>
         </div>
 
         {/* Explicit Active Filter Chips (always visible when active) */}
@@ -755,7 +767,7 @@ export function TradeJournalPage() {
                 onClick={() => setTimeFilter("all")}
                 className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
               >
-                <span>{timeFilter}</span>
+                <span>{timeOptions.find((item) => item.value === timeFilter)?.label}</span>
                 <XIcon className="size-3" />
               </Button>
             )}
@@ -836,7 +848,8 @@ export function TradeJournalPage() {
                     setCalMonth((m) => m - 1);
                   }
                 }}
-                className="h-7 px-2 cursor-pointer"
+                aria-label={isVi ? "Tháng trước" : "Previous month"}
+                className="h-9 sm:h-7 px-2 cursor-pointer"
               >
                 <ChevronLeftIcon className="size-3.5" />
               </Button>
@@ -853,7 +866,8 @@ export function TradeJournalPage() {
                     setCalMonth((m) => m + 1);
                   }
                 }}
-                className="h-7 px-2 cursor-pointer"
+                aria-label={isVi ? "Tháng sau" : "Next month"}
+                className="h-9 sm:h-7 px-2 cursor-pointer"
               >
                 <ChevronRightIcon className="size-3.5" />
               </Button>
@@ -880,7 +894,10 @@ export function TradeJournalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
+          <p className="sm:hidden text-[11px] text-muted-foreground">
+            {isVi ? "Số lệnh mỗi ngày. Chọn ngày để xem lãi lỗ." : "Trades per day. Select a day to view P&L."}
+          </p>
+          <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
             {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((d) => (
               <div key={d} className="text-center text-[11px] font-semibold text-muted-foreground py-1">
                 {d}
@@ -912,6 +929,7 @@ export function TradeJournalPage() {
                 <button
                   key={cell.dateKey}
                   type="button"
+                  aria-label={`${cell.dateKey} · ${fmtUsd(cell.netPnl, true)} · ${violations} ${isVi ? "vi phạm" : "violations"}`}
                   disabled={!hasTrades}
                   onClick={() => {
                     if (!hasTrades) return;
@@ -919,7 +937,7 @@ export function TradeJournalPage() {
                     setViewMode(typeof window !== "undefined" && window.innerWidth < 768 ? "cards" : "table");
                   }}
                   className={cn(
-                    "h-16 p-1.5 rounded-lg flex flex-col justify-between text-left transition-colors",
+                    "h-14 sm:h-16 p-0.5 sm:p-1.5 rounded-md flex flex-col justify-between text-left transition-colors",
                     state === "win-clean" && "bg-bull/10 border border-bull/40 hover:bg-bull/15 cursor-pointer",
                     state === "win-violated" && "bg-warn/12 border-2 border-dashed border-warn/70 hover:bg-warn/20 cursor-pointer",
                     state === "loss" && "bg-bear/10 border border-bear/40 hover:bg-bear/15 cursor-pointer",
@@ -935,7 +953,10 @@ export function TradeJournalPage() {
                     {state === "win-violated" && <AlertTriangleIcon className="size-3 text-warn" />}
                   </div>
 
-                  <div className="font-mono text-[11px] leading-tight truncate w-full">
+                  <span className="sm:hidden w-full text-center font-mono text-[11px]">
+                    {hasTrades ? cell.tradesCount : "—"}
+                  </span>
+                  <div className="hidden sm:block font-mono text-[11px] leading-tight break-words w-full">
                     {state === "idle" ? (
                       <span className="text-muted-foreground">—</span>
                     ) : state === "win-violated" ? (
@@ -970,7 +991,7 @@ export function TradeJournalPage() {
         <div className="space-y-2 pb-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           {dayGroups.map((group) => (
             <div key={group.dateKey} className="space-y-1.5">
-              <div className="sticky top-0 z-10 flex items-center justify-between px-3 py-1.5 rounded-lg bg-[rgb(232_239_247/0.96)] dark:bg-[rgb(16_16_16/0.96)] backdrop-blur-md backdrop-saturate-150 border border-border-strong/60 dark:border-white/[0.10] shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_4px_12px_-6px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07),0_6px_16px_-8px_rgb(0_0_0/0.85)] text-[11px] font-mono">
+              <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-1 px-3 py-2 rounded-lg bg-muted border border-border text-[11px] font-mono">
                 <span className="font-sans text-muted-foreground">
                   <strong className="font-semibold text-foreground">{formatJournalDayGroupLabel(group.dateKey, isVi)}</strong>
                   {" · "}
@@ -1005,8 +1026,8 @@ export function TradeJournalPage() {
                     onClick={() => handleOpenTradeReview(trade)}
                     className={cn("hover:border-primary/50 rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors", FROSTED_CARD_SURFACE)}
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-mono">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <span className="text-muted-foreground">{timeStr}</span>
                         <span
                           className={cn(
@@ -1018,7 +1039,7 @@ export function TradeJournalPage() {
                         </span>
                         {showSymbolColumn && <span className="font-semibold text-foreground">{trade.symbol}</span>}
                       </div>
-                      <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="ml-auto flex items-center gap-2.5 shrink-0">
                         <span className={cn(pips >= 0 ? "text-bull" : "text-bear")}>
                           {pips > 0 ? "+" : ""}
                           {pips}p
@@ -1029,7 +1050,7 @@ export function TradeJournalPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
                       <span className="truncate">
                         {formatTradePrice(trade.openPrice, trade.symbol)} → {formatTradePrice(exitPrice, trade.symbol)}
                       </span>
@@ -1095,12 +1116,12 @@ export function TradeJournalPage() {
                   Pip
                 </TableHead>
                 <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
-                  P&amp;L
-                </TableHead>
-                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
                   R
                 </TableHead>
-              </TableRow>
+              <TableHead align="end" className="sticky top-0 max-md:right-0 max-md:bg-card! z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none">
+                  P&amp;L
+                </TableHead>
+                </TableRow>
             </TableHeader>
 
             <TableBody className="font-mono">
@@ -1288,17 +1309,17 @@ function DayGroupRows({
               {pips > 0 ? "+" : ""}
               {pips}
             </TableCell>
+            <TableCell align="end" className="py-1.5 px-3 text-muted-foreground whitespace-nowrap">
+              {rMult !== null ? `${rMult > 0 ? "+" : ""}${rMult}R` : "—"}
+            </TableCell>
             <TableCell
               align="end"
               className={cn(
-                "py-1.5 px-3 font-semibold whitespace-nowrap",
+                "py-1.5 px-3 font-semibold whitespace-nowrap max-md:sticky max-md:right-0 max-md:bg-card",
                 netPnl >= 0 ? "text-bull" : "text-bear"
               )}
             >
               {fmtUsd(netPnl, true)}
-            </TableCell>
-            <TableCell align="end" className="py-1.5 px-3 text-muted-foreground whitespace-nowrap">
-              {rMult !== null ? `${rMult > 0 ? "+" : ""}${rMult}R` : "—"}
             </TableCell>
           </TableRow>
         );

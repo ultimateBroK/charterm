@@ -84,7 +84,7 @@ export function resolveTopHabitInsight(
     return { label: candidates[0]!.label, isAlert: true };
   }
   return {
-    label: isVi ? "Thực thi chuẩn quy tắc, không phát hiện lệch tâm lý" : "Consistent execution with no major bias leaks",
+    label: isVi ? "Chưa ghi nhận vi phạm" : "No violations flagged",
     isAlert: false,
   };
 }
@@ -264,7 +264,7 @@ export function AccountSpine({
 
     const remainingRText = `${Math.max(0, propBufferVm.bindingMetric.remainingInR).toFixed(1)}R`;
     const cellClass =
-      "flex items-center justify-between gap-1 sm:gap-2 min-w-0 px-2 py-1.5 sm:px-3";
+      "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 px-2 py-2 sm:px-3";
 
     return (
       <Card className="grid grid-cols-2 lg:grid-cols-4 text-[11px] sm:text-caption tabular-nums min-w-0 overflow-hidden">
@@ -275,8 +275,8 @@ export function AccountSpine({
               "border-r border-b border-border/50 dark:border-white/[0.07] lg:border-b-0"
             )}
           >
-            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
-              <WalletIcon className="hidden sm:block size-3.5 text-muted-foreground shrink-0" />
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
+              <WalletIcon aria-label={isVi ? "Vốn" : "Equity"} className="size-3.5 text-muted-foreground shrink-0" />
               <span className="font-mono font-semibold text-foreground whitespace-nowrap">
                 <RollingNumber
                   value={equity}
@@ -285,7 +285,7 @@ export function AccountSpine({
                 />
               </span>
               {!isBalanceSameAsEquity && (
-                <span className="hidden xl:inline text-micro text-muted-foreground truncate">
+                <span className="hidden xl:inline text-micro text-muted-foreground">
                   ({isVi ? "Số dư" : "Bal"} {fmtUsd(balance)})
                 </span>
               )}
@@ -293,7 +293,7 @@ export function AccountSpine({
             {!isLiveConnected ? (
               <span
                 className={cn(
-                  "px-1 sm:px-1.5 py-0.5 rounded text-[10px] sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
+                  "px-1 sm:px-1.5 py-0.5 rounded text-[11px] sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
                   source === "disconnected"
                     ? "bg-bear/10 text-bear border-bear/30"
                     : "bg-muted text-muted-foreground border-border/50"
@@ -313,7 +313,7 @@ export function AccountSpine({
           >
             {hasPositions ? (
               <>
-                <span className={cn("font-mono font-bold truncate", isProfitable ? "text-bull" : "text-bear")}>
+                <span className={cn("font-mono font-semibold", isProfitable ? "text-bull" : "text-bear")}>
                   {fmtUsd(floatingProfit, true)}
                 </span>
                 <span className="text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
@@ -323,7 +323,7 @@ export function AccountSpine({
               </>
             ) : (
               <>
-                <span className={cn("font-mono font-bold truncate", displayRealized >= 0 ? "text-bull" : "text-bear")}>
+                <span className={cn("font-mono font-semibold", displayRealized >= 0 ? "text-bull" : "text-bear")}>
                   {totalClosedCount > 0 ? fmtUsd(displayRealized, true) : isVi ? "Đứng ngoài" : "Flat"}
                 </span>
                 <span className="text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
@@ -345,12 +345,12 @@ export function AccountSpine({
             )}
             title={`${bufferTag} · ${remainingRText}`}
           >
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               <ShieldCheckIcon className={cn("size-3.5 shrink-0", bufferColorClass)} />
-              <span className={cn("font-mono font-bold truncate", bufferColorClass)}>
+              <span className={cn("font-mono font-semibold", bufferColorClass)}>
                 {fmtUsd(propBufferVm.bindingMetric.bufferRemaining)}
               </span>
-              <span className="hidden sm:inline text-micro leading-none text-muted-foreground truncate">
+              <span className="hidden xl:inline text-micro leading-none text-muted-foreground">
                 {bufferTag} · {remainingRText}
               </span>
             </div>
@@ -359,7 +359,7 @@ export function AccountSpine({
                 variant="ghost"
                 size="xs"
                 onClick={onOpenRules}
-                className="h-5 px-1.5 text-micro leading-none text-muted-foreground hover:not-disabled:text-primary border border-border/50 dark:border-white/[0.08] bg-slate-900/[0.03] dark:bg-white/[0.03] hover:not-disabled:bg-slate-900/[0.06] dark:hover:not-disabled:bg-white/[0.07] shrink-0 whitespace-nowrap"
+                className="h-7 sm:h-6 px-2 text-micro leading-none text-muted-foreground hover:not-disabled:text-primary border border-border/50 dark:border-white/[0.08] bg-slate-900/[0.03] dark:bg-white/[0.03] hover:not-disabled:bg-slate-900/[0.06] dark:hover:not-disabled:bg-white/[0.07] shrink-0 whitespace-nowrap"
               >
                 {isVi ? "Luật quỹ" : "Rules"}
               </Button>
@@ -372,12 +372,12 @@ export function AccountSpine({
 
           {/* 4. Discipline & Habits */}
           <div className={cellClass}>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <ActivityIcon className="size-3.5 text-muted-foreground shrink-0" />
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <ActivityIcon aria-label={isVi ? "Kỷ luật" : "Discipline"} className="size-3.5 text-muted-foreground shrink-0" />
               <span className="font-mono font-bold text-foreground whitespace-nowrap">
                 {totalBiasTrades > 0 ? `${disciplineScore}/100` : "—"}
               </span>
-              <span className="hidden xl:inline text-micro leading-none text-muted-foreground truncate">
+              <span className="hidden xl:inline text-micro leading-none text-muted-foreground">
                 {bestPairName && bestPairName !== "—" && bestPairName !== "None"
                   ? bestPairName
                   : `${violationCount}/${totalBiasTrades}`}

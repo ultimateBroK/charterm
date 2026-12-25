@@ -78,7 +78,7 @@ export function ShadowDivergencePanel({
       <Frame.Header className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Scale className="size-4 text-primary shrink-0" />
-          <Frame.Title className="text-sm font-semibold text-foreground truncate">
+          <Frame.Title className="text-sm font-semibold text-foreground whitespace-normal">
             {isVi ? "Lệnh nào lệch bao nhiêu" : "Per-Trade Shadow Divergence"}
           </Frame.Title>
           <Badge variant="secondary" size="sm" className="font-mono tabular-nums shrink-0">
@@ -221,9 +221,9 @@ export function ShadowDivergencePanel({
                   )}
                 >
                   <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
                       <DirectionBadge type={row.type} size="sm" />
-                      <span className="font-mono font-semibold text-foreground truncate">
+                      <span className="font-mono font-semibold text-foreground whitespace-normal">
                         {row.symbol}
                       </span>
                       <span className="font-mono text-micro text-muted-foreground/75 shrink-0">
@@ -250,7 +250,7 @@ export function ShadowDivergencePanel({
                       <ChevronRight className="size-3.5 text-muted-foreground/45 shrink-0" />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 min-w-0 text-micro font-mono text-muted-foreground/75">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 text-micro font-mono text-muted-foreground/75">
                     <span className="truncate">{formatTradeTimeWindow(row.openTime, row.closeTime)}</span>
                     {row.isReplayVerified && (
                       <span className="text-bull/90 shrink-0">✓ M30</span>

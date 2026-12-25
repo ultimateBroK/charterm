@@ -59,7 +59,7 @@ export function ShadowTacticalRail({
     >
       {/* Panel 1: Counterfactual Equity Curve */}
       <Frame variant="band" className="shrink-0">
-        <Frame.Header className="px-3 py-2">
+        <Frame.Header className="px-3 py-2 flex flex-wrap justify-between gap-2">
           <Frame.Title className="text-xs font-semibold text-foreground">
             {isVi ? "Thực tế vs Shadow" : "Actual vs Shadow"}
           </Frame.Title>
@@ -181,7 +181,7 @@ export function ShadowTacticalRail({
 
                   <Frame.Content className="gap-1">
                     <Frame.Title as="p" className="flex items-center gap-1.5 text-caption">
-                      <span className="truncate">{isVi ? bias.labelVi : bias.labelEn}</span>
+                      <span className="whitespace-normal">{isVi ? bias.labelVi : bias.labelEn}</span>
                       {bias.metricTag && (
                         <Badge variant="secondary" size="sm" className="font-mono">
                           {bias.metricTag}
@@ -298,7 +298,7 @@ export function ShadowTacticalRail({
           <Frame.Header>
             <Frame.Title className="inline-flex items-center gap-1.5">
               <Lightbulb className="size-3.5 text-warn shrink-0" />
-              <span>{isVi ? "Toa thuốc hành vi" : "Priority Prescription"}</span>
+              <span>{isVi ? "Gợi ý xem lại" : "Review notes"}</span>
             </Frame.Title>
             <Frame.Action>
               <Button

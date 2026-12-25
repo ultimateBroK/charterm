@@ -357,7 +357,7 @@ export function ShadowTradeInspectionDialog({
           `## 2. Behavioral Forensic Audit`,
           `- Violation: ${effectiveRule || "None (Disciplined)"}`,
           `- TP Capture Progress: ${progressPercent.toFixed(1)}%`,
-          `- Behavioral Root Cause: ${comparison.reasonEn}`,
+          `- Model assessment ${comparison.reasonEn}`,
           ...(journalEntry?.notes ? [`- Journal Notes: "${journalEntry.notes}"`] : []),
         ];
 
@@ -555,7 +555,7 @@ export function ShadowTradeInspectionDialog({
             {/* 4 Benchmark Price Metrics */}
             <MetricBadgeStrip
               columns={4}
-              className="p-2 gap-1.5"
+              className="p-2 gap-1.5 [&_.truncate]:whitespace-normal [&_.uppercase]:normal-case [&_.uppercase]:tracking-normal [&_.uppercase]:text-[11px]"
               metrics={computeBenchmarkMetrics({
                 trade,
                 comparison,
@@ -575,7 +575,7 @@ export function ShadowTradeInspectionDialog({
             {/* Candlestick Canvas (SvgReplayViewer) */}
             <div
               className={cn(
-                "w-full shrink-0 lg:shrink transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                "w-full shrink-0 lg:shrink",
                 isFullscreenChart
                   ? "h-[540px] sm:h-[620px] lg:h-auto lg:flex-1 lg:min-h-[520px]"
                   : "h-[360px] sm:h-[380px] lg:h-auto lg:flex-1 lg:min-h-[290px]",
@@ -604,7 +604,7 @@ export function ShadowTradeInspectionDialog({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Sparkles className="h-3.5 w-3.5 text-bull shrink-0" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground/90 truncate">
+                  <span className="text-[11px] font-medium text-foreground/90 whitespace-normal">
                     {isProtective
                       ? (isVi ? "Thước Đo Bảo Toàn Vốn" : "Protective Capital Preservation")
                       : (isVi ? "Thước Đo Tiến Độ Ăn Sóng" : "Execution Delta Track")}
@@ -719,8 +719,8 @@ export function ShadowTradeInspectionDialog({
                 {!comparison.ruleViolated && (
                   <span>
                     {isVi
-                      ? "Lệnh được thực thi kỷ luật và đóng đúng kế hoạch TP/SL định sẵn. Không phát hiện vi phạm tâm lý."
-                      : "Trade executed strictly to plan and closed at defined parameters. Zero behavioral violations detected."}
+                      ? "Không có quy tắc nào trong mô hình Shadow ghi nhận vi phạm ở lệnh này."
+                      : "The Shadow rules flagged no violations for this trade."}
                   </span>
                 )}
               </div>
@@ -735,7 +735,7 @@ export function ShadowTradeInspectionDialog({
               {/* 1. Comparative Execution Table */}
               <div className={cn("rounded-2xl overflow-hidden shrink-0", FROSTED_PANEL_CARD)}>
                 <div className="px-3.5 py-2 border-b border-border/40 bg-muted/40 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground/90 truncate">
+                  <span className="text-[11px] font-medium text-foreground/90 whitespace-normal">
                     {isVi ? "Bảng Đối Soát Chi Tiết" : "Comparative Execution Audit"}
                   </span>
                   <span className="text-[11px] text-muted-foreground whitespace-nowrap shrink-0">
@@ -743,15 +743,15 @@ export function ShadowTradeInspectionDialog({
                   </span>
                 </div>
                 <div className="divide-y divide-border/25 text-xs">
-                  <div className="px-3.5 py-2 grid grid-cols-[1.15fr_1.45fr] items-center gap-2 hover:bg-muted/30 transition-colors">
-                    <div className="text-muted-foreground font-sans text-[11px] truncate">
+                  <div className="px-3.5 py-2 grid xl:grid-cols-[1fr_2fr] items-center gap-2 hover:bg-muted/30 transition-colors">
+                    <div className="text-muted-foreground font-sans text-[11px] whitespace-normal">
                       {isVi ? "1. Thực tế (Actual)" : "1. Actual Execution"}
                     </div>
-                    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-right">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-right">
                       <span className={cn("font-mono font-bold tabular-nums", isWinner ? "text-bull" : "text-bear")}>
                         {formatCurrency(comparison.actualPnl)}
                       </span>
-                      <span className="font-mono text-foreground/90 tabular-nums font-semibold truncate">
+                      <span className="font-mono text-foreground/90 tabular-nums font-semibold whitespace-normal">
                         {trade.closePrice.toFixed(decimals)}
                       </span>
                       <span className="font-mono text-muted-foreground tabular-nums text-[11px]">
@@ -762,19 +762,19 @@ export function ShadowTradeInspectionDialog({
 
                   {/* Row 2: Shadow */}
                   <div className={cn(
-                    "px-3.5 py-2 grid grid-cols-[1.15fr_1.45fr] items-center gap-2 hover:bg-muted/30 transition-colors",
+                    "px-3.5 py-2 grid xl:grid-cols-[1fr_2fr] items-center gap-2 hover:bg-muted/30 transition-colors",
                     isProtective ? "bg-bear/[0.04]" : isDisciplined && !isWinner ? "bg-muted/20" : "bg-bull/[0.02]"
                   )}>
-                    <div className={cn("font-sans font-medium text-[11px] truncate", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-foreground/90" : "text-bull")}>
+                    <div className={cn("font-sans font-medium text-[11px] whitespace-normal", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-foreground/90" : "text-bull")}>
                       {isVi
                         ? (isProtective ? "2. Shadow (Dính SL)" : "2. Kỷ luật (Shadow)")
                         : (isProtective ? "2. Shadow (SL Hit)" : isDisciplined ? "2. Shadow Execution" : "2. Shadow Target")}
                     </div>
-                    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-right">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-right">
                       <span className={cn("font-mono font-bold tabular-nums", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-bear" : "text-bull")}>
                         {formatCurrency(effectiveShadowPnl)}
                       </span>
-                      <span className={cn("font-mono tabular-nums font-semibold truncate", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-foreground/90" : "text-bull")}>
+                      <span className={cn("font-mono tabular-nums font-semibold whitespace-normal", isProtective ? "text-bear" : isDisciplined && !isWinner ? "text-foreground/90" : "text-bull")}>
                         {isProtective ? `SL ${shadowTargetLabel}` : shadowTargetLabel}
                       </span>
                       <span className="font-mono text-muted-foreground tabular-nums text-[11px]">
@@ -784,11 +784,11 @@ export function ShadowTradeInspectionDialog({
                   </div>
 
                   {/* Row 3: Delta-PnL */}
-                  <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 sm:grid sm:grid-cols-[1.15fr_1.45fr] hover:bg-muted/30 transition-colors bg-info/[0.03]">
-                    <div className="text-info font-sans font-semibold text-[11px] truncate">
+                  <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 xl:grid xl:grid-cols-[1fr_2fr] hover:bg-muted/30 transition-colors bg-info/[0.03]">
+                    <div className="text-info font-sans font-semibold text-[11px] whitespace-normal">
                       {row3Title}
                     </div>
-                    <div className="flex items-center gap-2 sm:grid sm:grid-cols-[auto_1fr_auto] text-right ml-auto sm:ml-0">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-right">
                       <span
                         className={cn(
                           "font-mono font-bold tabular-nums text-xs",
@@ -797,7 +797,7 @@ export function ShadowTradeInspectionDialog({
                       >
                         {displayDeltaPnlStr}
                       </span>
-                      <span className="font-mono text-info tabular-nums font-semibold text-[11px] truncate">
+                      <span className="font-mono text-info tabular-nums font-semibold text-[11px] whitespace-normal">
                         {deltaPips >= 0 ? `+${deltaPips.toFixed(1)}p` : `${deltaPips.toFixed(1)}p`}
                       </span>
                       <span className="hidden sm:inline text-[11px] uppercase font-sans text-muted-foreground whitespace-nowrap">
@@ -806,8 +806,8 @@ export function ShadowTradeInspectionDialog({
                     </div>
                   </div>
                   {/* Row 4: Rule */}
-                  <div className="px-3.5 py-2 grid grid-cols-[1.15fr_1.45fr] items-start gap-2 hover:bg-muted/30 transition-colors">
-                    <div className="text-muted-foreground font-sans text-[11px] truncate">
+                  <div className="px-3.5 py-2 grid xl:grid-cols-[1fr_2fr] items-start gap-2 hover:bg-muted/30 transition-colors">
+                    <div className="text-muted-foreground font-sans text-[11px] whitespace-normal">
                       {isVi ? "4. Quy tắc kỷ luật" : "4. Discipline Rule"}
                     </div>
                     <div className="text-foreground/90 font-sans text-[11px] leading-snug text-right">
@@ -822,7 +822,7 @@ export function ShadowTradeInspectionDialog({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Brain className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-primary truncate">
+                    <span className="text-[11px] font-medium text-primary whitespace-normal">
                       {isVi ? "Khám Nghiệm Thiên Vị" : "Behavioral Forensic Audit"}
                     </span>
                   </div>
@@ -832,19 +832,19 @@ export function ShadowTradeInspectionDialog({
                 {/* Quantitative metrics row */}
                 <div className="grid grid-cols-3 gap-1.5 text-center">
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
-                    <div className="text-[10px] text-muted-foreground uppercase font-sans">{isVi ? "Tiến độ TP" : "TP Progress"}</div>
+                    <div className="text-[11px] text-muted-foreground uppercase font-sans">{isVi ? "Tiến độ TP" : "TP Progress"}</div>
                     <div className={cn("text-xs font-bold mt-0.5", isProtective ? "text-bull" : "font-mono tabular-nums text-foreground")}>
                       {isProtective ? (isVi ? "BẢO TOÀN" : "SAVED") : `${progressPercent.toFixed(1)}%`}
                     </div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
-                    <div className="text-[10px] text-muted-foreground uppercase font-sans">Delta Pips</div>
+                    <div className="text-[11px] text-muted-foreground uppercase font-sans">Delta Pips</div>
                     <div className={cn("font-mono tabular-nums text-xs font-bold mt-0.5", deltaPips >= 0 ? "text-bull" : "text-bear")}>
                       {deltaPips >= 0 ? `+${deltaPips.toFixed(1)}` : deltaPips.toFixed(1)}
                     </div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
-                    <div className="text-[10px] text-muted-foreground uppercase font-sans">{isVi ? "Thời gian" : "Hold Ratio"}</div>
+                    <div className="text-[11px] text-muted-foreground uppercase font-sans">{isVi ? "Thời gian" : "Hold Ratio"}</div>
                     <div className="font-mono tabular-nums text-xs font-bold text-foreground mt-0.5">
                       {comparison.actualDurationMin}m / {comparison.shadowDurationMin === 0 ? "Skip" : `${comparison.shadowDurationMin}m`}
                     </div>
@@ -854,7 +854,7 @@ export function ShadowTradeInspectionDialog({
                 {/* Diagnostic Narrative */}
                 <div className="space-y-1 text-xs">
                   <div className="text-[11px] font-semibold text-primary font-sans">
-                    {isVi ? "Nguyên nhân hành vi:" : "Behavioral Root Cause:"}
+                    {isVi ? "Nhận xét theo mô hình" : "Model assessment"}
                   </div>
                   <p className="leading-snug font-sans text-foreground/90 text-[11px]">
                     {isProtective
@@ -874,7 +874,7 @@ export function ShadowTradeInspectionDialog({
               <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD)}>
                 <div className="flex items-center gap-1.5">
                   <ShieldAlert className="h-3.5 w-3.5 text-bull shrink-0" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground/90">
+                  <span className="text-[11px] font-medium text-foreground/90">
                     {isVi ? "Kế Hoạch Khắc Phục" : "Actionable Prescription"}
                   </span>
                 </div>
@@ -1250,7 +1250,7 @@ export function computeBenchmarkMetrics(params: {
   return [
     {
       id: "entry",
-      label: isVi ? "Giá vào (Entry)" : "Entry",
+      label: isVi ? "Giá vào" : "Entry",
       value: trade.openPrice.toFixed(decimals),
       tone: "cyan" as const,
     },
@@ -1266,7 +1266,7 @@ export function computeBenchmarkMetrics(params: {
       label: isProtective
         ? (isVi ? "Shadow dính SL" : "Shadow SL Hit")
         : isDisciplined
-        ? (isVi ? "Shadow (Đúng chuẩn)" : "Shadow Exit")
+        ? (isVi ? "Giá Shadow" : "Shadow Exit")
         : (isVi ? "Mục tiêu Shadow" : "Shadow Target"),
       value: shadowTargetLabel,
       subValue: `${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)}p | ${formatCurrency(effectiveShadowPnl)}`,
