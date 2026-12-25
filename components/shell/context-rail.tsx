@@ -14,7 +14,7 @@ import {
 import {
   ChevronRightIcon,
   ShieldCheckIcon,
-  SparklesIcon,
+  MessageSquareIcon,
   ZapIcon,
 } from "lucide-react";
 import ChatLoading from "@/components/chat/chat-loading";
@@ -495,7 +495,7 @@ function ContextRailImpl({
             }}
             className={cn(
               "pointer-events-none absolute inset-y-[2px] left-[2px] rounded-[6px] overflow-hidden",
-              "transition-[transform,border-color] duration-[260ms] ease-[cubic-bezier(0.22,1.12,0.36,1)] motion-reduce:transition-none",
+              "transition-[transform,border-color] duration-150 ease-out motion-reduce:transition-none",
               "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16]",
             )}
           />
@@ -516,8 +516,8 @@ function ContextRailImpl({
                 onClick={() => handleSpaceChange(spaceKey)}
                 title={meta.title}
                 className={cn(
-                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-[5px] text-[11px] leading-none tracking-tight whitespace-nowrap cursor-pointer outline-none min-w-0",
-                  "transition-colors duration-200 focus-visible:ring-0 focus-visible:outline-none",
+                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-[5px] text-micro leading-none whitespace-nowrap cursor-pointer outline-none min-w-0",
+                  "transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                   isSelected
                     ? "font-semibold text-foreground"
                     : "font-medium text-muted-foreground hover:text-foreground",
@@ -525,18 +525,20 @@ function ContextRailImpl({
               >
                 {spaceKey === "cockpit" && (
                   <>
-                    <span
-                      className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
-                      aria-hidden="true"
-                    />
-                    <ShieldCheckIcon className="size-3 shrink-0 hidden sm:inline" />
+                    {risk && (
+                      <span
+                        className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <ShieldCheckIcon className="size-3.5 shrink-0" />
                   </>
                 )}
                 {spaceKey === "propr" && (
                   <ZapIcon className="size-3 shrink-0" />
                 )}
                 {spaceKey === "chat" && (
-                  <SparklesIcon className="size-3 shrink-0 text-primary" />
+                  <MessageSquareIcon className="size-3.5 shrink-0" />
                 )}
                 <span className="truncate">{meta.label}</span>
               </button>
@@ -549,7 +551,7 @@ function ContextRailImpl({
             variant="ghost"
             size="icon-xs"
             onClick={onCollapse}
-            className="group size-6 shrink-0 text-muted-foreground backdrop-blur-none transition-[color,background-color] duration-150 focus-visible:ring-0"
+            className="group size-6 shrink-0 text-muted-foreground backdrop-blur-none transition-[color,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-primary"
             title={
               isVi
                 ? "Thu gọn thanh bên (Ctrl+B)"

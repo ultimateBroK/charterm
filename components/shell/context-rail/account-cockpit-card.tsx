@@ -285,10 +285,10 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             <Badge
               variant="outline"
               size="sm"
-              title="Offline (Preview Fallback)"
+              title={isVi ? "Dữ liệu minh họa" : "Sample account data"}
               className="font-mono font-medium text-muted-foreground"
             >
-              Sim
+              {isVi ? "Mô phỏng" : "Simulated"}
             </Badge>
           )}
           <Button
@@ -296,7 +296,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             size="icon-xs"
             onClick={toggleCollapse}
             aria-expanded={!isCollapsed}
-            className="size-5 text-muted-foreground transition-colors duration-150"
+            className="size-6 pointer-coarse:size-8 text-muted-foreground transition-colors duration-150"
             title={
               isCollapsed
                 ? isVi
@@ -321,26 +321,19 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         </div>
       </div>
 
-      {/* Primary Machined Equity Readout Well */}
-      <div className={cn("rounded-xl p-2 flex flex-col gap-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
-        <div className="flex items-end justify-between gap-2">
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-micro font-medium text-muted-foreground leading-none whitespace-nowrap">
-              {isVi ? "Vốn thực" : "Equity"}
-            </span>
-            <span className="text-kpi-hero leading-none font-bold font-mono tracking-tight text-foreground tabular-nums whitespace-nowrap">
-              <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
-            </span>
-          </div>
-
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
+          <span className="text-micro font-medium text-muted-foreground">
+            {isVi ? "Vốn thực" : "Equity"}
+          </span>
+          <span data-slot="account-equity" className="text-kpi-hero leading-none font-semibold font-mono tabular-nums">
+            <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
+          </span>
           <div
+            data-slot="account-floating-pnl"
             className={cn(
-              "flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-mono font-semibold tabular-nums border shrink-0 whitespace-nowrap",
-              floating > 0
-                ? "text-bull bg-bull/12 border-bull/25"
-                : floating < 0
-                  ? "text-bear bg-bear/12 border-bear/25"
-                  : "text-muted-foreground bg-muted/25 border-border-subtle",
+              "flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-mono font-medium tabular-nums",
+              floating > 0 ? "text-bull" : floating < 0 ? "text-bear" : "text-muted-foreground",
             )}
             title={
               isVi
@@ -348,16 +341,14 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 : "Floating PnL of open positions"
             }
           >
-            {floating !== 0 && (
-              <span className="text-micro leading-none" aria-hidden="true">
-                {floating > 0 ? "▲" : "▼"}
-              </span>
-            )}
+            <span className="text-micro font-sans text-muted-foreground">
+              {isVi ? "Lãi/lỗ tạm tính" : "Floating P&L"}
+            </span>
             <RollingNumber
               value={floating}
               format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
             />
-            <span className="text-micro opacity-85">
+            <span className="text-micro">
               {Math.abs(floatingPct) < 0.05 ? (
                 "(0.0%)"
               ) : (
@@ -394,11 +385,11 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
           </div>
 
           {!isProprAccount && (
-            <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-border-subtle/70">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
               <span className="text-micro font-semibold text-muted-foreground shrink-0">
-                {isVi ? "Chuyển Phase:" : "Phase:"}
+                {isVi ? "Giai đoạn" : "Phase"}
               </span>
-              <ButtonGroup aria-label={isVi ? "Chuyển Phase" : "Switch Phase"}>
+              <ButtonGroup aria-label={isVi ? "Chuyển giai đoạn" : "Switch Phase"}>
                 {availablePhases.map((p) => {
                   const isActive = currentPhase === p.id;
                   return (
@@ -411,15 +402,9 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                       onClick={() => handleSwitchPhase(p.id)}
                       title={p.tooltip}
                       className={cn(
-                        "h-5.5 px-2 text-micro font-semibold whitespace-nowrap",
+                        "h-6 px-2 text-micro font-medium whitespace-nowrap",
                         isActive
-                          ? p.id === "phase1"
-                            ? "text-info"
-                            : p.id === "phase2"
-                              ? "text-warn"
-                              : p.id === "phase3"
-                                ? "text-primary"
-                                : "text-bull"
+                          ? "text-foreground"
                           : "text-muted-foreground hover:not-disabled:text-foreground",
                       )}
                     >
@@ -439,7 +424,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             <div className="flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] min-w-0">
               <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
                 <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
-                  {isVi ? "Số dư (Balance)" : "Balance"}
+                  {isVi ? "Số dư" : "Balance"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
                   <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />

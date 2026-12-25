@@ -45,7 +45,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     );
 
     // 1. Account card is expanded by default (shows Balance / Margin metrics)
-    expect(html).toContain("Số dư (Balance)");
+    expect(html).toContain("Số dư");
     expect(html).toContain("Ký quỹ đã dùng");
 
     // 2. Challenge card is expanded by default (shows Profit Target & Limits)
@@ -53,14 +53,14 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("Giới hạn lỗ ngày");
     expect(html).toContain("Sụt giảm tối đa");
 
-    // 3. Session card is expanded by default (shows 4 session pills SYD, TKO, LDN, NYC)
+    // 3. Session card is expanded by default (shows 4 session rows SYD, TKO, LDN, NYC)
     expect(html).toContain("SYD");
     expect(html).toContain("TKO");
     expect(html).toContain("LDN");
     expect(html).toContain("NYC");
 
     // 4. News card is collapsed by default (title rendered, but no expanded events container)
-    expect(html).toContain("Lịch Tin Tức Hôm Nay");
+    expect(html).toContain("Tin kinh tế hôm nay");
   });
 
   it("renders collapsed state when defaultCollapsed={true} in AccountCockpitCard", () => {
@@ -74,7 +74,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
       </QueryClientProvider>
     );
     // Account card is collapsed via prop, so secondary balance grid is NOT rendered
-    expect(html).not.toContain("Số dư (Balance)");
+    expect(html).not.toContain("Số dư");
     expect(html).not.toContain("Ký quỹ đã dùng");
     // Account title is still visible in header
     expect(html).toContain("Tài khoản");
@@ -90,7 +90,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     // Phase label badge in Account card
     expect(html).toContain("Phase 1 · Đánh giá");
     // Quick switcher label and phase buttons
-    expect(html).toContain("Chuyển Phase:");
+    expect(html).toContain("Giai đoạn");
     expect(html).toContain(">P1<");
     expect(html).toContain(">P2<");
     expect(html).toContain(">Funded<");
@@ -140,7 +140,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toContain('data-slot="cockpit-vital-strip"');
     expect(html).toContain("12.2R");
     expect(html).toContain('data-slot="session-radar-24h"');
-    expect(html).toContain("24H RADAR (VN)");
+    expect(html).toContain("20:00–23:00 VN");
     expect(html).not.toContain('aria-label="Mức sử dụng ký quỹ"');
   });
 
@@ -212,7 +212,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toContain('data-testid="cockpit-tab-propr"');
     expect(html).not.toContain('data-slot="cockpit-space-switcher"');
     expect(html).not.toContain('data-slot="propr-order-space"');
-    expect(html).toContain("Số dư (Balance)");
+    expect(html).toContain("Số dư");
   });
 
   it("shows Propr order space switcher and dedicated order entry UI only for Propr accounts", () => {

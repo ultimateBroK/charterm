@@ -42,11 +42,11 @@ export const NewsRadarCard = memo(function NewsRadarCard({
   );
   const headerTitle = isOnlyHigh
     ? isVi
-      ? "Tin Tức Trọng Yếu"
-      : "High Impact News"
+      ? "Tin trọng yếu"
+      : "High-impact news"
     : isVi
-      ? "Lịch Tin Tức Hôm Nay"
-      : "Today's Economic News";
+      ? "Tin kinh tế hôm nay"
+      : "Today's economic news";
 
   // Prop firm rule: Red news blackout (usually ±2 mins, alert 15 mins prior)
   const isHighImpactLockout = (ev: DeskCalendarEvent) => {
@@ -121,7 +121,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
 
   return (
     <section className="flex flex-col gap-2 p-3 text-card-foreground">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium h-5">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-6">
         <div className="flex items-center gap-2 min-w-0">
           <span className="truncate text-foreground/90">
             {headerTitle}
@@ -140,7 +140,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
             size="icon-xs"
             onClick={toggleCollapse}
             aria-expanded={!isCollapsed}
-            className="size-5 text-muted-foreground transition-colors duration-150"
+            className="size-6 pointer-coarse:size-8 text-muted-foreground transition-colors duration-150"
             title={
               isCollapsed
                 ? isVi
@@ -183,7 +183,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
               {groupByDateAndTime(events, (ev) => ev.at).map((group) => (
                 <div key={group.date} className="flex flex-col gap-1">
                   <div className="flex items-center gap-1.5 px-0.5">
-                    <span className="font-mono tabular-nums text-[10px] font-semibold text-muted-foreground whitespace-nowrap">
+                    <span className="font-mono tabular-nums text-[11px] font-semibold text-muted-foreground whitespace-nowrap">
                       {group.date}
                     </span>
                     <span className="h-px flex-1 bg-border-subtle" aria-hidden="true" />
@@ -208,7 +208,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                             : FROSTED_PANEL_SUBCARD,
                         )}
                       >
-                        <div className={cn("flex items-center justify-between gap-1.5 px-2 py-1 border-b border-border-subtle/70 dark:border-white/[0.08] text-[10px] font-mono tabular-nums", FROSTED_PANEL_CHROME)}>
+                        <div className={cn("flex items-center justify-between gap-1.5 px-2 py-1 border-b border-border-subtle/70 dark:border-white/[0.08] text-[11px] font-mono tabular-nums", FROSTED_PANEL_CHROME)}>
                           <span className="font-semibold text-foreground whitespace-nowrap">
                             {slot.time}
                           </span>
@@ -269,7 +269,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                   />
                                   <span
                                     className={cn(
-                                      "text-[10.5px] font-mono tabular-nums shrink-0",
+                                      "text-[11px] font-mono tabular-nums shrink-0",
                                       isHigh
                                         ? "font-semibold text-bear"
                                         : isMedium
@@ -284,7 +284,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                   </span>
                                 </div>
 
-                                <div className="pl-3 text-[10px] font-mono tabular-nums text-muted-foreground truncate">
+                                <div className="pl-3 text-[11px] font-mono tabular-nums text-muted-foreground truncate">
                                   {ev.actual ? (
                                     <span>
                                       <span className="text-foreground font-medium">
@@ -334,7 +334,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
           <Link
             to="/macro"
             search={{ tab: "calendar" }}
-            className="flex items-center justify-center gap-1 text-[10px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border-subtle transition-colors"
+            className="flex items-center justify-center gap-1 text-[11px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border-subtle transition-colors"
           >
             <span>
               {isVi
