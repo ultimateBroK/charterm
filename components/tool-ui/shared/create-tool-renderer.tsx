@@ -7,81 +7,98 @@ import { ErrorCard, LoadingRow } from "@/toolkit/forex/common";
 
 export interface CreateToolRendererOptions<TData = any, TArgs = any> {
   title: (ctx: { isVi: boolean; data?: TData; args?: TArgs }) => string;
-  badge?: (ctx: { isVi: boolean; data?: TData; args?: TArgs }) => string;
+  badge?: (ctx: { isVi: boolean; data?: TData; args?: TArgs }) => string | undefined;
   loadingMessage: (ctx: { isVi: boolean; args?: TArgs }) => string;
   render: (ctx: { data: TData; isVi: boolean; args?: TArgs }) => React.ReactNode;
 }
 
-/**
- * Higher-Order Component to eliminate repetitive 35-line wrappers across AI tool renderers.
- * Standardizes:
- * - Loading indicator with localized message
- * - Error card display on error responses
- * - Completed state with CollapsibleToolWrapper
- * - Consistent language switching (vi/en)
- */
+type ToolProps<TArgs> = {
+  result?: unknown;
+  status?: { type: string };
+  isError?: boolean;
+  args?: TArgs;
+};
+
+export function getToolError(result: unknown) {
+  if (result && typeof result === "object" && "error" in result && typeof result.error === "string") {
+    return result.error.trim();
+  }
+}
+
+// Isolate malformed historical payloads to their own row, including failures in child panels.
+class ToolBoundary extends React.Component<{
+  result: unknown;
+  fallback: React.ReactNode;
+  children: React.ReactNode;
+}> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidUpdate(prev: Readonly<typeof this.props>) {
+    if (this.state.failed && prev.result !== this.props.result) this.setState({ failed: false });
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 export function createToolRenderer<TData = any, TArgs = any>(
   options: CreateToolRendererOptions<TData, TArgs>,
 ) {
-  return memo(function ToolRenderer({
-    result,
-    status,
-    args,
-  }: {
-    result?: unknown;
-    status?: { type: string };
-    args?: TArgs;
-  }) {
+  function ToolRow({ result, status, args, isError }: ToolProps<TArgs>) {
     const { locale } = useI18n();
     const isVi = locale === "vi";
-    const isRunning = status?.type === "running" || result == null;
-
-    const data = (
-      typeof result === "object" && result !== null ? result : undefined
-    ) as TData | undefined;
-
+    const data = result && typeof result === "object" && !Array.isArray(result)
+      ? result as TData : undefined;
     const title = options.title({ isVi, data, args });
-    const badge = options.badge
-      ? options.badge({ isVi, data, args })
-      : undefined;
-
-    if (isRunning) {
+    const error = getToolError(result);
+    if (error || isError || status?.type === "incomplete") {
+      const message = error || (typeof result === "string" && result) ||
+        (isVi ? "Lượt gọi đã dừng trước khi hoàn tất." : "The tool stopped before completing.");
       return (
-        <CollapsibleToolWrapper
-          title={title}
-          badge={badge ?? (isVi ? "Đang xử lý" : "Processing")}
-          status="running"
-        >
+        <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Failed"} status="error">
+          <ErrorCard message={message} />
+        </CollapsibleToolWrapper>
+      );
+    }
+
+    if (status?.type === "running" || (!status && result === undefined)) {
+      return (
+        <CollapsibleToolWrapper title={title} status="running">
           <LoadingRow label={options.loadingMessage({ isVi, args })} />
         </CollapsibleToolWrapper>
       );
     }
 
-    if (
-      result &&
-      typeof result === "object" &&
-      "error" in result &&
-      typeof result.error === "string"
-    ) {
+    const waiting = status?.type === "requires-action";
+    const content = !waiting && data && Object.keys(data).length
+      ? options.render({ data, isVi, args }) : null;
+    if (content == null) {
+      const badge = waiting ? (isVi ? "Chờ xác nhận" : "Action needed") : (isVi ? "Thiếu dữ liệu" : "Unavailable");
       return (
-        <CollapsibleToolWrapper
-          title={title}
-          badge={isVi ? "Lỗi" : "Error"}
-          status="error"
-        >
-          <ErrorCard message={result.error} />
+        <CollapsibleToolWrapper title={title} badge={badge} status="unavailable">
+          <p className="text-xs text-muted-foreground">
+            {waiting ? badge : (isVi ? "Không đủ dữ liệu để hiển thị kết quả." : "Insufficient data to display this result.")}
+          </p>
         </CollapsibleToolWrapper>
       );
     }
 
     return (
-      <CollapsibleToolWrapper
-        title={title}
-        badge={badge}
-        status="complete"
-      >
-        {options.render({ data: data as TData, isVi, args })}
+      <CollapsibleToolWrapper title={title} badge={options.badge?.({ isVi, data, args })}>
+        {content}
       </CollapsibleToolWrapper>
+    );
+  }
+
+  return memo(function ToolRenderer(props: ToolProps<TArgs>) {
+    const { locale } = useI18n();
+    const fallback = <ErrorCard message={locale === "vi" ? "Không đọc được kết quả công cụ." : "Could not display this tool result."} />;
+    return (
+      <ToolBoundary result={props.result} fallback={fallback}>
+        <ToolRow {...props} />
+      </ToolBoundary>
     );
   });
 }

@@ -146,6 +146,16 @@ function ReasoningFade({
 import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 import { useI18n } from "@/lib/i18n";
 
+function formatReasoningDuration(duration?: number) {
+  if (duration === undefined || duration <= 0) return "";
+  if (duration < 1) return "<1s";
+  if (duration < 10) return `${duration.toFixed(1).replace(/\.0$/, "")}s`;
+  if (duration < 60) return `${Math.round(duration)}s`;
+  const mins = Math.floor(duration / 60);
+  const secs = Math.round(duration % 60);
+  return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+}
+
 function ReasoningTrigger({
   active,
   duration,
@@ -156,49 +166,62 @@ function ReasoningTrigger({
   duration?: number;
 }) {
   const { t } = useI18n();
-  const durationText = duration ? `${duration}s` : "";
+  const durationText = formatReasoningDuration(duration);
 
   return (
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger flex w-full items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-colors duration-150 cursor-pointer",
+        "aui-reasoning-trigger group/trigger flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:min-h-9",
         className,
       )}
       {...props}
     >
-      <div className="flex items-center gap-1.5 min-w-0">
-        {active ? (
-          <DotMatrixLoader pattern="thinking" size={14} className="text-primary shrink-0" />
-        ) : (
-          <BrainIcon
-            data-slot="reasoning-trigger-icon"
-            className="aui-reasoning-trigger-icon size-3.5 text-primary shrink-0 group-hover:text-primary transition-colors"
-          />
-        )}
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-md border border-primary/25 bg-primary/10 text-primary transition-colors",
+            active && "border-primary/40 bg-primary/15",
+          )}
+        >
+          {active ? (
+            <DotMatrixLoader pattern="thinking" size={12} className="text-primary shrink-0" />
+          ) : (
+            <BrainIcon
+              data-slot="reasoning-trigger-icon"
+              className="aui-reasoning-trigger-icon size-3 shrink-0"
+            />
+          )}
+        </span>
         <span
           data-slot="reasoning-trigger-label"
-          className="aui-reasoning-trigger-label-wrapper font-medium text-xs truncate"
+          className={cn(
+            "aui-reasoning-trigger-label-wrapper truncate text-xs font-medium",
+            active ? "text-foreground" : "text-foreground/85 group-hover/trigger:text-foreground",
+          )}
         >
           {active ? t.chat.thinkingProgress : t.chat.thoughtProcess}
         </span>
-        {!active && durationText && (
-          <span className="text-micro text-muted-foreground font-mono tabular-nums">
-            ({durationText})
-          </span>
-        )}
       </div>
 
-      <ChevronDownIcon
-        data-slot="reasoning-trigger-chevron"
-        className={cn(
-          "aui-reasoning-trigger-chevron size-3.5 shrink-0 text-muted-foreground ml-0.5",
-          "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          "-rotate-90",
-          "group-data-open/trigger:rotate-0",
-          "group-data-panel-open/trigger:rotate-0",
+      <div className="flex shrink-0 items-center gap-1.5">
+        {!active && durationText && (
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {durationText}
+          </span>
         )}
-      />
+        <ChevronDownIcon
+          data-slot="reasoning-trigger-chevron"
+          className={cn(
+            "aui-reasoning-trigger-chevron size-3.5 shrink-0 text-muted-foreground",
+            "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "-rotate-90",
+            "group-data-open/trigger:rotate-0",
+            "group-data-panel-open/trigger:rotate-0",
+          )}
+        />
+      </div>
     </CollapsibleTrigger>
   );
 }
@@ -261,10 +284,9 @@ function ReasoningText({
       ref={scrollRef}
       data-slot="reasoning-text"
       className={cn(
-        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto px-2 my-1.5 py-1 text-xs leading-relaxed text-muted-foreground/90 font-mono shadow-none",
-        isPreview
-          ? "[mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)]"
-          : "[mask-image:linear-gradient(to_bottom,transparent_0%,black_12px,black_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_12px,black_100%)]",
+        "aui-reasoning-text scrollbar-thin relative z-0 ml-5 mr-2.5 mt-0.5 mb-2.5 max-h-64 overflow-y-auto border-l border-border/60 py-1 pl-3.5 pr-2 text-xs leading-relaxed text-muted-foreground/95 font-mono shadow-none",
+        isPreview &&
+          "[mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)]",
         "transform-gpu transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)]",
         "motion-reduce:animate-none",
         "group-data-open/collapsible-content:animate-in",
@@ -281,7 +303,10 @@ function ReasoningText({
       )}
       {...props}
     >
-      <div ref={contentRef} className="aui-reasoning-text-content space-y-4">
+      <div
+        ref={contentRef}
+        className="aui-reasoning-text-content w-full space-y-4 [&_.aui-md]:w-full [&_.aui-md-p]:max-w-none"
+      >
         {children}
       </div>
     </div>

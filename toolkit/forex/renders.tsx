@@ -1,16 +1,15 @@
 "use client";
 
 import React, { memo } from "react";
-import { CalendarPanel } from "./panels/calendar-panel";
+import { CalendarPanel, type CalendarPanelProps } from "./panels/calendar-panel";
 import { InterpretPanel } from "./panels/interpret-panel";
 import { CorrelationPanel } from "@/components/desk/correlation-panel";
-import { SessionPanel } from "./panels/session-panel";
-import { SmcPanel } from "./panels/smc-panel";
+import { SessionPanel, type SessionPanelProps } from "./panels/session-panel";
+import { SmcPanel, type SmcPanelProps } from "./panels/smc-panel";
 import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview";
-import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
-import { useI18n } from "@/lib/i18n";
+import { analysisFrames, fullAnalysisBody, hasSession, type FullAnalysis } from "./panels/full-analysis";
 import { cn } from "@/lib/utils";
-import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
+import { ChartFromResult } from "./common";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 
 import { EvaluatePlanRender } from "./trading-tool-renders";
@@ -36,18 +35,24 @@ export const MarketAnalyzeRender = memo(function MarketAnalyzeRender(props: {
 });
 
 export const ForexAnalyzeRender = createToolRenderer<
-  { symbol?: string; timeframe?: string },
+  { symbol?: string; timeframe?: string; source?: string; snapshot?: { changePct?: number; bars?: number } },
   { symbol?: string; timeframe?: string; fromDate?: string }
 >({
   title: ({ isVi, data, args }) => {
     const tfStr = data?.timeframe ?? args?.timeframe;
     const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
     const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex";
-    return isVi
-      ? `Biểu đồ & Phân tích kỹ thuật ${sym}${tfLabel}`
-      : `Chart & Technical Analysis ${sym}${tfLabel}`;
+    return `${isVi ? "Biểu đồ" : "Price chart"} · ${sym}${tfLabel}`;
   },
-  badge: ({ isVi }) => (isVi ? "Phân tích kỹ thuật" : "Technical Analysis"),
+  badge: ({ data, isVi }) => {
+    const change = data?.snapshot?.changePct;
+    const bars = data?.snapshot?.bars;
+    return [
+      data?.source?.toUpperCase(),
+      bars && `${bars} ${isVi ? "nến" : "bars"}`,
+      change != null && `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`,
+    ].filter(Boolean).join(" · ");
+  },
   loadingMessage: ({ isVi }) =>
     isVi
       ? "Đang lấy dữ liệu nến & chỉ báo kỹ thuật…"
@@ -99,8 +104,8 @@ export const ForexInterpretRender = createToolRenderer<
     const tf = data?.timeframe?.toUpperCase() ?? args?.timeframe?.toUpperCase();
     const tfLabel = tf ? ` (${tf})` : "";
     return isVi
-      ? `Đánh giá Đa lớp & Confluence ${sym}${tfLabel}`
-      : `Multi-layer Confluence & Scorecard ${sym}${tfLabel}`;
+      ? `Điểm hợp lưu · ${sym}${tfLabel}`
+      : `Confluence score · ${sym}${tfLabel}`;
   },
   badge: ({ isVi, data }) => {
     if (!data?.signal) return isVi ? "Confluence" : "Confluence";
@@ -112,7 +117,7 @@ export const ForexInterpretRender = createToolRenderer<
       ? "Đang đánh giá hợp lưu đa lớp (Scorecard, SMC, Regime)…"
       : "Evaluating multi-layer confluence (Scorecard, SMC, Regime)…",
   render: ({ data }) => {
-    if (!data.signal || data.score == null) return null;
+    if (!data.signal || !["buy", "sell", "wait"].includes(data.signal) || !Number.isFinite(data.score) || data.score == null) return null;
     return (
       <InterpretPanel
         symbol={data.symbol || "FOREX"}
@@ -136,156 +141,35 @@ export const ForexInterpretRender = createToolRenderer<
 });
 
 export const EconomicCalendarRender = createToolRenderer<
-  {
-    kind?: string;
-    events: Array<{
-      title: string;
-      currency: string;
-      at: string;
-      impact: "high" | "medium" | "low" | "holiday" | "unknown";
-      forecast?: string;
-      previous?: string;
-      actual?: string;
-    }>;
-    from?: string;
-    to?: string;
-    highImpactCount?: number;
-    cached?: boolean;
-  },
+  CalendarPanelProps,
   { scope?: string; currency?: string }
 >({
   title: ({ isVi }) => (isVi ? "Lịch kinh tế" : "Economic Calendar"),
   badge: ({ isVi, data }) => {
     const count = data?.events?.length ?? 0;
-    return isVi ? `${count} sự kiện` : `${count} events`;
+    return isVi ? `${count} sự kiện` : `${count} ${count === 1 ? "event" : "events"}`;
   },
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang tải lịch kinh tế…" : "Loading economic calendar…",
-  render: ({ data }) => (
-    <div className="my-1">
-      <CalendarPanel
-        variant="compact"
-        events={data.events}
-        from={data.from}
-        to={data.to}
-        highImpactCount={data.highImpactCount}
-        cached={data.cached}
-      />
-    </div>
-  ),
+  render: ({ data }) => Array.isArray(data.events) ? <CalendarPanel {...data} variant="compact" /> : null,
 });
 
 export const ForexSessionRender = createToolRenderer<
-  {
-    kind?: string;
-    symbol: string;
-    timeframe: string;
-    dayKey: string;
-    last: number;
-    decimals: number;
-    activeSessions: string[];
-    activeKillzones: string[];
-    sessionStats: Array<{
-      id: string;
-      label: string;
-      kind: "session" | "killzone";
-      high: number;
-      low: number;
-      range: number;
-      rangePct: number;
-      changePct: number;
-      bars: number;
-    }>;
-    killzoneStats: Array<{
-      id: string;
-      label: string;
-      kind: "session" | "killzone";
-      high: number;
-      low: number;
-      range: number;
-      rangePct: number;
-      changePct: number;
-      bars: number;
-    }>;
-    silverBullet?: {
-      nowNy: string;
-      dayKeyNy: string;
-      active: string[];
-      windows: Array<{
-        id: string;
-        label: string;
-        activeNow: boolean;
-        high?: number;
-        low?: number;
-        changePct?: number;
-        bars: number;
-      }>;
-    };
-  },
+  SessionPanelProps,
   { symbol?: string }
 >({
   title: ({ isVi, data, args }) => {
     const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "";
-    return isVi
-      ? `Phân tích Phiên & Silver Bullet ${sym}`
-      : `Trading Sessions & Silver Bullet ${sym}`;
+    return `${isVi ? "Phiên giao dịch" : "Trading sessions"} · ${sym}`;
   },
-  badge: ({ isVi }) => (isVi ? "Phiên giao dịch" : "Sessions"),
+  badge: ({ data }) => data && [...data.activeSessions, ...data.activeKillzones].join(" · "),
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang phân tích phiên giao dịch…" : "Analyzing trading sessions…",
-  render: ({ data }) => (
-    <div className="my-1">
-      <SessionPanel {...data} />
-    </div>
-  ),
+  render: ({ data }) => hasSession(data) ? <SessionPanel {...data} /> : null,
 });
 
 export const ForexSmcRender = createToolRenderer<
-  {
-    kind?: string;
-    symbol: string;
-    timeframe: string;
-    last: number;
-    decimals: number;
-    structure: Array<{
-      type: "bos" | "choch";
-      direction: "bull" | "bear";
-      level: number;
-    }>;
-    fvg: Array<{
-      direction: "bull" | "bear";
-      top: number;
-      bottom: number;
-      mitigated: boolean;
-    }>;
-    orderBlocks: Array<{
-      direction: "bull" | "bear";
-      top: number;
-      bottom: number;
-      status: "active" | "breaker" | "invalidated";
-    }>;
-    liquidity?: Array<{
-      side: "buy_side" | "sell_side";
-      level: number;
-      swept: boolean;
-      members: number;
-    }>;
-    premiumDiscount?: {
-      zone: "premium" | "discount" | "equilibrium";
-      position: number;
-      equilibrium: number;
-      dealingRangeHigh: number;
-      dealingRangeLow: number;
-      levels: { ote618: number; ote705: number; fib50: number };
-    } | null;
-    mtf?: {
-      htfTimeframe: string;
-      htfBias: string;
-      ltfBias: string;
-      confluence: string;
-    };
-    nearestLevels: { support?: number; resistance?: number };
-  },
+  SmcPanelProps,
   { symbol?: string; timeframe?: string }
 >({
   title: ({ isVi, data, args }) => {
@@ -293,17 +177,18 @@ export const ForexSmcRender = createToolRenderer<
     const tfStr = data?.timeframe ?? args?.timeframe;
     const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
     return isVi
-      ? `Cấu trúc thị trường SMC ${sym}${tfLabel}`
-      : `SMC Market Structure ${sym}${tfLabel}`;
+      ? `Cấu trúc SMC · ${sym}${tfLabel}`
+      : `SMC structure · ${sym}${tfLabel}`;
   },
-  badge: ({ isVi }) => "SMC",
+  badge: ({ data, isVi }) => {
+    const zone = data?.premiumDiscount;
+    const bias = data?.mtf?.ltfBias?.toLowerCase();
+    const direction = isVi && bias ? ({ bullish: "Tăng", bearish: "Giảm", neutral: "Trung tính" }[bias] || bias) : bias;
+    return [direction, zone && `${zone.zone} ${Math.round(zone.position * 100)}%`].filter(Boolean).join(" · ");
+  },
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang phân tích cấu trúc SMC…" : "Analyzing SMC market structure…",
-  render: ({ data }) => (
-    <div className="my-1">
-      <SmcPanel {...data} />
-    </div>
-  ),
+  render: ({ data }) => Number.isFinite(data.last) ? <SmcPanel {...data} embedded className="px-1" /> : null,
 });
 
 export const ForexCorrelationRender = createToolRenderer<
@@ -334,214 +219,18 @@ export const ForexCorrelationRender = createToolRenderer<
   ),
 });
 
-export const ForexFullRender = memo(function ForexFullRender({
-  result,
-  status,
-  args,
-}: {
-  result?: unknown;
-  status?: { type: string };
-  args?: { symbol?: string; timeframe?: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const [activeTab, setActiveTab] = React.useState<"m15" | "h4" | "h1" | "m30" | "m5" | "session" | "all">("m15");
-  const title = isVi
-    ? `Phân tích tổng hợp ICT Full ${args?.symbol?.toUpperCase() ?? ""}`
-    : `Full ICT Multi-TF Analysis ${args?.symbol?.toUpperCase() ?? ""}`;
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Full ICT" status="running">
-        <LoadingRow label={isVi ? "Đang quét dữ liệu đa khung thời gian & lịch kinh tế…" : "Scanning multi-timeframe SMC & economic calendar…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    (result as { kind?: string }).kind !== "forex_full"
-  ) {
-    return null;
-  }
-
-  const r = result as {
-    smcH4?: unknown;
-    taH4?: unknown;
-    smcH1?: unknown;
-    taH1?: unknown;
-    smcM30?: unknown;
-    taM30?: unknown;
-    smc?: unknown;
-    taM15?: unknown;
-    smcM5?: unknown;
-    taM5?: unknown;
-    session?: unknown;
-    calendar?: unknown;
-    errors?: string[];
-  };
-
-  const tabs: Array<{ id: "m15" | "h4" | "h1" | "m30" | "m5" | "session" | "all"; label: string }> = [
-    { id: "m15", label: "M15 (Chính)" },
-    { id: "h4", label: "H4 (HTF)" },
-    { id: "h1", label: "H1 (HTF)" },
-    { id: "m30", label: "M30" },
-    { id: "m5", label: "M5 (LTF)" },
-    { id: "session", label: isVi ? "Phiên & Tin" : "Session & News" },
-    { id: "all", label: isVi ? "Tất cả" : "All" },
-  ];
-
-  return (
-    <CollapsibleToolWrapper title={title} badge="Full ICT" status="complete">
-      <div className="my-1 flex w-full max-w-(--thread-max-width) flex-col gap-2">
-        {r.errors?.length ? (
-          <div className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
-            Partial: {r.errors.join(" · ")}
-          </div>
-        ) : null}
-
-        {/* Timeframe Tabs Selector */}
-        <div className="flex items-center gap-1 overflow-x-auto rounded-xl border border-border/40 bg-muted/40 p-1 select-none">
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition-all",
-                  isActive
-                    ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* H4 Panels */}
-        {(activeTab === "h4" || activeTab === "all") && (
-          <div className="flex flex-col gap-2">
-            {r.smcH4 ? <ForexSmcRender result={r.smcH4} status={{ type: "complete" }} /> : null}
-            {r.taH4 ? (
-              <ForexAnalyzeRender
-                result={r.taH4}
-                status={{ type: "complete" }}
-                args={{
-                  symbol: typeof (r.taH4 as { symbol?: unknown })?.symbol === "string"
-                    ? (r.taH4 as { symbol: string }).symbol
-                    : args?.symbol,
-                  timeframe: "h4",
-                }}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {/* H1 Panels */}
-        {(activeTab === "h1" || activeTab === "all") && (
-          <div className="flex flex-col gap-2">
-            {r.smcH1 ? <ForexSmcRender result={r.smcH1} status={{ type: "complete" }} /> : null}
-            {r.taH1 ? (
-              <ForexAnalyzeRender
-                result={r.taH1}
-                status={{ type: "complete" }}
-                args={{
-                  symbol: typeof (r.taH1 as { symbol?: unknown })?.symbol === "string"
-                    ? (r.taH1 as { symbol: string }).symbol
-                    : args?.symbol,
-                  timeframe: "h1",
-                }}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {/* M30 Panels */}
-        {(activeTab === "m30" || activeTab === "all") && (
-          <div className="flex flex-col gap-2">
-            {r.smcM30 ? <ForexSmcRender result={r.smcM30} status={{ type: "complete" }} /> : null}
-            {r.taM30 ? (
-              <ForexAnalyzeRender
-                result={r.taM30}
-                status={{ type: "complete" }}
-                args={{
-                  symbol: typeof (r.taM30 as { symbol?: unknown })?.symbol === "string"
-                    ? (r.taM30 as { symbol: string }).symbol
-                    : args?.symbol,
-                  timeframe: "m30",
-                }}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {/* M15 Panels */}
-        {(activeTab === "m15" || activeTab === "all") && (
-          <div className="flex flex-col gap-2">
-            <ForexSmcRender result={r.smc} status={{ type: "complete" }} />
-            {r.taM15 ? (
-              <ForexAnalyzeRender
-                result={r.taM15}
-                status={{ type: "complete" }}
-                args={{
-                  symbol: typeof (r.taM15 as { symbol?: unknown })?.symbol === "string"
-                    ? (r.taM15 as { symbol: string }).symbol
-                    : args?.symbol,
-                  timeframe: "m15",
-                }}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {/* M5 Panels */}
-        {(activeTab === "m5" || activeTab === "all") && (
-          <div className="flex flex-col gap-2">
-            {r.smcM5 ? <ForexSmcRender result={r.smcM5} status={{ type: "complete" }} /> : null}
-            {r.taM5 ? (
-              <ForexAnalyzeRender
-                result={r.taM5}
-                status={{ type: "complete" }}
-                args={{
-                  symbol: typeof (r.taM5 as { symbol?: unknown })?.symbol === "string"
-                    ? (r.taM5 as { symbol: string }).symbol
-                    : args?.symbol,
-                  timeframe: "m5",
-                }}
-              />
-            ) : null}
-          </div>
-        )}
-
-        {/* Session & Calendar Panels */}
-        {(activeTab === "session" || activeTab === "all") && (
-          <div className="flex flex-col gap-2">
-            <ForexSessionRender result={r.session} status={{ type: "complete" }} />
-            <EconomicCalendarRender result={r.calendar} status={{ type: "complete" }} />
-          </div>
-        )}
-      </div>
-    </CollapsibleToolWrapper>
-  );
+export const ForexFullRender = createToolRenderer<
+  FullAnalysis,
+  { symbol?: string; timeframe?: string }
+>({
+  title: ({ isVi, data, args }) =>
+    [isVi ? "ICT đa khung" : "Multi-timeframe ICT", data?.symbol || args?.symbol].filter(Boolean).join(" · "),
+  badge: ({ data }) => data && [
+    data.source?.toUpperCase(),
+    ...analysisFrames(data).map(frame => frame.id),
+  ].filter(Boolean).join(" · "),
+  loadingMessage: ({ isVi }) => isVi ? "Đang phân tích các khung thời gian…" : "Analyzing timeframes…",
+  render: ({ data, isVi }) => fullAnalysisBody(data, isVi),
 });
 
 export const ForexWebAnalysisRender = createToolRenderer<
@@ -562,15 +251,18 @@ export const ForexWebAnalysisRender = createToolRenderer<
   },
   { query?: string; symbol?: string }
 >({
-  title: ({ isVi }) => (isVi ? "Tin tức & Phân tích Forex từ Web" : "Forex Web News & Analysis"),
+  title: ({ isVi, args }) => [isVi ? "Tin thị trường" : "Market news", args?.symbol].filter(Boolean).join(" · "),
   badge: ({ isVi, data }) => {
     const total = data?.totalArticles ?? (Array.isArray(data?.articles) ? data.articles.length : 0);
-    return isVi ? `${total} bài báo` : `${total} articles`;
+    return isVi ? `${total} bài báo` : `${total} ${total === 1 ? "article" : "articles"}`;
   },
   loadingMessage: ({ isVi }) =>
-    isVi ? "Đang cào & tổng hợp phân tích tin tức web…" : "Aggregating web news & analysis…",
+    isVi ? "Đang tổng hợp tin tức…" : "Aggregating web news & analysis…",
   render: ({ data, isVi }) => {
     const articles = Array.isArray(data.articles) ? data.articles : [];
+    if (!articles.length) {
+      return <p className="text-xs text-muted-foreground">{isVi ? "Không có bài viết phù hợp." : "No matching articles."}</p>;
+    }
     const totalCount = data.totalArticles ?? articles.length;
 
     const listData = {
@@ -589,7 +281,7 @@ export const ForexWebAnalysisRender = createToolRenderer<
       })),
     };
 
-    return <LinkPreviewList data={listData} />;
+    return <LinkPreviewList data={listData} embedded />;
   },
 });
 

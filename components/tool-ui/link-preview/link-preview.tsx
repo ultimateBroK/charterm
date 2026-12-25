@@ -81,8 +81,8 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
     >
       <div className="space-y-2">
         {/* Header badges */}
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1.5 font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-1.5 font-medium text-muted-foreground">
             <Globe className="h-3.5 w-3.5 text-primary/70" />
             <span className="truncate">{article.siteName || "Web Source"}</span>
           </div>
@@ -159,7 +159,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
           ) : (
             <>
               <Copy className="h-3 w-3" />
-              <span>Copy link</span>
+              <span>{locale === "vi" ? "Chép liên kết" : "Copy link"}</span>
             </>
           )}
         </Button>
@@ -170,10 +170,11 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
 
 export interface LinkPreviewListProps {
   data: SerializableLinkPreviewList;
+  embedded?: boolean;
   className?: string;
 }
 
-export function LinkPreviewList({ data, className }: LinkPreviewListProps) {
+export function LinkPreviewList({ data, className, embedded }: LinkPreviewListProps) {
   const { locale } = useI18n();
   if (!data.articles || data.articles.length === 0) {
     return null;
@@ -183,9 +184,9 @@ export function LinkPreviewList({ data, className }: LinkPreviewListProps) {
     <div
       data-tool-ui-id={data.id}
       data-slot="link-preview-list"
-      className={cn("my-3 space-y-2.5", className)}
+      className={cn("space-y-2.5", !embedded && "my-3", className)}
     >
-      <div className="flex items-center justify-between px-1">
+      {!embedded && <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
           <Newspaper className="h-4 w-4 text-primary" />
           <span>
@@ -195,12 +196,12 @@ export function LinkPreviewList({ data, className }: LinkPreviewListProps) {
                 : "Forex News & Web Analysis")}
           </span>
           <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
-            {data.articles.length} {locale === "vi" ? "bài báo" : "articles"}
+            {data.articles.length} {locale === "vi" ? "bài báo" : data.articles.length === 1 ? "article" : "articles"}
           </span>
         </div>
-      </div>
+      </div>}
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className={cn("grid grid-cols-1 gap-2.5", data.articles.length > 1 && "@[570px]/tool:grid-cols-2")}>
         {data.articles.map((article) => (
           <LinkPreviewCard key={article.id} article={article} />
         ))}

@@ -4,7 +4,7 @@ import { useMessageError } from "@assistant-ui/core/react";
 
 import { UserMessageAttachments } from "@/components/assistant-ui/attachment";
 import { ThreadFollowupSuggestions } from "@/components/assistant-ui/follow-up-suggestions";
-import { AnalysisActivity, AnalysisWidgetsEnabled } from "./analysis-widget";
+import { AnalysisWidgetsEnabled } from "./analysis-widget";
 import { MarkdownText } from "@/components/assistant-ui/markdown-text";
 import { MessageTiming } from "@/components/assistant-ui/message-timing";
 import {
@@ -14,6 +14,8 @@ import {
   ReasoningText,
   ReasoningTrigger,
 } from "@/components/assistant-ui/reasoning";
+import { toolSummaryLabel } from "./tool-summary";
+import { getToolError } from "@/components/tool-ui/shared/create-tool-renderer";
 import { ToolFallback } from "@/components/assistant-ui/tool-fallback";
 import {
   ToolGroupContent,
@@ -827,6 +829,7 @@ const AssistantMessage: FC = () => {
   const { ToolFallback: ToolFallbackComponent = ToolFallback } =
     useContext(ThreadComponentsContext);
 
+  const { locale } = useI18n();
   const complete = useAuiState((s) => s.message.status?.type === "complete");
   const content = useAuiState((s) => s.message.content);
 
@@ -854,32 +857,62 @@ const AssistantMessage: FC = () => {
             >
               {({ part, children }) => {
                 switch (part.type) {
-                  case "group-chainOfThought": {
-                    const calls = part.indices.filter((i) => content[i]?.type === "tool-call");
-                    const hasAnswer = complete && content.some((item) => item.type === "text" && item.text.trim());
+                  case "group-chainOfThought":
                     return (
-                      <div data-slot="aui_chain-of-thought">
-                        {hasAnswer && calls.length >= 3 ? (
-                          <AnalysisActivity calls={calls.length}>{children}</AnalysisActivity>
-                        ) : children}
+                      <div
+                        data-slot="aui_chain-of-thought"
+                        className="my-2.5 w-full overflow-hidden rounded-xl border border-border/65 bg-muted/25 divide-y divide-border/45 dark:border-white/[0.08] dark:bg-white/[0.02] dark:divide-white/[0.06] [&_[data-slot=reasoning-trigger]]:rounded-none [&_[data-slot=tool-group-trigger]]:rounded-none"
+                      >
+                        {children}
                       </div>
                     );
-                  }
-                  case "group-tool":
+                  case "group-tool": {
+                    const calls = part.indices
+                      .map((i) => content[i])
+                      .filter(
+                        (item): item is Extract<(typeof content)[number], { type: "tool-call" }> =>
+                          item?.type === "tool-call",
+                      );
+                    const toolNames = calls.map((item) => item.toolName);
+                    const errorCount = Math.max(part.counts.incomplete,
+                      calls.filter(item => item.isError || getToolError(item.result)).length,
+                    );
+                    const durationMs =
+                      part.timing?.completedAt !== undefined
+                        ? Math.max(0, part.timing.completedAt - part.timing.startedAt)
+                        : undefined;
+                    const groupStatus =
+                      part.status.type === "running"
+                        ? "running"
+                        : part.counts.requiresAction > 0
+                          ? "requires-action"
+                          : errorCount > 0
+                            ? "incomplete"
+                            : "complete";
                     return (
-                      <ToolGroupRoot variant="ghost">
+                      <ToolGroupRoot variant="ghost" streaming={groupStatus === "running"}>
                         <ToolGroupTrigger
                           count={part.indices.length}
                           active={part.status.type === "running"}
+                          toolNames={toolNames}
+                          summaries={calls.map(item => toolSummaryLabel(item, locale === "vi"))}
+                          status={groupStatus}
+                          errorCount={errorCount}
+                          durationMs={durationMs}
                         />
                         <ToolGroupContent>{children}</ToolGroupContent>
                       </ToolGroupRoot>
                     );
+                  }
                   case "group-reasoning": {
                     const running = part.status.type === "running";
+                    const duration =
+                      part.timing?.completedAt !== undefined
+                        ? Math.max(0, (part.timing.completedAt - part.timing.startedAt) / 1000)
+                        : undefined;
                     return (
-                      <ReasoningRoot streaming={running}>
-                        <ReasoningTrigger active={running} />
+                      <ReasoningRoot streaming={running} className="mb-0 space-y-0">
+                        <ReasoningTrigger active={running} duration={duration} />
                         <ReasoningContent aria-busy={running}>
                           <ReasoningText>{children}</ReasoningText>
                         </ReasoningContent>

@@ -104,7 +104,7 @@ export const InterpretPanel = memo(function InterpretPanel({
     >
       {/* Top Banner: Signal, Score, Tier, Regime */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
             className={cn("px-2.5 py-1 text-xs font-bold tracking-wide", signalConfig.badgeClass)}
@@ -119,7 +119,7 @@ export const InterpretPanel = memo(function InterpretPanel({
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="text-muted-foreground">{isVi ? "Độ tin cậy:" : "Confidence:"}</span>
             <span className="font-medium text-foreground">{confidenceLabel}</span>

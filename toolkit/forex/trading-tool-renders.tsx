@@ -62,11 +62,12 @@ export const RiskExposureRender = createToolRenderer<
 >({
   title: ({ isVi }) =>
     isVi ? "Đánh giá Rủi ro & Quản trị Vị thế" : "Risk Exposure & Margin Assessment",
-  badge: ({ isVi }) => (isVi ? "Quản trị Rủi ro" : "Risk Management"),
+  badge: ({ data }) => data?.riskLevel,
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang tính toán Margin Level & Drawdown…" : "Calculating Margin Level & Drawdown…",
   render: ({ data: res, isVi }) => {
-    const riskLevel = res.riskLevel || "HEALTHY";
+    if (!res.riskLevel) return null;
+    const riskLevel = res.riskLevel;
     const acc = res.accountSummary;
     const positions = res.positions || [];
     const symbolBreakdown = res.symbolBreakdown || [];
@@ -281,10 +282,10 @@ export const CalculatePositionSizeRender = createToolRenderer<
   title: ({ isVi, data, args }) => {
     const sym = (data?.symbol || args?.symbol || "").toUpperCase();
     const base = isVi
-      ? "Tính toán Khối lượng Lệnh"
-      : "Position Size & Risk Calculator";
+      ? "Khối lượng lệnh"
+      : "Position size";
     if (data?.scenarios && data.scenarios.length > 1 && sym) {
-      return `${base} · ${sym} (${data.scenarios.length})`;
+      return `${base} · ${sym}`;
     }
     const dir =
       data?.direction ||
@@ -310,17 +311,18 @@ export const CalculatePositionSizeRender = createToolRenderer<
       : "Calculating recommended position lot size…",
   render: ({ data: res, isVi }) => {
     const scenarios = res.scenarios && res.scenarios.length > 1 ? res.scenarios : null;
+    if (!scenarios && res.recommendedLot == null) return null;
     if (scenarios) {
       return (
         <div className="space-y-2.5 p-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 @[560px]/tool:grid-cols-2 gap-2.5">
             {scenarios.map((sc, idx) => {
               const isSell = sc.direction === "SELL";
               return (
                 <div
                   key={`${sc.label ?? sc.direction}-${idx}`}
                   className={cn(
-                    "rounded-xl border p-3.5 space-y-2",
+                    "rounded-xl border p-3 space-y-2",
                     isSell ? "border-bear/35 bg-bear/[0.07]" : "border-bull/35 bg-bull/[0.07]",
                   )}
                 >
@@ -333,14 +335,14 @@ export const CalculatePositionSizeRender = createToolRenderer<
                     </Badge>
                   </div>
                   <div className="flex items-baseline gap-1.5 tabular-nums">
-                    <span className={cn("text-2xl font-black tracking-tight", isSell ? "text-bear" : "text-bull")}>
+                    <span className={cn("text-xl font-semibold tracking-tight", isSell ? "text-bear" : "text-bull")}>
                       {sc.recommendedLot.toFixed(2)}
                     </span>
                     <span className="text-xs font-semibold text-muted-foreground">Lot</span>
                   </div>
                   <div className="text-[11px] text-muted-foreground font-mono tabular-nums">
                     {sc.entryPrice} → {sc.slPrice} · {isVi ? "Rủi ro" : "Risk"}:{" "}
-                    <strong className="text-foreground">-${sc.actualRiskUsd.toFixed(2)}</strong> ({sc.riskPercent}%)
+                    <strong className="text-foreground">-${sc.actualRiskUsd.toFixed(2)}</strong> ({sc.actualRiskPercent.toFixed(2)}%)
                   </div>
                 </div>
               );
@@ -348,9 +350,7 @@ export const CalculatePositionSizeRender = createToolRenderer<
           </div>
           <div className="text-[11px] text-muted-foreground px-1">
             {isVi ? "Số dư tính toán:" : "Account balance:"}{" "}
-            <strong className="text-foreground">${(res.accountBalance ?? 0).toLocaleString()}</strong> ·{" "}
-            {isVi ? "Rủi ro / 1 Lot" : "Risk / 1 Lot"}:{" "}
-            <strong className="text-foreground">${(res.lossPerLot ?? 0).toLocaleString()}</strong>
+            <strong className="text-foreground">${res.accountBalance?.toLocaleString() ?? "—"}</strong>
           </div>
         </div>
       );

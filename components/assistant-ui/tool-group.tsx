@@ -1,7 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { ChevronDownIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ChevronDownIcon,
+  WrenchIcon,
+  XCircleIcon,
+} from "lucide-react";
 import type { VariantProps } from "tailwind-variants";
 import { useScrollLock } from "@assistant-ui/react";
 import {
@@ -102,50 +107,177 @@ function ToolGroupRoot({
   );
 }
 
+export type ToolGroupStatus =
+  | "running"
+  | "complete"
+  | "incomplete"
+  | "requires-action";
+
+function formatToolGroupDuration(ms?: number) {
+  if (ms === undefined || ms < 0) return "";
+  if (ms < 1000) return "<1s";
+  const seconds = ms / 1000;
+  if (seconds < 10) return `${seconds.toFixed(1).replace(/\.0$/, "")}s`;
+  if (seconds < 60) return `${Math.floor(seconds)}s`;
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+}
+
+function summarizeToolNames(toolNames?: readonly string[]) {
+  if (!toolNames || toolNames.length === 0) return "";
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const name of toolNames) {
+    const trimmed = name.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    unique.push(trimmed);
+  }
+  if (unique.length === 0) return "";
+  const shown = unique.slice(0, 2);
+  const rest = unique.length - shown.length;
+  return rest > 0 ? `${shown.join(", ")} +${rest}` : shown.join(", ");
+}
+
 function ToolGroupTrigger({
   count,
   active = false,
+  toolNames,
+  summaries,
+  status,
+  errorCount = 0,
+  durationMs,
   className,
   ...props
 }: React.ComponentProps<typeof CollapsibleTrigger> & {
   count: number;
   active?: boolean;
+  toolNames?: readonly string[];
+  summaries?: readonly string[];
+  status?: ToolGroupStatus;
+  errorCount?: number;
+  durationMs?: number;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const variant = useContext(ToolGroupVariantContext);
   const label = `${count} ${count === 1 ? t.chat.toolCallsSingular : t.chat.toolCallsPlural}`;
+  const resolvedStatus: ToolGroupStatus = active ? "running" : (status ?? "complete");
+  const toolSummary = summaries?.join(" · ") || summarizeToolNames(toolNames);
+  const durationText = formatToolGroupDuration(durationMs);
+  const statusLabel =
+    resolvedStatus === "running"
+      ? t.chat.toolRunning
+      : resolvedStatus === "requires-action"
+        ? locale === "vi"
+          ? "Chờ xác nhận"
+          : "Action needed"
+        : resolvedStatus === "incomplete"
+          ? errorCount > 0
+            ? locale === "vi"
+              ? `${errorCount} lỗi`
+              : `${errorCount} failed`
+            : locale === "vi"
+              ? "Chưa xong"
+              : "Incomplete"
+          : t.chat.toolCompleted;
 
   return (
     <CollapsibleTrigger
       data-slot="tool-group-trigger"
+      title={toolNames?.join(", ")}
       className={cn(
-        "aui-tool-group-trigger group/trigger flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl text-sm transition-colors duration-150 hover:bg-muted/40 focus-visible:outline-ring",
-        variant === "ghost" ? "py-1.5 text-muted-foreground hover:text-foreground" : "px-3.5 py-2",
+        "aui-tool-group-trigger group/trigger flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-xs transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:min-h-9",
+        variant === "ghost"
+          ? "rounded-lg px-2.5 py-1.5 text-muted-foreground hover:text-foreground"
+          : "rounded-xl px-3.5 py-2",
         className,
       )}
       {...props}
     >
-      <span className="flex items-center gap-2 min-w-0">
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
+            resolvedStatus === "running" &&
+              "border-info/40 bg-info/15 text-info",
+            resolvedStatus === "complete" &&
+              "border-info/25 bg-info/10 text-info",
+            resolvedStatus === "requires-action" &&
+              "border-warn/35 bg-warn/10 text-warn",
+            resolvedStatus === "incomplete" &&
+              "border-destructive/35 bg-destructive/10 text-destructive",
+          )}
+        >
+          {resolvedStatus === "running" ? (
+            <DotMatrixLoader pattern="loading" size={12} className="text-info shrink-0" />
+          ) : resolvedStatus === "requires-action" ? (
+            <AlertCircleIcon
+              data-slot="tool-group-trigger-icon"
+              className="aui-tool-group-trigger-icon size-3 shrink-0"
+            />
+          ) : resolvedStatus === "incomplete" ? (
+            <XCircleIcon
+              data-slot="tool-group-trigger-icon"
+              className="aui-tool-group-trigger-icon size-3 shrink-0"
+            />
+          ) : (
+            <WrenchIcon
+              data-slot="tool-group-trigger-icon"
+              className="aui-tool-group-trigger-icon size-3 shrink-0"
+            />
+          )}
+        </span>
         <span
           data-slot="tool-group-trigger-label"
-          className="aui-tool-group-trigger-label-wrapper font-medium text-xs @[480px]/chat:text-sm"
+          className={cn(
+            "aui-tool-group-trigger-label-wrapper shrink-0 text-xs font-medium tabular-nums",
+            resolvedStatus === "running"
+              ? "text-foreground"
+              : "text-foreground/85 group-hover/trigger:text-foreground",
+          )}
         >
           {label}
         </span>
-        {active && <DotMatrixLoader pattern="loading" size={16} className="text-primary shrink-0" />}
-        <span className="sr-only">{active ? t.chat.toolRunning : t.chat.toolCompleted}</span>
+        {toolSummary && (
+          <span
+            data-slot="tool-group-trigger-summary"
+            className="min-w-0 truncate text-xs text-muted-foreground"
+          >
+            {toolSummary}
+          </span>
+        )}
+        <span className="sr-only">{statusLabel}</span>
       </span>
 
-      <ChevronDownIcon
-        data-slot="tool-group-trigger-chevron"
-        className={cn(
-          "aui-tool-group-trigger-chevron size-4 shrink-0 text-muted-foreground",
-          "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          "-rotate-90",
-          "group-data-open/trigger:rotate-0",
-          "group-data-panel-open/trigger:rotate-0",
+      <span className="flex shrink-0 items-center gap-1.5">
+        {(resolvedStatus === "incomplete" || resolvedStatus === "requires-action") && (
+          <span
+            className={cn(
+              "font-mono text-[11px] font-medium tabular-nums",
+              resolvedStatus === "incomplete" ? "text-destructive" : "text-warn",
+            )}
+          >
+            {statusLabel}
+          </span>
         )}
-      />
+        {resolvedStatus !== "running" && durationText && (
+          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            {durationText}
+          </span>
+        )}
+        <ChevronDownIcon
+          data-slot="tool-group-trigger-chevron"
+          className={cn(
+            "aui-tool-group-trigger-chevron size-3.5 shrink-0 text-muted-foreground",
+            "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "-rotate-90",
+            "group-data-open/trigger:rotate-0",
+            "group-data-panel-open/trigger:rotate-0",
+          )}
+        />
+      </span>
     </CollapsibleTrigger>
   );
 }
@@ -174,7 +306,7 @@ function ToolGroupContent({
       <div
         className={cn(
           "mt-2 flex flex-col gap-2",
-          "group-data-[variant=ghost]/tool-group-root:mt-1 group-data-[variant=ghost]/tool-group-root:gap-1",
+          "group-data-[variant=ghost]/tool-group-root:mt-0.5 group-data-[variant=ghost]/tool-group-root:mb-2.5 group-data-[variant=ghost]/tool-group-root:ml-2.5 group-data-[variant=ghost]/tool-group-root:mr-2.5 group-data-[variant=ghost]/tool-group-root:gap-1.5 group-data-[variant=ghost]/tool-group-root:pt-1 group-data-[variant=ghost]/tool-group-root:[&>*]:my-0",
           "group-data-[variant=outline]/tool-group-root:mt-0 group-data-[variant=outline]/tool-group-root:border-t group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-3",
           "group-data-[variant=muted]/tool-group-root:mt-3 group-data-[variant=muted]/tool-group-root:border-t group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:pt-3",
           "[&>*]:animate-in [&>*]:fade-in-0 [&>*]:blur-in-[2px] [&>*]:slide-in-from-top-1 [&>*]:duration-(--animation-duration) [&>*]:ease-[cubic-bezier(0.32,0.72,0,1)]",

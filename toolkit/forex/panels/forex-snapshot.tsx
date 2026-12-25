@@ -148,7 +148,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
               )
             : cn(
                 "gap-x-3",
-                "grid-cols-3 sm:grid-cols-6",
+                "grid-cols-2 @[390px]/tool:grid-cols-3 @[580px]/tool:grid-cols-5",
               ),
         )}
       >

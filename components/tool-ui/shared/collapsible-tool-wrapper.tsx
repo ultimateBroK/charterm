@@ -1,11 +1,10 @@
 "use client";
 
-import React, { memo, useState } from "react";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import React, { memo, useId, useState } from "react";
+import { CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +12,7 @@ export interface CollapsibleToolWrapperProps {
   title: string;
   badge?: string;
   icon?: React.ReactNode;
-  status?: "running" | "complete" | "error";
+  status?: "running" | "complete" | "error" | "unavailable";
   defaultOpen?: boolean;
   children: React.ReactNode;
   className?: string;
@@ -29,8 +28,9 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
   className,
 }: CollapsibleToolWrapperProps) {
   const { locale } = useI18n();
+  const panelId = useId();
   const [userToggled, setUserToggled] = useState<boolean | null>(null);
-  const isOpen = userToggled ?? (status === "running" ? true : defaultOpen);
+  const isOpen = userToggled ?? (status !== "complete" || defaultOpen);
 
   const toggleOpen = () => {
     setUserToggled(!isOpen);
@@ -38,63 +38,49 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
 
   return (
     <div
+      data-slot="tool-result"
+      data-status={status}
       className={cn(
-        "@container/tool my-2 min-w-0 overflow-hidden rounded-xl",
-        FROSTED_CARD_SURFACE,
-        status === "running" && "border-primary/40",
+        "@container/tool my-2 min-w-0 overflow-hidden rounded-lg border border-border/60 bg-card/65",
         className,
       )}
     >
-      {/* Accordion Trigger Header */}
       <Button
         variant="ghost"
         fullWidth
         aria-expanded={isOpen}
+        aria-controls={panelId}
         onClick={toggleOpen}
-        className="h-auto min-h-11 justify-between gap-2 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40"
+        className="h-auto min-h-11 justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40 focus-visible:ring-inset"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          {status === "running" ? (
-            <Spinner variant="dither" size="md" className="shrink-0 text-primary" />
-          ) : status === "error" ? (
-            <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
-          ) : (
-            icon ?? <CheckCircle2 className="h-4 w-4 shrink-0 text-bull" />
-          )}
-          <span className="text-xs font-medium text-foreground [overflow-wrap:anywhere] @[440px]/tool:text-sm">
-            {title}
-          </span>
-          {badge ? (
-            <span className="hidden @[620px]/tool:inline-flex shrink-0 text-xs text-muted-foreground">
+        {status === "running" ? (
+          <Spinner variant="dither" size="md" label={locale === "vi" ? "Đang xử lý" : "Running"} className="shrink-0 text-info" />
+        ) : status === "error" ? (
+          <AlertCircle className="size-4 shrink-0 text-destructive" />
+        ) : status === "unavailable" ? (
+          <Info className="size-4 shrink-0 text-warn" />
+        ) : (
+          icon ?? <CheckCircle2 className="size-4 shrink-0 text-bull" />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 [overflow-wrap:anywhere] @[480px]/tool:flex-row @[480px]/tool:items-baseline @[480px]/tool:justify-between">
+          <span className="text-xs font-medium text-foreground @[440px]/tool:text-sm">{title}</span>
+          {badge && (
+            <span className="text-[11px] text-muted-foreground tabular-nums @[480px]/tool:text-right @[480px]/tool:text-xs">
               {badge}
             </span>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden @[440px]/tool:inline shrink-0 whitespace-nowrap text-xs text-muted-foreground">
-            {isOpen
-              ? locale === "vi"
-                ? "Thu gọn"
-                : "Collapse"
-              : locale === "vi"
-                ? "Xem chi tiết"
-                : "View details"}
-          </span>
-          <div className="rounded-md p-1 text-muted-foreground hover:text-foreground transition-colors">
-            <ToggleChevron open={isOpen} direction="down" className="h-4 w-4" />
-          </div>
-        </div>
+          )}
+        </span>
+        <ToggleChevron open={isOpen} direction="right" className="text-muted-foreground" />
       </Button>
-
-      {/* Accordion Content Body */}
-      <CollapsibleContent
-        open={isOpen}
-        className={cn(isOpen ? "border-t border-border/40" : "border-t-0")}
-        innerClassName="bg-background/50 p-2 @[440px]/tool:p-3"
-      >
-        {children}
-      </CollapsibleContent>
+      <div id={panelId} aria-busy={status === "running"}>
+        <CollapsibleContent
+          open={isOpen}
+          className={isOpen ? "border-t border-border/50" : undefined}
+          innerClassName="min-w-0 bg-background/50 p-2 @[440px]/tool:p-3"
+        >
+          {children}
+        </CollapsibleContent>
+      </div>
     </div>
   );
 });
