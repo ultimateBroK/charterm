@@ -499,6 +499,8 @@ export type AuroraChartProps = {
   syncDateRange?: boolean;
   /** Optional viewport sync bus adapter (defaults to built-in auroraViewportBus) */
   viewportSync?: ViewportSyncAdapter;
+  /** Multiplier (or live getter) applied to horizontal `aurora:layout-glide` deltas for split panes (default 1) */
+  layoutGlideScale?: number | (() => number);
   /** Custom or default price scale configuration */
   priceScale?: PriceScaleConfig;
   /** Whether to show on-chart reset/default scale button. Default: true */

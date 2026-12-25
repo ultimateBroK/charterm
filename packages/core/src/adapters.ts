@@ -337,6 +337,32 @@ export function notifyAuroraLayoutGlideEnd(): void {
 }
 
 /**
+ * Scales a horizontal layout-glide detail by a split pane's width share (`scaleX`).
+ * Leaves `axis: "y"`, `mode: "snap-crisp"`, and invalid/unit ratios untouched.
+ */
+export function scaleLayoutGlideDetail(
+  detail: ChartLayoutGlideDetail,
+  scaleX?: number | (() => number),
+): ChartLayoutGlideDetail {
+  if (detail.mode === "snap-crisp" || detail.axis === "y" || scaleX === undefined) {
+    return detail;
+  }
+  const raw = typeof scaleX === "function" ? scaleX() : scaleX;
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0 || raw >= 1) {
+    return detail;
+  }
+  const s = Math.max(0.05, raw);
+  if (detail.axis === "x") {
+    return { ...detail, deltaPx: Math.round(detail.deltaPx * s) };
+  }
+  return {
+    ...detail,
+    ...(typeof detail.deltaW === "number" ? { deltaW: Math.round(detail.deltaW * s) } : {}),
+    ...(typeof detail.targetW === "number" ? { targetW: Math.round(detail.targetW * s) } : {}),
+  };
+}
+
+/**
  * Projects a chart's price range from `fromPlotH` to `toPlotH` while keeping the top edge
  * (`max` on linear/log, `min` when inverted) anchored so visible candles stay at the
  * exact same screen Y pixel when height grows or shrinks at the bottom edge.
