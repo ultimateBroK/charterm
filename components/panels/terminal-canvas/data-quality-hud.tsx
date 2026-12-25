@@ -84,11 +84,25 @@ export function DataQualityHud({
         className,
       )}
     >
-      <Badge variant={variant} size="sm" dot={status === "LIVE"} className="h-4 px-1.5 font-mono text-[10px] tracking-wide">
-        {status}
-      </Badge>
+      {status === "LIVE" || status === "MARKET_CLOSED" || status === "REPLAY" ? (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 font-mono text-[10px] font-medium",
+            status === "LIVE" ? "text-bull" : "text-muted-foreground",
+          )}
+        >
+          {status === "LIVE" && (
+            <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
+          )}
+          {status}
+        </span>
+      ) : (
+        <Badge variant={variant} size="sm" className="h-4 px-1.5 font-mono text-[10px]">
+          {status}
+        </Badge>
+      )}
 
-      <Micro.Label className="text-[10px] uppercase tracking-wider">
+      <Micro.Label className="text-[10px]">
         {feedSource}
       </Micro.Label>
 

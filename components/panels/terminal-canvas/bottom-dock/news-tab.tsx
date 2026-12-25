@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { NewspaperIcon } from "lucide-react";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import type { TradeOverlayConfig } from "@/lib/desk/trade-overlays";
@@ -37,6 +38,7 @@ export function NewsTab({
   tradeOverlayConfig,
   onTradeOverlayConfigChange,
 }: NewsTabProps) {
+  const navigate = useNavigate();
   const groupedNews = useMemo(
     () => groupByDateAndTime(shownNews, (ev) => ev.at),
     [shownNews],
@@ -174,31 +176,55 @@ export function NewsTab({
                         {slot.items.map((ev, idx) => {
                           const isHigh = ev.impact === "high";
                           const isMed = ev.impact === "medium";
-                          const stripeCls = isHigh
+                          const dotCls = isHigh
                             ? "bg-bear"
                             : isMed
                               ? "bg-warn"
-                              : "bg-info";
-                          const badgeVariant = isHigh ? "destructive" : isMed ? "warning" : "info";
+                              : "bg-muted-foreground/45";
 
                           return (
                             <div
                               key={`${ev.currency}-${ev.title}-${ev.at}-${idx}`}
-                              className="relative flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pl-3 pr-3 py-2 text-xs hover:bg-card/80 transition-colors"
+                              role="link"
+                              tabIndex={0}
+                              onClick={() =>
+                                navigate({ to: "/macro", search: { tab: "calendar" } })
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  navigate({ to: "/macro", search: { tab: "calendar" } });
+                                }
+                              }}
+                              className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 text-xs cursor-pointer hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 transition-colors"
                             >
-                              <span
-                                aria-hidden="true"
-                                className={cn("absolute inset-y-1.5 left-0 w-[2.5px] rounded-r-full", stripeCls)}
-                              />
                               <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <Badge
-                                  variant={badgeVariant}
-                                  size="sm"
-                                  className="text-micro font-mono font-bold uppercase shrink-0"
+                                <span
+                                  aria-hidden="true"
+                                  className={cn("size-1.5 rounded-full shrink-0", dotCls)}
+                                />
+                                <span
+                                  className={cn(
+                                    "w-8 text-micro font-mono tabular-nums shrink-0",
+                                    isHigh
+                                      ? "font-semibold text-bear"
+                                      : isMed
+                                        ? "font-medium text-warn"
+                                        : "text-muted-foreground",
+                                  )}
                                 >
                                   {ev.currency}
-                                </Badge>
+                                </span>
                                 <span className="font-medium text-foreground truncate">{ev.title}</span>
+                                {isHigh && (
+                                  <Badge
+                                    variant="destructive"
+                                    size="sm"
+                                    className="text-micro font-mono font-medium shrink-0"
+                                  >
+                                    {isVi ? "Mạnh" : "High"}
+                                  </Badge>
+                                )}
                               </div>
 
                               <div className="flex items-center gap-2.5 text-[10.5px] shrink-0">

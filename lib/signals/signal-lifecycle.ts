@@ -518,7 +518,7 @@ export function advanceSignalLifecycle(
           hitTime = new Date(eventTs).toISOString();
           realizedRr = 0;
           pnlPips = 0;
-          invalidationReason = "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón — bỏ kèo";
+          invalidationReason = "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón, bỏ kèo.";
           break;
         }
         // 3. Strict limit fill: price must actually touch or cross entryPrice (no phantom fills)
@@ -583,7 +583,7 @@ export function advanceSignalLifecycle(
           hitTime = new Date(eventTs).toISOString();
           realizedRr = 0;
           pnlPips = 0;
-          invalidationReason = "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón — bỏ kèo";
+          invalidationReason = "Giá chạy quá 65% quãng đường tới TP1 trước khi hồi đón, bỏ kèo.";
           break;
         }
         // Strict limit fill: candle high must actually reach entryPrice
@@ -983,7 +983,7 @@ function describeSignalStatus(
       return {
         labelVi: "QUÁ 65% TỚI TP1 · BỎ KÈO",
         labelEn: "CHASED (>65% TP1) · SKIPPED",
-        summaryVi: record.invalidationReason ?? "Giá chạy quá 65% tới TP1 trước khi hồi đón — bỏ theo Playbook 7.1.",
+        summaryVi: record.invalidationReason ?? "Giá chạy quá 65% tới TP1 trước khi hồi đón, bỏ theo Playbook 7.1.",
         summaryEn: "Price traveled >65% to TP1 before pulling back — skipped per Playbook 7.1.",
       };
     case "EXPIRED":

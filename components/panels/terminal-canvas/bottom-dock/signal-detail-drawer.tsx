@@ -6,7 +6,6 @@ import {
   CheckCircle2Icon,
   ClockIcon,
   Link2Icon,
-  RefreshCwIcon,
   XCircleIcon,
 } from "lucide-react";
 import { CandlestickChart, type ChartLevel } from "@/components/charts/candlestick-chart";
@@ -15,6 +14,7 @@ import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { Micro } from "@/components/panelui/micro";
 import { Sheet } from "@/components/panelui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatSetupLabel,
   formatSignalPrice,
@@ -202,16 +202,25 @@ export function SignalDetailDrawer({
           )}
 
           {loading && !signal ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
-              <RefreshCwIcon className="size-3.5 animate-spin" />
-              <span>{isVi ? "Đang tải chi tiết..." : "Loading signal detail..."}</span>
+            <div
+              role="status"
+              aria-label={isVi ? "Đang tải chi tiết tín hiệu" : "Loading signal detail"}
+              className="space-y-3 py-2"
+            >
+              <Skeleton className="h-[180px] w-full rounded-lg" />
+              <div className="grid grid-cols-3 gap-2">
+                <Skeleton className="h-10 w-full rounded-md" />
+                <Skeleton className="h-10 w-full rounded-md" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+              <Skeleton className="h-16 w-full rounded-lg" />
             </div>
           ) : signal ? (
             <>
               {/* Confirmation Bar Snapshot */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {signal.snapshotTimeframe
                       ? `${isVi ? "Ảnh nến tại mốc tín hiệu" : "Milestone snapshot"} · ${signal.snapshotTimeframe.toUpperCase()}`
                       : isVi ? "Ảnh chụp nến xác nhận" : "Confirmation Snapshot"}
@@ -243,7 +252,7 @@ export function SignalDetailDrawer({
 
               {/* Entry / SL / TP1 / Invalidation */}
               <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {isVi ? "Mức giá & Điều kiện hủy" : "Levels & Invalidation"}
                 </h3>
                 <div className="grid grid-cols-3 gap-2">
@@ -279,7 +288,7 @@ export function SignalDetailDrawer({
               {/* Simulated vs Actual Broker Fill Separation */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {isVi ? "Tách biệt khớp lệnh" : "Fill Separation"}
                   </h3>
                   <div className="flex items-center gap-1.5">
@@ -473,7 +482,7 @@ export function SignalDetailDrawer({
               {/* Scorecard Criteria + Missing Conditions */}
               <section className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {isVi ? "Tiêu chí chấm điểm" : "Scorecard Criteria"}
                   </h3>
                   <Micro size="compact" className="h-6 bg-card/70 dark:bg-black/60 shadow-none ring-border/60 dark:ring-white/[0.08]">
@@ -520,7 +529,7 @@ export function SignalDetailDrawer({
 
                 {signal.missingConditions.length > 0 && (
                   <div className="rounded-lg border border-warn/35 bg-warn/5 px-2.5 py-2 space-y-1">
-                    <div className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-warn">
+                    <div className="inline-flex items-center gap-1 text-[11px] font-medium text-warn">
                       <AlertCircleIcon className="size-3 shrink-0" />
                       <span>{isVi ? "Điều kiện còn thiếu" : "Missing Conditions"}</span>
                     </div>
@@ -535,7 +544,7 @@ export function SignalDetailDrawer({
 
               {/* Comparable Historical Outcomes */}
               <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {isVi ? "Kết quả lịch sử tương đồng" : "Comparable Historical Outcomes"}
                 </h3>
                 {signal.comparableStats && signal.comparableStats.count > 0 ? (
@@ -572,7 +581,7 @@ export function SignalDetailDrawer({
 
               {/* State Transition Timeline */}
               <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="text-xs font-medium text-muted-foreground">
                   {isVi ? "Dòng thời gian trạng thái" : "State Timeline"}
                 </h3>
                 {loading && orderedEvents.length === 0 ? (

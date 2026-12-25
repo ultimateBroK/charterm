@@ -109,13 +109,14 @@ export function OrdersTab({
           const isBuyOrd = ord.side === "buy";
           return (
             <div className="whitespace-nowrap">
-              <Badge
-                variant={isBuyOrd ? "success" : "destructive"}
-                size="sm"
-                className="mr-1.5 h-4 px-1 text-micro font-mono font-bold uppercase"
+              <span
+                className={cn(
+                  "mr-1.5 font-mono text-[11px] font-semibold uppercase",
+                  isBuyOrd ? "text-bull" : "text-bear",
+                )}
               >
                 {ord.side}
-              </Badge>
+              </span>
               <span className="font-mono text-[11px] text-muted-foreground">
                 {ord.type}
               </span>
