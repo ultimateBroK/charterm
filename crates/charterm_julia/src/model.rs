@@ -35,7 +35,6 @@ pub struct TextConfig {
     pub num_attention_heads: usize,
     pub num_key_value_heads: usize,
     pub head_dim: usize,
-    pub num_hidden_layers: usize,
     pub layer_types: Vec<String>,
     pub linear_conv_kernel_dim: usize,
     pub linear_key_head_dim: usize,

@@ -224,37 +224,6 @@ impl SafeTensorsFile {
         Ok((out, v.shape.clone()))
     }
 
-    pub fn load_f16_bits(&self, name: &str) -> Result<(Vec<u16>, Vec<usize>), String> {
-        let v = self.view(name)?;
-        if v.dtype != DType::F16 {
-            return Err(format!("Tensor '{name}' expected F16, got {:?}", v.dtype));
-        }
-        let bytes = self.raw_bytes(v);
-        let out = bytes
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-            .collect();
-        Ok((out, v.shape.clone()))
-    }
-
-    pub fn load_i8_vec(&self, name: &str) -> Result<(Vec<i8>, Vec<usize>), String> {
-        let v = self.view(name)?;
-        if v.dtype != DType::I8 {
-            return Err(format!("Tensor '{name}' expected I8, got {:?}", v.dtype));
-        }
-        let bytes = self.raw_bytes(v);
-        let out = bytes.iter().map(|&b| b as i8).collect();
-        Ok((out, v.shape.clone()))
-    }
-
-    pub fn load_u8_vec(&self, name: &str) -> Result<(Vec<u8>, Vec<usize>), String> {
-        let v = self.view(name)?;
-        if v.dtype != DType::U8 {
-            return Err(format!("Tensor '{name}' expected U8, got {:?}", v.dtype));
-        }
-        Ok((self.raw_bytes(v).to_vec(), v.shape.clone()))
-    }
-
     pub fn load_i32_vec(&self, name: &str) -> Result<(Vec<i32>, Vec<usize>), String> {
         let v = self.view(name)?;
         if v.dtype != DType::I32 {
