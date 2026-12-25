@@ -35,6 +35,13 @@ test("chat hub supports slow-stream stop, message queue pause, and retry without
   await expect(stopBtn).toBeVisible();
   await expect(page.locator("body")).toContainText("[E2E] Streaming chunk 1");
 
+  // Choosing a command while streaming edits the draft without queueing it.
+  await composer.fill("/smc");
+  await expect(composer).toHaveAttribute("aria-activedescendant", /.+/);
+  await composer.press("Enter");
+  await expect(composer).toHaveValue("/smc ");
+  await expect(page.locator('[data-slot="aui_composer-queue"]')).toHaveCount(0);
+
   // Queue a follow-up prompt while the assistant is streaming
   await composer.fill("Queued follow-up check");
   await composer.press("Enter");
@@ -70,5 +77,95 @@ test("chat hub supports slow-stream stop, message queue pause, and retry without
   expect(api.unmocked).toEqual([]);
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
+  api.close();
+});
+
+test("compact chat keeps the model readable and quick commands editable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem("charterm:locale", "vi");
+    localStorage.setItem("charterm:settings", JSON.stringify({ locale: "vi", textScale: "large" }));
+  });
+  const api = await installMockApi(page);
+  await page.goto("/chat");
+  const composer = page.locator(".aui-composer-input");
+  const model = page.locator('[data-slot="select-value"] span').filter({ hasText: "DeepSeek Flash" });
+  await expect(model).toBeVisible();
+  expect(await model.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+
+  await page.getByRole("button", { name: /Cấu trúc giá.*\/smc/ }).click();
+  await expect(composer).toBeFocused();
+  await expect(composer).toHaveValue("/smc XAUUSD");
+  expect(api.getChatStats().requests).toBe(0);
+  await page.route("**/api/chat", (route) => route.fulfill({
+    status: 503,
+    json: { error: { message: "Model temporarily unavailable" } },
+  }));
+  await composer.press("Enter");
+  await expect(page.locator(".aui-message-error-root")).toHaveText("Model temporarily unavailable");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  api.close();
+});
+
+test("Escape dismisses commands before the mobile cockpit and the menu can reopen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem("charterm:settings", JSON.stringify({ textScale: "large" }));
+  });
+  const api = await installMockApi(page);
+  await page.goto("/");
+  await expect(page.locator("canvas").first()).toBeVisible();
+  await page.getByRole("button", { name: /Mở Thanh Ngữ Cảnh|Open Trading Cockpit/i }).first().click();
+  const drawer = page.getByRole("dialog", { name: /Thanh Ngữ Cảnh Giao Dịch|Trading Cockpit/i });
+  await drawer.getByTestId("cockpit-tab-chat").click();
+  const panel = drawer.getByTestId("cockpit-chat-panel");
+  const composer = panel.locator(".aui-composer-input");
+  const model = panel.locator('[data-slot="select-value"] span').filter({ hasText: "DeepSeek Flash" });
+  await expect(model).toBeVisible();
+  expect(await model.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await composer.fill("/");
+  await expect(composer).toHaveAttribute("aria-activedescendant", /.+/);
+  await composer.press("Escape");
+  await expect(composer).not.toHaveAttribute("aria-activedescendant");
+  await expect(composer).toBeFocused();
+  await composer.fill("");
+  await composer.fill("/");
+  await expect(composer).toHaveAttribute("aria-activedescendant", /.+/);
+  await composer.press("Enter");
+  await expect(composer).toHaveValue("/plan ");
+  expect(api.getChatStats().requests).toBe(0);
+  await composer.press("Escape");
+  await expect(drawer).toBeHidden();
+  api.close();
+});
+
+test("analysis widgets switch to the original Markdown table without sending another request", async ({ page }) => {
+  const api = await installMockApi(page, {
+    chatReplyPrefix: [
+      "| Khung | Xu hướng | S / R Chính | Tín Hiệu PA |",
+      "|---|---|---|---|",
+      "| H4 | ↘ | 20 / 24 | Giảm |",
+      "| M5 | — | Chưa lấy dữ liệu | Chưa xác nhận |",
+      "",
+      "",
+    ].join("\n"),
+  });
+  await page.goto("/chat");
+  // The thread list is only mounted at desktop widths. Wait for history hydration
+  // before resizing so the initial thread switch cannot clear the test draft.
+  await expect(page.locator('[data-slot="aui_thread-list-empty-yet"]')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 680 });
+  const composer = page.locator(".aui-composer-input");
+  await composer.fill("Compare H4 and M5");
+  await expect(composer).toHaveValue("Compare H4 and M5");
+  await composer.press("Enter");
+  const frames = page.locator('[data-slot="analysis-widget"][data-kind="frames"]');
+  await expect(frames).toContainText("Chưa xác nhận");
+  expect(await frames.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await frames.getByRole("button").click();
+  await expect(frames.getByRole("table")).toContainText("20 / 24");
+  await frames.getByRole("button").click();
+  await expect(frames.getByRole("table")).toHaveCount(0);
+  expect(api.getChatStats().requests).toBe(1);
   api.close();
 });
