@@ -11,6 +11,7 @@ import {
   ToolGroupTrigger,
 } from "@/components/assistant-ui/tool-group";
 import { I18nProvider } from "@/lib/i18n";
+import { LevelsPanel } from "@/toolkit/forex/panels/levels-panel";
 import {
   FROSTED_CARD_SURFACE,
   FROSTED_CHART_HUD_CARD,
@@ -101,7 +102,7 @@ const CONSUMER_FROSTED_SURFACE_FILES = [
   "components/assistant-ui/composer-queue.tsx",
   "toolkit/forex/propr-render.tsx",
   "toolkit/forex/trading-tool-renders.tsx",
-  "toolkit/forex/panels/levels-panel.tsx",
+  "toolkit/forex/common.tsx",
 ] as const;
 
 const CONSUMER_WINDOW_FILES = [
@@ -260,6 +261,26 @@ describe("Shared frosted-glass window surface framework", () => {
       "utf8",
     );
     expect(src).toContain("@/components/panelui/frosted-surface");
+  });
+
+  it("keeps forex levels as flat rows without nested card backgrounds", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <LevelsPanel
+          decimals={2}
+          atr={{ value: 1.25 }}
+          supports={[98.5]}
+          resistances={[101.5]}
+          pivot={{ method: "fib", pivot: 100, r1: 101, r2: 102, r3: 103, s1: 99, s2: 98, s3: 97 }}
+        />
+      </I18nProvider>,
+    );
+    expect(html).toContain('data-slot="forex-levels"');
+    expect(html).toContain("1.25");
+    expect(html).toContain("98.50");
+    expect(html).toContain("101.50");
+    expect(html).toContain("100.00");
+    expect(html).not.toMatch(/frosted-card|backdrop-blur|bg-(?:card|popover|background)\b/);
   });
 
   it("wires consumer HUDs, cards, and toolkit panels to frosted-surface tokens without opaque overrides", () => {

@@ -36,10 +36,10 @@ test("chat hub supports slow-stream stop, message queue pause, and retry without
   await expect(page.locator("body")).toContainText("[E2E] Streaming chunk 1");
 
   // Choosing a command while streaming edits the draft without queueing it.
-  await composer.fill("/smc");
+  await composer.fill("/pa");
   await expect(composer).toHaveAttribute("aria-activedescendant", /.+/);
   await composer.press("Enter");
-  await expect(composer).toHaveValue("/smc ");
+  await expect(composer).toHaveValue("/pa ");
   await expect(page.locator('[data-slot="aui_composer-queue"]')).toHaveCount(0);
 
   // Queue a follow-up prompt while the assistant is streaming
@@ -93,9 +93,9 @@ test("compact chat keeps the model readable and quick commands editable", async 
   await expect(model).toBeVisible();
   expect(await model.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 
-  await page.getByRole("button", { name: /Cấu trúc giá.*\/smc/ }).click();
+  await page.getByRole("button", { name: /Cấu trúc giá.*\/pa/ }).click();
   await expect(composer).toBeFocused();
-  await expect(composer).toHaveValue("/smc XAUUSD");
+  await expect(composer).toHaveValue("/pa XAUUSD");
   expect(api.getChatStats().requests).toBe(0);
   await page.route("**/api/chat", (route) => route.fulfill({
     status: 503,

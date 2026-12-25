@@ -18,6 +18,7 @@ export interface MockApiOptions {
   slowChatStream?: boolean;
   chatReplyPrefix?: string;
   riskGuardConfig?: Record<string, unknown> | null;
+  mt5Enabled?: boolean;
   mt5Account?: Record<string, unknown> | null;
 }
 
@@ -542,7 +543,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
     if (p === "/api/desk/prefs") {
       return route.fulfill({
         contentType: "application/json",
-        body: JSON.stringify({ ok: true, dataSource: source }),
+        body: JSON.stringify({ ok: true, dataSource: source, mt5Enabled: opts.mt5Enabled ?? Boolean(mt5Account) }),
       });
     }
     if (p === "/api/desk/calendar" || p === "/api/forex/calendar") {

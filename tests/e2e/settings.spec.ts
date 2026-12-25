@@ -130,3 +130,41 @@ test("audio event controls, WAV import and Telegram tabs stay accessible at 320p
     api.close();
   }
 });
+
+test("MT5 stays idle until explicitly enabled and stops again when disabled", async ({ page }) => {
+  const api = await installMockApi(page, { mt5Enabled: false });
+  const writes: boolean[] = [];
+  await page.route("**/api/mt5/config", async (route) => {
+    if (route.request().method() === "POST") writes.push(route.request().postDataJSON().enabled);
+    await route.fulfill({
+      json: { ok: true, enabled: writes.at(-1) ?? false, mcpEndpoint: "http://127.0.0.1:22345/mcp" },
+    });
+  });
+  const probes = () => api.requests.filter((r) => /^GET \/api\/mt5\/(account|events|price)/.test(r));
+  try {
+    await page.goto("/");
+    await page.locator("canvas").first().waitFor();
+    await page.getByRole("button", { name: /System Settings|Cài đặt hệ thống/i }).click();
+    const drawer = page.locator('[data-settings-door="right"]');
+    await expect(drawer.getByTestId("settings-command-deck")).toBeVisible();
+    await page.keyboard.press("4");
+    const toggle = drawer.locator('[data-setting-section="mt5-mcp"]').getByRole("switch").first();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+    expect(probes()).toEqual([]);
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect.poll(() => probes().some((r) => r.includes("/account"))).toBe(true);
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    expect(writes).toEqual([true, false]);
+    const stopped = probes().length;
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+3");
+    await expect(page).toHaveURL(/\/portfolio$/);
+    await page.waitForTimeout(2300);
+    expect(probes()).toHaveLength(stopped);
+  } finally {
+    api.close();
+  }
+});

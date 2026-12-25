@@ -42,11 +42,7 @@ test("portfolio hub loads account, backtest/journal, shadow, and risk guard stat
 
   const api = await installMockApi(page);
 
-  const riskGuardRes = page.waitForResponse((res) =>
-    res.url().includes("/api/mt5/risk-guard"),
-  );
   await page.goto("/portfolio");
-  await riskGuardRes;
   await expect(
     page.getByRole("heading", { name: /Live Guard & Form|Session Edge/i }).first(),
   ).toBeVisible();
@@ -63,6 +59,8 @@ test("portfolio hub loads account, backtest/journal, shadow, and risk guard stat
       .first(),
   ).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Something went wrong");
+
+  expect(api.requests.filter((request) => /^GET \/api\/mt5\/(account|events|price)/.test(request))).toEqual([]);
 
   // Risk Guard tab: verify numeric limits from fixture and warning/breach state transitions
   api.setMt5Account(BASE_ACCOUNT);
@@ -195,7 +193,7 @@ test("narrow Portfolio keeps navigation, position details and journal filters ac
 });
 
 test("the daily trade dialog fits a narrow phone and opens by keyboard", async ({ page }) => {
-  const api = await installMockApi(page);
+  const api = await installMockApi(page, { mt5Enabled: true });
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => {
     localStorage.setItem("charterm:settings", JSON.stringify({ textScale: "large", locale: "vi" }));
@@ -236,4 +234,59 @@ test("the daily trade dialog fits a narrow phone and opens by keyboard", async (
   } finally {
     api.close();
   }
+});
+
+test("offline hub navigation does not restart streams or poll unconfigured accounts", async ({ page }) => {
+  const api = await installMockApi(page, { mt5Enabled: true });
+  const count = (path: string) => api.requests.filter((r) => r.startsWith(`GET ${path}`)).length;
+  await page.goto("/");
+  await expect.poll(() => count("/api/desk/candle-stream")).toBe(1);
+  await expect.poll(() => count("/api/propr/account")).toBe(1);
+  expect(count("/api/mt5/account")).toBe(1);
+
+  await page.keyboard.press("Control+3");
+  await expect(page).toHaveURL(/\/portfolio$/);
+  await expect.poll(() => count("/api/mt5/account?mcpEndpoint=")).toBe(1);
+  // Cross two default 2s portfolio ticks and the connection hub's 5s Propr floor.
+  await page.waitForTimeout(6_500);
+  expect(count("/api/mt5/account")).toBe(2);
+  expect(count("/api/propr/account")).toBe(1);
+  expect(count("/api/mt5/risk-guard")).toBe(0);
+  expect(count("/api/desk/candle-stream")).toBe(1);
+
+  await page.keyboard.press("Control+4");
+  await expect(page.locator("textarea").first()).toBeVisible();
+  await page.keyboard.press("Control+5");
+  await expect(page.locator('a[href^="/blog/"]').first()).toBeVisible();
+  expect(count("/api/mt5/account")).toBe(2);
+  expect(count("/api/propr/account")).toBe(1);
+  expect(api.getChatStats().requests).toBe(0);
+  expect(count("/api/storage?key=charterm%3Athreads")).toBe(1);
+});
+
+test("a configured Propr fallback shares one snapshot with the terminal and risk guard", async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 950 });
+  const api = await installMockApi(page);
+  const account = {
+    accountId: "e2e-account", kind: "challenge", status: "active", label: "E2E Funded",
+    phaseName: "Trial", currency: "USDC", initialBalance: 5000, phaseStartingBalance: 5000,
+    balance: 5021, highWaterMark: 5021, crossPositionMargin: 0, crossOrderMargin: 0,
+    isolatedPositionMargin: 0, isolatedOrderMargin: 0, drawdownType: "static",
+    maxDrawdownPercent: 6, maxDailyLossPercent: 3, profitTargetPercent: 10,
+  };
+  let snapshots = 0;
+  await page.route("**/api/propr/account*", (route) => {
+    snapshots++;
+    return route.fulfill({ json: {
+      ok: true, configured: true, env: "live", fetchedAt: Date.now(), accounts: [account],
+      selectedAccount: account, selectedAccountId: account.accountId, dailyMetrics: null,
+      marks: {}, openPositions: [], closedPositions: [], openOrders: [], trades: [],
+    } });
+  });
+  await page.route("**/api/propr/stream*", (route) =>
+    route.fulfill({ contentType: "text/event-stream", body: ": ready\n\n" }));
+  await page.goto("/");
+  await expect(page.getByTestId("cockpit-tab-propr").first()).toBeVisible();
+  expect(snapshots).toBe(1);
+  expect(api.requests.filter((r) => r.startsWith("GET /api/mt5/account"))).toHaveLength(0);
 });

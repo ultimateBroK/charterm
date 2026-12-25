@@ -78,8 +78,8 @@ describe("filterSlashCommands", () => {
 
   it("matches aliases", () => {
     assert.ok(ids("/p").includes("plan"));
-    assert.ok(ids("/ict").includes("smc"));
-    assert.ok(ids("/score").includes("smc"));
+    assert.ok(ids("/sr").includes("pa"));
+    assert.ok(ids("/score").includes("pa"));
     assert.ok(ids("/comp").includes("compare"));
     assert.ok(ids("/risk").includes("lot"));
     assert.ok(ids("/radar").includes("scan"));
