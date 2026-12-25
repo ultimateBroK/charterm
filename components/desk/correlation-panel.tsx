@@ -55,7 +55,7 @@ export type CorrelationPanelProps = {
 /** Continuous heat styling using adaptive semantic tokens (fill = sign, outline = selection) */
 function cellStyle(r: number | null, diagonal: boolean): string {
   if (diagonal) {
-    return "bg-muted/20 dark:bg-black/45 text-muted-foreground/45 border border-border/30 dark:border-white/[0.06] font-medium select-none";
+    return "bg-muted/20 dark:bg-black/45 text-muted-foreground/85 border border-border/30 dark:border-white/[0.06] font-medium select-none";
   }
   if (r == null) {
     return "bg-muted/20 dark:bg-black/35 text-muted-foreground border border-border/30 dark:border-white/[0.06]";
@@ -197,8 +197,8 @@ function PhaseArcGauge({
   ] as const;
 
   return (
-    <div className="relative mx-auto w-full max-w-[260px] select-none">
-      <svg viewBox="0 0 220 112" className="w-full h-auto block" aria-hidden>
+    <div className="relative mx-auto w-full max-w-[228px] select-none">
+      <svg viewBox="0 0 220 108" className="w-full h-auto block" aria-hidden>
         {/* Background regime arc segments */}
         <path
           d={arcSegment(cx, cy, radius, -1, -0.7)}
@@ -329,7 +329,7 @@ function PhaseArcGauge({
         </span>
         <span
           className={cn(
-            "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider",
+            "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
             regimeCls,
           )}
         >
@@ -595,7 +595,7 @@ export function CorrelationPanel({
           className={cn(
             responsiveFit
               ? cn("grid w-full h-full", n >= 7 ? "gap-1.5" : n >= 5 ? "gap-2" : "gap-2.5")
-              : "inline-grid min-w-fit m-auto gap-2",
+              : "grid w-full gap-1.5",
           )}
           style={
             responsiveFit
@@ -604,13 +604,13 @@ export function CorrelationPanel({
                   gridTemplateRows: `auto repeat(${n}, minmax(0, 1fr))`,
                 }
               : {
-                  gridTemplateColumns: `minmax(4.75rem, auto) repeat(${n}, minmax(60px, 1fr))`,
+                  gridTemplateColumns: `minmax(3.25rem, auto) repeat(${n}, minmax(0, 1fr))`,
                 }
           }
           onMouseLeave={() => setHoveredCell(null)}
         >
           {/* Top-left corner */}
-          <div className="sticky left-0 z-20 flex items-end justify-end pr-2.5 pb-1.5 font-mono text-xs font-semibold text-muted-foreground/70 uppercase">
+          <div className={cn("sticky left-0 z-20 flex items-end justify-end pb-1 font-mono text-xs font-medium text-muted-foreground", responsiveFit ? "pr-2.5" : "pr-1.5")}>
             r
           </div>
 
@@ -622,8 +622,8 @@ export function CorrelationPanel({
               <div
                 key={`h-${s}`}
                 className={cn(
-                  "flex items-end justify-center pb-1.5 px-1 min-w-0 truncate text-center font-mono font-bold tracking-tight transition-colors",
-                  n >= 6 ? "text-xs" : "text-[13px]",
+                  "flex items-end justify-center pb-1 px-0.5 min-w-0 truncate text-center font-mono font-semibold tracking-tight transition-colors",
+                  responsiveFit ? (n >= 6 ? "text-xs" : "text-[13px]") : "text-[10.5px]",
                   axisHot ? "text-primary" : "text-foreground/90",
                 )}
               >
@@ -641,8 +641,8 @@ export function CorrelationPanel({
               <div key={`r-${row}`} className="contents">
                 <div
                   className={cn(
-                    "sticky left-0 z-10 flex items-center justify-end pr-2.5 font-mono font-bold tracking-tight transition-colors snap-start",
-                    n >= 6 ? "text-xs" : "text-[13px]",
+                    "sticky left-0 z-10 flex items-center justify-end font-mono font-semibold tracking-tight transition-colors snap-start",
+                    responsiveFit ? (n >= 6 ? "pr-2.5 text-xs" : "pr-2.5 text-[13px]") : "pr-1.5 text-[10.5px]",
                     rowHot ? "text-primary" : "text-foreground/90",
                   )}
                 >
@@ -711,16 +711,16 @@ export function CorrelationPanel({
                           : undefined
                       }
                       className={cn(
-                        "relative flex flex-col items-center justify-center rounded-2xl font-mono tabular-nums transition-[opacity,background-color,border-color,box-shadow] duration-150 px-1.5 overflow-hidden",
+                        "relative flex flex-col items-center justify-center rounded-xl md:rounded-2xl font-mono tabular-nums transition-[opacity,background-color,border-color,box-shadow] duration-150 px-1 overflow-hidden",
                         responsiveFit
                           ? "w-full h-full min-h-0 min-w-0"
-                          : "aspect-square min-h-[60px] min-w-[60px]",
+                          : "aspect-square min-h-[52px] w-full min-w-0",
                         cellStyle(v, diagonal),
                         lowerTriangle &&
                           matrixLayout === "full" &&
                           "opacity-85 hover:opacity-100",
                         isSelected &&
-                          "ring-2 ring-foreground ring-offset-2 ring-offset-card z-10 opacity-100",
+                          "ring-1.5 ring-foreground/85 ring-offset-1 ring-offset-card z-10 opacity-100",
                         inCrosshair &&
                           !isSelected &&
                           "ring-1 ring-foreground/55 z-10 opacity-100",
@@ -733,13 +733,13 @@ export function CorrelationPanel({
                             : undefined
                         }
                         className={cn(
-                          "leading-none font-bold",
+                          "leading-none font-semibold",
                           diagonal
                             ? cn(
-                                "tracking-wider text-muted-foreground/80 font-semibold",
-                                !responsiveFit && "text-xs",
+                                "text-muted-foreground font-medium",
+                                !responsiveFit && "text-[10px]",
                               )
-                            : !responsiveFit && "text-base",
+                            : !responsiveFit && "text-xs",
                         )}
                       >
                         {diagonal
@@ -865,10 +865,10 @@ export function CorrelationPanel({
             </div>
           </Frame.Header>
 
-          {/* Mobile < 768px: Bipolar |r|-sorted pair list OR horizontal-scroll matrix */}
-          <div className="md:hidden flex flex-col gap-2 p-3">
+          {/* Mobile < 768px: Bipolar |r|-sorted pair list OR fitted compact matrix */}
+          <div className="md:hidden flex flex-col gap-2 p-2.5">
             {mobileMatrixMode ? (
-              <div className="overflow-x-auto snap-x scrollbar-thin pb-1">
+              <div className="w-full overflow-x-auto scrollbar-thin pb-1">
                 {renderDesktopMatrix(false)}
               </div>
             ) : (
@@ -955,17 +955,17 @@ export function CorrelationPanel({
               )}
             >
               <div className="min-w-0">
-                <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="block text-xs font-medium text-muted-foreground">
                   {isVi ? "Ghép nối |r|" : "Mean |r|"}
                 </span>
-                <span className="font-mono text-lg font-bold tabular-nums text-foreground">
+                <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
                   {avgAbsR.toFixed(2)}
                 </span>
               </div>
               <Badge
                 variant={avgAbsR >= 0.6 ? "warning" : "success"}
                 size="md"
-                className="rounded-full font-mono font-semibold uppercase shrink-0"
+                className="rounded-full font-mono font-medium shrink-0"
               >
                 {avgAbsR >= 0.6
                   ? isVi
@@ -991,18 +991,18 @@ export function CorrelationPanel({
                 })
               }
               className={cn(
-                "flex items-center justify-between gap-2 rounded-xl border border-bull/30 bg-bull/[0.06] px-3.5 py-2.5 text-left transition-colors hover:bg-bull/[0.11] disabled:opacity-50",
+                "flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 rounded-xl border border-bull/30 bg-bull/[0.06] px-3 sm:px-3.5 py-2.5 text-left transition-colors hover:bg-bull/[0.11] disabled:opacity-50",
               )}
             >
-              <div className="min-w-0">
-                <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-bull/90">
+              <div className="min-w-0 w-full">
+                <span className="block text-xs font-medium text-bull/90">
                   {isVi ? "Thuận nhất" : "Strongest +r"}
                 </span>
-                <span className="block truncate font-mono text-[13px] font-bold text-foreground">
+                <span className="block truncate font-mono text-xs sm:text-[13px] font-semibold text-foreground">
                   {topPos ? `${topPos.a}/${topPos.b}` : "--"}
                 </span>
               </div>
-              <span className="font-mono text-lg font-bold tabular-nums text-bull shrink-0">
+              <span className="font-mono text-base sm:text-lg font-semibold tabular-nums text-bull shrink-0">
                 {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "--"}
               </span>
             </button>
@@ -1021,18 +1021,18 @@ export function CorrelationPanel({
                 })
               }
               className={cn(
-                "flex items-center justify-between gap-2 rounded-xl border border-bear/30 bg-bear/[0.06] px-3.5 py-2.5 text-left transition-colors hover:bg-bear/[0.11] disabled:opacity-50",
+                "flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2 rounded-xl border border-bear/30 bg-bear/[0.06] px-3 sm:px-3.5 py-2.5 text-left transition-colors hover:bg-bear/[0.11] disabled:opacity-50",
               )}
             >
-              <div className="min-w-0">
-                <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-bear/90">
+              <div className="min-w-0 w-full">
+                <span className="block text-xs font-medium text-bear/90">
                   {isVi ? "Nghịch nhất" : "Strongest -r"}
                 </span>
-                <span className="block truncate font-mono text-[13px] font-bold text-foreground">
+                <span className="block truncate font-mono text-xs sm:text-[13px] font-semibold text-foreground">
                   {topNeg ? `${topNeg.a}/${topNeg.b}` : "--"}
                 </span>
               </div>
-              <span className="font-mono text-lg font-bold tabular-nums text-bear shrink-0">
+              <span className="font-mono text-base sm:text-lg font-semibold tabular-nums text-bear shrink-0">
                 {topNeg?.pearson != null ? topNeg.pearson.toFixed(2) : "--"}
               </span>
             </button>
@@ -1096,9 +1096,9 @@ export function CorrelationPanel({
                 </div>
               </Frame.Header>
 
-              <div className="flex flex-1 flex-col gap-3 md:min-h-0 md:overflow-y-auto scrollbar-thin p-3 sm:p-3.5">
+              <div className="flex flex-1 flex-col gap-2 md:min-h-0 md:overflow-y-auto scrollbar-thin p-2.5 sm:p-3">
                 {/* Card 1: 180° Phase Coupling Arc Gauge + Strength & Samples */}
-                <div className={cn("rounded-xl p-3.5 space-y-3 shrink-0", FROSTED_PANEL_SUBCARD)}>
+                <div className={cn("rounded-xl p-2.5 sm:p-3 space-y-2 shrink-0", FROSTED_PANEL_SUBCARD)}>
                   <PhaseArcGauge
                     r={activeR}
                     hasValue={effectiveSelected.r != null}
@@ -1106,22 +1106,22 @@ export function CorrelationPanel({
                     regimeCls={regimePill.cls}
                   />
 
-                  <div className="grid grid-cols-2 divide-x divide-border/50 border-t border-border/50 pt-2.5">
+                  <div className="grid grid-cols-2 divide-x divide-border/50 border-t border-border/50 pt-2">
                     <div className="pr-3 flex items-baseline justify-between gap-2">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        |r| {isVi ? "Độ gắn" : "Strength"}
+                      <span className="text-xs font-medium text-muted-foreground">
+                        |r| {isVi ? "độ gắn" : "strength"}
                       </span>
-                      <span className="font-mono text-sm font-bold tabular-nums text-foreground">
+                      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                         {effectiveSelected.r != null
                           ? `${Math.round(Math.abs(activeR) * 100)}%`
                           : "--"}
                       </span>
                     </div>
                     <div className="pl-3 flex items-baseline justify-between gap-2">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {isVi ? "Mẫu nến" : "Samples"}
                       </span>
-                      <span className="font-mono text-sm font-bold tabular-nums text-foreground">
+                      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                         {effectiveSelected.samples ?? "--"}
                       </span>
                     </div>
@@ -1129,14 +1129,14 @@ export function CorrelationPanel({
                 </div>
 
                 {/* Card 2: Rolling Coupling Waveform + Insight */}
-                <div className={cn("rounded-xl p-3.5 space-y-2.5 shrink-0", FROSTED_PANEL_SUBCARD)}>
-                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                    <span className="uppercase tracking-wider font-semibold text-muted-foreground">
+                <div className={cn("rounded-xl p-2.5 sm:p-3 space-y-2 shrink-0", FROSTED_PANEL_SUBCARD)}>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-muted-foreground">
                       {spark
                         ? `Rolling ${lookbackDays}D`
                         : isVi
                           ? "Biên độ r"
-                          : "r Spectrum"}
+                          : "r spectrum"}
                     </span>
                     {spark ? (
                       <div className="flex items-center gap-2 tabular-nums">
@@ -1283,9 +1283,9 @@ export function CorrelationPanel({
                       mobileMatrixMode ? "flex" : "hidden md:flex",
                     )}
                   >
-                    <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border/45">
-                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        {isVi ? "Phổ tương quan |r|" : "Correlation Spectrum"}
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-border/45">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {isVi ? "Phổ tương quan |r|" : "Correlation spectrum"}
                       </span>
                       <span className="font-mono text-[11px] text-muted-foreground">
                         {formatPairCount(pairs.length, isVi)}
@@ -1317,7 +1317,7 @@ export function CorrelationPanel({
                               })
                             }
                             className={cn(
-                              "relative w-full flex flex-col gap-1.5 px-3.5 py-2.5 font-mono tabular-nums text-left transition-colors outline-none cursor-pointer",
+                              "relative w-full flex flex-col gap-1 px-3 py-1.5 font-mono tabular-nums text-left transition-colors outline-none cursor-pointer",
                               "first:rounded-t-[11px] last:rounded-b-[11px]",
                               "focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                               active

@@ -90,7 +90,7 @@ export function MacroCatalystSidebarSection({
       <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
         <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center justify-between gap-2">
-            <Frame.Title className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Frame.Title className="text-xs font-medium text-muted-foreground">
               {briefing.isSpotlightPast
                 ? isVi
                   ? "Tin công bố gần nhất"
@@ -168,7 +168,7 @@ export function MacroCatalystSidebarSection({
                 )}
               >
                 <div className="px-3 py-2">
-                  <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <span className="block text-[11px] font-sans text-muted-foreground">
                     {t.calendar.previous}
                   </span>
                   <span className="text-[13px] font-semibold text-muted-foreground">
@@ -176,7 +176,7 @@ export function MacroCatalystSidebarSection({
                   </span>
                 </div>
                 <div className="px-3 py-2">
-                  <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <span className="block text-[11px] font-sans text-muted-foreground">
                     {t.calendar.forecast}
                   </span>
                   <span className="text-[13px] font-semibold text-foreground">
@@ -184,10 +184,10 @@ export function MacroCatalystSidebarSection({
                   </span>
                 </div>
                 <div className="px-3 py-2">
-                  <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <span className="block text-[11px] font-sans text-muted-foreground">
                     {t.calendar.actual}
                   </span>
-                  <span className="text-[13px] font-bold text-primary">
+                  <span className="text-[13px] font-semibold text-primary">
                     {cellVal(briefing.spotlight.actual)}
                   </span>
                 </div>
@@ -233,13 +233,13 @@ export function MacroCatalystSidebarSection({
       <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
         <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center justify-between gap-2">
-            <Frame.Title className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {isVi ? "Phân bổ tác động" : "Impact Breakdown"}
+            <Frame.Title className="text-xs font-medium text-muted-foreground">
+              {isVi ? "Phân bổ tác động" : "Impact breakdown"}
             </Frame.Title>
-            <span className="font-mono text-xs tabular-nums font-semibold text-foreground">
+            <span className="font-mono text-xs tabular-nums font-medium text-foreground">
               {briefing.pastCount}/{briefing.total}{" "}
-              <span className="text-muted-foreground font-normal">
-                {isVi ? "đã ra" : "released"}
+              <span className="font-sans text-muted-foreground font-normal">
+                {isVi ? "đã qua" : "past"}
               </span>
             </span>
           </div>
@@ -306,8 +306,8 @@ export function MacroCatalystSidebarSection({
       {showSurprises && briefing.topSurprises.length > 0 ? (
         <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
           <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
-            <Frame.Title className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {isVi ? "Chênh lệch thực tế" : "Biggest Surprises"}
+            <Frame.Title className="text-xs font-medium text-muted-foreground">
+              {isVi ? "Chênh lệch thực tế" : "Biggest surprises"}
             </Frame.Title>
           </Frame.Header>
           <Frame.Panel className="rounded-none! border-t-0! bg-transparent! dark:bg-transparent! dark:divide-white/[0.06]">
@@ -424,8 +424,8 @@ export function MacroCalendarDock({
       )}
     >
       {/* Clean PanelUI Filter Toolbar (Locked) */}
-      <div className={cn("flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 dark:border-white/[0.08] px-2 py-1 sm:px-3 sm:py-1.5 shrink-0", FROSTED_PANEL_CHROME)}>
-        <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-1.5">
+      <div className={cn("flex flex-col @min-[1040px]/dock:flex-row @min-[1040px]/dock:items-center @min-[1040px]/dock:justify-between gap-1.5 border-b border-border/60 dark:border-white/[0.08] px-2 py-1.5 sm:px-3 shrink-0", FROSTED_PANEL_CHROME)}>
+        <div className="flex flex-wrap items-center justify-between @min-[1040px]/dock:justify-start gap-1 sm:gap-1.5 min-w-0">
           <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full overflow-x-auto scrollbar-none">
             {scopes.map((s) => {
               const active = effectiveScope === s.id;
@@ -731,13 +731,15 @@ export function MacroCalendarDock({
               <span className="font-mono font-medium text-foreground @min-[480px]/dock:hidden">{d.dayNum}</span>
               <span className="hidden font-mono @min-[480px]/dock:inline">
                 {data && d.total ? d.total : "–"}
-                {d.high > 0 && <span className="text-bear"> · {d.high}!</span>}
+                {d.high > 0 && (
+                  <span className="text-bear"> · {d.high}</span>
+                )}
               </span>
               {d.total > 0 && (
-                <span aria-hidden className="absolute inset-x-1 bottom-0 flex justify-center">
+                <span aria-hidden className="absolute inset-x-2 bottom-1 flex justify-center">
                   <span
-                    className={cn("h-0.5 rounded-full", d.high ? "bg-bear" : "bg-muted-foreground")}
-                    style={{ width: `${Math.max(10, (d.total / maxDayTotal) * 100)}%` }}
+                    className={cn("h-0.5 rounded-full", d.high ? "bg-bear" : "bg-muted-foreground/70")}
+                    style={{ width: `${Math.max(16, (d.total / maxDayTotal) * 100)}%` }}
                   />
                 </span>
               )}

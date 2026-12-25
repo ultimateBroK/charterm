@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useActiveScrollIntoView } from "@/hooks/use-active-scroll-into-view";
 import { Link } from "@tanstack/react-router";
 import {
+  ChevronDownIcon,
   MessageSquareIcon,
   RefreshCwIcon,
   SearchIcon,
@@ -212,11 +213,11 @@ export function CorrelationPage({
           <ButtonGroup
             ref={basketStripRef}
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
-            className="shrink-0 max-w-full overflow-x-auto scrollbar-none"
+            className="max-w-full flex-wrap sm:flex-nowrap overflow-x-auto scrollbar-none"
           >
             <ButtonGroup.Text
               size="sm"
-              className="px-2 sm:px-2.5 text-xs font-semibold uppercase tracking-wider shrink-0"
+              className="px-2 sm:px-2.5 text-xs font-medium shrink-0"
             >
               {isVi ? "Rổ" : "Basket"}
             </ButtonGroup.Text>
@@ -243,7 +244,7 @@ export function CorrelationPage({
           </ButtonGroup>
 
           {/* Right: Timeframe + Lookback + Pair Picker Popover */}
-          <div className="flex items-center justify-between md:justify-end gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
+          <div className="flex flex-wrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0">
             <Micro
               size="compact"
               className="h-8 rounded-xl bg-foreground/[0.05] dark:bg-foreground/[0.06] px-0.5 shadow-none ring-1 ring-border/75"
@@ -267,25 +268,46 @@ export function CorrelationPage({
             </Micro>
 
             <div className="flex items-center gap-1.5 shrink-0">
-            <select
-              aria-label={t.correlation.lookbackLabel}
-              value={lookbackDays}
-              onChange={(e) =>
-                setLookbackDays(
-                  Number(e.target.value) as (typeof LOOKBACK_OPTIONS)[number],
-                )
-              }
-              className={cn(
-                "h-8 rounded-xl px-2.5 sm:px-3 font-mono text-xs font-semibold text-foreground focus:outline-none focus:border-primary cursor-pointer",
-                FROSTED_PANEL_SUBCARD,
-              )}
-            >
-              {LOOKBACK_OPTIONS.map((days) => (
-                <option key={days} value={days}>
-                  {days}D
-                </option>
-              ))}
-            </select>
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={t.correlation.lookbackLabel}
+                    className={cn(
+                      "h-8 gap-1.5 rounded-xl px-3 font-mono text-xs font-medium text-foreground shrink-0",
+                      FROSTED_PANEL_SUBCARD,
+                    )}
+                  >
+                    <span className="tabular-nums">{lookbackDays}D</span>
+                    <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden />
+                  </Button>
+                }
+              />
+              <PopoverContent align="end" className="w-28 p-1">
+                <div className="flex flex-col gap-0.5">
+                  {LOOKBACK_OPTIONS.map((days) => {
+                    const active = lookbackDays === days;
+                    return (
+                      <Button
+                        key={days}
+                        variant="ghost"
+                        size="sm"
+                        aria-pressed={active}
+                        onClick={() => setLookbackDays(days)}
+                        className={cn(
+                          "justify-between rounded-lg px-2.5 font-mono text-xs tabular-nums",
+                          active && "bg-primary/12 text-primary font-semibold",
+                        )}
+                      >
+                        <span>{days}D</span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
 
             <Popover open={pairPickerOpen} onOpenChange={setPairPickerOpen}>
               <PopoverTrigger

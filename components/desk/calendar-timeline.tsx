@@ -872,8 +872,8 @@ export function CalendarTimeline({
       className="flex items-center gap-2.5 bg-primary/[0.06] border-y border-primary/25 px-4 py-1.5"
     >
       <span className="size-1.5 rounded-full bg-primary shrink-0" />
-      <span className="font-mono text-[11px] font-bold tracking-widest uppercase text-primary">
-        {isVi ? "BÂY GIỜ" : "NOW"}
+      <span className="font-mono text-[11px] font-medium text-primary">
+        {isVi ? "Bây giờ" : "Now"}
       </span>
       <span className="h-px flex-1 bg-primary/30" />
     </div>
@@ -973,16 +973,16 @@ export function CalendarTimeline({
       </div>
 
       {/* Scrollable Timeline Viewport */}
-      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-y-auto scrollbar-thin bg-transparent">
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-y-auto scrollbar-thin bg-transparent pb-2">
         {visibleGroups.map(renderGroupMobile)}
 
         {recentPastHighlights.length > 0 ? (
           <div className="border-t border-border/60 dark:border-white/[0.08] bg-transparent mt-2">
             <div className={cn("flex items-center justify-between gap-2 border-b border-border/50 dark:border-white/[0.08] px-3.5 py-1.5 text-xs", FROSTED_PANEL_CHROME)}>
-              <span className="font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="font-medium text-muted-foreground">
                 {isVi
                   ? "Tin đáng chú ý đã công bố trong tuần"
-                  : "Recent Releases This Week"}
+                  : "Recent releases this week"}
               </span>
               <Button
                 variant="link"
