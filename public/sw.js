@@ -1,5 +1,5 @@
 // Charterm service worker: offline shell fallback + cached static assets.
-const VERSION = "charterm-v2";
+const VERSION = "charterm-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/manifest.json", "/favicon.svg", "/android-chrome-192x192.png"];
@@ -30,7 +30,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Hashed build assets and icons: stale-while-revalidate.
+  // Immutable hashed build assets: cache-first to avoid stale refetches.
+  if (url.pathname.startsWith("/assets/") && /\.(?:js|mjs|css|woff2?|png|svg|ico)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.open(STATIC_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        const res = await fetch(req);
+        if (res.ok) cache.put(req, res.clone());
+        return res;
+      })
+    );
+    return;
+  }
+
+  // Unhashed icons and static files: stale-while-revalidate.
   if (/\.(?:js|css|woff2?|png|svg|ico)$/.test(url.pathname)) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
