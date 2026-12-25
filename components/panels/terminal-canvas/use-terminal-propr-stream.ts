@@ -14,6 +14,7 @@ import type { Candle } from "@/lib/charts/types";
 import { isMatchingSymbol } from "@/lib/desk/trade-overlays";
 import type { TrackingAccountPreference } from "@/lib/lab-settings";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
+import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
 import { subscribeProprStream } from "@/lib/propr/stream-client";
@@ -72,16 +73,20 @@ export function useTerminalProprStream({
     isAutoRefreshEnabled,
   } = useMt5AutoRefresh();
 
-  // Fetch MT5 live account + positions synchronized with Portfolio auto-refresh setting
+  const mt5Conn = useMt5Connection();
+  // Only poll full /api/mt5/account when MT5 is confirmed live (and not pinned to Propr).
+  const shouldPollMt5 =
+    trackingAccount.mode !== "propr" && mt5Conn.isConnected && mt5Conn.provider === "mt5";
   const { data: mt5Data } = useDeskFetch<Mt5AccountResponse>(
-    "/api/mt5/account",
+    shouldPollMt5 ? "/api/mt5/account" : null,
     {
       refreshIntervalMs: mt5RefreshIntervalMs,
-      autoRefresh: isAutoRefreshEnabled,
+      autoRefresh: isAutoRefreshEnabled && shouldPollMt5,
       staleTime: 0,
     }
   );
   const mt5IsLive = Boolean(
+    shouldPollMt5 &&
     mt5Data?.connected &&
     mt5Data.account &&
     (mt5Data.source === "mt5-mcp" || mt5Data.source === "live")
@@ -102,7 +107,7 @@ export function useTerminalProprStream({
   const { data: proprData, refetch: refetchPropr } = useDeskFetch<
     ProprPortfolioSnapshot & { ok?: boolean }
   >(proprAccountUrl, {
-    refreshIntervalMs: isAutoRefreshEnabled ? Math.max(mt5RefreshIntervalMs, 5_000) : 15_000,
+    refreshIntervalMs: isAutoRefreshEnabled ? Math.max(mt5RefreshIntervalMs, 15_000) : 30_000,
     autoRefresh: shouldTrackPropr,
     staleTime: 0,
   });

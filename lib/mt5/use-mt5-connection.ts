@@ -38,8 +38,12 @@ const DEFAULT_POLL_INTERVAL_MS = DEFAULT_AUTO_REFRESH_SEC * 1000;
 const MANUAL_HEARTBEAT_INTERVAL_MS = 15_000;
 const PROPR_FAILURE_THRESHOLD = 3;
 const PROPR_STREAM_FRESH_MS = 15_000;
+const PROPR_MIN_POLL_MS = 5_000;
+const PROPR_SSE_POLL_MS = 15_000;
 let activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
 let consecutiveProprFailures = 0;
+let mt5Offline = false;
+let lastProprFetchedAt = 0;
 
 function isSameConnectionStatus(a: Mt5ConnectionStatus, b: Mt5ConnectionStatus): boolean {
   if (a.isConnected !== b.isConnected || a.pingMs !== b.pingMs || a.provider !== b.provider) {
@@ -97,6 +101,8 @@ export function resetMt5ConnectionStateForTest() {
   activeFetchSeq = 0;
   activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
   consecutiveProprFailures = 0;
+  mt5Offline = false;
+  lastProprFetchedAt = 0;
   globalStatus = {
     isConnected: false,
     pingMs: undefined,
@@ -104,7 +110,11 @@ export function resetMt5ConnectionStateForTest() {
   };
 }
 
-async function fetchAccountStatus(opts?: { force?: boolean }) {
+export function isMt5ConfirmedOffline(): boolean {
+  return mt5Offline;
+}
+
+async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean }) {
   if (typeof document !== "undefined" && document.hidden && !opts?.force) {
     return;
   }
@@ -124,6 +134,22 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
     };
 
     const fetchProprStatus = async (): Promise<"connected" | "unconfigured" | "failed"> => {
+      const stream = getProprStreamHealth();
+      const streamFresh =
+        stream.connected &&
+        stream.lastEventAt > 0 &&
+        Date.now() - stream.lastEventAt < PROPR_STREAM_FRESH_MS;
+      const minInterval = streamFresh ? PROPR_SSE_POLL_MS : PROPR_MIN_POLL_MS;
+      if (
+        !opts?.force &&
+        lastProprFetchedAt > 0 &&
+        Date.now() - lastProprFetchedAt < minInterval
+      ) {
+        return globalStatus.provider === "propr" && globalStatus.isConnected
+          ? "connected"
+          : "unconfigured";
+      }
+      lastProprFetchedAt = Date.now();
       try {
         const pStart = typeof performance !== "undefined" ? performance.now() : Date.now();
         const url = tracking.proprAccountId
@@ -174,7 +200,7 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
 
     const start = typeof performance !== "undefined" ? performance.now() : Date.now();
     try {
-      // If user explicitly pinned Propr in Settings, query Propr first
+      // If user explicitly pinned Propr in Settings, query Propr directly (never touch MT5)
       if (tracking.mode === "propr") {
         const result = await fetchProprStatus();
         if (result === "connected") return;
@@ -188,22 +214,29 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
         return;
       }
 
-      const res = await fetch("/api/mt5/account?includeHistory=0");
-      const end = typeof performance !== "undefined" ? performance.now() : Date.now();
-      const elapsed = Math.max(0, Math.round(end - start));
+      // Skip background MT5 polling while MT5 is confirmed offline until an explicit
+      // reprobe (tab focus / settings change / manual refresh).
+      const shouldProbeMt5 = !mt5Offline || Boolean(opts?.force) || Boolean(opts?.reprobeMt5);
+      if (shouldProbeMt5) {
+        const res = await fetch("/api/mt5/account?includeHistory=0");
+        const end = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const elapsed = Math.max(0, Math.round(end - start));
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.connected !== false && data.account) {
-          consecutiveProprFailures = 0;
-          publishIfCurrent({
-            isConnected: true,
-            pingMs: elapsed,
-            account: data.account,
-            provider: "mt5",
-          });
-          return;
+        if (res.ok) {
+          const data = await res.json();
+          if (data.connected !== false && data.account) {
+            mt5Offline = false;
+            consecutiveProprFailures = 0;
+            publishIfCurrent({
+              isConnected: true,
+              pingMs: elapsed,
+              account: data.account,
+              provider: "mt5",
+            });
+            return;
+          }
         }
+        mt5Offline = true;
       }
 
       // Auto mode: MT5 not detected -> fallback to read-only Propr Live account if configured
@@ -220,6 +253,7 @@ async function fetchAccountStatus(opts?: { force?: boolean }) {
         provider: tracking.mode === "mt5" ? "mt5" : undefined,
       });
     } catch {
+      mt5Offline = true;
       if (tracking.mode === "auto") {
         const result = await fetchProprStatus();
         if (result === "connected") return;
@@ -263,8 +297,9 @@ function handleVisibilityChange() {
   if (typeof document === "undefined" || document.hidden || subscriberCount === 0) {
     return;
   }
-  if (Date.now() - lastFetchedAt >= Math.min(activePollIntervalMs, 1_500)) {
-    void fetchAccountStatus();
+  // Returning to the tab re-probes MT5 once even if it was previously offline.
+  if (mt5Offline || Date.now() - lastFetchedAt >= Math.min(activePollIntervalMs, 1_500)) {
+    void fetchAccountStatus({ reprobeMt5: true });
   }
 }
 

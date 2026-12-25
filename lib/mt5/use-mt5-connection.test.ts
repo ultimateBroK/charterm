@@ -111,6 +111,14 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
     expect(riskSrc).toContain("useMt5AutoRefresh");
     expect(riskSrc).toContain("staleTime: 0");
     expect(riskSrc).not.toContain("refreshIntervalMs: 60_000");
+    expect(riskSrc).toContain('mt5Conn.isConnected && mt5Conn.provider === "mt5"');
+
+    const termSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/use-terminal-propr-stream.ts"),
+      "utf8",
+    );
+    expect(termSrc).toContain('mt5Conn.isConnected && mt5Conn.provider === "mt5"');
+    expect(connSrc).toContain("shouldProbeMt5");
   });
 
   it("renders only status dot and ping in StatusBar without displaying firm name or equity", () => {

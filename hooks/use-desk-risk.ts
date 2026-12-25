@@ -7,6 +7,7 @@ import { calculateRiskGuard } from "@/lib/mt5/risk-calc";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
+import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import { useI18n } from "@/lib/i18n";
 import {
   DEFAULT_TRACKING_ACCOUNT,
@@ -48,6 +49,7 @@ export type DeskRiskState = {
 export function useDeskRisk(): DeskRiskState {
   const { locale } = useI18n();
   const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
+  const mt5Conn = useMt5Connection();
   const [tracking, setTracking] = useState<TrackingAccountPreference>(DEFAULT_TRACKING_ACCOUNT);
 
   useEffect(() => {
@@ -63,7 +65,10 @@ export function useDeskRisk(): DeskRiskState {
     return () => window.removeEventListener("charterm:settings-changed", onSettingsChanged);
   }, []);
 
-  const shouldPollMt5 = tracking.mode !== "propr";
+  // Only poll full /api/mt5/account when the shared connection hub confirmed MT5 is live.
+  // When MT5 is offline, zero background /api/mt5/account requests are fired.
+  const shouldPollMt5 =
+    tracking.mode !== "propr" && mt5Conn.isConnected && mt5Conn.provider === "mt5";
   const { data: mt5Data, loading: mt5Loading } = useDeskFetch<Mt5AccountResponse>(
     shouldPollMt5 ? "/api/mt5/account" : null,
     {
@@ -95,7 +100,7 @@ export function useDeskRisk(): DeskRiskState {
   } = useDeskFetch<ProprAccountApiResponse>(
     proprUrl,
     {
-      refreshIntervalMs: isAutoRefreshEnabled ? Math.max(refreshIntervalMs, 5_000) : 15_000,
+      refreshIntervalMs: isAutoRefreshEnabled ? Math.max(refreshIntervalMs, 15_000) : 30_000,
       autoRefresh: shouldPollPropr,
       staleTime: 0,
     },
