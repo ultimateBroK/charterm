@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangleIcon, MinusIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 
 import { Badge } from "@/components/panelui/badge";
@@ -118,20 +118,20 @@ function FloatingCanvasHud({
     <div
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "h-[64px] sm:h-10 flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-3 border-b border-border/55 dark:border-white/[0.08] px-4 text-xs font-mono select-none shrink-0 overflow-hidden",
+        "min-h-12 sm:h-10 flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-3 border-b border-border/55 dark:border-white/[0.08] px-2 sm:px-3 text-xs font-mono select-none shrink-0 overflow-hidden",
         FROSTED_PANEL_CHROME,
         isPinned && "border-b-info/45 bg-info/[0.06]",
       )}
     >
-      <div className="flex items-center gap-x-2 min-w-0 w-full sm:w-auto sm:flex-1 overflow-hidden whitespace-nowrap">
-        <span className={cn("inline-flex items-center gap-1.5 font-bold tabular-nums shrink-0", activeTone)}>
+      <div className="flex items-center gap-x-2 min-w-0 w-full sm:w-auto sm:flex-1 flex-wrap gap-y-1 sm:flex-nowrap overflow-hidden whitespace-nowrap">
+        <span className={cn("inline-flex items-center gap-1.5 font-semibold tabular-nums shrink-0", activeTone)}>
           <span
             className={cn(
               "size-2 rounded-full shrink-0",
               isPinned ? "bg-info" : isClosed ? "bg-warn" : "bg-primary",
             )}
           />
-          <span className="text-primary font-bold">{snapshot.utc7Label}</span>
+          <span className="text-primary font-semibold">{snapshot.utc7Label}</span>
           <span className="text-muted-foreground/75 text-[11px] font-medium">
             {LABEL_UTC7}
           </span>
@@ -184,7 +184,7 @@ function FloatingCanvasHud({
 
         <span className="tabular-nums text-xs text-muted-foreground shrink-0">
           Liq{" "}
-          <span className={cn("font-bold", isClosed ? "text-muted-foreground" : "text-foreground")}>
+          <span className={cn("font-semibold", isClosed ? "text-muted-foreground" : "text-foreground")}>
             {snapshot.liquidityPct}%
           </span>
         </span>
@@ -210,7 +210,7 @@ function FloatingCanvasHud({
                     <Badge
                       variant="destructive"
                       size="sm"
-                      className="rounded-full px-1.5 font-mono font-bold shrink-0"
+                      className="rounded-full px-1.5 font-mono font-semibold shrink-0"
                     >
                       +{newsCount - 1}
                     </Badge>
@@ -218,7 +218,7 @@ function FloatingCanvasHud({
                 </Button>
               }
             />
-            <PopoverContent align="end" className="w-80 sm:w-96 p-3 space-y-2.5">
+            <PopoverContent align="end" className="w-80 sm:w-96 max-w-[calc(100vw-1rem)] p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1.5">
                 <span className="text-xs font-semibold uppercase tracking-wider text-bear">
                   {nearbyNewsLabel}
@@ -250,7 +250,7 @@ function FloatingCanvasHud({
                           <Badge
                             variant={isHigh ? "destructive" : "warning"}
                             size="sm"
-                            className="mt-0.5 rounded-md font-mono font-bold shrink-0"
+                            className="mt-0.5 rounded-md font-mono font-semibold shrink-0"
                           >
                             {n.currency}
                           </Badge>
@@ -258,7 +258,7 @@ function FloatingCanvasHud({
                             {n.title}
                           </span>
                         </div>
-                        <span className="font-mono text-[10.5px] tabular-nums text-primary shrink-0">
+                        <span className="font-mono text-[11px] tabular-nums text-primary shrink-0">
                           {pair.utc7.replace(/^.*?,\s*/, "")}
                         </span>
                       </div>
@@ -280,7 +280,7 @@ function FloatingCanvasHud({
                             Act{" "}
                             <strong
                               className={cn(
-                                "font-bold",
+                                "font-semibold",
                                 surprise?.direction === "beat"
                                   ? "text-bull"
                                   : surprise?.direction === "miss"
@@ -293,7 +293,7 @@ function FloatingCanvasHud({
                             {surprise ? (
                               <span
                                 className={cn(
-                                  "ml-1 rounded px-1 py-0 text-[10px] font-bold",
+                                  "ml-1 rounded px-1 py-0 text-[11px] font-semibold",
                                   surprise.direction === "beat"
                                     ? "bg-bull/15 text-bull"
                                     : surprise.direction === "miss"
@@ -454,8 +454,8 @@ function LiquidityCurveCanvas({
 
       {/* Peak corridor caption anchored cleanly at top of 13-16 UTC zone */}
       <div
-        className="pointer-events-none absolute top-1.5 flex justify-center whitespace-nowrap"
-        style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
+        className="pointer-events-none absolute top-1 hidden sm:flex -translate-x-1/2 justify-center whitespace-nowrap"
+        style={{ left: `${(14.5 / 24) * 100}%` }}
       >
         <span className="rounded-md border border-primary/30 bg-primary/[0.1] px-2 py-0.5 font-mono text-[11px] font-medium text-primary">
           <span className="sm:hidden">{isVi ? "Đỉnh" : "Peak"}</span>
@@ -585,6 +585,13 @@ function RibbonLane({
       <div data-timeline-track="true" className="relative flex-1 min-w-0">
 
       {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => {
+        const label = (
+          <span className="whitespace-nowrap font-mono text-[11px] select-none leading-none">
+            <span className="hidden @min-[16px]/lane:inline @min-[32px]/lane:hidden">{shortName.slice(0, 2)}</span>
+            <span className="hidden @min-[32px]/lane:inline @min-[96px]/lane:hidden">{shortName}</span>
+            <span className="hidden @min-[96px]/lane:inline">{cleanName}</span>
+          </span>
+        );
         const lanePosClass = twoLanes
           ? lane === 0
             ? "top-1 bottom-[calc(50%+1.5px)]"
@@ -597,7 +604,7 @@ function RibbonLane({
               key={key}
               title={tooltip}
               className={cn(
-                "absolute flex items-center px-2 overflow-hidden transition-colors",
+                "absolute @container/lane flex items-center justify-center overflow-hidden transition-colors",
                 lanePosClass,
                 "border-t-2 rounded-md",
                 isActive
@@ -610,14 +617,7 @@ function RibbonLane({
                 width: `${Math.max(seg.widthPct, 0.4)}%`,
               }}
             >
-              {seg.widthPct >= 6 ? (
-                <span className="truncate font-mono text-[10.5px] sm:text-[11px] select-none leading-none">
-                  <span className="sm:hidden">{shortName}</span>
-                  <span className="hidden sm:inline">
-                    {seg.widthPct >= 11 ? cleanName : shortName}
-                  </span>
-                </span>
-              ) : null}
+              {label}
             </div>
           );
         }
@@ -628,7 +628,7 @@ function RibbonLane({
             title={tooltip}
             className={cn(
               "absolute flex items-center justify-center overflow-hidden transition-colors",
-              seg.widthPct < 6 ? "px-0.5 sm:px-1.5" : "px-1.5",
+              "@container/lane",
               lanePosClass,
               "rounded-md border",
               isActive
@@ -641,16 +641,7 @@ function RibbonLane({
               width: `${Math.max(seg.widthPct, 0.4)}%`,
             }}
           >
-            {seg.widthPct >= 3.5 ? (
-              <span className="truncate font-mono text-[10px] sm:text-[11px] select-none leading-none">
-                <span className="sm:hidden">
-                  {seg.widthPct >= 6 ? shortName : shortName.slice(0, 1)}
-                </span>
-                <span className="hidden sm:inline">
-                  {seg.widthPct >= 11 ? cleanName : shortName}
-                </span>
-              </span>
-            ) : null}
+            {label}
           </div>
         );
       })}
@@ -748,7 +739,7 @@ function MacroTicksLane({
               type="button"
               aria-label={tooltip}
               className={cn(
-                "inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-mono text-[10.5px] font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
+                "inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-mono text-[11px] font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
                 isActive
                   ? "text-info"
                   : "text-info/85 hover:text-info",
@@ -770,7 +761,7 @@ function MacroTicksLane({
             {hoveredMacroKey === key ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md px-2 py-1 text-[10.5px] font-mono",
+                  "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-mono",
                   FROSTED_TOOLTIP_SURFACE,
                   alignRight
                     ? "right-0"
@@ -806,229 +797,189 @@ function formatPinBadgeLabel(pin: TimelineNewsPin): string {
 }
 
 function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
-  const [openPinId, setOpenPinId] = useState<string | null>(null);
+  const { locale } = useI18n();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  const hasPins = pins.length > 0;
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setTrackWidth(entry.contentRect.width);
+    });
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [hasPins]);
+
+  const compact = trackWidth > 0 && trackWidth < 480;
+  const pinWidth = compact ? 36 : 68;
 
   const { lanePins, laneCount } = useMemo(() => {
-    const minGapPct = 15.5;
-    const laneLastLeft = [-100, -100, -100];
+    // Clamp the centres first so labels at midnight use the same packing rules.
+    const width = trackWidth || 800;
+    const half = (pinWidth / width) * 50;
+    const lastLeft: number[] = [];
     const packed = pins.map((pin) => {
-      let chosen = -1;
-      for (let laneIdx = 0; laneIdx < laneLastLeft.length; laneIdx++) {
-        if (pin.leftPct - laneLastLeft[laneIdx]! >= minGapPct) {
-          chosen = laneIdx;
-          break;
-        }
-      }
-      if (chosen < 0) {
-        // Fallback to whichever lane ended earliest to minimize overlap
-        chosen = 0;
-        for (let laneIdx = 1; laneIdx < laneLastLeft.length; laneIdx++) {
-          if (laneLastLeft[laneIdx]! < laneLastLeft[chosen]!) {
-            chosen = laneIdx;
-          }
-        }
-      }
-      laneLastLeft[chosen] = pin.leftPct;
-      return { pin, lane: chosen };
+      const left = Math.min(100 - half, Math.max(half, pin.leftPct));
+      let lane = lastLeft.findIndex((prev) => left - prev >= 2 * half + 1);
+      if (lane < 0) lane = lastLeft.length;
+      lastLeft[lane] = left;
+      return { pin, lane, left };
     });
-    const maxLane = packed.reduce((max, item) => Math.max(max, item.lane), 0);
-    return { lanePins: packed, laneCount: maxLane + 1 };
-  }, [pins]);
+    return { lanePins: packed, laneCount: lastLeft.length };
+  }, [pins, trackWidth, pinWidth]);
 
-  if (pins.length === 0) return null;
+  if (!hasPins) return null;
 
   return (
     <div
-      className={cn(
-        "flex border-b border-border/45 shrink-0",
-        laneCount >= 3 ? "h-[72px]" : laneCount === 2 ? "h-12" : "h-7",
-      )}
+      className="flex border-b border-border/45 shrink-0 max-h-[88px] overflow-y-auto scrollbar-thin"
     >
       <div
         className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
         <span className="font-mono text-[11px] font-medium text-muted-foreground whitespace-nowrap">
-          News
+          {locale === "vi" ? "Tin" : "News"}
         </span>
       </div>
 
-      <div className="relative flex-1 min-w-0">
-
-      {lanePins.map(({ pin, lane }) => {
-        const isHigh = pin.highestImpact === "high";
-        const isOpen = openPinId === pin.id;
-        const alignRight = pin.leftPct > 68;
-        const alignLeft = pin.leftPct < 26;
-        const pinTransform =
-          pin.leftPct < 10
-            ? "translateX(0)"
-            : pin.leftPct > 90
-              ? "translateX(-100%)"
-              : "translateX(-50%)";
-        const lanePosClass =
-          laneCount >= 3
-            ? lane === 0
-              ? "top-1 h-5"
-              : lane === 1
-                ? "top-1/2 -translate-y-1/2 h-5"
-                : "bottom-1 h-5"
-            : laneCount === 2
-              ? lane === 0
-                ? "top-1 h-5"
-                : "bottom-1 h-5"
-              : "inset-y-0";
-
-        return (
-          <div
-            key={pin.id}
-            className={cn(
-              "absolute z-20 flex items-center",
-              isOpen && "z-40",
-              lanePosClass,
-            )}
-            style={{ left: `${pin.leftPct}%`, transform: pinTransform }}
-            onMouseEnter={() => setOpenPinId(pin.id)}
-            onMouseLeave={() =>
-              setOpenPinId((curr) => (curr === pin.id ? null : curr))
-            }
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Button
-              variant="outline"
-              size="sm"
-              shape="pill"
-              data-timeline-news-pill="true"
-              onClick={() =>
-                setOpenPinId((curr) => (curr === pin.id ? null : pin.id))
-              }
-              aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
-              className={cn(
-                "h-5 gap-1 px-1.5 sm:px-2 py-0 text-[10px] sm:text-[10.5px] font-mono font-bold leading-none whitespace-nowrap",
-                isHigh
-                  ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
-                  : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
-              )}
+      <div ref={trackRef} className="relative flex-1 min-w-0" style={{ height: laneCount * 28 + 4 }}>
+        {lanePins.map(({ pin, lane, left }) => {
+          const isHigh = pin.highestImpact === "high";
+          return (
+            <div
+              key={pin.id}
+              className="absolute z-20 flex -translate-x-1/2 items-center justify-center"
+              style={{ left: `${left}%`, top: lane * 28 + 2, width: pinWidth }}
+              onClick={(e) => e.stopPropagation()}
             >
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1.5 rounded-full shrink-0",
-                  isHigh ? "bg-bear" : "bg-warn",
-                )}
-              />
-              <span>{formatPinBadgeLabel(pin)}</span>
-            </Button>
-
-            {isOpen ? (
-              <div
-                className={cn(
-                  "absolute bottom-6 z-40 w-68 sm:w-80 rounded-xl p-2.5 text-[11px]",
-                  FROSTED_TOOLTIP_SURFACE,
-                  alignRight
-                    ? "right-0"
-                    : alignLeft
-                      ? "left-0"
-                      : "left-1/2 -translate-x-1/2",
-                )}
-              >
-                <div className="space-y-2">
-                  {groupByDateAndTime(pin.events, (ev) => ev.at).map((g) =>
-                    g.slots.map((slot) => (
-                      <div
-                        key={`${g.date}-${slot.time}`}
-                        className="space-y-1.5 border-b border-border/40 pb-2 last:border-b-0 last:pb-0"
-                      >
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10.5px]">
-                          <span className="text-muted-foreground">{g.date}</span>
-                          <span className="font-semibold text-primary">
-                            {slot.time} {LABEL_UTC7}
-                          </span>
-                        </div>
-                        <div className="space-y-1.5">
-                          {slot.items.map((ev, idx) => {
-                            const hasMetrics = Boolean(
-                              ev.previous?.trim() ||
-                                ev.forecast?.trim() ||
-                                ev.actual?.trim(),
-                            );
-                            const surprise = computeNewsSurprise(
-                              ev.actual,
-                              ev.forecast,
-                            );
-                            return (
-                              <div
-                                key={`${ev.currency}-${ev.title}-${idx}`}
-                                className={cn(
-                                  "rounded-lg border px-2 py-1.5 space-y-1",
-                                  ev.impact === "high"
-                                    ? "border-bear/35 bg-bear/[0.08]"
-                                    : "border-border/45 bg-background/50",
-                                )}
-                              >
-                                <div className="flex items-start gap-1.5">
-                                  <span
-                                    className={cn(
-                                      "mt-0.5 rounded px-1 py-0 text-[10px] font-mono font-bold uppercase shrink-0",
-                                      ev.impact === "high"
-                                        ? "bg-bear/20 text-bear"
-                                        : "bg-warn/20 text-warn",
-                                    )}
-                                  >
-                                    {ev.currency}
-                                  </span>
-                                  <span className="text-[12px] font-medium leading-snug text-foreground">
-                                    {ev.title}
-                                  </span>
-                                </div>
-                                {hasMetrics ? (
-                                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[10.5px] tabular-nums text-muted-foreground">
-                                    <span>
-                                      P:{" "}
-                                      <strong className="font-semibold text-foreground/80">
-                                        {ev.previous?.trim() || "—"}
-                                      </strong>
+              <Popover>
+                <PopoverTrigger openOnHover delay={120} render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    shape="pill"
+                    data-timeline-news-pill="true"
+                    aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
+                    className={cn(
+                      "h-[24px] min-w-0 max-w-full gap-1 px-1 py-0 text-[11px] font-mono font-medium leading-none whitespace-nowrap",
+                      isHigh
+                        ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
+                        : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        compact ? "hidden" : "size-1.5 rounded-full shrink-0",
+                        isHigh ? "bg-bear" : "bg-warn",
+                      )}
+                    />
+                    {compact
+                      ? pin.events.length > 1 ? `×${pin.events.length}` : pin.events[0]?.currency
+                      : formatPinBadgeLabel(pin)}
+                  </Button>
+                } />
+                <PopoverContent side="top" className="w-80 max-w-[calc(100vw-1rem)] p-3 text-[11px]">
+                  <div className="space-y-2">
+                    {groupByDateAndTime(pin.events, (ev) => ev.at).map((g) =>
+                      g.slots.map((slot) => (
+                        <div
+                          key={`${g.date}-${slot.time}`}
+                          className="space-y-1.5 border-b border-border/40 pb-2 last:border-b-0 last:pb-0"
+                        >
+                          <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                            <span className="text-muted-foreground">{g.date}</span>
+                            <span className="font-semibold text-primary">
+                              {slot.time} {LABEL_UTC7}
+                            </span>
+                          </div>
+                          <div className="space-y-1.5">
+                            {slot.items.map((ev, idx) => {
+                              const hasMetrics = Boolean(
+                                ev.previous?.trim() ||
+                                  ev.forecast?.trim() ||
+                                  ev.actual?.trim(),
+                              );
+                              const surprise = computeNewsSurprise(
+                                ev.actual,
+                                ev.forecast,
+                              );
+                              return (
+                                <div
+                                  key={`${ev.currency}-${ev.title}-${idx}`}
+                                  className={cn(
+                                    "rounded-lg border px-2 py-1.5 space-y-1",
+                                    ev.impact === "high"
+                                      ? "border-bear/35 bg-bear/[0.08]"
+                                      : "border-border/45 bg-background/50",
+                                  )}
+                                >
+                                  <div className="flex items-start gap-1.5">
+                                    <span
+                                      className={cn(
+                                        "mt-0.5 rounded px-1 py-0 text-[11px] font-mono font-semibold uppercase shrink-0",
+                                        ev.impact === "high"
+                                          ? "bg-bear/20 text-bear"
+                                          : "bg-warn/20 text-warn",
+                                      )}
+                                    >
+                                      {ev.currency}
                                     </span>
-                                    <span>
-                                      F:{" "}
-                                      <strong className="font-semibold text-foreground/90">
-                                        {ev.forecast?.trim() || "—"}
-                                      </strong>
-                                    </span>
-                                    <span>
-                                      A:{" "}
-                                      <strong
-                                        className={cn(
-                                          "font-bold",
-                                          surprise?.direction === "beat"
-                                            ? "text-bull"
-                                            : surprise?.direction === "miss"
-                                              ? "text-bear"
-                                              : "text-foreground",
-                                        )}
-                                      >
-                                        {ev.actual?.trim() || "—"}
-                                      </strong>
-                                      {surprise ? (
-                                        <span className="ml-1 font-bold">
-                                          ({surprise.formattedDelta})
-                                        </span>
-                                      ) : null}
+                                    <span className="text-[12px] font-medium leading-snug text-foreground">
+                                      {ev.title}
                                     </span>
                                   </div>
-                                ) : null}
-                              </div>
-                            );
-                          })}
+                                  {hasMetrics ? (
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                                      <span>
+                                        P:{" "}
+                                        <strong className="font-semibold text-foreground/80">
+                                          {ev.previous?.trim() || "—"}
+                                        </strong>
+                                      </span>
+                                      <span>
+                                        F:{" "}
+                                        <strong className="font-semibold text-foreground/90">
+                                          {ev.forecast?.trim() || "—"}
+                                        </strong>
+                                      </span>
+                                      <span>
+                                        A:{" "}
+                                        <strong
+                                          className={cn(
+                                            "font-semibold",
+                                            surprise?.direction === "beat"
+                                              ? "text-bull"
+                                              : surprise?.direction === "miss"
+                                                ? "text-bear"
+                                                : "text-foreground",
+                                          )}
+                                        >
+                                          {ev.actual?.trim() || "—"}
+                                        </strong>
+                                        {surprise ? (
+                                          <span className="ml-1 font-semibold">
+                                            ({surprise.formattedDelta})
+                                          </span>
+                                        ) : null}
+                                      </span>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )),
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
+                      )),
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -1125,13 +1076,16 @@ function HourAxis({
           {MAJOR_HOURS.map((h) => {
             const hourMin = h * 60;
             const badgeMin = isInspecting ? activeMinute : hasLiveClock ? liveMinute : -999;
-            const dist = Math.min(Math.abs(hourMin - badgeMin), 1440 - Math.abs(hourMin - badgeMin));
+            const dist = Math.abs(hourMin - badgeMin);
             if (badgeMin >= 0 && dist < 110) return null;
             const local = h === 24 ? 7 : Math.floor(shiftMin(hourMin, 7) / 60);
             return (
               <span
                 key={`v-${h}`}
-                className="absolute font-mono text-[11px] sm:text-xs font-semibold tabular-nums leading-none text-primary"
+                className={cn(
+                  "absolute font-mono text-[11px] sm:text-xs font-medium tabular-nums leading-none text-muted-foreground",
+                  badgeMin >= 0 && dist < 260 && "max-sm:hidden",
+                )}
                 style={{
                   left: `${hourPct(h)}%`,
                   transform: tickTransform(h),
@@ -1183,7 +1137,7 @@ function RightLiquidityScale({
         return (
           <span
             key={lvl}
-            className="pointer-events-none absolute right-2 translate-y-1/2 font-mono text-[10.5px] tabular-nums text-muted-foreground/75"
+            className="pointer-events-none absolute right-2 translate-y-1/2 font-mono text-[11px] tabular-nums text-muted-foreground/75"
             style={{ bottom: `${6 + (lvl / 100) * 82}%` }}
           >
             {lvl}%
@@ -1194,7 +1148,7 @@ function RightLiquidityScale({
       {hasLiveClock ? (
         <span
           className={cn(
-            "pointer-events-none absolute inset-x-1 translate-y-1/2 rounded-md px-1 py-0.5 text-center font-mono text-[10.5px] font-semibold tabular-nums leading-none",
+            "pointer-events-none absolute inset-x-1 translate-y-1/2 rounded-md px-1 py-0.5 text-center font-mono text-[11px] font-semibold tabular-nums leading-none",
             isInspecting
               ? isPinned
                 ? "bg-info text-info-foreground"
@@ -1363,7 +1317,7 @@ export function SessionTimeline({
           {/* LDN-NY Overlap Corridor (13:00-16:00 UTC) */}
           <div
             className="absolute inset-y-0 bg-primary/[0.045] border-x border-dashed border-primary/25"
-            style={{ left: `${(13 / 24) * 100}%`, width: `${(3 / 24) * 100}%` }}
+            style={{ left: `${(14.5 / 24) * 100}%` }}
           />
 
           {/* Hover Crosshair */}
@@ -1507,6 +1461,7 @@ export function SessionTimeline({
               variant="outline"
               size="sm"
               onClick={() => onInspectMinute(null)}
+              aria-label={t.sessions.resetToLive}
               className="gap-1.5 rounded-xl font-mono text-xs font-semibold text-info hover:text-info shrink-0"
             >
               <RotateCcwIcon className="size-3.5" />

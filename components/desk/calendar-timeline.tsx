@@ -261,7 +261,7 @@ function dayKey(iso: string): string {
   });
 }
 
-function dayHeading(iso: string): { utc7: string } {
+function dayHeading(iso: string, isVi: boolean): { utc7: string } {
   const opts: Intl.DateTimeFormatOptions = {
     weekday: "short",
     year: "numeric",
@@ -269,7 +269,9 @@ function dayHeading(iso: string): { utc7: string } {
     day: "numeric",
   };
   return {
-    utc7: formatInZone(iso, TZ_UTC7, opts),
+    utc7: isVi
+      ? formatInZone(iso, TZ_UTC7, { ...opts, month: "2-digit", day: "2-digit" }, "vi-VN")
+      : formatInZone(iso, TZ_UTC7, opts),
   };
 }
 
@@ -453,9 +455,9 @@ function EventRow({ e }: { e: Enriched }) {
                   className={cn(
                     "truncate font-mono text-[12.5px] @min-[680px]/agenda:text-[13px] tabular-nums",
                     !e.actual?.trim() && "text-muted-foreground",
-                    e.actual?.trim() && tone === "beat" && "font-bold text-bull",
-                    e.actual?.trim() && tone === "miss" && "font-bold text-bear",
-                    e.actual?.trim() && tone === "actual" && "font-bold text-foreground",
+                    e.actual?.trim() && tone === "beat" && "font-semibold text-bull",
+                    e.actual?.trim() && tone === "miss" && "font-semibold text-bear",
+                    e.actual?.trim() && tone === "actual" && "font-semibold text-foreground",
                     e.actual?.trim() && tone === "muted" && "text-muted-foreground",
                     e.actual?.trim() && tone === "default" && "text-foreground/90",
                   )}
@@ -484,7 +486,7 @@ function EventRow({ e }: { e: Enriched }) {
         <PopoverContent align="start" className="w-80 max-w-[calc(100vw-1rem)] p-3.5 space-y-2.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 font-mono">
-              <span className="font-bold text-foreground">{e.currency}</span>
+              <span className="font-semibold text-foreground">{e.currency}</span>
               {dual ? (
                 <>
                   <span className="text-muted-foreground">{dual.utc7Date}</span>
@@ -509,19 +511,19 @@ function EventRow({ e }: { e: Enriched }) {
           </p>
           <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-2 font-mono tabular-nums">
             <div>
-              <span className="block text-[10px] uppercase text-muted-foreground">
+              <span className="block text-[11px] text-muted-foreground">
                 {t.calendar.previous}
               </span>
               <span className="font-semibold text-foreground">{prevText}</span>
             </div>
             <div>
-              <span className="block text-[10px] uppercase text-muted-foreground">
+              <span className="block text-[11px] text-muted-foreground">
                 {t.calendar.forecast}
               </span>
               <span className="font-semibold text-foreground">{cell(e.forecast)}</span>
             </div>
             <div>
-              <span className="block text-[10px] uppercase text-muted-foreground">
+              <span className="block text-[11px] text-muted-foreground">
                 {t.calendar.actual}
               </span>
               <span className="font-semibold text-foreground">{actualDisplay}</span>
@@ -630,7 +632,7 @@ function TimeClusterBlock({
         <div className="flex items-baseline gap-2 font-mono tabular-nums">
           <span
             className={cn(
-              "text-[14px] @min-[680px]/agenda:text-[15px] font-bold leading-none",
+              "text-[14px] @min-[680px]/agenda:text-[15px] font-semibold leading-none",
               cluster.hasLive
                 ? "text-warn"
                 : cluster.isNextSlot
@@ -738,12 +740,12 @@ export function CalendarTimeline({
     }
     return [...map.entries()].map(([key, list]) => ({
       key,
-      heading: dayHeading(list[0]!.at),
+      heading: dayHeading(list[0]!.at, isVi),
       events: list,
       highCount: list.filter((x) => x.impact === "high").length,
       allPast: list.every((x) => x.status === "past" && !x.isNext),
     }));
-  }, [events]);
+  }, [events, isVi]);
 
   const { pastGroups, currentAndFutureGroups, pastEventCount, pastRangeLabel } =
     useMemo(() => {
@@ -847,9 +849,9 @@ export function CalendarTimeline({
   }
 
   const renderGroupHeading = (g: AgendaDayGroup) => (
-    <div className="flex items-center justify-between gap-2 border-b border-border/70 dark:border-white/[0.09] bg-card dark:bg-[rgb(8_8_8)] px-3.5 py-1.5 text-xs">
+    <div className="flex items-center justify-between gap-2 border-b border-border/70 dark:border-white/[0.09] bg-card px-3 py-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-2 min-w-0">
-        <span className="font-semibold text-primary whitespace-nowrap">
+        <span className="font-semibold text-foreground">
           {g.heading.utc7}
         </span>
       </div>

@@ -215,7 +215,7 @@ export function MacroPulseBar({
       ) : hazardState.kind === "upcoming" && hazardState.event ? (
         <>
           <span className="inline-flex items-baseline gap-1.5 min-w-0 flex-1 font-medium">
-            <span className="shrink-0 whitespace-nowrap">
+            <span className="hidden lg:inline shrink-0 whitespace-nowrap">
               {t.sessions.nextTier1Prefix}:
             </span>
             <span className="shrink-0 font-mono font-semibold text-foreground">
@@ -258,25 +258,34 @@ export function MacroPulseBar({
             aria-hidden
           />
           <RollingNumber value={highTodayCount} />
-          <span className="font-sans text-xs font-normal">{highLabel}</span>
+          <span className="hidden lg:inline font-sans text-xs font-normal">{highLabel}</span>
         </span>
       ) : null}
     </>
   );
 
   const mobileHazardClass = cn(
-    "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs min-w-0 flex-1",
-    hazardToneClass,
+    "inline-flex items-center justify-end min-w-0 min-h-8 rounded-md text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring",
+    hazardState.kind === "hazard" ? "text-destructive" :
+      hazardState.kind === "upcoming" && hazardState.deltaMin <= 60 ? "text-warning" : "text-muted-foreground",
   );
-  const mobileHazard = (
-    <span className="truncate font-medium">
-      {calendarMessage ?? (hazardState.kind === "hazard" && hazardState.event
-        ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
-        : hazardState.kind === "upcoming" && hazardState.event
-          ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
-          : hazardState.kind === "none"
-            ? isVi ? "Không có tin mạnh" : "No high-impact news"
-            : isVi ? "Hết tin mạnh" : "All high done")}
+  const mobileHazard = calendarMessage ? (
+    <span className="truncate" title={calendarMessage}>{calendarMessage}</span>
+  ) : hazardState.event ? (
+    <span className="inline-flex min-w-0 items-center gap-1 text-[11px] min-[360px]:text-xs" title={hazardState.event.title}>
+      <span className="font-mono shrink-0">{hazardState.event.currency}</span>
+      <span className="sr-only sm:not-sr-only sm:truncate">{hazardState.event.title}</span>
+      <span className="shrink-0 whitespace-nowrap font-mono tabular-nums">
+        {hazardState.deltaMin === 0 ? (isVi ? "Bây giờ" : "Now") :
+          hazardState.deltaMin < 0 ? (isVi ? `${-hazardState.deltaMin}p trước` : `${-hazardState.deltaMin}m ago`) :
+          `${isVi ? "còn" : "in"} ${hazardState.deltaMin}${isVi ? "p" : "m"}`}
+      </span>
+    </span>
+  ) : (
+    <span className="truncate">
+      {hazardState.kind === "none"
+        ? isVi ? "Không có tin mạnh" : "No high-impact news"
+        : isVi ? "Hết tin mạnh" : "All high done"}
     </span>
   );
 
@@ -291,7 +300,7 @@ export function MacroPulseBar({
         {/* Left: Local Clock + Session / Killzone Status */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-baseline gap-1.5 shrink-0">
-            <span className="font-mono text-xs font-semibold tracking-tight tabular-nums text-foreground">
+            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
               <TimeFlow time={clock.utc7} duration={280} />
             </span>
             <span className="font-mono text-[11px] font-medium tracking-normal text-primary">
@@ -362,23 +371,23 @@ export function MacroPulseBar({
               size="sm"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="h-6.5 gap-1.5 px-2 text-xs font-medium"
+              className="h-8 lg:h-7 gap-1.5 px-2 text-xs font-medium"
             >
               {isRefreshing ? (
                 <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
               ) : (
                 <RefreshCwIcon className="size-3.5" />
               )}
-              <span>{t.common.refresh}</span>
+              <span className="sr-only lg:not-sr-only">{t.common.refresh}</span>
             </Button>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6.5 gap-1.5 px-2 text-xs font-medium"
+              className="h-8 lg:h-7 gap-1.5 px-2 text-xs font-medium"
               render={<Link to="/chat" search={{ q: chatQuery }} />}
             >
               <MessageSquareIcon className="size-3.5" />
-              <span>{t.common.chat}</span>
+              <span className="sr-only lg:not-sr-only">{t.common.chat}</span>
             </Button>
           </ButtonGroup>
         </div>
@@ -397,11 +406,12 @@ export function MacroPulseBar({
       </div>
 
       {/* Mobile Compact Single-Row Locked Pulse Strip (< md) */}
-      <div className="flex items-center justify-between gap-1.5 md:hidden min-h-[36px] px-2.5 py-1">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono text-xs font-semibold tracking-tight tabular-nums text-foreground">
+      <div className="flex items-center justify-between gap-1.5 md:hidden min-h-10 px-2 py-0.5">
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="font-mono text-xs font-semibold tabular-nums text-foreground" title={LABEL_UTC7}>
             <TimeFlow time={clock.utc7} duration={280} />
           </span>
+          <span className="hidden min-[420px]:inline text-[11px] text-muted-foreground">{LABEL_UTC7}</span>
           <Badge
             variant={
               isClosed
@@ -412,7 +422,7 @@ export function MacroPulseBar({
             }
             size="sm"
             dot={true}
-            className="rounded-full shrink-0"
+            className="rounded-md min-w-0 max-[380px]:px-1"
           >
             {isClosed ? (isVi ? "Đóng" : "Closed") : mobileSessionSummary}
           </Badge>
@@ -436,7 +446,7 @@ export function MacroPulseBar({
                   ? `${highTodayCount} tin tác động mạnh hôm nay`
                   : `${highTodayCount} high-impact events today`
               }
-              className="gap-1 rounded-full px-1.5 font-mono shrink-0"
+              className="hidden min-[380px]:inline-flex gap-1 rounded-md px-1.5 font-mono shrink-0"
             >
               <span
                 className={cn(
@@ -453,13 +463,13 @@ export function MacroPulseBar({
           ) : null}
 
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon-sm"
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label={t.common.refresh}
             title={t.common.refresh}
-            className="size-7 rounded-lg shrink-0 touch-manipulation"
+            className="size-9 rounded-lg shrink-0 touch-manipulation"
           >
             {isRefreshing ? (
               <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />

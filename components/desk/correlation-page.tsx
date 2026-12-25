@@ -89,11 +89,11 @@ const BASKET_PRESETS: Array<{
 export function CorrelationPage({
   showHeader = false,
   refreshKey,
-  todayEvents = [],
+  upcomingHighEvents = [],
 }: {
   showHeader?: boolean;
   refreshKey?: number;
-  todayEvents?: DeskCalendarEvent[];
+  upcomingHighEvents?: DeskCalendarEvent[];
 } = {}) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
@@ -110,6 +110,7 @@ export function CorrelationPage({
   const [assetCategory, setAssetCategory] =
     useState<AssetCategoryFilter>("all");
   const [symbolQuery, setSymbolQuery] = useState<string>("");
+  const [mobileMatrixMode, setMobileMatrixMode] = useState(false);
   const [pairPickerOpen, setPairPickerOpen] = useState(false);
   const symbolsParam = picked.join(",");
   const url =
@@ -145,6 +146,13 @@ export function CorrelationPage({
   }, [allSymbols, assetCategory, symbolQuery]);
 
   const chatQ = `market_compare mode correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays ${lookbackDays}`;
+  const presets = BASKET_PRESETS.map((preset) => ({
+    ...preset,
+    symbols: preset.symbols.filter((symbol) => allSymbols.includes(symbol)),
+  }));
+  const currentPreset = presets.find((preset) =>
+    preset.symbols.length === picked.length && preset.symbols.every((symbol) => picked.includes(symbol))
+  );
   const basketStripRef = useRef<HTMLDivElement>(null);
   useActiveScrollIntoView(basketStripRef, {
     activeSelector: '[aria-pressed="true"]',
@@ -208,12 +216,25 @@ export function CorrelationPage({
 
       {/* OBSERVATORY CONTROL FRAME (Locked) */}
       <Frame className={cn("rounded-2xl shrink-0", FROSTED_COCKPIT_ISLAND)}>
-        <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-1.5">
-          {/* Left: Basket Presets */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center sm:flex sm:flex-wrap sm:justify-between gap-1 sm:gap-2 px-2 py-1.5 sm:px-3">
+          <select
+            aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
+            value={currentPreset?.id ?? ""}
+            onChange={(event) => {
+              const preset = presets.find((item) => item.id === event.target.value);
+              if (preset) setPicked(preset.symbols);
+            }}
+            className="sm:hidden h-9 w-full rounded-lg border border-border bg-card px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="" disabled>{isVi ? "Tùy chọn" : "Custom"}</option>
+            {presets.map((preset) => (
+              <option key={preset.id} value={preset.id}>{isVi ? preset.labelVi : preset.labelEn}</option>
+            ))}
+          </select>
           <ButtonGroup
             ref={basketStripRef}
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
-            className="max-w-full flex-wrap sm:flex-nowrap overflow-x-auto scrollbar-none"
+            className="hidden sm:flex max-w-full overflow-x-auto scrollbar-none"
           >
             <ButtonGroup.Text
               size="sm"
@@ -221,20 +242,14 @@ export function CorrelationPage({
             >
               {isVi ? "Rổ" : "Basket"}
             </ButtonGroup.Text>
-            {BASKET_PRESETS.map((preset) => {
-              const validPreset = preset.symbols.filter((sym) =>
-                allSymbols.includes(sym),
-              );
-              const isMatch =
-                validPreset.length === picked.length &&
-                validPreset.every((sym) => picked.includes(sym));
+            {presets.map((preset) => {
               return (
                 <Button
                   key={preset.id}
                   variant="ghost"
                   size="sm"
-                  aria-pressed={isMatch}
-                  onClick={() => setPicked(validPreset)}
+                  aria-pressed={preset === currentPreset}
+                  onClick={() => setPicked(preset.symbols)}
                   className="px-2 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
@@ -244,22 +259,22 @@ export function CorrelationPage({
           </ButtonGroup>
 
           {/* Right: Timeframe + Lookback + Pair Picker Popover */}
-          <div className="flex flex-wrap items-center justify-between md:justify-end gap-1.5 sm:gap-2 min-w-0">
+          <div className="contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 min-w-0">
             <Micro
               size="compact"
-              className="h-8 rounded-xl bg-foreground/[0.05] dark:bg-foreground/[0.06] px-0.5 shadow-none ring-1 ring-border/75"
+              className="h-9 sm:h-8 max-sm:row-start-2 max-sm:w-full max-sm:justify-center rounded-lg bg-foreground/[0.05] dark:bg-foreground/[0.06] px-0.5 shadow-none ring-1 ring-border/75"
             >
               <Micro.Segments
                 aria-label={t.common.timeframe}
                 value={timeframe}
                 onValueChange={(next) => setTimeframe(next)}
-                className="h-7 font-mono [&>span]:rounded-[9px]"
+                className="h-8 sm:h-7 font-mono [&>span]:rounded-[9px]"
               >
                 {TIMEFRAMES.map((tf) => (
                   <Micro.Segment
                     key={tf}
                     value={tf}
-                    className="px-2 sm:px-2.5 text-xs font-semibold uppercase rounded-[9px] touch-manipulation cursor-pointer"
+                    className="px-1 min-[360px]:px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold uppercase rounded-[9px] touch-manipulation cursor-pointer"
                   >
                     {tf}
                   </Micro.Segment>
@@ -267,7 +282,7 @@ export function CorrelationPage({
               </Micro.Segments>
             </Micro>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="contents sm:flex sm:items-center sm:gap-2 shrink-0">
             <Popover>
               <PopoverTrigger
                 render={
@@ -276,7 +291,7 @@ export function CorrelationPage({
                     size="sm"
                     aria-label={t.correlation.lookbackLabel}
                     className={cn(
-                      "h-8 gap-1.5 rounded-xl px-3 font-mono text-xs font-medium text-foreground shrink-0",
+                      "h-9 sm:h-8 max-sm:row-start-2 gap-1.5 rounded-lg px-2 font-mono text-xs font-medium text-foreground shrink-0",
                       FROSTED_PANEL_SUBCARD,
                     )}
                   >
@@ -316,11 +331,11 @@ export function CorrelationPage({
                     variant="outline"
                     size="sm"
                     aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                    className="gap-2 rounded-xl border-primary/45 px-3 font-mono text-xs font-semibold tabular-nums text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+                    className="h-9 sm:h-8 max-sm:row-start-1 max-sm:col-start-2 gap-1 rounded-lg px-2 text-xs font-medium tabular-nums"
                   >
                     <SlidersHorizontalIcon className="size-3.5" />
                     <span>{isVi ? "Cặp" : "Pairs"}</span>
-                    <Badge variant="info" size="sm" className="rounded-full font-mono">
+                    <Badge variant="secondary" size="sm" className="rounded-md font-mono">
                       {picked.length}/6
                     </Badge>
                   </Button>
@@ -328,7 +343,7 @@ export function CorrelationPage({
               />
               <PopoverContent
                 align="end"
-                className="w-80 sm:w-[400px] p-4 space-y-3"
+                className="w-80 sm:w-[400px] max-w-[calc(100vw-1rem)] max-h-[70dvh] overflow-y-auto p-3 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-foreground">
@@ -341,7 +356,7 @@ export function CorrelationPage({
 
                 <ButtonGroup
                   aria-label={t.correlation.assetClassLabel}
-                  className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="grid w-full grid-cols-3 gap-1"
                 >
                   {(
                     [
@@ -361,7 +376,7 @@ export function CorrelationPage({
                         size="sm"
                         aria-pressed={active}
                         onClick={() => setAssetCategory(cat.id)}
-                        className="px-2.5 text-xs font-semibold"
+                        className="min-w-0 px-0.5 text-[11px] font-medium"
                       >
                         {cat.label}
                       </Button>
@@ -384,7 +399,12 @@ export function CorrelationPage({
                   />
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-60 overflow-y-auto scrollbar-thin pr-0.5">
+                <div className="grid grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-60 overflow-y-auto scrollbar-thin pr-0.5">
+                  {visibleSymbols.length === 0 && (
+                    <p role="status" className="col-span-full py-4 text-center text-xs text-muted-foreground">
+                      {isVi ? "Không tìm thấy mã phù hợp" : "No matching symbols"}
+                    </p>
+                  )}
                   {visibleSymbols.map((s) => {
                     const on = picked.includes(s);
                     const atMax = !on && picked.length >= 6;
@@ -399,7 +419,7 @@ export function CorrelationPage({
                         className={cn(
                           "h-8 rounded-lg px-2 font-mono text-xs touch-manipulation",
                           on
-                            ? "border-primary/60 bg-primary/12 text-primary font-bold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
+                            ? "border-primary/60 bg-primary/12 text-primary font-semibold hover:not-disabled:bg-primary/15 hover:not-disabled:text-primary"
                             : atMax
                               ? "border-transparent text-muted-foreground/50 opacity-50"
                               : FROSTED_PANEL_CHIP,
@@ -447,6 +467,8 @@ export function CorrelationPage({
         ) : data ? (
           <CorrelationPanel
             variant="desk"
+            mobileMatrixMode={mobileMatrixMode}
+            onToggleMobileMatrix={() => setMobileMatrixMode((value) => !value)}
             symbols={data.symbols}
             matrix={data.matrix}
             pairs={data.pairs}
@@ -454,7 +476,7 @@ export function CorrelationPage({
             from={data.from}
             to={data.to}
             lookbackDays={lookbackDays}
-            todayEvents={todayEvents}
+            upcomingHighEvents={upcomingHighEvents}
             className="max-w-none md:flex-1 md:min-h-0"
           />
         ) : null}

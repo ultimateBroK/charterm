@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { FlameIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
+import { ClipboardListIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
 import {
   MacroCalendarDock,
@@ -115,10 +115,10 @@ export function CalendarPage({
               onClick={() => setBriefingOpen(true)}
               aria-label={isVi ? "Tâm điểm" : "Briefing"}
               title={isVi ? "Tóm tắt sự kiện" : "Event summary"}
-              className="lg:hidden gap-1.5 rounded-xl px-2 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
+              className="lg:hidden gap-1.5 rounded-lg max-sm:size-[36px] max-sm:p-0 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
             >
-              <FlameIcon className="size-3.5 text-primary" aria-hidden />
-              <span className="hidden min-[440px]:inline">{isVi ? "Tâm điểm" : "Briefing"}</span>
+              <ClipboardListIcon className="size-3.5" aria-hidden />
+              <span className="hidden md:inline">{isVi ? "Tâm điểm" : "Briefing"}</span>
             </Button>
           }
         />
@@ -129,7 +129,7 @@ export function CalendarPage({
           <Sheet.Header
             title={isVi ? "Tóm tắt sự kiện" : "Event summary"}
           />
-          <Sheet.Body className="pb-4">
+          <Sheet.Body className="px-3 pb-4">
             <MacroCatalystSidebarSection cal={cal} />
           </Sheet.Body>
         </Sheet.Content>

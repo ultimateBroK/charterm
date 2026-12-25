@@ -94,6 +94,13 @@ export function MacroIntelligencePage() {
 
   const todayEvents = todayCalendarQuery.data?.events ?? [];
 
+  const upcomingEvents = useMemo(() => {
+    if (activeTab !== "correlation" || nowMs == null) return [];
+    return todayEvents
+      .filter((event) => event.impact === "high" && Date.parse(event.at) >= nowMs)
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  }, [activeTab, todayEvents, nowMs]);
+
   const handleRefresh = useCallback(() => {
     sessionQuery.refetch();
     todayCalendarQuery.refetch();
@@ -143,14 +150,14 @@ export function MacroIntelligencePage() {
             <CalendarPage
               showHeader={false}
               refreshKey={refreshKey}
-              nowMs={minuteNowMs}
+              nowMs={nowMs}
             />
           )}
           {activeTab === "correlation" && (
             <CorrelationPage
               showHeader={false}
               refreshKey={refreshKey}
-              todayEvents={todayEvents}
+              upcomingHighEvents={upcomingEvents}
             />
           )}
         </SubtabTransitionStage>

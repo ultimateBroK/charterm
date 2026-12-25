@@ -85,7 +85,7 @@ export function MacroCatalystSidebarSection({
       : null;
 
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex min-w-0 w-full flex-col gap-3", className)}>
       {/* Next event Spotlight */}
       <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
         <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
@@ -123,7 +123,7 @@ export function MacroCatalystSidebarSection({
             <>
               <div className="space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-[15px] font-bold leading-snug text-foreground line-clamp-2">
+                  <h3 className="text-[15px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
                     {briefing.spotlight.title}
                   </h3>
                   {spotlightSession?.killzone ? (
@@ -137,7 +137,7 @@ export function MacroCatalystSidebarSection({
                   {spotlightTime ? (
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="text-[13px] text-primary font-bold">
+                        <span className="text-[13px] text-primary font-semibold">
                           {spotlightTime.utc7Time}
                         </span>
                         <span className="text-[11px] font-medium text-muted-foreground">
@@ -167,7 +167,7 @@ export function MacroCatalystSidebarSection({
                   FROSTED_PANEL_SUBCARD,
                 )}
               >
-                <div className="px-3 py-2">
+                <div className="px-2 py-2 [overflow-wrap:anywhere]">
                   <span className="block text-[11px] font-sans text-muted-foreground">
                     {t.calendar.previous}
                   </span>
@@ -175,7 +175,7 @@ export function MacroCatalystSidebarSection({
                     {cellVal(briefing.spotlight.previous)}
                   </span>
                 </div>
-                <div className="px-3 py-2">
+                <div className="px-2 py-2 [overflow-wrap:anywhere]">
                   <span className="block text-[11px] font-sans text-muted-foreground">
                     {t.calendar.forecast}
                   </span>
@@ -183,7 +183,7 @@ export function MacroCatalystSidebarSection({
                     {cellVal(briefing.spotlight.forecast)}
                   </span>
                 </div>
-                <div className="px-3 py-2">
+                <div className="px-2 py-2 [overflow-wrap:anywhere]">
                   <span className="block text-[11px] font-sans text-muted-foreground">
                     {t.calendar.actual}
                   </span>
@@ -193,9 +193,9 @@ export function MacroCatalystSidebarSection({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2.5 pt-0.5">
+              <div className="flex items-center justify-between gap-2 pt-1">
                 {briefing.nextHigh ? (
-                  <span className="truncate font-mono text-xs font-medium text-destructive">
+                  <span className="text-xs font-medium text-destructive [overflow-wrap:anywhere]">
                     {t.calendar.impactHigh} · {briefing.nextHigh.currency} {briefing.nextHigh.title}
                   </span>
                 ) : (
@@ -287,13 +287,13 @@ export function MacroCatalystSidebarSection({
           </div>
 
           {briefing.topCurrencies.length > 0 ? (
-            <div className="grid grid-cols-4 gap-3 border-t border-border/60 pt-2.5">
+            <div className="grid grid-cols-4 gap-2 border-t border-border/60 pt-2.5">
               {briefing.topCurrencies.map(([ccy, count]) => (
                 <div
                   key={ccy}
                   className="flex items-center justify-between font-mono text-xs tabular-nums"
                 >
-                  <span className="font-bold text-foreground">{ccy}</span>
+                  <span className="font-semibold text-foreground">{ccy}</span>
                   <span className="text-muted-foreground font-semibold">{count}</span>
                 </div>
               ))}
@@ -318,13 +318,13 @@ export function MacroCatalystSidebarSection({
               >
                 <div className="min-w-0 flex items-center gap-2">
                   <span className="font-mono text-xs text-muted-foreground">{s.currency}</span>
-                  <span className="truncate text-[13px] font-medium text-foreground/95">
+                  <span className="text-[13px] font-medium text-foreground leading-snug [overflow-wrap:anywhere]">
                     {s.title}
                   </span>
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums leading-none",
+                    "shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums leading-none",
                     s.direction === "beat"
                       ? "border-bull/35 bg-bull/14 text-bull"
                       : "border-bear/35 bg-bear/14 text-bear",
@@ -411,6 +411,30 @@ export function MacroCalendarDock({
     );
   }
 
+  const impactControls = (
+    <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0 max-w-full">
+      {(
+        [
+          { id: "high", label: t.calendar.impactHigh, dot: "bg-bear" },
+          { id: "medium", label: t.calendar.impactMed, dot: "bg-warn" },
+          { id: "low", label: t.calendar.impactLow, dot: "bg-info" },
+        ] as const
+      ).map((opt) => (
+        <Button
+          key={opt.id}
+          variant="ghost"
+          size="sm"
+          aria-pressed={impacts.has(opt.id)}
+          onClick={() => toggleImpact(opt.id)}
+          className="gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold touch-manipulation"
+        >
+          <span className={cn("size-2 rounded-full shrink-0", opt.dot)} />
+          <span>{opt.label}</span>
+        </Button>
+      ))}
+    </ButtonGroup>
+  );
+
   const activeExtraCount =
     extraCurrencies.filter((c) => ccySelected.has(c)).length +
     (sessionFilter !== "all" ? 1 : 0);
@@ -423,10 +447,9 @@ export function MacroCalendarDock({
         className,
       )}
     >
-      {/* Clean PanelUI Filter Toolbar (Locked) */}
-      <div className={cn("flex flex-col @min-[1040px]/dock:flex-row @min-[1040px]/dock:items-center @min-[1040px]/dock:justify-between gap-1.5 border-b border-border/60 dark:border-white/[0.08] px-2 py-1.5 sm:px-3 shrink-0", FROSTED_PANEL_CHROME)}>
-        <div className="flex flex-wrap items-center justify-between @min-[1040px]/dock:justify-start gap-1 sm:gap-1.5 min-w-0">
-          <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full overflow-x-auto scrollbar-none">
+      <div className={cn("flex flex-wrap items-center justify-between gap-1 border-b border-border/60 px-2 py-1.5 sm:px-3 sm:gap-2 shrink-0", FROSTED_PANEL_CHROME)}>
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:w-full @min-[1180px]/dock:w-auto">
+          <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full max-sm:w-full max-sm:justify-between overflow-x-auto scrollbar-none">
             {scopes.map((s) => {
               const active = effectiveScope === s.id;
               const disabledForOtherWeek = weekOffset !== 0 && s.id !== "week";
@@ -457,7 +480,7 @@ export function MacroCalendarDock({
               disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
               title={t.calendar.prevWeek}
               aria-label={t.calendar.prevWeek}
-              className="size-7 sm:size-8"
+              className="size-[32px]"
             >
               <ChevronLeftIcon className="size-3.5 sm:size-4" />
             </Button>
@@ -469,14 +492,12 @@ export function MacroCalendarDock({
               disabled={loading}
               title={
                 weekOffset === 0
-                  ? t.calendar.thisWeek
+                  ? `${t.calendar.thisWeek} · ${weekRangeLabel}`
                   : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
               }
-              className="px-1.5 sm:px-2.5 font-mono text-[11px] sm:text-xs font-semibold tabular-nums"
+              className="px-1 sm:px-2.5 font-mono text-[11px] sm:text-xs font-semibold tabular-nums"
             >
-              {weekOffset === 0
-                ? weekRangeLabel || t.calendar.thisWeek
-                : `${weekOffset > 0 ? `+${weekOffset}w` : `${weekOffset}w`} · ${weekRangeLabel}`}
+              {weekRangeLabel || t.calendar.thisWeek}
             </Button>
             <Button
               variant="ghost"
@@ -485,36 +506,15 @@ export function MacroCalendarDock({
               disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
               title={t.calendar.nextWeek}
               aria-label={t.calendar.nextWeek}
-              className="size-7 sm:size-8"
+              className="size-[32px]"
             >
               <ChevronRightIcon className="size-3.5 sm:size-4" />
             </Button>
           </ButtonGroup>
         </div>
 
-        <div className="flex items-center justify-between flex-wrap gap-1 sm:gap-2 min-w-0">
-          <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0">
-            {(
-              [
-                { id: "high", label: t.calendar.impactHigh, dot: "bg-bear" },
-                { id: "medium", label: t.calendar.impactMed, dot: "bg-warn" },
-                { id: "low", label: t.calendar.impactLow, dot: "bg-info" },
-              ] as const
-            ).map((opt) => (
-              <Button
-                key={opt.id}
-                variant="ghost"
-                size="sm"
-                aria-pressed={impacts.has(opt.id)}
-                onClick={() => toggleImpact(opt.id)}
-                className="gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold touch-manipulation"
-              >
-                <span className={cn("size-2 rounded-full shrink-0", opt.dot)} />
-                <span>{opt.label}</span>
-              </Button>
-            ))}
-          </ButtonGroup>
-
+        <div className="contents sm:flex sm:w-full sm:items-center sm:flex-wrap sm:gap-2 min-w-0 @min-[1180px]/dock:w-auto">
+          <div className="hidden sm:block">{impactControls}</div>
           <ButtonGroup aria-label={t.calendar.currencyFilter} className="hidden sm:flex shrink-0">
             {CORE_CURRENCIES.map((c) => (
               <Button
@@ -530,22 +530,22 @@ export function MacroCalendarDock({
             ))}
           </ButtonGroup>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 sm:ml-auto">
             <Popover>
               <PopoverTrigger
                 render={
                   <Button
                     variant="outline"
                     size="sm"
-                    aria-label={t.calendar.currencyFilter}
+                    aria-label={isVi ? "Bộ lọc lịch" : "Calendar filters"}
                     className={cn(
-                      "gap-1 sm:gap-1.5 rounded-xl px-2 sm:px-3 text-[11px] sm:text-xs font-semibold shrink-0 touch-manipulation",
-                      activeExtraCount > 0 && "border-primary/45 text-primary",
+                      "gap-1 sm:gap-1.5 rounded-lg max-sm:size-[36px] max-sm:p-0 sm:px-3 text-[11px] sm:text-xs font-semibold shrink-0 touch-manipulation",
+                      (activeExtraCount > 0 || impacts.size !== 3) && "border-primary/45 text-primary",
                     )}
                   >
                     <SlidersHorizontalIcon className="size-3.5" />
                     <span className="hidden @min-[760px]/dock:inline">{isVi ? "Bộ lọc" : "Filters"}</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="hidden sm:inline font-mono tabular-nums">
                       {sessionFilter !== "all"
                         ? `${sessionFilter.toUpperCase()} · ${ccySelected.size}`
                         : `${ccySelected.size}/${currencies.length}`}
@@ -553,10 +553,14 @@ export function MacroCalendarDock({
                   </Button>
                 }
               />
-            <PopoverContent align="end" className="w-72 p-3.5 space-y-3">
+            <PopoverContent align="end" className="w-72 max-w-[calc(100vw-1rem)] p-3 space-y-3">
               <div className="space-y-2 sm:hidden">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t.calendar.currencyFilter} (Majors)
+                <span className="block text-xs font-semibold text-muted-foreground">{t.calendar.impactFilter}</span>
+                {impactControls}
+              </div>
+              <div className="space-y-2 sm:hidden">
+                <span className="block text-xs font-semibold text-muted-foreground">
+                  {t.calendar.currencyFilter}
                 </span>
                 <div className="grid grid-cols-4 gap-1.5">
                   {CORE_CURRENCIES.map((c) => {
@@ -583,7 +587,7 @@ export function MacroCalendarDock({
               </div>
 
               <div className="space-y-2">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="block text-xs font-semibold text-muted-foreground">
                   {isVi ? "Tiền tệ mở rộng" : "More Currencies"}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -611,7 +615,7 @@ export function MacroCalendarDock({
               </div>
 
               <div className="border-t border-border/50 pt-2.5 space-y-2">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="block text-xs font-semibold text-muted-foreground">
                   {t.calendar.sessionFilter}
                 </span>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -646,7 +650,7 @@ export function MacroCalendarDock({
               </div>
 
               <div className="border-t border-border/50 pt-2.5 space-y-2">
-                <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="block text-xs font-semibold text-muted-foreground">
                   {t.calendar.sourceLabel}
                 </span>
                 <div
@@ -689,7 +693,7 @@ export function MacroCalendarDock({
             size="sm"
             onClick={() => setWeekDialogOpen(true)}
             aria-label={isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
-            className="gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
+            className="gap-1.5 rounded-lg max-sm:size-[36px] max-sm:p-0 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
           >
             <CalendarDaysIcon className="size-3.5" />
             <span className="hidden @min-[760px]/dock:inline">{isVi ? "Mật độ" : "Density"}</span>
@@ -751,7 +755,7 @@ export function MacroCalendarDock({
       {/* Scrollable Event Ledger */}
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-transparent">
         {!data || clock == null ? (
-          <div role="status" aria-label={t.calendar.loading} className="overflow-hidden divide-y divide-border/50 motion-safe:animate-pulse">
+          <div role="status" aria-label={t.calendar.loading} className="overflow-hidden divide-y divide-border/50">
             {Array.from({ length: 8 }, (_, i) => (
               <div key={i} className="grid grid-cols-3 items-center gap-4 px-3 py-4 @min-[680px]/dock:grid-cols-[8rem_1fr_4rem_4rem_6rem]">
                 <Skeleton className="col-span-3 h-3 w-20 animate-none @min-[680px]/dock:col-span-1" />
@@ -778,7 +782,7 @@ export function MacroCalendarDock({
         <span className="font-mono tabular-nums text-muted-foreground shrink-0">
           {data && `${visibleCount} ${isVi ? "sự kiện" : visibleCount === 1 ? "event" : "events"}`}
         </span>
-        <span className="ml-auto text-muted-foreground truncate">
+        <span className="ml-auto text-right text-muted-foreground text-[11px]">
           {data && (data.source === "fxempire" ? t.calendar.sourceFx : t.calendar.sourceBq)}
           {data?.stale ? (
             <span className="ml-1.5 text-warn font-medium">· {t.calendar.stale}</span>
@@ -803,7 +807,7 @@ export function MacroCalendarDock({
                 label={isVi ? "Mật độ tin tức theo ngày" : "News density by day"}
                 formatCellLabel={(cell) =>
                   cell.date
-                    ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
+                    ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh" })}: ${cell.count}`
                     : null
                 }
               >
@@ -815,13 +819,13 @@ export function MacroCalendarDock({
                     const names = isVi
                       ? ["CN", "T2", "T3", "T4", "T5", "T6", "T7"]
                       : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                    return names[date.getDay()] ?? "";
+                    return names[date.getUTCDay()] ?? "";
                   })}
                 />
                 <HeatmapChart.Tooltip
                   formatLabel={(cell) =>
                     cell.date
-                      ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-US")}: ${cell.count}`
+                      ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh" })}: ${cell.count}`
                       : ""
                   }
                 />

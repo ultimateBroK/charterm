@@ -19,7 +19,7 @@ import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
-  FROSTED_PANEL_CARD_TINTED,
+
   FROSTED_PANEL_CHROME,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
@@ -233,7 +233,6 @@ export function SessionsPage({
       : null;
 
     return {
-      activeSessions,
       primarySession,
       sessionActive,
       sessionMins,
@@ -336,16 +335,16 @@ export function SessionsPage({
   const killzoneCue = useMemo(() => {
     if (now == null || isClosed) {
       return isVi
-        ? "Phiên kế tiếp mở lúc 20:00–23:00 UTC+7"
-        : "Regular NY AM window runs 20:00–23:00 UTC+7";
+        ? "Giờ giao phiên London và New York thường lệ 20:00–23:00 UTC+7"
+        : "Regular London and New York overlap 20:00–23:00 UTC+7";
     }
     const kz = ICT_KILLZONES.find((w) =>
       isInWindow(windowMinuteOfDay(baseDate, w), w),
     );
     if (!kz) {
       return isVi
-        ? "Ngoài Killzone · Quan sát biên độ & chờ thanh khoản."
-        : "Outside Killzone · Monitor range & await liquidity sweep.";
+        ? "Ngoài Killzone · Theo dõi biên độ và thanh khoản"
+        : "Outside Killzone · Watch the range and liquidity";
     }
     switch (kz.id) {
       case "london_kz":
@@ -460,7 +459,7 @@ export function SessionsPage({
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
+              {isVi ? "Đồng hồ 24h" : "24h clock"}
             </button>
             <button
               type="button"
@@ -474,12 +473,12 @@ export function SessionsPage({
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {isVi ? "Bản đồ 24H" : "24H Session Map"}
+              {isVi ? "Bản đồ 24h" : "24h map"}
             </button>
           </div>
 
         <div className="flex flex-col flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)] gap-2.5 md:gap-3">
-          {/* LEFT FRAME: 24H Chronometer + ICT Regime */}
+          {/* LEFT FRAME: 24h clock + ICT Regime */}
           <Frame
             className={cn(
               "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
@@ -487,11 +486,11 @@ export function SessionsPage({
               mobileView === "dial" ? "flex" : "hidden lg:flex",
             )}
           >
-            <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+            <Frame.Header className={cn("hidden lg:block px-3 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
-                    {isVi ? "Đồng hồ 24H" : "24H Chronometer"}
+                    {isVi ? "Đồng hồ 24h" : "24h clock"}
                   </Frame.Title>
                   <Badge variant="secondary" size="sm" className="rounded-md font-mono">
                     UTC+7
@@ -504,14 +503,14 @@ export function SessionsPage({
                   dot={true}
                   className="rounded-full font-mono font-medium"
                 >
-                  {isClosed ? (isVi ? "Nghỉ" : "Closed") : "Live"}
+                  {isClosed ? (isVi ? "Nghỉ" : "Closed") : isVi ? "Mở" : "Open"}
                 </Badge>
               </div>
             </Frame.Header>
 
-            <div className="flex flex-1 flex-col justify-center lg:justify-between gap-4 lg:gap-0 min-h-0 overflow-y-auto scrollbar-thin">
+            <div className="flex flex-1 flex-col justify-between min-h-0 overflow-y-auto scrollbar-thin">
               {/* Horological Orbital Dial */}
-              <div className="flex flex-none lg:flex-1 items-center justify-center px-3 py-3 sm:px-4 sm:py-4">
+              <div className="flex flex-1 items-center justify-center px-3 py-2 sm:p-4">
                 <SessionOrbitalDial
                   minuteOfDay={minuteOfDay}
                   inspectedMinute={inspectedMinute}
@@ -523,69 +522,50 @@ export function SessionsPage({
                   activeLabel={dialPrimaryLabel}
                   remainingMins={dialRemainingMins}
                   isVi={isVi}
-                  className="max-w-[224px] sm:max-w-[260px] lg:max-w-[268px] xl:max-w-[288px]"
+                  className="max-w-[clamp(164px,31dvh,264px)] sm:max-w-[clamp(220px,36dvh,304px)]"
                 />
               </div>
 
-              {/* Rounded ICT Telemetry Cards */}
-              <div className="flex flex-col gap-2 sm:gap-2.5 border-t border-border/55 p-2.5 sm:p-3.5 shrink-0">
-                <div
-                  className={cn(
-                    "rounded-xl p-2.5 sm:p-3.5 space-y-2 sm:space-y-2.5",
-                    railSummary.activeKz || railSummary.sessionActive
-                      ? FROSTED_PANEL_CARD_TINTED
-                      : FROSTED_PANEL_SUBCARD,
-                  )}
-                >
+              <div className="flex flex-col gap-3 border-t border-border/60 p-3 sm:p-4 shrink-0">
+                <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
                       <span className="block text-xs font-medium text-muted-foreground">
-                        {railSummary.activeKz
-                          ? isVi
-                            ? "Killzone đang mở"
-                            : "Active killzone"
-                          : railSummary.sessionActive
-                            ? isVi
-                              ? "Phiên đang mở"
-                              : "Active session"
-                            : isVi
-                              ? "Killzone kế tiếp"
-                              : "Next killzone"}
+                        {isClosed ? (isVi ? "Thị trường đóng cửa" : "Market closed")
+                          : railSummary.activeKz ? (isVi ? "Killzone đang mở" : "Active killzone")
+                          : (isVi ? "Killzone kế tiếp" : "Next killzone")}
                       </span>
                       <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
                         <span className="truncate text-base font-semibold text-foreground">
-                          {railSummary.activeKz?.label ??
-                            railSummary.nextKz?.label.replace(" Killzone", "") ??
-                            railSummary.primarySession?.label ??
-                            t.sessions.offHours}
+                          {isClosed ? t.sessions.offHours : railSummary.nextKz?.label.replace(" Killzone", "") ?? t.sessions.offHours}
                         </span>
-                        {railSummary.activeSessions.length > 0 ? (
-                          <span className="truncate text-xs font-medium text-muted-foreground">
-                            · {railSummary.activeSessions.map((s) => s.label).join(" + ")}
-                          </span>
-                        ) : null}
                       </div>
                     </div>
                     <span
                       className={cn(
                         "font-mono text-base font-semibold tabular-nums shrink-0",
-                        railSummary.activeKz || railSummary.sessionActive
+                        railSummary.activeKz
                           ? "text-primary"
                           : "text-muted-foreground",
                       )}
                     >
-                      {railSummary.nextKz ? (
-                        <DurationFlow
-                          totalMinutes={railSummary.kzMins}
-                          locale={isVi ? "vi" : "en"}
-                        />
+                      {!isClosed && railSummary.nextKz ? (
+                        <>
+                          <span className="text-xs font-sans font-medium">
+                            {railSummary.activeKz ? (isVi ? "Còn" : "Ends in") : (isVi ? "Sau" : "In")}
+                          </span>{" "}
+                          <DurationFlow
+                            totalMinutes={railSummary.kzMins}
+                            locale={isVi ? "vi" : "en"}
+                          />
+                        </>
                       ) : (
-                        "--"
+                        "—"
                       )}
                     </span>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-muted-foreground line-clamp-2">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     {killzoneCue}
                   </p>
 
@@ -599,7 +579,7 @@ export function SessionsPage({
                             label={overlapStatus.label}
                           />
                           <Micro.Label>
-                            {overlapStatus.isActive ? "Overlap ·" : isVi ? "LDN–NY sau" : "LDN–NY in"}
+                            {overlapStatus.isActive ? (isVi ? "Giao phiên ·" : "Overlap ·") : isVi ? "LDN–NY sau" : "LDN–NY in"}
                           </Micro.Label>
                           <Micro.Mono className={overlapStatus.isActive ? "text-primary" : undefined}>
                             <DurationFlow totalMinutes={overlapStatus.mins} locale={isVi ? "vi" : "en"} />
@@ -617,23 +597,20 @@ export function SessionsPage({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+                <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
                   <div
-                    className={cn(
-                      "flex flex-col justify-between gap-1 rounded-xl p-2.5 sm:p-3",
-                      FROSTED_PANEL_SUBCARD,
-                    )}
+                    className="flex min-w-0 flex-col justify-between gap-1"
                   >
                     <span className="text-xs font-medium text-muted-foreground">
                       Silver Bullet
                     </span>
-                    <span className="truncate text-xs font-semibold text-foreground">
+                    <span className="text-xs font-semibold text-foreground">
                       {railSummary.sbInfo?.label ?? "--"}
                     </span>
                     <span
                       className={cn(
                         "font-mono text-sm font-semibold tabular-nums",
-                        railSummary.sbInfo?.active ? "text-primary" : "text-info",
+                        railSummary.sbInfo?.active ? "text-primary" : "text-foreground",
                       )}
                     >
                       {railSummary.sbInfo ? (
@@ -642,16 +619,13 @@ export function SessionsPage({
                           locale={isVi ? "vi" : "en"}
                         />
                       ) : (
-                        "--"
+                        "—"
                       )}
                     </span>
                   </div>
 
                   <div
-                    className={cn(
-                      "flex flex-col justify-between gap-1 rounded-xl p-2.5 sm:p-3",
-                      FROSTED_PANEL_SUBCARD,
-                    )}
+                    className="flex min-w-0 flex-col justify-between gap-1"
                   >
                     <span className="text-xs font-medium text-muted-foreground">
                       {railSummary.activeMacro
@@ -662,10 +636,10 @@ export function SessionsPage({
                           ? "Macro kế tiếp"
                           : "Next macro"}
                     </span>
-                    <span className="truncate text-xs font-semibold text-foreground">
+                    <span className="text-xs font-semibold text-foreground">
                       {railSummary.nextMacro?.label.replace(/\s*\(.*?\)/, "") ?? "--"}
                     </span>
-                    <span className="font-mono text-sm font-semibold tabular-nums text-info">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
                       {railSummary.macroTimeLabel ?? "--"}
                     </span>
                   </div>
@@ -682,15 +656,12 @@ export function SessionsPage({
               mobileView === "map" ? "flex" : "hidden lg:flex",
             )}
           >
-            <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+            <Frame.Header className={cn("px-3 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
                     {t.sessions.dayMapTitle}
                   </Frame.Title>
-                  <Badge variant="secondary" size="sm" className="hidden sm:inline-flex rounded-md font-mono">
-                    24H
-                  </Badge>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -728,11 +699,12 @@ export function SessionsPage({
                     variant="outline"
                     size="sm"
                     onClick={() => setScheduleOpen(true)}
+                    aria-label={isVi ? "Lịch 7 ngày" : "7-day schedule"}
                     className="gap-1.5 rounded-xl px-3 text-xs font-semibold"
                   >
                     <CalendarDaysIcon className="size-3.5" />
-                    <span className="hidden sm:inline">
-                      {isVi ? "Lịch 7 ngày" : "7-Day"}
+                    <span className="inline">
+                      {isVi ? "7 ngày" : "7 days"}
                     </span>
                   </Button>
 
@@ -759,8 +731,9 @@ export function SessionsPage({
               </div>
             </Frame.Header>
 
-            <div className="flex flex-col flex-1 min-h-0 bg-transparent">
+            <div className="flex flex-col flex-1 min-h-0 overflow-y-auto bg-transparent">
               <SessionTimeline
+                className="min-h-[390px] sm:min-h-[460px]"
                 minuteOfDay={minuteOfDay}
                 inspectedMinute={inspectedMinute}
                 onInspectMinute={setInspectedMinute}

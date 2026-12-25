@@ -118,75 +118,6 @@ export function useMacroCalendar({
     });
   }, [enriched, impacts, ccySelected, sessionFilter]);
 
-  const impactHeatmap = useMemo(() => {
-    const counts = new Map<string, number>();
-    let first = Infinity;
-    let last = -Infinity;
-    for (const event of filtered) {
-      const date = new Date(event.at);
-      const time = date.getTime();
-      if (Number.isNaN(time)) continue;
-      const weight =
-        event.impact === "high"
-          ? 3
-          : event.impact === "medium" || event.impact === "holiday"
-            ? 2
-            : 1;
-      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-      counts.set(key, (counts.get(key) ?? 0) + weight);
-      if (time < first) first = time;
-      if (time > last) last = time;
-    }
-    if (counts.size < 2) return [];
-
-    const startDay = new Date(
-      new Date(first).getFullYear(),
-      new Date(first).getMonth(),
-      new Date(first).getDate(),
-    );
-    const endDay = new Date(
-      new Date(last).getFullYear(),
-      new Date(last).getMonth(),
-      new Date(last).getDate(),
-    );
-    const start = new Date(
-      startDay.getFullYear(),
-      startDay.getMonth(),
-      startDay.getDate() - ((startDay.getDay() + 6) % 7),
-    );
-    const end = new Date(
-      endDay.getFullYear(),
-      endDay.getMonth(),
-      endDay.getDate() + (6 - ((endDay.getDay() + 6) % 7)),
-    );
-    const columns: {
-      bin: number;
-      bins: { bin: number; count: number; date: Date }[];
-    }[] = [];
-    for (let cursor = start; cursor.getTime() <= end.getTime(); ) {
-      const date = cursor;
-      columns.push({
-        bin: columns.length,
-        bins: [
-          {
-            bin: 0,
-            count:
-              counts.get(
-                `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`,
-              ) ?? 0,
-            date,
-          },
-        ],
-      });
-      cursor = new Date(
-        date.getFullYear(),
-        date.getMonth(),
-        date.getDate() + 1,
-      );
-    }
-    return columns;
-  }, [filtered]);
-
   const displayEvents = useMemo(() => {
     if (clock == null || filtered.length === 0) return filtered;
     return enrichEvents(
@@ -341,13 +272,27 @@ export function useMacroCalendar({
     if (weekStrip.length < 7) return "";
     const first = weekStrip[0]!;
     const last = weekStrip[6]!;
-    const [m1, d1] = first.key.split("/");
-    const [m2, d2] = last.key.split("/");
-    if (d1 && m1 && d2 && m2) {
-      return `${d1}/${m1}–${d2}/${m2}`;
+    const formatDay = (iso: string) =>
+      formatInZone(iso, TZ_UTC7, { day: "2-digit", month: "2-digit" }, locale === "vi" ? "vi-VN" : "en-GB");
+    const sameMonth = first.iso.slice(0, 7) === last.iso.slice(0, 7);
+    return `${sameMonth ? first.dayNum : formatDay(first.iso)}–${formatDay(last.iso)}`;
+  }, [weekStrip, locale]);
+
+  // Use the same UTC+7 day boundaries as the agenda, even outside Vietnam.
+  const impactHeatmap = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const event of filtered) {
+      const key = eventDayKeyUtc7(event.at);
+      const weight = event.impact === "high" ? 3 :
+        event.impact === "medium" || event.impact === "holiday" ? 2 : 1;
+      counts.set(key, (counts.get(key) ?? 0) + weight);
     }
-    return `${first.dayNum}–${last.dayNum}`;
-  }, [weekStrip]);
+    if (counts.size < 2 && effectiveScope !== "week") return [];
+    return weekStrip.map(({ key, iso }, bin) => ({
+      bin,
+      bins: [{ bin: 0, count: counts.get(key) ?? 0, date: new Date(iso) }],
+    }));
+  }, [filtered, weekStrip, effectiveScope]);
 
   const goWeekOffset = (next: number) => {
     const clamped = Math.max(
