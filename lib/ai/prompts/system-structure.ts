@@ -53,14 +53,30 @@ H4 \`↗/↘\` · H1 \`↗/↘\` · M30 \`↗/↘\` · M15 \`↗/↘\` · M5 \`�
 
 ### ◈ Kế Hoạch Giao Dịch
 
-| Kèo | Entry → SL | Take Profit (R:R) | Lot (1% Risk) | Hủy Kèo |
-|---|---|---|---|---|
-| 🔴 **SELL** | <kbd>entry</kbd> → <kbd>SL</kbd> \`+...p\` | <kbd>tp1</kbd> · <kbd>tp2</kbd> **(1:...)** | <kbd>lot</kbd> *($100/$10k)* | M5/M15 > <kbd>mốc</kbd> |
-| 🟢 **BUY** | <kbd>entry</kbd> → <kbd>SL</kbd> \`-...p\` | <kbd>tp1</kbd> · <kbd>tp2</kbd> **(1:...)** | <kbd>lot</kbd> *($100/$10k)* | M5/M15 < <kbd>mốc</kbd> |
-| ⚪ **WAIT** | Biên \`...–...\` | — | Đứng ngoài | Thiếu M5 xác nhận |
-
-- [ ] **SELL**: <Điều kiện nến M5 ngắn gọn, 1 dòng>
-- [ ] **BUY**: <Điều kiện nến M5 ngắn gọn, 1 dòng>
+\`\`\`trade-plan
+{
+  "symbol": "[SYMBOL]",
+  "tf": "[tf_thường_VD_m15]",
+  "verdict": "BUY | SELL | WAIT",
+  "price": 0,
+  "confidence": "low | medium | high",
+  "conflict": "<1 dòng ngắn nếu lệch pha đa khung, bỏ nếu đồng thuận>",
+  "sessionNote": "<VD: Đóng cửa sớm Noel, bỏ nếu bình thường>",
+  "range": [0, 0],
+  "atr": 0,
+  "balance": 10000,
+  "defaultRiskPct": 1,
+  "scenarios": [
+    { "side": "SELL", "entry": 0, "sl": 0, "tp": [0, 0], "invalidate": "M15 > 0" },
+    { "side": "BUY", "entry": 0, "sl": 0, "tp": [0, 0], "invalidate": "M15 < 0" },
+    { "side": "WAIT", "note": "<Biên chờ & lý do đứng ngoài>" }
+  ],
+  "triggers": [
+    { "side": "SELL", "text": "<Điều kiện nến M5 ngắn gọn>" },
+    { "side": "BUY", "text": "<Điều kiện nến M5 ngắn gọn>" }
+  ]
+}
+\`\`\`
 
 ### ◈ Vĩ Mô & Phiên Tới
 

@@ -77,7 +77,7 @@ pub fn server_tool_definitions() -> Vec<Value> {
         ),
         fn_def(
             "market_smc",
-            "ICT/SMC structure (FVG, OB, BOS/CHoCH, Liquidity, Premium/Discount), Top-Down multi-timeframe plan, or Desk Confluence score.",
+            "ICT/SMC structure (FVG, OB, BOS/CHoCH, Liquidity, Premium/Discount), full Top-Down plan (H4, H1, M30, M15, M5, session and calendar), or Desk Confluence score.",
             json!({
                 "type": "object",
                 "properties": {
@@ -85,6 +85,7 @@ pub fn server_tool_definitions() -> Vec<Value> {
                     "mode": { "type": "string", "enum": ["structure", "full", "score"] },
                     "timeframe": { "type": "string", "enum": tf_enum },
                     "htfTimeframe": { "type": "string", "enum": tf_enum },
+                    "includeM5": { "type": "boolean", "description": "Include the optional M5 frame in full mode (default true)." },
                     "calendarScope": { "type": "string", "enum": ["week", "today", "tomorrow", "next_24h", "upcoming_high"] },
                     "lookbackDays": { "type": "integer", "minimum": 1, "maximum": 60 },
                     "swingLength": { "type": "integer", "minimum": 2, "maximum": 30 }

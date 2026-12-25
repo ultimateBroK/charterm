@@ -420,15 +420,20 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     let main_db = MainDb::open_in_memory(&drizzle_dir).unwrap();
     let candle_db = CandleDb::open_in_memory().unwrap();
 
-    // Seed synthetic candles during open market hours (Fri 2026-12-11 12:00Z) for XAUUSD + EURUSD
-    let aligned_fri: i64 = 1_796_990_400_000;
-    let now_ms = chrono::Utc::now().timestamp_millis().max(aligned_fri + 600_000);
+    // Keep even M5 fixtures inside their seven-day lookback, ending on a weekday at noon UTC.
+    use chrono::Datelike;
+    let now = chrono::Utc::now();
+    let now_ms = now.timestamp_millis();
+    let yesterday = now.date_naive() - chrono::Duration::days(1);
+    let weekday = yesterday.weekday().num_days_from_monday();
+    let day = yesterday - chrono::Duration::days(weekday.saturating_sub(4) as i64);
+    let aligned = day.and_hms_opt(12, 0, 0).unwrap().and_utc().timestamp_millis();
     let mut xau_m15 = Vec::new();
     let mut eur_m15 = Vec::new();
     let mut xau_h4 = Vec::new();
     let mut xau_m5 = Vec::new();
     for i in 0..120i64 {
-        let t15 = aligned_fri - (119 - i) * 900_000;
+        let t15 = aligned - (119 - i) * 900_000;
         let base = 2640.0 + ((i as f64) * 0.25).sin() * 4.0 + (i as f64) * 0.12;
         xau_m15.push(CandleBar {
             timestamp: t15,
@@ -447,7 +452,7 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
             close: ebase + 0.0004,
             volume: 100.0,
         });
-        let t5 = aligned_fri - (119 - i) * 300_000;
+        let t5 = aligned - (119 - i) * 300_000;
         xau_m5.push(CandleBar {
             timestamp: t5,
             open: base,
@@ -458,7 +463,7 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
         });
     }
     for i in 0..50i64 {
-        let th4 = aligned_fri - (49 - i) * 14_400_000;
+        let th4 = aligned - (49 - i) * 14_400_000;
         let base = 2620.0 + (i as f64) * 0.6;
         xau_h4.push(CandleBar {
             timestamp: th4,
@@ -471,6 +476,7 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     }
     candle_db.save_candles_batch("XAUUSD", "m15", &xau_m15, now_ms).unwrap();
     candle_db.save_candles_batch("XAUUSD", "h1", &xau_h4, now_ms).unwrap();
+    candle_db.save_candles_batch("XAUUSD", "m30", &xau_m15, now_ms).unwrap();
     candle_db.save_candles_batch("XAUUSD", "h4", &xau_h4, now_ms).unwrap();
     candle_db.save_candles_batch("XAUUSD", "m5", &xau_m5, now_ms).unwrap();
     candle_db.save_candles_batch("EURUSD", "m15", &eur_m15, now_ms).unwrap();
@@ -575,7 +581,14 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     let smc_full = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "htfTimeframe": "h4", "mode": "full" })).await;
     assert_eq!(smc_full.ui_output["kind"], "forex_full");
     assert_eq!(smc_full.ui_output["smc"]["kind"], "forex_smc");
-    assert_eq!(smc_full.ui_output["smcH4"]["kind"], "forex_smc");
+    for frame in ["H4", "H1", "M30", "M5"] {
+        let card = &smc_full.ui_output[format!("smc{frame}")];
+        assert_eq!(card["kind"], "forex_smc", "{frame}: {}", smc_full.model_text);
+        assert_eq!(card["timeframe"], frame.to_ascii_lowercase());
+    }
+    assert_eq!(smc_full.ui_output["smcH4"]["last"], xau_h4.last().unwrap().close);
+    assert_eq!(smc_full.ui_output["modelBrief"], smc_full.model_text);
+    assert!(smc_full.ui_output.get("smcM15").is_none());
     assert_eq!(smc_full.ui_output["session"]["kind"], "forex_session");
 
     // 3. market_compare + market_scan + market_session

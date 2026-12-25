@@ -362,8 +362,9 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
         },
     );
 
-    let htf_smc = htf_res.ok().map(|hs| {
-        let h_ict = to_ict_bars(&hs);
+    let htf_series = htf_res.ok().filter(|s| mode != "full" || s.source == ltf_series.source);
+    let htf_smc = htf_series.as_ref().map(|hs| {
+        let h_ict = to_ict_bars(hs);
         analyze_ict_smc(
             &h_ict,
             &IctSmcOptions {
@@ -482,7 +483,30 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
     if mode == "full" {
         let currs = currencies_for_pair(&symbol);
         let scope = args["calendarScope"].as_str().unwrap_or("today");
-        let cal_res = build_desk_calendar(
+        // Keep the selected pair, fill out the /plan ladder once per distinct frame.
+        let include_m5 = args["includeM5"].as_bool().unwrap_or(true);
+        let frames = ["h4", "h1", "m30", "m15", "m5"].into_iter().filter(|&frame| {
+            frame != tf && frame != htf_tf && (frame != "m5" || include_m5)
+        }).map(String::from).collect::<Vec<_>>();
+        let extra = stream::iter(frames)
+            .map(|frame| {
+                let fetch = fetch_forex_series_for_state(
+                    state,
+                    FetchSeriesParams {
+                        symbol: symbol.clone(),
+                        timeframe: frame.clone(),
+                        lookback_days: Some(desk_analyze_lookback(&frame)),
+                        limit: Some(200),
+                        before_ts: None,
+                        source: Some(ltf_series.source.clone()),
+                        bypass_cache: false,
+                    },
+                );
+                async move { (frame, fetch.await) }
+            })
+            .buffered(2)
+            .collect::<Vec<_>>();
+        let calendar = build_desk_calendar(
             &state.http,
             &state.forex_cache,
             &state.calendar_stale,
@@ -496,29 +520,29 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
                 bypass_cache: false,
                 week_offset: 0,
             },
-        )
-        .await
-        .ok();
+        );
+        let (cal_res, extra) = tokio::join!(calendar, extra);
+        let cal_res = cal_res.ok();
         let cal_line = cal_res
             .as_ref()
             .map(|c| format!(" | Calendar({scope}): {} events ({} high)", c.events.len(), c.high_impact_count))
             .unwrap_or_default();
-        let brief = format!(
-            "SMC {symbol} (full) | HTF {htf_tf}={htf_bias} · LTF {tf}={ltf_bias} | P/D={pd_str} | FVG={} OB={} Liq={}{cal_line}",
+        let mut missing = Vec::new();
+        let mut brief = format!(
+            "SMC {symbol} (full, {}) | HTF {htf_tf}={} · LTF {tf}={ltf_bias} | P/D={pd_str} | FVG={} OB={} Liq={}{cal_line}",
+            ltf_series.source,
+            if htf_smc.is_some() { htf_bias } else { "unavailable" },
             smc.fvg.len(),
             smc.order_blocks.len(),
             smc.liquidity.len(),
         );
-        let mtf_obj = json!({
+        let mtf_obj = htf_smc.as_ref().map(|_| json!({
             "htfTimeframe": htf_tf,
             "htfBias": htf_bias,
             "ltfBias": ltf_bias,
             "confluence": confluence,
-        });
-        let main_card = build_smc_card(&symbol, &tf, ltf_series.analysis.last, &smc, Some(mtf_obj));
-        let htf_card = htf_smc.as_ref().map(|hs| {
-            build_smc_card(&symbol, &htf_tf, ltf_series.analysis.last, hs, None)
-        });
+        }));
+        let main_card = build_smc_card(&symbol, &tf, ltf_series.analysis.last, &smc, mtf_obj);
         let sess_card = build_session_ui_payload(state, &symbol, &tf, Some(&ltf_series)).await;
         let cal_card = cal_res.as_ref().map(|c| {
             json!({
@@ -539,19 +563,46 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
             "htfTimeframe": htf_tf,
             "last": ltf_series.analysis.last,
             "ltfBias": ltf_bias,
-            "htfBias": htf_bias,
+            "htfBias": htf_smc.as_ref().map(|_| htf_bias),
+            "source": ltf_series.source,
             "smc": main_card,
             "session": sess_card,
             "calendar": cal_card,
-            "modelBrief": brief,
         });
-        if let Some(hc) = htf_card {
-            if htf_tf == "h4" {
-                ui["smcH4"] = hc;
+        if tf != htf_tf {
+            if let (Some(series), Some(hs)) = (&htf_series, &htf_smc) {
+                ui[format!("smc{}", htf_tf.to_ascii_uppercase())] =
+                    build_smc_card(&symbol, &htf_tf, series.analysis.last, hs, None);
             } else {
-                ui["smcH1"] = hc;
+                missing.push(htf_tf.to_ascii_uppercase());
             }
         }
+        for (frame, result) in extra {
+            let Some(series) = result.ok().filter(|s| s.source == ltf_series.source) else {
+                missing.push(frame.to_ascii_uppercase());
+                continue;
+            };
+            let analysis = analyze_ict_smc(
+                &to_ict_bars(&series),
+                &IctSmcOptions {
+                    swing_length: default_swing_length(&frame),
+                    decimals: dec,
+                    ..Default::default()
+                },
+            );
+            let last = series.analysis.last;
+            ui[format!("smc{}", frame.to_ascii_uppercase())] =
+                build_smc_card(&symbol, &frame, last, &analysis, None);
+            brief.push_str(&format!(" | {frame}={} @ {last}", infer_smc_bias(&analysis)));
+        }
+        if cal_res.is_none() {
+            missing.push("calendar".into());
+        }
+        if !missing.is_empty() {
+            brief.push_str(&format!(" | Unavailable: {}", missing.join(", ")));
+            ui["missing"] = json!(missing);
+        }
+        ui["modelBrief"] = json!(brief);
         return ToolExecutionOutput {
             ui_output: ui,
             model_text: brief,
@@ -1128,6 +1179,7 @@ async fn run_market_news_with_options(opts: charterm_news::CliOptions) -> ToolEx
                     "totalArticles": 0,
                     "articles": [],
                     "modelBrief": msg,
+                    "error": msg,
                 }),
                 model_text: msg.into(),
                 is_error: false,
