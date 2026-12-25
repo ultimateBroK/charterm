@@ -114,8 +114,8 @@ describe("ChartSettingsDialog non-truncating layout", () => {
       "utf8",
     );
     expect(src).toContain("ACTIVE_INDICATOR_META_LIST");
-    expect(src).toContain("sm:col-span-2");
-    expect(src).toContain('<span>{isVi ? "Chỉ Báo" : "Indicators"}</span>');
+    expect(src).toContain("settings-config-drawer-");
+    expect(src).toContain('label: isVi ? "Chỉ báo" : "Indicators"');
     expect(src).not.toContain("Indicators & SMC");
     expect(src).not.toContain("Chỉ Báo & SMC");
     expect(src).not.toContain("Settings auto-saved");

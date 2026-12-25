@@ -41,7 +41,7 @@ export function IndicatorStyleTab({
   return (
     <div className="space-y-2.5">
       {/* Core Visibility Switches */}
-      <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+      <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
         <ToggleRow
           label={isVi ? "Kích hoạt chỉ báo" : "Enable Indicator"}
           description={isVi ? "Gắn vào danh sách chỉ báo biểu đồ" : "Keep attached on chart"}
@@ -51,7 +51,7 @@ export function IndicatorStyleTab({
           }
         />
         <ToggleRow
-          label={isVi ? "Hiển thị lớp vẽ (Mắt)" : "Visible on Chart (Eye)"}
+          label={isVi ? "Hiển thị trên biểu đồ" : "Show on chart"}
           description={isVi ? "Ẩn tạm lớp vẽ mà không gỡ chỉ báo" : "Mute plot without removing"}
           checked={Boolean(indicators[indicatorKey]) && !muted[indicatorKey]}
           disabled={!indicators[indicatorKey]}
@@ -62,7 +62,7 @@ export function IndicatorStyleTab({
       {/* Indicator-Specific Style & Label Options */}
       {indicatorKey === "pp" && (
         <>
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Hiện nhãn mức (P, R1, S1...)" : "Show Level Labels (P, R1...)"}
               checked={params.pp.showLabels}
@@ -88,7 +88,7 @@ export function IndicatorStyleTab({
             }
           />
 
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
             <div className="text-xs font-semibold text-foreground">
               {isVi ? "Độ dày đường Pivot" : "Pivot Line Width"}
             </div>
@@ -96,6 +96,7 @@ export function IndicatorStyleTab({
               {PIVOT_WIDTH_OPTIONS.map((w) => (
                 <Button
                   key={w}
+                  aria-pressed={params.pp.lineWidth === w}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -117,7 +118,7 @@ export function IndicatorStyleTab({
 
       {indicatorKey === "ema" && (
         <>
-          <div className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Hiện nhãn giá trên trục Y" : "Show Y-Axis Price Label"}
               checked={params.ema.showPriceLine}
@@ -136,7 +137,7 @@ export function IndicatorStyleTab({
             }
           />
 
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
             <div className="text-xs font-semibold text-foreground">
               {isVi ? "Độ dày đường" : "Line Width"}
             </div>
@@ -144,6 +145,7 @@ export function IndicatorStyleTab({
               {LINE_WIDTH_OPTIONS.map((w) => (
                 <Button
                   key={w}
+                  aria-pressed={params.ema.lineWidth === w}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -151,7 +153,7 @@ export function IndicatorStyleTab({
                     onParamsChange({ ...params, ema: { ...params.ema, lineWidth: w } })
                   }
                   className={cn(
-                    "h-7 rounded-lg text-[10.5px] font-mono",
+                    "h-7 rounded-lg text-[11px] font-mono",
                     params.ema.lineWidth === w ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -165,7 +167,7 @@ export function IndicatorStyleTab({
 
       {indicatorKey === "vwap" && (
         <>
-          <div className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Tô nền mây giữa 2 dải ±σ" : "Fill Background Cloud"}
               checked={params.vwap.showCloud}
@@ -176,7 +178,7 @@ export function IndicatorStyleTab({
             />
           </div>
 
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
             <div className="text-xs font-semibold text-foreground">
               {isVi ? "Độ dày đường VWAP" : "VWAP Line Width"}
             </div>
@@ -184,6 +186,7 @@ export function IndicatorStyleTab({
               {([1, 1.5, 2, 2.5] as const).map((w) => (
                 <Button
                   key={w}
+                  aria-pressed={params.vwap.lineWidth === w}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -204,7 +207,7 @@ export function IndicatorStyleTab({
       )}
 
       {indicatorKey === "trend_signals" && (
-        <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+        <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
           <ToggleRow
             label={isVi ? "Hiện bảng Signal Credibility & Win Rate" : "Show Signal Credibility & Win Rate HUD"}
             checked={params.trend_signals.showPerfTable}
@@ -249,7 +252,7 @@ export function IndicatorStyleTab({
       )}
 
       {indicatorKey === "sr" && (
-        <div className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+        <div className={cn("rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
           <ToggleRow
             label={isVi ? "Hiện nhãn chất lượng trên vùng" : "Show Zone Quality Labels"}
             checked={params.sr.showLabels}
@@ -261,19 +264,20 @@ export function IndicatorStyleTab({
       )}
 
       {indicatorKey === "kz" && (
-        <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+        <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
           <div className="text-xs font-semibold text-foreground">
-            {isVi ? "Kiểu hiển thị Killzone" : "Killzone Display Mode"}
+            {isVi ? "Kiểu hiển thị Killzone" : "Killzone style"}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {(
               [
-                { id: "box", labelVi: "Khối hộp (Box)", labelEn: "Price Box" },
-                { id: "ribbon", labelVi: "Dải mỏng trên (Ribbon)", labelEn: "Top Ribbon" },
+                { id: "box", labelVi: "Khối giá", labelEn: "Price Box" },
+                { id: "ribbon", labelVi: "Dải trên", labelEn: "Top Ribbon" },
               ] as const
             ).map((m) => (
               <Button
                 key={m.id}
+                aria-pressed={params.kz.displayMode === m.id}
                 type="button"
                 variant="outline"
                 size="xs"
@@ -294,7 +298,7 @@ export function IndicatorStyleTab({
 
       {indicatorKey === "htf" && (
         <>
-          <div className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Hiện nhãn & giá bên phải" : "Show Labels & Prices"}
               checked={params.htf.showLabels}
@@ -315,7 +319,7 @@ export function IndicatorStyleTab({
       )}
 
       {(indicatorKey === "ema" || indicatorKey === "vwap") && (
-        <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
+        <div className={cn("rounded-lg p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
           <div className="text-[11px] font-semibold text-foreground">
             {isVi ? "Màu đường chỉ báo" : "Line Color"}
           </div>
@@ -327,6 +331,8 @@ export function IndicatorStyleTab({
               return (
                 <button
                   key={hex || "auto"}
+                  aria-pressed={active}
+                  aria-label={hex || (isVi ? "Tự động" : "Auto")}
                   type="button"
                   onClick={() => {
                     if (indicatorKey === "ema") {
@@ -342,9 +348,9 @@ export function IndicatorStyleTab({
                     }
                   }}
                   className={cn(
-                    "h-6 rounded-md px-2 text-[10px] font-mono border transition-all cursor-pointer flex items-center gap-1 focus-visible:outline-none",
+                    "h-6 rounded-md px-2 text-[11px] font-mono border transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-ring",
                     active
-                      ? "border-border-strong bg-foreground text-background font-bold"
+                      ? "border-border-strong bg-foreground text-background font-semibold"
                       : "border-border bg-muted/50 text-muted-foreground hover:text-foreground",
                   )}
                 >

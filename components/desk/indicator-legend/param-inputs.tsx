@@ -93,15 +93,15 @@ export function IndicatorParamInputs({
 
       const levelColorClass = (k: PivotLevelKey, active: boolean) => {
         if (!active) return CHIP_IDLE_NEUTRAL;
-        if (k === "P") return "border-warn/60 bg-warn/18 text-warn font-bold";
-        if (k.startsWith("R")) return "border-info/60 bg-info/18 text-info font-bold";
-        return "border-bear/60 bg-bear/18 text-bear font-bold";
+        if (k === "P") return "border-warn/60 bg-warn/18 text-warn font-semibold";
+        if (k.startsWith("R")) return "border-info/60 bg-info/18 text-info font-semibold";
+        return "border-bear/60 bg-bear/18 text-bear font-semibold";
       };
 
       return (
         <div className="space-y-2.5">
           {/* Method & Timeframe Anchor */}
-          <div className={cn("rounded-xl p-2.5 space-y-2.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-2.5", FROSTED_PANEL_CARD)}>
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-foreground">
                 {isVi ? "Phương pháp tính Pivot" : "Pivot Type"}
@@ -117,8 +117,8 @@ export function IndicatorParamInputs({
                   });
                 }}
               >
-                <Select.Trigger size="sm" className="w-full focus-visible:ring-0">
-                  <Select.Value />
+                <Select.Trigger size="sm" className="w-full h-auto min-h-8 py-1.5">
+                  <Select.Value className="whitespace-normal leading-snug" />
                 </Select.Trigger>
                 <Select.Content className="z-[120]">
                   {PIVOT_METHODS.map((m) => (
@@ -138,6 +138,7 @@ export function IndicatorParamInputs({
                 {PIVOT_ANCHORS.map((a) => (
                   <Button
                     key={a.value}
+                    aria-pressed={params.pp.anchor === a.value}
                     type="button"
                     variant="outline"
                     size="xs"
@@ -148,7 +149,7 @@ export function IndicatorParamInputs({
                       })
                     }
                     className={cn(
-                      "h-7 px-1.5 rounded-lg text-[10.5px]",
+                      "h-8 px-1 rounded-md text-[11px]",
                       params.pp.anchor === a.value ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                     )}
                   >
@@ -160,10 +161,10 @@ export function IndicatorParamInputs({
           </div>
 
           {/* Specific Pivot Lines Show/Hide Controls */}
-          <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
-            <div className="flex items-center justify-between gap-2">
+          <div className={cn("rounded-lg p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">
-                {isVi ? "Ẩn / Hiện từng đường Pivot" : "Show / Hide Specific Levels"}
+                {isVi ? "Các mức Pivot" : "Pivot levels"}
               </span>
               <div className="flex items-center gap-1">
                 <Button
@@ -171,7 +172,7 @@ export function IndicatorParamInputs({
                   variant="ghost"
                   size="xs"
                   onClick={() => applyLevelPreset("r1s1")}
-                  className="h-5 px-1.5 text-[10px] font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                  className="h-8 px-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground"
                 >
                   P·1
                 </Button>
@@ -180,7 +181,7 @@ export function IndicatorParamInputs({
                   variant="ghost"
                   size="xs"
                   onClick={() => applyLevelPreset("core")}
-                  className="h-5 px-1.5 text-[10px] font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                  className="h-8 px-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground"
                 >
                   P·1-3
                 </Button>
@@ -189,7 +190,7 @@ export function IndicatorParamInputs({
                   variant="ghost"
                   size="xs"
                   onClick={() => applyLevelPreset("all")}
-                  className="h-5 px-1.5 text-[10px] font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                  className="h-8 px-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground"
                 >
                   {isVi ? "Tất cả" : "All"}
                 </Button>
@@ -203,10 +204,11 @@ export function IndicatorParamInputs({
                 variant="outline"
                 size="xs"
                 fullWidth
+                aria-pressed={params.pp.levels.P}
                 data-testid="pivot-level-toggle-P"
                 onClick={() => setPivotLevel("P", !params.pp.levels.P)}
                 className={cn(
-                  "h-7 rounded-lg text-[11px] font-mono justify-between px-2.5 focus-visible:ring-0",
+                  "h-7 rounded-lg text-[11px] font-mono justify-between px-2.5",
                   levelColorClass("P", params.pp.levels.P),
                 )}
               >
@@ -223,10 +225,11 @@ export function IndicatorParamInputs({
                       type="button"
                       variant="outline"
                       size="xs"
+                      aria-pressed={active}
                       data-testid={`pivot-level-toggle-${k}`}
                       onClick={() => setPivotLevel(k, !active)}
                       className={cn(
-                        "h-7 rounded-md text-[11px] font-mono justify-center focus-visible:ring-0",
+                        "h-7 rounded-md text-[11px] font-mono justify-center",
                         levelColorClass(k, active),
                       )}
                     >
@@ -245,10 +248,11 @@ export function IndicatorParamInputs({
                       type="button"
                       variant="outline"
                       size="xs"
+                      aria-pressed={active}
                       data-testid={`pivot-level-toggle-${k}`}
                       onClick={() => setPivotLevel(k, !active)}
                       className={cn(
-                        "h-7 rounded-md text-[11px] font-mono justify-center focus-visible:ring-0",
+                        "h-7 rounded-md text-[11px] font-mono justify-center",
                         levelColorClass(k, active),
                       )}
                     >
@@ -279,7 +283,7 @@ export function IndicatorParamInputs({
           </div>
 
           {/* History & Period Options */}
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Hiển thị các phiên quá khứ" : "Show Historical Pivots"}
               description={isVi ? "Tắt để chỉ giữ phiên hiện tại cho gọn biểu đồ" : "Disable to show current period only"}
@@ -323,7 +327,7 @@ export function IndicatorParamInputs({
     case "sr":
       return (
         <div className="space-y-2.5">
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
             <div className="text-xs font-semibold text-foreground">
               {isVi ? "Thuật toán phát hiện vùng" : "Detection Method"}
             </div>
@@ -340,6 +344,7 @@ export function IndicatorParamInputs({
               ).map((m) => (
                 <Button
                   key={m.id}
+                  aria-pressed={params.sr.method === m.id}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -369,7 +374,7 @@ export function IndicatorParamInputs({
             }
           />
 
-          <div className={cn("rounded-xl p-2.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_CARD)}>
             <Slider
               variant="fill"
               size="sm"
@@ -388,7 +393,7 @@ export function IndicatorParamInputs({
             />
           </div>
 
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Vùng Hỗ Trợ (Support)" : "Show Support Zones"}
               checked={params.sr.showSupport}
@@ -418,7 +423,7 @@ export function IndicatorParamInputs({
     case "ema":
       return (
         <div className="space-y-2.5">
-          <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
             <Slider
               variant="fill"
               size="sm"
@@ -439,6 +444,7 @@ export function IndicatorParamInputs({
               {EMA_PERIOD_PRESETS.map((p) => (
                 <Button
                   key={p}
+                  aria-pressed={params.ema.period === p}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -446,7 +452,7 @@ export function IndicatorParamInputs({
                     onParamsChange({ ...params, ema: { ...params.ema, period: p } })
                   }
                   className={cn(
-                    "h-6 px-2 rounded-md text-[10.5px] font-mono",
+                    "h-6 px-2 rounded-md text-[11px] font-mono",
                     params.ema.period === p ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -456,7 +462,7 @@ export function IndicatorParamInputs({
             </div>
           </div>
 
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
             <div className="text-xs font-semibold text-foreground">
               {isVi ? "Nguồn giá tính toán (Source)" : "Price Source"}
             </div>
@@ -464,6 +470,7 @@ export function IndicatorParamInputs({
               {EMA_SOURCE_OPTIONS.map((src) => (
                 <Button
                   key={src.value}
+                  aria-pressed={params.ema.source === src.value}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -489,7 +496,7 @@ export function IndicatorParamInputs({
     case "vwap":
       return (
         <div className="space-y-2.5">
-          <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
             <div className="text-xs font-semibold text-foreground">
               {isVi ? "Chu kỳ neo (Anchor Period)" : "Anchor Period"}
             </div>
@@ -506,6 +513,7 @@ export function IndicatorParamInputs({
               ).map((a) => (
                 <Button
                   key={a.id}
+                  aria-pressed={params.vwap.anchor === a.id}
                   type="button"
                   variant="outline"
                   size="xs"
@@ -523,7 +531,7 @@ export function IndicatorParamInputs({
             </div>
           </div>
 
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Đường VWAP trung tâm" : "Center VWAP Line"}
               checked={params.vwap.showVwapLine}
@@ -620,7 +628,7 @@ export function IndicatorParamInputs({
               onParamsChange({ ...params, ob: { ...params.ob, swingLen } })
             }
           />
-          <div className={cn("rounded-xl p-2.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_CARD)}>
             <Slider
               variant="fill"
               size="sm"
@@ -638,7 +646,7 @@ export function IndicatorParamInputs({
               }
             />
           </div>
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Order Blocks (+OB / -OB)" : "Order Blocks (+OB / -OB)"}
               checked={params.ob.showOb}
@@ -685,7 +693,7 @@ export function IndicatorParamInputs({
               onParamsChange({ ...params, liq: { ...params.liq, swingLen } })
             }
           />
-          <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
             <Slider
               variant="fill"
               size="sm"
@@ -719,7 +727,7 @@ export function IndicatorParamInputs({
               }
             />
           </div>
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Buy-Side Liquidity (BSL · Đỉnh)" : "Buy-Side Liquidity (BSL)"}
               checked={params.liq.showBsl}
@@ -755,7 +763,7 @@ export function IndicatorParamInputs({
     case "kz":
       return (
         <div className="space-y-2.5">
-          <div className={cn("rounded-xl p-2.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_CARD)}>
             <Slider
               variant="fill"
               size="sm"
@@ -773,7 +781,7 @@ export function IndicatorParamInputs({
               }
             />
           </div>
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label={isVi ? "Phiên Á (Asia 20:00–00:00 NY)" : "Asia Session"}
               checked={params.kz.showAsia}
@@ -823,7 +831,7 @@ export function IndicatorParamInputs({
               })
             }
           />
-          <div className={cn("rounded-xl p-2.5", FROSTED_PANEL_CARD)}>
+          <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_CARD)}>
             <Slider
               variant="fill"
               size="sm"
@@ -841,7 +849,7 @@ export function IndicatorParamInputs({
               }
             />
           </div>
-          <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+          <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
               label="BOS (Break of Structure)"
               checked={params.structure.showBos}
@@ -876,7 +884,7 @@ export function IndicatorParamInputs({
 
     case "htf":
       return (
-        <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+        <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
           <ToggleRow
             label={isVi ? "Đỉnh/Đáy ngày trước (PDH / PDL)" : "Previous Day (PDH / PDL)"}
             checked={params.htf.showPdhPdl}
@@ -903,7 +911,7 @@ export function IndicatorParamInputs({
 
     case "orb_fvg":
       return (
-        <div className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+        <div className={cn("rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
           <ToggleRow
             label={isVi ? "Hiện bảng thống kê ORB HUD" : "Show ORB Stats HUD"}
             description={isVi ? "Hiển thị winrate, R:R và trạng thái phiên NY" : "Display live winrate, R:R & NY phase"}
@@ -917,7 +925,7 @@ export function IndicatorParamInputs({
 
     case "mtf_dash":
       return (
-        <div className={cn("rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+        <div className={cn("rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
           <ToggleRow
             label={isVi ? "Chế độ gọn" : "Compact Mode"}
             description={isVi ? "Thu gọn ma trận đa khung m1–h4" : "Compact multi-timeframe m1–h4 view"}
@@ -931,7 +939,7 @@ export function IndicatorParamInputs({
 
     case "breaks":
       return (
-        <div className={cn("divide-y divide-border/60 rounded-xl overflow-hidden", FROSTED_PANEL_CARD)}>
+        <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
           <ToggleRow
             label={isVi ? "Hiển thị nhãn thời gian" : "Show Break Labels"}
             checked={params.breaks.showLabels}
@@ -977,10 +985,10 @@ export function IndicatorParamInputs({
         <div className="space-y-3">
           {/* 1. Signal Engine & Sensitivity */}
           <ConfigSection
-            title={isVi ? "Thuật toán & Độ nhạy" : "Engine & Sensitivity"}
+            title={isVi ? "Thuật toán và độ nhạy" : "Engine & Sensitivity"}
           >
             <ConfigFieldRow
-              label={isVi ? "Bộ máy tín hiệu" : "Signal Engine"}
+              label={isVi ? "Thuật toán tín hiệu" : "Signal Engine"}
               stacked
             >
               <Select
@@ -992,8 +1000,8 @@ export function IndicatorParamInputs({
                   }
                 }}
               >
-                <Select.Trigger size="sm" className="w-full h-8 text-xs focus-visible:ring-0">
-                  <Select.Value />
+                <Select.Trigger size="sm" className="w-full h-auto min-h-8 py-1.5 text-xs">
+                  <Select.Value className="whitespace-normal leading-snug" />
                 </Select.Trigger>
                 <Select.Content className="z-[120]">
                   {trendEngineSelectItems.map((m) => (
@@ -1070,11 +1078,11 @@ export function IndicatorParamInputs({
 
           {/* 2. Anti-Whipsaw & Trend Continuation */}
           <ConfigSection
-            title={isVi ? "Chống nhiễu & Bồi lệnh" : "Anti-Whipsaw & Continuation"}
+            title={isVi ? "Chống nhiễu và bồi lệnh" : "Anti-Whipsaw & Continuation"}
           >
             <ConfigFieldRow
               label={isVi ? "Xác nhận đảo chiều" : "Reversal Confirmation"}
-              hint={isVi ? "Giảm đảo chiều giả khi nến quét râu" : "Prevent 1-bar spike flips"}
+              hint={isVi ? "Lọc tín hiệu đảo chiều giả" : "Prevent 1-bar spike flips"}
               stacked
             >
               <SegmentedTray<number>
@@ -1091,7 +1099,7 @@ export function IndicatorParamInputs({
 
             <ConfigFieldRow
               label={isVi ? "Bộ lọc xu hướng lớn" : "Macro Trend Filter"}
-              hint={isVi ? "Chỉ nhận tín hiệu thuận chiều EMA" : "Filter counter-trend flips"}
+              hint={isVi ? "Theo xu hướng EMA" : "Filter counter-trend flips"}
               stacked
             >
               <SegmentedTray<number>
@@ -1121,7 +1129,7 @@ export function IndicatorParamInputs({
 
           {/* 3. SL, Trailing & Execution Plan */}
           <ConfigSection
-            title={isVi ? "Quản lý Lệnh & SL/TP" : "SL & Trade Execution"}
+            title={isVi ? "Quản lý lệnh và SL/TP" : "SL & Trade Execution"}
           >
             <ConfigFieldRow
               label={isVi ? "Cách tính SL ban đầu" : "Initial SL Basis"}
@@ -1183,8 +1191,8 @@ export function IndicatorParamInputs({
                   }
                 }}
               >
-                <Select.Trigger size="sm" className="w-full h-8 text-xs focus-visible:ring-0">
-                  <Select.Value />
+                <Select.Trigger size="sm" className="w-full h-auto min-h-8 py-1.5 text-xs">
+                  <Select.Value className="whitespace-normal leading-snug" />
                 </Select.Trigger>
                 <Select.Content className="z-[120]">
                   {trendTrailModeSelectItems.map((m) => (

@@ -101,18 +101,18 @@ export const CHART_APPEARANCE_TEMPLATES: Record<
 > = {
   default: {
     id: "default",
-    labelVi: "Mặc định (Hiện tại)",
-    labelEn: "Default (Current)",
-    descVi: "Nến xanh/đỏ và nền theo giao diện sáng/tối hiện tại",
-    descEn: "Current green/red candles following app dark/light theme",
+    labelVi: "Mặc định",
+    labelEn: "Default",
+    descVi: "Nến xanh và đỏ trên nền của ứng dụng",
+    descEn: "Green and red candles on the app background",
     config: { ...DEFAULT_CHART_APPEARANCE },
   },
   monochrome_paper: {
     id: "monochrome_paper",
-    labelVi: "Giấy Trắng Đen",
-    labelEn: "Monochrome Paper",
-    descVi: "Nền trắng tinh, nến tăng trắng viền đen, nến giảm đen đặc",
-    descEn: "Pure white canvas, white-filled bull with black border, solid black bear",
+    labelVi: "Đen trắng",
+    labelEn: "Monochrome",
+    descVi: "Nền trắng, nến tăng rỗng và nến giảm đen",
+    descEn: "White background with hollow up candles and black down candles",
     config: {
       template: "monochrome_paper",
       showGrid: true,

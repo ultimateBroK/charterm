@@ -17,7 +17,7 @@ export const CHIP_ACTIVE_NEUTRAL =
 
 export const CHIP_IDLE_NEUTRAL = cn(
   FROSTED_PANEL_CHIP,
-  "border-transparent bg-transparent dark:bg-transparent hover:not-disabled:bg-background/60 dark:hover:not-disabled:bg-white/[0.06] focus-visible:ring-0",
+  "border-transparent bg-transparent dark:bg-transparent hover:not-disabled:bg-background/60 dark:hover:not-disabled:bg-white/[0.06]",
 );
 
 export function ConfigSection({
@@ -34,18 +34,18 @@ export function ConfigSection({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between px-0.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-xs font-medium text-muted-foreground">
           {title}
         </span>
         {badge && (
-          <span className="font-mono text-[9.5px] text-muted-foreground/80">
+          <span className="font-mono text-[11px] text-muted-foreground/80">
             {badge}
           </span>
         )}
       </div>
       <div
         className={cn(
-          "rounded-xl overflow-hidden",
+          "rounded-lg overflow-hidden",
           FROSTED_PANEL_CARD,
           divided && "divide-y divide-border/55",
         )}
@@ -69,13 +69,13 @@ export function ConfigFieldRow({
 }) {
   if (stacked) {
     return (
-      <div className="px-3 py-2.5 space-y-1.5">
-        <div className="flex items-baseline justify-between gap-2">
+      <div className="px-2.5 py-2.5 space-y-1.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <span className="text-[11.5px] font-medium text-foreground leading-snug">
             {label}
           </span>
           {hint && (
-            <span className="text-[10px] text-muted-foreground leading-snug shrink-0">
+            <span className="text-[11px] text-muted-foreground leading-snug">
               {hint}
             </span>
           )}
@@ -85,18 +85,18 @@ export function ConfigFieldRow({
     );
   }
   return (
-    <div className="flex items-center justify-between gap-2.5 px-3 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2">
       <div className="min-w-0">
         <div className="text-[11.5px] font-medium text-foreground leading-snug">
           {label}
         </div>
         {hint && (
-          <div className="text-[10px] text-muted-foreground leading-snug">
+          <div className="text-[11px] text-muted-foreground leading-snug">
             {hint}
           </div>
         )}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="max-w-full">{children}</div>
     </div>
   );
 }
@@ -138,9 +138,10 @@ export function SegmentedTray<T extends string | number>({
           <button
             key={String(opt.id)}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(opt.id)}
             className={cn(
-              "h-6 px-2 rounded-[6px] text-[10.5px] transition-all cursor-pointer truncate focus-visible:outline-none",
+              "min-h-8 px-1 rounded-md text-[11px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               active
                 ? "bg-background dark:bg-white/[0.12] text-foreground font-semibold shadow-xs border border-border/70"
                 : "text-muted-foreground hover:text-foreground border border-transparent",
@@ -166,7 +167,7 @@ export function LineStyleSelector({
   isVi: boolean;
 }) {
   return (
-    <div className={cn("rounded-xl p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
+    <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_CARD)}>
       <div className="text-xs font-semibold text-foreground">{label}</div>
       <div className="grid grid-cols-3 gap-1.5">
         {LINE_STYLE_OPTIONS.map((opt) => (
@@ -175,9 +176,10 @@ export function LineStyleSelector({
             type="button"
             variant="outline"
             size="xs"
+            aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "h-7 rounded-lg text-[11px] focus-visible:ring-0",
+              "h-7 rounded-lg text-[11px]",
               value === opt.value ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
             )}
           >
@@ -203,11 +205,11 @@ export function ToggleRow({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-2">
+    <div className="flex items-center justify-between gap-2 px-2.5 py-2">
       <div className="min-w-0">
         <div className="text-xs font-medium text-foreground leading-snug">{label}</div>
         {description && (
-          <div className="text-[10.5px] text-muted-foreground leading-snug">{description}</div>
+          <div className="text-[11px] text-muted-foreground leading-snug">{description}</div>
         )}
       </div>
       <Switch
@@ -239,17 +241,18 @@ export function AutoOrCustomSwingControl({
 }) {
   const isAuto = value === 0;
   return (
-    <div className={cn("rounded-xl p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
-      <div className="flex items-center justify-between gap-2">
+    <div className={cn("rounded-lg p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-foreground">{label}</span>
         <div className="flex items-center gap-1">
           <Button
             type="button"
             variant="outline"
             size="xs"
+            aria-pressed={isAuto}
             onClick={() => onChange(0)}
             className={cn(
-              "h-6 px-2 text-[10px] rounded-md",
+              "h-6 px-2 text-[11px] rounded-md",
               isAuto ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
             )}
           >
@@ -259,9 +262,10 @@ export function AutoOrCustomSwingControl({
             type="button"
             variant="outline"
             size="xs"
+            aria-pressed={!isAuto}
             onClick={() => onChange(isAuto ? defaultCustom : value)}
             className={cn(
-              "h-6 px-2 text-[10px] rounded-md",
+              "h-6 px-2 text-[11px] rounded-md",
               !isAuto ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
             )}
           >
