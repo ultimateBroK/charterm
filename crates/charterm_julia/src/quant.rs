@@ -1,8 +1,9 @@
 //! Weight-only quantized Linear (`int8` per-channel symmetric, `int4` asymmetric group-wise)
 //! and Embedding (`hot` int4 g32 + `cold` int2 g32) matching `julia2/quant.py` (`julia2-wq-v1`).
 //! Weights stay packed directly in memory (zero fp32 expansion) with AVX2+FMA fused dot products
-//! and scoped multi-threading across CPU cores.
+//! and a shared worker pool across CPU cores.
 
+use rayon::prelude::*;
 use serde::Deserialize;
 
 use crate::safetensors::{f16_to_f32, SafeTensorView, SafeTensorsFile};
@@ -33,6 +34,22 @@ pub enum QLinear {
     },
 }
 
+// Split by complete token rows so tasks write directly into the final output.
+// Keep groups of four intact for the SIMD kernels and leave just one tail.
+fn parallel_rows(
+    m: usize, width: usize, threads: usize, y: &mut [f32],
+    compute: impl Fn(usize, usize, &mut [f32]) + Sync,
+) {
+    if threads <= 1 || m * width < 8192 {
+        compute(0, m, y);
+        return;
+    }
+    let tile = m.div_ceil(threads).next_multiple_of(4);
+    y.par_chunks_mut(tile * width).enumerate().for_each(|(i, part)| {
+        compute(i * tile, part.len() / width, part);
+    });
+}
+
 impl QLinear {
     pub fn load(st: &SafeTensorsFile, prefix: &str) -> Result<Self, String> {
         let cfg_str = st.load_string(&format!("{prefix}.qcfg"))?;
@@ -61,6 +78,9 @@ impl QLinear {
             4 => {
                 let in_features = q_view.shape[1] * 2;
                 let group = if cfg.group == 0 { 128 } else { cfg.group };
+                if group % 2 != 0 || in_features % group != 0 {
+                    return Err(format!("Invalid packed int4 group for '{prefix}'"));
+                }
                 let n_groups = in_features / group;
                 if scale_f32.len() != out_features * n_groups * 2 {
                     return Err(format!("Int4 scale mismatch for '{prefix}'"));
@@ -112,48 +132,16 @@ impl QLinear {
                     if use_threads <= 1 {
                         gemv_int8_range(0, out_f, in_f, q_bytes, scale, xr, y);
                     } else {
-                        let chunk = (out_f + use_threads - 1) / use_threads;
-                        std::thread::scope(|sc| {
-                            for (tid, out_slice) in y.chunks_mut(chunk).enumerate() {
-                                let start = tid * chunk;
-                                let end = start + out_slice.len();
-                                sc.spawn(move || {
-                                    gemv_int8_range(start, end, in_f, q_bytes, scale, xr, out_slice);
-                                });
-                            }
+                        let chunk = out_f.div_ceil(use_threads);
+                        y.par_chunks_mut(chunk).enumerate().for_each(|(tid, part)| {
+                            let start = tid * chunk;
+                            gemv_int8_range(start, start + part.len(), in_f, q_bytes, scale, x, part);
                         });
                     }
                 } else {
-                    let use_threads = if m * out_f >= 8192 { n_threads } else { 1 };
-                    if use_threads <= 1 {
-                        gemm_int8_out_range(0, out_f, m, in_f, q_bytes, scale, x, y);
-                    } else {
-                        let chunk = (out_f + use_threads - 1) / use_threads;
-                        let mut ys: Vec<Vec<f32>> = (0..(out_f + chunk - 1) / chunk)
-                            .map(|tid| {
-                                let o0 = tid * chunk;
-                                let oc = (out_f - o0).min(chunk);
-                                vec![0.0f32; m * oc]
-                            })
-                            .collect();
-                        std::thread::scope(|sc| {
-                            for (tid, y_part) in ys.iter_mut().enumerate() {
-                                let o0 = tid * chunk;
-                                let o1 = (o0 + chunk).min(out_f);
-                                sc.spawn(move || {
-                                    gemm_int8_out_range(o0, o1, m, in_f, q_bytes, scale, x, y_part);
-                                });
-                            }
-                        });
-                        for (tid, y_part) in ys.iter().enumerate() {
-                            let o0 = tid * chunk;
-                            let oc = (out_f - o0).min(chunk);
-                            for r in 0..m {
-                                y[r * out_f + o0..r * out_f + o0 + oc]
-                                    .copy_from_slice(&y_part[r * oc..(r + 1) * oc]);
-                            }
-                        }
-                    }
+                    parallel_rows(m, out_f, n_threads, y, |r, rows, part| {
+                        gemm_int8_out_range(0, out_f, rows, in_f, q_bytes, scale, &x[r * in_f..], part);
+                    });
                 }
             }
             Self::Int4 {
@@ -187,50 +175,17 @@ impl QLinear {
                     if use_threads <= 1 {
                         gemv_int4_range(0, out_f, half_in, g, n_groups, q_bytes, sz, x, &x_gsum, y);
                     } else {
-                        let chunk = (out_f + use_threads - 1) / use_threads;
-                        let gs_ref = &x_gsum;
-                        std::thread::scope(|sc| {
-                            for (tid, out_slice) in y.chunks_mut(chunk).enumerate() {
-                                let start = tid * chunk;
-                                let end = start + out_slice.len();
-                                sc.spawn(move || {
-                                    gemv_int4_range(start, end, half_in, g, n_groups, q_bytes, sz, x, gs_ref, out_slice);
-                                });
-                            }
+                        let chunk = out_f.div_ceil(use_threads);
+                        y.par_chunks_mut(chunk).enumerate().for_each(|(tid, part)| {
+                            let start = tid * chunk;
+                            gemv_int4_range(start, start + part.len(), half_in, g, n_groups, q_bytes, sz, x, &x_gsum, part);
                         });
                     }
                 } else {
-                    let use_threads = if m * out_f >= 8192 { n_threads } else { 1 };
-                    if use_threads <= 1 {
-                        gemm_int4_out_range(0, out_f, m, in_f, half_in, g, n_groups, q_bytes, sz, x, &x_gsum, y);
-                    } else {
-                        let chunk = (out_f + use_threads - 1) / use_threads;
-                        let gs_ref = &x_gsum;
-                        let mut ys: Vec<Vec<f32>> = (0..(out_f + chunk - 1) / chunk)
-                            .map(|tid| {
-                                let o0 = tid * chunk;
-                                let oc = (out_f - o0).min(chunk);
-                                vec![0.0f32; m * oc]
-                            })
-                            .collect();
-                        std::thread::scope(|sc| {
-                            for (tid, y_part) in ys.iter_mut().enumerate() {
-                                let o0 = tid * chunk;
-                                let o1 = (o0 + chunk).min(out_f);
-                                sc.spawn(move || {
-                                    gemm_int4_out_range(o0, o1, m, in_f, half_in, g, n_groups, q_bytes, sz, x, gs_ref, y_part);
-                                });
-                            }
-                        });
-                        for (tid, y_part) in ys.iter().enumerate() {
-                            let o0 = tid * chunk;
-                            let oc = (out_f - o0).min(chunk);
-                            for r in 0..m {
-                                y[r * out_f + o0..r * out_f + o0 + oc]
-                                    .copy_from_slice(&y_part[r * oc..(r + 1) * oc]);
-                            }
-                        }
-                    }
+                    parallel_rows(m, out_f, n_threads, y, |r, rows, part| {
+                        gemm_int4_out_range(0, out_f, rows, in_f, half_in, g, n_groups, q_bytes, sz,
+                            &x[r * in_f..], &x_gsum[r * n_groups..], part);
+                    });
                 }
             }
         }
@@ -278,27 +233,14 @@ unsafe fn avx2_dot_i8_f32(q_ptr: *const i8, x_ptr: *const f32, len: usize) -> f3
 #[target_feature(enable = "avx2,fma")]
 unsafe fn avx2_dot_u4_f32_group(q_bytes: *const u8, x_ptr: *const f32, g: usize) -> f32 {
     use std::arch::x86_64::*;
-    // Each byte holds [even_lo, odd_hi]: byte = lo | (hi << 4).
-    // For 4 bytes (8 values), extract lo and hi nibbles and interleave to match x order.
-    let mask_lo = _mm256_set1_epi32(0x0F);
+    let mask = _mm_set1_epi8(0x0f);
     let mut acc = _mm256_setzero_ps();
     let half_g = g / 2;
     let mut b = 0usize;
     while b + 4 <= half_g {
-        // Load 4 bytes = 8 nibbles -> 8 i32 values in order [lo0, hi0, lo1, hi1, lo2, hi2, lo3, hi3]
-        let word = (q_bytes.add(b) as *const u32).read_unaligned();
-        // Put byte i into lane 2*i (for lo) and lane 2*i+1 (for hi)
-        let bytes_dup = _mm256_setr_epi32(
-            (word & 0xFF) as i32,
-            ((word >> 4) & 0x0F) as i32,
-            ((word >> 8) & 0xFF) as i32,
-            ((word >> 12) & 0x0F) as i32,
-            ((word >> 16) & 0xFF) as i32,
-            ((word >> 20) & 0x0F) as i32,
-            ((word >> 24) & 0xFF) as i32,
-            ((word >> 28) & 0x0F) as i32,
-        );
-        let qf = _mm256_cvtepi32_ps(_mm256_and_si256(bytes_dup, mask_lo));
+        let packed = _mm_loadu_si32(q_bytes.add(b));
+        let pairs = _mm_unpacklo_epi8(packed, _mm_srli_epi16(packed, 4));
+        let qf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_and_si128(pairs, mask)));
         let xv = _mm256_loadu_ps(x_ptr.add(b * 2));
         acc = _mm256_fmadd_ps(qf, xv, acc);
         b += 4;
@@ -402,71 +344,51 @@ unsafe fn avx2_dot_i8_f32_4r(
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
-unsafe fn avx2_dot_u4_f32_group_4r(
-    q_bytes: *const u8,
-    x0: *const f32,
-    x1: *const f32,
-    x2: *const f32,
-    x3: *const f32,
-    g: usize,
-) -> (f32, f32, f32, f32) {
+unsafe fn avx2_int4_rows<const ROWS: usize>(
+    row_q: &[u8], row_sz: &[f32], x: &[f32], sums: &[f32],
+    stride: usize, g: usize,
+) -> [f32; ROWS] {
     use std::arch::x86_64::*;
-    let mask_lo = _mm256_set1_epi32(0x0F);
-    let mut a0 = _mm256_setzero_ps();
-    let mut a1 = _mm256_setzero_ps();
-    let mut a2 = _mm256_setzero_ps();
-    let mut a3 = _mm256_setzero_ps();
-    let half_g = g / 2;
-    let mut b = 0usize;
-    while b + 8 <= half_g {
-        // Load 8 bytes -> 8 u8s in low 64 bits -> unpack to 8 i32s: lo nibbles = even cols, hi nibbles = odd cols.
-        let bytes8 = _mm256_cvtepu8_epi32(_mm_loadl_epi64(q_bytes.add(b) as *const __m128i));
-        let q_lo = _mm256_cvtepi32_ps(_mm256_and_si256(bytes8, mask_lo));
-        let q_hi = _mm256_cvtepi32_ps(_mm256_srli_epi32(bytes8, 4));
-        let x_col = b * 2;
-        let q_lo_0 = _mm256_castps128_ps256(_mm256_castps256_ps128(q_lo));
-        let q_hi_0 = _mm256_castps128_ps256(_mm256_castps256_ps128(q_hi));
-        let q_pair0 = _mm256_unpacklo_ps(q_lo_0, q_hi_0);
-        let q_pair1 = _mm256_unpackhi_ps(q_lo_0, q_hi_0);
-        let q_first = _mm256_permute2f128_ps(q_pair0, q_pair1, 0x20);
-        let q_lo_1 = _mm256_castps128_ps256(_mm256_extractf128_ps(q_lo, 1));
-        let q_hi_1 = _mm256_castps128_ps256(_mm256_extractf128_ps(q_hi, 1));
-        let q_pair2 = _mm256_unpacklo_ps(q_lo_1, q_hi_1);
-        let q_pair3 = _mm256_unpackhi_ps(q_lo_1, q_hi_1);
-        let q_second = _mm256_permute2f128_ps(q_pair2, q_pair3, 0x20);
-
-        a0 = _mm256_fmadd_ps(q_first, _mm256_loadu_ps(x0.add(x_col)), a0);
-        a0 = _mm256_fmadd_ps(q_second, _mm256_loadu_ps(x0.add(x_col + 8)), a0);
-        a1 = _mm256_fmadd_ps(q_first, _mm256_loadu_ps(x1.add(x_col)), a1);
-        a1 = _mm256_fmadd_ps(q_second, _mm256_loadu_ps(x1.add(x_col + 8)), a1);
-        a2 = _mm256_fmadd_ps(q_first, _mm256_loadu_ps(x2.add(x_col)), a2);
-        a2 = _mm256_fmadd_ps(q_second, _mm256_loadu_ps(x2.add(x_col + 8)), a2);
-        a3 = _mm256_fmadd_ps(q_first, _mm256_loadu_ps(x3.add(x_col)), a3);
-        a3 = _mm256_fmadd_ps(q_second, _mm256_loadu_ps(x3.add(x_col + 8)), a3);
-        b += 8;
+    let mask = _mm_set1_epi8(0x0f);
+    let groups = stride / g;
+    debug_assert!(x.len() >= ROWS * stride);
+    debug_assert!(row_q.len() >= groups * (g / 2));
+    let mut totals = [0.0; ROWS];
+    for grp in 0..groups {
+        let scale = row_sz[2 * grp];
+        let zero = row_sz[2 * grp + 1];
+        let q_bytes = row_q.as_ptr().add(grp * (g / 2));
+        let base = x.as_ptr().add(grp * g);
+        let mut acc = [_mm256_setzero_ps(); ROWS];
+        let half_g = g / 2;
+        let mut b = 0usize;
+        while b + 8 <= half_g {
+            // Interleave low and high nibbles before widening. Reuse weights across tokens.
+            let packed = _mm_loadl_epi64(q_bytes.add(b).cast());
+            let pairs = _mm_unpacklo_epi8(packed, _mm_srli_epi16(packed, 4));
+            let values = _mm_and_si128(pairs, mask);
+            let q_first = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(values));
+            let q_second = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(_mm_srli_si128(values, 8)));
+            for r in 0..ROWS {
+                let src = base.add(r * stride + b * 2);
+                acc[r] = _mm256_fmadd_ps(q_first, _mm256_loadu_ps(src), acc[r]);
+                acc[r] = _mm256_fmadd_ps(q_second, _mm256_loadu_ps(src.add(8)), acc[r]);
+            }
+            b += 8;
+        }
+        for r in 0..ROWS {
+            let halves = _mm_add_ps(_mm256_castps256_ps128(acc[r]), _mm256_extractf128_ps(acc[r], 1));
+            let pairs = _mm_add_ps(halves, _mm_movehdup_ps(halves));
+            let mut dot = _mm_cvtss_f32(_mm_add_ss(pairs, _mm_movehl_ps(pairs, pairs)));
+            for tail in b..half_g {
+                let byte = *q_bytes.add(tail);
+                let src = base.add(r * stride + tail * 2);
+                dot += (byte & 15) as f32 * *src + (byte >> 4) as f32 * *src.add(1);
+            }
+            totals[r] += (dot - zero * sums[r * groups + grp]) * scale;
+        }
     }
-    let hsum = |acc: __m256| -> f32 {
-        let hi = _mm256_extractf128_ps(acc, 1);
-        let lo = _mm256_castps256_ps128(acc);
-        let s128 = _mm_add_ps(lo, hi);
-        let sh1 = _mm_movehdup_ps(s128);
-        let s2 = _mm_add_ps(s128, sh1);
-        let sh2 = _mm_movehl_ps(s2, s2);
-        _mm_cvtss_f32(_mm_add_ss(s2, sh2))
-    };
-    let (mut s0, mut s1, mut s2, mut s3) = (hsum(a0), hsum(a1), hsum(a2), hsum(a3));
-    while b < half_g {
-        let byte = *q_bytes.add(b);
-        let ql = (byte & 0x0F) as f32;
-        let qh = (byte >> 4) as f32;
-        let xc = b * 2;
-        s0 += ql * *x0.add(xc) + qh * *x0.add(xc + 1);
-        s1 += ql * *x1.add(xc) + qh * *x1.add(xc + 1);
-        s2 += ql * *x2.add(xc) + qh * *x2.add(xc + 1);
-        s3 += ql * *x3.add(xc) + qh * *x3.add(xc + 1);
-        b += 1;
-    }
-    (s0, s1, s2, s3)
+    totals
 }
 
 #[inline]
@@ -607,36 +529,25 @@ fn gemm_int4_out_range(
         let row_q = &q_bytes[o * half_in..(o + 1) * half_in];
         let row_sz = &sz[o * n_groups * 2..(o + 1) * n_groups * 2];
         let mut r = 0usize;
+        #[cfg(target_arch = "x86_64")]
         if use_avx2 {
-            #[cfg(target_arch = "x86_64")]
-            unsafe {
-                while r + 4 <= m {
-                    let (mut t0, mut t1, mut t2, mut t3) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
-                    for grp in 0..n_groups {
-                        let gq = row_q.as_ptr().add(grp * half_g);
-                        let gx = grp * g;
-                        let s = row_sz[grp * 2];
-                        let z = row_sz[grp * 2 + 1];
-                        let (d0, d1, d2, d3) = avx2_dot_u4_f32_group_4r(
-                            gq,
-                            x.as_ptr().add(r * in_f + gx),
-                            x.as_ptr().add((r + 1) * in_f + gx),
-                            x.as_ptr().add((r + 2) * in_f + gx),
-                            x.as_ptr().add((r + 3) * in_f + gx),
-                            g,
-                        );
-                        t0 += (d0 - z * x_gsum[r * n_groups + grp]) * s;
-                        t1 += (d1 - z * x_gsum[(r + 1) * n_groups + grp]) * s;
-                        t2 += (d2 - z * x_gsum[(r + 2) * n_groups + grp]) * s;
-                        t3 += (d3 - z * x_gsum[(r + 3) * n_groups + grp]) * s;
+            // SAFETY: dispatch checks AVX2 + FMA. Only complete blocks are passed;
+            // the remaining 0..3 tokens use the existing single-row path below.
+            macro_rules! block {
+                ($rows:literal) => {{
+                    let values = unsafe {
+                        avx2_int4_rows::<$rows>(
+                            row_q, row_sz, &x[r * in_f..], &x_gsum[r * n_groups..], in_f, g,
+                        )
+                    };
+                    for (offset, value) in values.into_iter().enumerate() {
+                        y[(r + offset) * oc + oi] = value;
                     }
-                    y[r * oc + oi] = t0;
-                    y[(r + 1) * oc + oi] = t1;
-                    y[(r + 2) * oc + oi] = t2;
-                    y[(r + 3) * oc + oi] = t3;
-                    r += 4;
-                }
+                    r += $rows;
+                }};
             }
+            while r + 8 <= m { block!(8); }
+            if r + 4 <= m { block!(4); }
         }
         while r < m {
             let xr = &x[r * in_f..(r + 1) * in_f];
@@ -850,5 +761,43 @@ fn dequant_row(
             Ok(())
         }
         other => Err(format!("Unsupported embedding bits={other}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn int4_tiles_preserve_nibble_order_scales_zero_points_and_tails() {
+        let width = 512;
+        for g in [18, 128] {
+            let stride = 2 * g;
+            let packed: Vec<u8> = (0..width * g).map(|i| (i * 37) as u8).collect();
+            let sz = [0.25, 6.0, 0.5, 9.0].repeat(width);
+            for m in [1, 4, 8, 15, 35] {
+                let x: Vec<f32> = (0..m * stride).map(|i| (i % 19) as f32 - 9.0).collect();
+                let sums: Vec<f32> = x.chunks_exact(g).map(|row| row.iter().sum()).collect();
+                let mut y = vec![0.0; m * width];
+                parallel_rows(m, width, 4, &mut y, |r, count, out| {
+                    gemm_int4_out_range(
+                        0, width, count, stride, g, g, 2, &packed, &sz,
+                        &x[r * stride..], &sums[r * 2..], out,
+                    );
+                });
+                for (idx, value) in y.iter().enumerate() {
+                    let row = idx / width;
+                    let col = idx % width;
+                    let mut expected = 0.0;
+                    for k in 0..stride {
+                        let byte = packed[col * g + k / 2];
+                        let q = if k % 2 == 0 { byte & 15 } else { byte >> 4 };
+                        let offset = col * 4 + (k / g) * 2;
+                        expected += (q as f32 - sz[offset + 1]) * sz[offset] * x[row * stride + k];
+                    }
+                    assert_eq!(*value, expected, "group={g}, row={row}, col={col}");
+                }
+            }
+        }
     }
 }

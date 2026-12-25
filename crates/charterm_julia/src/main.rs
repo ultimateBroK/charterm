@@ -395,14 +395,6 @@ fn run_market_decision(
         &format!("Evaluate if this {stance} signal for {symbol} on {timeframe} has a high probability (>= 65%) to reach Take Profit 1 before Stop Loss."),
         &q1_opts,
     );
-    let q1_logits = match mdl.ask_branch(&st, &tok.encode_no_special(&q1_suf)) {
-        Ok(l) => l,
-        Err(e) => return make_error_response(e, id),
-    };
-    let q1_probs = softmax_slice(&q1_logits, 2);
-    let p_win = q1_probs[0] / (q1_probs[0] + q1_probs[1]).max(1e-9);
-    let decision = p_win >= 0.5;
-
     // 2. regime (choice)
     let reg_opts = vec![
         (
@@ -423,18 +415,6 @@ fn run_market_decision(
         &format!("Classify the current market regime for {symbol}."),
         &reg_opts,
     );
-    let q2_logits = match mdl.ask_branch(&st, &tok.encode_no_special(&q2_suf)) {
-        Ok(l) => l,
-        Err(e) => return make_error_response(e, id),
-    };
-    let q2_probs = softmax_slice(&q2_logits, 3);
-    let (best_reg_idx, &best_reg_conf) = q2_probs
-        .iter()
-        .enumerate()
-        .max_by(|a, b| a.1.total_cmp(b.1))
-        .unwrap_or((1, &0.33));
-    let regime = reg_opts[best_reg_idx].0.clone();
-
     // 3. quality_score (score 0..4 -> expected_level * 25 rounded 0..100)
     let q3_opts = vec![
         ("0".into(), "Grade F (0): Contradictory signals, severe chop, poor risk-reward.".into()),
@@ -448,10 +428,28 @@ fn run_market_decision(
         &format!("Rate the overall technical setup quality for this {stance} signal from 0 to 4."),
         &q3_opts,
     );
-    let q3_logits = match mdl.ask_branch(&st, &tok.encode_no_special(&q3_suf)) {
-        Ok(l) => l,
-        Err(e) => return make_error_response(e, id),
+
+    // The prefix is immutable after append_state. Run independent suffixes in
+    // the same pool as their matrix operations so concurrency stays bounded.
+    let ids = [q1_suf, q2_suf, q3_suf].map(|q| tok.encode_no_special(&q));
+    let ask = |i: usize| mdl.ask_branch(&st, &ids[i]);
+    let (q1, (q2, q3)) = rayon::join(|| ask(0), || rayon::join(|| ask(1), || ask(2)));
+    let (q1_logits, q2_logits, q3_logits) = match (q1, q2, q3) {
+        (Ok(a), Ok(b), Ok(c)) => (a, b, c),
+        (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => return make_error_response(e, id),
     };
+    let q1_probs = softmax_slice(&q1_logits, 2);
+    let p_win = q1_probs[0] / (q1_probs[0] + q1_probs[1]).max(1e-9);
+    let decision = p_win >= 0.5;
+
+    let q2_probs = softmax_slice(&q2_logits, 3);
+    let (best_reg_idx, &best_reg_conf) = q2_probs
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .unwrap_or((1, &0.33));
+    let regime = reg_opts[best_reg_idx].0.clone();
+
     let q3_probs = softmax_slice(&q3_logits, 5);
     let exp_lvl: f64 = q3_probs
         .iter()
@@ -574,6 +572,11 @@ fn main() {
             std::process::exit(0);
         }
     };
+    // One bounded pool per worker, shared by all questions, layers and attention heads.
+    if let Err(err) = rayon::ThreadPoolBuilder::new().num_threads(mdl.n_threads).build_global() {
+        emit_json(&make_error_response(format!("Inference pool: {err}"), None));
+        return;
+    }
     let load_ms = (t_load.elapsed().as_secs_f64() * 1000.0).round();
 
     if let Some(pos) = args.iter().position(|a| a == "--check-tok") {

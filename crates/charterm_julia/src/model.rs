@@ -7,6 +7,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
+use rayon::prelude::*;
 use serde::Deserialize;
 
 use crate::quant::{QEmbedding, QLinear};
@@ -438,22 +439,13 @@ impl Julia2Model {
                     if write {
                         let kc = &mut state.k_caches[*att_idx];
                         let vc = &mut state.v_caches[*att_idx];
-                        self.run_full_attn(w, &norm_buf, t, &cos, &sin, kc, vc, pos0, true, &mut attn_out);
-                    } else {
-                        let mut empty_k = Vec::new();
-                        let mut empty_v = Vec::new();
-                        self.run_full_attn(
-                            w,
-                            &norm_buf,
-                            t,
-                            &cos,
-                            &sin,
-                            &mut empty_k,
-                            &mut empty_v,
-                            0,
-                            false,
-                            &mut attn_out,
+                        let (k, v) = self.run_full_attn(
+                            w, &norm_buf, t, &cos, &sin, kc, vc, &mut attn_out,
                         );
+                        kc.extend(k);
+                        vc.extend(v);
+                    } else {
+                        self.run_full_attn(w, &norm_buf, t, &cos, &sin, &[], &[], &mut attn_out);
                     }
                 }
             }
@@ -493,7 +485,7 @@ impl Julia2Model {
                     self.run_linear_attn(w, &norm_buf, t, &mut conv, &mut rec, false, &mut attn_out);
                 }
                 AttnKind::Full { att_idx, w } => {
-                    self.run_full_attn_readonly(
+                    self.run_full_attn(
                         w,
                         &norm_buf,
                         t,
@@ -501,7 +493,6 @@ impl Julia2Model {
                         &sin,
                         &state.k_caches[*att_idx],
                         &state.v_caches[*att_idx],
-                        state.n_tok,
                         &mut attn_out,
                     );
                 }
@@ -601,94 +592,90 @@ impl Julia2Model {
         let a_log = &w.a_log;
         let norm_w = &w.norm_w;
 
-        // Gather head outputs directly into per-head slices, then copy or write strided safely via raw chunks?
-        // Use a temporary [num_h, t * dv] buffer so every thread owns disjoint contiguous memory!
+        // A task owns one recurrent head and its contiguous output slice.
         let mut per_head_out = vec![0.0f32; num_h * t * dv];
-        std::thread::scope(|sc| {
-            let rec_chunks = rec_state.chunks_mut(rec_head_size);
-            let out_chunks = per_head_out.chunks_mut(t * dv);
-            for (h_idx, (s_mat, ho)) in rec_chunks.zip(out_chunks).enumerate() {
+        rec_state.par_chunks_mut(rec_head_size)
+            .zip(per_head_out.par_chunks_mut(t * dv))
+            .enumerate()
+            .for_each(|(h_idx, (s_mat, ho))| {
                 let kh = h_idx / rep;
                 let decay_base = -(a_log[h_idx] as f64).exp();
                 let bias_h = dt_bias[h_idx] as f64;
-                sc.spawn(move || {
-                    let mut q_h = vec![0.0f64; dk];
-                    let mut k_h = vec![0.0f64; dk];
-                    let mut kv_mem = vec![0.0f64; dv];
-                    let mut delta = vec![0.0f64; dv];
-                    let mut o_vec = vec![0.0f64; dv];
+                let mut q_h = vec![0.0f64; dk];
+                let mut k_h = vec![0.0f64; dk];
+                let mut kv_mem = vec![0.0f64; dv];
+                let mut delta = vec![0.0f64; dv];
+                let mut o_vec = vec![0.0f64; dv];
 
-                    for step in 0..t {
-                        let row = &y_conv_ref[step * cd..(step + 1) * cd];
-                        let q_src = &row[kh * dk..(kh + 1) * dk];
-                        let k_src = &row[kd + kh * dk..kd + (kh + 1) * dk];
-                        let v_src = &row[2 * kd + h_idx * dv..2 * kd + (h_idx + 1) * dv];
+                for step in 0..t {
+                    let row = &y_conv_ref[step * cd..(step + 1) * cd];
+                    let q_src = &row[kh * dk..(kh + 1) * dk];
+                    let k_src = &row[kd + kh * dk..kd + (kh + 1) * dk];
+                    let v_src = &row[2 * kd + h_idx * dv..2 * kd + (h_idx + 1) * dv];
 
-                        // l2norm(q) * dk^-0.5, l2norm(k)
-                        let mut q_ss = 0.0f64;
-                        let mut k_ss = 0.0f64;
-                        for j in 0..dk {
-                            let qv = q_src[j] as f64;
-                            let kv = k_src[j] as f64;
-                            q_ss += qv * qv;
-                            k_ss += kv * kv;
-                        }
-                        let q_inv = q_scale / (q_ss + 1e-6).sqrt();
-                        let k_inv = 1.0 / (k_ss + 1e-6).sqrt();
-                        for j in 0..dk {
-                            q_h[j] = (q_src[j] as f64) * q_inv;
-                            k_h[j] = (k_src[j] as f64) * k_inv;
-                        }
+                    // l2norm(q) * dk^-0.5, l2norm(k)
+                    let mut q_ss = 0.0f64;
+                    let mut k_ss = 0.0f64;
+                    for j in 0..dk {
+                        let qv = q_src[j] as f64;
+                        let kv = k_src[j] as f64;
+                        q_ss += qv * qv;
+                        k_ss += kv * kv;
+                    }
+                    let q_inv = q_scale / (q_ss + 1e-6).sqrt();
+                    let k_inv = 1.0 / (k_ss + 1e-6).sqrt();
+                    for j in 0..dk {
+                        q_h[j] = (q_src[j] as f64) * q_inv;
+                        k_h[j] = (k_src[j] as f64) * k_inv;
+                    }
 
-                        let beta = sigmoid(b_ref[step * num_h + h_idx]) as f64;
-                        let g = decay_base * softplus((a_ref[step * num_h + h_idx] as f64) + bias_h);
-                        let decay = g.exp() as f32;
+                    let beta = sigmoid(b_ref[step * num_h + h_idx]) as f64;
+                    let g = decay_base * softplus((a_ref[step * num_h + h_idx] as f64) + bias_h);
+                    let decay = g.exp() as f32;
 
-                        // Decay state S *= exp(g), compute kv_mem = S^T k
-                        kv_mem.fill(0.0);
-                        for di in 0..dk {
-                            let s_row = &mut s_mat[di * dv..(di + 1) * dv];
-                            let ki = k_h[di];
-                            for dj in 0..dv {
-                                let sv = s_row[dj] * decay;
-                                s_row[dj] = sv;
-                                kv_mem[dj] += (sv as f64) * ki;
-                            }
-                        }
-
+                    // Decay state S *= exp(g), compute kv_mem = S^T k
+                    kv_mem.fill(0.0);
+                    for di in 0..dk {
+                        let s_row = &mut s_mat[di * dv..(di + 1) * dv];
+                        let ki = k_h[di];
                         for dj in 0..dv {
-                            delta[dj] = ((v_src[dj] as f64) - kv_mem[dj]) * beta;
-                        }
-
-                        // Rank-1 update S += k ⊗ delta, and o = S^T q
-                        o_vec.fill(0.0);
-                        for di in 0..dk {
-                            let s_row = &mut s_mat[di * dv..(di + 1) * dv];
-                            let ki = k_h[di];
-                            let qi = q_h[di];
-                            for dj in 0..dv {
-                                let sv = ((s_row[dj] as f64) + ki * delta[dj]) as f32;
-                                s_row[dj] = sv;
-                                o_vec[dj] += (sv as f64) * qi;
-                            }
-                        }
-
-                        // Standard RMSNorm (w, NOT 1+w) * silu(z)
-                        let mut o_ss = 0.0f64;
-                        for dj in 0..dv {
-                            o_ss += o_vec[dj] * o_vec[dj];
-                        }
-                        let o_inv = 1.0 / (o_ss / (dv as f64) + eps).sqrt();
-                        let z_sl = &z_ref[step * vd + h_idx * dv..step * vd + (h_idx + 1) * dv];
-                        let ho_sl = &mut ho[step * dv..(step + 1) * dv];
-                        for dj in 0..dv {
-                            let normed = (o_vec[dj] * o_inv) * (norm_w[dj] as f64);
-                            ho_sl[dj] = (normed * (silu(z_sl[dj]) as f64)) as f32;
+                            let sv = s_row[dj] * decay;
+                            s_row[dj] = sv;
+                            kv_mem[dj] += (sv as f64) * ki;
                         }
                     }
-                });
-            }
-        });
+
+                    for dj in 0..dv {
+                        delta[dj] = ((v_src[dj] as f64) - kv_mem[dj]) * beta;
+                    }
+
+                    // Rank-1 update S += k ⊗ delta, and o = S^T q
+                    o_vec.fill(0.0);
+                    for di in 0..dk {
+                        let s_row = &mut s_mat[di * dv..(di + 1) * dv];
+                        let ki = k_h[di];
+                        let qi = q_h[di];
+                        for dj in 0..dv {
+                            let sv = ((s_row[dj] as f64) + ki * delta[dj]) as f32;
+                            s_row[dj] = sv;
+                            o_vec[dj] += (sv as f64) * qi;
+                        }
+                    }
+
+                    // Standard RMSNorm (w, NOT 1+w) * silu(z)
+                    let mut o_ss = 0.0f64;
+                    for dj in 0..dv {
+                        o_ss += o_vec[dj] * o_vec[dj];
+                    }
+                    let o_inv = 1.0 / (o_ss / (dv as f64) + eps).sqrt();
+                    let z_sl = &z_ref[step * vd + h_idx * dv..step * vd + (h_idx + 1) * dv];
+                    let ho_sl = &mut ho[step * dv..(step + 1) * dv];
+                    for dj in 0..dv {
+                        let normed = (o_vec[dj] * o_inv) * (norm_w[dj] as f64);
+                        ho_sl[dj] = (normed * (silu(z_sl[dj]) as f64)) as f32;
+                    }
+                }
+            });
 
         for h_idx in 0..num_h {
             let src = &per_head_out[h_idx * t * dv..(h_idx + 1) * t * dv];
@@ -764,106 +751,10 @@ impl Julia2Model {
         t: usize,
         cos: &[f32],
         sin: &[f32],
-        k_cache: &mut Vec<f32>,
-        v_cache: &mut Vec<f32>,
-        pos0: usize,
-        write_cache: bool,
-        out: &mut [f32],
-    ) {
-        let nh = self.cfg.num_attention_heads;
-        let nkv = self.cfg.num_key_value_heads;
-        let hd = self.cfg.head_dim;
-        let q_dim = nh * hd;
-        let kv_dim = nkv * hd;
-        let rep = nh / nkv;
-        let scale = (hd as f64).powf(-0.5);
-
-        let mut q_raw = vec![0.0f32; t * q_dim * 2];
-        let mut k_raw = vec![0.0f32; t * kv_dim];
-        let mut v_new = vec![0.0f32; t * kv_dim];
-        w.q_proj.matmul(&self.st, t, x, &mut q_raw, self.n_threads);
-        w.k_proj.matmul(&self.st, t, x, &mut k_raw, self.n_threads);
-        w.v_proj.matmul(&self.st, t, x, &mut v_new, self.n_threads);
-
-        let mut q = vec![0.0f32; t * q_dim];
-        let mut k_new = vec![0.0f32; t * kv_dim];
-        let mut gate = vec![0.0f32; t * q_dim];
-        self.apply_qk_norm_and_rope(
-            &q_raw,
-            &k_raw,
-            t,
-            cos,
-            sin,
-            &w.q_norm_w,
-            &w.k_norm_w,
-            &mut q,
-            &mut k_new,
-            &mut gate,
-        );
-
-        let (k_all, v_all, total_k): (&[f32], &[f32], usize) = if write_cache {
-            k_cache.extend_from_slice(&k_new);
-            v_cache.extend_from_slice(&v_new);
-            (k_cache.as_slice(), v_cache.as_slice(), pos0 + t)
-        } else {
-            (k_new.as_slice(), v_new.as_slice(), t)
-        };
-
-        let mut attn = vec![0.0f32; t * q_dim];
-        let mut scores = vec![0.0f64; total_k];
-        for step in 0..t {
-            let max_k = if write_cache { pos0 + step } else { step };
-            let n_k = max_k + 1;
-            for hh in 0..nh {
-                let kvh = hh / rep;
-                let q_sl = &q[step * q_dim + hh * hd..step * q_dim + (hh + 1) * hd];
-                let mut mx = f64::NEG_INFINITY;
-                for kt in 0..n_k {
-                    let k_sl = &k_all[kt * kv_dim + kvh * hd..kt * kv_dim + (kvh + 1) * hd];
-                    let mut dot = 0.0f64;
-                    for d in 0..hd {
-                        dot += (q_sl[d] as f64) * (k_sl[d] as f64);
-                    }
-                    let sc = dot * scale;
-                    scores[kt] = sc;
-                    if sc > mx {
-                        mx = sc;
-                    }
-                }
-                let mut sum_e = 0.0f64;
-                for kt in 0..n_k {
-                    let e = (scores[kt] - mx).exp();
-                    scores[kt] = e;
-                    sum_e += e;
-                }
-                let inv = 1.0 / sum_e.max(1e-12);
-                let o_sl = &mut attn[step * q_dim + hh * hd..step * q_dim + (hh + 1) * hd];
-                for d in 0..hd {
-                    let mut acc = 0.0f64;
-                    for kt in 0..n_k {
-                        acc += scores[kt] * (v_all[kt * kv_dim + kvh * hd + d] as f64);
-                    }
-                    let g_val = sigmoid(gate[step * q_dim + hh * hd + d]) as f64;
-                    o_sl[d] = (acc * inv * g_val) as f32;
-                }
-            }
-        }
-
-        w.o_proj.matmul(&self.st, t, &attn, out, self.n_threads);
-    }
-
-    fn run_full_attn_readonly(
-        &self,
-        w: &FullAttnWeights,
-        x: &[f32],
-        t: usize,
-        cos: &[f32],
-        sin: &[f32],
         k_prefix: &[f32],
         v_prefix: &[f32],
-        prefix_len: usize,
         out: &mut [f32],
-    ) {
+    ) -> (Vec<f32>, Vec<f32>) {
         let nh = self.cfg.num_attention_heads;
         let nkv = self.cfg.num_key_value_heads;
         let hd = self.cfg.head_dim;
@@ -895,56 +786,48 @@ impl Julia2Model {
             &mut gate,
         );
 
-        let total_k = prefix_len + t;
+        let prefix_len = k_prefix.len() / kv_dim;
         let mut attn = vec![0.0f32; t * q_dim];
-        let mut scores = vec![0.0f64; total_k];
-        for step in 0..t {
-            let n_k = prefix_len + step + 1;
-            for hh in 0..nh {
-                let kvh = hh / rep;
-                let q_sl = &q[step * q_dim + hh * hd..step * q_dim + (hh + 1) * hd];
-                let mut mx = f64::NEG_INFINITY;
-                for kt in 0..n_k {
-                    let k_sl = if kt < prefix_len {
-                        &k_prefix[kt * kv_dim + kvh * hd..kt * kv_dim + (kvh + 1) * hd]
-                    } else {
-                        let lt = kt - prefix_len;
-                        &k_new[lt * kv_dim + kvh * hd..lt * kv_dim + (kvh + 1) * hd]
-                    };
-                    let mut dot = 0.0f64;
+        // Each query sees the immutable prefix and only its causal part of the
+        // suffix. Traverse V in contiguous rows, preserving the f64 sum order.
+        attn.par_chunks_mut(q_dim).enumerate().for_each_init(
+            || (vec![0.0_f64; prefix_len + t], vec![0.0_f64; hd]),
+            |(scratch, sums), (step, output)| {
+                let scores = &mut scratch[..prefix_len + step + 1];
+                for (hh, head) in output.chunks_exact_mut(hd).enumerate() {
+                    let kv_start = (hh / rep) * hd;
+                    let start = step * q_dim + hh * hd;
+                    let query = &q[start..start + hd];
+                    let keys = k_prefix.chunks_exact(kv_dim).chain(k_new.chunks_exact(kv_dim));
+                    let mut mx = f64::NEG_INFINITY;
+                    for (score, row) in scores.iter_mut().zip(keys) {
+                        let key = &row[kv_start..kv_start + hd];
+                        let mut dot = 0.0_f64;
+                        for d in 0..hd {
+                            dot += query[d] as f64 * key[d] as f64;
+                        }
+                        *score = dot * scale;
+                        mx = mx.max(*score);
+                    }
+                    let values = v_prefix.chunks_exact(kv_dim).chain(v_new.chunks_exact(kv_dim));
+                    let mut sum_e = 0.0_f64;
+                    sums.fill(0.0);
+                    for (score, row) in scores.iter().zip(values) {
+                        let weight = (*score - mx).exp();
+                        sum_e += weight;
+                        let value = &row[kv_start..kv_start + hd];
+                        for (sum, &v) in sums.iter_mut().zip(value) {
+                            *sum += weight * v as f64;
+                        }
+                    }
+                    let inv = 1.0 / sum_e.max(1e-12);
                     for d in 0..hd {
-                        dot += (q_sl[d] as f64) * (k_sl[d] as f64);
-                    }
-                    let sc = dot * scale;
-                    scores[kt] = sc;
-                    if sc > mx {
-                        mx = sc;
+                        head[d] = (sums[d] * inv * sigmoid(gate[start + d]) as f64) as f32;
                     }
                 }
-                let mut sum_e = 0.0f64;
-                for kt in 0..n_k {
-                    let e = (scores[kt] - mx).exp();
-                    scores[kt] = e;
-                    sum_e += e;
-                }
-                let inv = 1.0 / sum_e.max(1e-12);
-                let o_sl = &mut attn[step * q_dim + hh * hd..step * q_dim + (hh + 1) * hd];
-                for d in 0..hd {
-                    let mut acc = 0.0f64;
-                    for kt in 0..n_k {
-                        let vv = if kt < prefix_len {
-                            v_prefix[kt * kv_dim + kvh * hd + d]
-                        } else {
-                            v_new[(kt - prefix_len) * kv_dim + kvh * hd + d]
-                        };
-                        acc += scores[kt] * (vv as f64);
-                    }
-                    let g_val = sigmoid(gate[step * q_dim + hh * hd + d]) as f64;
-                    o_sl[d] = (acc * inv * g_val) as f32;
-                }
-            }
-        }
-
+            },
+        );
         w.o_proj.matmul(&self.st, t, &attn, out, self.n_threads);
+        (k_new, v_new)
     }
 }
