@@ -547,6 +547,21 @@ export class ScaleRenderer {
     const scaleFontBold = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 700, theme.textScale) : SCALE_FONT_BOLD;
     const scaleFontSm = theme.textScale && theme.textScale !== 1 ? getScaledFont(11, 500, theme.textScale) : SCALE_FONT_SM;
     const ticks = options?.precomputedTicks ?? generatePriceTicks(viewport.priceRange, plotHeight, decimals);
+    // The React overlay paints its badges above the canvas. Reserve their space
+    // here too, while leaving the grid and tick marks at their original prices.
+    const lastPriceY =
+      lastPrice != null && Number.isFinite(lastPrice)
+        ? priceToScreenY(lastPrice, viewport.priceRange, plotHeight)
+        : null;
+    const textScaleFactor = theme.textScale && theme.textScale > 1 ? theme.textScale : 1;
+    const liveBadgeH = Math.round(18 * textScaleFactor);
+    const cdBadgeH = Math.round((options?.skipLivePriceBadge ? 16 : 15) * textScaleFactor);
+    const liveTop = Math.round(lastPriceY ?? 0) - Math.round(liveBadgeH / 2);
+    const cdTop = liveTop + liveBadgeH + 1;
+    const showCountdown = countdown && cdTop + cdBadgeH <= plotHeight;
+    const badgeBottom = showCountdown ? cdTop + cdBadgeH : liveTop + liveBadgeH;
+    const badgeVisible = lastPriceY != null && lastPriceY >= topClipPx && lastPriceY <= maxTickY;
+    const tickClearance = Math.ceil(7 * textScaleFactor);
     ctx.font = scaleFont;
     ctx.fillStyle = theme.scaleText;
     ctx.textAlign = "left";
@@ -564,6 +579,9 @@ export class ScaleRenderer {
       }
 
       // Text label (percentage / indexed / normal)
+      if (badgeVisible && tick.y > liveTop - tickClearance && tick.y < badgeBottom + tickClearance) {
+        continue;
+      }
       const label =
         scaleMode && scaleMode !== "normal" && scaleMode !== "logarithmic"
           ? formatScaledPrice(tick.price, decimals, scaleMode, basePrice)
@@ -581,11 +599,6 @@ export class ScaleRenderer {
         showBadge: boolean;
       }
       const visibleScaleLevels: VisibleScaleLevel[] = [];
-      const lastPriceY =
-        lastPrice != null && Number.isFinite(lastPrice)
-          ? priceToScreenY(lastPrice, viewport.priceRange, plotHeight)
-          : null;
-
       for (const lvl of levels) {
         const y = priceToScreenY(lvl.price, viewport.priceRange, plotHeight);
         if (y >= topClipPx && y <= maxTickY) {
@@ -692,20 +705,12 @@ export class ScaleRenderer {
     }
     // Last Price Badge Pill
     if (!options?.skipLivePriceBadge && lastPrice != null && Number.isFinite(lastPrice)) {
-      const y = priceToScreenY(lastPrice, viewport.priceRange, plotHeight);
-      if (y >= topClipPx && y <= maxTickY) {
-        const iy = Math.round(y);
+      if (badgeVisible) {
         const ipw = Math.round(plotWidth);
         const bullBadge = theme.livePriceBull ?? theme.bull;
         const bearBadge = theme.livePriceBear ?? theme.bear;
         const badgeColor = isLastBull ? bullBadge : bearBadge;
         const text = formatScaledPrice(lastPrice, decimals, scaleMode, basePrice);
-
-        const textScaleFactor = theme.textScale && theme.textScale > 1 ? theme.textScale : 1;
-        const liveBadgeH = Math.round(18 * textScaleFactor);
-        const liveTop = iy - Math.round(liveBadgeH / 2);
-        const cdBadgeH = Math.round(15 * textScaleFactor);
-        const cdTop = liveTop + liveBadgeH + 1;
 
         if (pulse && pulse.intensity > 0) {
           ctx.save();
@@ -733,7 +738,7 @@ export class ScaleRenderer {
         ctx.fillText(text, ipw + 4, liveTop + Math.round(liveBadgeH * 0.72));
 
         // Candle Close Countdown Timer Pill directly below price badge
-        if (countdown && cdTop + cdBadgeH <= plotHeight) {
+        if (showCountdown && countdown) {
           ctx.fillStyle = isDark ? "rgba(8, 10, 14, 0.92)" : theme.badgeBg;
           ctx.beginPath();
           safeRoundRect(ctx, ipw + 2, cdTop, priceScaleWidth - 4, cdBadgeH, 3);

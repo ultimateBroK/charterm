@@ -202,6 +202,25 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
 describe("ScaleRenderer price-scale de-cluttering & collision protection", () => {
   const renderer = new ScaleRenderer();
 
+  for (const skipLivePriceBadge of [false, true]) {
+    it(`reserves only the occupied price and countdown labels (DOM overlay: ${skipLivePriceBadge})`, () => {
+      const draw = (countdown?: string) => {
+        const { ctx, texts } = createMockCtx();
+        // At price 150 the badge is centered at y=237. The timer extends below it.
+        const precomputedTicks = [200, 227, 260, 285].map((y) => ({
+          price: 200 - y / 4.74,
+          y,
+          text: `tick-${y}`,
+        }));
+        renderer.renderPriceScale(ctx, baseViewport, mockTheme, 2, 150, true, null, [], countdown,
+          undefined, { skipLivePriceBadge, precomputedTicks });
+        return texts.map(({ text }) => text).filter((text) => text.startsWith("tick-"));
+      };
+      expect(draw("00:15")).toEqual(["tick-200", "tick-285"]);
+      expect(draw()).toEqual(["tick-200", "tick-260", "tick-285"]);
+    });
+  }
+
   it("de-clutters two colliding SMC levels on price scale into 1 badge and 1 tick", () => {
     const { ctx, texts, strokes } = createMockCtx();
 
