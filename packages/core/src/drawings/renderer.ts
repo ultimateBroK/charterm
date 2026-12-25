@@ -617,7 +617,7 @@ function renderLiveDrawingGeometry(
 
     const labelText = drawing.label
       ? `${drawing.label} · ${drawing.p1.toFixed(decimals)}`
-      : `Ray · ${drawing.p1.toFixed(decimals)}`;
+      : `R ${drawing.p1.toFixed(decimals)}`;
     drawCompactHudPill(ctx, labelText, plotWidth, snappedY, plotWidth, plotHeight, accent, theme, true);
     ctx.restore();
     return;

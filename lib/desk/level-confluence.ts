@@ -43,8 +43,16 @@ export function getSourcePriority(seg: SegmentOverlay): number {
 
 export function stripTrailingPrice(label: string): string {
   const trimmed = label.trim();
-  const stripped = trimmed.replace(/\s+\d+(?:\.\d+)?$/, "").trim();
+  const stripped = trimmed
+    .replace(/\s+\d+(?:\.\d+)?(?:\s*\([+-]?\d+(?:\.\d+)?%?\))?$/, "")
+    .trim();
   return stripped || trimmed;
+}
+
+function extractTrailingDelta(label?: string): string | null {
+  if (!label) return null;
+  const match = label.trim().match(/(\([+-]?\d+(?:\.\d+)?%?\))$/);
+  return match ? match[1]! : null;
 }
 
 function formatPriceValue(val: number, decimals?: number): string {
@@ -160,13 +168,15 @@ export function mergeConfluentAnalysisRays(
 
     const bestProximity = Math.max(...cluster.map((c) => c.seg.proximity ?? 0));
     const baseOpacity = primary.seg.opacity ?? 0.78;
+    const primaryDelta = extractTrailingDelta(primary.seg.label);
+    const compactWithDelta = primaryDelta ? `${tagStr} ${primaryDelta}` : tagStr;
 
     mergedEntries.push({
       index: primary.index,
       seg: {
         ...primary.seg,
         label: `${tagStr} ${priceStr}`,
-        compactLabel: tagStr,
+        compactLabel: compactWithDelta,
         confluenceCount: cluster.length,
         proximity: primary.seg.proximity !== undefined ? bestProximity : undefined,
         opacity: Number(Math.min(1, baseOpacity + 0.12).toFixed(2)),

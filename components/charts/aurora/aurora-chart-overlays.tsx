@@ -147,6 +147,7 @@ export function AuroraChartOverlays({
       <div className="relative flex flex-1 min-w-0 min-h-0 flex-col">
       {/* Floating Non-Obstructing OHLC Telemetry Overlay (reclaims 24px of chart plot height) */}
       <div
+        data-slot="aurora-ohlc-bar"
         className={cn(
           "pointer-events-none absolute left-1.5 top-[calc(var(--desk-chart-top-inset,0px)+2px)] right-[calc(var(--aurora-price-scale-width,64px)+4px)] z-[6] flex h-6 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           enableDrawingTools && drawingToolbarOpen && "sm:left-[50px]",
@@ -155,10 +156,7 @@ export function AuroraChartOverlays({
       >
         <div
           ref={ohlcPillRef}
-          className={cn(
-            "relative overflow-hidden inline-flex h-[24px] min-w-0 items-center gap-2 rounded-xl px-2.5",
-            FROSTED_COCKPIT_ISLAND,
-          )}
+          className="relative overflow-hidden inline-flex h-[22px] min-w-0 items-center gap-2 rounded px-1.5 backdrop-blur-[2px]"
           style={{ color: theme.text }}
         >
           <span
@@ -175,7 +173,7 @@ export function AuroraChartOverlays({
           </span>
           <div
             ref={legendOhlcContainerRef}
-            className="hidden min-w-0 items-center gap-x-2 overflow-hidden sm:gap-x-3"
+            className="hidden min-w-0 items-center gap-x-2 overflow-hidden sm:gap-x-2.5"
           >
             <span
               ref={legendModeDotRef}
@@ -185,7 +183,7 @@ export function AuroraChartOverlays({
             />
             <span
               ref={legendTimeRef}
-              className="hidden @[480px]/aurora:inline min-w-0 truncate leading-none tabular-nums"
+              className="hidden @[420px]/aurora:inline shrink-0 whitespace-nowrap leading-none tabular-nums"
               style={{ color: theme.textMuted }}
             />
             <span className="hidden @[540px]/aurora:inline-flex shrink-0 items-center leading-none">

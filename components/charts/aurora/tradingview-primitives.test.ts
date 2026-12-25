@@ -859,11 +859,11 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(strokes.some((s) => s.rect != null)).toBe(true);
     expect(fills.some((f) => f.rect && (f.rect.h === 3 || f.rect.h === 2))).toBe(false);
 
-    // Clean session name centered vertically inside the box
+    // Clean session name anchored above the box top border so candles never slice the label
     const labelText = texts.find((t) => t.text === "London");
     expect(labelText).toBeDefined();
-    expect(labelText!.y).toBeGreaterThan(200);
-    expect(labelText!.y).toBeLessThan(270);
+    expect(labelText!.y).toBeLessThan(120);
+    expect(labelText!.y).toBeGreaterThan(90);
   });
 
   it("renderBoxes draws static 50% dashed midline and 50% label inside Killzone boxes while keeping rangeText hover-only", () => {

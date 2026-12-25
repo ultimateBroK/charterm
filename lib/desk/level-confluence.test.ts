@@ -66,6 +66,17 @@ describe("mergeConfluentAnalysisRays", () => {
     expect(merged[1]!.compactLabel).toBe("PDL");
   });
 
+  it("strips duplicate prices and deltas when merging HTF labels with parenthetical deltas", () => {
+    const segments: SegmentOverlay[] = [
+      makeRay({ id: "htf-pdh", y1: 3626.58, label: "PDH 3626.58 (-4.8)" }),
+      makeRay({ id: "htf-pwl", y1: 3627.98, label: "PWL 3627.98 (-3.4)" }),
+    ];
+    const merged = mergeConfluentAnalysisRays(segments, { atrValue: 15, decimals: 2 });
+    expect(merged.length).toBe(1);
+    expect(merged[0]!.label).toBe("PDH · PWL 3626.58");
+    expect(merged[0]!.compactLabel).toBe("PDH · PWL (-4.8)");
+  });
+
   it("caps label to 2 tags + '+N' when 3+ sources converge and leaves live/position rays untouched", () => {
     const segments: SegmentOverlay[] = [
       makeRay({ id: "liq-eql-1", y1: 3426.57, label: "SSL EQL 3426.57", kind: "liquidity", proximity: 0.6 }),

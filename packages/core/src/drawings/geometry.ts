@@ -479,7 +479,8 @@ export function drawingsToPrimitives(
         endpoint: "none",
         endpointStart: "hollow_circle",
         kind: "ray",
-        label: d.label || `Ray ${d.p1.toFixed(decimals)}`,
+        labelPosition: "right",
+        label: d.label || `R ${d.p1.toFixed(decimals)}`,
       });
     } else if (d.type === "vertical") {
       const style = d.lineStyle ?? "solid";

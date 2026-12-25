@@ -667,12 +667,23 @@ export function useAuroraScaleAndLegend(props: ResolvedAuroraChartProps, rt: Aur
             ? bullTextColor
             : bearTextColor;
       }
-      if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
+      if (legendTimeRef.current) {
+        const rawTime = hover.timeStr ?? "";
+        const shortTimeMatch = rawTime.match(/^\d{4}-(\d{2})-(\d{2})\s+(.+)$/);
+        legendTimeRef.current.textContent = shortTimeMatch
+          ? `${shortTimeMatch[2]}/${shortTimeMatch[1]} ${shortTimeMatch[3]}`
+          : rawTime;
+      }
       if (legendVolumeRef.current) {
         const volume = hover.volume;
-        const value = volume != null && Number.isFinite(volume) && volume > 0
-          ? volumeFormat.format(volume) : "—";
-        legendVolumeRef.current.textContent = `Vol ${value}`;
+        const hasVolume = volume != null && Number.isFinite(volume) && volume > 0;
+        if (hasVolume) {
+          legendVolumeRef.current.textContent = `Vol ${volumeFormat.format(volume)}`;
+          legendVolumeRef.current.style.display = "";
+        } else {
+          legendVolumeRef.current.textContent = "";
+          legendVolumeRef.current.style.display = "none";
+        }
       }
       const legendDuration = pointerHover ? 0 : 160;
       const syncLegendRoll = (

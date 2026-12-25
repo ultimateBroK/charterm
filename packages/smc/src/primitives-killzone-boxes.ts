@@ -506,11 +506,14 @@ export function renderSessionBox(
       if (visibleRight - visibleLeft > 36) {
         if (isKillzone && hasPriceBounds) {
           const kzFont = `600 10px ${LABEL_FONT_FAMILY}`;
+          const pillBg = isDark
+            ? "rgba(10, 12, 16, 0.78)"
+            : "rgba(255, 255, 255, 0.90)";
           const labelStyle = {
             color: isSessionDimmed
               ? colorToRgba(b.labelColor || "#94a3b8", 0.48)
-              : b.labelColor || (isDark ? "rgba(226, 232, 240, 0.88)" : "#1e293b"),
-            background: null,
+              : b.labelColor || (isDark ? "rgba(226, 232, 240, 0.92)" : "#1e293b"),
+            background: pillBg,
             font: kzFont,
           };
           const { w: labelW } = measureFlatLabel(ctx, baseLabel, labelStyle);
@@ -519,14 +522,11 @@ export function renderSessionBox(
             visibleLeft + 2,
             Math.min(visibleRight - labelW - 2, visibleMidX - labelW / 2),
           );
-          const preferredY =
-            kzMidY != null
-              ? kzMidY - LABEL_HEIGHT - 1
-              : (minY + maxY) / 2 - LABEL_HEIGHT / 2;
-          const labelY = Math.max(
-            minY + 2,
-            Math.min(maxY - LABEL_HEIGHT - 2, preferredY),
-          );
+          const aboveY = minY - LABEL_HEIGHT - 2;
+          const labelY =
+            aboveY >= 2
+              ? aboveY
+              : Math.max(minY + 2, Math.min(maxY - LABEL_HEIGHT - 2, minY + 2));
           if (boxHeight >= LABEL_HEIGHT + 4 && visibleRight - visibleLeft >= labelW + 4) {
             submitFlatLabel(ctx, baseLabel, labelX, labelY, LABEL_PRIORITY.session, labelStyle);
             if (

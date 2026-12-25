@@ -921,9 +921,14 @@ export function renderSegments(
           placementOpts = { nudge: true, maxNudgePx: 14, gap: 4 };
         } else if (useTwoColRail && isAnalysisRail) {
           if (hasPosLane && rightMarginPx >= 215) {
-            bx = Math.round(Math.max(marginLeftX, plotWidth - POS_LANE_RESERVE_PX - bw));
+            bx = Math.round(
+              Math.min(
+                plotWidth - bw - 4,
+                Math.max(4, Math.max(marginLeftX, plotWidth - POS_LANE_RESERVE_PX - bw)),
+              ),
+            );
           } else {
-            bx = Math.round(Math.max(marginLeftX, plotWidth - bw - 6));
+            bx = Math.round(Math.min(plotWidth - bw - 4, Math.max(4, Math.max(marginLeftX, plotWidth - bw - 6))));
           }
           placementOpts = { nudge: true, maxNudgePx: 18, gap: 4 };
         } else if (
