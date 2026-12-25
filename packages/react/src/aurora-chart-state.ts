@@ -70,6 +70,7 @@ export type ResolvedAuroraChartProps = {
   syncTime: boolean;
   syncDateRange: boolean;
   viewportSync: AuroraChartProps["viewportSync"];
+  layoutGlideScale: AuroraChartProps["layoutGlideScale"];
   priceScale: AuroraChartProps["priceScale"];
   showScaleReset: boolean;
   countdown: AuroraChartProps["countdown"];

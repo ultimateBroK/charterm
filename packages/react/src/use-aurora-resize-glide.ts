@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ViewportState } from "@auroragl/core";
 import {
   AURORA_LAYOUT_GLIDE_END_EVENT as CHART_LAYOUT_GLIDE_END_EVENT,
   AURORA_LAYOUT_GLIDE_EVENT as CHART_LAYOUT_GLIDE_EVENT,
   AURORA_LAYOUT_GLIDE_PLAY_EVENT as CHART_LAYOUT_GLIDE_PLAY_EVENT,
   projectPriceRangeForHeight,
+  scaleLayoutGlideDetail,
   type ChartLayoutGlideDetail,
 } from "@auroragl/core";
 import type { AuroraChartRuntime, ResolvedAuroraChartProps } from "./aurora-chart-state";
 
 export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: AuroraChartRuntime) {
-  const { height, fitContainerHeight, panes } = props;
+  const { height, fitContainerHeight, panes, layoutGlideScale } = props;
+  const layoutGlideScaleRef = useRef(layoutGlideScale);
+  layoutGlideScaleRef.current = layoutGlideScale;
   const {
     containerRef,
     backgroundCanvasRef,
@@ -379,8 +382,9 @@ export function useAuroraResizeGlide(props: ResolvedAuroraChartProps, rt: Aurora
     };
 
     const handleGlideStart = (evt: Event) => {
-      const detail = (evt as CustomEvent<ChartLayoutGlideDetail>).detail;
-      if (!detail || !hasSized || lastW <= 0 || lastH <= 0) return;
+      const rawDetail = (evt as CustomEvent<ChartLayoutGlideDetail>).detail;
+      if (!rawDetail || !hasSized || lastW <= 0 || lastH <= 0) return;
+      const detail = scaleLayoutGlideDetail(rawDetail, layoutGlideScaleRef.current);
       if (
         typeof window !== "undefined" &&
         window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
