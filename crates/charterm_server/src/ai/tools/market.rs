@@ -728,7 +728,7 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
                 "kind": "candle",
                 "id": format!("candle-{symbol}-{tf}"),
                 "title": format!("{symbol} ({})", tf.to_ascii_uppercase()),
-                "description": brief,
+                "description": Value::Null,
                 "data": chart_bars,
             },
             "snapshot": {

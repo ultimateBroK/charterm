@@ -92,39 +92,33 @@ export type LevelsPanelPropsPivot = {
   basis?: { high: number; low: number; close: number; period: string };
 };
 
+function cleanChartDescription(desc?: string): string | undefined {
+  if (!desc) return undefined;
+  const trimmed = desc.trim();
+  if (!trimmed) return undefined;
+  // Strip raw machine-formatted modelBrief strings persisted in older tool results.
+  if (/\blast=|\bchg=|\bATR\(\d+\)=|\bSwing=|\bR=\[|\bS=\[/.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 export function ChartFromResult({ result }: { result: unknown }) {
+  const resObj = result && typeof result === "object" ? (result as Record<string, unknown>) : null;
   const chartPayload =
-    result && typeof result === "object" && "chart" in result
-      ? (result as { chart: unknown }).chart
-      : result;
+    resObj && "chart" in resObj ? resObj.chart : result;
 
-  const snapshotRaw =
-    result && typeof result === "object" && "snapshot" in result
-      ? (result as { snapshot: unknown }).snapshot
+  const snapshotRaw = resObj && "snapshot" in resObj ? resObj.snapshot : null;
+  const levelsRaw = resObj && "levels" in resObj ? resObj.levels : null;
+  const atrRaw = resObj && "atr" in resObj ? resObj.atr : null;
+  const paRaw =
+    resObj && "priceAction" in resObj && resObj.priceAction && typeof resObj.priceAction === "object"
+      ? (resObj.priceAction as {
+          swingBias?: string;
+          swingPattern?: string;
+          relativeAtr?: number;
+          closeThird?: string;
+          isDisplacement?: boolean;
+        })
       : null;
-
-  const levelsRaw =
-    result && typeof result === "object" && "levels" in result
-      ? (result as { levels: unknown }).levels
-      : null;
-
-  let chartNode: React.ReactNode = null;
-
-  if (isCandleChart(chartPayload)) {
-    chartNode = (
-      <CandlestickChart
-        id={chartPayload.id}
-        title={chartPayload.title}
-        description={chartPayload.description}
-        data={chartPayload.data}
-      />
-    );
-  } else {
-    const chart = safeParseSerializableChart(chartPayload);
-    if (chart) {
-      chartNode = <Chart {...chart} />;
-    }
-  }
 
   const snap = isSnapshot(snapshotRaw) ? snapshotRaw : null;
   const levels =
@@ -135,8 +129,52 @@ export function ChartFromResult({ result }: { result: unknown }) {
           pivot?: LevelsPanelPropsPivot;
           supports?: number[];
           resistances?: number[];
+          atr?: { value: number | null; pct?: number | null; period?: number };
         })
       : null;
+  const resolvedAtr =
+    levels?.atr ??
+    (atrRaw && typeof atrRaw === "object"
+      ? (atrRaw as { value: number | null; pct?: number | null; period?: number })
+      : null);
+
+  const chartLevels = [
+    ...(levels?.resistances?.slice(0, 2).map((price, idx) => ({
+      price,
+      label: `R${idx + 1}`,
+      color: "var(--bear, #ef4444)",
+      dashed: true,
+    })) ?? []),
+    ...(levels?.supports?.slice(0, 2).map((price, idx) => ({
+      price,
+      label: `S${idx + 1}`,
+      color: "var(--bull, #10b981)",
+      dashed: true,
+    })) ?? []),
+  ];
+
+  let chartNode: React.ReactNode = null;
+
+  if (isCandleChart(chartPayload)) {
+    const cleanDesc = cleanChartDescription(chartPayload.description);
+    chartNode = (
+      <CandlestickChart
+        id={chartPayload.id}
+        title={cleanDesc ? chartPayload.title : undefined}
+        description={cleanDesc}
+        data={chartPayload.data}
+        decimals={snap?.decimals}
+        levels={chartLevels.length > 0 ? chartLevels : undefined}
+        variant="bare"
+        height={240}
+      />
+    );
+  } else {
+    const chart = safeParseSerializableChart(chartPayload);
+    if (chart) {
+      chartNode = <Chart {...chart} />;
+    }
+  }
 
   if (!chartNode && !snap && !levels) {
     return (
@@ -146,14 +184,38 @@ export function ChartFromResult({ result }: { result: unknown }) {
     );
   }
 
+  const paBias = paRaw?.swingBias?.toUpperCase();
+
   return (
-    <div className="my-2 flex w-full max-w-(--thread-max-width) flex-col gap-2">
+    <div className="flex w-full max-w-(--thread-max-width) flex-col gap-2.5">
       {snap ? <ForexSnapshot {...snap} /> : null}
-      {levels ? (
+      {paRaw?.swingBias ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 pb-2 text-[11px]">
+          <span className="text-[10px] font-medium text-muted-foreground">Swing</span>
+          <span
+            className={cn(
+              "font-mono font-semibold",
+              paBias === "BULLISH" ? "text-bull" : paBias === "BEARISH" ? "text-bear" : "text-muted-foreground",
+            )}
+          >
+            {paRaw.swingBias} {paRaw.swingPattern ? `(${paRaw.swingPattern})` : ""}
+          </span>
+          {paRaw.relativeAtr != null ? (
+            <span className="font-mono text-muted-foreground tabular-nums">
+              {paRaw.relativeAtr.toFixed(1)}× ATR
+            </span>
+          ) : null}
+          {paRaw.isDisplacement ? (
+            <span className="text-[10px] font-semibold text-primary">Displacement</span>
+          ) : null}
+        </div>
+      ) : null}
+      {levels || resolvedAtr ? (
         <LevelsPanel
-          pivot={levels.pivot}
-          supports={levels.supports}
-          resistances={levels.resistances}
+          pivot={levels?.pivot}
+          supports={levels?.supports}
+          resistances={levels?.resistances}
+          atr={resolvedAtr}
           decimals={snap?.decimals ?? 5}
         />
       ) : null}

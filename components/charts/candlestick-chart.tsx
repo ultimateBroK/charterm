@@ -85,7 +85,7 @@ function tickDecimals(v: number, explicitDecimals?: number) {
   if (typeof explicitDecimals === "number" && Number.isFinite(explicitDecimals)) {
     return explicitDecimals;
   }
-  if (Math.abs(v) >= 1000) return 0;
+  if (Math.abs(v) >= 1000) return Math.abs(v - Math.round(v)) > 1e-6 ? 2 : 0;
   if (Math.abs(v) >= 100) return 2;
   return 4;
 }

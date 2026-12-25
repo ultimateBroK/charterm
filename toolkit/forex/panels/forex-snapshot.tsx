@@ -106,10 +106,10 @@ export const ForexSnapshot = memo(function ForexSnapshot({
   return (
     <div
       className={cn(
-        "glass-surface w-full",
+        "w-full",
         isDesk
-          ? "rounded-xl px-3 py-2.5 sm:px-4"
-          : "max-w-(--thread-max-width) rounded-lg px-3 py-2",
+          ? "glass-surface rounded-xl px-3 py-2.5 sm:px-4"
+          : "border-b border-border/50 pb-2.5",
         className,
       )}
       data-slot="forex-snapshot"
@@ -119,7 +119,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
           {symbol}
         </span>
         <span className="opacity-30">·</span>
-        <span className="rounded bg-muted/50 px-1.5 py-px font-mono text-[10px] uppercase tracking-wide text-foreground/80">
+        <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/80">
           {timeframe}
         </span>
         <span className="opacity-30">·</span>
@@ -131,7 +131,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
         {cached ? (
           <>
             <span className="opacity-30">·</span>
-            <span className="rounded-full bg-primary-soft px-1.5 py-px text-[10px] text-primary">
+            <span className="text-[10px] text-muted-foreground">
               {t.snapshot.cache}
             </span>
           </>
@@ -146,10 +146,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
                 "gap-x-0 divide-x divide-border/30 dark:divide-white/[0.05]",
                 "grid-cols-3 sm:grid-cols-6",
               )
-            : cn(
-                "gap-x-3",
-                "grid-cols-2 @[390px]/tool:grid-cols-3 @[580px]/tool:grid-cols-5",
-              ),
+            : "grid-cols-2 gap-x-4 sm:grid-cols-5",
         )}
       >
         {items.map((it) => (
