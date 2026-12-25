@@ -306,17 +306,22 @@ function createPriceBandMark(band: RegisteredBand) {
     render: ({ scales, chart }) => {
       const yTop = scales.y.map(high);
       const yBottom = scales.y.map(low);
-      const rectY = Math.min(yTop, yBottom);
-      const rectH = Math.max(Math.abs(yBottom - yTop), 1);
+      const plotTop = chart.y;
+      const plotBottom = chart.y + chart.height;
+      const clampedTop = Math.max(plotTop, Math.min(yTop, yBottom));
+      const clampedBottom = Math.min(plotBottom, Math.max(yTop, yBottom));
+      if (clampedBottom <= clampedTop) {
+        return { nodes: [], focusAnchors: [] };
+      }
       return {
         nodes: [
           {
             kind: 'rect' as const,
             key: `candlestick-band-rect-${band.id}`,
             x: chart.x,
-            y: rectY,
+            y: clampedTop,
             width: chart.width,
-            height: rectH,
+            height: clampedBottom - clampedTop,
             ariaHidden: true,
             style: {
               fill: band.fill,
@@ -358,15 +363,21 @@ function createAnnotationLabelsMark(
       const yScale = scales.y;
       const bandOffset = typeof xScale.bandwidth === 'number' ? xScale.bandwidth / 2 : 0;
 
-      const pills = layoutAnnotationPills({
-        chart,
-        fontSize: ANNOTATION_FONT_SIZE,
-        referenceLines: refWithLabels.map((line) => ({
+      const plotTop = chart.y;
+      const plotBottom = chart.y + chart.height;
+      const visibleRefLines = refWithLabels
+        .map((line) => ({
           id: line.id,
           label: line.label ?? '',
           color: line.stroke,
           lineY: yScale.map(line.y),
-        })),
+        }))
+        .filter((line) => Number.isFinite(line.lineY) && line.lineY >= plotTop && line.lineY <= plotBottom);
+
+      const pills = layoutAnnotationPills({
+        chart,
+        fontSize: ANNOTATION_FONT_SIZE,
+        referenceLines: visibleRefLines,
         markers: markersWithLabels.map((marker) => ({
           id: marker.id,
           label: marker.label ?? '',
@@ -698,6 +709,7 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
 
       const referenceMarks = referenceLines.flatMap((line) => {
         if (!Number.isFinite(line.y)) return [];
+        if (line.y < extent[0] || line.y > extent[1]) return [];
         return [
           decorative(
             ruleY([line.y], {

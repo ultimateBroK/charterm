@@ -26,6 +26,8 @@ export type ChartLevel = {
   color?: string;
   /** dashed default for reference lines */
   dashed?: boolean;
+  /** line width in pixels */
+  strokeWidth?: number;
   /** show label on right edge */
   showLabel?: boolean;
 };
@@ -75,6 +77,8 @@ export type CandlestickChartProps = {
   showLegend?: boolean;
   /** Max bars to plot visually on screen for clear candle body width (default 90) */
   maxDisplayBars?: number;
+  /** Optional callback fired when the hovered/active candle index changes (-1 when cleared) */
+  onActiveIndexChange?: (index: number) => void;
 };
 
 function tickDecimals(v: number, explicitDecimals?: number) {
@@ -112,6 +116,7 @@ export const CandlestickChart = memo(function CandlestickChart({
   fitOverlays = true,
   showLegend = true,
   maxDisplayBars = 90,
+  onActiveIndexChange,
 }: CandlestickChartProps) {
   const { t } = useI18n();
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -127,9 +132,13 @@ export const CandlestickChart = memo(function CandlestickChart({
     }));
   }, [data, maxDisplayBars]);
 
-  const handleActiveIndexChange = useCallback((index: number) => {
-    setActiveIndex(index);
-  }, []);
+  const handleActiveIndexChange = useCallback(
+    (index: number) => {
+      setActiveIndex(index);
+      onActiveIndexChange?.(index);
+    },
+    [onActiveIndexChange],
+  );
 
   const lastBar = displayData.length > 0 ? displayData[displayData.length - 1] : null;
   const activeBar =
@@ -230,6 +239,7 @@ export const CandlestickChart = memo(function CandlestickChart({
           y={lvl.price}
           color={lvl.color ?? "var(--muted-foreground)"}
           dashArray={lvl.dashed === false ? undefined : "4 3"}
+          strokeWidth={lvl.strokeWidth}
           label={lvl.showLabel === false ? undefined : (lvl.label ?? formatTick(lvl.price, decimals))}
         />
       ))}
