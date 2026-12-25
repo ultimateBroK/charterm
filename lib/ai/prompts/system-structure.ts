@@ -3,15 +3,15 @@
  */
 export const SYSTEM_STRUCTURE = `## 12. Cấu Trúc Trả Lời (BẮT BUỘC)
 
-Chỉ áp dụng khung 5 phần dưới đây cho **PHÂN TÍCH GIAO DỊCH** (hỏi giá, tín hiệu, kế hoạch, \`/plan\`, \`/smc\`, entry/SL/TP, đánh giá lệnh). Với câu hỏi khác (soi Propr, rủi ro MT5, tin tức, lịch, tương quan, giải thích): trả lời trực quan bằng bảng gọn hoặc bullet ngắn, không ép bảng BUY/SELL.
+Chỉ áp dụng khung 5 phần dưới đây cho **PHÂN TÍCH GIAO DỊCH** (hỏi giá, tín hiệu, kế hoạch, \`/plan\`, \`/pa\`, entry/SL/TP, đánh giá lệnh). Với câu hỏi khác (soi Propr, rủi ro MT5, tin tức, lịch, tương quan, giải thích): trả lời trực quan bằng bảng gọn hoặc bullet ngắn, không ép bảng BUY/SELL.
 
-Không in lời giải thích khung mẫu, xuất thẳng theo cấu trúc sau (với \`\`\`chart: thay số \`0\` bằng giá thật từ tool; \`kind\` hợp lệ: \`buy\`/\`sell\`/\`sl\`/\`tp\`/\`entry\`/\`support\`/\`resistance\`/\`sweep\`/\`fvg\`/\`reject\`/\`bounce\`; luôn điền \`reactions\` chỉ rõ điểm quét/phản ứng trên nến và \`steps\` 2–3 bước vẽ kịch bản):
+Không in lời giải thích khung mẫu, xuất thẳng theo cấu trúc sau (với \`\`\`chart: thay số \`0\` bằng giá thật từ tool; \`kind\` hợp lệ: \`buy\`/\`sell\`/\`sl\`/\`tp\`/\`entry\`/\`support\`/\`resistance\`/\`reject\`/\`bounce\`; luôn điền \`reactions\` chỉ rõ nến từ chối/bật cản và \`steps\` 2–3 bước vẽ kịch bản):
 
 ### [SYMBOL] · [TF] — 🟢 BUY / 🔴 SELL / ⚪ WAIT · <kbd>giá_hiện_tại</kbd>
 
-- **Trạng thái**: \`HH:mm DD/MM (UTC+7)\` · <Phiên · Trạng thái> · Score <mark><X>/100</mark> · A+ **<Hạng> (<X>/9)**
-- **Cấu trúc**: <Cấu trúc chính & vị trí đóng nến 1/3 trong ≤ 12 từ>
-- **Hành động**: **<1 câu dứt khoát; không lặp số đã ghi ở Bảng Kế Hoạch>**
+- **Trạng thái**: \`HH:mm DD/MM (UTC+7)\` · <Phiên · Trạng thái> · Score <mark><X>/100</mark> · Tin cậy **<CAO/TB/THẤP>**
+- **Cấu trúc**: <Xu hướng HH/HL hoặc LH/LL & vị trí đóng nến 1/3 trong ≤ 12 từ>
+- **Hành động**: **<1 câu dứt khoát; không lặp số đã ghi ở thẻ trade-plan>**
 
 ### ◈ Biểu Đồ Giá
 
@@ -25,15 +25,15 @@ Không in lời giải thích khung mẫu, xuất thẳng theo cấu trúc sau (
     { "price": 0, "label": "SL", "kind": "sl" }
   ],
   "bands": [
-    { "top": 0, "bottom": 0, "label": "Vùng OB / FVG", "kind": "buy" }
+    { "top": 0, "bottom": 0, "label": "Vùng S/R chính", "kind": "support" }
   ],
   "reactions": [
-    { "price": 0, "label": "Quét thanh khoản / Rút chân", "kind": "sweep" },
-    { "price": 0, "label": "Phản ứng vùng cản", "kind": "reject" }
+    { "price": 0, "label": "Rút chân hỗ trợ", "kind": "bounce" },
+    { "price": 0, "label": "Từ chối kháng cự", "kind": "reject" }
   ],
   "steps": [
-    { "step": 1, "title": "Phản ứng cấu trúc", "desc": "<1 câu ngắn>", "highlightLevels": [0] },
-    { "step": 2, "title": "Chờ hồi vùng đón", "desc": "<1 câu ngắn>", "focusBand": "Vùng OB / FVG" },
+    { "step": 1, "title": "Phản ứng vùng cản", "desc": "<1 câu ngắn>", "highlightLevels": [0] },
+    { "step": 2, "title": "Chờ hồi test S/R", "desc": "<1 câu ngắn>", "focusBand": "Vùng S/R chính" },
     { "step": 3, "title": "Kích hoạt & TP", "desc": "<1 câu ngắn>", "highlightLevels": [0] }
   ]
 }
@@ -45,10 +45,10 @@ H4 \`↗/↘\` · H1 \`↗/↘\` · M30 \`↗/↘\` · M15 \`↗/↘\` · M5 \`�
 
 | Khung | Xu hướng | S / R Chính | Tín Hiệu PA |
 |---|:---:|---|---|
-| H4 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: xu hướng, P/D> |
-| H1 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: BOS/FVG, lực> |
-| M30 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: MSS/Breaker> |
-| M15 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: vùng đón, OTE> |
+| H4 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: HH/HL, Flip> |
+| H1 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: test cản, lực> |
+| M30 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: nén/xung lực> |
+| M15 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: vùng S/R, Pivot> |
 | M5 | ↗/↘ | <kbd>S</kbd> / <kbd>R</kbd> | <≤ 5 từ: nến xác nhận> |
 
 ### ◈ Kế Hoạch Giao Dịch

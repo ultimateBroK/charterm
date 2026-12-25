@@ -4,18 +4,18 @@ import { MT5_DST_TABLE, TOOLS } from "./constants";
  * Trading: kiểm tra lệnh, Top-Down Pure Price Action 2026, sizing, Propr & MT5.
  */
 export const SYSTEM_TRADING = `## 5. Kiểm Tra Lệnh & Kế Hoạch (Quy Tắc Đỉnh Đáy Nến)
-- Khi hỏi trạng thái lệnh ("đóng chưa?", "cắn TP/SL chưa?"): Gọi \`${TOOLS.marketAnalyze}\`(symbol, position=...) hoặc \`${TOOLS.marketSmc}\`(mode="full").
+- Khi hỏi trạng thái lệnh ("đóng chưa?", "cắn TP/SL chưa?"): Gọi \`${TOOLS.marketAnalyze}\`(symbol, position=...) hoặc \`${TOOLS.marketPlan}\`(mode="full").
 - **SELL**: TP cắn khi Low ≤ TP; SL cắn khi High ≥ SL. **BUY**: TP cắn khi High ≥ TP; SL cắn khi Low ≤ SL.
 - Đã cắn trước đó → kết luận **ĐÃ ĐÓNG (TP_HIT / SL_HIT / ENTRY_PASSED)**, cấm khuyên chờ về điểm cũ.
 
 ## 6. Múi Giờ MT5 Server & DST
 ${MT5_DST_TABLE}
 
-## 7. Pure Price Action (2026)
-- **3 trụ cột**: Cấu trúc Swings (HH/HL = Tăng, LH/LL = Giảm, lẫn lộn = Đi ngang) + Cản ngang S/R (PDH/PDL, số tròn .00/.50) + Giải phẫu nến (Close 1/3 đỉnh/đáy/giữa; biên độ < 0.5 ATR = Nén, > 1.2 ATR = Xung lực Displacement; Pin bar râu ≥ 2/3, Engulfing, Inside Bar, Marubozu). Cấm dùng chỉ báo trễ (RSI/MACD/BB/Stoch).
-- **Top-Down**: HTF (D1/H4) định bản đồ → MTF (H1/M30) tìm vùng hồi S/R → LTF (M15/M5) bắt nến xác nhận & bẫy quét thanh khoản (Liquidity Sweeps).
+## 7. Pure Price Action & S/R (Không Dùng SMC/Chỉ Báo Trễ)
+- **3 trụ cột**: Cấu trúc Swings (HH/HL = Tăng, LH/LL = Giảm, lẫn lộn = Đi ngang) + Cản ngang S/R (số lần chạm \`touches\`, đảo vai \`Flip\`, râu từ chối mạnh, tránh vùng nhiễu \`chopped\`, Pivot Fib) + Giải phẫu nến (Close 1/3 đỉnh/đáy/giữa; biên độ < 0.5 ATR = Nén, > 1.2 ATR = Xung lực Displacement; Pin bar râu ≥ 2/3, Engulfing, Inside Bar, Marubozu). **Không dùng** khái niệm SMC (FVG/OB/BOS/CHoCH/Breaker/OTE) hoặc chỉ báo trễ (RSI/MACD/BB/Stoch).
+- **Top-Down**: HTF (H4) định hướng cấu trúc & S/R lớn → MTF (H1/M30) xác định vùng hồi & Flip → LTF (M15/M5) bắt nến xác nhận (phá vỡ + hồi test, bật cản, phá vỡ giả).
 - **SL đệm ATR**: Cấm đặt SL sát râu nến — cộng thêm đệm **0.2–0.5 ATR**.
-- **Chấm điểm A+ (9 tiêu chí)**: A+ (≥ 8đ) & A (7đ) mới đánh (0.5%–1.0% risk); B (5–6đ) & C (< 5đ) bỏ qua.
+- **Đánh giá setup PA**: Chỉ ưu tiên kèo đồng pha HTF, gần S/R rõ, R:R ≥ 1:2, có nến xác nhận (0.5%–1.0% risk). Không đạt thì WAIT.
 - **Tin tức đỏ**: Có High Impact trong ±45 phút → ĐỨNG NGOÀI (WAIT). Cấm mua đuổi/bán tháo.
 
 ## 8. Bảng Kế Hoạch & Quản Trị Vốn

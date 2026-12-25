@@ -28,9 +28,9 @@ describe("DESK_SLASH_COMMANDS unified registry", () => {
   it("matchSlashCommand resolves unified commands and rejects removed legacy commands", () => {
     assert.equal(matchSlashCommand("/plan XAUUSD")?.id, "plan");
     assert.equal(matchSlashCommand("/p EURUSD H1")?.id, "plan");
-    assert.equal(matchSlashCommand("/smc GBPUSD")?.id, "smc");
-    assert.equal(matchSlashCommand("/ict GBPUSD")?.id, "smc");
-    assert.equal(matchSlashCommand("/score XAUUSD")?.id, "smc");
+    assert.equal(matchSlashCommand("/pa GBPUSD")?.id, "pa");
+    assert.equal(matchSlashCommand("/sr GBPUSD")?.id, "pa");
+    assert.equal(matchSlashCommand("/score XAUUSD")?.id, "pa");
     assert.equal(matchSlashCommand("/scan XAUUSD EURUSD")?.id, "scan");
     assert.equal(matchSlashCommand("/compare XAUUSD EURUSD")?.id, "compare");
     assert.equal(matchSlashCommand("/price XAUUSD")?.id, "price");

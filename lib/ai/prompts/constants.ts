@@ -6,7 +6,7 @@
 /** Unified Tool IDs (<domain>_<action>) — single source of truth. */
 export const TOOLS = {
   marketAnalyze: "market_analyze",
-  marketSmc: "market_smc",
+  marketPlan: "market_plan",
   marketCompare: "market_compare",
   marketScan: "market_scan",
   marketSession: "market_session",

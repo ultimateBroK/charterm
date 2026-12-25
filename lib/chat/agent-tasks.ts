@@ -35,7 +35,8 @@ export type ThreadMessageLike = {
 
 const TOOL_LABELS: Record<string, { en: string; vi: string }> = {
   [TOOLS.marketAnalyze]: { en: "Price & Technical Analysis", vi: "Phân tích giá & kỹ thuật" },
-  [TOOLS.marketSmc]: { en: "SMC & Confluence Scan", vi: "Quét SMC & Hợp lưu" },
+  [TOOLS.marketPlan]: { en: "PA & S/R Multi-TF Plan", vi: "Kế hoạch PA & S/R đa khung" },
+  market_smc: { en: "Legacy SMC Analysis", vi: "Phân tích SMC (cũ)" },
   [TOOLS.marketCompare]: { en: "Compare & Correlation", vi: "So sánh & Tương quan" },
   [TOOLS.marketScan]: { en: "Multi-Pair Market Scan", vi: "Quét đồng loạt đa cặp" },
   [TOOLS.marketSession]: { en: "Sessions & Killzones", vi: "Phiên giao dịch & Killzones" },
