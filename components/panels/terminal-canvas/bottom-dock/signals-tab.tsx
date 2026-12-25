@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Micro } from "@/components/panelui/micro";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CHROME,
@@ -208,9 +209,22 @@ export function SignalsTab({
 
       {/* Main Content Area */}
       {loading && signals.length === 0 ? (
-        <div className="flex flex-1 min-h-0 items-center justify-center px-4 py-3 text-xs text-muted-foreground gap-2">
-          <RefreshCwIcon className="size-3.5 animate-spin" />
-          <span>{isVi ? "Đang tải tín hiệu..." : "Loading signals..."}</span>
+        <div
+          role="status"
+          aria-label={isVi ? "Đang tải tín hiệu" : "Loading signals"}
+          className="flex-1 min-h-0 overflow-hidden px-2 py-1.5"
+        >
+          <div className={cn("rounded-lg border border-border/55 dark:border-white/[0.08] divide-y divide-border/40 dark:divide-white/[0.06]", FROSTED_PANEL_CARD)}>
+            {[0, 1, 2, 3].map((row) => (
+              <div key={row} className="grid grid-cols-6 items-center gap-3 px-2.5 py-2">
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton className="h-3.5 w-28 col-span-2" />
+                <Skeleton className="h-3.5 w-10" />
+                <Skeleton className="h-3.5 w-12 ml-auto" />
+                <Skeleton className="h-4 w-16 ml-auto" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : error ? (
         <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-2 px-4 py-3 text-center">
@@ -253,27 +267,30 @@ export function SignalsTab({
           )}
         </div>
       ) : (
-        <div
-          role="region"
-          aria-label={isVi ? "Bảng theo dõi tín hiệu" : "Signal monitor table"}
-          tabIndex={0}
-          className="flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin px-2 py-1.5"
-        >
-          <div className={cn("rounded-lg overflow-x-auto border border-border/55 dark:border-white/[0.08]", FROSTED_PANEL_CARD)}>
-            <table className="w-full min-w-[680px] border-collapse text-left text-[11px]">
-              <thead className="sticky top-0 z-10 border-b border-border/60 dark:border-white/[0.08] bg-card/95 dark:bg-black/95 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex-1 min-h-0 flex flex-col px-2 py-1.5 overflow-hidden">
+          <div
+            role="region"
+            aria-label={isVi ? "Bảng theo dõi tín hiệu" : "Signal monitor table"}
+            tabIndex={0}
+            className={cn(
+              "flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin rounded-lg border border-border/55 dark:border-white/[0.08]",
+              FROSTED_PANEL_CARD,
+            )}
+          >
+            <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left text-[11px]">
+              <thead className="sticky top-0 z-10 bg-card dark:bg-[#09090b] text-[11px] text-muted-foreground">
                 <tr>
-                  <th className="px-2.5 py-1.5 font-medium">Symbol</th>
-                  <th className="px-2.5 py-1.5 font-medium">Setup</th>
-                  <th className="px-2.5 py-1.5 font-medium">TF</th>
-                  <th className="px-2.5 py-1.5 font-medium text-right">Score</th>
-                  <th className="px-2.5 py-1.5 font-medium text-right">R:R</th>
-                  <th className="px-2.5 py-1.5 font-medium">Source</th>
-                  <th className="px-2.5 py-1.5 font-medium">Exec</th>
-                  <th className="px-2.5 py-1.5 font-medium text-right">State</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Symbol</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Setup</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">TF</th>
+                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">Score</th>
+                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">R:R</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Source</th>
+                  <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Exec</th>
+                  <th className="px-2.5 py-1.5 font-medium text-right border-b border-border/60 dark:border-white/[0.08]">State</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/40 dark:divide-white/[0.06]">
+              <tbody className="[&_tr:not(:last-child)>td]:border-b [&_tr:not(:last-child)>td]:border-border/40 dark:[&_tr:not(:last-child)>td]:border-white/[0.06]">
                 {filteredSignals.map((sig) => {
                   const isLive = isLiveLinkedSignal(sig);
                   const setupLabel = isVi
@@ -335,10 +352,8 @@ export function SignalsTab({
                       <td className="px-2.5 py-1.5 font-mono tabular-nums text-right text-foreground/90 whitespace-nowrap">
                         {sig.rr.toFixed(1)}
                       </td>
-                      <td className="px-2.5 py-1.5 whitespace-nowrap">
-                        <Badge variant="outline" size="sm" className="font-mono text-[10px] lowercase">
-                          {sig.signalSource}
-                        </Badge>
+                      <td className="px-2.5 py-1.5 whitespace-nowrap font-mono text-[10.5px] text-muted-foreground lowercase">
+                        {sig.signalSource}
                       </td>
                       <td className="px-2.5 py-1.5 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1">

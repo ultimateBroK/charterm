@@ -310,6 +310,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   useEffect(() => {
     if (activeTab !== "signals" || isChartMaximized) return;
     const ac = new AbortController();
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      ac.abort();
+    }, 10_000);
     setSignalsLoading(true);
     setSignalsError(null);
     void fetchDeskSignals({ limit: 100 }, ac.signal)
@@ -319,14 +324,26 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         setExecutionSplit(res.executionSplit);
       })
       .catch((err: unknown) => {
+        if (timedOut) {
+          setSignalsError(
+            isVi
+              ? "Hết thời gian tải tín hiệu (10s). Bấm thử lại."
+              : "Signal request timed out (10s). Click retry.",
+          );
+          return;
+        }
         if (ac.signal.aborted) return;
         setSignalsError(err instanceof Error ? err.message : "Failed to load signals");
       })
       .finally(() => {
-        if (!ac.signal.aborted) setSignalsLoading(false);
+        clearTimeout(timeoutId);
+        if (!ac.signal.aborted || timedOut) setSignalsLoading(false);
       });
-    return () => ac.abort();
-  }, [activeTab, isChartMaximized, signalsRefreshTick]);
+    return () => {
+      clearTimeout(timeoutId);
+      ac.abort();
+    };
+  }, [activeTab, isChartMaximized, signalsRefreshTick, isVi]);
 
   // Fetch immutable signal detail + events when drawer opens for a row
   const selectedSignalId = selectedSignal?.id ?? null;
@@ -655,7 +672,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       className={cn(
                         isChartMaximized
                           ? "h-6 min-h-0 shrink-0 px-1.5 sm:px-2 rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
-                          : `h-full shrink-0 px-1 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[10px] sm:text-[11px] gap-0.5 sm:gap-1.5`,
+                          : `h-full shrink-0 px-1.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-[11px] gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
@@ -671,16 +688,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       />
                       <span>{tab.labelShort}</span>
                       {tab.count > 0 && (
-                        <Tabs.Badge
+                        <span
                           className={cn(
-                            "h-3.5 sm:h-4 min-w-3.5 sm:min-w-4 px-1 text-[9.5px] sm:text-micro font-mono tabular-nums",
+                            "hidden min-[420px]:inline font-mono tabular-nums text-[10.5px] font-normal text-muted-foreground",
                             isChartMaximized &&
                               (tab.id === "positions" || tab.id === "orders") &&
-                              "bg-primary/12 text-primary",
+                              "text-primary",
                           )}
                         >
                           {tab.count}
-                        </Tabs.Badge>
+                        </span>
                       )}
                     </Tabs.Trigger>
                   );
@@ -1102,15 +1119,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 className="w-72 p-3 rounded-xl z-50 space-y-3 text-xs"
               >
                 <div className="flex items-center justify-between border-b border-border-subtle pb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-                    {isVi ? "Hiển thị & Bộ lọc" : "Display & Filters"}
+                  <span className="text-xs font-medium text-foreground">
+                    {isVi ? "Hiển thị & bộ lọc" : "Display & filters"}
                   </span>
                   <button
                     type="button"
                     onClick={onOpenOverlaySettings}
                     className="text-micro text-primary hover:underline cursor-pointer"
                   >
-                    {isVi ? "Nâng cao →" : "Advanced →"}
+                    {isVi ? "Nâng cao" : "Advanced"}
                   </button>
                 </div>
 
