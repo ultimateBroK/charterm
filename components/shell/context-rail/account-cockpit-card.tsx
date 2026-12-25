@@ -1,7 +1,6 @@
 "use client";
 
 import React, { memo, useState, useCallback, useEffect } from "react";
-import { WalletIcon } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
@@ -252,50 +251,44 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
     ];
 
   return (
-    <section className="flex flex-col gap-1.5 p-2 text-card-foreground">
-      {/* Avionics Bay 01 Header — index chip + title + broker inline + LIVE + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-micro text-muted-foreground font-semibold min-h-5">
+    <section className="flex flex-col gap-2 p-3 text-card-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-micro font-bold px-1 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
-            01
-          </span>
-          <WalletIcon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="uppercase tracking-wide whitespace-nowrap">
-            {isVi ? "Tài Khoản" : "Account"}
+          <span className="text-foreground/90 whitespace-nowrap">
+            {isVi ? "Tài khoản" : "Account"}
           </span>
           <span
-            className="normal-case font-normal text-micro text-muted-foreground/85 truncate"
+            className="font-normal text-micro text-muted-foreground truncate"
             title={brokerName}
           >
             · {brokerName}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {account?.isLive ? (
-            <Badge
-              variant="success"
-              size="sm"
-              dot
+            <span
               title={isProprAccount ? "Propr Live (Hyperliquid)" : "MT5 WebSocket/Polling Active"}
-              className="font-semibold"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-bull"
             >
-              LIVE
-            </Badge>
+              <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
+              Live
+            </span>
+          ) : account ? (
+            <span
+              title={isProprAccount ? "Propr Read-Only Feed" : "MT5 Demo / Evaluation Feed"}
+              className="text-[11px] font-mono text-muted-foreground"
+            >
+              Demo
+            </span>
           ) : (
             <Badge
               variant="outline"
               size="sm"
-              title={
-                account
-                  ? isProprAccount
-                    ? "Propr Read-Only Feed"
-                    : "MT5 Demo / Evaluation Feed"
-                  : "Offline (Preview Fallback)"
-              }
-              className="font-mono font-semibold text-muted-foreground"
+              title="Offline (Preview Fallback)"
+              className="font-mono font-medium text-muted-foreground"
             >
-              {account ? "DEMO" : "SIM"}
+              Sim
             </Badge>
           )}
           <Button
@@ -390,14 +383,14 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         <div className="flex flex-col gap-1 pt-1.5 border-t border-border-subtle">
           <div className="flex items-center justify-between gap-2">
             <span
-              className="font-semibold text-foreground text-xs leading-tight"
+              className="font-medium text-foreground text-xs leading-tight truncate"
               title={`${firmName} · ${modelDisplayName}`}
             >
               {firmName}
             </span>
-            <Badge variant={phaseMeta.variant} size="sm" className="font-semibold shrink-0">
+            <span className="text-[11px] text-muted-foreground shrink-0">
               {phaseMeta.label}
-            </Badge>
+            </span>
           </div>
 
           {!isProprAccount && (
@@ -517,7 +510,8 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             </div>
           </div>
 
-          {/* Avionics Segmented Linear Margin Load Gauge */}
+          {/* Margin Load Gauge — shown only when margin is actively used */}
+          {margin > 0 && (
           <div className="flex flex-col gap-1 px-2 py-1.5 rounded-lg bg-muted/20 border border-border-subtle">
             <div className="flex items-center justify-between text-micro">
               <span className="text-muted-foreground font-medium whitespace-nowrap">
@@ -586,6 +580,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               />
             </LinearGauge>
           </div>
+          )}
       </CollapsibleContent>
     </section>
   );

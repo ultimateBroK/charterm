@@ -2,7 +2,6 @@
 
 import React, { memo, useState, useCallback, useMemo, useEffect } from "react";
 import {
-  ClockIcon,
   ZapIcon,
   FlameIcon,
   RadioIcon,
@@ -212,42 +211,38 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
   }, [now, isClosed, activeKillzones, isVi]);
 
   return (
-    <section className="flex flex-col gap-2 p-2.5 text-card-foreground">
-      {/* Avionics Bay 03 Header — index chip + title + live market status + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
+    <section className="flex flex-col gap-2 p-3 text-card-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
-            03
-          </span>
-          <ClockIcon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">
-            {isVi ? "Phiên Giao Dịch" : "Forex Sessions"}
+          <span className="text-foreground/90 whitespace-nowrap">
+            {isVi ? "Phiên giao dịch" : "Sessions"}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="normal-case text-[11px] text-muted-foreground/90 whitespace-nowrap inline-flex items-baseline gap-1">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] text-muted-foreground whitespace-nowrap inline-flex items-baseline gap-1">
             <span>VN</span>
             <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium" />
           </span>
           {isClosed ? (
-            <Badge variant="warning" size="sm" className="font-semibold whitespace-nowrap">
-              {isVi ? "ĐÓNG" : "CLOSED"}
+            <Badge variant="warning" size="sm" className="font-medium whitespace-nowrap">
+              {isVi ? "Đóng" : "Closed"}
             </Badge>
           ) : (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {holidayNotice && (
                 <Badge
                   variant="warning"
                   size="sm"
-                  className="font-semibold"
+                  className="font-medium"
                   title={holidayNotice}
                 >
-                  {isVi ? "LỄ" : "HOL"}
+                  {isVi ? "Lễ" : "Holiday"}
                 </Badge>
               )}
-              <Badge variant="success" size="sm" dot className="font-semibold whitespace-nowrap">
-                {isVi ? "MỞ" : "OPEN"}
-              </Badge>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-bull whitespace-nowrap">
+                <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
+                {isVi ? "Mở" : "Open"}
+              </span>
             </span>
           )}
           <Button

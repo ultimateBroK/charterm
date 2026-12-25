@@ -48,10 +48,10 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("Số dư (Balance)");
     expect(html).toContain("Ký quỹ đã dùng");
 
-    // 2. Challenge card is expanded by default (shows Profit Target & Shields)
+    // 2. Challenge card is expanded by default (shows Profit Target & Limits)
     expect(html).toContain("Mục Tiêu");
-    expect(html).toContain("Khiên Ngày");
-    expect(html).toContain("Khiên Tổng");
+    expect(html).toContain("Giới hạn lỗ ngày");
+    expect(html).toContain("Sụt giảm tối đa");
 
     // 3. Session card is expanded by default (shows 4 session pills SYD, TKO, LDN, NYC)
     expect(html).toContain("SYD");
@@ -77,7 +77,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).not.toContain("Số dư (Balance)");
     expect(html).not.toContain("Ký quỹ đã dùng");
     // Account title is still visible in header
-    expect(html).toContain("Tài Khoản");
+    expect(html).toContain("Tài khoản");
   });
 
   it("renders Prop firm phase badge and quick switcher buttons in AccountCockpitCard", () => {
@@ -141,7 +141,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("12.2R");
     expect(html).toContain('data-slot="session-radar-24h"');
     expect(html).toContain("24H RADAR (VN)");
-    expect(html).toContain('aria-label="Mức sử dụng ký quỹ"');
+    expect(html).not.toContain('aria-label="Mức sử dụng ký quỹ"');
   });
 
   it("renders selected Propr Live account telemetry in ContextRail instead of MT5 mock fallback", () => {
@@ -188,7 +188,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("2-Step GOAT · Phase 1");
     expect(html).toContain("$5,003.21");
     expect(html).toContain("$5,000.00");
-    expect(html).toContain("LIVE");
+    expect(html).toContain("Live");
     expect(html).not.toContain("FTMO / Exness Real Server");
     expect(html).not.toContain("$102,450.80");
     expect(html).not.toContain("Tùy biến (Custom)");

@@ -3,8 +3,6 @@
 import React, { memo, useState, useCallback, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  CalendarIcon,
-  AlertTriangleIcon,
   ShieldCheckIcon,
   ExternalLinkIcon,
 } from "lucide-react";
@@ -122,24 +120,19 @@ export const NewsRadarCard = memo(function NewsRadarCard({
     highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <section className="flex flex-col gap-2 p-2.5 text-card-foreground">
-      {/* Avionics Bay 04 Header — index chip + single line title, red badge + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground uppercase font-semibold h-5">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-[10px] font-bold px-1 py-0.25 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
-            04
-          </span>
-          <CalendarIcon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="tracking-wider truncate">
+    <section className="flex flex-col gap-2 p-3 text-card-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium h-5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="truncate text-foreground/90">
             {headerTitle}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {redCount > 0 && (
-            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-[11px] font-sans font-semibold">
+            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-[11px] font-sans font-medium">
               <RollingNumber value={redCount} className="font-mono" />
-              <span>{isVi ? "ĐỎ" : "RED"}</span>
+              <span>{isVi ? "Đỏ" : "High"}</span>
             </Badge>
           )}
           <Button
@@ -176,10 +169,10 @@ export const NewsRadarCard = memo(function NewsRadarCard({
       {hasActiveLockout && (
         <Alert tone="destructive" variant="plain" className="px-2.5 py-1.5">
           <Alert.Icon />
-          <Alert.Title className="font-sans text-xs font-semibold">
+          <Alert.Title className="font-sans text-xs font-medium">
             {isVi
-              ? "KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!"
-              : "LOCKOUT: No trading around red news (±2m)!"}
+              ? "Khóa lệnh: không giao dịch quanh tin đỏ (±2m)"
+              : "Lockout: no trading around high-impact news (±2m)"}
           </Alert.Title>
         </Alert>
       )}
@@ -251,44 +244,50 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                             const isHigh = ev.impact === "high";
                             const isMedium = ev.impact === "medium";
                             return (
-                              <div
+                              <Link
                                 key={`${ev.at}-${ev.currency}-${idx}`}
-                                className="relative flex flex-col gap-0.5 pl-3 pr-2 py-1.5 hover:bg-muted/30 transition-colors"
+                                to="/macro"
+                                search={{ tab: "calendar" }}
+                                className="flex flex-col gap-0.5 px-2.5 py-1.5 hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 transition-colors"
                                 title={
                                   isVi
                                     ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`
                                     : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
                                 }
                               >
-                                <span
-                                  className={cn(
-                                    "absolute inset-y-1.5 left-1 w-[3px] rounded-full",
-                                    isHigh
-                                      ? "bg-bear"
-                                      : isMedium
-                                        ? "bg-warn"
-                                        : "bg-muted-foreground/35",
-                                  )}
-                                  aria-hidden="true"
-                                />
-
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <Badge
-                                    variant={isHigh ? "destructive" : isMedium ? "warning" : "outline"}
-                                    size="sm"
-                                    className="h-4 px-1 text-[9.5px] font-mono font-bold shrink-0"
+                                  <span
+                                    className={cn(
+                                      "size-1.5 rounded-full shrink-0",
+                                      isHigh
+                                        ? "bg-bear"
+                                        : isMedium
+                                          ? "bg-warn"
+                                          : "bg-muted-foreground/35",
+                                    )}
+                                    aria-hidden="true"
+                                  />
+                                  <span
+                                    className={cn(
+                                      "text-[10.5px] font-mono tabular-nums shrink-0",
+                                      isHigh
+                                        ? "font-semibold text-bear"
+                                        : isMedium
+                                          ? "font-medium text-warn"
+                                          : "text-muted-foreground",
+                                    )}
                                   >
                                     {ev.currency}
-                                  </Badge>
-                                  <span className="text-[10.5px] text-foreground font-medium leading-tight truncate">
+                                  </span>
+                                  <span className="text-[11px] text-foreground font-medium leading-tight truncate">
                                     {ev.title}
                                   </span>
                                 </div>
 
-                                <div className="text-[10px] font-mono text-muted-foreground truncate">
+                                <div className="pl-3 text-[10px] font-mono tabular-nums text-muted-foreground truncate">
                                   {ev.actual ? (
                                     <span>
-                                      <span className="text-foreground font-semibold">
+                                      <span className="text-foreground font-medium">
                                         {isVi ? `TT: ${ev.actual}` : `Act: ${ev.actual}`}
                                       </span>
                                       <span className="opacity-80">
@@ -306,7 +305,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                     </span>
                                   )}
                                 </div>
-                              </div>
+                              </Link>
                             );
                           })}
                         </div>

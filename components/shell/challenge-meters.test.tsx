@@ -59,8 +59,8 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
     // Header checks
-    expect(html).toContain("Thách Thức Quỹ");
-    expect(html).toContain("AN TOÀN");
+    expect(html).toContain("Thách thức quỹ");
+    expect(html).toContain("An toàn");
 
     // Hero Semi-Arc (Mục Tiêu)
     expect(html).toContain("Mục Tiêu");
@@ -71,16 +71,16 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("Thiếu:");
     expect(html).toContain("$589.69");
 
-    // Dial 3A (Khiên Ngày)
-    expect(html).toContain("Khiên Ngày");
+    // Dial 3A (Giới hạn lỗ ngày)
+    expect(html).toContain("Giới hạn lỗ ngày");
     expect(html).toContain("12.2R");
     expect(html).toContain("Đệm:");
     expect(html).toContain("$610.31");
     expect(html).toContain("Hạn mức:");
     expect(html).toContain("$400");
 
-    // Dial 3B (Khiên Tổng)
-    expect(html).toContain("Khiên Tổng");
+    // Dial 3B (Sụt giảm tối đa)
+    expect(html).toContain("Sụt giảm tối đa");
     expect(html).toContain("24.2R");
     expect(html).toContain("Đệm:");
     expect(html).toContain("$1,210.31");
@@ -89,13 +89,9 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("Sàn:");
     expect(html).toContain("$9,000");
 
-    // Disciplined remainder badge
-    expect(html).toContain("Kỷ luật ngày:");
-    expect(html).toContain("Còn 12.2R");
-    expect(html).not.toContain("/2R");
-
-    // Accordion rule
-    expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
+    // Disciplined line & Rule 8.7 accordion stay hidden in safe state
+    expect(html).not.toContain("Kỷ luật ngày:");
+    expect(html).not.toContain("Cấm nhồi lệnh (Mục 8.7)");
 
     // 3 Gauge SVG primitives are present (1 Hero 230° calibrated dial + 2 Twin Shield 230° dials)
     const heroViewBoxMatches = html.match(/viewBox="-242 -242 484 368\.524"/g);
@@ -109,8 +105,8 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("var(--warn)");
     expect(html).toContain("var(--bull)");
 
-    // Avionics bay index + needle pointer + zone calibration marks render cleanly
-    expect(html).toContain(">02<");
+    // Decorative 02 index chip removed; needle pointer still renders
+    expect(html).not.toContain(">02<");
     expect(html).toContain("<polygon");
   });
 
@@ -118,8 +114,8 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     const rawHtml = renderToString(<ChallengeMeters risk={mockRiskDanger} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("NGUY HIỂM");
-    expect(html).toContain("NGUY HIỂM: Sát giới hạn ngày (còn 1.0R)");
+    expect(html).toContain("Nguy hiểm");
+    expect(html).toContain("Nguy hiểm: sát giới hạn ngày (còn 1.0R)");
     expect(html).not.toContain("KHÓA: Chạm giới hạn lỗ ngày");
     expect(html).toContain("1.0R");
     expect(html).toContain("Lỗ:");
@@ -160,11 +156,11 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     );
     const html = renderToString(<ChallengeMeters risk={riskWarning} />).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("CẢNH BÁO");
+    expect(html).toContain("Cảnh báo");
     expect(html).toContain("3.7R");
     expect(html).toContain("29.5R");
     expect(html).toContain("43%");
-    expect(html).toContain("Còn 3.7R (43%)");
+    expect(html).toContain("3.7R (43%)");
     expect(html).not.toContain("KHÓA: Chạm giới hạn lỗ ngày");
     expect(html).not.toContain("LOCKED: Daily loss limit hit");
   });
@@ -179,7 +175,7 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     const riskBreached = calculateRiskGuard(breachedAcc, [], [], RISK_GUARD_PRESETS.goat_p1);
     const html = renderToString(<ChallengeMeters risk={riskBreached} />).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("VI PHẠM");
+    expect(html).toContain("Vi phạm");
     expect(html).toContain("KHÓA: Chạm giới hạn lỗ ngày");
   });
 
@@ -194,7 +190,7 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     const riskMaxBreached = calculateRiskGuard(maxBreachedAcc, [], [], RISK_GUARD_PRESETS.goat_p1);
     const html = renderToString(<ChallengeMeters risk={riskMaxBreached} />).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("VI PHẠM");
+    expect(html).toContain("Vi phạm");
     expect(html).toContain("KHÓA: Chạm giới hạn lỗ tối đa");
   });
 
@@ -203,9 +199,9 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
       <ChallengeMeters risk={mockRiskSafe} defaultCollapsed={true} />
     );
 
-    expect(html).toContain("Thách Thức Quỹ");
-    expect(html).not.toContain("Khiên Ngày");
-    expect(html).not.toContain("Khiên Tổng");
+    expect(html).toContain("Thách thức quỹ");
+    expect(html).not.toContain("Giới hạn lỗ ngày");
+    expect(html).not.toContain("Sụt giảm tối đa");
   });
 
   it("renders account age calculated from earliest trade", () => {
@@ -235,26 +231,24 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("15/10/2026");
   });
 
-  it("renders Phase 1 model badge and target properly", () => {
+  it("renders Phase 1 target properly without duplicate phase badge", () => {
     const riskP1 = calculateRiskGuard(mockSafeAccount, [], [], RISK_GUARD_PRESETS.ftmo_p1);
     const rawHtml = renderToString(<ChallengeMeters risk={riskP1} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("P1");
-    expect(html).toContain("Phase 1");
-    expect(html).toContain("Target: <strong class=\"text-foreground\">10%</strong>");
+    expect(html).not.toContain(">P1<");
+    expect(html).toContain('Target: <strong class="text-foreground font-medium">10%</strong>');
     expect(html).toContain("Mục Tiêu");
     expect(html).toContain("$1,000");
   });
 
-  it("renders Phase 2 model badge and target properly", () => {
+  it("renders Phase 2 target properly without duplicate phase badge", () => {
     const riskP2 = calculateRiskGuard(mockSafeAccount, [], [], RISK_GUARD_PRESETS.ftmo_p2);
     const rawHtml = renderToString(<ChallengeMeters risk={riskP2} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("P2");
-    expect(html).toContain("Phase 2");
-    expect(html).toContain("Target: <strong class=\"text-foreground\">5%</strong>");
+    expect(html).not.toContain(">P2<");
+    expect(html).toContain('Target: <strong class="text-foreground font-medium">5%</strong>');
     expect(html).toContain("Mục Tiêu");
     expect(html).toContain("$500");
   });

@@ -262,7 +262,7 @@ export const StatusBar = memo(function StatusBar({
           onClick={onOpenPortfolio}
           title={connectionTitle}
           data-slot="status-mt5-well"
-          className="pl-1"
+          className="pl-2 min-w-[82px]"
         >
           <Badge
             variant={isConnected ? "success" : "destructive"}
@@ -422,7 +422,7 @@ export const StatusBar = memo(function StatusBar({
               />
               <span
                 className={cn(
-                  "font-mono text-micro font-medium tracking-wide uppercase",
+                  "font-mono text-micro font-medium",
                   isMarketClosed ? "text-muted-foreground" : "text-foreground/85",
                 )}
               >
@@ -456,10 +456,10 @@ export const StatusBar = memo(function StatusBar({
           aria-live="off"
           data-slot="status-clock-well"
           title={clockTitle}
-          className="hidden sm:inline-flex pr-1"
+          className="hidden sm:inline-flex pr-2.5"
         >
           <span className="hidden xl:inline-flex items-baseline gap-1 text-muted-foreground/70">
-            <span className="font-sans text-micro font-medium tracking-wider uppercase">
+            <span className="font-sans text-micro font-medium">
               {secondaryClockLabel}
             </span>
             <span className="font-mono tabular-nums text-[11px]">{secondaryClockValue}</span>
@@ -469,7 +469,7 @@ export const StatusBar = memo(function StatusBar({
             <ClockIcon className="size-3 text-muted-foreground/55 shrink-0" aria-hidden="true" />
             <span
               className={cn(
-                "font-sans text-micro font-semibold tracking-wider uppercase",
+                "font-sans text-micro font-medium",
                 primaryClockToneClass,
               )}
             >

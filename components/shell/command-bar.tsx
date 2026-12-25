@@ -284,12 +284,12 @@ export function CommandBar({
           <Badge
             variant="warning"
             size="sm"
-            dot="pulse"
+            dot
             className="hidden lg:inline-flex"
             title={
               isVi
-                ? `Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`
-                : `High-impact news warning: ${upcomingHighImpact.event.title}. Playbook 8.7 & 9.2 rules: Lockout 15m before/after.`
+                ? `Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Playbook 8.7 & 9.2: khóa lệnh trước/sau 15 phút.`
+                : `High-impact news warning: ${upcomingHighImpact.event.title}. Playbook 8.7 & 9.2: lockout 15m before/after.`
             }
           >
             <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
@@ -328,13 +328,13 @@ export function CommandBar({
           <span className="inline-flex items-center gap-1.5 min-w-0">
             <SearchIcon
               className={cn(
-                "size-3.5 shrink-0 transition-[color,transform] duration-200 group-hover:scale-110",
+                "size-3.5 shrink-0 transition-colors duration-150",
                 commandPaletteOpen ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
               )}
               aria-hidden="true"
             />
             <span className="hidden xl:inline text-micro font-sans truncate text-muted-foreground/85 group-hover:text-foreground transition-colors">
-              {isVi ? "Tìm nhanh…" : "Search…"}
+              {isVi ? "Tìm" : "Search"}
             </span>
           </span>
           <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">

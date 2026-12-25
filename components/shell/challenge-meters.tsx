@@ -7,7 +7,6 @@ import {
   CalendarDaysIcon,
   ClockIcon,
   LockIcon,
-  ShieldCheckIcon,
   TargetIcon,
 } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
@@ -208,48 +207,30 @@ export const ChallengeMeters = memo(function ChallengeMeters({
         className
       )}
     >
-      {/* Avionics Bay 02 Header — index chip + title + phase + status + chevron */}
-      <div className="flex items-center justify-between gap-1.5 text-micro text-muted-foreground font-semibold min-h-5">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-5">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="font-mono text-micro font-bold px-1 py-0.5 rounded bg-muted/60 border border-border-subtle text-muted-foreground leading-none shrink-0">
-            02
-          </span>
-          <ShieldCheckIcon className="size-3.5 text-muted-foreground shrink-0" />
-          <span className="uppercase tracking-wide truncate" title={isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}>
-            {isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}
+          <span className="truncate text-foreground/90" title={isVi ? "Thách thức quỹ" : "Prop Firm Challenge"}>
+            {isVi ? "Thách thức quỹ" : "Prop Firm Challenge"}
           </span>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <Badge
-            variant={phaseBadge.variant}
-            size="sm"
-            className="font-semibold whitespace-nowrap"
-            title={phaseBadge.label}
-          >
-            {phaseBadge.shortLabel}
-          </Badge>
-          <Badge
-            variant={
-              risk.overallStatus === "safe"
-                ? "outline"
-                : risk.overallStatus === "warning"
-                  ? "warning"
-                  : "destructive"
-            }
-            size="sm"
-            className={cn(
-              "font-semibold whitespace-nowrap",
-              risk.overallStatus === "safe" && "text-foreground/85",
-            )}
-          >
-            {risk.overallStatus === "safe"
-              ? (isVi ? "AN TOÀN" : "SAFE")
-              : risk.overallStatus === "warning"
-                ? (isVi ? "CẢNH BÁO" : "WARNING")
+        <div className="flex items-center gap-1.5 shrink-0">
+          {risk.overallStatus === "safe" ? (
+            <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+              {isVi ? "An toàn" : "Safe"}
+            </span>
+          ) : (
+            <Badge
+              variant={risk.overallStatus === "warning" ? "warning" : "destructive"}
+              size="sm"
+              className="font-medium whitespace-nowrap"
+            >
+              {risk.overallStatus === "warning"
+                ? (isVi ? "Cảnh báo" : "Warning")
                 : risk.overallStatus === "danger"
-                  ? (isVi ? "NGUY HIỂM" : "DANGER")
-                  : (isVi ? "VI PHẠM" : "BREACHED")}
-          </Badge>
+                  ? (isVi ? "Nguy hiểm" : "Danger")
+                  : (isVi ? "Vi phạm" : "Breached")}
+            </Badge>
+          )}
           <Button
             variant="ghost"
             size="icon-xs"
@@ -265,25 +246,19 @@ export const ChallengeMeters = memo(function ChallengeMeters({
       </div>
 
       <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-1.5">
-          {/* Flat Model & Target Strip — zero extra card border */}
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-0.5 text-caption">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-semibold text-foreground truncate" title={modelDisplayName}>
-                {modelDisplayName}
-              </span>
-              <span className="text-muted-foreground/60">·</span>
-              <span className="text-micro text-muted-foreground whitespace-nowrap">
-                {phaseBadge.label}
-              </span>
-            </div>
+          {/* Flat Model & Target Strip — single line without repeating phase */}
+          <div className="flex items-center justify-between gap-x-2 px-0.5 text-caption">
+            <span className="font-medium text-foreground truncate" title={modelDisplayName}>
+              {modelDisplayName}
+            </span>
             <div className="flex items-center gap-1 text-micro shrink-0">
               {isFunded ? (
-                <span className="text-bull font-bold whitespace-nowrap">
+                <span className="text-bull font-medium whitespace-nowrap">
                   {isVi ? "Không áp target" : "No Target"}
                 </span>
               ) : (
                 <span className="text-muted-foreground whitespace-nowrap font-mono tabular-nums">
-                  Target: <strong className="text-foreground">{risk.profitTarget.targetPercent}%</strong>
+                  Target: <strong className="text-foreground font-medium">{risk.profitTarget.targetPercent}%</strong>
                 </span>
               )}
             </div>
@@ -522,7 +497,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   padding={34}
                   transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
                   className="w-full h-full"
-                  aria-label={isVi ? "Khiên Ngày" : "Daily Shield"}
+                  aria-label={isVi ? "Giới hạn lỗ ngày" : "Daily Loss Limit"}
                 >
                   <GaugeZones
                     zones={RISK_SHIELD_ZONES}
@@ -578,8 +553,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   >
                     {() => (
                       <div className="flex flex-col gap-0.5 text-micro">
-                        <span className="text-micro font-semibold text-muted-foreground">
-                          {isVi ? "Khiên Ngày" : "Daily Shield"}
+                        <span className="text-micro font-medium text-muted-foreground">
+                          {isVi ? "Giới hạn lỗ ngày" : "Daily Loss Limit"}
                         </span>
                         <span className="font-semibold">
                           {isVi ? "Đệm: " : "Buffer: "}
@@ -602,8 +577,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   </GaugeTooltip>
                 </Gauge>
               </div>
-              <span className="text-micro font-semibold text-muted-foreground whitespace-nowrap">
-                {isVi ? "Khiên Ngày" : "Daily Shield"}
+              <span className="text-micro font-medium text-muted-foreground whitespace-nowrap">
+                {isVi ? "Giới hạn lỗ ngày" : "Daily Loss Limit"}
               </span>
               <div className="flex items-center justify-center gap-1 text-xs mt-0.5 max-w-full min-w-0 whitespace-nowrap">
                 <span className="text-muted-foreground text-micro shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
@@ -704,7 +679,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   padding={34}
                   transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
                   className="w-full h-full"
-                  aria-label={isVi ? "Khiên Tổng" : "Max DD Shield"}
+                  aria-label={isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
                 >
                   <GaugeZones
                     zones={RISK_SHIELD_ZONES}
@@ -760,8 +735,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   >
                     {() => (
                       <div className="flex flex-col gap-0.5 text-micro">
-                        <span className="text-micro font-semibold text-muted-foreground">
-                          {isVi ? "Khiên Tổng" : "Max DD Shield"}
+                        <span className="text-micro font-medium text-muted-foreground">
+                          {isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
                         </span>
                         <span className="font-semibold">
                           {isVi ? "Đệm: " : "Buffer: "}
@@ -784,8 +759,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   </GaugeTooltip>
                 </Gauge>
               </div>
-              <span className="text-micro font-semibold text-muted-foreground whitespace-nowrap">
-                {isVi ? "Khiên Tổng" : "Max DD Shield"}
+              <span className="text-micro font-medium text-muted-foreground whitespace-nowrap">
+                {isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
               </span>
               <div className="flex items-center justify-center gap-1 text-xs mt-0.5 max-w-full min-w-0 whitespace-nowrap">
                 <span className="text-muted-foreground text-micro shrink-0">{isVi ? "Đệm:" : "Buffer:"}</span>
@@ -896,10 +871,10 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     <Alert.Icon>
                       <AlertOctagonIcon className="size-3 shrink-0" />
                     </Alert.Icon>
-                    <Alert.Title className="text-xs font-semibold">
+                    <Alert.Title className="text-xs font-medium">
                       {isVi
-                        ? `NGUY HIỂM: Sát giới hạn ngày (còn ${risk.daily.remainingInR.toFixed(1)}R)`
-                        : `DANGER: Near daily limit (${risk.daily.remainingInR.toFixed(1)}R left)`}
+                        ? `Nguy hiểm: sát giới hạn ngày (còn ${risk.daily.remainingInR.toFixed(1)}R)`
+                        : `Danger: near daily limit (${risk.daily.remainingInR.toFixed(1)}R left)`}
                     </Alert.Title>
                   </Alert>
                 )}
@@ -911,35 +886,26 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               >
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <AlertTriangleIcon className="size-3.5 text-warn shrink-0" />
-                  <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>
+                  <span className="whitespace-nowrap">{isVi ? "Còn lại hôm nay:" : "Remaining today:"}</span>
                 </div>
-                <span className="text-warn font-semibold tabular-nums whitespace-nowrap shrink-0">
+                <span className="text-warn font-medium tabular-nums whitespace-nowrap shrink-0">
                   {isVi
-                    ? `Còn ${risk.daily.remainingInR.toFixed(1)}R (${Math.round(dailyBufferPct)}%)`
-                    : `${risk.daily.remainingInR.toFixed(1)}R left (${Math.round(dailyBufferPct)}%)`}
+                    ? `${risk.daily.remainingInR.toFixed(1)}R (${Math.round(dailyBufferPct)}%)`
+                    : `${risk.daily.remainingInR.toFixed(1)}R (${Math.round(dailyBufferPct)}%)`}
                 </span>
               </div>
-            ) : (
-              <div
-                className="px-2 py-1 flex items-center justify-between gap-2"
-                title={hasDailyLimit ? `1R = ${fmtMoney(risk.config.oneRAmount)}` : undefined}
-              >
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <ShieldCheckIcon className="size-3.5 text-muted-foreground shrink-0" />
-                  <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>
-                </div>
-                <span className="text-foreground font-semibold tabular-nums whitespace-nowrap shrink-0">
-                  {!hasDailyLimit
-                    ? (isVi ? "Không giới hạn ngày" : "No daily limit")
-                    : isVi
-                      ? `Còn ${risk.daily.remainingInR.toFixed(1)}R`
-                      : `${risk.daily.remainingInR.toFixed(1)}R remaining`}
+            ) : !hasDailyLimit ? (
+              <div className="px-2 py-1 flex items-center justify-between gap-2 text-muted-foreground">
+                <span className="whitespace-nowrap">{isVi ? "Giới hạn ngày:" : "Daily limit:"}</span>
+                <span className="text-foreground font-medium whitespace-nowrap shrink-0">
+                  {isVi ? "Không giới hạn" : "None"}
                 </span>
               </div>
-            )}
+            ) : null}
           </div>
 
-          {/* 4. Compact DCA Warning Rule (Mục 8.7 Playbook) */}
+          {/* Averaging-down warning shown only when risk status is elevated */}
+          {risk.overallStatus !== "safe" && (
           <div className="flex flex-col gap-1">
             <Button
               variant="outline"
@@ -949,8 +915,8 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               className={cn("w-full h-auto px-2 py-1 rounded-lg justify-between text-caption hover:not-disabled:text-foreground text-left font-sans transition-colors duration-150", FROSTED_PANEL_CHIP)}
             >
               <div className="flex items-center gap-1.5 font-medium min-w-0">
-                <AlertOctagonIcon className="size-3.5 text-muted-foreground shrink-0" />
-                <span className="truncate">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
+                <AlertOctagonIcon className="size-3.5 text-warn shrink-0" />
+                <span className="truncate">{isVi ? "Không nhồi lệnh lỗ (Mục 8.7)" : "No averaging down (Rule 8.7)"}</span>
               </div>
               <ToggleChevron open={showDcaInfo} className="size-3.5 text-muted-foreground shrink-0" />
             </Button>
@@ -958,11 +924,12 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             <CollapsibleContent open={showDcaInfo}>
               <div className={cn("p-2 rounded-lg text-xs text-foreground/90 leading-relaxed font-sans", FROSTED_PANEL_SUBCARD)}>
                 {isVi
-                  ? "Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!"
-                  : "Never average down on losing trades. Adding 3-5 orders turns 0.5% risk into 4.5%-10% drawdown. Always honor your stop loss!"}
+                  ? "Không nhồi thêm lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Giữ nguyên stop loss cố định."
+                  : "Do not add to losing trades. Adding 3 to 5 orders turns 0.5% risk into 4.5% to 10% drawdown. Keep your stop loss fixed."}
               </div>
             </CollapsibleContent>
           </div>
+          )}
       </CollapsibleContent>
     </section>
   );

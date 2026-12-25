@@ -211,18 +211,17 @@ describe("UI Language & Settings Synchronization", () => {
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
     expect(html).toContain("Prop Firm Challenge");
-    expect(html).toContain("SAFE");
+    expect(html).toContain("Safe");
     expect(html).toContain("Profit Target");
     expect(html).toContain("Achieved:");
     expect(html).toContain("Remaining:");
-    expect(html).toContain("Daily Shield");
-    expect(html).toContain("Max DD Shield");
+    expect(html).toContain("Daily Loss Limit");
+    expect(html).toContain("Max Drawdown");
     expect(html).toContain("Buffer:");
     expect(html).toContain("Limit:");
     expect(html).toContain("Floor:");
-    expect(html).toContain("Daily discipline:");
-    expect(html).toContain("12.2R remaining");
-    expect(html).toContain("No Averaging Down (Rule 8.7)");
+    expect(html).not.toContain("Daily discipline:");
+    expect(html).not.toContain("No Averaging Down (Rule 8.7)");
   });
 
   it("ChallengeMeters renders Vietnamese strings when wrapped in I18nProvider with locale=vi", () => {
@@ -233,19 +232,18 @@ describe("UI Language & Settings Synchronization", () => {
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("Thách Thức Quỹ");
-    expect(html).toContain("AN TOÀN");
+    expect(html).toContain("Thách thức quỹ");
+    expect(html).toContain("An toàn");
     expect(html).toContain("Mục Tiêu");
     expect(html).toContain("Đạt:");
     expect(html).toContain("Thiếu:");
-    expect(html).toContain("Khiên Ngày");
-    expect(html).toContain("Khiên Tổng");
+    expect(html).toContain("Giới hạn lỗ ngày");
+    expect(html).toContain("Sụt giảm tối đa");
     expect(html).toContain("Đệm:");
     expect(html).toContain("Hạn mức:");
     expect(html).toContain("Sàn:");
-    expect(html).toContain("Kỷ luật ngày:");
-    expect(html).toContain("Còn 12.2R");
-    expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
+    expect(html).not.toContain("Kỷ luật ngày:");
+    expect(html).not.toContain("Cấm nhồi lệnh (Mục 8.7)");
   });
 
   it("StatusBar renders bilingual connection status and risk labels", () => {
