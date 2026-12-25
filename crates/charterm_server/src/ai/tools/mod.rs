@@ -20,7 +20,7 @@ pub struct ToolExecutionOutput {
 
 const SERVER_TOOL_NAMES: [&str; 12] = [
     "market_analyze",
-    "market_smc",
+    "market_plan",
     "market_compare",
     "market_scan",
     "market_session",
@@ -51,7 +51,7 @@ pub fn server_tool_definitions() -> Vec<Value> {
     vec![
         fn_def(
             "market_analyze",
-            "Analyze live price, ATR, Support/Resistance levels, session summary, or check if an active Buy/Sell plan hit Entry/TP/SL.",
+            "Analyze live price, ATR, Fibonacci Pivot, Support/Resistance zones (touches/flip/wick/chopped), Price Action candle anatomy & swing structure, or check if an active Buy/Sell plan hit Entry/TP/SL.",
             json!({
                 "type": "object",
                 "properties": {
@@ -59,7 +59,7 @@ pub fn server_tool_definitions() -> Vec<Value> {
                     "timeframe": { "type": "string", "enum": tf_enum },
                     "lookbackDays": { "type": "integer", "minimum": 1, "maximum": 90 },
                     "intent": { "type": "string", "enum": ["overview", "strategy", "levels", "position_eval"] },
-                    "modules": { "type": "array", "items": { "type": "string", "enum": ["atr", "pivot_fib", "sr", "session", "orderflow", "price_action"] } },
+                    "modules": { "type": "array", "items": { "type": "string", "enum": ["atr", "pivot_fib", "sr", "session", "price_action"] } },
                     "position": {
                         "type": "object",
                         "properties": {
@@ -76,16 +76,16 @@ pub fn server_tool_definitions() -> Vec<Value> {
             }),
         ),
         fn_def(
-            "market_smc",
-            "ICT/SMC structure (FVG, OB, BOS/CHoCH, Liquidity, Premium/Discount), full Top-Down plan (H4, H1, M30, M15, M5, session and calendar), or Desk Confluence score.",
+            "market_plan",
+            "Pure Price Action & Support/Resistance multi-timeframe analysis (H4, H1, M30, M15, M5 swing HH/HL/LH/LL, S/R zones with flip/touches, ATR, Fibonacci Pivot, PA setups, session stats, calendar, and PA confluence score).",
             json!({
                 "type": "object",
                 "properties": {
                     "symbol": { "type": "string" },
-                    "mode": { "type": "string", "enum": ["structure", "full", "score"] },
+                    "mode": { "type": "string", "enum": ["full", "structure", "score"] },
                     "timeframe": { "type": "string", "enum": tf_enum },
                     "htfTimeframe": { "type": "string", "enum": tf_enum },
-                    "includeM5": { "type": "boolean", "description": "Include the optional M5 frame in full mode (default true)." },
+                    "includeM5": { "type": "boolean", "description": "Include the M5 frame in full mode (default true)." },
                     "calendarScope": { "type": "string", "enum": ["week", "today", "tomorrow", "next_24h", "upcoming_high"] },
                     "lookbackDays": { "type": "integer", "minimum": 1, "maximum": 60 },
                     "swingLength": { "type": "integer", "minimum": 2, "maximum": 30 }
@@ -109,7 +109,7 @@ pub fn server_tool_definitions() -> Vec<Value> {
         ),
         fn_def(
             "market_scan",
-            "Parallel SMC & Killzone multi-pair radar scan returning qualified setups above minConfluence.",
+            "Parallel Price Action & S/R multi-pair radar scan returning qualified setups above minConfluence.",
             json!({
                 "type": "object",
                 "properties": {
@@ -281,7 +281,7 @@ pub async fn execute_server_tool(
 ) -> ToolExecutionOutput {
     match name {
         "market_analyze" => market::run_market_analyze(state, args).await,
-        "market_smc" => market::run_market_smc(state, args).await,
+        "market_plan" => market::run_market_plan(state, args).await,
         "market_compare" => market::run_market_compare(state, args).await,
         "market_scan" => market::run_market_scan(state, args).await,
         "market_session" => market::run_market_session(state, args).await,
@@ -312,11 +312,11 @@ pub async fn prefetch_slash_analysis_for_non_tools(
 
     let out = match matched.id {
         "plan" => {
-            execute_server_tool(state, "market_smc", json!({ "symbol": sym, "mode": "full" }))
+            execute_server_tool(state, "market_plan", json!({ "symbol": sym, "mode": "full" }))
                 .await
         }
-        "smc" => {
-            execute_server_tool(state, "market_smc", json!({ "symbol": sym, "mode": "score" }))
+        "pa" => {
+            execute_server_tool(state, "market_plan", json!({ "symbol": sym, "mode": "score" }))
                 .await
         }
         "scan" => execute_server_tool(state, "market_scan", json!({})).await,
@@ -392,7 +392,7 @@ mod tests {
         assert_eq!(names.len(), 12);
         for req in [
             "market_analyze",
-            "market_smc",
+            "market_plan",
             "market_compare",
             "market_scan",
             "market_session",

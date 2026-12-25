@@ -1,9 +1,10 @@
 use crate::ai::tools::ToolExecutionOutput;
 use crate::market::calendar::{build_desk_calendar, CalendarFilterParams};
+use crate::market::indicators::build_desk_series_indicators_with_htf;
 use crate::market::instruments::{all_known_pairs, pair_info, resolve_symbol, round_dec};
-use crate::market::interpret::{score_confluence, InterpretInput};
 use crate::market::pa_config::{
-    currencies_for_pair, default_htf_for, default_swing_length, desk_analyze_lookback,
+    build_pa_config, currencies_for_pair, default_htf_for, default_swing_length,
+    desk_analyze_lookback,
 };
 use crate::market::schedule::normalize_timeframe;
 use crate::market::series_fetcher::{
@@ -12,26 +13,42 @@ use crate::market::series_fetcher::{
 use crate::market::session::build_desk_session;
 use crate::state::AppState;
 use charterm_core::correlation::{compute_correlation_matrix, CorrelationInput, SeriesInput};
-use charterm_core::ict_smc::{analyze_ict_smc, IctBar, IctSmcOptions};
-use charterm_core::support_resistance::{
-    compute_local_atr, compute_support_resistance, SrBar, SrMethod, SrOptions,
-};
-use chrono::Utc;
+use charterm_core::price_action::{evaluate_live_pa_signal, ExecModel, PaBar};
+use charterm_core::support_resistance::{compute_local_atr, SrBar, SupportResistanceResult};
+use charterm_core::swing::detect_swings;
+use charterm_core::types::Bar;
+use chrono::{Timelike, Utc};
 use futures_util::stream::{self, StreamExt};
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::sync::Arc;
 
-fn to_ict_bars(series: &ForexSeriesData) -> Vec<IctBar> {
+fn to_core_bars(series: &ForexSeriesData) -> Vec<Bar> {
     series
         .bars
         .iter()
-        .map(|b| IctBar {
-            timestamp: b.timestamp as f64,
+        .map(|b| Bar {
+            time: Some(b.timestamp as f64),
             open: b.open,
             high: b.high,
             low: b.low,
             close: b.close,
             volume: Some(b.volume),
+        })
+        .collect()
+}
+
+fn to_pa_bars(series: &ForexSeriesData) -> Vec<PaBar> {
+    series
+        .bars
+        .iter()
+        .map(|b| PaBar {
+            ts_ms: b.timestamp as f64,
+            open: b.open,
+            high: b.high,
+            low: b.low,
+            close: b.close,
+            volume: b.volume,
         })
         .collect()
 }
@@ -49,23 +66,417 @@ fn to_sr_bars(series: &ForexSeriesData) -> Vec<SrBar> {
         .collect()
 }
 
-fn infer_smc_bias(res: &charterm_core::ict_smc::IctSmcResult) -> &'static str {
-    if let Some(last) = res.structure.first() {
-        return match last.direction {
-            "bull" => "BULLISH",
-            "bear" => "BEARISH",
-            _ => "NEUTRAL",
+#[derive(Clone, Debug)]
+struct SwingStructureSummary {
+    bias: &'static str,
+    pattern: &'static str,
+    last_swings: Vec<Value>,
+}
+
+fn infer_swing_structure(
+    series: &ForexSeriesData,
+    swing_length: usize,
+    decimals: u32,
+) -> SwingStructureSummary {
+    let bars = to_core_bars(series);
+    let swings = detect_swings(&bars, swing_length.max(2));
+    let mut highs: Vec<f64> = Vec::new();
+    let mut lows: Vec<f64> = Vec::new();
+    let mut last_swings: Vec<Value> = Vec::new();
+
+    for pt in swings.points.iter().rev().take(6).rev() {
+        let px = round_dec(pt.level, decimals);
+        let label = if pt.is_high {
+            let l = highs
+                .last()
+                .map(|prev| if pt.level > *prev { "HH" } else { "LH" })
+                .unwrap_or("SH");
+            highs.push(pt.level);
+            l
+        } else {
+            let l = lows
+                .last()
+                .map(|prev| if pt.level > *prev { "HL" } else { "LL" })
+                .unwrap_or("SL");
+            lows.push(pt.level);
+            l
         };
+        let ts = series
+            .bars
+            .get(pt.index)
+            .map(|b| b.timestamp)
+            .unwrap_or(0);
+        last_swings.push(json!({
+            "kind": if pt.is_high { "high" } else { "low" },
+            "label": label,
+            "price": px,
+            "timestamp": ts,
+        }));
     }
-    if let Some(ref pd) = res.premium_discount {
-        if pd.zone == "discount" && pd.position < 0.4 {
-            return "BULLISH";
+
+    let h_trend = if highs.len() >= 2 {
+        let (prev, curr) = (highs[highs.len() - 2], highs[highs.len() - 1]);
+        if curr > prev {
+            1
+        } else if curr < prev {
+            -1
+        } else {
+            0
         }
-        if pd.zone == "premium" && pd.position > 0.6 {
-            return "BEARISH";
+    } else {
+        0
+    };
+    let l_trend = if lows.len() >= 2 {
+        let (prev, curr) = (lows[lows.len() - 2], lows[lows.len() - 1]);
+        if curr > prev {
+            1
+        } else if curr < prev {
+            -1
+        } else {
+            0
+        }
+    } else {
+        0
+    };
+
+    let (bias, pattern) = match (h_trend, l_trend) {
+        (1, 1) => ("BULLISH", "HH/HL"),
+        (-1, -1) => ("BEARISH", "LH/LL"),
+        (1, 0) | (0, 1) => ("BULLISH", "HH/HL"),
+        (-1, 0) | (0, -1) => ("BEARISH", "LH/LL"),
+        _ => ("NEUTRAL", "MIXED"),
+    };
+
+    SwingStructureSummary {
+        bias,
+        pattern,
+        last_swings,
+    }
+}
+
+fn nearest_sr(sr: &SupportResistanceResult, last_px: f64, decimals: u32) -> Value {
+    let support = sr
+        .supports
+        .iter()
+        .copied()
+        .filter(|&v| v.is_finite() && v > 0.0 && v <= last_px)
+        .max_by(|a, b| a.total_cmp(b))
+        .or_else(|| sr.supports.first().copied())
+        .map(|v| round_dec(v, decimals));
+    let resistance = sr
+        .resistances
+        .iter()
+        .copied()
+        .filter(|&v| v.is_finite() && v >= last_px)
+        .min_by(|a, b| a.total_cmp(b))
+        .or_else(|| sr.resistances.first().copied())
+        .map(|v| round_dec(v, decimals));
+    json!({ "support": support, "resistance": resistance })
+}
+
+fn serialize_pivot_compact(pivot: Option<&crate::market::indicators::PivotBlock>) -> Value {
+    let Some(p) = pivot else {
+        return Value::Null;
+    };
+    json!({
+        "method": p.method,
+        "anchor": p.anchor,
+        "pivot": p.pivot,
+        "r1": p.r1,
+        "r2": p.r2,
+        "r3": p.r3,
+        "s1": p.s1,
+        "s2": p.s2,
+        "s3": p.s3,
+        "basis": p.basis,
+    })
+}
+
+fn serialize_sr_payload(sr: &SupportResistanceResult, max_zones: usize) -> Value {
+    let levels: Vec<_> = sr.levels.iter().take(max_zones).cloned().collect();
+    json!({
+        "kind": "forex_levels",
+        "method": sr.method,
+        "supports": sr.supports.iter().copied().take(4).collect::<Vec<_>>(),
+        "resistances": sr.resistances.iter().copied().take(4).collect::<Vec<_>>(),
+        "levels": levels,
+    })
+}
+
+fn build_pa_frame_payload(
+    symbol: &str,
+    tf: &str,
+    series: &ForexSeriesData,
+    htf_series: Option<&ForexSeriesData>,
+    decimals: u32,
+    swing_len_override: Option<usize>,
+    in_kz: bool,
+    has_news: bool,
+) -> Value {
+    let swing_len = swing_len_override.unwrap_or_else(|| default_swing_length(tf));
+    let swings = infer_swing_structure(series, swing_len, decimals);
+    let htf_bars = htf_series.map(|s| s.bars.as_slice());
+    let ind = build_desk_series_indicators_with_htf(&series.bars, htf_bars, tf, decimals);
+    let atr_val = ind.atr.value.unwrap_or_else(|| {
+        round_dec(compute_local_atr(&to_sr_bars(series), 14), decimals)
+    });
+    let last_px = series.analysis.last;
+    let atr_pct = ind.atr.pct.or_else(|| {
+        (last_px > 0.0).then(|| round_dec((atr_val / last_px) * 100.0, 2))
+    });
+
+    let htf_tf = default_htf_for(tf).unwrap_or("h4");
+    let pa_cfg = build_pa_config(
+        symbol,
+        tf,
+        htf_tf,
+        10_000.0,
+        1.0,
+        ExecModel::Confirmation,
+        false,
+    );
+    let ltf_pa_bars = to_pa_bars(series);
+    let htf_pa_bars = htf_series.map(to_pa_bars).unwrap_or_default();
+    let pa_eval = evaluate_live_pa_signal(
+        &ltf_pa_bars,
+        &htf_pa_bars,
+        10_000.0,
+        &pa_cfg,
+        in_kz,
+        has_news,
+        None,
+    );
+
+    // Filter out smc_a_sequence so chat PA tools stay strictly Pure Price Action & S/R.
+    let winner = pa_eval
+        .winner
+        .as_ref()
+        .filter(|w| w.setup != "smc_a_sequence")
+        .map(|w| serde_json::to_value(w).unwrap_or(Value::Null))
+        .or_else(|| {
+            pa_eval
+                .alternatives
+                .iter()
+                .find(|a| a.setup != "smc_a_sequence")
+                .map(|a| serde_json::to_value(a).unwrap_or(Value::Null))
+        });
+    let alternatives: Vec<Value> = pa_eval
+        .alternatives
+        .iter()
+        .filter(|a| a.setup != "smc_a_sequence")
+        .take(3)
+        .map(|a| serde_json::to_value(a).unwrap_or(Value::Null))
+        .collect();
+
+    let pivot_json = serialize_pivot_compact(ind.pivot.as_ref());
+    let sr_json = serialize_sr_payload(&ind.sr, 8);
+    let nearest = nearest_sr(&ind.sr, last_px, decimals);
+
+    json!({
+        "kind": "forex_pa",
+        "symbol": symbol,
+        "label": pair_info(symbol).label,
+        "timeframe": tf,
+        "last": last_px,
+        "changePct": series.analysis.change_pct,
+        "trend": series.analysis.trend,
+        "decimals": decimals,
+        "bars": series.bars.len(),
+        "swingLength": swing_len,
+        "swingBias": swings.bias,
+        "swingPattern": swings.pattern,
+        "lastSwings": swings.last_swings,
+        "atr": {
+            "period": 14,
+            "value": atr_val,
+            "pct": atr_pct,
+        },
+        "pivot": pivot_json,
+        "sr": sr_json,
+        "nearestLevels": nearest,
+        "candle": {
+            "relativeAtr": round_dec(pa_eval.relative_atr, 2),
+            "closeThird": pa_eval.close_third,
+            "isDisplacement": pa_eval.is_displacement,
+            "htfBias": pa_eval.htf_bias,
+        },
+        "setup": winner,
+        "alternatives": alternatives,
+    })
+}
+
+fn score_pa_confluence(
+    symbol: &str,
+    tf: &str,
+    htf_tf: &str,
+    frame: &Value,
+    htf_bias: &str,
+    in_session: bool,
+) -> Value {
+    let last_px = frame["last"].as_f64().unwrap_or(0.0);
+    let decimals = frame["decimals"].as_u64().unwrap_or(5) as u32;
+    let trend = frame["trend"].as_str().unwrap_or("sideways");
+    let swing_bias = frame["swingBias"].as_str().unwrap_or("NEUTRAL");
+    let swing_pattern = frame["swingPattern"].as_str().unwrap_or("MIXED");
+    let atr_val = frame["atr"]["value"].as_f64().unwrap_or(0.0).max(1e-9);
+
+    let mut factors: Vec<Value> = Vec::new();
+    let mut available: Vec<&str> = Vec::new();
+    let mut missing: Vec<&str> = Vec::new();
+    let mut bull = 0.0_f64;
+    let mut bear = 0.0_f64;
+    let mut neutral = 0.0_f64;
+
+    let mut push_factor = |id: &str, family: &str, side: &str, weight: f64, detail: String| {
+        match side {
+            "bull" => bull += weight,
+            "bear" => bear += weight,
+            _ => neutral += weight,
+        }
+        factors.push(json!({
+            "id": id,
+            "family": family,
+            "side": side,
+            "weight": round_dec(weight, 2),
+            "detail": detail,
+        }));
+    };
+
+    available.push("Swing");
+    match swing_bias {
+        "BULLISH" => push_factor("Swing", "structure", "bull", 1.8, format!("Cấu trúc {swing_pattern} ({})", tf.to_ascii_uppercase())),
+        "BEARISH" => push_factor("Swing", "structure", "bear", 1.8, format!("Cấu trúc {swing_pattern} ({})", tf.to_ascii_uppercase())),
+        _ => push_factor("Swing", "structure", "neutral", 0.6, format!("Cấu trúc đi ngang ({swing_pattern})")),
+    }
+
+    if htf_bias != "UNAVAILABLE" {
+        available.push("MTF");
+        if htf_bias == swing_bias && swing_bias != "NEUTRAL" {
+            let side = if htf_bias == "BULLISH" { "bull" } else { "bear" };
+            push_factor("MTF", "structure", side, 2.0, format!("HTF {} đồng pha LTF", htf_tf.to_ascii_uppercase()));
+        } else if htf_bias == "BULLISH" {
+            push_factor("MTF", "structure", "bull", 1.1, format!("HTF {} tăng, LTF chưa đồng pha", htf_tf.to_ascii_uppercase()));
+        } else if htf_bias == "BEARISH" {
+            push_factor("MTF", "structure", "bear", 1.1, format!("HTF {} giảm, LTF chưa đồng pha", htf_tf.to_ascii_uppercase()));
+        } else {
+            push_factor("MTF", "structure", "neutral", 0.6, format!("HTF {} trung tính", htf_tf.to_ascii_uppercase()));
+        }
+    } else {
+        missing.push("HTF");
+    }
+
+    let sup = frame["nearestLevels"]["support"].as_f64();
+    let res = frame["nearestLevels"]["resistance"].as_f64();
+    if sup.is_some() || res.is_some() {
+        available.push("S/R");
+        let sup_dist = sup.map(|s| (last_px - s).abs() / atr_val);
+        let res_dist = res.map(|r| (r - last_px).abs() / atr_val);
+        match (sup_dist, res_dist) {
+            (Some(sd), Some(rd)) if sd <= 1.2 && sd < rd => {
+                push_factor("SR", "sr_location", "bull", 1.4, format!("Gần hỗ trợ {:.*} ({sd:.1} ATR)", decimals as usize, sup.unwrap()));
+            }
+            (Some(sd), Some(rd)) if rd <= 1.2 && rd < sd => {
+                push_factor("SR", "sr_location", "bear", 1.4, format!("Gần kháng cự {:.*} ({rd:.1} ATR)", decimals as usize, res.unwrap()));
+            }
+            (Some(sd), None) if sd <= 1.2 => {
+                push_factor("SR", "sr_location", "bull", 1.2, format!("Sát hỗ trợ {:.*}", decimals as usize, sup.unwrap()));
+            }
+            (None, Some(rd)) if rd <= 1.2 => {
+                push_factor("SR", "sr_location", "bear", 1.2, format!("Sát kháng cự {:.*}", decimals as usize, res.unwrap()));
+            }
+            _ => {
+                push_factor("SR", "sr_location", "neutral", 0.5, "Giá ở khoảng giữa hai cản S/R".into());
+            }
+        }
+    } else {
+        missing.push("S/R");
+    }
+
+    if let Some(pivot) = frame["pivot"]["pivot"].as_f64() {
+        available.push("Pivot");
+        if last_px > pivot {
+            push_factor("Pivot", "pivot", "bull", 0.8, format!("Trên Pivot {:.*}", decimals as usize, pivot));
+        } else if last_px < pivot {
+            push_factor("Pivot", "pivot", "bear", 0.8, format!("Dưới Pivot {:.*}", decimals as usize, pivot));
         }
     }
-    "NEUTRAL"
+
+    let close_third = frame["candle"]["closeThird"].as_str().unwrap_or("middle_third");
+    let rel_atr = frame["candle"]["relativeAtr"].as_f64().unwrap_or(1.0);
+    let disp = frame["candle"]["isDisplacement"].as_bool().unwrap_or(false);
+    available.push("Candle");
+    match close_third {
+        "top_third" => push_factor("Candle", "price_action", "bull", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 trên · {rel_atr:.1}x ATR")),
+        "bottom_third" => push_factor("Candle", "price_action", "bear", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 dưới · {rel_atr:.1}x ATR")),
+        _ => push_factor("Candle", "price_action", "neutral", 0.4, format!("Đóng giữa thân · {rel_atr:.1}x ATR")),
+    }
+
+    if in_session {
+        available.push("Session");
+        push_factor("Session", "timing", "neutral", 0.5, "Trong phiên thanh khoản chính".into());
+    }
+
+    let total_dir = bull + bear;
+    let ratio = if total_dir > 0.0 {
+        (bull - bear) / (total_dir + 0.5 * neutral)
+    } else {
+        0.0
+    };
+    let score = (50.0 + 50.0 * ratio.clamp(-1.0, 1.0)).round() as i64;
+    let bull_pct = if total_dir > 0.0 { ((bull / total_dir) * 100.0).round() as i64 } else { 50 };
+    let bear_pct = if total_dir > 0.0 { ((bear / total_dir) * 100.0).round() as i64 } else { 50 };
+    let signal = if score >= 65 {
+        "buy"
+    } else if score <= 35 {
+        "sell"
+    } else {
+        "wait"
+    };
+    let confidence = if score >= 80 || score <= 20 {
+        "high"
+    } else if score >= 65 || score <= 35 {
+        "medium"
+    } else {
+        "low"
+    };
+    let regime = if trend == "sideways" { "ranging" } else { "trending" };
+
+    let brief = format!(
+        "PA Score {symbol} {tf}: {} ({score}/100) | HTF {htf_tf}={htf_bias} · LTF={swing_bias} ({swing_pattern})",
+        signal.to_ascii_uppercase(),
+    );
+
+    json!({
+        "kind": "forex_interpret",
+        "symbol": symbol,
+        "timeframe": tf,
+        "htfTimeframe": htf_tf,
+        "last": last_px,
+        "decimals": decimals,
+        "score": score,
+        "bull": round_dec(bull, 2),
+        "bear": round_dec(bear, 2),
+        "neutral": round_dec(neutral, 2),
+        "net": round_dec(bull - bear, 2),
+        "bullPct": bull_pct,
+        "bearPct": bear_pct,
+        "scorePct": if bull >= bear { bull_pct } else { bear_pct },
+        "signal": signal,
+        "confidence": confidence,
+        "tierLabel": "PA & S/R Confluence",
+        "regime": regime,
+        "ltfBias": swing_bias,
+        "htfBias": htf_bias,
+        "nearestLevels": frame["nearestLevels"],
+        "factors": factors,
+        "available": available,
+        "missing": missing,
+        "familyAlignment": {
+            "alignedBull": factors.iter().filter(|f| f["side"] == "bull").count(),
+            "alignedBear": factors.iter().filter(|f| f["side"] == "bear").count(),
+        },
+        "modelBrief": brief,
+    })
 }
 
 fn evaluate_position_against_bars(series: &ForexSeriesData, pos: &Value) -> Value {
@@ -153,6 +564,16 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
         .unwrap_or_else(|| desk_analyze_lookback(&tf))
         .clamp(1, 90);
 
+    let requested_modules: HashSet<String> = args["modules"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(|s| s.trim().to_ascii_lowercase()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let wants = |m: &str| requested_modules.is_empty() || requested_modules.contains(m);
+
     let series = match fetch_forex_series_for_state(
         state,
         FetchSeriesParams {
@@ -179,26 +600,64 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
 
     let info = pair_info(&symbol);
     let dec = info.decimals;
-    let sr_bars = to_sr_bars(&series);
-    let atr = round_dec(compute_local_atr(&sr_bars, 14), dec);
-    let sr = compute_support_resistance(
-        &sr_bars,
-        &SrOptions {
-            swing_length: default_swing_length(&tf),
-            decimals: dec,
-            max_levels: 3,
-            cluster_pct: 0.0008,
-            method: SrMethod::SwingCluster,
-        },
-    );
+    let ind = build_desk_series_indicators_with_htf(&series.bars, None, &tf, dec);
+    let atr = ind
+        .atr
+        .value
+        .unwrap_or_else(|| round_dec(compute_local_atr(&to_sr_bars(&series), 14), dec));
+    let atr_pct = ind.atr.pct;
+    let pivot_json = if wants("pivot_fib") {
+        serialize_pivot_compact(ind.pivot.as_ref())
+    } else {
+        Value::Null
+    };
+
+    let sr_levels = if wants("sr") {
+        let mut payload = serialize_sr_payload(&ind.sr, 8);
+        if wants("pivot_fib") && !pivot_json.is_null() {
+            payload["pivot"] = pivot_json.clone();
+        }
+        payload["atr"] = json!({ "period": 14, "value": atr, "pct": atr_pct });
+        payload
+    } else {
+        Value::Null
+    };
+
     let evaluated_pos = args
         .get("position")
         .filter(|p| p.is_object())
         .map(|p| evaluate_position_against_bars(&series, p));
-    let session = build_desk_session(Some(&symbol), Utc::now());
 
-    let res_levels = &sr.resistances;
-    let sup_levels = &sr.supports;
+    let session = if wants("session") && intent != "levels" {
+        serde_json::to_value(build_desk_session(Some(&symbol), Utc::now())).unwrap_or(Value::Null)
+    } else {
+        Value::Null
+    };
+
+    let pa_summary = if wants("price_action") {
+        let sw = infer_swing_structure(&series, default_swing_length(&tf), dec);
+        let cfg = build_pa_config(
+            &symbol,
+            &tf,
+            default_htf_for(&tf).unwrap_or("h4"),
+            10_000.0,
+            1.0,
+            ExecModel::Confirmation,
+            false,
+        );
+        let pa_eval = evaluate_live_pa_signal(&to_pa_bars(&series), &[], 10_000.0, &cfg, false, false, None);
+        json!({
+            "swingBias": sw.bias,
+            "swingPattern": sw.pattern,
+            "lastSwings": sw.last_swings,
+            "relativeAtr": round_dec(pa_eval.relative_atr, 2),
+            "closeThird": pa_eval.close_third,
+            "isDisplacement": pa_eval.is_displacement,
+        })
+    } else {
+        Value::Null
+    };
+
     let pos_text = evaluated_pos
         .as_ref()
         .map(|ep| format!(" | Position={}", ep["status"].as_str().unwrap_or("N/A")))
@@ -227,8 +686,25 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
         })
         .collect();
 
+    let res_levels: Vec<f64> = ind.sr.resistances.iter().copied().take(3).collect();
+    let sup_levels: Vec<f64> = ind.sr.supports.iter().copied().take(3).collect();
+    let pivot_note = ind
+        .pivot
+        .as_ref()
+        .filter(|_| wants("pivot_fib"))
+        .map(|p| format!(" | Pivot={:.dec$}", p.pivot, dec = dec as usize))
+        .unwrap_or_default();
+    let pa_note = pa_summary
+        .get("swingPattern")
+        .and_then(|v| v.as_str())
+        .map(|pat| {
+            let bias = pa_summary["swingBias"].as_str().unwrap_or("NEUTRAL");
+            format!(" | Swing={bias} ({pat})")
+        })
+        .unwrap_or_default();
+
     let brief = format!(
-        "{symbol} {} last={:.dec$} chg={:+.2}% trend={} ATR(14)={atr:.dec$} | R={res_levels:?} | S={sup_levels:?}{pos_text}",
+        "{symbol} {} last={:.dec$} chg={:+.2}% trend={} ATR(14)={atr:.dec$}{pivot_note}{pa_note} | R={res_levels:?} | S={sup_levels:?}{pos_text}",
         tf.to_ascii_uppercase(),
         series.analysis.last,
         series.analysis.change_pct,
@@ -269,12 +745,10 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
                 "cached": series.cached,
             },
             "analysis": series.analysis,
-            "atr": { "period": 14, "value": atr },
-            "levels": {
-                "kind": "forex_levels",
-                "supports": sr.supports,
-                "resistances": sr.resistances
-            },
+            "atr": { "period": 14, "value": atr, "pct": atr_pct },
+            "pivot": pivot_json,
+            "levels": sr_levels,
+            "priceAction": pa_summary,
             "sessionSummary": session,
             "evaluatedPosition": evaluated_pos,
             "source": series.source,
@@ -286,7 +760,7 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
     }
 }
 
-pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecutionOutput {
+pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutionOutput {
     let raw_sym = args["symbol"].as_str().unwrap_or("XAUUSD");
     let Some(symbol) = resolve_symbol(raw_sym) else {
         let msg = format!("Symbol `{raw_sym}` chưa được hỗ trợ.");
@@ -297,13 +771,14 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
         };
     };
 
-    let mode = args["mode"].as_str().unwrap_or("structure");
+    let mode = args["mode"].as_str().unwrap_or("full");
     let default_tf = if mode == "structure" { "h1" } else { "m15" };
     let tf = normalize_timeframe(args["timeframe"].as_str().unwrap_or(default_tf));
     let htf_tf = args["htfTimeframe"]
         .as_str()
         .map(normalize_timeframe)
         .unwrap_or_else(|| default_htf_for(&tf).unwrap_or("h4").to_string());
+    let swing_len_override = args["swingLength"].as_u64().map(|v| v as usize);
 
     let lookback = args["lookbackDays"]
         .as_i64()
@@ -349,106 +824,31 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
     };
 
     let dec = pair_info(&symbol).decimals;
-    let ltf_ict = to_ict_bars(&ltf_series);
-    let smc = analyze_ict_smc(
-        &ltf_ict,
-        &IctSmcOptions {
-            swing_length: args["swingLength"]
-                .as_u64()
-                .map(|v| v as usize)
-                .unwrap_or_else(|| default_swing_length(&tf)),
-            decimals: dec,
-            ..Default::default()
-        },
-    );
-
     let htf_series = htf_res.ok().filter(|s| mode != "full" || s.source == ltf_series.source);
-    let htf_smc = htf_series.as_ref().map(|hs| {
-        let h_ict = to_ict_bars(hs);
-        analyze_ict_smc(
-            &h_ict,
-            &IctSmcOptions {
-                swing_length: default_swing_length(&htf_tf),
-                decimals: dec,
-                ..Default::default()
-            },
-        )
-    });
+    let sess_now = build_desk_session(Some(&symbol), Utc::now());
+    let in_kz = !sess_now.killzones.is_empty();
+    let in_session = !sess_now.sessions.is_empty();
 
-    let ltf_bias = infer_smc_bias(&smc);
-    let htf_bias = htf_smc.as_ref().map(infer_smc_bias).unwrap_or("NEUTRAL");
-    let confluence = if ltf_bias != "NEUTRAL" && ltf_bias == htf_bias {
-        format!("aligned_{}", ltf_bias.to_ascii_lowercase())
-    } else if ltf_bias != "NEUTRAL" && htf_bias != "NEUTRAL" {
-        "conflicting".to_string()
-    } else {
-        "mixed".to_string()
-    };
-
-    let pd_str = smc
-        .premium_discount
+    let htf_bias = htf_series
         .as_ref()
-        .map(|p| format!("{} ({:.0}%)", p.zone, p.position * 100.0))
-        .unwrap_or_else(|| "neutral".into());
+        .map(|hs| infer_swing_structure(hs, default_swing_length(&htf_tf), dec).bias)
+        .unwrap_or("UNAVAILABLE");
+
+    let main_frame = build_pa_frame_payload(
+        &symbol,
+        &tf,
+        &ltf_series,
+        htf_series.as_ref(),
+        dec,
+        swing_len_override,
+        in_kz,
+        false,
+    );
+    let ltf_bias = main_frame["swingBias"].as_str().unwrap_or("NEUTRAL").to_string();
 
     if mode == "score" {
-        let sess = build_desk_session(Some(&symbol), Utc::now());
-        let pre = score_confluence(&InterpretInput {
-            symbol: Some(symbol.clone()),
-            timeframe: Some(tf.clone()),
-            last: Some(ltf_series.analysis.last),
-            decimals: Some(dec),
-            change_pct: Some(ltf_series.analysis.change_pct),
-            trend: Some(ltf_series.analysis.trend.clone()),
-            locale: Some("vi".into()),
-            bars: Some(json!(ltf_series.bars.len())),
-            indicators: None,
-            smc: Some(serde_json::to_value(&smc).unwrap_or(Value::Null)),
-            sessions: Some(serde_json::to_value(&sess).unwrap_or(Value::Null)),
-            calendar: None,
-            correlations: None,
-        });
-        let signal_str = if pre.score >= 65 {
-            "buy"
-        } else if pre.score <= 35 {
-            "sell"
-        } else {
-            "wait"
-        };
-        let conf_str = if pre.score >= 80 || pre.score <= 20 {
-            "high"
-        } else if pre.score >= 65 || pre.score <= 35 {
-            "medium"
-        } else {
-            "low"
-        };
-        let regime_str = if ltf_series.analysis.trend == "sideways" {
-            "ranging"
-        } else {
-            "trending"
-        };
-        let mut ui = serde_json::to_value(&pre).unwrap_or_else(|_| json!({}));
-        let brief = format!(
-            "SMC Score {symbol} {tf}: {} ({}/100) | HTF {htf_tf}={htf_bias} · LTF={ltf_bias} | P/D={pd_str}",
-            signal_str.to_ascii_uppercase(),
-            pre.score,
-        );
-        if let Some(obj) = ui.as_object_mut() {
-            obj.insert("kind".into(), json!("forex_interpret"));
-            obj.insert("symbol".into(), json!(symbol));
-            obj.insert("timeframe".into(), json!(tf));
-            obj.insert("htfTimeframe".into(), json!(htf_tf));
-            obj.insert("last".into(), json!(ltf_series.analysis.last));
-            obj.insert("decimals".into(), json!(dec));
-            obj.insert("signal".into(), json!(signal_str));
-            obj.insert("confidence".into(), json!(conf_str));
-            obj.insert("tierLabel".into(), json!("SMC Multi-Layer Confluence"));
-            obj.insert("regime".into(), json!(regime_str));
-            obj.insert("ltfBias".into(), json!(ltf_bias));
-            obj.insert("htfBias".into(), json!(htf_bias));
-            obj.insert("nearestLevels".into(), json!(smc.nearest_levels));
-            obj.insert("modelBrief".into(), json!(brief));
-        }
+        let ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
+        let brief = ui["modelBrief"].as_str().unwrap_or("").to_string();
         return ToolExecutionOutput {
             ui_output: ui,
             model_text: brief,
@@ -456,39 +856,17 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
         };
     }
 
-    let build_smc_card = |sym: &str,
-                          tf_name: &str,
-                          last_px: f64,
-                          res: &charterm_core::ict_smc::IctSmcResult,
-                          mtf_opt: Option<Value>| {
-        json!({
-            "kind": "forex_smc",
-            "symbol": sym,
-            "label": pair_info(sym).label,
-            "timeframe": tf_name,
-            "last": last_px,
-            "decimals": dec,
-            "swingLength": res.swing_length,
-            "structure": res.structure,
-            "fvg": res.fvg,
-            "orderBlocks": res.order_blocks,
-            "liquidity": res.liquidity,
-            "drawOnLiquidity": res.draw_on_liquidity,
-            "premiumDiscount": res.premium_discount,
-            "nearestLevels": res.nearest_levels,
-            "mtf": mtf_opt,
-        })
-    };
-
     if mode == "full" {
         let currs = currencies_for_pair(&symbol);
         let scope = args["calendarScope"].as_str().unwrap_or("today");
-        // Keep the selected pair, fill out the /plan ladder once per distinct frame.
         let include_m5 = args["includeM5"].as_bool().unwrap_or(true);
-        let frames = ["h4", "h1", "m30", "m15", "m5"].into_iter().filter(|&frame| {
-            frame != tf && frame != htf_tf && (frame != "m5" || include_m5)
-        }).map(String::from).collect::<Vec<_>>();
-        let extra = stream::iter(frames)
+        let frames: Vec<String> = ["h4", "h1", "m30", "m15", "m5"]
+            .into_iter()
+            .filter(|&frame| frame != tf && frame != htf_tf && (frame != "m5" || include_m5))
+            .map(String::from)
+            .collect();
+
+        let extra_fut = stream::iter(frames)
             .map(|frame| {
                 let fetch = fetch_forex_series_for_state(
                     state,
@@ -506,7 +884,8 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
             })
             .buffered(2)
             .collect::<Vec<_>>();
-        let calendar = build_desk_calendar(
+
+        let calendar_fut = build_desk_calendar(
             &state.http,
             &state.forex_cache,
             &state.calendar_stale,
@@ -521,28 +900,24 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
                 week_offset: 0,
             },
         );
-        let (cal_res, extra) = tokio::join!(calendar, extra);
+
+        let (cal_res, extra) = tokio::join!(calendar_fut, extra_fut);
         let cal_res = cal_res.ok();
+        let has_high_news = cal_res
+            .as_ref()
+            .is_some_and(|c| c.high_impact_count > 0);
         let cal_line = cal_res
             .as_ref()
-            .map(|c| format!(" | Calendar({scope}): {} events ({} high)", c.events.len(), c.high_impact_count))
+            .map(|c| {
+                format!(
+                    " | Calendar({scope}): {} events ({} high)",
+                    c.events.len(),
+                    c.high_impact_count
+                )
+            })
             .unwrap_or_default();
-        let mut missing = Vec::new();
-        let mut brief = format!(
-            "SMC {symbol} (full, {}) | HTF {htf_tf}={} · LTF {tf}={ltf_bias} | P/D={pd_str} | FVG={} OB={} Liq={}{cal_line}",
-            ltf_series.source,
-            if htf_smc.is_some() { htf_bias } else { "unavailable" },
-            smc.fvg.len(),
-            smc.order_blocks.len(),
-            smc.liquidity.len(),
-        );
-        let mtf_obj = htf_smc.as_ref().map(|_| json!({
-            "htfTimeframe": htf_tf,
-            "htfBias": htf_bias,
-            "ltfBias": ltf_bias,
-            "confluence": confluence,
-        }));
-        let main_card = build_smc_card(&symbol, &tf, ltf_series.analysis.last, &smc, mtf_obj);
+
+        let score_ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
         let sess_card = build_session_ui_payload(state, &symbol, &tf, Some(&ltf_series)).await;
         let cal_card = cal_res.as_ref().map(|c| {
             json!({
@@ -555,46 +930,74 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
                 "scope": c.scope,
             })
         });
+
+        let mut missing: Vec<String> = Vec::new();
+        let mut brief = format!(
+            "PA Plan {symbol} ({}, {}) | HTF {htf_tf}={htf_bias} · LTF {tf}={ltf_bias} ({}) | Score={}/100 ({}) | S/R={:?}/{:?}{cal_line}",
+            ltf_series.source,
+            ltf_series.analysis.last,
+            main_frame["swingPattern"].as_str().unwrap_or("MIXED"),
+            score_ui["score"].as_i64().unwrap_or(50),
+            score_ui["signal"].as_str().unwrap_or("wait").to_ascii_uppercase(),
+            main_frame["nearestLevels"]["support"],
+            main_frame["nearestLevels"]["resistance"],
+        );
+
         let mut ui = json!({
-            "kind": "forex_full",
+            "kind": "market_plan_full",
             "mode": mode,
             "symbol": symbol,
             "timeframe": tf,
             "htfTimeframe": htf_tf,
             "last": ltf_series.analysis.last,
             "ltfBias": ltf_bias,
-            "htfBias": htf_smc.as_ref().map(|_| htf_bias),
+            "htfBias": (htf_bias != "UNAVAILABLE").then_some(htf_bias),
             "source": ltf_series.source,
-            "smc": main_card,
+            "pa": main_frame,
+            "score": score_ui,
             "session": sess_card,
             "calendar": cal_card,
         });
+
         if tf != htf_tf {
-            if let (Some(series), Some(hs)) = (&htf_series, &htf_smc) {
-                ui[format!("smc{}", htf_tf.to_ascii_uppercase())] =
-                    build_smc_card(&symbol, &htf_tf, series.analysis.last, hs, None);
+            if let Some(hs) = htf_series.as_ref() {
+                ui[format!("pa{}", htf_tf.to_ascii_uppercase())] = build_pa_frame_payload(
+                    &symbol,
+                    &htf_tf,
+                    hs,
+                    None,
+                    dec,
+                    None,
+                    in_kz,
+                    has_high_news,
+                );
             } else {
                 missing.push(htf_tf.to_ascii_uppercase());
             }
         }
+
         for (frame, result) in extra {
             let Some(series) = result.ok().filter(|s| s.source == ltf_series.source) else {
                 missing.push(frame.to_ascii_uppercase());
                 continue;
             };
-            let analysis = analyze_ict_smc(
-                &to_ict_bars(&series),
-                &IctSmcOptions {
-                    swing_length: default_swing_length(&frame),
-                    decimals: dec,
-                    ..Default::default()
-                },
+            let payload = build_pa_frame_payload(
+                &symbol,
+                &frame,
+                &series,
+                htf_series.as_ref(),
+                dec,
+                None,
+                in_kz,
+                has_high_news,
             );
+            let bias = payload["swingBias"].as_str().unwrap_or("NEUTRAL").to_string();
+            let pat = payload["swingPattern"].as_str().unwrap_or("MIXED").to_string();
             let last = series.analysis.last;
-            ui[format!("smc{}", frame.to_ascii_uppercase())] =
-                build_smc_card(&symbol, &frame, last, &analysis, None);
-            brief.push_str(&format!(" | {frame}={} @ {last}", infer_smc_bias(&analysis)));
+            ui[format!("pa{}", frame.to_ascii_uppercase())] = payload;
+            brief.push_str(&format!(" | {frame}={bias}({pat}) @ {last}"));
         }
+
         if cal_res.is_none() {
             missing.push("calendar".into());
         }
@@ -611,23 +1014,17 @@ pub async fn run_market_smc(state: &Arc<AppState>, args: Value) -> ToolExecution
     }
 
     let brief = format!(
-        "SMC {symbol} ({mode}) | HTF {htf_tf}={htf_bias} · LTF {tf}={ltf_bias} | P/D={pd_str} | FVG={} OB={} Liq={}",
-        smc.fvg.len(),
-        smc.order_blocks.len(),
-        smc.liquidity.len(),
+        "PA {symbol} {tf} @ {} | HTF {htf_tf}={htf_bias} · LTF={ltf_bias} ({}) | ATR={}",
+        ltf_series.analysis.last,
+        main_frame["swingPattern"].as_str().unwrap_or("MIXED"),
+        main_frame["atr"]["value"],
     );
-    let mtf_obj = json!({
-        "htfTimeframe": htf_tf,
-        "htfBias": htf_bias,
-        "ltfBias": ltf_bias,
-        "confluence": confluence,
-    });
-    let mut ui = build_smc_card(&symbol, &tf, ltf_series.analysis.last, &smc, Some(mtf_obj));
+    let mut ui = main_frame;
     if let Some(obj) = ui.as_object_mut() {
         obj.insert("mode".into(), json!(mode));
         obj.insert("htfTimeframe".into(), json!(htf_tf));
-        obj.insert("ltfBias".into(), json!(ltf_bias));
         obj.insert("htfBias".into(), json!(htf_bias));
+        obj.insert("ltfBias".into(), json!(ltf_bias));
         obj.insert("modelBrief".into(), json!(brief));
     }
 
@@ -777,12 +1174,12 @@ pub async fn run_market_scan(state: &Arc<AppState>, args: Value) -> ToolExecutio
         .map(|(sym, tf)| {
             let st_inner = Arc::clone(&st);
             async move {
-                let smc = run_market_smc(
+                let pa = run_market_plan(
                     &st_inner,
                     json!({ "symbol": sym, "timeframe": tf, "mode": "score" }),
                 )
                 .await;
-                (sym, tf, smc)
+                (sym, tf, pa)
             }
         })
         .buffer_unordered(6)
@@ -805,10 +1202,7 @@ pub async fn run_market_scan(state: &Arc<AppState>, args: Value) -> ToolExecutio
             discarded.push(json!({ "symbol": sym, "timeframe": tf, "confluenceScore": 0, "reason": res.model_text }));
             continue;
         }
-        let score = res.ui_output["score"]
-            .as_f64()
-            .or_else(|| res.ui_output["score"]["scorePct"].as_f64())
-            .unwrap_or(50.0);
+        let score = res.ui_output["score"].as_f64().unwrap_or(50.0);
         if score >= min_confluence {
             let last_px = res.ui_output["last"].as_f64().unwrap_or(0.0);
             let bias = res.ui_output["ltfBias"].as_str().unwrap_or("NEUTRAL");
@@ -863,7 +1257,7 @@ pub async fn run_market_scan(state: &Arc<AppState>, args: Value) -> ToolExecutio
     }
 
     let text = format!(
-        "Batch Scan: {} pairs scanned, {} qualified (min={min_confluence}). {}",
+        "PA Scan: {} pairs scanned, {} qualified (min={min_confluence}). {}",
         results.len(),
         top_setups.len(),
         top_setups
@@ -894,6 +1288,61 @@ pub async fn run_market_scan(state: &Arc<AppState>, args: Value) -> ToolExecutio
     }
 }
 
+fn minute_in_window(minute: u32, start: u32, end: u32) -> bool {
+    if start < end {
+        minute >= start && minute < end
+    } else {
+        minute >= start || minute < end
+    }
+}
+
+fn compute_window_stats(
+    series_opt: Option<&ForexSeriesData>,
+    start_min_utc: u32,
+    end_min_utc: u32,
+    decimals: u32,
+) -> (Value, Value, Value, Value, Value, usize) {
+    let Some(series) = series_opt else {
+        return (Value::Null, Value::Null, Value::Null, Value::Null, Value::Null, 0);
+    };
+    let mut matched: Vec<_> = series
+        .bars
+        .iter()
+        .filter(|b| {
+            chrono::DateTime::from_timestamp_millis(b.timestamp)
+                .map(|dt| minute_in_window(dt.hour() * 60 + dt.minute(), start_min_utc, end_min_utc))
+                .unwrap_or(false)
+        })
+        .collect();
+    // Limit to the most recent 24h worth of matched bars to keep session range current.
+    if let Some(latest_ts) = series.bars.last().map(|b| b.timestamp) {
+        let cutoff = latest_ts - 24 * 3600 * 1000;
+        matched.retain(|b| b.timestamp >= cutoff);
+    }
+    if matched.is_empty() {
+        return (Value::Null, Value::Null, Value::Null, Value::Null, Value::Null, 0);
+    }
+    let high = matched.iter().map(|b| b.high).fold(f64::NEG_INFINITY, f64::max);
+    let low = matched.iter().map(|b| b.low).fold(f64::INFINITY, f64::min);
+    let first_open = matched.first().map(|b| b.open).unwrap_or(0.0);
+    let last_close = matched.last().map(|b| b.close).unwrap_or(0.0);
+    let range = (high - low).max(0.0);
+    let range_pct = if low > 0.0 { (range / low) * 100.0 } else { 0.0 };
+    let change_pct = if first_open > 0.0 {
+        ((last_close - first_open) / first_open) * 100.0
+    } else {
+        0.0
+    };
+    (
+        json!(round_dec(high, decimals)),
+        json!(round_dec(low, decimals)),
+        json!(round_dec(range, decimals)),
+        json!(round_dec(range_pct, 2)),
+        json!(round_dec(change_pct, 2)),
+        matched.len(),
+    )
+}
+
 async fn build_session_ui_payload(
     state: &Arc<AppState>,
     symbol: &str,
@@ -918,16 +1367,18 @@ async fn build_session_ui_payload(
         .sessions
         .iter()
         .map(|s| {
+            let (high, low, range, range_pct, change_pct, bars) =
+                compute_window_stats(series_opt, s.start_min, s.end_min, decimals);
             json!({
                 "id": s.id,
                 "label": s.label,
                 "kind": s.kind,
-                "high": last_px,
-                "low": last_px,
-                "range": 0.0,
-                "rangePct": 0.0,
-                "changePct": 0.0,
-                "bars": 0,
+                "high": high,
+                "low": low,
+                "range": range,
+                "rangePct": range_pct,
+                "changePct": change_pct,
+                "bars": bars,
             })
         })
         .collect();
@@ -935,16 +1386,18 @@ async fn build_session_ui_payload(
         .killzones
         .iter()
         .map(|k| {
+            let (high, low, range, range_pct, change_pct, bars) =
+                compute_window_stats(series_opt, k.start_min, k.end_min, decimals);
             json!({
                 "id": k.id,
                 "label": k.label,
                 "kind": k.kind,
-                "high": last_px,
-                "low": last_px,
-                "range": 0.0,
-                "rangePct": 0.0,
-                "changePct": 0.0,
-                "bars": 0,
+                "high": high,
+                "low": low,
+                "range": range,
+                "rangePct": range_pct,
+                "changePct": change_pct,
+                "bars": bars,
             })
         })
         .collect();
@@ -1189,6 +1642,24 @@ async fn run_market_news_with_options(opts: charterm_news::CliOptions) -> ToolEx
 
     let parsed = serde_json::to_value(&result).unwrap_or_else(|_| json!({}));
     let articles = parsed["articles"].as_array().cloned().unwrap_or_default();
+    let failed_sources: Vec<Value> = parsed["sourceStatuses"]
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .filter(|s| {
+                    let status = s["status"].as_str().unwrap_or("");
+                    status != "success" && status != "ok"
+                })
+                .map(|s| {
+                    json!({
+                        "name": s["name"].as_str().or_else(|| s["key"].as_str()).unwrap_or("source"),
+                        "status": s["error"].as_str().or_else(|| s["status"].as_str()).unwrap_or("failed"),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
     let lines: Vec<String> = articles
         .iter()
         .take(10)
@@ -1206,15 +1677,40 @@ async fn run_market_news_with_options(opts: charterm_news::CliOptions) -> ToolEx
             )
         })
         .collect();
-    let brief = if lines.is_empty() {
-        format!("News ({partition}): không tìm thấy tin phù hợp.")
+    let fail_note = if failed_sources.is_empty() {
+        String::new()
     } else {
-        format!("News ({partition}, {} bài):\n{}", articles.len(), lines.join("\n"))
+        let sample: Vec<String> = failed_sources
+            .iter()
+            .take(3)
+            .map(|f| {
+                format!(
+                    "{}: {}",
+                    f["name"].as_str().unwrap_or("src"),
+                    f["status"].as_str().unwrap_or("err")
+                )
+            })
+            .collect();
+        format!(
+            " | Nguồn lỗi: {} ({})",
+            failed_sources.len(),
+            sample.join(", ")
+        )
+    };
+    let brief = if lines.is_empty() {
+        format!("News ({partition}): không tìm thấy tin phù hợp.{fail_note}")
+    } else {
+        format!(
+            "News ({partition}, {} bài){fail_note}:\n{}",
+            articles.len(),
+            lines.join("\n")
+        )
     };
 
     let mut ui = parsed;
     if let Some(obj) = ui.as_object_mut() {
         obj.entry("kind").or_insert(json!("forex_web_analysis"));
+        obj.insert("failedSources".into(), json!(failed_sources));
         obj.insert("modelBrief".into(), json!(brief));
     }
 
@@ -1290,6 +1786,7 @@ mod market_news_tests {
         assert!(!out.is_error);
         assert_eq!(out.ui_output["kind"], "forex_web_analysis");
         assert!(out.ui_output["totalArticles"].as_u64().unwrap_or(0) >= 1);
+        assert!(out.ui_output["failedSources"].as_array().map(|a| !a.is_empty()).unwrap_or(false));
         assert!(out.model_text.contains("XAUUSD Gold breaks higher"));
     }
 }

@@ -566,30 +566,31 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     assert_eq!(ma.ui_output["snapshot"]["kind"], "forex_snapshot");
     assert_eq!(ma.ui_output["levels"]["kind"], "forex_levels");
 
-    // 2. market_smc structure + score + full
-    let smc_struct = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "mode": "structure" })).await;
-    assert_eq!(smc_struct.ui_output["kind"], "forex_smc");
-    assert!(smc_struct.ui_output["structure"].is_array());
-    assert!(smc_struct.ui_output["fvg"].is_array());
-    assert!(smc_struct.ui_output["orderBlocks"].is_array());
+    // 2. market_plan structure + score + full (Pure Price Action & S/R, zero SMC)
+    let pa_struct = execute_server_tool(&st, "market_plan", json!({ "symbol": "XAUUSD", "timeframe": "m15", "mode": "structure" })).await;
+    assert_eq!(pa_struct.ui_output["kind"], "forex_pa");
+    assert!(pa_struct.ui_output["swingBias"].as_str().is_some());
+    assert!(pa_struct.ui_output["sr"]["levels"].is_array());
+    assert!(pa_struct.ui_output["candle"].is_object());
 
-    let smc_score = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "mode": "score" })).await;
-    assert_eq!(smc_score.ui_output["kind"], "forex_interpret");
-    assert!(smc_score.ui_output["signal"].as_str().is_some());
-    assert!(smc_score.ui_output["score"].as_i64().is_some());
+    let pa_score = execute_server_tool(&st, "market_plan", json!({ "symbol": "XAUUSD", "timeframe": "m15", "mode": "score" })).await;
+    assert_eq!(pa_score.ui_output["kind"], "forex_interpret");
+    assert!(pa_score.ui_output["signal"].as_str().is_some());
+    assert!(pa_score.ui_output["score"].as_i64().is_some());
 
-    let smc_full = execute_server_tool(&st, "market_smc", json!({ "symbol": "XAUUSD", "timeframe": "m15", "htfTimeframe": "h4", "mode": "full" })).await;
-    assert_eq!(smc_full.ui_output["kind"], "forex_full");
-    assert_eq!(smc_full.ui_output["smc"]["kind"], "forex_smc");
+    let pa_full = execute_server_tool(&st, "market_plan", json!({ "symbol": "XAUUSD", "timeframe": "m15", "htfTimeframe": "h4", "mode": "full" })).await;
+    assert_eq!(pa_full.ui_output["kind"], "market_plan_full");
+    assert_eq!(pa_full.ui_output["pa"]["kind"], "forex_pa");
     for frame in ["H4", "H1", "M30", "M5"] {
-        let card = &smc_full.ui_output[format!("smc{frame}")];
-        assert_eq!(card["kind"], "forex_smc", "{frame}: {}", smc_full.model_text);
+        let card = &pa_full.ui_output[format!("pa{frame}")];
+        assert_eq!(card["kind"], "forex_pa", "{frame}: {}", pa_full.model_text);
         assert_eq!(card["timeframe"], frame.to_ascii_lowercase());
     }
-    assert_eq!(smc_full.ui_output["smcH4"]["last"], xau_h4.last().unwrap().close);
-    assert_eq!(smc_full.ui_output["modelBrief"], smc_full.model_text);
-    assert!(smc_full.ui_output.get("smcM15").is_none());
-    assert_eq!(smc_full.ui_output["session"]["kind"], "forex_session");
+    assert_eq!(pa_full.ui_output["paH4"]["last"], xau_h4.last().unwrap().close);
+    assert_eq!(pa_full.ui_output["modelBrief"], pa_full.model_text);
+    assert!(pa_full.ui_output.get("paM15").is_none());
+    assert_eq!(pa_full.ui_output["score"]["kind"], "forex_interpret");
+    assert_eq!(pa_full.ui_output["session"]["kind"], "forex_session");
 
     // 3. market_compare + market_scan + market_session
     let cmp = execute_server_tool(&st, "market_compare", json!({ "symbols": ["XAUUSD", "EURUSD"], "timeframe": "m15", "mode": "correlation" })).await;
@@ -618,6 +619,7 @@ async fn server_tools_emit_complete_frontend_renderer_schemas() {
     assert!(!jrn.is_error);
     assert_eq!(jrn.ui_output["stats"]["totalTrades"], 1);
     assert!(jrn.ui_output["stats"]["netProfit"].as_f64().is_some());
+    assert_eq!(jrn.ui_output["trades"].as_array().map(|a| a.len()), Some(1));
 }
 
 #[tokio::test]

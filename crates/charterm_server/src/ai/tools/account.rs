@@ -764,13 +764,27 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
         .take(20)
         .map(|t| {
             let net = round_dec(t.profit + t.swap + t.commission, 2);
+            let (_, _, _, pip_mult, _, _) = crate::market::pa_config::get_symbol_spec(&t.symbol);
+            let diff = if t.side.eq_ignore_ascii_case("SELL") {
+                t.open_price - t.close_price
+            } else {
+                t.close_price - t.open_price
+            };
+            let pips = if pip_mult > 0.0 && t.open_price > 0.0 && t.close_price > 0.0 {
+                round_dec(diff * pip_mult, 1)
+            } else {
+                0.0
+            };
             json!({
+                "ticket": t.ticket,
                 "symbol": t.symbol,
                 "type": t.side,
                 "volume": t.volume,
                 "openPrice": t.open_price,
                 "closePrice": t.close_price,
                 "profit": net,
+                "pips": pips,
+                "openTime": t.open_time,
                 "closeTime": t.close_time,
             })
         })
@@ -858,6 +872,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
             },
             "symbolBreakdown": sym_breakdown,
             "recentTrades": recent_trades,
+            "trades": recent_trades,
             "summaryVi": summary,
         }),
         model_text,
