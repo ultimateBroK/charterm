@@ -135,6 +135,7 @@ export type TerminalChartPaneProps = {
   onCalmModeChange: (next: ChartCalmMode) => void;
   tradeOverlayConfig: TradeOverlayConfig;
   chartAppearance: ChartAppearanceConfig;
+  onShowMarketBreaksChange?: (show: boolean) => void;
   activeSeriesStyle: SeriesStyle;
   onSeriesStyleChange: (style: SeriesStyle) => void;
   resolvedAuroraTheme: AuroraTheme;
@@ -200,6 +201,7 @@ export function TerminalChartPane({
   onCalmModeChange,
   tradeOverlayConfig,
   chartAppearance,
+  onShowMarketBreaksChange,
   activeSeriesStyle,
   onSeriesStyleChange,
   resolvedAuroraTheme,
@@ -941,8 +943,8 @@ export function TerminalChartPane({
             <ChartMarketStatusBadge
               symbol={symbol}
               dataSource={effectiveMarketSource}
-              indicators={indicators}
-              onIndicatorsChange={onIndicatorsChange}
+              showMarketBreaks={chartAppearance.showMarketBreaks !== false}
+              onShowMarketBreaksChange={onShowMarketBreaksChange}
               isLiveFeedActive={isLiveFeedActive}
               surface="island"
               className="@max-[480px]/toolbar:px-1"

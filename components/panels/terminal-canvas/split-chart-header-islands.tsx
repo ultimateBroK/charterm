@@ -58,6 +58,8 @@ export interface SplitChartHeaderIslandsProps {
   onSeriesStyleChange: (style: SeriesStyle) => void;
   indicators: IndicatorVisibility;
   onIndicatorsChange: (next: IndicatorVisibility) => void;
+  showMarketBreaks?: boolean;
+  onShowMarketBreaksChange?: (show: boolean) => void;
   muted: IndicatorMutedMap;
   onMutedChange: (next: IndicatorMutedMap) => void;
   params: IndicatorParams;
@@ -103,6 +105,8 @@ export function SplitChartHeaderIslands({
   onSeriesStyleChange,
   indicators,
   onIndicatorsChange,
+  showMarketBreaks = true,
+  onShowMarketBreaksChange,
   muted,
   onMutedChange,
   params,
@@ -193,8 +197,8 @@ export function SplitChartHeaderIslands({
         <ChartMarketStatusBadge
           symbol={symbol}
           dataSource={marketSource}
-          indicators={indicators}
-          onIndicatorsChange={onIndicatorsChange}
+          showMarketBreaks={showMarketBreaks}
+          onShowMarketBreaksChange={onShowMarketBreaksChange}
           isLiveFeedActive={liveFeedActive}
           surface="island"
         />

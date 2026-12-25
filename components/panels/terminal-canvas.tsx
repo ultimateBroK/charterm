@@ -577,6 +577,14 @@ export function TerminalCanvas({
     });
   }, []);
 
+  const handleShowMarketBreaksChange = useCallback((showMarketBreaks: boolean) => {
+    setChartAppearance((prev) => {
+      const next = { ...prev, showMarketBreaks };
+      saveChartAppearancePrefs(next);
+      return next;
+    });
+  }, []);
+
   const deskContext = useDeskContext();
   const [fallbackTextScale, setFallbackTextScale] = useState<UiTextScale>("standard");
 
@@ -784,6 +792,7 @@ export function TerminalCanvas({
     onCalmModeChange: handleCalmModeChange,
     tradeOverlayConfig,
     chartAppearance,
+    onShowMarketBreaksChange: handleShowMarketBreaksChange,
     activeSeriesStyle,
     onSeriesStyleChange: handleSeriesStyleChange,
     resolvedAuroraTheme,
@@ -911,6 +920,8 @@ export function TerminalCanvas({
                       ? handlePane0IndicatorsChange
                       : handlePane1IndicatorsChange
                   }
+                  showMarketBreaks={chartAppearance.showMarketBreaks !== false}
+                  onShowMarketBreaksChange={handleShowMarketBreaksChange}
                   muted={splitTargetMuted}
                   onMutedChange={
                     splitTargetPaneId === "pane-0"

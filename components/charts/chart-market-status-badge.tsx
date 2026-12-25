@@ -31,13 +31,12 @@ import {
   isPerp247Source,
   type MarketStatusKind,
 } from "@/lib/forex/market-schedule";
-import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 
 export interface ChartMarketStatusBadgeProps {
   symbol: string;
   dataSource?: string | null;
-  indicators?: IndicatorVisibility;
-  onIndicatorsChange?: (indicators: IndicatorVisibility) => void;
+  showMarketBreaks?: boolean;
+  onShowMarketBreaksChange?: (show: boolean) => void;
   isLiveFeedActive?: boolean;
   surface?: "pill" | "island";
   className?: string;
@@ -46,8 +45,8 @@ export interface ChartMarketStatusBadgeProps {
 export function ChartMarketStatusBadge({
   symbol,
   dataSource = null,
-  indicators,
-  onIndicatorsChange,
+  showMarketBreaks = true,
+  onShowMarketBreaksChange,
   isLiveFeedActive = false,
   surface = "pill",
   className,
@@ -95,15 +94,10 @@ export function ChartMarketStatusBadge({
     (isVi ? `Thị trường đang mở (${profile.exchange})` : `Market open (${profile.exchange})`);
 
   const handleToggleBreaks = (checked: boolean) => {
-    if (indicators && onIndicatorsChange) {
-      onIndicatorsChange({
-        ...indicators,
-        breaks: checked,
-      });
-    }
+    onShowMarketBreaksChange?.(checked);
   };
 
-  const isBreaksEnabled = Boolean(indicators?.breaks);
+  const isBreaksEnabled = showMarketBreaks !== false;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -222,7 +216,7 @@ export function ChartMarketStatusBadge({
         </div>
 
         {/* Toggle On-Chart Break Overlay */}
-        {onIndicatorsChange && (
+        {onShowMarketBreaksChange && (
           <div className="flex items-center justify-between p-2 rounded-lg border border-border/60 bg-muted/20 hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-2 min-w-0 pr-2">
               <LayersIcon className="size-3.5 text-primary shrink-0" />

@@ -6,6 +6,10 @@ const terminalCanvasSrc = readFileSync(
   resolve(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"),
   "utf8",
 );
+const splitHeaderSrc = readFileSync(
+  resolve(process.cwd(), "components/panels/terminal-canvas/split-chart-header-islands.tsx"),
+  "utf8",
+);
 const statusBadgeSrc = readFileSync(
   resolve(process.cwd(), "components/charts/chart-market-status-badge.tsx"),
   "utf8",
@@ -31,5 +35,15 @@ describe("terminal market status deduplication & mobile timeframe strip", () => 
       "utf8",
     );
     expect(timeframeSrc).toContain("FROSTED_COCKPIT_ISLAND");
+  });
+
+  it("binds the market breaks toggle to chartAppearance.showMarketBreaks instead of legacy indicators.breaks", () => {
+    expect(statusBadgeSrc).toContain("showMarketBreaks !== false");
+    expect(statusBadgeSrc).toContain("onShowMarketBreaksChange");
+    expect(statusBadgeSrc).not.toContain("indicators?.breaks");
+    expect(terminalCanvasSrc).toContain("showMarketBreaks={chartAppearance.showMarketBreaks !== false}");
+    expect(terminalCanvasSrc).toContain("onShowMarketBreaksChange={onShowMarketBreaksChange}");
+    expect(splitHeaderSrc).toContain("showMarketBreaks={showMarketBreaks}");
+    expect(splitHeaderSrc).toContain("onShowMarketBreaksChange={onShowMarketBreaksChange}");
   });
 });
