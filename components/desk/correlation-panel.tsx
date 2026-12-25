@@ -908,15 +908,6 @@ export function CorrelationPanel({
                           : "hover:bg-muted/35",
                       )}
                     >
-                      {active ? (
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full",
-                            pos ? "bg-bull" : "bg-bear",
-                          )}
-                        />
-                      ) : null}
                       <span className="w-36 truncate text-left text-[13px] font-semibold text-foreground">
                         {p.a}/{p.b}
                       </span>
@@ -1315,6 +1306,7 @@ export function CorrelationPanel({
                           <button
                             type="button"
                             key={`${p.a}-${p.b}`}
+                            aria-pressed={active}
                             onClick={() =>
                               setSelectedPair({
                                 a: p.a,
@@ -1335,15 +1327,6 @@ export function CorrelationPanel({
                                 : "hover:bg-muted/35",
                             )}
                           >
-                            {active ? (
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full",
-                                  pos ? "bg-bull" : "bg-bear",
-                                )}
-                              />
-                            ) : null}
                             <div className="flex items-center justify-between gap-2 w-full">
                               <span className="text-xs font-semibold truncate text-foreground">
                                 {p.a}

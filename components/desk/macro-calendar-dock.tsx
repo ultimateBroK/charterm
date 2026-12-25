@@ -16,21 +16,19 @@ import {
 } from "@/components/desk/calendar-timeline";
 import type { useMacroCalendar } from "@/components/desk/use-macro-calendar";
 import { DurationFlow } from "@/components/desk/rolling-time";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
-  FROSTED_PANEL_CARD,
   FROSTED_PANEL_CHROME,
   FROSTED_PANEL_CHIP,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { DeskLoadingState } from "@/components/panelui/dot-matrix";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Popover,
   PopoverContent,
@@ -73,6 +71,7 @@ export function MacroCatalystSidebarSection({
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const { briefing, clock } = cal;
+  if (!cal.data || clock == null) return null;
 
   const spotlightTime = briefing.spotlight
     ? formatDualZoneDateTime(briefing.spotlight.at)
@@ -87,7 +86,7 @@ export function MacroCatalystSidebarSection({
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      {/* Next Catalyst Spotlight */}
+      {/* Next event Spotlight */}
       <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
         <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
           <div className="flex items-center justify-between gap-2">
@@ -95,29 +94,26 @@ export function MacroCatalystSidebarSection({
               {briefing.isSpotlightPast
                 ? isVi
                   ? "Tin công bố gần nhất"
-                  : "Latest Release"
+                  : "Latest release"
                 : briefing.spotlight?.status === "live"
                   ? isVi
                     ? "Đang ra tin"
-                    : "Live Catalyst"
+                    : "Live event"
                   : isVi
-                    ? "Tâm điểm kế tiếp"
-                    : "Next Catalyst"}
+                    ? "Sự kiện tiếp theo"
+                    : "Next event"}
             </Frame.Title>
             {briefing.spotlight ? (
-              <Badge
-                variant={
-                  briefing.spotlight.impact === "high"
-                    ? "destructive"
-                    : briefing.spotlight.impact === "medium"
-                      ? "warning"
-                      : "info"
-                }
-                size="md"
-                className="rounded-full font-mono font-bold uppercase"
-              >
-                {briefing.spotlight.currency} · {briefing.spotlight.impact}
-              </Badge>
+              <span className={cn(
+                "text-xs font-mono font-semibold",
+                briefing.spotlight.impact === "high" ? "text-bear" : "text-muted-foreground",
+              )}>
+                {briefing.spotlight.currency} · {briefing.spotlight.impact === "high"
+                  ? t.calendar.impactHigh
+                  : briefing.spotlight.impact === "medium"
+                    ? t.calendar.impactMed
+                    : briefing.spotlight.impact === "low" ? t.calendar.impactLow : briefing.spotlight.impact}
+              </span>
             ) : null}
           </div>
         </Frame.Header>
@@ -131,9 +127,9 @@ export function MacroCatalystSidebarSection({
                     {briefing.spotlight.title}
                   </h3>
                   {spotlightSession?.killzone ? (
-                    <Badge variant="info" size="md" className="rounded-full shrink-0 font-mono">
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
                       {spotlightSession.killzone}
-                    </Badge>
+                    </span>
                   ) : null}
                 </div>
 
@@ -154,17 +150,13 @@ export function MacroCatalystSidebarSection({
                     </div>
                   ) : null}
                   {spotlightMinsLeft != null && spotlightMinsLeft > 0 ? (
-                    <Badge
-                      variant="success"
-                      size="sm"
-                      className="rounded-full font-mono font-semibold shrink-0"
-                    >
+                    <span className="text-primary font-medium">
                       <DurationFlow
                         totalMinutes={spotlightMinsLeft}
                         locale={isVi ? "vi" : "en"}
                         prefix={isVi ? "còn " : "in "}
                       />
-                    </Badge>
+                    </span>
                   ) : null}
                 </div>
               </div>
@@ -204,7 +196,7 @@ export function MacroCatalystSidebarSection({
               <div className="flex items-center justify-between gap-2.5 pt-0.5">
                 {briefing.nextHigh ? (
                   <span className="truncate font-mono text-xs font-medium text-destructive">
-                    Tier-1 · {briefing.nextHigh.currency} {briefing.nextHigh.title}
+                    {t.calendar.impactHigh} · {briefing.nextHigh.currency} {briefing.nextHigh.title}
                   </span>
                 ) : (
                   <span className="truncate text-xs text-muted-foreground">
@@ -225,13 +217,13 @@ export function MacroCatalystSidebarSection({
                   }
                 >
                   <MessageSquareIcon className="size-3.5" />
-                  <span>Plan AI</span>
+                  <span>{isVi ? "Hỏi AI" : "Ask AI"}</span>
                 </Button>
               </div>
             </>
           ) : (
             <p className="text-xs text-muted-foreground">
-              {cal.loading ? t.calendar.loading : t.calendar.noMatchFilter}
+              {cal.enriched.length ? t.calendar.noMatchFilter : t.calendar.noEvents}
             </p>
           )}
         </Frame.Panel>
@@ -281,30 +273,25 @@ export function MacroCatalystSidebarSection({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
-            <div className="flex items-center justify-between rounded-xl border border-bear/25 bg-bear/10 px-2.5 py-1.5 text-bear font-semibold">
-              <span>High</span>
-              <RollingNumber value={briefing.highCount} />
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-warn/25 bg-warn/10 px-2.5 py-1.5 text-warn font-semibold">
-              <span>Med</span>
-              <RollingNumber value={briefing.medCount} />
-            </div>
-            <div className="flex items-center justify-between rounded-xl border border-info/25 bg-info/10 px-2.5 py-1.5 text-info font-semibold">
-              <span>Low</span>
-              <RollingNumber value={briefing.lowCount} />
-            </div>
+          <div className="grid grid-cols-3 divide-x divide-border/60 text-xs tabular-nums">
+            {[
+              [t.calendar.impactHigh, briefing.highCount],
+              [t.calendar.impactMed, briefing.medCount],
+              [t.calendar.impactLow, briefing.lowCount],
+            ].map(([label, count]) => (
+              <div key={label} className="flex items-center justify-between px-2 first:pl-0 last:pr-0">
+                <span className="text-muted-foreground">{label}</span>
+                <span className="font-mono font-semibold">{count}</span>
+              </div>
+            ))}
           </div>
 
           {briefing.topCurrencies.length > 0 ? (
-            <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+            <div className="grid grid-cols-4 gap-3 border-t border-border/60 pt-2.5">
               {briefing.topCurrencies.map(([ccy, count]) => (
                 <div
                   key={ccy}
-                  className={cn(
-                    "flex items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono text-xs tabular-nums",
-                    FROSTED_PANEL_SUBCARD,
-                  )}
+                  className="flex items-center justify-between font-mono text-xs tabular-nums"
                 >
                   <span className="font-bold text-foreground">{ccy}</span>
                   <span className="text-muted-foreground font-semibold">{count}</span>
@@ -330,9 +317,7 @@ export function MacroCatalystSidebarSection({
                 className="justify-between gap-2.5 px-4 py-2.5"
               >
                 <div className="min-w-0 flex items-center gap-2">
-                  <Badge variant="secondary" size="sm" className="rounded-md font-mono font-bold shrink-0 dark:border dark:border-white/[0.08] dark:bg-white/[0.05]">
-                    {s.currency}
-                  </Badge>
+                  <span className="font-mono text-xs text-muted-foreground">{s.currency}</span>
                   <span className="truncate text-[13px] font-medium text-foreground/95">
                     {s.title}
                   </span>
@@ -394,12 +379,15 @@ export function MacroCalendarDock({
     enriched,
     currencies,
     displayEvents,
-    briefing,
     weekStrip,
     maxDayTotal,
     weekRangeLabel,
     impactHeatmap,
   } = cal;
+
+  const visibleCount = selectedDay === "all"
+    ? displayEvents.length
+    : weekStrip.find((day) => day.key === selectedDay)?.total ?? 0;
 
   const scopes: { id: DeskCalendarScope; label: string }[] = [
     { id: "today", label: t.calendar.today },
@@ -423,26 +411,6 @@ export function MacroCalendarDock({
     );
   }
 
-  if (loading && !data) {
-    return (
-      <DeskLoadingState
-        pattern="loading"
-        label={t.calendar.loading}
-        className={cn("min-h-40", className)}
-      />
-    );
-  }
-
-  if (!data || clock == null) {
-    return (
-      <DeskLoadingState
-        pattern="loading"
-        label={t.calendar.loading}
-        className={cn("min-h-40", className)}
-      />
-    );
-  }
-
   const activeExtraCount =
     extraCurrencies.filter((c) => ccySelected.has(c)).length +
     (sessionFilter !== "all" ? 1 : 0);
@@ -450,14 +418,14 @@ export function MacroCalendarDock({
   return (
     <Frame
       className={cn(
-        "flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
+        "@container/dock flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
         FROSTED_COCKPIT_ISLAND,
         className,
       )}
     >
       {/* Clean PanelUI Filter Toolbar (Locked) */}
       <div className={cn("flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-1.5 sm:gap-2 border-b border-border/60 dark:border-white/[0.08] px-2 py-1 sm:px-3 sm:py-1.5 shrink-0", FROSTED_PANEL_CHROME)}>
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 sm:gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1 sm:gap-1.5">
           <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full overflow-x-auto scrollbar-none">
             {scopes.map((s) => {
               const active = effectiveScope === s.id;
@@ -524,7 +492,7 @@ export function MacroCalendarDock({
           </ButtonGroup>
         </div>
 
-        <div className="flex items-center justify-between md:justify-end gap-1 sm:gap-2 overflow-x-auto scrollbar-none">
+        <div className="flex items-center justify-between flex-wrap gap-1 sm:gap-2 min-w-0">
           <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0">
             {(
               [
@@ -576,16 +544,12 @@ export function MacroCalendarDock({
                     )}
                   >
                     <SlidersHorizontalIcon className="size-3.5" />
-                    <span className="hidden sm:inline">{isVi ? "Bộ lọc" : "Filters"}</span>
-                    <Badge
-                      variant={activeExtraCount > 0 ? "info" : "secondary"}
-                      size="sm"
-                      className="rounded-full font-mono"
-                    >
+                    <span className="hidden @min-[760px]/dock:inline">{isVi ? "Bộ lọc" : "Filters"}</span>
+                    <span className="font-mono tabular-nums">
                       {sessionFilter !== "all"
                         ? `${sessionFilter.toUpperCase()} · ${ccySelected.size}`
                         : `${ccySelected.size}/${currencies.length}`}
-                    </Badge>
+                    </span>
                   </Button>
                 }
               />
@@ -728,7 +692,7 @@ export function MacroCalendarDock({
             className="gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
           >
             <CalendarDaysIcon className="size-3.5" />
-            <span className="hidden sm:inline">{isVi ? "Mật độ" : "Density"}</span>
+            <span className="hidden @min-[760px]/dock:inline">{isVi ? "Mật độ" : "Density"}</span>
           </Button>
 
           {headerActions}
@@ -736,114 +700,85 @@ export function MacroCalendarDock({
         </div>
       </div>
 
-      {/* Rounded 7-Day Volatility Rhythm Strip (Locked) */}
-      <div className="relative border-b border-border/50 dark:border-white/[0.08] bg-transparent px-2 py-1 sm:px-3 sm:py-1.5 shrink-0">
-        <div className="flex items-stretch gap-1.5 overflow-x-auto scrollbar-none pr-1 md:pr-0 md:grid md:grid-cols-7 md:gap-1.5">
-          {weekStrip.map((d) => {
-            const active = selectedDay === d.key;
-            const barWidthPct =
-              d.total > 0
-                ? Math.max(18, Math.round((d.total / maxDayTotal) * 100))
-                : 10;
-            return (
-              <button
-                key={d.key}
-                type="button"
-                onClick={() => {
-                  if (scope !== "week") {
-                    setScope("week");
-                    setSelectedDay(d.key);
-                    return;
-                  }
-                  setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
-                }}
-                className={cn(
-                  "flex flex-col justify-between gap-1.5 rounded-xl border px-2 py-1.5 text-left transition-colors shrink-0 min-w-[116px] md:min-w-0 md:shrink",
-                  active
-                    ? "border-primary/60 bg-primary/12 text-foreground shadow-xs"
-                    : d.isToday
-                      ? cn("border-primary/40 text-foreground hover:border-primary/60", FROSTED_PANEL_CARD)
-                      : cn("text-muted-foreground hover:text-foreground", FROSTED_PANEL_SUBCARD),
-                )}
-              >
-                <div className="flex items-center justify-between gap-1.5 w-full font-mono text-[11px] sm:text-xs tabular-nums min-w-0">
-                  <span className="font-semibold whitespace-nowrap shrink-0">
-                    {d.short} {d.dayNum}
-                  </span>
-                  <span className="inline-flex items-center gap-1 shrink-0">
-                    {d.total > 0 ? (
-                      <RollingNumber
-                        value={d.total}
-                        className="font-bold text-foreground"
-                      />
-                    ) : (
-                      <span>0</span>
-                    )}
-                    {d.high > 0 ? (
-                      <Badge
-                        variant="destructive"
-                        size="sm"
-                        className="rounded-md px-1 font-mono font-bold leading-none shrink-0"
-                      >
-                        {d.high}!
-                      </Badge>
-                    ) : null}
-                  </span>
-                </div>
-                <div className="h-1 w-full rounded-full bg-border/40 dark:bg-white/[0.08] overflow-hidden">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-[width]",
-                      d.high > 0
-                        ? "bg-bear"
-                        : d.total > 0
-                          ? "bg-primary/75"
-                          : "bg-muted-foreground/20",
-                    )}
-                    style={{ width: `${barWidthPct}%` }}
+      <div className="shrink-0 grid grid-cols-7 gap-0.5 border-b border-border/60 px-1 py-1 sm:px-2">
+        {weekStrip.map((d) => {
+          const active = selectedDay === d.key;
+          const label = !data ? `${d.short} ${d.dayNum}` : `${d.short} ${d.dayNum} · ${d.total} ${isVi ? "sự kiện" : "events"} · ${d.high} ${t.calendar.impactHigh}`;
+          return (
+            <button
+              key={d.key}
+              type="button"
+              aria-label={label}
+              title={label}
+              aria-pressed={active}
+              aria-current={d.isToday ? "date" : undefined}
+              onClick={() => {
+                if (scope !== "week") {
+                  setScope("week");
+                  setSelectedDay(d.key);
+                  return;
+                }
+                setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
+              }}
+              className={cn(
+                "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg text-micro tabular-nums transition-colors hover:bg-muted focus-visible:outline-ring @min-[900px]/dock:flex-row @min-[900px]/dock:gap-1.5 @min-[580px]/dock:text-xs",
+                active ? "bg-primary/12 text-primary" : "text-muted-foreground",
+              )}
+            >
+              <span className={cn("font-medium", d.isToday && "font-semibold text-primary")}>
+                {d.short} <span className="hidden @min-[480px]/dock:inline">{d.dayNum}</span>
+              </span>
+              <span className="font-mono font-medium text-foreground @min-[480px]/dock:hidden">{d.dayNum}</span>
+              <span className="hidden font-mono @min-[480px]/dock:inline">
+                {data && d.total ? d.total : "–"}
+                {d.high > 0 && <span className="text-bear"> · {d.high}!</span>}
+              </span>
+              {d.total > 0 && (
+                <span aria-hidden className="absolute inset-x-1 bottom-0 flex justify-center">
+                  <span
+                    className={cn("h-0.5 rounded-full", d.high ? "bg-bear" : "bg-muted-foreground")}
+                    style={{ width: `${Math.max(10, (d.total / maxDayTotal) * 100)}%` }}
                   />
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Scrollable Event Ledger */}
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden bg-transparent">
-        <CalendarTimeline
-          events={displayEvents}
-          nowMs={clock}
-          selectedDay={selectedDay}
-          onSelectDay={setSelectedDay}
-          onInspectEvent={onInspectEvent}
-          collapsePastGroups={weekOffset === 0}
-          emptyLabel={
-            enriched.length === 0 ? t.calendar.noEvents : t.calendar.noMatchFilter
-          }
-        />
+        {!data || clock == null ? (
+          <div role="status" aria-label={t.calendar.loading} className="overflow-hidden divide-y divide-border/50 motion-safe:animate-pulse">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="grid grid-cols-3 items-center gap-4 px-3 py-4 @min-[680px]/dock:grid-cols-[8rem_1fr_4rem_4rem_6rem]">
+                <Skeleton className="col-span-3 h-3 w-20 animate-none @min-[680px]/dock:col-span-1" />
+                <Skeleton className="col-span-3 h-3 w-2/3 animate-none @min-[680px]/dock:col-span-1" />
+                {[0, 1, 2].map((n) => <Skeleton key={n} className="h-3 w-10 animate-none" />)}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <CalendarTimeline
+            events={displayEvents}
+            nowMs={clock}
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+            onInspectEvent={onInspectEvent}
+            collapsePastGroups={weekOffset === 0}
+            emptyLabel={enriched.length === 0 ? t.calendar.noEvents : t.calendar.noMatchFilter}
+          />
+        )}
       </div>
 
       {/* Status Footer (Locked) */}
-      <div className={cn("flex flex-wrap items-center justify-between gap-2 border-t border-border/50 dark:border-white/[0.08] px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs shrink-0", FROSTED_PANEL_CHROME)}>
-        <span className="inline-flex items-baseline gap-1.5 font-mono tabular-nums text-muted-foreground">
-          <RollingNumber value={displayEvents.length} className="font-semibold text-foreground" />
-          <span>{isVi ? "sự kiện" : "events"}</span>
-          {briefing.highCount > 0 ? (
-            <>
-              <span>·</span>
-              <RollingNumber
-                value={briefing.highCount}
-                className="text-bear font-semibold"
-              />
-              <span className="text-bear font-medium">Tier-1</span>
-            </>
-          ) : null}
+      <div className={cn("flex min-h-8 items-center justify-between gap-2 border-t border-border/50 dark:border-white/[0.08] px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs shrink-0", FROSTED_PANEL_CHROME)}>
+        <span className="font-mono tabular-nums text-muted-foreground shrink-0">
+          {data && `${visibleCount} ${isVi ? "sự kiện" : visibleCount === 1 ? "event" : "events"}`}
         </span>
-
         <span className="ml-auto text-muted-foreground truncate">
-          {data.source === "fxempire" ? t.calendar.sourceFx : t.calendar.sourceBq}
-          {data.stale ? (
+          {data && (data.source === "fxempire" ? t.calendar.sourceFx : t.calendar.sourceBq)}
+          {data?.stale ? (
             <span className="ml-1.5 text-warn font-medium">· {t.calendar.stale}</span>
           ) : null}
         </span>

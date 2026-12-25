@@ -136,6 +136,28 @@ describe("Macro hub PanelUI & readability guards", () => {
     expect(calHtml).toContain("×2");
     expect(calHtml).toContain("+0.09B");
     expect(calHtml).not.toContain("UTC+7 / UTC");
+    const release = calHtml.match(/<li[^>]*id="cal-next"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? "";
+    const details = release.match(/<button[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? "";
+    expect(details).toContain("Balance of Trade");
+    expect(details).toContain("-480.7B");
+    expect(details).toContain("-602.1B");
+    expect(details).not.toContain("<a ");
+    expect(release).toContain("Ask AI about JPY Balance of Trade");
+
+    const emptyDay = await renderWithRouter(
+      <I18nProvider locale="en">
+        <CalendarTimeline
+          events={sampleEvents}
+          nowMs={nowMs}
+          selectedDay="12/20/2026"
+          onSelectDay={() => {}}
+          emptyLabel="No releases"
+        />
+      </I18nProvider>,
+    );
+    expect(emptyDay).not.toContain("Balance of Trade");
+    expect(emptyDay).toContain("No releases");
+    expect(emptyDay).toContain("Show all days");
 
     const pulseHtml = await renderWithRouter(
       <I18nProvider locale="en">
@@ -152,6 +174,26 @@ describe("Macro hub PanelUI & readability guards", () => {
     expect(pulseHtml).toContain("Balance of Trade");
     expect(pulseHtml).toContain("high");
     expect(pulseHtml).not.toContain("T1 ·");
+  });
+
+  it("does not announce an empty news calendar before a successful response", async () => {
+    for (const calendarStatus of ["loading", "error", "ready"] as const) {
+      const html = await renderWithRouter(
+        <I18nProvider locale="en">
+          <MacroPulseBar
+            activeTab="calendar"
+            nowMs={Date.parse("2026-12-15T14:00:00Z")}
+            sessionData={null}
+            todayEvents={[]}
+            calendarStatus={calendarStatus}
+            onRefresh={() => {}}
+            chatQuery="test"
+          />
+        </I18nProvider>,
+      );
+      expect(html.includes("No high-impact events today")).toBe(calendarStatus === "ready");
+      expect(html.includes("No high-impact news")).toBe(calendarStatus === "ready");
+    }
   });
 
   it("uses PanelUI Frame, Badge, and rounded-2xl shells without micro sub-10px typography or hardcoded palette colors", () => {

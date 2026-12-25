@@ -113,6 +113,7 @@ export function MacroIntelligencePage() {
         nowMs={nowMs}
         sessionData={sessionQuery.data}
         todayEvents={todayEvents}
+        calendarStatus={todayCalendarQuery.data ? "ready" : todayCalendarQuery.error ? "error" : "loading"}
         isRefreshing={sessionQuery.loading || todayCalendarQuery.loading}
         onRefresh={handleRefresh}
         chatQuery={chatQuery}

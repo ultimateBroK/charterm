@@ -102,7 +102,7 @@ export function CalendarPage({
         />
       ) : null}
 
-      <div className="flex flex-col flex-1 min-h-0 lg:grid lg:grid-cols-[348px_minmax(0,1fr)] xl:grid-cols-[376px_minmax(0,1fr)] gap-2">
+      <div className="flex flex-col flex-1 min-h-0 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[336px_minmax(0,1fr)] gap-2">
         <aside className="hidden lg:block lg:overflow-y-auto scrollbar-thin pr-0.5">
           <MacroCatalystSidebarSection cal={cal} />
         </aside>
@@ -114,7 +114,7 @@ export function CalendarPage({
               size="sm"
               onClick={() => setBriefingOpen(true)}
               aria-label={isVi ? "Tâm điểm" : "Briefing"}
-              title={isVi ? "Tâm điểm & Tóm tắt tin" : "Catalyst Briefing"}
+              title={isVi ? "Tóm tắt sự kiện" : "Event summary"}
               className="lg:hidden gap-1.5 rounded-xl px-2 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
             >
               <FlameIcon className="size-3.5 text-primary" aria-hidden />
@@ -127,7 +127,7 @@ export function CalendarPage({
       <Sheet side="bottom" open={briefingOpen} onOpenChange={setBriefingOpen}>
         <Sheet.Content className="max-h-[82dvh] lg:hidden">
           <Sheet.Header
-            title={isVi ? "Tâm điểm & Tóm tắt tin" : "Catalyst Briefing"}
+            title={isVi ? "Tóm tắt sự kiện" : "Event summary"}
           />
           <Sheet.Body className="pb-4">
             <MacroCatalystSidebarSection cal={cal} />

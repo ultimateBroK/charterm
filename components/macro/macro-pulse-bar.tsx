@@ -36,6 +36,7 @@ export type MacroPulseBarProps = {
   nowMs: number | null;
   sessionData: DeskSessionResponse | null;
   todayEvents: DeskCalendarEvent[];
+  calendarStatus?: "loading" | "error" | "ready";
   isRefreshing?: boolean;
   onRefresh: () => void;
   chatQuery: string;
@@ -48,6 +49,7 @@ export function MacroPulseBar({
   nowMs,
   sessionData,
   todayEvents,
+  calendarStatus = "ready",
   isRefreshing = false,
   onRefresh,
   chatQuery,
@@ -178,9 +180,17 @@ export function MacroPulseBar({
       ? "border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive/15"
       : hazardState.kind === "upcoming" && hazardState.deltaMin <= 60
         ? "border-warning/35 bg-warning/10 text-warning hover:bg-warning/15"
-        : "border-border/70 dark:border-white/[0.08] bg-muted/40 dark:bg-black/35 text-muted-foreground hover:bg-muted/70 dark:hover:bg-white/[0.06] hover:text-foreground";
+        : "border-transparent text-muted-foreground hover:text-foreground";
 
-  const hazardInner = (
+  const calendarMessage = calendarStatus === "error"
+    ? t.calendar.error
+    : calendarStatus === "loading" || nowMs == null
+      ? t.calendar.loading
+      : null;
+
+  const hazardInner = calendarMessage ? (
+    <span className="truncate">{calendarMessage}</span>
+  ) : (
     <>
       {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
         <AlertTriangleIcon className="size-3.5 shrink-0" />
@@ -223,24 +233,38 @@ export function MacroPulseBar({
       )}
 
       {highTodayCount > 0 ? (
-        <Badge
-          variant={hazardState.kind === "hazard" ? "destructive" : "secondary"}
-          size="sm"
+        <span
           title={
             isVi
               ? `${highTodayCount} tin tác động mạnh hôm nay`
               : `${highTodayCount} high-impact events today`
           }
-          className="gap-1.5 rounded-full px-1.5 py-0 h-5 font-mono font-semibold shrink-0 dark:border-white/[0.08] dark:bg-white/[0.05]"
+          className="inline-flex items-center gap-1.5 font-mono font-semibold shrink-0"
         >
           <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
           <RollingNumber value={highTodayCount} />
           <span className="font-sans text-[11px] font-medium">
             {isVi ? "tin mạnh" : "high"}
           </span>
-        </Badge>
+        </span>
       ) : null}
     </>
+  );
+
+  const mobileHazardClass = cn(
+    "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs min-w-0 flex-1",
+    hazardToneClass,
+  );
+  const mobileHazard = (
+    <span className="truncate font-medium">
+      {calendarMessage ?? (hazardState.kind === "hazard" && hazardState.event
+        ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
+        : hazardState.kind === "upcoming" && hazardState.event
+          ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
+          : hazardState.kind === "none"
+            ? isVi ? "Không có tin mạnh" : "No high-impact news"
+            : isVi ? "Đã hết tin mạnh" : "No more high-impact news")}
+    </span>
   );
 
   return (
@@ -277,14 +301,7 @@ export function MacroPulseBar({
             </div>
           ) : (
             <div className="flex items-center gap-1.5 min-w-0">
-              <Badge
-                variant={ictState.sessions.length > 0 ? "success" : "outline"}
-                size="sm"
-                dot={ictState.sessions.length > 0 ? "pulse" : true}
-                className="rounded-full font-semibold"
-              >
-                {sessionSummary}
-              </Badge>
+              <span className="truncate text-xs font-medium">{sessionSummary}</span>
               {ictState.killzone ? (
                 <Badge
                   variant="info"
@@ -390,50 +407,10 @@ export function MacroPulseBar({
 
         <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
           {activeTab === "calendar" ? (
-            <div
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs min-w-0 flex-1",
-                hazardToneClass,
-              )}
-            >
-              {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
-                <AlertTriangleIcon className="size-3.5 shrink-0" />
-              ) : (
-                <CalendarIcon className="size-3.5 shrink-0 opacity-75" />
-              )}
-              <span className="truncate font-medium">
-                {hazardState.kind === "hazard" && hazardState.event
-                  ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
-                  : hazardState.kind === "upcoming" && hazardState.event
-                    ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
-                    : hazardState.kind === "none"
-                      ? isVi ? "Không tin mạnh" : "No Tier-1"
-                      : isVi ? "Hết tin mạnh" : "Tier-1 done"}
-              </span>
-            </div>
+            <div className={mobileHazardClass}>{mobileHazard}</div>
           ) : (
-            <Link
-              to="/macro"
-              search={{ tab: "calendar" }}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs min-w-0 flex-1",
-                hazardToneClass,
-              )}
-            >
-              {hazardState.kind === "hazard" || hazardState.kind === "upcoming" ? (
-                <AlertTriangleIcon className="size-3.5 shrink-0" />
-              ) : (
-                <CalendarIcon className="size-3.5 shrink-0 opacity-75" />
-              )}
-              <span className="truncate font-medium">
-                {hazardState.kind === "hazard" && hazardState.event
-                  ? `${t.sessions.newsHazardPrefix} · ${hazardState.event.currency} ${hazardState.event.title}`
-                  : hazardState.kind === "upcoming" && hazardState.event
-                    ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
-                    : hazardState.kind === "none"
-                      ? isVi ? "Không tin mạnh" : "No Tier-1"
-                      : isVi ? "Hết tin mạnh" : "Tier-1 done"}
-              </span>
+            <Link to="/macro" search={{ tab: "calendar" }} className={mobileHazardClass}>
+              {mobileHazard}
             </Link>
           )}
 
