@@ -289,11 +289,12 @@ export function SessionsPage({
       };
     }
     if (isClosed) {
+      const reason = marketClosedReason(baseDate, locale, focusSymbol);
       return {
         isActive: false,
         pct: 0,
         mins: null as number | null,
-        label: isVi ? "Nghỉ cuối tuần" : "Weekend Closed",
+        label: reason ?? t.sessions.marketClosed,
       };
     }
     const active =
@@ -334,7 +335,9 @@ export function SessionsPage({
 
   const killzoneCue = useMemo(() => {
     if (now == null || isClosed) {
-      return "20:00–23:00 UTC+7";
+      return isVi
+        ? "Phiên kế tiếp mở lúc 20:00–23:00 UTC+7"
+        : "Regular NY AM window runs 20:00–23:00 UTC+7";
     }
     const kz = ICT_KILLZONES.find((w) =>
       isInWindow(windowMinuteOfDay(baseDate, w), w),
@@ -498,17 +501,17 @@ export function SessionsPage({
                 <Badge
                   variant={isClosed ? "warning" : "success"}
                   size="md"
-                  dot={!isClosed ? "pulse" : true}
-                  className="rounded-full font-mono font-semibold uppercase"
+                  dot={true}
+                  className="rounded-full font-mono font-medium"
                 >
                   {isClosed ? (isVi ? "Nghỉ" : "Closed") : "Live"}
                 </Badge>
               </div>
             </Frame.Header>
 
-            <div className="flex flex-1 flex-col justify-between min-h-0 overflow-y-auto scrollbar-thin">
+            <div className="flex flex-1 flex-col justify-center lg:justify-between gap-4 lg:gap-0 min-h-0 overflow-y-auto scrollbar-thin">
               {/* Horological Orbital Dial */}
-              <div className="flex flex-1 items-center justify-center px-3 py-2 sm:px-4 sm:py-4">
+              <div className="flex flex-none lg:flex-1 items-center justify-center px-3 py-3 sm:px-4 sm:py-4">
                 <SessionOrbitalDial
                   minuteOfDay={minuteOfDay}
                   inspectedMinute={inspectedMinute}
@@ -536,21 +539,21 @@ export function SessionsPage({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
-                      <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <span className="block text-xs font-medium text-muted-foreground">
                         {railSummary.activeKz
                           ? isVi
                             ? "Killzone đang mở"
-                            : "Active Killzone"
+                            : "Active killzone"
                           : railSummary.sessionActive
                             ? isVi
                               ? "Phiên đang mở"
-                              : "Active Session"
+                              : "Active session"
                             : isVi
                               ? "Killzone kế tiếp"
-                              : "Next Killzone"}
+                              : "Next killzone"}
                       </span>
                       <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
-                        <span className="truncate text-base font-bold text-foreground">
+                        <span className="truncate text-base font-semibold text-foreground">
                           {railSummary.activeKz?.label ??
                             railSummary.nextKz?.label.replace(" Killzone", "") ??
                             railSummary.primarySession?.label ??
@@ -565,7 +568,7 @@ export function SessionsPage({
                     </div>
                     <span
                       className={cn(
-                        "font-mono text-base font-bold tabular-nums shrink-0",
+                        "font-mono text-base font-semibold tabular-nums shrink-0",
                         railSummary.activeKz || railSummary.sessionActive
                           ? "text-primary"
                           : "text-muted-foreground",
@@ -603,12 +606,14 @@ export function SessionsPage({
                           </Micro.Mono>
                         </>
                       ) : (
-                        <Micro.Label>{overlapStatus.label}</Micro.Label>
+                        <Micro.Label className="whitespace-normal leading-tight">{overlapStatus.label}</Micro.Label>
                       )}
                     </Micro>
-                    <span className="font-mono text-[11.5px] font-semibold tabular-nums text-primary">
-                      20:00–23:00
-                    </span>
+                    {!isClosed ? (
+                      <span className="font-mono text-[11.5px] font-medium tabular-nums text-primary">
+                        20:00–23:00
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 
@@ -619,7 +624,7 @@ export function SessionsPage({
                       FROSTED_PANEL_SUBCARD,
                     )}
                   >
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       Silver Bullet
                     </span>
                     <span className="truncate text-xs font-semibold text-foreground">
@@ -627,7 +632,7 @@ export function SessionsPage({
                     </span>
                     <span
                       className={cn(
-                        "font-mono text-sm font-bold tabular-nums",
+                        "font-mono text-sm font-semibold tabular-nums",
                         railSummary.sbInfo?.active ? "text-primary" : "text-info",
                       )}
                     >
@@ -648,19 +653,19 @@ export function SessionsPage({
                       FROSTED_PANEL_SUBCARD,
                     )}
                   >
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {railSummary.activeMacro
                         ? isVi
                           ? "Macro đang mở"
-                          : "Active Macro"
+                          : "Active macro"
                         : isVi
                           ? "Macro kế tiếp"
-                          : "Next Macro"}
+                          : "Next macro"}
                     </span>
                     <span className="truncate text-xs font-semibold text-foreground">
                       {railSummary.nextMacro?.label.replace(/\s*\(.*?\)/, "") ?? "--"}
                     </span>
-                    <span className="font-mono text-sm font-bold tabular-nums text-info">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-info">
                       {railSummary.macroTimeLabel ?? "--"}
                     </span>
                   </div>
@@ -709,8 +714,8 @@ export function SessionsPage({
                                 ? "bg-primary text-primary-foreground"
                                 : "bg-warn text-warning-foreground"
                               : cell.isOpen
-                                ? "text-foreground/80"
-                                : "text-muted-foreground/45",
+                                ? "text-foreground/85"
+                                : "text-muted-foreground/70",
                           )}
                         >
                           {cell.short}

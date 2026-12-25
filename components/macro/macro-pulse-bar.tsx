@@ -188,6 +188,15 @@ export function MacroPulseBar({
       ? t.calendar.loading
       : null;
 
+  const highLabel =
+    hazardState.kind === "clear"
+      ? isVi
+        ? "tin mạnh đã qua"
+        : "high earlier"
+      : isVi
+        ? "tin mạnh"
+        : "high";
+
   const hazardInner = calendarMessage ? (
     <span className="truncate">{calendarMessage}</span>
   ) : (
@@ -239,13 +248,17 @@ export function MacroPulseBar({
               ? `${highTodayCount} tin tác động mạnh hôm nay`
               : `${highTodayCount} high-impact events today`
           }
-          className="inline-flex items-center gap-1.5 font-mono font-semibold shrink-0"
+          className="inline-flex items-center gap-1.5 font-mono font-medium shrink-0 text-muted-foreground"
         >
-          <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
+          <span
+            className={cn(
+              "size-1.5 rounded-full shrink-0",
+              hazardState.kind === "clear" ? "bg-muted-foreground/70" : "bg-bear",
+            )}
+            aria-hidden
+          />
           <RollingNumber value={highTodayCount} />
-          <span className="font-sans text-[11px] font-medium">
-            {isVi ? "tin mạnh" : "high"}
-          </span>
+          <span className="font-sans text-xs font-normal">{highLabel}</span>
         </span>
       ) : null}
     </>
@@ -263,7 +276,7 @@ export function MacroPulseBar({
           ? `${hazardState.event.currency} ${hazardState.event.title} (${hazardState.deltaMin}m)`
           : hazardState.kind === "none"
             ? isVi ? "Không có tin mạnh" : "No high-impact news"
-            : isVi ? "Đã hết tin mạnh" : "No more high-impact news")}
+            : isVi ? "Hết tin mạnh" : "All high done")}
     </span>
   );
 
@@ -281,7 +294,7 @@ export function MacroPulseBar({
             <span className="font-mono text-xs font-semibold tracking-tight tabular-nums text-foreground">
               <TimeFlow time={clock.utc7} duration={280} />
             </span>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+            <span className="font-mono text-[11px] font-medium tracking-normal text-primary">
               {LABEL_UTC7}
             </span>
           </div>
@@ -398,7 +411,7 @@ export function MacroPulseBar({
                   : "outline"
             }
             size="sm"
-            dot={!isClosed && ictState.sessions.length > 0 ? "pulse" : true}
+            dot={true}
             className="rounded-full shrink-0"
           >
             {isClosed ? (isVi ? "Đóng" : "Closed") : mobileSessionSummary}
@@ -425,7 +438,13 @@ export function MacroPulseBar({
               }
               className="gap-1 rounded-full px-1.5 font-mono shrink-0"
             >
-              <span className="size-1.5 rounded-full bg-bear shrink-0" aria-hidden />
+              <span
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  hazardState.kind === "clear" ? "bg-muted-foreground/70" : "bg-bear",
+                )}
+                aria-hidden
+              />
               <RollingNumber value={highTodayCount} />
               <span className="sr-only sm:not-sr-only font-sans text-[11px] font-medium">
                 {isVi ? "tin mạnh" : "high"}

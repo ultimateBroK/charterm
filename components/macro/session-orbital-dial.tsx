@@ -466,18 +466,18 @@ export function SessionOrbitalDial({
 
       {/* Center Readout */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-10">
-        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <span className="text-[11px] font-medium text-muted-foreground">
           {isVi ? "Thanh khoản" : "Liquidity"}
         </span>
         <span
           className={cn(
-            "font-mono text-[28px] font-bold tracking-tight tabular-nums leading-tight",
+            "font-mono text-[28px] font-semibold tracking-tight tabular-nums leading-tight",
             isClosed ? "text-muted-foreground" : "text-foreground",
           )}
         >
           {liquidityPct}%
         </span>
-        <span className="max-w-[112px] truncate text-xs font-semibold text-primary leading-tight">
+        <span className="max-w-[112px] truncate text-xs font-medium text-primary leading-tight">
           {isClosed
             ? isVi
               ? "Đóng cửa"
