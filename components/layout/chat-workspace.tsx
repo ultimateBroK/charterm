@@ -663,13 +663,17 @@ function ThreadUrlSync({
 
   const normalizedInitialId = cleanThreadId(initialThreadId);
   const normalizedMainId = cleanThreadId(mainThreadId);
+  const pendingInitialIdRef = useRef<string>(normalizedInitialId);
 
   // 1. Initial sync from URL route param to assistant-ui state
   useEffect(() => {
     if (!enabled) return;
     if (isLoading || !normalizedInitialId) return;
     if (normalizedMainId !== normalizedInitialId) {
+      pendingInitialIdRef.current = normalizedInitialId;
       aui.threads.switchToThread(normalizedInitialId);
+    } else {
+      pendingInitialIdRef.current = "";
     }
   }, [enabled, isLoading, normalizedInitialId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -677,6 +681,15 @@ function ThreadUrlSync({
   useEffect(() => {
     if (!enabled) return;
     if (isLoading) return;
+    if (normalizedInitialId && normalizedMainId === normalizedInitialId) {
+      pendingInitialIdRef.current = "";
+    } else if (
+      pendingInitialIdRef.current &&
+      pendingInitialIdRef.current === normalizedInitialId
+    ) {
+      // Wait until initial switchToThread resolves before touching the URL.
+      return;
+    }
     const currentPath =
       typeof window !== "undefined" ? window.location.pathname : "/chat";
 
