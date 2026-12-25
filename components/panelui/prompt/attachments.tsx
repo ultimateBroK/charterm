@@ -92,9 +92,9 @@ export function PromptTextarea({
       aria-controls={prompt.listbox?.id}
       aria-activedescendant={prompt.listbox?.active}
       onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.nativeEvent.isComposing || prompt.keyHandler.current?.(event)) return;
         onKeyDown?.(event);
         if (event.defaultPrevented) return;
-        if (prompt.keyHandler.current?.(event)) return;
         // The usual shortcut for attaching, where underlining means nothing.
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'u') {
           event.preventDefault();

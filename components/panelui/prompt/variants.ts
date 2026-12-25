@@ -16,10 +16,8 @@ export const promptVariants = tv({
     bannerAction: 'ms-auto h-7 px-3 text-xs',
     // The card. It sits over the bands, so its rounded corners show the tray behind them.
     field: [
-      'relative z-10 flex flex-col rounded-[1.25rem] border border-border/80 bg-card/88 text-card-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_2px_10px_-2px_rgb(15_23_42/0.06)] sm:rounded-[1.375rem]',
-      'dark:border-white/[0.10] dark:bg-[rgb(8_8_8/0.80)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_12px_32px_-12px_rgb(0_0_0/0.88)]',
-      'transition-[border-color,box-shadow] duration-200',
-      'focus-within:border-primary/45 dark:focus-within:border-primary/45 has-[textarea:focus-visible]:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_4px_16px_-4px_rgb(15_23_42/0.10)] dark:has-[textarea:focus-visible]:shadow-[inset_0_1px_0_rgb(255_255_255/0.10),0_14px_36px_-12px_rgb(0_0_0/0.92)]',
+      'relative z-10 flex flex-col rounded-2xl border border-border bg-card text-card-foreground',
+      'transition-colors duration-150 motion-reduce:transition-none focus-within:border-primary/60',
       'data-dragging:border-primary data-dragging:ring-4 data-dragging:ring-primary/10',
       'data-[status=error]:border-destructive/60',
       // One line: the parts sit in a row, and the text takes the room between them.
@@ -158,11 +156,11 @@ export const promptVariants = tv({
     commandsList:
       'flex flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-1.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
     command:
-      'group/cmd flex cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-[0.8125rem] sm:text-sm text-foreground/80 transition-colors hover:bg-foreground/[0.04] dark:hover:bg-white/[0.05] aria-selected:border-primary/45 aria-selected:bg-primary/15 aria-selected:text-foreground aria-selected:shadow-xs [&_svg]:text-muted-foreground aria-selected:[&_svg]:text-primary',
+      'group/cmd flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-foreground transition-colors hover:bg-muted aria-selected:bg-primary/10 [&_svg]:text-muted-foreground aria-selected:[&_svg]:text-primary @max-[380px]/chat:[&_svg]:hidden',
     commandName: 'shrink-0 font-mono text-[0.8125rem] font-semibold group-aria-selected/cmd:text-primary',
-    commandDescription: 'min-w-0 flex-1 truncate text-muted-foreground group-aria-selected/cmd:text-foreground/95',
+    commandDescription: 'min-w-0 flex-1 text-xs leading-snug whitespace-normal text-muted-foreground group-aria-selected/cmd:text-foreground/95',
     commandKeyHint:
-      'ms-auto shrink-0 rounded border border-primary/35 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary opacity-0 transition-opacity group-aria-selected/cmd:opacity-100',
+      'ms-auto shrink-0 font-mono text-[11px] text-primary opacity-0 group-aria-selected/cmd:opacity-100 @max-[380px]/chat:hidden',
     recorder: 'flex flex-col',
     recorderTranscript: 'min-h-[3.25rem] px-4 pb-1 pt-3.5 text-[0.9375rem] leading-6 text-foreground',
     recorderListening:

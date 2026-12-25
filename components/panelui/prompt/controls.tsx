@@ -121,7 +121,7 @@ export function PromptModel({
             return item ? (
               <>
                 {item.icon}
-                <span className="truncate">{item.label}</span>
+                <span className="truncate" title={item.label}>{item.label}</span>
               </>
             ) : null;
           }}

@@ -55,7 +55,10 @@ export function PromptCommands({
   const optionId = (index: number) => `${listId}-${index}`;
 
   // A new query starts at the top of what it matches.
-  useEffect(() => setActiveIndex(0), [query]);
+  useEffect(() => {
+    setActiveIndex(0);
+    setDismissed(null);
+  }, [query]);
 
   const choose = (item: PromptCommandItem) => {
     if (onSelect) {
@@ -83,6 +86,7 @@ export function PromptCommands({
       }
       if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopPropagation();
         setDismissed(prompt.value);
         return true;
       }
