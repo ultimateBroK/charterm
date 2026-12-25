@@ -1,3 +1,4 @@
+import { setMt5Enabled } from "@/lib/mt5/enabled";
 import {
   DEFAULT_FOREX_DATA_SOURCE,
   isForexDataSource,
@@ -444,11 +445,12 @@ export async function fetchServerDataSource(): Promise<ForexDataSource> {
       method: "GET",
       cache: "no-store",
     });
-    if (!res.ok) return DEFAULT_FOREX_DATA_SOURCE;
-    const json = (await res.json()) as { dataSource?: string };
+    if (!res.ok) throw new Error("Preferences unavailable");
+    const json = (await res.json()) as { dataSource?: string; mt5Enabled?: boolean };
+    setMt5Enabled(json.mt5Enabled === true);
     if (isForexDataSource(json.dataSource)) return json.dataSource;
   } catch {
-    /* ignore */
+    setMt5Enabled(false);
   }
   return DEFAULT_FOREX_DATA_SOURCE;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { isMt5Enabled, subscribeMt5Enabled } from "@/lib/mt5/enabled";
 import { useEffect, useRef } from "react";
 import {
   DEFAULT_TRADING_SOUND_SETTINGS,
@@ -712,7 +713,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
     window.addEventListener("charterm:settings-changed", onSettingsChanged);
 
     const connect = () => {
-      if (closed) return;
+      if (closed || !isMt5Enabled()) return;
       const params = new URLSearchParams();
       if (lastSeq !== null) params.set("sinceSeq", String(lastSeq));
       if (currentBootId) params.set("bootId", currentBootId);
@@ -780,9 +781,20 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       };
     };
 
-    connect();
+    const syncMt5 = () => {
+      if (isMt5Enabled()) {
+        if (!es) connect();
+      } else {
+        if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+        es?.close();
+        es = null;
+      }
+    };
+    const unsubscribeMt5 = subscribeMt5Enabled(syncMt5);
+    syncMt5();
 
     return () => {
+      unsubscribeMt5();
       closed = true;
       window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
       window.removeEventListener("charterm:trade-toast-preview", onPreviewTradeToast);

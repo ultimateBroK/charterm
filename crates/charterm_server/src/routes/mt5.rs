@@ -19,6 +19,7 @@ use tokio_stream::StreamExt;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mt5ConfigUpdateBody {
+    pub enabled: Option<bool>,
     pub mcp_endpoint: Option<String>,
     pub endpoint: Option<String>,
     pub api_key: Option<String>,
@@ -69,6 +70,7 @@ pub async fn get_mt5_config(
     let cfg = state.mt5_worker.config_store().load();
     Json(json!({
         "ok": true,
+        "enabled": cfg.enabled,
         "mcpEndpoint": cfg.endpoint,
         "hasApiKey": !cfg.api_key.is_empty(),
         "leverage": cfg.leverage.unwrap_or(400),
@@ -90,6 +92,10 @@ pub async fn put_mt5_config(
     }
     let mut cfg = state.mt5_worker.config_store().load();
     let mut endpoint_changed = false;
+    if let Some(enabled) = body.enabled {
+        endpoint_changed = enabled != cfg.enabled;
+        cfg.enabled = enabled;
+    }
     if let Some(ep) = body.mcp_endpoint.or(body.endpoint) {
         let trimmed = ep.trim();
         if !trimmed.is_empty() && trimmed != cfg.endpoint {
@@ -129,6 +135,7 @@ pub async fn put_mt5_config(
     Json(json!({
         "ok": true,
         "saved": true,
+        "enabled": cfg.enabled,
         "mcpEndpoint": cfg.endpoint,
         "leverage": cfg.leverage.unwrap_or(400),
     }))
@@ -143,6 +150,12 @@ pub async fn get_mt5_account(
 ) -> Response {
     if !verify_lan_access_req(&headers, peer_ip).authorized {
         return forbidden_response(None);
+    }
+    if !state.mt5_worker.config_store().load().enabled {
+        return Json(json!({
+            "success": false, "connected": false, "enabled": false, "source": "disabled",
+            "account": null, "positions": [], "history": []
+        })).into_response();
     }
     let include_history = q.history.as_deref() != Some("0")
         && q.include_history.as_deref() != Some("0")
@@ -394,9 +407,15 @@ mod tests {
         assert_eq!(spoof.status(), reqwest::StatusCode::FORBIDDEN);
 
         let mock_ep = spawn_mock_mt5().await;
+        let disabled = client.get(format!("{base}/api/mt5/account"))
+            .query(&[("mcpEndpoint", &mock_ep)])
+            .send().await.unwrap().json::<serde_json::Value>().await.unwrap();
+        assert_eq!(disabled["source"], "disabled");
+        assert!(!state.mt5_worker.poll_once().await);
+
         let put_1 = client
             .put(format!("{}/api/mt5/config", base))
-            .json(&serde_json::json!({ "mcpEndpoint": mock_ep, "apiKey": "secret-123" }))
+            .json(&serde_json::json!({"enabled": true, "mcpEndpoint": mock_ep, "apiKey": "secret-123"}))
             .send()
             .await
             .unwrap();

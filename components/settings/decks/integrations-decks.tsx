@@ -1,5 +1,6 @@
 "use client";
 
+import { PROPR_CONFIG_CHANGED } from "@/lib/propr/account-query";
 import { useCallback, useEffect, useState } from "react";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
@@ -48,6 +49,7 @@ export function Mt5BridgeDeck({
     if (!res.ok || !json?.ok) {
       throw new Error(json?.error || "Failed to save Propr config");
     }
+    window.dispatchEvent(new Event(PROPR_CONFIG_CHANGED));
     setProprConfig(json as ProprConfigStatus);
     return json;
   };

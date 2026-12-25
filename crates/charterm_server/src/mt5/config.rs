@@ -46,7 +46,7 @@ impl Mt5RuntimeConfigStore {
             .map(|d| Mt5McpConfig {
                 endpoint: d.mcp_endpoint.unwrap_or_else(|| default_ep.clone()),
                 api_key: d.api_key.filter(|k| !k.is_empty()).unwrap_or_else(|| default_key.clone()),
-                enabled: true,
+                enabled: d.enabled,
                 mt_market_data_key: d.mt_market_data_key.or_else(|| std::env::var("MT5_MARKET_DATA_KEY").ok()),
                 leverage: d.leverage.or(Some(400)),
                 port_keys: d.port_keys,
@@ -55,7 +55,7 @@ impl Mt5RuntimeConfigStore {
             .unwrap_or_else(|| Mt5McpConfig {
                 endpoint: default_ep,
                 api_key: default_key,
-                enabled: true,
+                enabled: false,
                 mt_market_data_key: std::env::var("MT5_MARKET_DATA_KEY").ok(),
                 leverage: Some(400),
                 port_keys: HashMap::new(),
@@ -72,6 +72,7 @@ impl Mt5RuntimeConfigStore {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let disk = DiskMcpConfigFile {
+            enabled: next.enabled,
             mcp_endpoint: Some(next.endpoint.clone()),
             api_key: if next.api_key.is_empty() { None } else { Some(next.api_key.clone()) },
             mt_market_data_key: next.mt_market_data_key.clone(),
@@ -101,6 +102,8 @@ impl Mt5RuntimeConfigStore {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DiskMcpConfigFile {
+    #[serde(default)]
+    pub enabled: bool,
     pub mcp_endpoint: Option<String>,
     pub api_key: Option<String>,
     pub mt_market_data_key: Option<String>,
@@ -132,10 +135,13 @@ mod tests {
         assert_eq!(cfg.api_key, "k9");
         assert!(dir.join("data/mt5/mt5-server-config.json").exists());
 
+        assert!(!cfg.enabled);
         let mut updated = cfg.clone();
+        updated.enabled = true;
         updated.endpoint = "http://127.0.0.1:22350/mcp".into();
         store.save(updated).unwrap();
         store.clear_cache();
+        assert!(store.load().enabled);
         assert_eq!(store.load().endpoint, "http://127.0.0.1:22350/mcp");
         let _ = fs::remove_dir_all(&dir);
     }

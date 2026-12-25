@@ -1,9 +1,12 @@
 "use client";
 
+import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
+import { QueryClientContext } from "@tanstack/react-query";
+import { PROPR_CONFIG_CHANGED, readProprAccount } from "@/lib/propr/account-query";
 import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { calculateRiskGuard, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
@@ -180,7 +183,11 @@ const PortfolioMt5Context = createContext<PortfolioMt5ContextValue | null>(null)
  * Prioritizes MT5 whenever detected; when MT5 is offline and a Propr Live account
  * is available, exposes a user-confirmed fallback prompt and an account display switcher.
  */
-export function PortfolioMt5Provider({ children }: { children: React.ReactNode }) {
+export function PortfolioMt5Provider({
+  children, enabled = true,
+}: { children: React.ReactNode; enabled?: boolean }) {
+  const client = useContext(QueryClientContext);
+  const mt5Enabled = useMt5Enabled();
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
@@ -193,7 +200,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   const [mt5Connected, setMt5Connected] = useState<boolean>(false);
   const [mt5Checked, setMt5Checked] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
-  const [, setConsecutiveErrors] = useState<number>(0);
+  const consecutiveErrors = useRef(0);
 
   // ── Propr Live Read-Only State ─────────────────────────────────────────────────
   const [activeProvider, setActiveProvider] = useState<PortfolioProviderKind>("mt5");
@@ -211,6 +218,10 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   selectedProprAccountIdRef.current = selectedProprAccountId;
   const proprLiveMarksRef = useRef<Record<string, number>>({});
   proprLiveMarksRef.current = proprLiveMarks;
+  const mt5Busy = useRef(false);
+  const nextMt5Probe = useRef(0);
+  const proprAvailable = useRef<boolean | undefined>(undefined);
+  const lastProprPoll = useRef(0);
   const proprFetchInFlightRef = useRef<Promise<ProprPortfolioSnapshot | null> | null>(null);
   const pendingMarksRef = useRef<Record<string, number>>({});
   const markFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -256,6 +267,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       const res = await fetch("/api/propr/config");
       const json = await res.json();
       if (res.ok && json?.ok) {
+        proprAvailable.current = json.configured;
         setProprConfigStatus(json as ProprConfigStatus);
         return json as ProprConfigStatus;
       }
@@ -275,16 +287,13 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         try {
           const targetId =
             opts?.accountId !== undefined ? opts.accountId : selectedProprAccountIdRef.current;
-          const params = new URLSearchParams();
-          if (targetId) params.set("accountId", targetId);
-          if (opts?.force) params.set("force", "1");
-          const query = params.toString();
-
-          const res = await fetch(`/api/propr/account${query ? `?${query}` : ""}`);
-          const json = await res.json();
-          if (!res.ok || !json?.ok) return null;
-
-          const snap = json as ProprPortfolioSnapshot;
+          const snap = await readProprAccount(client, targetId, {
+            force: opts?.force,
+            staleTime: 350,
+          });
+          if (proprFetchInFlightRef.current !== promise) return null;
+          proprAvailable.current = snap.configured;
+          lastProprPoll.current = Date.now();
           setProprSnapshot(snap);
           if (snap.selectedAccountId && snap.selectedAccountId !== selectedProprAccountIdRef.current) {
             setSelectedProprAccountId(snap.selectedAccountId);
@@ -304,7 +313,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       proprFetchInFlightRef.current = promise;
       return promise;
     },
-    [],
+    [client],
   );
 
   const refreshPropr = useCallback(async () => {
@@ -313,6 +322,12 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
 
   // ── MT5 Fetcher ────────────────────────────────────────────────────────────────
   const fetchMt5Data = useCallback(async (silent = false) => {
+    if (!isMt5Enabled()) {
+      setMt5Checked(true);
+      return;
+    }
+    if (mt5Busy.current) return;
+    mt5Busy.current = true;
     try {
       let endpoint = "http://127.0.0.1:22346/mcp";
       let apiKey = "";
@@ -353,7 +368,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
           ? Math.max(0, Math.round(performance.now() - reqStart))
           : undefined;
       const data = await res.json();
+      if (!isMt5Enabled()) return;
 
+      nextMt5Probe.current = 0;
       if (data.success && data.account) {
         const isActuallyConnected = data.connected !== false;
         const trackingMode = sanitizeTrackingAccountPreference(
@@ -382,7 +399,8 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         setMt5Connected((prev) => (prev === Boolean(data.connected) ? prev : Boolean(data.connected)));
         const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
         setMt5Source((prev) => (prev === nextSource ? prev : nextSource));
-        setConsecutiveErrors((prev) => (prev === 0 ? prev : 0));
+        consecutiveErrors.current = 0;
+        if (!isActuallyConnected) nextMt5Probe.current = Date.now() + 30_000;
 
         // Priority rule: whenever live MT5 is detected, prioritize MT5 unless user explicitly pinned Propr
         const detectedLive = nextSource === "mt5-mcp" || nextSource === "live";
@@ -401,12 +419,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
             provider: "mt5",
           });
         }
+        nextMt5Probe.current = Date.now() + 30_000;
         setMt5Connected(false);
-        setConsecutiveErrors((prev) => {
-          const next = prev + 1;
-          if (next >= 2) setMt5Source("disconnected");
-          return next;
-        });
+        setMt5Source("disconnected");
       }
     } catch {
       const trackingMode = sanitizeTrackingAccountPreference(
@@ -420,23 +435,32 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
           provider: "mt5",
         });
       }
-      setConsecutiveErrors((prev) => {
-        const next = prev + 1;
-        if (next >= 2) setMt5Source("disconnected");
-        return next;
-      });
+      if (++consecutiveErrors.current >= 2) {
+        nextMt5Probe.current = Date.now() + 30_000;
+        setMt5Connected(false);
+        setMt5Source("disconnected");
+      }
     } finally {
+      mt5Busy.current = false;
       setMt5Checked(true);
     }
   }, []);
 
   const refresh = useCallback(
-    async (silent = false) => {
+    async (silent = false, initial = false) => {
       if (!silent) setLoading(true);
+      const manual = !silent && !initial;
+      const stream = getProprStreamHealth();
+      const now = Date.now();
+      const hasLiveMarks = stream.connected && now - stream.lastEventAt < 15_000;
+      // Keep the user's cadence for the visible account without fresh streaming data.
+      const proprInterval = activeProviderRef.current !== "propr" || hasLiveMarks ? 15_000 : 0;
+      const pollPropr = proprAvailable.current !== false &&
+        (!silent || now - lastProprPoll.current >= proprInterval);
       try {
         await Promise.all([
-          fetchMt5Data(silent),
-          fetchProprData({ force: !silent }),
+          (!silent || now >= nextMt5Probe.current) && fetchMt5Data(silent),
+          (manual || pollPropr) && fetchProprData({ force: manual }),
         ]);
       } finally {
         if (!silent) setLoading(false);
@@ -458,27 +482,32 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
 
   // Initial load: apply saved trackingAccount preference & check MT5 + Propr in parallel
   useEffect(() => {
+    if (!enabled) return;
     const pref = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
     );
+    userPinnedProprRef.current = pref.mode === "propr";
+    if (pref.mode !== "propr") setActiveProvider("mt5");
     if (pref.mode === "propr") {
-      userPinnedProprRef.current = true;
       setActiveProvider("propr");
       if (pref.proprAccountId) {
         setSelectedProprAccountId(pref.proprAccountId);
       }
     }
 
+    let tracking = pref;
     const onSettingsChanged = (e: Event) => {
       const detail = (e as CustomEvent<LabSettings>).detail;
       if (!detail?.trackingAccount) return;
       const next = sanitizeTrackingAccountPreference(detail.trackingAccount);
+      if (tracking.mode === next.mode && tracking.proprAccountId === next.proprAccountId) return;
+      tracking = next;
       if (next.mode === "propr") {
         userPinnedProprRef.current = true;
         setProprPromptDismissed(true);
         if (next.proprAccountId) setSelectedProprAccountId(next.proprAccountId);
         setActiveProvider("propr");
-        void fetchProprData({ accountId: next.proprAccountId ?? selectedProprAccountIdRef.current, force: true });
+        void fetchProprData({ accountId: next.proprAccountId ?? selectedProprAccountIdRef.current });
       } else if (next.mode === "mt5") {
         userPinnedProprRef.current = false;
         setProprPromptDismissed(true);
@@ -489,27 +518,49 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         setActiveProvider("mt5");
       }
     };
+    const onConfigChanged = () => {
+      proprAvailable.current = true;
+      lastProprPoll.current = 0;
+    };
+    window.addEventListener(PROPR_CONFIG_CHANGED, onConfigChanged);
     window.addEventListener("charterm:settings-changed", onSettingsChanged);
 
-    void (async () => {
-      await fetchProprConfig();
-      await refresh(false);
-    })();
+    let cancelled = false;
+    void fetchProprConfig().then(() => {
+      if (!cancelled) void refresh(false, true);
+    });
 
     return () => {
+      cancelled = true;
+      window.removeEventListener(PROPR_CONFIG_CHANGED, onConfigChanged);
       window.removeEventListener("charterm:settings-changed", onSettingsChanged);
     };
-  }, [fetchProprConfig, fetchProprData, refresh]);
+  }, [enabled, fetchProprConfig, fetchProprData, refresh]);
+
+  useEffect(() => {
+    if (mt5Enabled) {
+      nextMt5Probe.current = 0;
+      if (enabled && mt5Checked && !mt5Connected) void fetchMt5Data(true);
+    } else {
+      setMt5Connected(false);
+      setMt5Source("disconnected");
+      setMt5Account(MOCK_DEMO_ACCOUNT);
+      setMt5History(MOCK_DEMO_HISTORY);
+      setMt5Positions(MOCK_DEMO_POSITIONS);
+    }
+  }, [mt5Enabled]);
 
   // Periodic polling
   useEffect(() => {
-    if (autoRefreshSec === 0) return;
+    if (!enabled || autoRefreshSec === 0) return;
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       void refresh(true);
     }, refreshIntervalMs);
     const onVisibility = () => {
       if (typeof document !== "undefined" && !document.hidden) {
+        nextMt5Probe.current = 0;
+        lastProprPoll.current = 0;
         void refresh(true);
       }
     };
@@ -522,10 +573,11 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         document.removeEventListener("visibilitychange", onVisibility);
       }
     };
-  }, [autoRefreshSec, refreshIntervalMs, refresh]);
+  }, [enabled, autoRefreshSec, refreshIntervalMs, refresh]);
 
   // Instant optimistic UI sync + background reconciliation when any Propr order/TP-SL changes
   useEffect(() => {
+    if (!enabled) return;
     const onOrdersChanged = (e: Event) => {
       const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
       if (detail) {
@@ -541,11 +593,11 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
     };
     window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
     return () => window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onOrdersChanged);
-  }, [fetchProprData]);
+  }, [enabled, fetchProprData]);
 
   // Connect read-only Propr shared SSE stream only while Propr is the active displayed provider
   useEffect(() => {
-    if (activeProvider !== "propr" || !proprSnapshot?.configured) {
+    if (!enabled || activeProvider !== "propr" || !proprSnapshot?.configured) {
       setProprWsConnected(false);
       return;
     }
@@ -621,7 +673,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         proprRefreshDebounceRef.current = null;
       }
     };
-  }, [activeProvider, proprSnapshot?.configured, fetchProprData]);
+  }, [enabled, activeProvider, proprSnapshot?.configured, fetchProprData]);
 
   // ── Provider Switching Actions ─────────────────────────────────────────────────
   const switchToMt5 = useCallback(() => {
@@ -679,6 +731,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
       if (!res.ok || !json?.ok) {
         throw new Error(json?.error || "Failed to save Propr config");
       }
+      window.dispatchEvent(new Event(PROPR_CONFIG_CHANGED));
       setProprConfigStatus(json as ProprConfigStatus);
       setProprPromptDismissed(false);
       await fetchProprData({ force: true });
@@ -786,7 +839,9 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
     [mergeCounterfactuals],
   );
 
-  const { config: mt5RiskConfig } = useRiskGuardConfig(account);
+  const { config: mt5RiskConfig } = useRiskGuardConfig(
+    enabled && !isUsingPropr && mt5Account !== MOCK_DEMO_ACCOUNT ? mt5Account : null,
+  );
   const effectiveRiskConfig = isUsingPropr ? adaptedPropr.riskConfig : mt5RiskConfig;
 
   const risk = useMemo(
@@ -801,7 +856,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
   }, [history, journalEntries, counterfactualMap, serverOffsetHours]);
 
   useEffect(() => {
-    if (!isLiveConnected || history.length === 0) return;
+    if (!enabled || !isLiveConnected || history.length === 0) return;
     const unverifiableSet = new Set(unverifiableTickets);
     const pendingTickets = history
       .filter((t) => !counterfactualMap[t.ticket] && !unverifiableSet.has(t.ticket))
@@ -825,7 +880,7 @@ export function PortfolioMt5Provider({ children }: { children: React.ReactNode }
         lastHydratedSignatureRef.current = "";
       }
     };
-  }, [isLiveConnected, history, counterfactualMap, unverifiableTickets, verifyCounterfactuals]);
+  }, [enabled, isLiveConnected, history, counterfactualMap, unverifiableTickets, verifyCounterfactuals]);
 
   const proprAccounts = proprSnapshot?.accounts ?? [];
   const proprConfigured = Boolean(proprSnapshot?.configured ?? proprConfigStatus?.configured);

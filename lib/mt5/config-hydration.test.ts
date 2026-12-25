@@ -82,3 +82,15 @@ describe("MT5 & Telegram server-to-UI config hydration", () => {
     expect(res.config.mtMarketDataKey).toBe("md-key");
   });
 });
+
+it("the server MT5 switch overrides legacy browser settings in both directions", () => {
+  for (const enabled of [false, true]) {
+    const result = resolveHydratedMcpConfig(
+      { enabled: !enabled, endpoint: "http://localhost:22345/mcp" },
+      { enabled, hasApiKey: true },
+    );
+    expect(result.config.enabled).toBe(enabled);
+    expect(result.serverHasApiKey).toBe(true);
+  }
+  expect(resolveHydratedMcpConfig(null, null).config.enabled).toBe(false);
+});

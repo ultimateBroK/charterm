@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { isMt5Enabled, mt5PreferenceLoaded, subscribeMt5Enabled } from "@/lib/mt5/enabled";
+import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
+import { useState, useEffect, useContext } from "react";
 import type { Mt5AccountSummary } from "./types";
 import { DEFAULT_AUTO_REFRESH_SEC, useMt5AutoRefresh } from "./use-mt5-auto-refresh";
 import {
@@ -10,7 +12,7 @@ import {
 } from "@/lib/lab-settings";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
 import { getProprStreamHealth } from "@/lib/propr/stream-client";
-import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
+import { PROPR_CONFIG_CHANGED, readProprAccount } from "@/lib/propr/account-query";
 
 export type Mt5ConnectionStatus = {
   isConnected: boolean;
@@ -32,7 +34,9 @@ let subscriberCount = 0;
 let lastFetchedAt = 0;
 let inFlightFetch: Promise<void> | null = null;
 let activeFetchSeq = 0;
-let visibilityBound = false;
+let unsubscribeEnabled: (() => void) | undefined;
+let sharedClient: QueryClient | undefined;
+let lastTracking = DEFAULT_TRACKING_ACCOUNT;
 
 const DEFAULT_POLL_INTERVAL_MS = DEFAULT_AUTO_REFRESH_SEC * 1000;
 const MANUAL_HEARTBEAT_INTERVAL_MS = 15_000;
@@ -44,6 +48,7 @@ let activePollIntervalMs = DEFAULT_POLL_INTERVAL_MS;
 let consecutiveProprFailures = 0;
 let mt5Offline = false;
 let lastProprFetchedAt = 0;
+let proprUnconfigured = false;
 
 function isSameConnectionStatus(a: Mt5ConnectionStatus, b: Mt5ConnectionStatus): boolean {
   if (a.isConnected !== b.isConnected || a.pingMs !== b.pingMs || a.provider !== b.provider) {
@@ -72,6 +77,7 @@ function notify() {
 
 export function publishMt5ConnectionSnapshot(snapshot: Mt5ConnectionStatus) {
   lastFetchedAt = Date.now();
+  if (snapshot.provider === "mt5" && snapshot.isConnected) mt5Offline = false;
   if (!isSameConnectionStatus(globalStatus, snapshot)) {
     globalStatus = snapshot;
     notify();
@@ -90,10 +96,8 @@ export function resetMt5ConnectionStateForTest() {
     clearInterval(pollTimer);
     pollTimer = null;
   }
-  if (typeof document !== "undefined" && visibilityBound) {
-    document.removeEventListener("visibilitychange", handleVisibilityChange);
-    visibilityBound = false;
-  }
+  unbindHub();
+  proprUnconfigured = false;
   listeners.clear();
   subscriberCount = 0;
   lastFetchedAt = 0;
@@ -115,6 +119,7 @@ export function isMt5ConfirmedOffline(): boolean {
 }
 
 async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean }) {
+  if (!mt5PreferenceLoaded()) return;
   if (typeof document !== "undefined" && document.hidden && !opts?.force) {
     return;
   }
@@ -139,9 +144,11 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
         stream.connected &&
         stream.lastEventAt > 0 &&
         Date.now() - stream.lastEventAt < PROPR_STREAM_FRESH_MS;
-      const minInterval = streamFresh ? PROPR_SSE_POLL_MS : PROPR_MIN_POLL_MS;
+      const minInterval = proprUnconfigured
+        ? 60_000
+        : streamFresh ? PROPR_SSE_POLL_MS : PROPR_MIN_POLL_MS;
       if (
-        !opts?.force &&
+        !opts?.force && !opts?.reprobeMt5 &&
         lastProprFetchedAt > 0 &&
         Date.now() - lastProprFetchedAt < minInterval
       ) {
@@ -152,32 +159,30 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
       lastProprFetchedAt = Date.now();
       try {
         const pStart = typeof performance !== "undefined" ? performance.now() : Date.now();
-        const url = tracking.proprAccountId
-          ? `/api/propr/account?accountId=${encodeURIComponent(tracking.proprAccountId)}`
-          : "/api/propr/account";
-        const proprRes = await fetch(url);
+        const proprJson = await readProprAccount(sharedClient, tracking.proprAccountId, {
+          staleTime: opts?.force || opts?.reprobeMt5 ? 0 : minInterval,
+        });
+        if (seq !== activeFetchSeq) return "failed";
+        proprUnconfigured = proprJson.configured === false;
         const pElapsed = Math.max(
           0,
           Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - pStart),
         );
-        if (proprRes.ok) {
-          const proprJson = (await proprRes.json()) as { ok?: boolean } & ProprPortfolioSnapshot;
-          if (proprJson?.ok && !proprJson.configured) {
+        if (!proprJson.configured) {
+          consecutiveProprFailures = 0;
+          return "unconfigured";
+        }
+        if (proprJson.selectedAccount) {
+          const adapted = adaptProprSnapshotToMt5(proprJson);
+          if (adapted) {
             consecutiveProprFailures = 0;
-            return "unconfigured";
-          }
-          if (proprJson?.ok && proprJson.configured && proprJson.selectedAccount) {
-            const adapted = adaptProprSnapshotToMt5(proprJson);
-            if (adapted) {
-              consecutiveProprFailures = 0;
-              publishIfCurrent({
-                isConnected: true,
-                pingMs: pElapsed,
-                account: adapted.account,
-                provider: "propr",
-              });
-              return "connected";
-            }
+            publishIfCurrent({
+              isConnected: true,
+              pingMs: pElapsed,
+              account: adapted.account,
+              provider: "propr",
+            });
+            return "connected";
           }
         }
       } catch {
@@ -216,7 +221,7 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
 
       // Skip background MT5 polling while MT5 is confirmed offline until an explicit
       // reprobe (tab focus / settings change / manual refresh).
-      const shouldProbeMt5 = !mt5Offline || Boolean(opts?.force) || Boolean(opts?.reprobeMt5);
+      const shouldProbeMt5 = isMt5Enabled() && (!mt5Offline || Boolean(opts?.force) || Boolean(opts?.reprobeMt5));
       if (shouldProbeMt5) {
         const res = await fetch("/api/mt5/account?includeHistory=0");
         const end = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -224,6 +229,7 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
 
         if (res.ok) {
           const data = await res.json();
+          if (seq !== activeFetchSeq) return;
           if (data.connected !== false && data.account) {
             mt5Offline = false;
             consecutiveProprFailures = 0;
@@ -265,15 +271,41 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
         account: null,
         provider: tracking.mode === "mt5" ? "mt5" : undefined,
       });
-    } finally {
-      if (seq === activeFetchSeq) {
-        inFlightFetch = null;
-      }
     }
   })();
 
   inFlightFetch = runPromise;
-  return runPromise;
+  try {
+    await runPromise;
+  } finally {
+    if (inFlightFetch === runPromise) inFlightFetch = null;
+  }
+}
+
+function handleTrackingChange() {
+  const next = sanitizeTrackingAccountPreference(loadLabSettings().trackingAccount);
+  if (next.mode === lastTracking.mode && next.proprAccountId === lastTracking.proprAccountId) return;
+  lastTracking = next;
+  void fetchAccountStatus({ force: true });
+}
+
+function handleProprConfigChange() {
+  proprUnconfigured = false;
+  lastProprFetchedAt = 0;
+  if (lastTracking.mode !== "mt5") void fetchAccountStatus({ force: true });
+}
+
+function unbindHub() {
+  unsubscribeEnabled?.();
+  unsubscribeEnabled = undefined;
+  sharedClient = undefined;
+  if (typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }
+  if (typeof window !== "undefined") {
+    window.removeEventListener("charterm:settings-changed", handleTrackingChange);
+    window.removeEventListener(PROPR_CONFIG_CHANGED, handleProprConfigChange);
+  }
 }
 
 function restartPollTimer() {
@@ -310,6 +342,7 @@ function handleVisibilityChange() {
  * Pauses polling while the tab is hidden.
  */
 export function useMt5Connection(): Mt5ConnectionStatus {
+  const client = useContext(QueryClientContext);
   const [status, setStatus] = useState<Mt5ConnectionStatus>(globalStatus);
   const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
   const desiredIntervalMs = isAutoRefreshEnabled ? refreshIntervalMs : MANUAL_HEARTBEAT_INTERVAL_MS;
@@ -327,53 +360,34 @@ export function useMt5Connection(): Mt5ConnectionStatus {
     subscriberCount++;
 
     if (subscriberCount === 1) {
+      sharedClient = client;
+      unsubscribeEnabled = subscribeMt5Enabled(() => {
+        mt5Offline = false;
+        if (!isMt5Enabled() && globalStatus.provider === "mt5") {
+          publishMt5ConnectionSnapshot({ isConnected: false, account: null });
+        }
+        void fetchAccountStatus({ force: true });
+      });
+      lastTracking = sanitizeTrackingAccountPreference(loadLabSettings().trackingAccount);
+      window.addEventListener("charterm:settings-changed", handleTrackingChange);
+      window.addEventListener(PROPR_CONFIG_CHANGED, handleProprConfigChange);
+      document.addEventListener("visibilitychange", handleVisibilityChange);
       if (Date.now() - lastFetchedAt >= activePollIntervalMs) {
         void fetchAccountStatus();
       }
       restartPollTimer();
-      if (typeof document !== "undefined" && !visibilityBound) {
-        document.addEventListener("visibilitychange", handleVisibilityChange);
-        visibilityBound = true;
-      }
-    }
-
-    if (typeof window !== "undefined") {
-      const onSettingsChanged = () => {
-        void fetchAccountStatus({ force: true });
-      };
-      window.addEventListener("charterm:settings-changed", onSettingsChanged);
-      return () => {
-        window.removeEventListener("charterm:settings-changed", onSettingsChanged);
-        listeners.delete(setStatus);
-        subscriberCount = Math.max(0, subscriberCount - 1);
-        if (subscriberCount === 0) {
-          if (pollTimer) {
-            clearInterval(pollTimer);
-            pollTimer = null;
-          }
-          if (typeof document !== "undefined" && visibilityBound) {
-            document.removeEventListener("visibilitychange", handleVisibilityChange);
-            visibilityBound = false;
-          }
-        }
-      };
     }
 
     return () => {
       listeners.delete(setStatus);
       subscriberCount--;
       if (subscriberCount === 0) {
-        if (pollTimer) {
-          clearInterval(pollTimer);
-          pollTimer = null;
-        }
-        if (typeof document !== "undefined" && visibilityBound) {
-          document.removeEventListener("visibilitychange", handleVisibilityChange);
-          visibilityBound = false;
-        }
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = null;
+        unbindHub();
       }
     };
-  }, []);
+  }, [client]);
 
   return status;
 }

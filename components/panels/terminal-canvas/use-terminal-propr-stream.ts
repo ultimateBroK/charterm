@@ -16,6 +16,7 @@ import type { TrackingAccountPreference } from "@/lib/lab-settings";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { ForexDataSource } from "@/lib/forex/data-source";
+import { proprAccountUrl as getProprAccountUrl } from "@/lib/propr/account-query";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
 import { subscribeProprStream } from "@/lib/propr/stream-client";
 import {
@@ -96,20 +97,20 @@ export function useTerminalProprStream({
   // - "mt5": stay locked on MT5
   // - "propr": always track selected Propr account even if MT5 is connected
   // - "auto": prioritize live MT5 when detected; fallback to Propr when MT5 is offline or Propr feed is active
-  const shouldTrackPropr =
-    trackingAccount.mode === "propr" ||
-    (trackingAccount.mode === "auto" && (dataSource === "propr" || !mt5IsLive));
+  // Only poll independently when the chart needs Propr alongside a live MT5 account.
+  const secondaryPropr = trackingAccount.mode === "auto" && dataSource === "propr" && shouldPollMt5;
+  const shouldTrackPropr = secondaryPropr ||
+    (trackingAccount.mode !== "mt5" && mt5Conn.provider === "propr" && mt5Conn.isConnected);
   const proprAccountUrl = shouldTrackPropr
-    ? trackingAccount.proprAccountId
-      ? `/api/propr/account?accountId=${encodeURIComponent(trackingAccount.proprAccountId)}`
-      : "/api/propr/account"
+    ? getProprAccountUrl(trackingAccount.proprAccountId)
     : null;
   const { data: proprData, refetch: refetchPropr } = useDeskFetch<
     ProprPortfolioSnapshot & { ok?: boolean }
   >(proprAccountUrl, {
     refreshIntervalMs: isAutoRefreshEnabled ? Math.max(mt5RefreshIntervalMs, 15_000) : 30_000,
-    autoRefresh: shouldTrackPropr,
-    staleTime: 0,
+    enabled: secondaryPropr,
+    autoRefresh: secondaryPropr,
+    staleTime: 5_000,
   });
 
   const queryClient = useQueryClient();

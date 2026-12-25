@@ -37,7 +37,6 @@ export function useDeskContext(): DeskContextValue | null {
   return useContext(DeskContext);
 }
 
-import { Mt5AutoConnect } from "@/components/mt5/mt5-auto-connect";
 import { TradingSoundMonitor } from "@/components/mt5/trading-sound-monitor";
 import { Toast } from "@/components/panelui/toast";
 
@@ -164,7 +163,6 @@ export function DeskProviders({
       onLocaleChange={onLocaleChange}
     >
       <Toast.Provider position="top-right" effect="timer" timeout={4500} limit={3}>
-        <Mt5AutoConnect />
         <TradingSoundMonitor settings={settings} />
         <DeskContext.Provider value={deskContextValue}>
           <DeskShell settings={settings} onSettingsChange={onSettingsChange}>

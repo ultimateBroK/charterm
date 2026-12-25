@@ -34,7 +34,7 @@ export const DEFAULT_MT5_MCP_CONFIG: Mt5McpConfig = {
     (typeof process !== "undefined"
       ? process.env?.MT5_MCP_API_KEY
       : undefined) || "",
-  enabled: true,
+  enabled: false,
 };
 
 type JsonRpcResponse<T = unknown> = {

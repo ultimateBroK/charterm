@@ -67,6 +67,7 @@ pub struct Mt5BackgroundWorker {
     event_bus: Arc<Mt5TradeEventBus>,
     snapshot: RwLock<WorkerSnapshot>,
     loop_state: AsyncMutex<WorkerLoopState>,
+    config_changed: tokio::sync::Notify,
     started: AtomicBool,
     startup_resolved: AtomicBool,
     signal_db_hook: Mutex<Option<(Arc<MainDb>, Arc<CandleDb>)>>,
@@ -80,6 +81,7 @@ impl Mt5BackgroundWorker {
             event_bus: Arc::new(Mt5TradeEventBus::new()),
             snapshot: RwLock::new(WorkerSnapshot::default()),
             loop_state: AsyncMutex::new(WorkerLoopState::default()),
+            config_changed: tokio::sync::Notify::new(),
             started: AtomicBool::new(false),
             startup_resolved: AtomicBool::new(false),
             signal_db_hook: Mutex::new(None),
@@ -188,6 +190,9 @@ impl Mt5BackgroundWorker {
     }
 
     pub fn active_endpoint(&self) -> Option<(String, String)> {
+        if !self.config_store.load().enabled {
+            return None;
+        }
         let snap = self.snapshot.read();
         if snap.connected && !snap.endpoint.is_empty() && snap.endpoint != "webhook" {
             Some((snap.endpoint.clone(), self.config_store.resolve_key_for_endpoint(&snap.endpoint)))
@@ -204,12 +209,18 @@ impl Mt5BackgroundWorker {
         inner.next_detect_at_ms = 0;
         inner.prev_positions = None;
         inner.diff_state = TradeDiffState::default();
-        self.snapshot.write().connected = false;
+        *self.snapshot.write() = WorkerSnapshot::default();
+        self.config_changed.notify_one();
     }
 
     pub fn ensure_started(self: &Arc<Self>) {
-        let (_tx, rx) = tokio::sync::watch::channel(false);
-        let _ = self.ensure_started_with_shutdown(rx);
+        let (tx, rx) = tokio::sync::watch::channel(false);
+        if let Some(handle) = self.ensure_started_with_shutdown(rx) {
+            tokio::spawn(async move {
+                let _ = handle.await;
+                drop(tx);
+            });
+        }
     }
 
     pub fn ensure_started_with_shutdown(
@@ -224,6 +235,13 @@ impl Mt5BackgroundWorker {
             loop {
                 if *shutdown_rx.borrow() {
                     break;
+                }
+                if !worker.config_store.load().enabled {
+                    worker.startup_resolved.store(true, Ordering::SeqCst);
+                    tokio::select! {
+                        _ = worker.config_changed.notified() => continue,
+                        _ = shutdown_rx.changed() => break,
+                    }
                 }
                 tokio::select! {
                     _ = shutdown_rx.changed() => {
@@ -254,6 +272,9 @@ impl Mt5BackgroundWorker {
         let now_ms = chrono::Utc::now().timestamp_millis();
         let now_iso = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let mut inner = self.loop_state.lock().await;
+        if !self.config_store.load().enabled {
+            return false;
+        }
 
         if inner.active_endpoint.is_none() {
             if now_ms < inner.next_detect_at_ms {

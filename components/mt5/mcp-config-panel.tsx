@@ -1,5 +1,6 @@
 "use client";
 
+import { setMt5Enabled } from "@/lib/mt5/enabled";
 import { useState, useEffect, useMemo } from "react";
 import {
   CheckIcon,
@@ -95,6 +96,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
       .then((serverData: ServerMt5ConfigResponse | null) => {
         if (!serverData || controller.signal.aborted) return;
         const hydrated = resolveHydratedMcpConfig(localParsed, serverData);
+        setMt5Enabled(hydrated.config.enabled);
         setServerHasApiKey(hydrated.serverHasApiKey);
         setConfig(hydrated.config);
         if (hydrated.source === "server") {
@@ -131,7 +133,30 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
     }
   };
 
+  const toggleMcp = async (enabled: boolean) => {
+    if (testing) return;
+    setTesting(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/mt5/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (!res.ok || (await res.json()).enabled !== enabled) throw new Error(m.mcpConnectionError);
+      setMt5Enabled(enabled);
+      const next = { ...config, enabled };
+      setConfig(next);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+    } catch {
+      setStatus({ type: "error", message: m.mcpConnectionError });
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const handleTestConnection = async () => {
+    if (!config.enabled) return;
     setTesting(true);
     setStatus(null);
     try {
@@ -205,7 +230,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
       )}
       description={m.mcpDesc}
       enabled={config.enabled}
-      onEnabledChange={(val) => updateConfig("enabled", val)}
+      onEnabledChange={toggleMcp}
       toggleLabel={isVi ? "Bật MCP" : "Enable"}
       status={status}
       className={className}

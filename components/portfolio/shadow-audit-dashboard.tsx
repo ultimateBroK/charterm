@@ -1,5 +1,6 @@
 "use client";
 
+import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Check,
@@ -80,6 +81,7 @@ export function ShadowAuditDashboard({
   const standaloneHydratedSigRef = useRef<string>("");
 
   // Standalone fallback state if mounted outside PortfolioMt5Provider
+  const mt5Enabled = useMt5Enabled();
   const [standaloneHistory, setStandaloneHistory] = useState<Mt5HistoryTrade[]>([]);
   const [standaloneLoading, setStandaloneLoading] = useState<boolean>(!shared);
   const [standaloneJournal, setStandaloneJournal] = useState<
@@ -101,11 +103,13 @@ export function ShadowAuditDashboard({
   const fetchStandaloneData = useCallback(
     async (isManual = false) => {
       if (shared) return;
+      if (!isMt5Enabled()) return;
       if (isManual) setStandaloneLoading(true);
       try {
         const res = await fetch(`/api/mt5/account?autoRefreshSec=${autoRefreshSec}`);
         if (res.ok) {
           const data = await res.json();
+          if (!isMt5Enabled()) return;
           if (Array.isArray(data.history)) setStandaloneHistory(data.history);
         }
       } catch (err) {
@@ -118,10 +122,14 @@ export function ShadowAuditDashboard({
   );
 
   useEffect(() => {
-    if (!shared) {
-      void fetchStandaloneData();
+    if (shared) return;
+    if (mt5Enabled) {
+      void fetchStandaloneData(true);
+    } else {
+      setStandaloneHistory([]);
+      setStandaloneLoading(false);
     }
-  }, [shared, fetchStandaloneData]);
+  }, [shared, mt5Enabled, fetchStandaloneData]);
 
   const isProprActive = shared?.activeProvider === "propr";
   const liveHistory = shared

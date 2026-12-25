@@ -16,6 +16,7 @@ import {
   type LabSettings,
   type TrackingAccountPreference,
 } from "@/lib/lab-settings";
+import { proprAccountUrl as getProprAccountUrl } from "@/lib/propr/account-query";
 import { adaptProprSnapshotToMt5 } from "@/lib/propr/mt5-adapter";
 import type { ProprPortfolioSnapshot } from "@/lib/propr/types";
 
@@ -86,11 +87,9 @@ export function useDeskRisk(): DeskRiskState {
   );
 
   const shouldPollPropr =
-    tracking.mode === "propr" || (tracking.mode === "auto" && !mt5IsLive);
+    tracking.mode !== "mt5" && mt5Conn.provider === "propr" && mt5Conn.isConnected;
   const proprUrl = shouldPollPropr
-    ? tracking.proprAccountId
-      ? `/api/propr/account?accountId=${encodeURIComponent(tracking.proprAccountId)}`
-      : "/api/propr/account"
+    ? getProprAccountUrl(tracking.proprAccountId)
     : null;
 
   const {
@@ -100,9 +99,8 @@ export function useDeskRisk(): DeskRiskState {
   } = useDeskFetch<ProprAccountApiResponse>(
     proprUrl,
     {
-      refreshIntervalMs: isAutoRefreshEnabled ? Math.max(refreshIntervalMs, 15_000) : 30_000,
-      autoRefresh: shouldPollPropr,
-      staleTime: 0,
+      // The connection hub already refreshes this query, including on reconnect.
+      enabled: false,
     },
   );
 

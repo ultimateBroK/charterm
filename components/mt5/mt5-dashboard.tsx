@@ -1,5 +1,6 @@
 "use client";
 
+import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import {
   RefreshCwIcon,
@@ -111,6 +112,7 @@ export function Mt5Dashboard({
   const shared = useOptionalPortfolioMt5Data();
 
   // Standalone fallback state when rendered outside PortfolioMt5Provider
+  const mt5Enabled = useMt5Enabled();
   const [localAccount, setLocalAccount] = useState<Mt5AccountSummary>(MOCK_DEMO_ACCOUNT);
   const [localPositions, setLocalPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
@@ -181,6 +183,7 @@ export function Mt5Dashboard({
   );
 
   const loadLocalMt5Data = useCallback(async (silent = false) => {
+    if (!isMt5Enabled()) return;
     if (!silent) setLocalLoading(true);
     try {
       let endpoint = "http://127.0.0.1:22346/mcp";
@@ -216,6 +219,7 @@ export function Mt5Dashboard({
 
       const res = await fetch(url.toString(), { headers });
       const data = await res.json();
+      if (!isMt5Enabled()) return;
 
       if (data.success && data.account) {
         setLocalAccount(data.account);
@@ -245,19 +249,26 @@ export function Mt5Dashboard({
   }, []);
 
   useEffect(() => {
-    if (!shared) {
-      loadLocalMt5Data(false);
+    if (shared) return;
+    if (mt5Enabled) {
+      void loadLocalMt5Data(false);
+    } else {
+      setLocalAccount(MOCK_DEMO_ACCOUNT);
+      setLocalPositions(MOCK_DEMO_POSITIONS);
+      setLocalHistory(MOCK_DEMO_HISTORY);
+      setLocalSource("demo");
+      setLocalServerOffsetHours(undefined);
     }
-  }, [shared, loadLocalMt5Data]);
+  }, [shared, mt5Enabled, loadLocalMt5Data]);
 
   useEffect(() => {
-    if (shared || localAutoRefreshSec === 0) return;
+    if (shared || !mt5Enabled || localAutoRefreshSec === 0) return;
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       loadLocalMt5Data(true);
     }, refreshIntervalMs);
     return () => clearInterval(timer);
-  }, [shared, localAutoRefreshSec, refreshIntervalMs, loadLocalMt5Data]);
+  }, [shared, mt5Enabled, localAutoRefreshSec, refreshIntervalMs, loadLocalMt5Data]);
 
   const account = shared ? shared.account : localAccount;
   const positions = shared ? shared.positions : localPositions;

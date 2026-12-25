@@ -1,8 +1,10 @@
 "use client";
 
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { DeskSessionResponse } from "@/lib/desk/types";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
 import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 import {
   DEFAULT_TRACKING_ACCOUNT,
@@ -69,7 +71,7 @@ export function useDeskFetch<T>(
           source?: string;
           account?: Mt5AccountSummary | null;
         };
-        if (isMt5AccountUrl) {
+        if (isMt5AccountUrl && isMt5Enabled()) {
           const trackingMode = getTrackingAccountMode();
           const isMt5Live =
             json?.connected !== false &&
@@ -114,14 +116,15 @@ export function useDeskFetch<T>(
     refetchIntervalInBackground: false,
   });
 
+  // Stream subscriptions depend on this callback. Keep them alive across price ticks.
+  const refetch = query.refetch;
+  const refresh = useCallback(() => { void refetch(); }, [refetch]);
   return {
     data: query.data ?? null,
     error: query.error ? query.error.message : null,
     loading: query.isLoading,
     fetching: query.isFetching,
-    refetch: () => {
-      void query.refetch();
-    },
+    refetch: refresh,
   };
 }
 
@@ -175,7 +178,8 @@ export function useDeskSessionQuery(
 }
 
 export function useMt5AccountQuery(options?: UseDeskFetchOptions) {
-  return useDeskFetch<Mt5AccountResponse>("/api/mt5/account", {
+  const enabled = useMt5Enabled();
+  return useDeskFetch<Mt5AccountResponse>(enabled ? "/api/mt5/account" : null, {
     refreshIntervalMs: 5_000,
     staleTime: 0,
     ...options,

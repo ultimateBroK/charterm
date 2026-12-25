@@ -1,5 +1,6 @@
 "use client";
 
+import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useActiveScrollIntoView } from "@/hooks/use-active-scroll-into-view";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
@@ -109,6 +110,7 @@ export function TradeJournalPage() {
 
   // Standalone fallback state when rendered outside PortfolioMt5Provider
   const { autoRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
+  const mt5Enabled = useMt5Enabled();
   const [localAccount, setLocalAccount] = useState<Mt5AccountSummary | null>(null);
   const [localPositions, setLocalPositions] = useState<Mt5Position[]>([]);
   const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>([]);
@@ -130,6 +132,7 @@ export function TradeJournalPage() {
 
   const fetchLocalData = useCallback(
     async (isManual = false) => {
+      if (!isMt5Enabled()) return;
       if (isManual) setLocalLoading(true);
       try {
         const res = await fetch(
@@ -137,6 +140,7 @@ export function TradeJournalPage() {
         );
         if (res.ok) {
           const data = await res.json();
+          if (!isMt5Enabled()) return;
           if (data.account) setLocalAccount(data.account);
           if (Array.isArray(data.positions)) setLocalPositions(data.positions);
           if (Array.isArray(data.history)) setLocalHistory(data.history);
@@ -155,12 +159,20 @@ export function TradeJournalPage() {
 
   useEffect(() => {
     if (shared) return;
-    fetchLocalData(true);
+    if (!mt5Enabled) {
+      setLocalLoading(false);
+      setLocalAccount(null);
+      setLocalPositions([]);
+      setLocalHistory([]);
+      setLocalServerOffsetHours(undefined);
+      return;
+    }
+    void fetchLocalData(true);
     if (refreshIntervalMs > 0) {
       const interval = setInterval(() => fetchLocalData(false), refreshIntervalMs);
       return () => clearInterval(interval);
     }
-  }, [shared, fetchLocalData, refreshIntervalMs]);
+  }, [shared, mt5Enabled, fetchLocalData, refreshIntervalMs]);
 
   const account = shared ? shared.account : localAccount;
   const positions = shared ? shared.positions : localPositions;

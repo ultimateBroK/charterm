@@ -3,6 +3,7 @@ import { DEFAULT_TELEGRAM_CONFIG, type TelegramNotificationConfig } from "./type
 
 export interface ServerMt5ConfigResponse {
   ok?: boolean;
+  enabled?: boolean;
   mcpEndpoint?: string;
   hasApiKey?: boolean;
   leverage?: number;
@@ -154,6 +155,7 @@ export function resolveHydratedMcpConfig(
         mtMarketDataKey: server?.mtMarketDataKey,
         portKeys: server?.portKeys,
         ...localRaw,
+        enabled: server?.enabled ?? localRaw.enabled ?? false,
         endpoint: localRaw.endpoint?.trim() || serverEndpoint || DEFAULT_MT5_MCP_CONFIG.endpoint,
       },
       serverHasApiKey,
@@ -166,7 +168,7 @@ export function resolveHydratedMcpConfig(
       config: {
         ...DEFAULT_MT5_MCP_CONFIG,
         endpoint: serverEndpoint || DEFAULT_MT5_MCP_CONFIG.endpoint,
-        enabled: true,
+        enabled: server?.enabled === true,
         mtMarketDataKey: server?.mtMarketDataKey,
         portKeys: server?.portKeys,
       },

@@ -81,6 +81,7 @@ struct StoredDataSource {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeskPrefsPayload {
+    pub mt5_enabled: bool,
     pub symbols: Vec<String>,
     pub updated_at: String,
     pub data_source: String,
@@ -153,6 +154,7 @@ pub fn load_desk_prefs(state: &AppState) -> DeskPrefsPayload {
 
     let updated_at = if w_ts > ds_ts { w_ts } else { ds_ts };
     DeskPrefsPayload {
+        mt5_enabled: state.mt5_worker.config_store().load().enabled,
         symbols,
         updated_at,
         data_source,

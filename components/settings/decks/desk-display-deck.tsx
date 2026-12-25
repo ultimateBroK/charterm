@@ -1,5 +1,7 @@
 "use client";
 
+import { isMt5Enabled } from "@/lib/mt5/enabled";
+import { PROPR_CONFIG_CHANGED } from "@/lib/propr/account-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
@@ -106,7 +108,7 @@ export function DeskDisplayDeck({
     setDiscovered((prev) => ({ ...prev, loading: true }));
     try {
       const [mt5Res, proprAccRes, proprCfgRes] = await Promise.allSettled([
-        fetch("/api/mt5/account?includeHistory=0").then((r) => (r.ok ? r.json() : null)),
+        isMt5Enabled() ? fetch("/api/mt5/account?includeHistory=0").then((r) => (r.ok ? r.json() : null)) : null,
         fetch("/api/propr/account").then((r) => (r.ok ? r.json() : null)),
         fetch("/api/propr/config").then((r) => (r.ok ? r.json() : null)),
       ]);
@@ -191,6 +193,7 @@ export function DeskDisplayDeck({
     if (!res.ok || !json?.ok) {
       throw new Error(json?.error || "Failed to save Propr config");
     }
+    window.dispatchEvent(new Event(PROPR_CONFIG_CHANGED));
     await refreshAccounts();
     return json;
   };

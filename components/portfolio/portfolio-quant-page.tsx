@@ -140,8 +140,12 @@ function PortfolioContent() {
 }
 
 export function PortfolioQuantPage() {
+  const showAccounts = useLocation({
+    select: (location) => location.pathname === "/portfolio" &&
+      new URLSearchParams(location.searchStr).get("tab") !== "gate",
+  });
   return (
-    <PortfolioMt5Provider>
+    <PortfolioMt5Provider enabled={showAccounts}>
       <PortfolioContent />
     </PortfolioMt5Provider>
   );
