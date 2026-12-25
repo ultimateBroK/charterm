@@ -684,9 +684,9 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                 {spec.bands.map((b, i) => (
                   <div
                     key={`band-info-${i}`}
-                    className="flex items-center justify-between gap-2 text-[10.5px] tabular-nums"
+                    className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[10.5px] tabular-nums"
                   >
-                    <span className="truncate text-info">{b.label ?? "Zone"}</span>
+                    <span className="min-w-0 text-info [overflow-wrap:anywhere]">{b.label ?? "Zone"}</span>
                     <span className="shrink-0 font-mono text-muted-foreground">
                       {b.bottom.toFixed(dec)}–{b.top.toFixed(dec)}
                     </span>
@@ -729,7 +729,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                     >
                       {i + 1}.
                     </span>
-                    <span className="min-w-0 truncate text-foreground/90">
+                    <span className="min-w-0 leading-snug text-foreground/90 [overflow-wrap:anywhere]">
                       <span className="mr-1 font-mono text-muted-foreground">{shortTime}</span>
                       {r.label}
                     </span>

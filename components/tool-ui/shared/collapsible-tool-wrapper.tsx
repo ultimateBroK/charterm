@@ -41,7 +41,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       data-slot="tool-result"
       data-status={status}
       className={cn(
-        "@container/tool my-2 min-w-0 overflow-hidden rounded-lg border border-border/60 bg-card/65",
+        "@container/tool min-w-0 overflow-hidden rounded-lg border border-border/50 bg-transparent",
         className,
       )}
     >
@@ -51,7 +51,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={toggleOpen}
-        className="h-auto min-h-11 justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-accent/40 focus-visible:ring-inset"
+        className="h-auto min-h-10 justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-muted/40 focus-visible:ring-inset"
       >
         {status === "running" ? (
           <Spinner variant="dither" size="md" label={locale === "vi" ? "Đang xử lý" : "Running"} className="shrink-0 text-info" />
@@ -63,9 +63,9 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
           icon ?? <CheckCircle2 className="size-4 shrink-0 text-bull" />
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 [overflow-wrap:anywhere] @[480px]/tool:flex-row @[480px]/tool:items-baseline @[480px]/tool:justify-between">
-          <span className="text-xs font-medium text-foreground @[440px]/tool:text-sm">{title}</span>
+          <span className="text-xs font-medium text-foreground @[440px]/tool:text-[13px]">{title}</span>
           {badge && (
-            <span className="text-[11px] text-muted-foreground tabular-nums @[480px]/tool:text-right @[480px]/tool:text-xs">
+            <span className="font-mono text-[11px] text-muted-foreground tabular-nums @[480px]/tool:text-right">
               {badge}
             </span>
           )}
@@ -75,8 +75,8 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       <div id={panelId} aria-busy={status === "running"}>
         <CollapsibleContent
           open={isOpen}
-          className={isOpen ? "border-t border-border/50" : undefined}
-          innerClassName="min-w-0 bg-background/50 p-2 @[440px]/tool:p-3"
+          className={isOpen ? "border-t border-border/45" : undefined}
+          innerClassName="min-w-0 bg-transparent px-2.5 py-2 @[440px]/tool:px-3 @[440px]/tool:py-2.5"
         >
           {children}
         </CollapsibleContent>

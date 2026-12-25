@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 
 const QUICK_COMMANDS = [
   { prompt: "/plan XAUUSD", icon: ChartLineIcon, vi: "Kế hoạch giao dịch", en: "Trade plan" },
-  { prompt: "/smc XAUUSD", icon: LayersIcon, vi: "Cấu trúc giá", en: "Market structure" },
+  { prompt: "/pa XAUUSD", icon: LayersIcon, vi: "Cấu trúc giá & S/R", en: "PA & S/R structure" },
   { prompt: "/cal today", icon: CalendarIcon, vi: "Lịch tin hôm nay", en: "Today’s events" },
   { prompt: "/session", icon: ClockIcon, vi: "Phiên giao dịch", en: "Market sessions" },
   { prompt: "/propr", icon: ShieldCheckIcon, vi: "Tài khoản Propr", en: "Propr account" },

@@ -61,11 +61,19 @@ const LEGACY_THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
 
 const ThreadTitle: FC<{ embedded?: boolean }> = ({ embedded }) => {
   const { t } = useI18n();
-  const title = useAuiState(
-    (s) =>
-      s.threads.threadItems.find((th) => th.id === s.threads.mainThreadId)
-        ?.title,
-  );
+  const title = useAuiState((s) => {
+    const matched = s.threads.threadItems.find(
+      (th) => th.id === s.threads.mainThreadId || th.remoteId === s.threads.mainThreadId,
+    )?.title;
+    if (matched && matched !== "New Chat" && matched !== t.chat.newChat) return matched;
+    const firstUser = s.thread.messages.find((m) => m.role === "user");
+    const firstText = firstUser?.content.find((p) => p.type === "text");
+    if (firstText && "text" in firstText && typeof firstText.text === "string") {
+      const trimmed = firstText.text.trim();
+      if (trimmed) return trimmed.length > 48 ? `${trimmed.slice(0, 48)}…` : trimmed;
+    }
+    return undefined;
+  });
   return (
     <span
       aria-current="page"

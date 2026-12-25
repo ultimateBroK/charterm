@@ -17,6 +17,7 @@ import {
 import { toolSummaryLabel } from "./tool-summary";
 import { getToolError } from "@/components/tool-ui/shared/create-tool-renderer";
 import { ToolFallback } from "@/components/assistant-ui/tool-fallback";
+import { MarketSmcRender } from "@/toolkit/forex/renders";
 import {
   ToolGroupContent,
   ToolGroupRoot,
@@ -181,7 +182,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
           // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
-          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto motion-safe:scroll-smooth px-3 @[480px]/chat:px-6 pt-2.5 @[480px]/chat:pt-3 pb-2",
+          "scrollbar-thin [color-scheme:light] dark:[color-scheme:dark] relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto motion-safe:scroll-smooth px-2 @[480px]/chat:px-6 pt-2.5 @[480px]/chat:pt-3 pb-2",
         )}
       >
         <AuiIf condition={isNewChatView}>
@@ -238,7 +239,7 @@ const ThreadScrollToBottom: FC = () => {
         variant="outline"
         size="icon"
         className={cn(
-          "aui-thread-scroll-to-bottom absolute -top-12 z-10 self-center transform-gpu transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none motion-reduce:transition-none",
+          "aui-thread-scroll-to-bottom absolute -top-11 right-2 @[960px]/chat:-right-10 z-10 transform-gpu transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none motion-reduce:transition-none",
           FROSTED_DOCK_SURFACE,
           "dark:bg-[rgb(10_10_10/0.82)] dark:ring-white/[0.11]",
         )}
@@ -928,7 +929,11 @@ const AssistantMessage: FC = () => {
                   case "reasoning":
                     return <Reasoning {...part} />;
                   case "tool-call":
-                    return part.toolUI ?? <ToolFallbackComponent {...part} />;
+                    return part.toolUI ?? (
+                      part.toolName === "market_smc"
+                        ? <MarketSmcRender result={part.result} status={part.status} args={part.args as any} />
+                        : <ToolFallbackComponent {...part} />
+                    );
                   case "data":
                     return part.dataRendererUI;
                   case "indicator":

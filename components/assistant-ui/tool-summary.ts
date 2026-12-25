@@ -1,10 +1,10 @@
 import { TOOLS } from "@/lib/ai/prompts/constants";
 
 const labels = {
-  [TOOLS.marketAnalyze]: ["Biểu đồ", "Chart"],
-  [TOOLS.marketSmc]: ["Cấu trúc SMC", "SMC structure"],
+  [TOOLS.marketAnalyze]: ["Biểu đồ & S/R", "Chart & S/R"],
+  [TOOLS.marketPlan]: ["PA & S/R", "PA & S/R"],
   [TOOLS.marketCompare]: ["So sánh", "Comparison"],
-  [TOOLS.marketScan]: ["Quét thị trường", "Market scan"],
+  [TOOLS.marketScan]: ["Quét PA & S/R", "PA & S/R scan"],
   [TOOLS.marketSession]: ["Phiên", "Sessions"],
   [TOOLS.marketCalendar]: ["Lịch kinh tế", "Calendar"],
   [TOOLS.marketNews]: ["Tin tức", "News"],
@@ -28,10 +28,17 @@ export function toolSummaryLabel(
   const kind = field(result, "kind");
   const mode = field(args, "mode");
   const tf = (field(result, "timeframe") || field(args, "timeframe"))?.toUpperCase();
+  if (toolName === "market_smc") {
+    return isVi ? "SMC (cũ)" : "Legacy SMC";
+  }
   let label = Object.hasOwn(labels, toolName) ? labels[toolName as keyof typeof labels][isVi ? 0 : 1] : toolName;
-  if (toolName === TOOLS.marketSmc) {
-    if (kind === "forex_full" || (!kind && mode === "full")) return isVi ? "ICT đa khung" : "Multi-timeframe ICT";
-    if (kind === "forex_interpret" || (!kind && mode === "score")) label = isVi ? "Điểm hợp lưu" : "Confluence";
+  if (toolName === TOOLS.marketPlan) {
+    if (kind === "market_plan_full" || (!kind && (!mode || mode === "full"))) {
+      return isVi ? "Kế hoạch đa khung" : "Multi-TF PA plan";
+    }
+    if (kind === "forex_interpret" || (!kind && mode === "score")) {
+      label = isVi ? "Điểm PA & S/R" : "PA & S/R score";
+    }
   }
   return [label, tf].filter(Boolean).join(" ");
 }

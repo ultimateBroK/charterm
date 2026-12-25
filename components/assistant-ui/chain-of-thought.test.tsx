@@ -36,7 +36,7 @@ describe("chain-of-thought reasoning & tool-group triggers", () => {
         <ToolGroupRoot variant="ghost">
           <ToolGroupTrigger
             count={3}
-            toolNames={["market_analyze", "market_smc", "market_analyze", "account_risk"]}
+            toolNames={["market_analyze", "market_plan", "market_analyze", "account_risk"]}
             durationMs={1240}
           />
           <ToolGroupContent>Tools</ToolGroupContent>
@@ -47,7 +47,7 @@ describe("chain-of-thought reasoning & tool-group triggers", () => {
     expect(toolHtml).toContain("3 tool calls");
     expect(toolHtml).toContain("data-slot=\"tool-group-trigger-icon\"");
     expect(toolHtml).toContain("bg-info/10");
-    expect(toolHtml).toContain("market_analyze, market_smc +1");
+    expect(toolHtml).toContain("market_analyze, market_plan +1");
     expect(toolHtml).toContain("1.2s");
   });
 
