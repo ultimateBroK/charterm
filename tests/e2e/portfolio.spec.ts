@@ -136,3 +136,104 @@ test("portfolio hub loads account, backtest/journal, shadow, and risk guard stat
   expect(errors).toEqual([]);
   api.close();
 });
+
+test("narrow Portfolio keeps navigation, position details and journal filters accessible at large text", async ({ page }) => {
+  const api = await installMockApi(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem("charterm:settings", JSON.stringify({ textScale: "large", locale: "vi" }));
+    localStorage.setItem("charterm:locale", "vi");
+  });
+
+  try {
+    await page.goto("/portfolio");
+    const view = page.getByRole("combobox", { name: "Mục MT5" });
+    await expect(view).toHaveValue("overview");
+    const hubLink = (tab: string) =>
+      page.locator(`header a[href="/portfolio${tab ? "?tab=" + tab : ""}"]:visible`).last();
+    for (const tab of ["", "backtest", "shadow", "gate"]) {
+      await expect(hubLink(tab)).toBeInViewport({ ratio: 1 });
+    }
+
+    await expect(page.getByRole("button", { name: "MT5 OFF" })).toBeVisible();
+    await view.selectOption("positions");
+    await expect(page).toHaveURL(/subtab=positions/);
+    const list = page.locator('main [data-slot="trading-table-container"]');
+    await expect(list.locator("summary")).toHaveCount(2);
+    await list.getByRole("combobox", { name: "Sắp xếp" }).selectOption("profit:desc");
+    const summary = list.locator("summary").first();
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(list.locator("details[open] dl")).toBeVisible();
+    expect(await list.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+
+    await view.selectOption("analytics");
+    const lens = page.getByRole("combobox", { name: "Phân tích", exact: true });
+    await lens.selectOption("radars");
+    await expect(page).toHaveURL(/lens=radars/);
+    await page.reload();
+    await expect(lens).toHaveValue("radars");
+
+    await hubLink("backtest").click();
+    await page.getByRole("button", { name: "Bộ lọc" }).click();
+    const period = page.getByRole("combobox", { name: "Thời gian" });
+    await expect(period).toBeInViewport({ ratio: 1 });
+    await period.click();
+    await page.getByRole("option", { name: "7 ngày" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: /7 ngày/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await hubLink("shadow").click();
+    await page.getByRole("button", { name: /Mẫu đối soát/ }).click();
+    await expect(page.getByRole("button", { name: /Vi phạm \(/ })).toBeInViewport({ ratio: 1 });
+    await hubLink("gate").click();
+    await expect(page.getByRole("tab", { name: /Earn & Spot/ })).toBeInViewport({ ratio: 1 });
+  } finally {
+    api.close();
+  }
+});
+
+test("the daily trade dialog fits a narrow phone and opens by keyboard", async ({ page }) => {
+  const api = await installMockApi(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    localStorage.setItem("charterm:settings", JSON.stringify({ textScale: "large", locale: "vi" }));
+    localStorage.setItem("charterm:locale", "vi");
+  });
+  const { MOCK_DEMO_HISTORY } = await import("../../lib/mt5/mock-data");
+  const now = new Date();
+  const timestamp = Date.UTC(now.getFullYear(), now.getMonth(), 12, 8);
+  await page.route("**/api/mt5/account*", (route) => route.fulfill({
+    json: {
+      success: true, ok: true, connected: true, configured: true, source: "mt5-mcp",
+      account: BASE_ACCOUNT, positions: [],
+      history: [{
+        ...MOCK_DEMO_HISTORY[0],
+        openTime: new Date(timestamp).toISOString(),
+        closeTime: new Date(timestamp + 60_000).toISOString(),
+      }],
+    },
+  }));
+
+  try {
+    await page.goto("/portfolio?subtab=analytics&lens=calendar");
+    const day = page.getByRole("button", { name: /^\d{4}-\d{2}-12 ·/ });
+    await expect(day).toBeEnabled();
+    await day.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("EURUSD");
+    await expect(dialog).toContainText("#1049102");
+    const overflow = await dialog.evaluate((node) =>
+      [node, ...node.querySelectorAll("*")].filter((item) =>
+        item.textContent?.trim() && item.clientWidth > 10 && item.scrollWidth > item.clientWidth + 2
+      ).map((item) => item.textContent?.slice(0, 60)),
+    );
+    expect(overflow).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  } finally {
+    api.close();
+  }
+});
