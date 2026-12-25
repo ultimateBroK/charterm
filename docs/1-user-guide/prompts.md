@@ -36,10 +36,10 @@
 - `Overview XAUUSD H1 last 7 days: trend, ATR14, Fib pivots, S/R levels, Order Flow POC/VAH/VAL.`
 - `Use market_analyze: buy XAUUSD M15 at 3560, SL 3550, TP 3585. Check TP/SL status and structure.`
 
-#### `market_smc` &amp; `market_session` — ICT / Smart Money, Full Top-Down &amp; Score
-- `Full ICT XAUUSD M15 via market_smc mode="full": run 5-TF SMC, NY Killzones, and next_24h calendar.`
-- `Run market_smc mode="structure" on XAUUSD M5: unmitigated FVG, Order Blocks, Liquidity Sweeps, POI Rejections, and OTE.`
-- `Run market_smc mode="score" on XAUUSD M15 for Desk Score (0–100) and 9-pt A+ Scorecard.`
+#### `market_plan` &amp; `market_session` — Pure Price Action, S/R &amp; Confluence Score
+- `Full PA & S/R plan XAUUSD M15 via market_plan mode="full": run 5-TF H4–M5 swings, S/R zones, Pivot Fib, sessions, and today calendar.`
+- `Run market_plan mode="structure" on XAUUSD M15: HH/HL/LH/LL swing bias, S/R flip/touches, candle anatomy, and ATR.`
+- `Run market_plan mode="score" on XAUUSD M15 for PA & S/R Confluence Score (0–100).`
 - `Run market_session for today: when do London Open, NY AM Killzone, and NY PM Silver Bullet start in UTC+7?`
 
 #### `market_calendar` &amp; `market_news` — Catalysts &amp; Curated Feeds

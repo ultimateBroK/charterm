@@ -32,7 +32,7 @@ sequenceDiagram
 | # | Tool | Purpose | Output Card |
 | ---: | :--- | :--- | :--- |
 | 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, Order Flow (`POC`/`VAH`/`VAL`/`VPOC`), HTF Levels, and live Buy/Sell TP/SL position evaluation | Candle + Levels + Eval |
-| 2 | `market_smc` | Unified SMC/PA: `structure` (FVG/OB/BOS/Liquidity Sweeps/POI Rejections/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score) | SMC / Full / Interpret Card |
+| 2 | `market_plan` | Pure Price Action & S/R: `full` (5-TF H4–M5 + S/R + Pivot Fib + Session + Calendar + Score), `structure` (swing HH/HL/LH/LL, S/R zones, PA candle), `score` (0–100 PA & S/R Confluence) | PA Plan / PA / Interpret Card |
 | 3 | `market_compare` | Base-100 performance chart and/or Pearson log-return correlation matrix (2–6 symbols) | Chart / Correlation Matrix |
 | 4 | `market_scan` | Concurrent scan of 1–10 `{ symbol, timeframe }` targets with confluence & Killzone filtering | Scanner Panel |
 | 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones, 3 Silver Bullet windows (default `m15`) | Session Panel |
@@ -49,7 +49,7 @@ sequenceDiagram
 
 #### Key Input Contracts
 - `market_analyze`: `{ symbol, timeframe?, fromDate?, toDate?, lookbackDays?, chartStyle? ('candle'|'close'|'range'), intent? ('overview'|'strategy'|'levels'|'position_eval'), modules? (['atr','pivot_fib','sr','session','orderflow','price_action']), position? }`
-- `market_smc`: `{ symbol, mode? ('structure'|'full'|'score'), timeframe?, htfTimeframe?, includeM5?, calendarScope?, includeSilverBullet?, lookbackDays?, position? }`
+- `market_plan`: `{ symbol, mode? ('full'|'structure'|'score'), timeframe?, htfTimeframe?, includeM5?, calendarScope?, lookbackDays?, swingLength? }`
 - `market_compare`: `{ symbols (2..6), mode? ('performance'|'correlation'|'both'), timeframe?, lookbackDays?, fromDate?, toDate? }`
 - `market_scan`: `{ targets: 1..10 { symbol, timeframe? }, minConfluence? (0–100, default 60), sessionCheck? (default true) }`
 - `account_size`: `{ symbol, entryPrice, slPrice, riskPercent? (default 0.5), riskAmountUsd?, accountBalance?, source? ('auto'|'mt5'|'propr'), accountId? }`

@@ -251,7 +251,7 @@ AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 8`)
 | # | Tool | Capability |
 | ---: | :--- | :--- |
 | 1 | `market_analyze` | OHLC candles, ATR14, MTF Fib Pivots, Pattern S/R, Order Flow (`POC`/`VAH`/`VAL`/`VPOC`), HTF Levels, and live Buy/Sell TP/SL position evaluation |
-| 2 | `market_smc` | Unified SMC/Price Action: `structure` (FVG/OB/BOS/Liquidity Sweeps/POI Rejections/P-D), `full` (5-TF Top-Down + Session + Calendar), `score` (0–100 Desk Score & 9-pt A+ Scorecard) |
+| 2 | `market_plan` | Pure Price Action & S/R: `full` (5-TF Top-Down H4–M5 + S/R + Pivot Fib + Session + Calendar + Score), `structure` (swing HH/HL/LH/LL, S/R flip/touches, candle anatomy), `score` (0–100 PA & S/R Confluence) | PA Plan / PA / Interpret Card |
 | 3 | `market_compare` | Base-100 normalized performance chart and/or Pearson log-return correlation matrix (2–6 symbols) |
 | 4 | `market_scan` | Concurrent multi-pair/multi-TF SMC & Killzone scanner with structural entry/SL/TP levels |
 | 5 | `market_session` | FX sessions, 5 DST-aware ICT Killzones (`America/New_York`), 3 Silver Bullet windows |
