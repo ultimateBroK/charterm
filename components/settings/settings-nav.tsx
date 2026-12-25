@@ -22,7 +22,6 @@ import {
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CHIP,
   FROSTED_PANEL_CHROME,
-  FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import type { SettingsDeckId } from "./settings-types";
 
@@ -140,23 +139,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
                   : "border-transparent text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
               )}
             >
-              {/* Active state rail indicator (meaningful active state signal) */}
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-primary"
-                />
-              )}
-              <div
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
-                  active
-                    ? "border-primary/35 bg-primary/12 text-primary"
-                    : cn(FROSTED_PANEL_SUBCARD, "text-muted-foreground group-hover:text-foreground"),
-                )}
-              >
-                <Icon className="size-4" aria-hidden={true} />
-              </div>
+              <Icon className={cn("size-4 shrink-0", active && "text-primary")} aria-hidden />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-semibold truncate">

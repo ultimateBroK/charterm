@@ -1,17 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { KeyRoundIcon } from "lucide-react";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
-import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
-import { Badge } from "@/components/panelui/badge";
-import { Button } from "@/components/panelui/button";
-import {
-  FROSTED_PANEL_CARD,
-  FROSTED_PANEL_SUBCARD,
-} from "@/components/panelui/frosted-surface";
-import { useI18n } from "@/lib/i18n";
+import { ProprConfigSection } from "@/components/propr/propr-config-dialog";
+import { FROSTED_PANEL_CARD } from "@/components/panelui/frosted-surface";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
 
@@ -20,10 +13,7 @@ export function Mt5BridgeDeck({
 }: {
   highlightedSection: string | null;
 }) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
   const [proprConfig, setProprConfig] = useState<ProprConfigStatus | null>(null);
-  const [proprDialogOpen, setProprDialogOpen] = useState(false);
 
   const loadProprConfig = useCallback(async () => {
     try {
@@ -72,45 +62,9 @@ export function Mt5BridgeDeck({
         <McpConfigPanel />
       </div>
 
-      <section className={cn("rounded-2xl p-3.5 sm:p-4 space-y-2.5", FROSTED_PANEL_CARD)}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <KeyRoundIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
-            <h3 className="text-xs font-semibold text-foreground truncate">
-              {isVi ? "Propr.xyz Live (Chỉ đọc)" : "Propr.xyz Live (Read-Only)"}
-            </h3>
-          </div>
-          <Badge
-            variant={proprConfig?.configured ? "success" : "secondary"}
-            size="sm"
-            dot={proprConfig?.configured}
-            className="font-mono text-[10px] shrink-0"
-          >
-            {proprConfig?.configured ? proprConfig.env.toUpperCase() : "OFF"}
-          </Badge>
-        </div>
-        <div className={cn("rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs", FROSTED_PANEL_SUBCARD)}>
-          <div className="space-y-0.5 font-mono text-[11px] text-muted-foreground min-w-0">
-            <div>
-              Key: <span className="text-foreground">{proprConfig?.apiKeyPreview ?? "—"}</span>
-            </div>
-            <div>
-              Builder:{" "}
-              <span className="text-foreground">{proprConfig?.builderCodePreview ?? "—"}</span>
-            </div>
-          </div>
-          <Button type="button" size="xs" variant="outline" onClick={() => setProprDialogOpen(true)}>
-            {isVi ? "Cấu hình Propr API" : "Configure Propr API"}
-          </Button>
-        </div>
+      <section className={cn("rounded-2xl p-2", FROSTED_PANEL_CARD)}>
+        <ProprConfigSection configStatus={proprConfig} onSave={handleSavePropr} />
       </section>
-
-      <ProprConfigDialog
-        open={proprDialogOpen}
-        onOpenChange={setProprDialogOpen}
-        configStatus={proprConfig}
-        onSave={handleSavePropr}
-      />
     </div>
   );
 }

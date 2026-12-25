@@ -2,17 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIcon,
   CheckIcon,
   ClockIcon,
   DatabaseIcon,
   GlobeIcon,
-  KeyRoundIcon,
   RefreshCwIcon,
   TypeIcon,
   WalletIcon,
   WrenchIcon,
-  ZapIcon,
 } from "lucide-react";
 import { deskToast } from "@/lib/ui/toaster";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
@@ -31,7 +28,7 @@ import {
 } from "@/lib/desk/data-quality-store";
 import { DualClock } from "@/components/desk/dual-clock";
 import { InstallAppSection } from "@/components/install-prompt";
-import { ProprConfigDialog } from "@/components/propr/propr-config-dialog";
+import { ProprConfigSection } from "@/components/propr/propr-config-dialog";
 import { useTheme } from "@/components/theme-provider";
 import { TOOLS } from "@/lib/ai/prompts/constants";
 import type { ForexDataSource } from "@/lib/forex/data-source";
@@ -94,7 +91,6 @@ export function DeskDisplayDeck({
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [savingSource, setSavingSource] = useState(false);
   const dataQuality = useDataQualitySnapshot();
-  const [proprConfigOpen, setProprConfigOpen] = useState(false);
   const [discovered, setDiscovered] = useState<DiscoveredAccountsState>({
     loading: true,
     mt5Connected: false,
@@ -205,7 +201,6 @@ export function DeskDisplayDeck({
   const feedOptions: ReadonlyArray<{
     id: ForexDataSource;
     title: string;
-    badge: string;
     descVi: string;
     descEn: string;
     accent: "bull" | "primary";
@@ -213,25 +208,22 @@ export function DeskDisplayDeck({
     {
       id: "propr",
       title: "Propr Live (Hyperliquid)",
-      badge: "~4Hz WS",
-      descVi: "Nến & giá Hyperliquid khớp 100% tài khoản Propr Live; tự fallback Gate nếu mã không niêm yết.",
-      descEn: "Hyperliquid candles & ~4Hz marks matching Propr Live; falls back to Gate for unlisted pairs.",
+      descVi: "Dùng giá Hyperliquid. Chuyển sang Gate nếu không có mã.",
+      descEn: "Hyperliquid prices with Gate as a fallback for unlisted symbols.",
       accent: "bull",
     },
     {
       id: "gate",
       title: "Gate TradFi WS",
-      badge: "~250ms",
-      descVi: "Luồng WebSocket 662 cặp FX, Kim loại, Chỉ số, Hàng hóa — không tốn quota.",
-      descEn: "Sub-second WebSocket stream covering 662 FX, metals, indices & commodities.",
+      descVi: "Ngoại hối, kim loại, chỉ số và hàng hóa qua WebSocket.",
+      descEn: "Forex, metals, indices and commodities via WebSocket.",
       accent: "bull",
     },
     {
       id: "mt5",
-      title: "MetaTrader 5 Native",
-      badge: "1:1 Broker",
-      descVi: "Nến trực tiếp từ server MT5 local (~600ms), khớp tuyệt đối giá broker MT5.",
-      descEn: "Direct local MT5 bridge stream matching exact MT5 broker quotes.",
+      title: "MetaTrader 5",
+      descVi: "Lấy nến từ MT5 trên máy này.",
+      descEn: "Candles from your local MT5 terminal.",
       accent: "primary",
     },
   ];
@@ -251,12 +243,10 @@ export function DeskDisplayDeck({
           <div className="flex items-center gap-2 min-w-0">
             <DatabaseIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
             <Label className="text-xs font-semibold truncate">
-              {isVi ? "Nguồn dữ liệu giá (Biểu đồ & Watchlist)" : "Price Data Source (Charts & Watchlist)"}
+              {isVi ? "Nguồn giá" : "Price source"}
             </Label>
           </div>
-          <Badge variant="success" size="sm" dot className="font-mono uppercase text-[10px] shrink-0">
-            {savingSource ? "..." : settings.dataSource}
-          </Badge>
+          {savingSource && <Spinner size="sm" aria-label={isVi ? "Đang lưu" : "Saving"} />}
         </div>
         <div>
           <div
@@ -283,28 +273,12 @@ export function DeskDisplayDeck({
                   )}
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
-                      {opt.id === "mt5" ? (
-                        <ActivityIcon className="size-3.5 text-primary shrink-0" />
-                      ) : (
-                        <ZapIcon className="size-3.5 text-bull shrink-0" />
-                      )}
-                      <span className="truncate">{opt.title}</span>
-                    </span>
+                    <span className="text-xs font-semibold text-foreground">{opt.title}</span>
                     {active && <CheckIcon className="size-3.5 text-primary shrink-0" />}
                   </div>
                   <p className="text-[11px] text-muted-foreground leading-snug">
                     {isVi ? opt.descVi : opt.descEn}
                   </p>
-                  <div className="pt-0.5">
-                    <Badge
-                      variant={opt.accent === "bull" ? "success" : "secondary"}
-                      size="sm"
-                      className="font-mono text-[10px]"
-                    >
-                      {opt.badge}
-                    </Badge>
-                  </div>
                 </button>
               );
             })}
@@ -425,16 +399,9 @@ export function DeskDisplayDeck({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-start gap-2 min-w-0">
             <WalletIcon className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="min-w-0">
-              <h3 className="text-xs font-semibold text-foreground truncate">
-                {isVi ? "Tài khoản theo dõi (Terminal, StatusBar & Portfolio)" : "Tracked Live Account"}
-              </h3>
-              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
-                {isVi
-                  ? "Chọn tự động ưu tiên MT5 hoặc chỉ định tài khoản cụ thể khi có cả MT5 và Propr."
-                  : "Auto-prioritize MT5 or explicitly pin MT5 / a specific Propr Live account."}
-              </p>
-            </div>
+            <h3 className="text-xs font-semibold text-foreground">
+              {isVi ? "Tài khoản theo dõi" : "Tracked account"}
+            </h3>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <Button
@@ -450,15 +417,6 @@ export function DeskDisplayDeck({
               ) : (
                 <RefreshCwIcon className="size-3" />
               )}
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => setProprConfigOpen(true)}
-            >
-              <KeyRoundIcon className="size-3" />
-              <span>Propr API</span>
             </Button>
           </div>
         </div>
@@ -485,16 +443,13 @@ export function DeskDisplayDeck({
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-semibold text-foreground">
-                    {isVi ? "Tự động (Ưu tiên MT5)" : "Auto (MT5 Priority)"}
+                    {isVi ? "Tự động" : "Automatic"}
                   </span>
-                  <Badge variant="secondary" size="sm" className="font-mono text-[10px]">
-                    AUTO
-                  </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-snug">
                   {isVi
-                    ? "Ưu tiên MT5 nếu phát hiện kết nối; tự dùng Propr Live khi MT5 tắt."
-                    : "Uses MT5 whenever connected; falls back to Propr Live when MT5 is offline."}
+                    ? "Dùng MT5 khi có kết nối, nếu mất kết nối thì dùng Propr."
+                    : "Use MT5 when connected, otherwise use Propr."}
                 </p>
               </div>
               {trackingAccount.mode === "auto" && (
@@ -595,19 +550,15 @@ export function DeskDisplayDeck({
             })}
           </div>
 
-          {!discovered.loading && discovered.proprAccounts.length === 0 && (
-            <div className={cn("flex items-center justify-between gap-2 rounded-xl border-dashed px-3 py-2 text-[11px] text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
-              <span>
-                {discovered.proprConfigured
-                  ? isVi
-                    ? "Đã kết nối Propr API nhưng chưa có tài khoản Challenge/Funded đang hoạt động."
-                    : "Propr API connected, but no active Challenge/Funded account was found."
-                  : isVi
-                    ? "Chưa cấu hình Propr Live API Key — bấm nút Propr API để kết nối (chỉ đọc)."
-                    : "Propr Live API Key not configured — click Propr API to connect (read-only)."}
-              </span>
-            </div>
+          {!discovered.loading && discovered.proprConfigured && discovered.proprAccounts.length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              {isVi ? "Không có tài khoản Propr Challenge hoặc Funded đang hoạt động." : "No active Propr Challenge or Funded accounts."}
+            </p>
           )}
+          <ProprConfigSection
+            configStatus={discovered.proprConfigStatus}
+            onSave={handleSaveProprConfig}
+          />
         </div>
       </section>
 
@@ -620,22 +571,7 @@ export function DeskDisplayDeck({
           highlightedSection === "desk-appearance" && "ring-2 ring-primary/60",
         )}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-xs font-semibold text-foreground">
-              {t.settings.appearance}
-            </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
-              {isVi
-                ? "Hai bảng màu chuẩn terminal được tinh chỉnh độ tương phản."
-                : "Two terminal-calibrated surfaces with verified AA contrast."}
-            </p>
-          </div>
-          <Badge variant="outline" size="sm" className="font-mono text-[10px] shrink-0">
-            {currentTheme === "dark" ? "AMOLED" : "PAPER"}
-          </Badge>
-        </div>
-
+        <h3 className="text-xs font-semibold text-foreground">{t.settings.appearance}</h3>
         <div>
           <ChoiceCards
             columns={2}
@@ -672,9 +608,6 @@ export function DeskDisplayDeck({
                 </div>
               </ChoiceCards.Media>
               <ChoiceCards.Label>AMOLED Obsidian</ChoiceCards.Label>
-              <ChoiceCards.Description>
-                {isVi ? "Đen sâu 0-nit · Viền mảnh" : "True black 0-nit · Hairline"}
-              </ChoiceCards.Description>
             </ChoiceCards.Item>
 
             {/* Bone Paper Light Swatch */}
@@ -703,9 +636,6 @@ export function DeskDisplayDeck({
               <ChoiceCards.Label>
                 {isVi ? "Bone Paper Sáng" : "Bone Paper Light"}
               </ChoiceCards.Label>
-              <ChoiceCards.Description>
-                {isVi ? "Nền giấy dịu · Mực lục đậm" : "Warm paper · Deep teal ink"}
-              </ChoiceCards.Description>
             </ChoiceCards.Item>
           </ChoiceCards>
         </div>
@@ -720,24 +650,10 @@ export function DeskDisplayDeck({
           highlightedSection === "desk-text-scale" && "ring-2 ring-primary/60",
         )}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2 min-w-0">
-            <TypeIcon className="size-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="min-w-0">
-              <h3 className="text-xs font-semibold text-foreground">
-                {isVi ? "Cỡ chữ & Độ nét hiển thị" : "Text Size & Legibility"}
-              </h3>
-              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
-                {isVi
-                  ? "Điều chỉnh cỡ chữ toàn giao diện, bảng HUD và nhãn trục biểu đồ sắc nét"
-                  : "Scale global UI text, HUD cards, and chart axis labels sharply"}
-              </p>
-            </div>
-          </div>
-          <Badge variant="outline" size="sm" className="font-mono text-[10px] shrink-0">
-            {UI_TEXT_SCALE_CONFIG[activeTextScale].badge}
-          </Badge>
-        </div>
+        <h3 className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <TypeIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
+          {isVi ? "Cỡ chữ" : "Text Size & Legibility"}
+        </h3>
 
         <div
           role="radiogroup"
@@ -762,7 +678,9 @@ export function DeskDisplayDeck({
                 )}
               >
                 <span>{isVi ? meta.labelVi : meta.labelEn}</span>
-                <span className="font-mono text-[10px] opacity-80">{meta.badge}</span>
+                {(isVi || scaleKey === "standard") && (
+                  <span className="font-mono text-micro opacity-80">{meta.badge}</span>
+                )}
               </Button>
             );
           })}
@@ -786,9 +704,6 @@ export function DeskDisplayDeck({
                 {t.settings.language}
               </h3>
             </div>
-            <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">
-              {t.settings.languageHint}
-            </p>
           </div>
 
           <div>
@@ -850,9 +765,6 @@ export function DeskDisplayDeck({
                 {isVi ? "Đồng hồ phiên giao dịch" : "Market Session Clock"}
               </h3>
             </div>
-            <Badge variant="success" size="sm" dot className="font-mono text-[10px] shrink-0">
-              LIVE
-            </Badge>
           </div>
           <div className="flex-1 flex flex-col justify-center">
             <DualClock variant="panel" live />
@@ -914,13 +826,6 @@ export function DeskDisplayDeck({
           </CollapsibleContent>
         </div>
       </section>
-
-      <ProprConfigDialog
-        open={proprConfigOpen}
-        onOpenChange={setProprConfigOpen}
-        configStatus={discovered.proprConfigStatus}
-        onSave={handleSaveProprConfig}
-      />
     </div>
   );
 }

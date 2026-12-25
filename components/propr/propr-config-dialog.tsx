@@ -1,24 +1,16 @@
 "use client";
 
-import { useState, type SyntheticEvent } from "react";
-import { CheckCircle2Icon, KeyRoundIcon, ShieldAlertIcon } from "lucide-react";
-import { Alert } from "@/components/panelui/alert";
-import { Badge } from "@/components/panelui/badge";
+import { useEffect, useEffectEvent, useId, useRef, useState, type SyntheticEvent } from "react";
+import { ChevronDownIcon, KeyRoundIcon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
-import {
-  FROSTED_PANEL_CARD_ACTIVE,
-  FROSTED_PANEL_CARD_INTERACTIVE,
-  FROSTED_PANEL_SUBCARD,
-} from "@/components/panelui/frosted-surface";
+import { FROSTED_PANEL_CARD_ACTIVE, FROSTED_PANEL_CARD_INTERACTIVE } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
 
-type ProprConfigDialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+type ProprConfigProps = {
   configStatus: ProprConfigStatus | null;
   onSave: (input: {
     apiKey: string;
@@ -31,32 +23,103 @@ type ProprConfigDialogProps = {
 export function ProprConfigDialog({
   open,
   onOpenChange,
+  ...props
+}: ProprConfigProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { locale } = useI18n();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content size="md" variant="plain">
+        <Dialog.Header title={locale === "vi" ? "Kết nối Propr.xyz" : "Connect Propr.xyz"} />
+        <ProprConfigForm {...props} inDialog onClose={() => onOpenChange(false)} />
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+/** Settings already owns a sheet, so keep the editor in the current focus scope. */
+export function ProprConfigSection(props: ProprConfigProps) {
+  const { locale } = useI18n();
+  const [expanded, setExpanded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const status = props.configStatus;
+
+  return (
+    <div>
+      <button
+        ref={toggle}
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={id}
+        disabled={saving}
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs hover:bg-muted/50 focus-visible:outline-ring"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <KeyRoundIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="shrink-0 font-semibold">Propr API</span>
+        <span className="ml-auto truncate text-muted-foreground">
+          {status?.configured
+            ? `${status.env.toUpperCase()} · ${status.apiKeyPreview ?? status.source}`
+            : locale === "vi" ? "Kết nối" : "Connect"}
+        </span>
+        <ChevronDownIcon aria-hidden className={cn("size-4 shrink-0", expanded && "rotate-180")} />
+      </button>
+      <div id={id} hidden={!expanded}>
+        {expanded && (
+          <ProprConfigForm
+            {...props}
+            onSave={async (input) => {
+              setSaving(true);
+              try {
+                return await props.onSave(input);
+              } finally {
+                setSaving(false);
+              }
+            }}
+            onClose={() => {
+              setExpanded(false);
+              toggle.current?.focus();
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProprConfigForm({
   configStatus,
   onSave,
-}: ProprConfigDialogProps) {
+  onClose,
+  inDialog = false,
+}: ProprConfigProps & { onClose: () => void; inDialog?: boolean }) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const id = useId();
   const [apiKey, setApiKey] = useState("");
   const [builderCode, setBuilderCode] = useState("");
-  const [env, setEnv] = useState<ProprEnvironment>(configStatus?.env ?? "live");
+  const [selectedEnv, setSelectedEnv] = useState<ProprEnvironment>();
+  const env = selectedEnv ?? configStatus?.env ?? "live";
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const closeAfterSave = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!saved) return;
+    const timeout = window.setTimeout(() => closeAfterSave(), 650);
+    return () => window.clearTimeout(timeout);
+  }, [saved]);
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting || saved) return;
     setFormError(null);
-    setFormSuccess(null);
-
     if (apiKey.trim().length < 12) {
-      setFormError(
-        isVi
-          ? "Vui lòng nhập Propr API Key hợp lệ (bắt đầu bằng pk_live_ hoặc pk_beta_)."
-          : "Please enter a valid Propr API Key (starting with pk_live_ or pk_beta_).",
-      );
+      setFormError(isVi ? "Nhập khóa API Propr hợp lệ." : "Enter a valid Propr API key.");
       return;
     }
-
     setSubmitting(true);
     try {
       await onSave({
@@ -65,172 +128,93 @@ export function ProprConfigDialog({
         env,
         testConnection: true,
       });
-      setFormSuccess(
-        isVi
-          ? `Xác thực Propr ${env.toUpperCase()} API thành công và đã lưu an toàn trên server.`
-          : `Propr ${env.toUpperCase()} API verified and saved securely on server.`,
-      );
       setApiKey("");
       setBuilderCode("");
-      window.setTimeout(() => onOpenChange(false), 650);
+      setSaved(true);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to save Propr config");
+      setFormError(err instanceof Error ? err.message : isVi ? "Không lưu được cấu hình." : "Could not save settings.");
     } finally {
       setSubmitting(false);
     }
   };
 
+  const Body = inDialog ? Dialog.Body : "div";
+  const Footer = inDialog ? Dialog.Footer : "div";
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content size="md" variant="plain">
-        <Dialog.Header
-          title={isVi ? "Kết Nối Cổng Propr.xyz (Live / Beta)" : "Propr.xyz API Gateway (Live / Beta)"}
-          description={
-            isVi
-              ? "API Key và Builder Code chỉ lưu trên server (data/propr/, quyền 0600) và không bao giờ gửi xuống trình duyệt."
-              : "API Key and Builder Code stay strictly on the server (data/propr/, mode 0600) and are never exposed to the browser."
-          }
-        />
-        <form onSubmit={handleSubmit} className="contents">
-          <Dialog.Body className="space-y-3 py-1">
-            <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs", FROSTED_PANEL_SUBCARD)}>
-              <div className="flex items-center gap-2 min-w-0">
-                <KeyRoundIcon className="size-3.5 text-muted-foreground shrink-0" />
-                <span className="text-muted-foreground">
-                  {isVi ? "API Key:" : "API Key:"}
-                </span>
-                <span className="font-mono text-foreground truncate">
-                  {configStatus?.apiKeyPreview ?? (isVi ? "Chưa cấu hình" : "Not configured")}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {configStatus?.builderCodePreview && (
-                  <Badge size="sm" variant="secondary">
-                    {configStatus.builderCodePreview}
-                  </Badge>
+    <form onSubmit={handleSubmit} className={inDialog ? "contents" : "space-y-2 px-2 pb-2"}>
+      <Body className="space-y-3 py-1 text-xs">
+        <p className="leading-relaxed text-muted-foreground">
+          {isVi
+            ? "Charterm lưu khóa trên máy chủ. Thao tác này chỉ kiểm tra kết nối, không đặt lệnh."
+            : "Charterm stores the key on the server. Verification checks the connection without placing orders."}
+        </p>
+        {configStatus?.configured && (
+          <p className="break-words text-muted-foreground">
+            {isVi ? "Đang dùng" : "Current"} · {configStatus.env.toUpperCase()} · {configStatus.source === "env" ? ".env" : "Server"}
+            {inDialog && configStatus.apiKeyPreview && ` · ${configStatus.apiKeyPreview}`}
+            {configStatus.builderCodePreview && ` · ${configStatus.builderCodePreview}`}
+          </p>
+        )}
+        <fieldset disabled={submitting || saved} className="min-w-0 space-y-3">
+          <legend className="font-medium">{isVi ? "Môi trường" : "Environment"}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["live", "beta"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={env === item}
+                onClick={() => setSelectedEnv(item)}
+                className={cn(
+                  "rounded-lg border px-3 py-2 text-left focus-visible:outline-ring",
+                  env === item ? FROSTED_PANEL_CARD_ACTIVE : FROSTED_PANEL_CARD_INTERACTIVE,
                 )}
-                <Badge
-                  size="sm"
-                  variant={configStatus?.configured ? "success" : "warning"}
-                  dot={configStatus?.configured}
-                >
-                  {configStatus?.configured
-                    ? `${configStatus.env.toUpperCase()} · ${configStatus.source === "env" ? ".env" : "Server"}`
-                    : isVi
-                      ? "Chưa kết nối"
-                      : "Disconnected"}
-                </Badge>
-              </div>
-            </div>
-
-            <Alert tone="info" variant="plain">
-              <Alert.Icon>
-                <ShieldAlertIcon />
-              </Alert.Icon>
-              <Alert.Title className="text-xs">
-                {isVi ? "Chế độ chỉ theo dõi (Read-Only Monitoring)" : "Read-Only Monitoring Mode"}
-              </Alert.Title>
-              <Alert.Description className="text-xs">
-                {isVi
-                  ? "Charterm chỉ đọc dữ liệu tài khoản, vị thế, lịch sử lệnh và luật quỹ Propr (không đặt/hủy lệnh). Mọi route đều khóa bởi localhost / LAN PIN."
-                  : "Charterm only reads Propr account, positions, trade history, and drawdown rules (no order placement). All routes require localhost or LAN PIN."}
-              </Alert.Description>
-            </Alert>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                {isVi ? "Môi trường" : "Environment"}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {(["live", "beta"] as const).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setEnv(item)}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 text-left text-xs transition-colors",
-                      env === item
-                        ? FROSTED_PANEL_CARD_ACTIVE
-                        : cn(FROSTED_PANEL_CARD_INTERACTIVE, "text-muted-foreground hover:text-foreground"),
-                    )}
-                  >
-                    <div className="font-mono uppercase">{item}</div>
-                    <div className="text-[11px] opacity-70 truncate">
-                      {item === "live" ? "api.propr.xyz/v1" : "api.beta.propr.xyz/v1"}
-                    </div>
-                    <div className="text-[10px] opacity-60 truncate">
-                      {item === "live" ? "app.propr.xyz · Production" : "app.beta.propr.xyz · Testing"}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Propr API Key (`X-API-Key`)
-              </label>
-              <Input
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder={env === "beta" ? "pk_beta_..." : "pk_live_..."}
-                autoComplete="off"
-                className="font-mono text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Builder Code (`X-Builder-Code`, {isVi ? "tùy chọn — khuyên dùng" : "optional — recommended"})
-              </label>
-              <Input
-                type="text"
-                value={builderCode}
-                onChange={(e) => setBuilderCode(e.target.value)}
-                placeholder={configStatus?.builderCodePreview ?? "builder_..."}
-                autoComplete="off"
-                className="font-mono text-xs"
-              />
-            </div>
-
-            {formError && (
-              <Alert tone="destructive" variant="plain">
-                <Alert.Description className="text-xs">{formError}</Alert.Description>
-              </Alert>
-            )}
-            {formSuccess && (
-              <Alert tone="success" variant="plain">
-                <Alert.Icon>
-                  <CheckCircle2Icon />
-                </Alert.Icon>
-                <Alert.Description className="text-xs">{formSuccess}</Alert.Description>
-              </Alert>
-            )}
-          </Dialog.Body>
-
-          <Dialog.Footer>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              disabled={submitting}
-            >
-              {isVi ? "Đóng" : "Cancel"}
-            </Button>
-            <Button type="submit" size="sm" disabled={submitting}>
-              {submitting
-                ? isVi
-                  ? "Đang xác thực..."
-                  : "Verifying..."
-                : isVi
-                  ? "Xác thực & Lưu"
-                  : "Verify & Save"}
-            </Button>
-          </Dialog.Footer>
-        </form>
-      </Dialog.Content>
-    </Dialog>
+              >
+                <span className="block font-mono uppercase">{item}</span>
+                <span className="text-micro text-muted-foreground">
+                  {item === "live" ? "api.propr.xyz" : "api.beta.propr.xyz"}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor={id + "-key"} className="font-medium">{isVi ? "Khóa API" : "API key"}</label>
+            <Input
+              id={id + "-key"}
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder={env === "beta" ? "pk_beta_..." : "pk_live_..."}
+              autoComplete="off"
+              className="font-mono text-xs"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor={id + "-builder"} className="font-medium">
+              Builder Code ({isVi ? "tùy chọn" : "optional"})
+            </label>
+            <Input
+              id={id + "-builder"}
+              type="text"
+              value={builderCode}
+              onChange={(e) => setBuilderCode(e.target.value)}
+              placeholder={configStatus?.builderCodePreview ?? "builder_..."}
+              autoComplete="off"
+              className="font-mono text-xs"
+            />
+          </div>
+        </fieldset>
+        <p role="status" className={cn("min-h-4 break-words", formError ? "text-destructive" : "text-primary")}>
+          {formError ?? (saved ? (isVi ? "Đã xác thực và lưu." : "Verified and saved.") : null)}
+        </p>
+      </Body>
+      <Footer className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={submitting}>
+          {isVi ? "Hủy" : "Cancel"}
+        </Button>
+        <Button type="submit" size="sm" loading={submitting} disabled={saved}>
+          {isVi ? "Kiểm tra và lưu" : "Verify and save"}
+        </Button>
+      </Footer>
+    </form>
   );
 }

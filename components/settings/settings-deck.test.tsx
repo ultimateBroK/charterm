@@ -87,6 +87,9 @@ describe("Charterm Settings Command Deck", () => {
         </I18nProvider>
       </ThemeProvider>,
     );
+    expect(html).toContain("Propr API");
+    expect(html).toMatch(/<button[^>]+aria-expanded="false"[^>]*>[^]*?Propr API/);
+    expect(html).not.toContain('type="password"');
     expect(html).toContain("AMOLED Obsidian");
     expect(html).toContain("Bone Paper Light");
     expect(html).toContain('data-setting-section="desk-text-scale"');
