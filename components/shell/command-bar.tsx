@@ -81,6 +81,7 @@ export function CommandBar({
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const isMacroRoute = pathname === "/macro";
+  const separateSubtabs = isMacroRoute || pathname === "/portfolio";
   // Fetch calendar events to detect high-impact news window (30m before/after) outside /macro
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
     isMacroRoute ? null : "/api/desk/calendar?scope=next_24h&limit=4"
@@ -134,6 +135,7 @@ export function CommandBar({
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
         currentHubInfo.key === "terminal" && "max-[359px]:px-1.5",
+        separateSubtabs && "max-md:grid max-md:grid-cols-[1fr_auto] max-md:h-auto! max-md:gap-y-0 max-md:pt-[calc(env(safe-area-inset-top,0px)+0.25rem)]",
         className
       )}
     >
@@ -167,7 +169,7 @@ export function CommandBar({
             </Breadcrumb.Item>
 
             {hasSubtabs ? (
-              <Breadcrumb.Item className="hidden sm:flex">
+              <Breadcrumb.Item className={separateSubtabs ? "flex" : "hidden sm:flex"}>
                 <Breadcrumb.Link
                   render={<NavAnchor to={currentHubInfo.rootHref} />}
                   className="inline-flex items-center min-h-6 px-1 rounded-md text-caption font-semibold tracking-tight text-foreground"
@@ -223,10 +225,13 @@ export function CommandBar({
         <NavigationMenu
           variant="bar"
           aria-label={isVi ? "Mục con trong phân hệ" : "Section views"}
-          className="flex-1 min-w-0 max-w-full lg:flex-initial lg:w-fit h-full lg:justify-self-center"
+          className={cn(
+            "flex-1 min-w-0 max-w-full lg:flex-initial lg:w-fit h-full lg:justify-self-center",
+            separateSubtabs && "max-md:row-start-2 max-md:col-span-full max-md:w-full max-md:h-10",
+          )}
           barClassName="h-full w-full lg:w-fit min-w-0 max-w-full gap-0.5 rounded-none bg-transparent px-0 shadow-none ring-0"
         >
-          <NavigationMenu.List className="m-0 px-1 py-0.5 gap-0.5 sm:gap-1 h-full max-w-full overflow-x-auto scrollbar-none items-center justify-start lg:justify-center-safe [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]">
+          <NavigationMenu.List className={cn(separateSubtabs && "max-md:w-full max-md:justify-evenly! max-md:px-0", "m-0 px-1 py-0.5 gap-0.5 sm:gap-1 h-full max-w-full overflow-x-auto scrollbar-none items-center justify-start lg:justify-center-safe [&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:top-1 [&_[data-slot=navigation-menu-highlight]]:h-[calc(100%-0.5rem)]")}>
             {activeSubtabs.map((tab) => {
               const active = isSubtabActive(pathname, currentTab, tab);
               const fullLabel = isVi ? tab.labelVi : tab.labelEn;
@@ -240,7 +245,9 @@ export function CommandBar({
                       "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
-                      "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]"
+                      "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",
+                      separateSubtabs && "max-md:h-9! max-md:rounded-lg max-md:px-2",
+                      pathname === "/portfolio" && "max-sm:px-1 max-[360px]:text-[11px]",
                     )}
                   >
                     {shortLabel && shortLabel !== fullLabel ? (

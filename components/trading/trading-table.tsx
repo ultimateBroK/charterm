@@ -44,6 +44,8 @@ export interface TradingTableProps<T> {
   stickyHeader?: boolean;
   maxHeight?: React.CSSProperties["maxHeight"];
   scrollLabel?: string;
+  /** Lead with the two key fields when the available panel is narrower than the table. */
+  compact?: { fields: [string, string]; below: number; isVi: boolean };
 }
 
 function toTableAlign(align?: "left" | "center" | "right"): TableAlign {
@@ -66,6 +68,7 @@ export function TradingTable<T>({
   stickyHeader = false,
   maxHeight,
   scrollLabel,
+  compact,
 }: TradingTableProps<T>) {
   const [sortField, setSortField] = React.useState<string | null>(
     defaultSort?.field ?? null,
@@ -116,7 +119,23 @@ export function TradingTable<T>({
   const isTerminal = variant === "terminal";
   const resolvedMaxHeight = maxHeight ?? (stickyHeader ? "100%" : undefined);
   const isPinned = resolvedMaxHeight != null;
-  const shouldVirtualize = isPinned && resolvedMaxHeight !== "none" && sortedData.length > 30;
+  const tableRef = React.useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = React.useState(false);
+  const breakpoint = compact?.below;
+  React.useEffect(() => {
+    const node = tableRef.current;
+    if (!node || !breakpoint || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      setNarrow(entry.contentRect.width < breakpoint);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [breakpoint]);
+
+  const first = narrow && compact && columns.find((col) => col.id === compact.fields[0]);
+  const second = narrow && compact && columns.find((col) => col.id === compact.fields[1]);
+  const showList = Boolean(first && second);
+  const shouldVirtualize = !showList && isPinned && resolvedMaxHeight !== "none" && sortedData.length > 30;
 
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
   const tableBodyRef = React.useRef<HTMLTableSectionElement>(null);
@@ -203,6 +222,7 @@ export function TradingTable<T>({
 
   return (
     <div
+      ref={tableRef}
       data-slot="trading-table-container"
       className={cn(
         "relative flex flex-col w-full min-h-0 overflow-hidden [contain:layout_style]",
@@ -212,7 +232,26 @@ export function TradingTable<T>({
         containerClassName,
       )}
     >
-      <Table
+      {compact && first && second ? (
+        <CompactRows
+          data={sortedData}
+          columns={columns}
+          rowKey={rowKey}
+          first={first}
+          second={second}
+          isVi={compact.isVi}
+          maxHeight={resolvedMaxHeight}
+          scrollLabel={scrollLabel}
+          emptyText={emptyText}
+          emptyAction={emptyAction}
+          sortField={sortField}
+          sortDirection={sortDirection}
+          onSort={(field, direction) => {
+            setSortField(field);
+            setSortDirection(direction);
+          }}
+        />
+      ) : <Table
         density="compact"
         framed
         maxHeight={resolvedMaxHeight}
@@ -377,7 +416,87 @@ export function TradingTable<T>({
             </>
           )}
         </TableBody>
-      </Table>
+      </Table>}
+    </div>
+  );
+}
+
+type CompactRowsProps<T> = Pick<TradingTableProps<T>,
+  "data" | "columns" | "rowKey" | "maxHeight" | "scrollLabel" | "emptyText" | "emptyAction"
+> & {
+  first: ColumnDef<T>;
+  second: ColumnDef<T>;
+  isVi: boolean;
+  sortField: string | null;
+  sortDirection: "asc" | "desc" | null;
+  onSort: (field: string | null, direction: "asc" | "desc" | null) => void;
+};
+
+function CompactRows<T>({
+  data, columns, first, second, rowKey, maxHeight, scrollLabel, emptyText,
+  emptyAction, isVi, sortField, sortDirection, onSort,
+}: CompactRowsProps<T>) {
+  const [limit, setLimit] = React.useState(50);
+  const remaining = columns.filter((col) => col !== first && col !== second);
+  const sortable = columns.filter((col) => col.sortable && col.accessorKey);
+  const title = (col: ColumnDef<T>) => typeof col.header === "function"
+    ? col.header({ isSorted: col.id === sortField, sortDirection })
+    : col.header;
+
+  if (!data.length) return (
+    <div className="p-4 text-center text-xs text-muted-foreground">{emptyText}{emptyAction}</div>
+  );
+
+  return (
+    <div role={scrollLabel ? "region" : undefined} aria-label={scrollLabel}
+      style={{ maxHeight }} className="min-h-0 overflow-y-auto scrollbar-thin text-xs tabular-nums">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-card px-2 py-1 text-[11px] text-muted-foreground">
+        <span>{title(first)}</span>
+        {sortable.length > 0 && (
+          <select
+            aria-label={isVi ? "Sắp xếp" : "Sort by"}
+            className="h-8 min-w-0 max-w-full flex-1 rounded border border-border bg-background px-1 text-foreground"
+            value={sortField ? `${sortField}:${sortDirection}` : ""}
+            onChange={(event) => {
+              const [field, direction] = event.target.value.split(":");
+              onSort(field || null, field ? direction === "asc" ? "asc" : "desc" : null);
+            }}
+          >
+            <option value="">{isVi ? "Sắp xếp" : "Sort by"}</option>
+            {sortable.map((col) => (
+              <React.Fragment key={col.id}>
+                <option value={`${col.id}:asc`}>{title(col)} ↑</option>
+                <option value={`${col.id}:desc`}>{title(col)} ↓</option>
+              </React.Fragment>
+            ))}
+          </select>
+        )}
+        <span className="max-w-[45%] text-right">{title(second)}</span>
+      </div>
+      {data.slice(0, limit).map((row, index) => (
+        <details key={rowKey(row, index)} className="group/row border-t border-border/60">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-2 hover:bg-muted/40 focus-visible:outline-primary focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+            <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground group-open/row:rotate-180" />
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:max-w-full">
+              {first.cell(row, index)}
+              <div className="ml-auto text-right">{second.cell(row, index)}</div>
+            </div>
+          </summary>
+          <dl className="space-y-2 bg-muted/20 px-3 py-2">
+            {remaining.map((col) => (
+              <div key={col.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <dt className="text-muted-foreground">{title(col)}</dt>
+                <dd className="min-w-0 max-w-full [overflow-wrap:anywhere]">{col.cell(row, index)}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      ))}
+      {data.length > limit && (
+        <button type="button" className="w-full py-3 text-primary" onClick={() => setLimit(limit + 50)}>
+          {isVi ? "Xem thêm" : "Show more"} ({data.length - limit})
+        </button>
+      )}
     </div>
   );
 }

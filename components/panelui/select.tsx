@@ -203,6 +203,8 @@ export interface SelectContentProps extends BaseSelect.Popup.Props {
   alignItemWithTrigger?: boolean;
   /** Where in the document the list is put. Default `document.body`. */
   container?: BaseSelect.Portal.Props['container'];
+  /** Layer the option list above a surrounding popover. */
+  positionerClassName?: string;
   className?: string;
 }
 
@@ -213,6 +215,7 @@ function SelectContent({
   sideOffset = 6,
   alignItemWithTrigger = true,
   container,
+  positionerClassName,
   className,
   children,
   ...props
@@ -225,7 +228,7 @@ function SelectContent({
         align={align}
         sideOffset={sideOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className={slots.positioner()}
+        className={slots.positioner({ className: positionerClassName })}
       >
         <BaseSelect.Popup data-slot="select-content" className={slots.popup({ className })} {...props}>
           <BaseSelect.List className={slots.list()}>{children}</BaseSelect.List>
