@@ -36,7 +36,7 @@ fn is_loopback_ip_or_host(raw: &str) -> bool {
 
 pub fn is_localhost(headers: &HeaderMap, peer_ip: Option<IpAddr>) -> bool {
     if let Some(ip) = peer_ip {
-        if !ip.is_loopback() {
+        if !ip.to_canonical().is_loopback() {
             return false;
         }
     }
@@ -278,6 +278,22 @@ mod tests {
         let peer_blocked = verify_lan_access_with_peer(&spoof_host, Some(remote_peer), None);
         assert!(!peer_blocked.authorized);
         assert!(!peer_blocked.is_local);
+
+        // Dual-stack IPv4-mapped loopback peer (::ffff:127.0.0.1) and native IPv6 loopback (::1) must stay local
+        let mut v4_mapped_headers = HeaderMap::new();
+        v4_mapped_headers.insert(header::HOST, "localhost:3000".parse().unwrap());
+        let mapped_loopback = "::ffff:127.0.0.1".parse::<std::net::IpAddr>().unwrap();
+        assert_eq!(
+            verify_lan_access_with_peer(&v4_mapped_headers, Some(mapped_loopback), None),
+            AuthResult { authorized: true, is_local: true, reason: None }
+        );
+        let v6_loopback = "::1".parse::<std::net::IpAddr>().unwrap();
+        assert_eq!(
+            verify_lan_access_with_peer(&v4_mapped_headers, Some(v6_loopback), None),
+            AuthResult { authorized: true, is_local: true, reason: None }
+        );
+        let mapped_remote = "::ffff:192.168.1.50".parse::<std::net::IpAddr>().unwrap();
+        assert!(!verify_lan_access_with_peer(&v4_mapped_headers, Some(mapped_remote), None).authorized);
 
         // Non-loopback peer IP WITH valid PIN is authorized as non-local
         spoof_host.insert("x-lan-pin", "secret123".parse().unwrap());
