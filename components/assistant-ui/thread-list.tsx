@@ -271,10 +271,10 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     <Fragment key={group.key}>
       <div
         data-slot="aui_thread-list-group-label"
-        className="sticky top-0 z-10 bg-sidebar/90 dark:bg-black/82 backdrop-blur-md text-foreground/65 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/25 dark:border-white/[0.06] mb-1"
+        className="sticky top-0 z-10 bg-sidebar/90 dark:bg-black/82 backdrop-blur-md text-foreground/65 px-2 py-1.5 text-xs font-medium flex items-center gap-1.5 border-b border-border/25 dark:border-white/[0.06] mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
-        <span className="text-[10px] font-medium text-muted-foreground">
+        <span className="text-[11px] font-medium text-muted-foreground">
           ({group.indices.length})
         </span>
       </div>
@@ -313,9 +313,9 @@ export const ThreadListNew = forwardRef<
           <>
             <span
               data-slot="aui_thread-list-new-icon"
-              className="flex size-4 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-2xs group-hover:scale-105 transition-transform shrink-0"
+              className="flex size-4 shrink-0 items-center justify-center text-primary"
             >
-              <PlusIcon className="size-2.5 stroke-[2.5]" />
+              <PlusIcon className="size-4" />
             </span>
             <span
               data-slot="aui_thread-list-new-label"
@@ -384,28 +384,26 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex h-8.5 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
+      className="group relative flex min-h-10 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
     >
-      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3.5 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
-      
       <ThreadListItemPrimitive.Trigger
         data-slot="aui_thread-list-item-trigger"
-        className="focus-visible:ring-ring/50 flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-start outline-none pe-1 group-hover:pe-7 group-has-focus-visible:pe-7 group-has-data-[state=open]:pe-7 group-data-active:pe-7"
+        className="focus-visible:ring-ring/50 flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md py-2 pe-8 text-start outline-none"
       >
-        <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground/70 group-hover:text-primary group-data-active:text-primary transition-colors stroke-[2] ms-0.5" />
-        
-        <span
-          data-slot="aui_thread-list-item-title"
-          className="min-w-0 flex-1 truncate text-xs font-medium text-foreground/85 group-hover:text-foreground group-data-active:text-foreground group-data-active:font-semibold transition-colors"
-        >
-          {cleanTitle ?? <ThreadListItemPrimitive.Title fallback={t.chat.newChat} />}
-        </span>
-        
-        {formattedDate ? (
-          <span className="ml-1 shrink-0 text-[10px] text-muted-foreground group-data-active:text-foreground group-hover:hidden group-data-active:group-hover:hidden font-mono font-medium">
-            {formattedDate}
+        <MessageSquareIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary group-data-active:text-primary transition-colors" />
+        <span className="min-w-0 flex-1">
+          <span
+            data-slot="aui_thread-list-item-title"
+            className="line-clamp-2 text-xs font-medium [overflow-wrap:anywhere] text-foreground/85 group-hover:text-foreground group-data-active:text-foreground group-data-active:font-semibold transition-colors"
+          >
+            {cleanTitle ?? <ThreadListItemPrimitive.Title fallback={t.chat.newChat} />}
           </span>
-        ) : null}
+          {formattedDate && (
+            <span className="mt-1 block font-mono text-[11px] tabular-nums text-muted-foreground">
+              {formattedDate}
+            </span>
+          )}
+        </span>
       </ThreadListItemPrimitive.Trigger>
 
       <ThreadListItemMore formattedDate={formattedDate} />
@@ -423,7 +421,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
           variant="ghost"
           size="icon-xs"
           data-slot="aui_thread-list-item-more"
-          className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100 transition-opacity text-muted-foreground"
+          className="data-[state=open]:bg-accent absolute end-1 top-1/2 size-8 -translate-y-1/2 pointer-fine:opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100 transition-opacity text-muted-foreground"
         >
           <MoreHorizontalIcon className="size-3.5" />
           <span className="sr-only">{t.chat.moreOptions}</span>
@@ -440,7 +438,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         )}
       >
         {formattedDate ? (
-          <div className="px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground border-b border-border/15 mb-1 flex items-center justify-between">
+          <div className="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground border-b border-border/15 mb-1 flex items-center justify-between">
             <span>{t.chat.created}</span>
             <span className="font-mono text-foreground/80">{formattedDate}</span>
           </div>

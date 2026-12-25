@@ -5,15 +5,12 @@ import { Link } from "@tanstack/react-router";
 import {
   BotIcon,
   Maximize2Icon,
-  PlusIcon,
   XIcon,
 } from "lucide-react";
 import { Sheet } from "@/components/panelui/sheet";
-import { Badge } from "@/components/panelui/badge";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
 import { Tooltip } from "@/components/panelui/tooltip";
-import { getProvider } from "@/lib/ai/providers";
-import { loadLabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 const LazyChatWorkspace = lazy(() =>
@@ -23,11 +20,12 @@ const LazyChatWorkspace = lazy(() =>
 );
 
 function ChatWorkspaceDynamic(props: React.ComponentProps<typeof LazyChatWorkspace>) {
+  const { locale } = useI18n();
   return (
     <Suspense
       fallback={
         <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-          Đang nạp AI Copilot...
+          {locale === "vi" ? "Đang mở AI Copilot…" : "Opening AI Copilot…"}
         </div>
       }
     >
@@ -54,66 +52,29 @@ export function openCopilotDrawer(query?: string) {
   );
 }
 
-function CopilotDrawerHeader({
-  onClose,
-  modelName = "DeepSeek Flash",
-}: {
-  onClose: () => void;
-  modelName?: string;
-}) {
+function CopilotDrawerHeader({ onClose }: { onClose: () => void }) {
+  const { locale } = useI18n();
+  const expand = locale === "vi" ? "Mở trang AI Chat" : "Open AI Chat page";
+  const close = locale === "vi" ? "Đóng" : "Close";
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-3.5 bg-card/40 dark:bg-card/35">
-      {/* Left: Bot Icon + Title + Model Badge */}
-      <div className="flex items-center gap-2 min-w-0">
-        <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0 shadow-xs">
-          <BotIcon className="size-3.5 text-primary" />
-        </div>
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-semibold text-xs sm:text-sm tracking-tight text-foreground truncate">
-            AI Copilot
-          </span>
-          <Badge variant="info" size="sm">
-            {modelName}
-          </Badge>
-        </div>
-      </div>
-
-      {/* Right: Actions */}
+    <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
+      <span className="text-sm font-semibold text-foreground">AI Copilot</span>
       <div className="flex items-center gap-1">
         <Tooltip>
           <Tooltip.Trigger
             render={
               <Button
                 variant="ghost"
-                size="icon-xs"
+                size="icon-sm"
                 className="text-muted-foreground"
-                aria-label="Tạo cuộc trò chuyện mới"
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent("charterm:new-thread"));
-                }}
-              />
-            }
-          >
-            <PlusIcon className="size-3.5 text-primary" />
-          </Tooltip.Trigger>
-          <Tooltip.Content side="bottom">Cuộc trò chuyện mới</Tooltip.Content>
-        </Tooltip>
-
-        <Tooltip>
-          <Tooltip.Trigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="text-muted-foreground"
-                aria-label="Mở rộng toàn màn hình"
+                aria-label={expand}
                 render={<Link to="/chat" onClick={onClose} />}
               />
             }
           >
             <Maximize2Icon className="size-3.5" />
           </Tooltip.Trigger>
-          <Tooltip.Content side="bottom">Mở rộng toàn trang (/chat)</Tooltip.Content>
+          <Tooltip.Content side="bottom">{expand}</Tooltip.Content>
         </Tooltip>
 
         <Tooltip>
@@ -121,16 +82,16 @@ function CopilotDrawerHeader({
             render={
               <Button
                 variant="ghost"
-                size="icon-xs"
+                size="icon-sm"
                 className="text-muted-foreground"
-                aria-label="Đóng"
+                aria-label={close}
                 onClick={onClose}
               />
             }
           >
             <XIcon className="size-3.5" />
           </Tooltip.Trigger>
-          <Tooltip.Content side="bottom">Đóng (Esc)</Tooltip.Content>
+          <Tooltip.Content side="bottom">{close} (Esc)</Tooltip.Content>
         </Tooltip>
       </div>
     </div>
@@ -141,29 +102,11 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
   const [open, setOpen] = useState(false);
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
   const [copilotQuery, setCopilotQuery] = useState<string | undefined>(undefined);
-  const [modelLabel, setModelLabel] = useState<string>("DeepSeek Flash");
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (nextOpen) setHasOpenedOnce(true);
   };
-
-  // Sync model badge from settings
-  useEffect(() => {
-    const updateModelLabel = () => {
-      try {
-        const settings = loadLabSettings();
-        const providerDef = getProvider(settings.provider);
-        const matched = providerDef?.models.find((m) => m.id === settings.modelId);
-        setModelLabel(matched?.name || settings.modelId || "DeepSeek Flash");
-      } catch {
-        setModelLabel("DeepSeek Flash");
-      }
-    };
-    updateModelLabel();
-    window.addEventListener("charterm:settings-changed", updateModelLabel);
-    return () => window.removeEventListener("charterm:settings-changed", updateModelLabel);
-  }, []);
 
   // Listen for Ctrl+J / Cmd+J globally to toggle Chat Drawer
   useEffect(() => {
@@ -232,7 +175,6 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
         <Sheet.Title className="sr-only">AI Copilot Workspace</Sheet.Title>
         <CopilotDrawerHeader
           onClose={() => setOpen(false)}
-          modelName={modelLabel}
         />
         <div data-drawer-content="" className="flex-1 h-full w-full overflow-hidden flex flex-col">
           {hasOpenedOnce && (

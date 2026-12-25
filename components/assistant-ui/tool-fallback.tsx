@@ -22,6 +22,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/panelui/collapsible";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/panelui/button";
 
@@ -177,7 +178,13 @@ function ToolFallbackTrigger({
     status?.type === "incomplete" && status.reason === "cancelled";
 
   const Icon = statusIconMap[statusType];
-  const label = isCancelled ? "Cancelled" : isRunning ? "Executing" : "Executed";
+  const { locale, t } = useI18n();
+  const vi = locale === "vi";
+  const label = isCancelled ? (vi ? "Đã hủy" : "Cancelled")
+    : isRunning ? t.chat.toolRunning
+    : statusType === "requires-action" ? (vi ? "Chờ xác nhận" : "Action needed")
+    : statusType === "incomplete" ? (vi ? "Chưa hoàn tất" : "Incomplete")
+    : t.chat.toolCompleted;
   const pattern = getToolPattern(toolName);
 
   return (
@@ -189,7 +196,7 @@ function ToolFallbackTrigger({
       )}
       {...props}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex flex-wrap items-center gap-2 min-w-0">
         {isRunning ? (
           <DotMatrixLoader pattern={pattern} size={18} className="text-primary shrink-0" />
         ) : (
@@ -207,7 +214,7 @@ function ToolFallbackTrigger({
         <span
           data-slot="tool-fallback-trigger-label"
           className={cn(
-            "aui-tool-fallback-trigger-label-wrapper truncate font-medium text-foreground text-xs sm:text-sm",
+            "aui-tool-fallback-trigger-label-wrapper [overflow-wrap:anywhere] text-left font-medium text-foreground text-xs @[480px]/chat:text-sm",
             isCancelled && "text-muted-foreground line-through",
           )}
         >
@@ -225,11 +232,6 @@ function ToolFallbackTrigger({
               : isCancelled
               ? "secondary"
               : "destructive"
-          }
-          dot={
-            isRunning
-              ? "pulse"
-              : statusType === "complete" || statusType === "requires-action"
           }
         >
           {label}
@@ -303,7 +305,7 @@ function ToolFallbackArgs({
       className={cn("aui-tool-fallback-args", className)}
       {...props}
     >
-      <pre className="aui-tool-fallback-args-value bg-muted/50 text-foreground/90 rounded-md p-2.5 text-xs whitespace-pre-wrap">
+      <pre className="aui-tool-fallback-args-value bg-muted/50 text-foreground/90 rounded-md p-2.5 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
         {argsText}
       </pre>
     </div>
@@ -317,6 +319,7 @@ function ToolFallbackResult({
 }: React.ComponentProps<"div"> & {
   result?: unknown;
 }) {
+  const { locale } = useI18n();
   if (result === undefined) return null;
 
   return (
@@ -326,9 +329,9 @@ function ToolFallbackResult({
       {...props}
     >
       <p className="aui-tool-fallback-result-header text-muted-foreground text-xs font-medium">
-        Result:
+        {locale === "vi" ? "Kết quả" : "Result"}
       </p>
-      <pre className="aui-tool-fallback-result-content bg-muted/50 text-foreground/90 mt-1 rounded-md p-2.5 text-xs whitespace-pre-wrap">
+      <pre className="aui-tool-fallback-result-content bg-muted/50 text-foreground/90 mt-1 rounded-md p-2.5 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
         {typeof result === "string" ? result : JSON.stringify(result, null, 2)}
       </pre>
     </div>
@@ -342,6 +345,7 @@ function ToolFallbackError({
 }: React.ComponentProps<"div"> & {
   status?: ToolCallMessagePartStatus;
 }) {
+  const { locale } = useI18n();
   if (status?.type !== "incomplete") return null;
 
   const error = status.error;
@@ -354,7 +358,9 @@ function ToolFallbackError({
   if (!errorText) return null;
 
   const isCancelled = status.reason === "cancelled";
-  const headerText = isCancelled ? "Cancelled reason:" : "Error:";
+  const headerText = isCancelled
+    ? (locale === "vi" ? "Lý do hủy" : "Cancellation reason")
+    : (locale === "vi" ? "Lỗi" : "Error");
 
   return (
     <div

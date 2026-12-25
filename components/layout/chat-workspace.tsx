@@ -59,7 +59,7 @@ import { useDeskContext } from "./desk-providers";
 const THREAD_RAIL_KEY = "charterm:thread-rail-collapsed";
 const LEGACY_THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
 
-const ThreadTitle: FC = () => {
+const ThreadTitle: FC<{ embedded?: boolean }> = ({ embedded }) => {
   const { t } = useI18n();
   const title = useAuiState(
     (s) =>
@@ -69,7 +69,11 @@ const ThreadTitle: FC = () => {
   return (
     <span
       aria-current="page"
-      className="hidden min-w-0 max-w-[10rem] truncate text-[13px] font-medium text-foreground sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]"
+      title={title ?? t.chat.newChat}
+      className={cn(
+        "min-w-0 truncate text-[13px] font-medium text-foreground",
+        !embedded && "hidden sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]",
+      )}
     >
       {title ?? t.chat.newChat}
     </span>
@@ -530,6 +534,25 @@ const MemoThreadPane = memo(function MemoThreadPane({
   );
 });
 
+const CollapsedRailNewChat: FC = () => {
+  const { collapsed } = useChatRail();
+  const { t } = useI18n();
+  if (!collapsed) return null;
+  return (
+    <ThreadListNew
+      variant="ghost"
+      size="icon-sm"
+      fullWidth={false}
+      aria-label={t.chat.newChat}
+      title={t.chat.newChat}
+      className="hidden size-7 rounded-md md:flex p-0 justify-center"
+    >
+      <PlusIcon className="size-3.5 shrink-0 text-primary" />
+      <span className="sr-only">{t.chat.newChat}</span>
+    </ThreadListNew>
+  );
+};
+
 const DrawerThreadPopover: FC = () => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -558,18 +581,19 @@ const DrawerThreadPopover: FC = () => {
         render={
           <Button
             variant="ghost"
-            size="xs"
-            className="gap-1 px-2 text-muted-foreground"
+            size="icon-sm"
+            aria-label={t.chat.threads}
+            title={t.chat.threads}
+            className="size-9 shrink-0 text-muted-foreground"
           >
-            <HistoryIcon className="size-3.5 text-muted-foreground" />
-            <span>{t.chat.threads}</span>
+            <HistoryIcon className="size-4" />
           </Button>
         }
       />
       <PopoverContent
         align="start"
         side="bottom"
-        className="w-72 p-0 overflow-hidden z-[110]"
+        className="flex w-72 max-w-[calc(100vw-1.5rem)] flex-col p-0 overflow-hidden z-[110]"
       >
         <div className="flex h-9 items-center justify-between border-b border-border/30 px-3 text-xs font-semibold text-foreground">
           <span>{t.chat.threads}</span>
@@ -629,7 +653,7 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
       </Sheet.Trigger>
       <Sheet.Content
         detached={false}
-        className="flex w-72 flex-col p-0 dark:border-white/[0.085] dark:bg-[rgb(6_6_6/0.92)]"
+        className="flex w-72 max-w-[92vw] flex-col p-0 dark:border-white/[0.085] dark:bg-[rgb(6_6_6/0.92)]"
       >
         <div className="flex h-12 items-center border-b border-border/50 dark:border-white/[0.075] px-4 text-sm font-medium">
           <Sheet.Title className="text-sm font-medium">{t.chat.threads}</Sheet.Title>
@@ -830,21 +854,12 @@ function ChatInner({
     ]),
   });
 
-  useEffect(() => {
-    const handleNewThread = () => {
-      aui.threads.switchToNewThread();
-    };
-    window.addEventListener("charterm:new-thread", handleNewThread);
-    return () => window.removeEventListener("charterm:new-thread", handleNewThread);
-  }, [aui]);
-
   // The drawer has no desk topbar to portal into, so it carries its own header.
   const embeddedHeader = embedInDesk ? (
-    <div className="flex h-8.5 shrink-0 items-center justify-between gap-2 border-b border-border/40 dark:border-white/[0.06] px-2.5 bg-transparent">
-      <div className="flex items-center gap-1.5 min-w-0">
+    <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-1">
+      <div className="flex min-w-0 items-center gap-1">
         <DrawerThreadPopover />
-        <span className="text-muted-foreground/35 font-mono text-[11px] select-none">/</span>
-        <ThreadTitle />
+        <ThreadTitle embedded />
       </div>
       <div className="flex items-center shrink-0">
         <ThreadListNew
@@ -853,7 +868,7 @@ function ChatInner({
           fullWidth={false}
           aria-label={t.chat.newChat}
           title={t.chat.newChat}
-          className="size-6.5 rounded-md p-0 justify-center focus-visible:ring-0"
+          className="size-9 rounded-md p-0 justify-center"
         >
           <PlusIcon className="size-3.5 shrink-0 text-primary" />
           <span className="sr-only">{t.chat.newChat}</span>
@@ -887,22 +902,12 @@ function ChatInner({
         <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <MobileThreadSheet />
           <CollapseRailButton />
-          <ThreadListNew
-            variant="ghost"
-            size="icon-sm"
-            fullWidth={false}
-            aria-label={t.chat.newChat}
-            title={t.chat.newChat}
-            className="hidden size-7 rounded-md md:flex p-0 justify-center"
-          >
-            <PlusIcon className="size-3.5 shrink-0 text-primary" />
-            <span className="sr-only">{t.chat.newChat}</span>
-          </ThreadListNew>
+          <CollapsedRailNewChat />
           <ThreadTitle />
         </div>
       </>
     ),
-    [t.chat.newChat],
+    [],
   );
 
   return (

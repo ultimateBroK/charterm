@@ -1,7 +1,10 @@
 "use client";
 
+import { useMessageError } from "@assistant-ui/core/react";
+
 import { UserMessageAttachments } from "@/components/assistant-ui/attachment";
 import { ThreadFollowupSuggestions } from "@/components/assistant-ui/follow-up-suggestions";
+import { AnalysisActivity, AnalysisWidgetsEnabled } from "./analysis-widget";
 import { MarkdownText } from "@/components/assistant-ui/markdown-text";
 import { MessageTiming } from "@/components/assistant-ui/message-timing";
 import {
@@ -33,7 +36,6 @@ import { Usage } from "@/components/panelui/usage";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { cn } from "@/lib/utils";
 import {
-  FROSTED_CARD_SURFACE,
   FROSTED_DOCK_SURFACE,
   FROSTED_POPOVER_SURFACE,
 } from "@/components/panelui/frosted-surface";
@@ -54,7 +56,6 @@ import {
   type AssistantState,
   BranchPickerPrimitive,
   ComposerPrimitive,
-  ErrorPrimitive,
   groupPartByType,
   MessagePrimitive,
   ThreadPrimitive,
@@ -90,7 +91,7 @@ import {
   MoreHorizontalIcon,
   PencilIcon,
   RefreshCwIcon,
-  SparklesIcon,
+  ScanLineIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -99,6 +100,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ComponentType,
   type FC,
@@ -168,8 +170,8 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
     <ThreadPrimitive.Root
       className="aui-root aui-thread-root @container/chat flex h-full min-h-0 flex-1 flex-col bg-transparent"
       style={{
-        ["--thread-max-width" as string]: "72rem",
-        ["--composer-radius" as string]: "1.25rem",
+        ["--thread-max-width" as string]: "52rem",
+        ["--composer-radius" as string]: "1rem",
       }}
     >
       <ThreadPrimitive.Viewport
@@ -177,12 +179,11 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
           // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
-          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-2.5 @[480px]/chat:px-6 pt-2.5 @[480px]/chat:pt-3 pb-2",
-          isEmpty && "justify-center",
+          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto motion-safe:scroll-smooth px-3 @[480px]/chat:px-6 pt-2.5 @[480px]/chat:pt-3 pb-2",
         )}
       >
         <AuiIf condition={isNewChatView}>
-          <div className="my-auto flex w-full flex-col items-center justify-center py-2 @[480px]/chat:py-4">
+          <div className="my-auto flex w-full shrink-0 flex-col items-center justify-center py-2 @[480px]/chat:py-4">
             <Welcome />
           </div>
         </AuiIf>
@@ -191,7 +192,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         <div
           data-slot="aui_message-group"
           className={cn(
-            "mx-auto flex w-full max-w-(--thread-max-width) flex-col gap-y-4 empty:hidden",
+            "mx-auto flex w-full max-w-[calc(var(--thread-max-width)-3rem)] flex-col gap-y-4 empty:hidden",
             !isEmpty && "min-h-0 flex-1",
           )}
         >
@@ -203,7 +204,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 @[480px]/chat:gap-1.5 overflow-visible px-2.5 @[480px]/chat:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-1 bg-transparent",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 @[480px]/chat:gap-1.5 overflow-visible px-3 @[480px]/chat:px-6 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-1 bg-transparent",
           isEmpty && "bg-transparent",
         )}
       >
@@ -250,7 +251,7 @@ const ThreadWelcome: FC = () => {
   const { t } = useI18n();
   return (
     <div className="aui-thread-welcome-root mx-auto mb-2 sm:mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-2 sm:px-4 text-center">
-      <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-xl sm:text-2xl font-semibold duration-200">
+      <h1 className="aui-thread-welcome-message-inner motion-safe:fade-in motion-safe:animate-in fill-mode-both text-xl sm:text-2xl font-semibold duration-200">
         {t.chat.welcome}
       </h1>
     </div>
@@ -260,36 +261,53 @@ const ThreadWelcome: FC = () => {
 function getCommandIcon(cmd: DeskSlashCommand) {
   switch (cmd.id) {
     case "plan":
-      return <BookOpenIcon className="text-bull" />;
+      return <BookOpenIcon />;
     case "smc":
-      return <LayersIcon className="text-info" />;
+      return <LayersIcon />;
     case "scan":
-      return <SparklesIcon className="text-warning" />;
+      return <ScanLineIcon />;
     case "cal":
-      return <CalendarIcon className="text-info" />;
+      return <CalendarIcon />;
     case "session":
-      return <ClockIcon className="text-warning" />;
+      return <ClockIcon />;
     case "news":
-      return <GlobeIcon className="text-info" />;
+      return <GlobeIcon />;
     case "compare":
-      return <LineChartIcon className="text-info" />;
+      return <LineChartIcon />;
     case "price":
     case "lot":
     case "propr":
     case "account":
-      return <DollarSignIcon className="text-bull" />;
+      return <DollarSignIcon />;
     default:
-      return <HelpCircleIcon className="text-muted-foreground" />;
+      return <HelpCircleIcon />;
   }
 }
 
-const SLASH_COMMAND_ITEMS: readonly PromptCommandItem[] = DESK_SLASH_COMMANDS.map((cmd) => ({
-  value: cmd.command.slice(1),
-  label: cmd.command,
-  description: cmd.label,
-  keywords: cmd.aliases,
-  icon: getCommandIcon(cmd),
-}));
+const COMMAND_NAMES: Record<string, [string, string]> = {
+  plan: ["Kế hoạch giao dịch", "Trade plan"],
+  smc: ["Cấu trúc giá", "Market structure"],
+  scan: ["Quét thị trường", "Market scan"],
+  compare: ["So sánh các mã", "Compare symbols"],
+  price: ["Giá hiện tại", "Current price"],
+  session: ["Phiên giao dịch", "Market sessions"],
+  cal: ["Lịch kinh tế", "Economic calendar"],
+  news: ["Tin thị trường", "Market news"],
+  lot: ["Tính khối lượng", "Position size"],
+  propr: ["Tài khoản Propr", "Propr account"],
+  account: ["Rủi ro tài khoản", "Account risk"],
+  help: ["Cách dùng lệnh", "Command help"],
+};
+
+function getSlashCommands(locale: string): PromptCommandItem[] {
+  return DESK_SLASH_COMMANDS.map((cmd) => ({
+    value: cmd.command.slice(1),
+    label: cmd.command,
+    description: COMMAND_NAMES[cmd.id]?.[locale === "vi" ? 0 : 1] ?? cmd.label,
+    keywords: cmd.aliases,
+    icon: getCommandIcon(cmd),
+  }));
+}
 
 const SUPPORTED_IMAGE_ACCEPT = "image/jpeg,image/png,image/gif,image/webp";
 
@@ -297,6 +315,8 @@ const Composer: FC = () => {
   const { t, locale } = useI18n();
   const aui = useAui();
   const desk = useDeskContext();
+  const composerRef = useRef<HTMLDivElement>(null);
+  const commands = useMemo(() => getSlashCommands(locale), [locale]);
   const { prefilledPrompt, onDismissPrefill } =
     useContext(ThreadWorkspaceContext);
 
@@ -357,7 +377,7 @@ const Composer: FC = () => {
     const items: PromptModelItem[] = PROVIDERS.deepseek.models.map((m) => ({
       value: `deepseek::${m.id}`,
       label: m.name,
-      icon: <SparklesIcon />,
+      icon: <CpuIcon />,
       description: `${t.chat.visionSupported} · ${t.chat.thinking} · 1M`,
     }));
 
@@ -466,8 +486,7 @@ const Composer: FC = () => {
     if (!prefilledPrompt) return;
     aui.composer.setText(prefilledPrompt);
     onDismissPrefill?.();
-    const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
-    textarea?.focus();
+    composerRef.current?.querySelector<HTMLTextAreaElement>(".aui-composer-input")?.focus();
   }, [aui, onDismissPrefill, prefilledPrompt]);
 
   const handleSendPrefill = useCallback(() => {
@@ -490,7 +509,7 @@ const Composer: FC = () => {
   );
 
   return (
-    <div className="aui-composer-root relative flex w-full flex-col">
+    <div ref={composerRef} className="aui-composer-root relative flex w-full flex-col">
       <ComposerQueue
         queue={queue}
         paused={paused}
@@ -519,11 +538,11 @@ const Composer: FC = () => {
           );
         }}
       >
-        <Prompt.Banner open={hasBanner}>
+        <Prompt.Banner open={hasBanner} className="flex-wrap gap-2">
           {rejectNotice ? (
             <>
               <AlertCircleIcon className="text-warning shrink-0" />
-              <span className="min-w-0 flex-1 truncate text-xs text-foreground">
+              <span className="min-w-0 flex-1 text-xs text-foreground">
                 {rejectNotice}
               </span>
               <Prompt.BannerAction
@@ -536,10 +555,10 @@ const Composer: FC = () => {
             </>
           ) : prefilledPrompt ? (
             <>
-              <SparklesIcon className="text-primary shrink-0" />
-              <div className="min-w-0 flex-1 text-xs">
+              <LineChartIcon className="text-primary shrink-0" />
+              <div className="min-w-0 flex-1 basis-44 text-xs">
                 <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
-                <span className="truncate text-muted-foreground">{prefilledPrompt}</span>
+                <span className="line-clamp-2 [overflow-wrap:anywhere] text-muted-foreground" title={prefilledPrompt}>{prefilledPrompt}</span>
               </div>
               <div className="ms-auto flex shrink-0 items-center gap-1">
                 <Prompt.BannerAction
@@ -573,7 +592,7 @@ const Composer: FC = () => {
         <Prompt.Tasks
           open={showTasks}
           title={agentTasks?.title ?? ""}
-          maxHeight="11rem"
+          maxHeight="min(20dvh, 11rem)"
         >
           {(agentTasks?.items ?? []).map((task) => (
             <Prompt.Task key={task.id} status={task.status}>
@@ -583,7 +602,8 @@ const Composer: FC = () => {
         </Prompt.Tasks>
 
         <Prompt.Commands
-          items={SLASH_COMMAND_ITEMS}
+          items={commands}
+          maxHeight="min(32dvh, 14rem)"
           label={t.chat.commandsHeading}
         />
 
@@ -601,10 +621,10 @@ const Composer: FC = () => {
                 : t.chat.composerPlaceholderTextOnly
             }
             onKeyDown={handleKeyDown}
-            className="aui-composer-input"
+            className="aui-composer-input max-h-[25dvh]!"
           />
-          <Prompt.Footer className="gap-1.5 px-2 pb-2 pt-0.5 @[480px]/chat:px-3 @[480px]/chat:pb-2.5">
-            <Prompt.Tools className="flex-nowrap gap-1 @[480px]/chat:gap-1.5 min-w-0">
+          <Prompt.Footer className="gap-1! px-1! pb-2! pt-1! @[340px]/chat:px-2! @[480px]/chat:px-3!">
+            <Prompt.Tools className="flex-nowrap gap-1! min-w-0">
               <Prompt.Menu label={t.chat.addMenuLabel}>
                 {supportsVision ? (
                   <Prompt.AttachItem>{t.chat.attachImage}</Prompt.AttachItem>
@@ -629,8 +649,11 @@ const Composer: FC = () => {
               <Prompt.Tool
                 label={t.chat.thinking}
                 showLabel
-                labelClassName="hidden @[480px]/chat:inline"
-                className="shrink-0 max-@[480px]/chat:w-7 max-@[480px]/chat:px-0 @[480px]/chat:px-2.5"
+                labelClassName="hidden @[520px]/chat:inline"
+                className={cn(
+                  "shrink-0 @max-[520px]/chat:w-8 @max-[520px]/chat:px-0 @[520px]/chat:px-2",
+                  isRunning && input.trim() && "@max-[360px]/chat:hidden",
+                )}
                 pressed={settings.thinking}
                 onPressedChange={(checked) =>
                   desk?.onSettingsChange({ ...settings, thinking: checked })
@@ -647,10 +670,10 @@ const Composer: FC = () => {
                 }}
                 variant="ghost"
                 label={t.chat.modelLabel}
-                className="min-w-0 max-w-[144px] @[480px]/chat:max-w-none truncate px-1.5 @[480px]/chat:px-2 text-[11px] @[480px]/chat:text-xs"
+                className="min-w-0 gap-1! px-0! @[340px]/chat:px-1! text-xs! @max-[480px]/chat:[&_[data-slot=select-value]_svg]:hidden"
               />
 
-              <span className="hidden @[400px]/chat:inline-flex shrink-0">
+              <span className="hidden @[440px]/chat:inline-flex shrink-0">
                 <ThreadContextUsage />
               </span>
             </Prompt.Tools>
@@ -748,13 +771,31 @@ const ThreadContextUsage: FC = () => {
   );
 };
 
+function readableError(raw: string, fallback: string) {
+  const text = raw.trim();
+  if (!text || text.startsWith("<")) return fallback;
+  if (!text.startsWith("{") && !text.startsWith("[")) return text;
+  try {
+    const payload = JSON.parse(text);
+    const message = payload?.error?.message ?? payload?.message ?? payload?.error;
+    return typeof message === "string" && message.trim() ? message : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const MessageError: FC = () => {
+  const error = useMessageError();
+  const { locale } = useI18n();
+  if (error == null) return null;
+  const fallback = locale === "vi" ? "Không nhận được phản hồi. Hãy thử lại." : "No response received. Please try again.";
   return (
-    <MessagePrimitive.Error>
-      <ErrorPrimitive.Root className="aui-message-error-root border-destructive bg-destructive/10 text-destructive dark:bg-destructive/5 mt-2 rounded-md border p-3 text-sm dark:text-bear">
-        <ErrorPrimitive.Message className="aui-message-error-message line-clamp-2" />
-      </ErrorPrimitive.Root>
-    </MessagePrimitive.Error>
+    <div role="alert" className="aui-message-error-root mt-2 flex items-start gap-2 text-sm text-bear">
+      <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
+      <span className="aui-message-error-message min-w-0 [overflow-wrap:anywhere]">
+        {readableError(typeof error === "string" ? error : JSON.stringify(error), fallback)}
+      </span>
+    </div>
   );
 };
 
@@ -765,10 +806,7 @@ const AssistantWorkingIndicator: FC = () => {
     return (
       <span
         data-slot="aui_assistant-message-indicator"
-        className={cn(
-          "text-muted-foreground inline-flex items-center gap-2.5 py-1.5 px-3 rounded-full align-middle",
-          FROSTED_CARD_SURFACE,
-        )}
+        className="inline-flex items-center gap-2 py-2 align-middle text-muted-foreground"
       >
         <DotMatrixLoader
           pattern="loading"
@@ -782,20 +820,15 @@ const AssistantWorkingIndicator: FC = () => {
       </span>
     );
   }
-  return (
-    <span
-      data-slot="aui_assistant-message-indicator"
-      className="inline-flex items-center gap-1.5 ml-1.5 align-middle"
-      aria-label={t.chat.statusWriting}
-    >
-      <DotMatrixLoader pattern="stream" size={16} className="text-primary" />
-    </span>
-  );
+  return null;
 };
 
 const AssistantMessage: FC = () => {
   const { ToolFallback: ToolFallbackComponent = ToolFallback } =
     useContext(ThreadComponentsContext);
+
+  const complete = useAuiState((s) => s.message.status?.type === "complete");
+  const content = useAuiState((s) => s.message.content);
 
   // reserves space for action bar and compensates with `-mb` for consistent msg spacing
   const ACTION_BAR_PT = "pt-1.5";
@@ -805,7 +838,7 @@ const AssistantMessage: FC = () => {
     <MessagePrimitive.Root
       data-slot="aui_assistant-message-root"
       data-role="assistant"
-      className="fade-in slide-in-from-bottom-1 animate-in relative mx-auto w-full max-w-(--thread-max-width) duration-150"
+      className="motion-safe:fade-in motion-safe:animate-in relative mx-auto w-full max-w-(--thread-max-width) duration-150"
     >
       <Message from="assistant" className="gap-2">
         <Message.Content className="w-full gap-1">
@@ -821,8 +854,17 @@ const AssistantMessage: FC = () => {
             >
               {({ part, children }) => {
                 switch (part.type) {
-                  case "group-chainOfThought":
-                    return <div data-slot="aui_chain-of-thought">{children}</div>;
+                  case "group-chainOfThought": {
+                    const calls = part.indices.filter((i) => content[i]?.type === "tool-call");
+                    const hasAnswer = complete && content.some((item) => item.type === "text" && item.text.trim());
+                    return (
+                      <div data-slot="aui_chain-of-thought">
+                        {hasAnswer && calls.length >= 3 ? (
+                          <AnalysisActivity calls={calls.length}>{children}</AnalysisActivity>
+                        ) : children}
+                      </div>
+                    );
+                  }
                   case "group-tool":
                     return (
                       <ToolGroupRoot variant="ghost">
@@ -845,7 +887,11 @@ const AssistantMessage: FC = () => {
                     );
                   }
                   case "text":
-                    return <MarkdownText />;
+                    return (
+                      <AnalysisWidgetsEnabled.Provider value={complete}>
+                        <MarkdownText />
+                      </AnalysisWidgetsEnabled.Provider>
+                    );
                   case "reasoning":
                     return <Reasoning {...part} />;
                   case "tool-call":
@@ -956,14 +1002,14 @@ const UserMessage: FC = () => {
     <MessagePrimitive.Root
       data-slot="aui_user-message-root"
       data-role="user"
-      className="fade-in slide-in-from-bottom-1 animate-in mx-auto grid w-full max-w-(--thread-max-width) auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 duration-150 [&:where(>*)]:col-start-2"
+      className="motion-safe:fade-in motion-safe:animate-in mx-auto grid w-full max-w-(--thread-max-width) auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 duration-150 [&:where(>*)]:col-start-2"
     >
       <UserMessageAttachments />
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
         <Message from="user" className="w-auto justify-end">
           <Message.Content className="max-w-none items-end">
-            <Message.Bubble className="aui-user-message-content peer rounded-2xl rounded-se-sm border border-border/75 bg-muted/85 px-3.5 py-2 text-[0.875rem] sm:text-sm leading-relaxed text-foreground break-words [overflow-wrap:anywhere] empty:hidden dark:border-white/[0.10] dark:bg-[rgb(12_12_12/0.86)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]">
+            <Message.Bubble className="aui-user-message-content peer rounded-xl rounded-se-sm border border-border/60 bg-muted/70 px-3 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere] empty:hidden">
               <MessagePrimitive.Parts />
             </Message.Bubble>
           </Message.Content>

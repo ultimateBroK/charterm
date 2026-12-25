@@ -119,7 +119,7 @@ function ToolGroupTrigger({
     <CollapsibleTrigger
       data-slot="tool-group-trigger"
       className={cn(
-        "aui-tool-group-trigger group/trigger flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl text-sm transition-colors duration-150 hover:bg-muted/40 focus-visible:outline-ring",
+        "aui-tool-group-trigger group/trigger flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl text-sm transition-colors duration-150 hover:bg-muted/40 focus-visible:outline-ring",
         variant === "ghost" ? "py-1.5 text-muted-foreground hover:text-foreground" : "px-3.5 py-2",
         className,
       )}
@@ -128,7 +128,7 @@ function ToolGroupTrigger({
       <span className="flex items-center gap-2 min-w-0">
         <span
           data-slot="tool-group-trigger-label"
-          className="aui-tool-group-trigger-label-wrapper font-medium text-xs sm:text-sm"
+          className="aui-tool-group-trigger-label-wrapper font-medium text-xs @[480px]/chat:text-sm"
         >
           {label}
         </span>
