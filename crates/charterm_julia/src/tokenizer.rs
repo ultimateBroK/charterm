@@ -1,17 +1,17 @@
-//! Fast HuggingFace `tokenizer.json` BPE + Metaspace + AddedTokens encoder.
-//! Matches `models/julia-1/tokenizer/tokenizer.json` (`AutoTokenizer`) 100% token-for-token.
+//! Pure-Rust Qwen3.5 ByteLevel BPE + NFC + AddedTokens tokenizer.
+//! Matches `models/julia-2-flash/tokenizer/tokenizer.json` (`tokenizers` fast tokenizer)
+//! with exact regex pre-tokenization:
+//!   `(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+`
 
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
+use icu_normalizer::ComposingNormalizerBorrowed;
+use icu_properties::props::GeneralCategory;
+use icu_properties::CodePointMapData;
 use serde::Deserialize;
-
-pub const EOS_TOKEN_ID: u32 = 1;
-pub const BOS_TOKEN_ID: u32 = 2;
-pub const UNK_TOKEN_ID: u32 = 3;
-pub const MASK_TOKEN_ID: u32 = 4;
 
 #[derive(Deserialize)]
 struct AddedTokenJson {
@@ -22,7 +22,14 @@ struct AddedTokenJson {
 #[derive(Deserialize)]
 struct ModelJson {
     vocab: HashMap<String, u32>,
-    merges: Vec<[String; 2]>,
+    merges: Vec<MergeEntry>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum MergeEntry {
+    Pair([String; 2]),
+    Joined(String),
 }
 
 #[derive(Deserialize)]
@@ -32,22 +39,39 @@ struct TokenizerJson {
     model: ModelJson,
 }
 
-#[derive(Deserialize)]
-struct TokenizerConfigJson {
-    #[serde(default)]
-    mask_token: Option<String>,
-}
-
 pub struct BpeTokenizer {
     vocab: HashMap<String, u32>,
     merges: HashMap<u64, u64>, // ((left << 32) | right) -> ((rank << 32) | merged_id)
-    byte_tokens: [u32; 256],
+    byte_to_unicode: [char; 256],
     added_tokens: Vec<(String, u32)>,
     added_first_byte: [bool; 256],
-    pub cls_id: u32,
-    pub sep_id: u32,
-    pub mask_id: u32,
-    pub mask_str: String,
+    gc: icu_properties::CodePointMapDataBorrowed<'static, GeneralCategory>,
+    nfc: ComposingNormalizerBorrowed<'static>,
+}
+
+/// Standard GPT-2 / Qwen ByteLevel mapping from byte (0..256) to printable Unicode char.
+fn build_byte_to_unicode() -> [char; 256] {
+    let mut is_direct = [false; 256];
+    for b in b'!'..=b'~' {
+        is_direct[b as usize] = true;
+    }
+    for b in 0xA1u8..=0xACu8 {
+        is_direct[b as usize] = true;
+    }
+    for b in 0xAEu8..=0xFFu8 {
+        is_direct[b as usize] = true;
+    }
+    let mut table = ['\0'; 256];
+    let mut extra = 256u32;
+    for b in 0..256usize {
+        if is_direct[b] {
+            table[b] = char::from_u32(b as u32).unwrap();
+        } else {
+            table[b] = char::from_u32(extra).unwrap();
+            extra += 1;
+        }
+    }
+    table
 }
 
 impl BpeTokenizer {
@@ -58,25 +82,21 @@ impl BpeTokenizer {
         let parsed: TokenizerJson = serde_json::from_reader(BufReader::new(file))
             .map_err(|e| format!("Failed to parse {}: {e}", tok_path.display()))?;
 
-        let cfg_path = tokenizer_dir.join("tokenizer_config.json");
-        let mask_str = if cfg_path.exists() {
-            let raw = std::fs::read_to_string(&cfg_path).unwrap_or_default();
-            serde_json::from_str::<TokenizerConfigJson>(&raw)
-                .ok()
-                .and_then(|c| c.mask_token)
-                .unwrap_or_else(|| "<mask>".to_string())
-        } else {
-            "<mask>".to_string()
-        };
-
         let vocab = parsed.model.vocab;
         let mut merges = HashMap::with_capacity(parsed.model.merges.len());
         let mut merged_buf = String::with_capacity(64);
-        for (rank, [left, right]) in parsed.model.merges.iter().enumerate() {
-            let Some(&lid) = vocab.get(left.as_str()) else {
+        for (rank, entry) in parsed.model.merges.iter().enumerate() {
+            let (left, right): (&str, &str) = match entry {
+                MergeEntry::Pair([l, r]) => (l.as_str(), r.as_str()),
+                MergeEntry::Joined(s) => match s.split_once(' ') {
+                    Some((l, r)) => (l, r),
+                    None => continue,
+                },
+            };
+            let Some(&lid) = vocab.get(left) else {
                 continue;
             };
-            let Some(&rid) = vocab.get(right.as_str()) else {
+            let Some(&rid) = vocab.get(right) else {
                 continue;
             };
             merged_buf.clear();
@@ -90,15 +110,6 @@ impl BpeTokenizer {
             merges.insert(key, val);
         }
 
-        let mut byte_tokens = [UNK_TOKEN_ID; 256];
-        for b in 0..=255u8 {
-            let label = format!("<0x{:02X}>", b);
-            if let Some(&id) = vocab.get(&label) {
-                byte_tokens[b as usize] = id;
-            }
-        }
-
-        // Longest-first added_tokens matching HuggingFace added_tokens trie matcher
         let mut added_tokens: Vec<(String, u32)> = parsed
             .added_tokens
             .into_iter()
@@ -114,25 +125,47 @@ impl BpeTokenizer {
             }
         }
 
-        let eos_id = vocab.get("<eos>").copied().unwrap_or(EOS_TOKEN_ID);
-        let bos_id = vocab.get("<bos>").copied().unwrap_or(BOS_TOKEN_ID);
-        let mask_id = vocab.get(&mask_str).copied().unwrap_or(MASK_TOKEN_ID);
-
         Ok(Self {
             vocab,
             merges,
-            byte_tokens,
+            byte_to_unicode: build_byte_to_unicode(),
             added_tokens,
             added_first_byte,
-            cls_id: bos_id, // tokenizer_config.json specifies cls_token="<bos>" (2), sep_token="<eos>" (1)
-            sep_id: eos_id,
-            mask_id,
-            mask_str,
+            gc: CodePointMapData::<GeneralCategory>::new(),
+            nfc: ComposingNormalizerBorrowed::new_nfc(),
         })
     }
 
-    pub fn clean_mask(&self, text: &str) -> String {
-        text.replace(&self.mask_str, " ")
+    #[inline]
+    fn is_letter(&self, ch: char) -> bool {
+        matches!(
+            self.gc.get(ch),
+            GeneralCategory::UppercaseLetter
+                | GeneralCategory::LowercaseLetter
+                | GeneralCategory::TitlecaseLetter
+                | GeneralCategory::ModifierLetter
+                | GeneralCategory::OtherLetter
+        )
+    }
+
+    #[inline]
+    fn is_mark(&self, ch: char) -> bool {
+        matches!(
+            self.gc.get(ch),
+            GeneralCategory::NonspacingMark
+                | GeneralCategory::SpacingMark
+                | GeneralCategory::EnclosingMark
+        )
+    }
+
+    #[inline]
+    fn is_number(&self, ch: char) -> bool {
+        matches!(
+            self.gc.get(ch),
+            GeneralCategory::DecimalNumber
+                | GeneralCategory::LetterNumber
+                | GeneralCategory::OtherNumber
+        )
     }
 
     pub fn encode_no_special(&self, text: &str) -> Vec<u32> {
@@ -148,7 +181,11 @@ impl BpeTokenizer {
             let b = bytes[i];
             if self.added_first_byte[b as usize] {
                 let tail = &text[i..];
-                if let Some((tok_str, tok_id)) = self.added_tokens.iter().find(|(s, _)| tail.starts_with(s.as_str())) {
+                if let Some((tok_str, tok_id)) = self
+                    .added_tokens
+                    .iter()
+                    .find(|(s, _)| tail.starts_with(s.as_str()))
+                {
                     if i > seg_start {
                         self.encode_normal_segment(&text[seg_start..i], &mut out);
                     }
@@ -158,7 +195,6 @@ impl BpeTokenizer {
                     continue;
                 }
             }
-            // Advance by UTF-8 char boundary
             let ch_len = text[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
             i += ch_len;
         }
@@ -173,46 +209,173 @@ impl BpeTokenizer {
         if seg.is_empty() {
             return;
         }
-        // Normalizer: Replace(" ", "▁")
-        let replaced = seg.replace(' ', "\u{2581}");
-        // Metaspace(prepend_scheme="always", split=true)
-        let prefixed = if replaced.starts_with('\u{2581}') {
-            replaced
-        } else {
-            let mut s = String::with_capacity(replaced.len() + 3);
-            s.push('\u{2581}');
-            s.push_str(&replaced);
-            s
-        };
-
-        // Split before each '▁' after index 0
-        let mut chunk_start = 0usize;
-        for (idx, ch) in prefixed.char_indices() {
-            if idx > 0 && ch == '\u{2581}' {
-                self.encode_bpe_word(&prefixed[chunk_start..idx], out);
-                chunk_start = idx;
-            }
-        }
-        if chunk_start < prefixed.len() {
-            self.encode_bpe_word(&prefixed[chunk_start..], out);
+        let norm = self.nfc.normalize(seg);
+        let s = norm.as_ref();
+        let mut i = 0usize;
+        while i < s.len() {
+            let end = self.match_piece_end(s, i);
+            debug_assert!(end > i);
+            self.encode_byte_level_bpe(&s[i..end], out);
+            i = end;
         }
     }
 
-    fn encode_bpe_word(&self, word: &str, out: &mut Vec<u32>) {
-        if word.is_empty() {
-            return;
+    /// Exact hand-written matcher for:
+    /// `(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+`
+    fn match_piece_end(&self, s: &str, start: usize) -> usize {
+        let rest = &s[start..];
+        let b = rest.as_bytes();
+
+        // 1. (?i:'s|'t|'re|'ve|'m|'ll|'d)
+        if b[0] == b'\'' && b.len() >= 2 {
+            let c1 = b[1].to_ascii_lowercase();
+            if c1 == b's' || c1 == b't' || c1 == b'm' || c1 == b'd' {
+                return start + 2;
+            }
+            if b.len() >= 3 {
+                let c2 = b[2].to_ascii_lowercase();
+                if (c1 == b'r' && c2 == b'e')
+                    || (c1 == b'v' && c2 == b'e')
+                    || (c1 == b'l' && c2 == b'l')
+                {
+                    return start + 3;
+                }
+            }
         }
 
-        let mut symbols: Vec<u32> = Vec::with_capacity(word.len());
+        let mut chars = rest.char_indices();
+        let (_, ch0) = chars.next().unwrap();
+        let c0_len = ch0.len_utf8();
+
+        // 2. [^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+
+        if self.is_letter(ch0) || self.is_mark(ch0) {
+            let mut end = c0_len;
+            for (idx, ch) in chars {
+                if self.is_letter(ch) || self.is_mark(ch) {
+                    end = idx + ch.len_utf8();
+                } else {
+                    break;
+                }
+            }
+            return start + end;
+        }
+        if ch0 != '\r' && ch0 != '\n' && !self.is_number(ch0) {
+            if let Some((idx1, ch1)) = chars.next() {
+                if self.is_letter(ch1) || self.is_mark(ch1) {
+                    let mut end = idx1 + ch1.len_utf8();
+                    for (idx, ch) in chars {
+                        if self.is_letter(ch) || self.is_mark(ch) {
+                            end = idx + ch.len_utf8();
+                        } else {
+                            break;
+                        }
+                    }
+                    return start + end;
+                }
+            }
+        }
+
+        // 3. \p{N}
+        if self.is_number(ch0) {
+            return start + c0_len;
+        }
+
+        // 4.  ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*
+        let is_punct_other = |c: char| -> bool {
+            !c.is_whitespace() && !self.is_letter(c) && !self.is_mark(c) && !self.is_number(c)
+        };
+        if is_punct_other(ch0) {
+            let mut end = c0_len;
+            let mut it = rest[c0_len..].char_indices();
+            while let Some((off, ch)) = it.next() {
+                if is_punct_other(ch) {
+                    end = c0_len + off + ch.len_utf8();
+                } else {
+                    // consume trailing [\r\n]*
+                    let mut p = c0_len + off;
+                    while p < rest.len() && matches!(rest.as_bytes()[p], b'\r' | b'\n') {
+                        p += 1;
+                    }
+                    return start + p;
+                }
+            }
+            return start + end;
+        }
+        if ch0 == ' ' {
+            if let Some(ch1) = rest[1..].chars().next() {
+                if is_punct_other(ch1) {
+                    let mut end = 1 + ch1.len_utf8();
+                    let tail_start = end;
+                    for (off, ch) in rest[tail_start..].char_indices() {
+                        if is_punct_other(ch) {
+                            end = tail_start + off + ch.len_utf8();
+                        } else {
+                            let mut p = tail_start + off;
+                            while p < rest.len() && matches!(rest.as_bytes()[p], b'\r' | b'\n') {
+                                p += 1;
+                            }
+                            return start + p;
+                        }
+                    }
+                    return start + end;
+                }
+            }
+        }
+
+        // 5. \s*[\r\n]+ | \s+(?!\S) | \s+
+        if ch0.is_whitespace() {
+            let mut ws_end = c0_len;
+            let mut last_nl_end = if matches!(ch0, '\r' | '\n') {
+                c0_len
+            } else {
+                0
+            };
+            let mut prev_ws_start = 0usize;
+            let mut cur_ws_start = 0usize;
+            let mut hit_non_ws = false;
+
+            for (idx, ch) in rest[c0_len..].char_indices() {
+                let abs = c0_len + idx;
+                if ch.is_whitespace() {
+                    if matches!(ch, '\r' | '\n') {
+                        last_nl_end = abs + ch.len_utf8();
+                    }
+                    prev_ws_start = cur_ws_start;
+                    cur_ws_start = abs;
+                    ws_end = abs + ch.len_utf8();
+                } else {
+                    hit_non_ws = true;
+                    break;
+                }
+            }
+
+            if last_nl_end > 0 {
+                // \s*[\r\n]+
+                return start + last_nl_end;
+            }
+            if hit_non_ws && ws_end > c0_len {
+                // \s+(?!\S) -> leave the last whitespace char for the next match (e.g. ` ` before punct/word)
+                let _ = prev_ws_start;
+                return start + cur_ws_start;
+            }
+            return start + ws_end;
+        }
+
+        start + c0_len
+    }
+
+    fn encode_byte_level_bpe(&self, piece: &str, out: &mut Vec<u32>) {
+        if piece.is_empty() {
+            return;
+        }
+        // Map each raw UTF-8 byte through GPT-2 byte_to_unicode table into single-char symbol IDs
+        let mut symbols: Vec<u32> = Vec::with_capacity(piece.len());
         let mut ch_buf = [0u8; 4];
-        for ch in word.chars() {
-            let s = ch.encode_utf8(&mut ch_buf);
+        for &byte in piece.as_bytes() {
+            let mapped = self.byte_to_unicode[byte as usize];
+            let s = mapped.encode_utf8(&mut ch_buf);
             if let Some(&id) = self.vocab.get(s) {
                 symbols.push(id);
-            } else {
-                for &byte in s.as_bytes() {
-                    symbols.push(self.byte_tokens[byte as usize]);
-                }
             }
         }
 

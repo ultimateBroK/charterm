@@ -1,5 +1,5 @@
-//! Memory-mapped safetensors reader supporting zero-copy row lookups for large embedding tables
-//! and aligned F32 vector extraction for active layer weights.
+//! Memory-mapped safetensors reader supporting F32, BF16, F16, I8, U8, I32 tensors
+//! and `__metadata__` extraction for Julia-2 / Julia-2-Flash quantized checkpoints.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -9,6 +9,38 @@ use serde::Deserialize;
 
 use crate::blas::MmapRegion;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DType {
+    F32,
+    BF16,
+    F16,
+    I8,
+    U8,
+    I32,
+}
+
+impl DType {
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "F32" => Ok(Self::F32),
+            "BF16" => Ok(Self::BF16),
+            "F16" => Ok(Self::F16),
+            "I8" => Ok(Self::I8),
+            "U8" => Ok(Self::U8),
+            "I32" => Ok(Self::I32),
+            other => Err(format!("Unsupported safetensors dtype '{other}'")),
+        }
+    }
+
+    pub fn elem_size(self) -> usize {
+        match self {
+            Self::F32 | Self::I32 => 4,
+            Self::BF16 | Self::F16 => 2,
+            Self::I8 | Self::U8 => 1,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct TensorMeta {
     dtype: String,
@@ -16,7 +48,9 @@ struct TensorMeta {
     data_offsets: [usize; 2],
 }
 
+#[derive(Debug, Clone)]
 pub struct SafeTensorView {
+    pub dtype: DType,
     pub shape: Vec<usize>,
     pub byte_start: usize,
     pub byte_end: usize,
@@ -25,6 +59,41 @@ pub struct SafeTensorView {
 pub struct SafeTensorsFile {
     mmap: MmapRegion,
     tensors: HashMap<String, SafeTensorView>,
+    metadata: HashMap<String, String>,
+}
+
+#[inline]
+pub fn bf16_to_f32(bits: u16) -> f32 {
+    f32::from_bits((bits as u32) << 16)
+}
+
+#[inline]
+pub fn f16_to_f32(bits: u16) -> f32 {
+    let sign = ((bits & 0x8000) as u32) << 16;
+    let exp = (bits >> 10) & 0x1F;
+    let mant = (bits & 0x03FF) as u32;
+    let out_bits = if exp == 0 {
+        if mant == 0 {
+            sign
+        } else {
+            // Subnormal f16 -> normal f32
+            let mut m = mant;
+            let mut e: i32 = -14;
+            while (m & 0x0400) == 0 {
+                m <<= 1;
+                e -= 1;
+            }
+            m &= 0x03FF;
+            let f32_exp = ((e + 127) as u32) << 23;
+            sign | f32_exp | (m << 13)
+        }
+    } else if exp == 0x1F {
+        sign | 0x7F80_0000 | (mant << 13)
+    } else {
+        let f32_exp = ((exp as i32 - 15 + 127) as u32) << 23;
+        sign | f32_exp | (mant << 13)
+    };
+    f32::from_bits(out_bits)
 }
 
 impl SafeTensorsFile {
@@ -47,27 +116,38 @@ impl SafeTensorsFile {
             .map_err(|e| format!("Invalid safetensors JSON header: {e}"))?;
 
         let mut tensors = HashMap::with_capacity(raw_map.len());
+        let mut metadata = HashMap::new();
         let data_len = bytes.len() - data_base;
         for (name, val) in raw_map {
             if name == "__metadata__" {
+                if let Some(obj) = val.as_object() {
+                    for (k, v) in obj {
+                        if let Some(s) = v.as_str() {
+                            metadata.insert(k.clone(), s.to_string());
+                        }
+                    }
+                }
                 continue;
             }
             let meta: TensorMeta = serde_json::from_value(val)
                 .map_err(|e| format!("Malformed tensor metadata '{name}': {e}"))?;
-            if meta.dtype != "F32" {
-                return Err(format!("Unsupported dtype '{}' for '{name}' (expected F32)", meta.dtype));
-            }
+            let dtype = DType::from_str(&meta.dtype)?;
             let [start, end] = meta.data_offsets;
             if start > end || end > data_len {
                 return Err(format!("Tensor '{name}' offsets out of bounds"));
             }
             let numel: usize = meta.shape.iter().copied().product();
-            if (end - start) != numel * 4 {
-                return Err(format!("Tensor '{name}' byte size mismatch"));
+            if (end - start) != numel * dtype.elem_size() {
+                return Err(format!(
+                    "Tensor '{name}' byte size mismatch: got {}, expected {}",
+                    end - start,
+                    numel * dtype.elem_size()
+                ));
             }
             tensors.insert(
                 name,
                 SafeTensorView {
+                    dtype,
                     shape: meta.shape,
                     byte_start: data_base + start,
                     byte_end: data_base + end,
@@ -78,42 +158,130 @@ impl SafeTensorsFile {
         Ok(Self {
             mmap,
             tensors,
+            metadata,
         })
+    }
+
+    pub fn metadata(&self, key: &str) -> Option<&str> {
+        self.metadata.get(key).map(String::as_str)
+    }
+
+    pub fn has(&self, name: &str) -> bool {
+        self.tensors.contains_key(name)
     }
 
     pub fn view(&self, name: &str) -> Result<&SafeTensorView, String> {
         self.tensors
             .get(name)
-            .ok_or_else(|| format!("Missing tensor '{name}' in model.safetensors"))
+            .ok_or_else(|| format!("Missing tensor '{name}' in safetensors file"))
     }
 
+    #[inline]
+    pub fn raw_bytes(&self, view: &SafeTensorView) -> &[u8] {
+        &self.mmap.as_bytes()[view.byte_start..view.byte_end]
+    }
+
+    pub fn load_string(&self, name: &str) -> Result<String, String> {
+        let v = self.view(name)?;
+        if v.dtype != DType::U8 {
+            return Err(format!("Expected U8 metadata tensor '{name}', got {:?}", v.dtype));
+        }
+        String::from_utf8(self.raw_bytes(v).to_vec())
+            .map_err(|e| format!("Invalid UTF-8 in tensor '{name}': {e}"))
+    }
+
+    /// Loads any floating-point tensor (`F32`, `BF16`, `F16`) converted into `Vec<f32>`.
     pub fn load_f32_vec(&self, name: &str) -> Result<(Vec<f32>, Vec<usize>), String> {
         let v = self.view(name)?;
-        let byte_slice = &self.mmap.as_bytes()[v.byte_start..v.byte_end];
-        let count = byte_slice.len() / 4;
-        let mut out = vec![0.0f32; count];
-        unsafe {
-            std::ptr::copy_nonoverlapping(
-                byte_slice.as_ptr(),
-                out.as_mut_ptr() as *mut u8,
-                byte_slice.len(),
-            );
-        }
+        let bytes = self.raw_bytes(v);
+        let out = match v.dtype {
+            DType::F32 => {
+                let count = bytes.len() / 4;
+                let mut vec = vec![0.0f32; count];
+                unsafe {
+                    std::ptr::copy_nonoverlapping(
+                        bytes.as_ptr(),
+                        vec.as_mut_ptr() as *mut u8,
+                        bytes.len(),
+                    );
+                }
+                vec
+            }
+            DType::BF16 => bytes
+                .chunks_exact(2)
+                .map(|c| bf16_to_f32(u16::from_le_bytes([c[0], c[1]])))
+                .collect(),
+            DType::F16 => bytes
+                .chunks_exact(2)
+                .map(|c| f16_to_f32(u16::from_le_bytes([c[0], c[1]])))
+                .collect(),
+            other => {
+                return Err(format!(
+                    "Tensor '{name}' has non-float dtype {other:?}, expected F32/BF16/F16"
+                ))
+            }
+        };
         Ok((out, v.shape.clone()))
     }
 
-    /// Reads row `row_idx` (width `cols`) directly from mmap into `dst` without materializing the whole matrix.
-    #[inline]
-    pub fn read_row_f32(&self, view: &SafeTensorView, row_idx: usize, cols: usize, dst: &mut [f32]) -> Result<(), String> {
-        let offset = view.byte_start + row_idx * cols * 4;
-        let end = offset + cols * 4;
-        if end > view.byte_end || dst.len() < cols {
-            return Err(format!("Row lookup {row_idx} out of bounds"));
+    pub fn load_f16_bits(&self, name: &str) -> Result<(Vec<u16>, Vec<usize>), String> {
+        let v = self.view(name)?;
+        if v.dtype != DType::F16 {
+            return Err(format!("Tensor '{name}' expected F16, got {:?}", v.dtype));
         }
-        let src = &self.mmap.as_bytes()[offset..end];
-        unsafe {
-            std::ptr::copy_nonoverlapping(src.as_ptr(), dst.as_mut_ptr() as *mut u8, cols * 4);
+        let bytes = self.raw_bytes(v);
+        let out = bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect();
+        Ok((out, v.shape.clone()))
+    }
+
+    pub fn load_i8_vec(&self, name: &str) -> Result<(Vec<i8>, Vec<usize>), String> {
+        let v = self.view(name)?;
+        if v.dtype != DType::I8 {
+            return Err(format!("Tensor '{name}' expected I8, got {:?}", v.dtype));
         }
-        Ok(())
+        let bytes = self.raw_bytes(v);
+        let out = bytes.iter().map(|&b| b as i8).collect();
+        Ok((out, v.shape.clone()))
+    }
+
+    pub fn load_u8_vec(&self, name: &str) -> Result<(Vec<u8>, Vec<usize>), String> {
+        let v = self.view(name)?;
+        if v.dtype != DType::U8 {
+            return Err(format!("Tensor '{name}' expected U8, got {:?}", v.dtype));
+        }
+        Ok((self.raw_bytes(v).to_vec(), v.shape.clone()))
+    }
+
+    pub fn load_i32_vec(&self, name: &str) -> Result<(Vec<i32>, Vec<usize>), String> {
+        let v = self.view(name)?;
+        if v.dtype != DType::I32 {
+            return Err(format!("Tensor '{name}' expected I32, got {:?}", v.dtype));
+        }
+        let bytes = self.raw_bytes(v);
+        let out = bytes
+            .chunks_exact(4)
+            .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
+        Ok((out, v.shape.clone()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f16_and_bf16_conversions_match_ieee() {
+        assert_eq!(f16_to_f32(0x0000), 0.0);
+        assert_eq!(f16_to_f32(0x3C00), 1.0);
+        assert_eq!(f16_to_f32(0xBC00), -1.0);
+        assert_eq!(f16_to_f32(0x4000), 2.0);
+        // smallest positive subnormal f16 = 2^-24
+        assert!((f16_to_f32(0x0001) - 2.0f32.powi(-24)).abs() < 1e-12);
+        assert_eq!(bf16_to_f32(0x3F80), 1.0);
+        assert_eq!(bf16_to_f32(0xBF80), -1.0);
     }
 }
