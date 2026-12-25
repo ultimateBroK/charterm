@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { ChevronDownIcon, LoaderIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import type { VariantProps } from "tailwind-variants";
 import { useScrollLock } from "@assistant-ui/react";
 import {
@@ -9,6 +9,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/panelui/collapsible";
+import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
+import { useI18n } from "@/lib/i18n";
+import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { cn, tv } from "@/lib/utils";
 
 const ANIMATION_DURATION = 200;
@@ -83,6 +86,7 @@ function ToolGroupRoot({
         className={cn(
           toolGroupVariants({ variant }),
           "group/tool-group-root",
+          resolvedVariant === "outline" && [FROSTED_CARD_SURFACE, "rounded-xl py-0"],
           className,
         )}
         style={
@@ -97,10 +101,6 @@ function ToolGroupRoot({
     </ToolGroupVariantContext.Provider>
   );
 }
-
-import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
-import { Badge } from "@/components/panelui/badge";
-import { useI18n } from "@/lib/i18n";
 
 function ToolGroupTrigger({
   count,
@@ -119,38 +119,22 @@ function ToolGroupTrigger({
     <CollapsibleTrigger
       data-slot="tool-group-trigger"
       className={cn(
-        "aui-tool-group-trigger group/trigger flex origin-left items-center justify-between text-sm transition-colors duration-150",
-        variant === "ghost" && "text-muted-foreground hover:text-foreground py-1.5",
-        variant === "outline" &&
-          "w-full px-3.5 py-2 rounded-xl border border-border/60 bg-card/65 hover:border-primary/30 shadow-none backdrop-blur-none dark:border-white/[0.08] dark:bg-white/[0.025]",
-        variant === "muted" &&
-          "w-full px-4 py-2.5 rounded-xl border border-border/50 bg-muted/40",
+        "aui-tool-group-trigger group/trigger flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl text-sm transition-colors duration-150 hover:bg-muted/40 focus-visible:outline-ring",
+        variant === "ghost" ? "py-1.5 text-muted-foreground hover:text-foreground" : "px-3.5 py-2",
         className,
       )}
       {...props}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        {active ? (
-          <DotMatrixLoader pattern="loading" size={18} className="text-primary shrink-0" />
-        ) : (
-          <div className="size-2 rounded-full bg-bull shrink-0" />
-        )}
+      <span className="flex items-center gap-2 min-w-0">
         <span
           data-slot="tool-group-trigger-label"
-          className="aui-tool-group-trigger-label-wrapper font-medium text-foreground text-xs sm:text-sm"
+          className="aui-tool-group-trigger-label-wrapper font-medium text-xs sm:text-sm"
         >
           {label}
         </span>
-        {active ? (
-          <Badge variant="info" size="sm" dot="pulse">
-            {t.chat.toolRunning}
-          </Badge>
-        ) : (
-          <Badge variant="secondary" size="sm">
-            {t.chat.toolCompleted}
-          </Badge>
-        )}
-      </div>
+        {active && <DotMatrixLoader pattern="loading" size={16} className="text-primary shrink-0" />}
+        <span className="sr-only">{active ? t.chat.toolRunning : t.chat.toolCompleted}</span>
+      </span>
 
       <ChevronDownIcon
         data-slot="tool-group-trigger-chevron"
@@ -191,7 +175,7 @@ function ToolGroupContent({
         className={cn(
           "mt-2 flex flex-col gap-2",
           "group-data-[variant=ghost]/tool-group-root:mt-1 group-data-[variant=ghost]/tool-group-root:gap-1",
-          "group-data-[variant=outline]/tool-group-root:mt-3 group-data-[variant=outline]/tool-group-root:border-t group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:pt-3",
+          "group-data-[variant=outline]/tool-group-root:mt-0 group-data-[variant=outline]/tool-group-root:border-t group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-3",
           "group-data-[variant=muted]/tool-group-root:mt-3 group-data-[variant=muted]/tool-group-root:border-t group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:pt-3",
           "[&>*]:animate-in [&>*]:fade-in-0 [&>*]:blur-in-[2px] [&>*]:slide-in-from-top-1 [&>*]:duration-(--animation-duration) [&>*]:ease-[cubic-bezier(0.32,0.72,0,1)]",
           "[&>*]:motion-reduce:animate-none",

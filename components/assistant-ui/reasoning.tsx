@@ -144,7 +144,6 @@ function ReasoningFade({
 }
 
 import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
-import { Badge } from "@/components/panelui/badge";
 import { useI18n } from "@/lib/i18n";
 
 function ReasoningTrigger({
@@ -163,7 +162,7 @@ function ReasoningTrigger({
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-colors duration-150 cursor-pointer",
+        "aui-reasoning-trigger group/trigger flex w-full items-center justify-between gap-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-colors duration-150 cursor-pointer",
         className,
       )}
       {...props}
@@ -183,16 +182,10 @@ function ReasoningTrigger({
         >
           {active ? t.chat.thinkingProgress : t.chat.thoughtProcess}
         </span>
-        {active ? (
-          <Badge variant="info" size="sm" dot="pulse">
-            {t.chat.reasoningBadge}
-          </Badge>
-        ) : (
-          durationText && (
-            <span className="text-[10px] text-muted-foreground font-mono">
-              ({durationText})
-            </span>
-          )
+        {!active && durationText && (
+          <span className="text-micro text-muted-foreground font-mono tabular-nums">
+            ({durationText})
+          </span>
         )}
       </div>
 
@@ -268,7 +261,7 @@ function ReasoningText({
       ref={scrollRef}
       data-slot="reasoning-text"
       className={cn(
-        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto ps-3.5 pr-1 my-1.5 py-1 border-l-2 border-primary/30 text-xs leading-relaxed text-muted-foreground/90 font-mono shadow-none",
+        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto px-2 my-1.5 py-1 text-xs leading-relaxed text-muted-foreground/90 font-mono shadow-none",
         isPreview
           ? "[mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_20px,black_calc(100%-18px),transparent_100%)]"
           : "[mask-image:linear-gradient(to_bottom,transparent_0%,black_12px,black_100%)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,black_12px,black_100%)]",
