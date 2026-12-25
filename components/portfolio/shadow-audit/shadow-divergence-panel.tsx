@@ -281,7 +281,7 @@ export function ShadowDivergencePanel({
             }}
           >
             <TableHeader className="in-data-[sticky]:bg-card">
-              <TableRow className="border-b border-border/60 text-micro uppercase tracking-wider text-muted-foreground hover:bg-transparent">
+              <TableRow className="border-b border-border/60 text-xs text-muted-foreground hover:bg-transparent">
                 <TableHead className="py-2 pl-4 pr-2 font-semibold h-auto">
                   {isVi ? "Lệnh · Giờ (Mở → Đóng)" : "Trade · Window"}
                 </TableHead>
@@ -410,9 +410,9 @@ export function ShadowDivergencePanel({
                           </div>
                           <p
                             className={cn(
-                              "text-micro line-clamp-1 mt-0.5",
+                              "text-micro line-clamp-2 mt-0.5 leading-snug",
                               isDisciplined
-                                ? "text-muted-foreground/55"
+                                ? "text-muted-foreground/65"
                                 : "text-foreground/90 font-medium",
                             )}
                             title={reasonText}
@@ -420,7 +420,7 @@ export function ShadowDivergencePanel({
                             {reasonText}
                           </p>
                         </div>
-                        <ChevronRight className="size-3.5 text-muted-foreground/45 group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" />
+                        <ChevronRight className="size-3.5 text-muted-foreground/45 group-hover:text-foreground group-hover:translate-x-0.5 transition-transform shrink-0" />
                       </div>
                     </TableCell>
                   </TableRow>

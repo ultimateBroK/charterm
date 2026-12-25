@@ -88,8 +88,8 @@ export function RuleBadge({
 }) {
   if (!rule) {
     return (
-      <Badge variant="success" size="sm" className="font-mono font-medium">
-        {isVi ? "KỶ LUẬT" : "CLEAN"}
+      <Badge variant="success" size="sm" className="font-medium">
+        {isVi ? "Kỷ luật" : "Clean"}
       </Badge>
     );
   }
@@ -98,17 +98,17 @@ export function RuleBadge({
     NonNullable<ShadowTradeComparison["ruleViolated"]>,
     { vi: string; en: string; variant: "info" | "warning" | "destructive" | "default" }
   > = {
-    ProtectiveExit: { vi: "BẢO TOÀN", en: "PROTECT", variant: "info" },
-    EarlyExit: { vi: "CHỐT NON", en: "EARLY EXIT", variant: "warning" },
-    Revenge: { vi: "TRẢ THÙ", en: "REVENGE", variant: "destructive" },
+    ProtectiveExit: { vi: "Bảo toàn", en: "Protect", variant: "info" },
+    EarlyExit: { vi: "Chốt non", en: "Early exit", variant: "warning" },
+    Revenge: { vi: "Trả thù", en: "Revenge", variant: "destructive" },
     FOMO: { vi: "FOMO", en: "FOMO", variant: "warning" },
-    Disposition: { vi: "GỒNG LỖ", en: "DISPOSITION", variant: "destructive" },
-    Anchoring: { vi: "NEO SL", en: "ANCHORING", variant: "default" },
+    Disposition: { vi: "Gồng lỗ", en: "Disposition", variant: "destructive" },
+    Anchoring: { vi: "Neo SL", en: "Anchoring", variant: "default" },
   };
 
   const entry = labelMap[rule];
   return (
-    <Badge variant={entry.variant} size="sm" className="font-mono font-medium">
+    <Badge variant={entry.variant} size="sm" className="font-medium">
       {isVi ? entry.vi : entry.en}
     </Badge>
   );

@@ -104,7 +104,7 @@ export function ShadowTacticalRail({
             <AreaChart
               data={counterfactualCurve}
               xDataKey="label"
-              aspectRatio={2.35}
+              aspectRatio={3.0}
               curve="monotone"
             >
               <AreaChart.Grid />
@@ -132,7 +132,7 @@ export function ShadowTacticalRail({
       </Frame>
 
       {/* Panel 2: Biases Ranked by $ */}
-      <Frame className="flex-1 flex flex-col justify-between min-h-0">
+      <Frame className="flex flex-col shrink-0">
         <Frame.Header>
           <Frame.Title>{isVi ? "Xếp hạng bias theo $" : "Biases Ranked by $"}</Frame.Title>
           <Frame.Action>
@@ -152,7 +152,7 @@ export function ShadowTacticalRail({
           </Frame.Action>
         </Frame.Header>
 
-        <Frame.Panel className="flex-1">
+        <Frame.Panel className="shrink-0">
           {activeBiases.length > 0 ? (
             activeBiases.map((bias) => {
               const isActiveFilter = violationFilter === bias.key;
@@ -164,7 +164,7 @@ export function ShadowTacticalRail({
                   key={bias.key}
                   onClick={() => onSelectBias(isActiveFilter ? "all" : bias.key)}
                   className={cn(
-                    "py-2.5",
+                    "py-1.5",
                     isActiveFilter && "bg-primary/[0.08] shadow-[inset_2px_0_0_var(--primary)]",
                   )}
                 >
@@ -329,7 +329,7 @@ export function ShadowTacticalRail({
                       : "info"
                 }
                 size="sm"
-                className="font-mono uppercase shrink-0"
+                className="font-mono capitalize shrink-0"
               >
                 {primaryRecommendation.severity}
               </Badge>

@@ -691,11 +691,11 @@ export function TradeJournalPage() {
               size="xs"
               aria-pressed={viewMode === "calendar"}
               onClick={() => setViewMode("calendar")}
-              className="gap-1 px-2 font-semibold"
+              className="gap-1 px-2 font-medium"
+              aria-label={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
               title={isVi ? "Lịch theo ngày (4 trạng thái)" : "By Day Calendar"}
             >
               <CalendarIcon className="size-3.5" />
-              <span className="hidden sm:inline">{isVi ? "Theo ngày" : "By day"}</span>
             </Button>
           </ButtonGroup>
 
@@ -745,7 +745,7 @@ export function TradeJournalPage() {
         {/* Explicit Active Filter Chips (always visible when active) */}
         {(secondaryFilterCount > 0 || timeFilter !== "all" || outcomeFilter !== "all") && (
           <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/40 text-[11px]">
-            <span className="text-muted-foreground uppercase tracking-wider font-semibold">
+            <span className="text-muted-foreground font-medium">
               {isVi ? "Đang lọc:" : "Active:"}
             </span>
             {timeFilter !== "all" && (
@@ -1067,7 +1067,7 @@ export function TradeJournalPage() {
             }}
             className="text-[13px] border-separate border-spacing-0"
           >
-            <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/70 dark:text-muted-foreground [&_tr]:shadow-none!">
+            <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! text-xs font-medium text-foreground/75 dark:text-muted-foreground [&_tr]:shadow-none!">
               <TableRow className="border-0 hover:bg-transparent">
                 <TableHead
                   className="sticky left-0 top-0 z-40! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-[rgb(241_245_250/0.97)]! dark:bg-[rgb(10_10_10/0.97)]! shadow-[inset_0_1px_0_rgb(255_255_255/0.85),inset_0_-1px_0_rgb(15_23_42/0.12)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),inset_0_-1px_0_rgb(255_255_255/0.10)] px-3 whitespace-nowrap leading-none"
@@ -1179,7 +1179,7 @@ function DayGroupRows({
                 {formatJournalDayGroupLabel(group.dateKey, isVi)}
               </strong>
               {" · "}
-              {group.trades.length} {isVi ? "lệnh" : "trades"}
+              {group.trades.length} {isVi ? "lệnh" : group.trades.length === 1 ? "trade" : "trades"}
             </span>
             <div className="flex items-center gap-3 font-mono tabular-nums">
               <span className={cn("font-bold", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>

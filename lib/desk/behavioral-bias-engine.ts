@@ -872,7 +872,7 @@ function generateCoachRecommendations(params: {
       titleVi: "Bật Chế Độ Cooldown 15 Phút Sau Lệnh Dính SL",
       titleEn: "Enable 15-Minute Cooldown After Stop Loss",
       descVi: `Bạn đã thực hiện ${params.revengeIncidentCount} lệnh vội vã sau khi lỗ. Hãy quy định rời khỏi bàn máy tính tối thiểu 15 phút sau bất kỳ lệnh SL nào để thanh lọc dopamine.`,
-      descEn: `Detected ${params.revengeIncidentCount} rushed re-entries post-SL. Step away from charts for at least 15 minutes after a loss to reset emotional state.`,
+      descEn: `Detected ${params.revengeIncidentCount} rushed ${params.revengeIncidentCount === 1 ? "re-entry" : "re-entries"} post-SL. Step away from charts for at least 15 minutes after a loss to reset emotional state.`,
       severity: params.revengeIncidentCount >= 2 ? "danger" : "warning",
     });
   }
