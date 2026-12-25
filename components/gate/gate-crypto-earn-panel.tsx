@@ -296,7 +296,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
               {isVi ? "Simple Earn, Spot & Ví Tài Khoản" : "Simple Earn, Spot & Account Wallets"}
             </h3>
-            <p className="text-micro text-muted-foreground truncate">
+            <p className="text-micro text-muted-foreground">
               {`Simple Earn ${formatMoney(snapshot.metrics.earnTotalUsdt, currency, fx)} · Spot ${formatMoney(snapshot.metrics.spotTotalUsdt, currency, fx)} · Futures ${formatMoney(snapshot.metrics.futuresTotalUsdt, currency, fx)}`}
             </p>
           </div>
@@ -310,20 +310,20 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
       </div>
 
       <Tabs defaultValue="earn" variant="underline" className="flex-1 min-h-0 gap-2">
-        <Tabs.List className="shrink-0">
-          <Tabs.Trigger value="earn">
-            Simple Earn
-            <Tabs.Badge>{snapshot.earnLends.length}</Tabs.Badge>
+        <Tabs.List className="shrink-0 max-md:w-full max-md:justify-between max-md:gap-0">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="earn">
+            <span className="hidden md:inline">Simple </span>Earn
+            <Tabs.Badge className="max-md:hidden">{snapshot.earnLends.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger value="spot">
-            Spot &amp; Dust
-            <Tabs.Badge>{snapshot.spotBalances.length}</Tabs.Badge>
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="spot">
+            Spot<span className="hidden md:inline"> &amp; Dust</span>
+            <Tabs.Badge className="max-md:hidden">{snapshot.spotBalances.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger value="fees">
-            {isVi ? "Nạp/Rút & Biểu Phí" : "Transfers & Fees"}
-            <Tabs.Badge>{transfers.length}</Tabs.Badge>
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="fees">
+            {isVi ? "Nạp/Rút" : "Transfers"}<span className="hidden md:inline">{isVi ? " & phí" : " & Fees"}</span>
+            <Tabs.Badge className="max-md:hidden">{transfers.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger value="derivatives">Futures / Unified / CFD</Tabs.Trigger>
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="derivatives">Futures<span className="hidden md:inline"> / Unified / CFD</span></Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content
@@ -338,6 +338,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
               <TradingTable
                 data={snapshot.earnLends}
                 columns={earnLendColumns}
+                compact={{ fields: ["currency", "valueUsdt"], below: 460, isVi }}
                 rowKey={(l) => l.currency}
                 defaultSort={{ field: "valueUsdt", direction: "desc" }}
                 stickyHeader
@@ -353,6 +354,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
               <TradingTable
                 data={snapshot.earnInterestRecords}
                 columns={earnInterestColumns}
+                compact={{ fields: ["currency", "interest"], below: 480, isVi }}
                 rowKey={(r, idx) => `${r.createTime}-${r.currency}-${idx}`}
                 defaultSort={{ field: "createTime", direction: "desc" }}
                 stickyHeader
@@ -370,6 +372,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
           <TradingTable
             data={snapshot.spotBalances}
             columns={spotColumns}
+            compact={{ fields: ["currency", "valueUsdt"], below: 530, isVi }}
             rowKey={(b) => b.currency}
             defaultSort={{ field: "valueUsdt", direction: "desc" }}
             stickyHeader
@@ -445,6 +448,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
           <TradingTable
             data={transfers}
             columns={transferColumns}
+            compact={{ fields: ["currency", "amount"], below: 630, isVi }}
             rowKey={(tr) => `${tr.kind}-${tr.id}`}
             defaultSort={{ field: "timestamp", direction: "desc" }}
             stickyHeader

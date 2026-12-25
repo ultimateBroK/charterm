@@ -150,8 +150,10 @@ export function Mt5Dashboard({
         to: (location.pathname || "/portfolio") as any,
         search: ((prev: Record<string, unknown>) => {
           const next = { ...prev };
-          if (tabId === "overview") delete next.subtab;
-          else next.subtab = tabId;
+          if (tabId === "overview") {
+            delete next.subtab;
+            delete next.tab;
+          } else next.subtab = tabId;
           if (tabId !== "analytics") delete next.lens;
           return next;
         }) as any,
@@ -338,7 +340,7 @@ export function Mt5Dashboard({
   const analyticsLenses = [
     { id: "charts" as const, label: isVi ? "Biểu đồ P&L" : "P&L Charts", icon: TrendingUpIcon },
     { id: "calendar" as const, label: isVi ? "Lịch P&L" : "Calendar", icon: CalendarIcon },
-    { id: "performance" as const, label: isVi ? "Hiệu suất & Chuỗi" : "Performance", icon: BarChart2Icon },
+    { id: "performance" as const, label: isVi ? "Hiệu suất" : "Performance", icon: BarChart2Icon },
     { id: "radars" as const, label: isVi ? "Radar phân tích" : "Radars", icon: TargetIcon },
     { id: "strategy" as const, label: isVi ? "Chiến thuật" : "Strategy", icon: CompassIcon },
   ];
@@ -355,7 +357,7 @@ export function Mt5Dashboard({
       ? `PROPR · ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
       : mt5LiveConnected
         ? `MT5 · #${shared?.mt5Account?.login ?? account.login}`
-        : "MT5 · DEMO";
+        : "MT5";
 
   const handleConfirmPropr = async (accountId?: string) => {
     if (!shared) return;
@@ -400,9 +402,9 @@ export function Mt5Dashboard({
       className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
       {/* Unified Command Header: [1] Account & Feed Context | [2] Workspace & Setup Tabs | [3] Prop DD & Sync */}
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border/70 dark:border-white/[0.08] min-w-0 shrink-0 lg:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-x-1 sm:gap-x-2 gap-y-1 border-b border-border/70 dark:border-white/[0.08] min-w-0 shrink-0 xl:flex-nowrap">
         {/* Left: Unified Account Switcher + Feed Status */}
-        <div className="order-1 flex items-center gap-2 min-w-0 shrink-0 py-1">
+        <div className="order-1 flex items-center gap-2 min-w-0 max-sm:flex-1 py-1">
           {shared ? (
             <Menu>
               <Menu.Trigger
@@ -411,7 +413,7 @@ export function Mt5Dashboard({
                     variant="outline"
                     size="xs"
                     className={cn(
-                      "h-7 min-w-0 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
+                      "h-9 sm:h-7 min-w-0! max-sm:w-full! max-sm:max-w-full! max-sm:px-1.5 max-sm:gap-1 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
                       activeProvider === "propr"
                         ? "border-primary/30 text-foreground"
                         : "text-foreground",
@@ -428,13 +430,13 @@ export function Mt5Dashboard({
                   className={cn(
                     "size-1.5 rounded-full shrink-0",
                     isLiveConnected
-                      ? "bg-bull animate-pulse"
+                      ? "bg-bull"
                       : source === "disconnected"
                         ? "bg-destructive"
                         : "bg-muted-foreground/60",
                   )}
                 />
-                <span className="truncate font-semibold tracking-tight">
+                <span className="min-w-0 truncate font-semibold tracking-tight">
                   {activeSwitcherLabel}
                 </span>
                 <span
@@ -449,9 +451,9 @@ export function Mt5Dashboard({
                 >
                   {compactFeedTag}
                 </span>
-                <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground" />
+                <ChevronDownIcon className="hidden sm:block size-3 shrink-0 text-muted-foreground" />
               </Menu.Trigger>
-              <Menu.Content align="start" className="min-w-76">
+              <Menu.Content align="start" className="w-76 max-w-[calc(100vw-1.5rem)]">
                 <Menu.RadioGroup
                   value={activeAccountRadioValue}
                   onValueChange={handleSelectAccountRadio}
@@ -552,7 +554,7 @@ export function Mt5Dashboard({
                 className={cn(
                   "size-1.5 rounded-full shrink-0",
                   isLiveConnected
-                    ? "bg-bull animate-pulse"
+                    ? "bg-bull"
                     : source === "disconnected"
                       ? "bg-destructive"
                       : "bg-muted-foreground/60",
@@ -577,19 +579,44 @@ export function Mt5Dashboard({
 
         <span
           aria-hidden="true"
-          className="hidden lg:block order-1 h-4 w-px bg-border/60 shrink-0"
+          className="hidden xl:block order-1 h-4 w-px bg-border/60 shrink-0"
         />
+
+        <div className="order-3 flex basis-full gap-2 pb-2 sm:hidden">
+          <select
+            aria-label={isVi ? "Mục MT5" : "MT5 view"}
+            className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary"
+            value={activeTab}
+            onChange={(event) => handleSelectTab(event.target.value as DashboardTab)}
+          >
+            {toolbarItems.map(({ id, label, count }) => (
+              <option key={id} value={id}>{label}{count == null ? "" : ` (${count})`}</option>
+            ))}
+          </select>
+          {activeTab === "analytics" && (
+            <select
+              aria-label={isVi ? "Phân tích" : "Analytics view"}
+              className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary"
+              value={analyticsLens}
+              onChange={(event) => handleOpenAnalytics(event.target.value as AnalyticsLens)}
+            >
+              {analyticsLenses.map(({ id, label }) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          )}
+        </div>
 
         {/* Center-Left: PanelUI Underline Tabs (Trading Views + Separated Setup) */}
         <Tabs
           variant="underline"
           value={activeTab}
           onValueChange={(value) => handleSelectTab(value as DashboardTab)}
-          className="order-3 basis-full min-w-0 gap-0 lg:order-2 lg:basis-auto lg:flex-1"
+          className="max-sm:hidden! order-3 basis-full min-w-0 gap-0 xl:order-2 xl:basis-auto xl:flex-1"
         >
           <Tabs.List
             aria-label={isVi ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-            className="h-10 shadow-none max-w-full overflow-x-auto scrollbar-none pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent)] lg:w-auto lg:pr-0 lg:[mask-image:none]"
+            className="h-10 shadow-none max-w-full overflow-x-auto scrollbar-none w-full justify-between xl:w-auto"
           >
             {toolbarItems.map((tab) => {
               const Icon = tab.icon;
@@ -601,7 +628,7 @@ export function Mt5Dashboard({
                   key={tab.id}
                   value={tab.id}
                   className={cn(
-                    "h-10 px-1.5 sm:px-2 xl:px-2.5 text-xs sm:text-caption gap-1 sm:gap-1.5 shrink-0",
+                    "h-10 px-1 md:px-2 xl:px-1.5 2xl:px-2.5 text-xs md:text-caption gap-1 shrink-0",
                     isSetupTab && "ml-2.5",
                   )}
                 >
@@ -611,7 +638,7 @@ export function Mt5Dashboard({
                       className="absolute -left-1.5 top-1/2 -translate-y-1/2 h-3.5 w-px bg-border/70 pointer-events-none"
                     />
                   )}
-                  <Icon className="size-3.5 shrink-0" />
+                  <Icon className="hidden md:block size-3.5 shrink-0" />
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
                     <Tabs.Badge
@@ -638,7 +665,7 @@ export function Mt5Dashboard({
         </Tabs>
 
         {/* Right: Single Responsive Utility Cluster (Prop DD Meter + Sync/Refresh + Spine Toggle) */}
-        <div className="order-2 ml-auto flex items-center gap-1.5 shrink-0 py-1 lg:order-3">
+        <div className="order-2 ml-auto flex items-center gap-1.5 shrink-0 py-1 xl:order-3 max-sm:gap-1">
           <Usage
             limit={100}
             value={Math.round(bindingUsedPct)}
@@ -648,13 +675,13 @@ export function Mt5Dashboard({
           >
             <Usage.Trigger
               variant="bar"
-              className="h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
+              className="max-sm:[&>span[aria-hidden]]:w-6 max-[365px]:[&>span[aria-hidden]]:hidden max-sm:px-1.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
             >
               <span className="text-muted-foreground font-sans font-medium">
                 {isVi ? "DD" : "Prop DD"}
               </span>
             </Usage.Trigger>
-            <Usage.Content side="bottom" align="end" className="w-72">
+            <Usage.Content side="bottom" align="end" className="w-72 max-w-[calc(100vw-1.5rem)]">
               <Usage.Summary
                 label={getPresetDisplayName(effectiveRisk, isVi ? "vi" : "en")}
                 unit="%"
@@ -692,7 +719,7 @@ export function Mt5Dashboard({
             </Usage.Content>
           </Usage>
 
-          <div className="inline-flex items-center h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] overflow-hidden">
+          <div className="inline-flex items-center h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] overflow-hidden">
             <Button
               variant="ghost"
               size="icon-xs"
@@ -867,11 +894,11 @@ export function Mt5Dashboard({
       {/* Tab 2: Analytics — Segmented sub-views (P&L Charts, Calendar, Performance, Radars, Strategy) */}
       {activeTab === "analytics" && (
         <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-          <div className="flex items-center justify-between gap-2 shrink-0 min-w-0 max-w-full">
+          <div className="hidden sm:flex items-center justify-between gap-2 shrink-0 min-w-0 max-w-full">
             <Tabs
               variant="segmented"
               value={analyticsLens}
-              onValueChange={(v) => setAnalyticsLens(v as AnalyticsLens)}
+              onValueChange={(v) => handleOpenAnalytics(v as AnalyticsLens)}
               className="min-w-0 max-w-full"
             >
               <Tabs.List
@@ -882,7 +909,7 @@ export function Mt5Dashboard({
                   const LensIcon = lens.icon;
                   return (
                     <Tabs.Trigger key={lens.id} value={lens.id} className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
-                      <LensIcon className="size-3.5 shrink-0" />
+                      <LensIcon className="hidden md:block size-3.5 shrink-0" />
                       <span>{lens.label}</span>
                     </Tabs.Trigger>
                   );

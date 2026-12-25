@@ -234,7 +234,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
           {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
         </Frame.Title>
 
-        <Frame.Action className="flex items-center gap-1.5 flex-wrap shrink-0">
+        <Frame.Action className="flex items-center gap-1.5 flex-wrap max-w-full">
           <ButtonGroup aria-label="Timeframe">
             {(["1D", "1W", "1M", "1Y", "All"] as const).map((tf) => (
               <Button
@@ -244,7 +244,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 size="xs"
                 aria-pressed={timeframe === tf}
                 onClick={() => setTimeframe(tf)}
-                className="h-6 px-2 text-[11px] font-mono font-semibold"
+                className="h-8 sm:h-6 px-1.5 sm:px-2 text-[11px] font-mono font-semibold"
               >
                 {tf}
               </Button>

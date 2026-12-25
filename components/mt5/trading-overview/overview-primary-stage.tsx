@@ -420,7 +420,7 @@ export function OverviewPrimaryStage({
         timeZone: "UTC",
       });
       const headerLabel =
-        w === 0 || month !== lastMonth ? `${monthShort} ${dayOfMonth}` : `${dayOfMonth}`;
+        w === 0 || month !== lastMonth ? isVi ? `${dayOfMonth}/${month + 1}` : `${monthShort} ${dayOfMonth}` : `${dayOfMonth}`;
       lastMonth = month;
 
       const days: ActivityCell[] = [];
@@ -653,13 +653,13 @@ export function OverviewPrimaryStage({
               aria-label={isVi ? "Biểu đồ chính" : "Primary analytics stage"}
               className="max-w-full overflow-x-auto scrollbar-none"
             >
-              <Tabs.Trigger value="equity" className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
-                {isVi ? "Đường Vốn & DD" : "Equity & DD"}
+              <Tabs.Trigger value="equity" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap">
+                {isVi ? <><span className="sm:hidden">Vốn & DD</span><span className="hidden sm:inline">Đường Vốn & DD</span></> : "Equity & DD"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="distribution" className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
+              <Tabs.Trigger value="distribution" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Tuần & Giờ" : "Weekly & Hourly"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="activity" className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
+              <Tabs.Trigger value="activity" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Hoạt động" : "Activity"}
               </Tabs.Trigger>
             </Tabs.List>
@@ -849,7 +849,7 @@ export function OverviewPrimaryStage({
                 </div>
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   {payoffRatio.toFixed(2)}:1
-                  <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                  <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                     (${avgWin.toFixed(0)}/${avgLoss.toFixed(0)})
                   </span>
                 </div>
@@ -860,7 +860,7 @@ export function OverviewPrimaryStage({
                 </div>
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   SQN {sqnVal.toFixed(2)}
-                  <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                  <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                     · Sharpe {sharpeVal.toFixed(2)}
                   </span>
                 </div>
@@ -1228,7 +1228,7 @@ export function OverviewPrimaryStage({
                 </div>
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   {activityMatrix.winDays}/{activityMatrix.activeDays}
-                  <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                  <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                     ({greenDayPct.toFixed(0)}%)
                   </span>
                 </div>
@@ -1243,7 +1243,7 @@ export function OverviewPrimaryStage({
                     ? `${formatSignedUsd(activityMatrix.bestDay.pnl)}`
                     : "—"}
                   {activityMatrix.bestDay && (
-                    <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                    <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                       {activityMatrix.bestDay.dateLabel}
                     </span>
                   )}
@@ -1259,7 +1259,7 @@ export function OverviewPrimaryStage({
                     ? `${formatSignedUsd(activityMatrix.worstDay.pnl)}`
                     : "—"}
                   {activityMatrix.worstDay && (
-                    <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                    <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                       {activityMatrix.worstDay.dateLabel}
                     </span>
                   )}
@@ -1415,7 +1415,7 @@ export function OverviewPrimaryStage({
                 <div className="font-mono font-semibold text-bull mt-0.5 truncate">
                   {yearlyMatrix.bestMonth ? formatSignedUsd(yearlyMatrix.bestMonth.netPnl) : "—"}
                   {yearlyMatrix.bestMonth && (
-                    <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                    <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                       {yearlyMatrix.bestMonth.label}
                     </span>
                   )}
@@ -1429,7 +1429,7 @@ export function OverviewPrimaryStage({
                 <div className="font-mono font-semibold text-bear mt-0.5 truncate">
                   {yearlyMatrix.worstMonth ? formatSignedUsd(yearlyMatrix.worstMonth.netPnl) : "—"}
                   {yearlyMatrix.worstMonth && (
-                    <span className="text-micro font-normal text-muted-foreground ml-1.5">
+                    <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                       {yearlyMatrix.worstMonth.label}
                     </span>
                   )}

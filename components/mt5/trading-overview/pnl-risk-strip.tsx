@@ -56,10 +56,10 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
     <div className={cn("grid grid-cols-1 xl:grid-cols-2 gap-2 items-stretch", className)}>
       {/* Left: Underwater Drawdown & Risk Telemetry */}
       <Frame variant="band" className="rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
-        <Frame.Header className="px-3 py-1.5 flex-wrap gap-2 shrink-0">
+        <Frame.Header className="px-3 py-1.5 flex flex-wrap justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <ShieldAlertIcon className="size-3.5 text-bear shrink-0" />
-            <Frame.Title className="text-xs sm:text-sm font-bold text-foreground truncate">
+            <Frame.Title className="text-xs sm:text-sm font-semibold text-foreground whitespace-normal">
               {isVi ? "Sụt Giảm Vốn (Underwater Drawdown)" : "Underwater Drawdown & Recovery"}
             </Frame.Title>
           </div>
@@ -102,7 +102,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
 
           <Kpi.Group
             orientation="horizontal"
-            className="grid grid-cols-4 gap-0 pt-2 border-t border-border/60 divide-border/60 shrink-0 *:px-2 *:first:ps-0 *:last:pe-0"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-y-2 pt-2 border-t border-border/60 divide-border/60 shrink-0 *:px-2 *:first:ps-0 *:last:pe-0"
           >
             <Kpi className="gap-0.5">
               <Kpi.Title className="text-[11px]">Max DD</Kpi.Title>
@@ -134,10 +134,10 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
 
       {/* Right: R-Multiple Distribution Histogram */}
       <Frame variant="band" className="rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
-        <Frame.Header className="px-3 py-1.5 flex-wrap gap-2 shrink-0">
+        <Frame.Header className="px-3 py-1.5 flex flex-wrap justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <BarChart3Icon className="size-3.5 text-info shrink-0" />
-            <Frame.Title className="text-xs sm:text-sm font-bold text-foreground truncate">
+            <Frame.Title className="text-xs sm:text-sm font-semibold text-foreground whitespace-normal">
               {isVi ? "Phân Phối R-Multiple" : "R-Multiple Distribution"}
             </Frame.Title>
             {rDistribution?.estimatedFromAvgLoss && (
@@ -157,7 +157,8 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
         </Frame.Header>
 
         <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
-          <div className="grid grid-cols-7 gap-1.5 items-end h-28 lg:h-auto lg:flex-1 lg:min-h-[90px] pt-3">
+          <div className="max-sm:overflow-x-auto sm:contents">
+          <div className="max-sm:min-w-[420px] grid grid-cols-7 gap-1.5 items-end h-28 lg:h-auto lg:flex-1 lg:min-h-[90px] pt-3">
             {(rDistribution?.buckets ?? []).map((b) => {
               const heightPct = b.count > 0 ? Math.max(12, Math.round((b.count / maxBucketCount) * 100)) : 4;
               const barColor =
@@ -179,7 +180,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
                   </span>
                   <div className="w-full flex-1 flex items-end">
                     <div
-                      className={cn("w-full rounded-t-md transition-[height,background-color] duration-200", barColor)}
+                      className={cn("w-full rounded-t-md transition-colors duration-200", barColor)}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
@@ -188,13 +189,13 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
             })}
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5 pt-1.5 border-t border-border/60 text-center font-mono shrink-0">
+          <div className="max-sm:min-w-[420px] grid grid-cols-7 gap-1.5 pt-1.5 border-t border-border/60 text-center font-mono shrink-0">
             {(rDistribution?.buckets ?? []).map((b) => (
               <div key={b.bucket} className="min-w-0">
-                <div className="text-[10px] font-bold text-foreground/90 truncate">{b.bucket}</div>
+                <div className="text-[11px] font-medium text-foreground/90">{b.bucket}</div>
                 <div
                   className={cn(
-                    "text-[9px] truncate",
+                    "text-[11px]",
                     b.netPnl > 0.01 ? "text-bull" : b.netPnl < -0.01 ? "text-bear" : "text-muted-foreground",
                   )}
                 >
@@ -204,6 +205,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
                 </div>
               </div>
             ))}
+          </div>
           </div>
         </Frame.Panel>
       </Frame>

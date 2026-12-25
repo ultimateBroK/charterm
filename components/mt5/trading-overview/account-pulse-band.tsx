@@ -151,8 +151,8 @@ export function AccountPulseBand({
 
   const propProgressNode = (
     <div className="w-full space-y-1">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-muted-foreground">
-        <span className="truncate">{propProgressLabel}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-mono tabular-nums text-muted-foreground">
+        <span className="whitespace-normal">{propProgressLabel}</span>
         <span className="shrink-0 font-medium text-foreground">
           {Math.round(Math.min(100, Math.max(0, propProgressPct)))}%
         </span>
@@ -182,7 +182,7 @@ export function AccountPulseBand({
         >
           {/* Cell 1: Equity */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1  [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
               <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                 {isVi ? "Vốn (Equity)" : "Equity"}
               </Kpi.Title>
@@ -202,13 +202,13 @@ export function AccountPulseBand({
             </Kpi.Header>
 
             <Kpi.Content>
-              <Kpi.Value className="text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap">
+              <Kpi.Value className="text-[15px] sm:text-xl xl:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap">
                 <RollingNumber value={equity} format={USD_CURRENCY} duration={420} />
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-1.5">
-              <span className="truncate">
+            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-1.5">
+              <span className="whitespace-normal">
                 {isBalanceSameAsEquity
                   ? isVi
                     ? "Khớp số dư"
@@ -232,7 +232,7 @@ export function AccountPulseBand({
 
           {/* Cell 2: Open Floating P/L or Realized P&L */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1  [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
               <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                 {hasPositions
                   ? isVi
@@ -263,7 +263,7 @@ export function AccountPulseBand({
             <Kpi.Content>
               <Kpi.Value
                 className={cn(
-                  "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
+                  "text-[15px] sm:text-xl xl:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                   hasPositions
                     ? floatingProfit >= 0
                       ? "text-bull"
@@ -285,10 +285,10 @@ export function AccountPulseBand({
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-2">
+            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
               {hasPositions ? (
                 <>
-                  <span className="truncate">
+                  <span className="whitespace-normal">
                     {isTodayRealized
                       ? isVi
                         ? "Chốt hôm nay"
@@ -307,7 +307,7 @@ export function AccountPulseBand({
                 </>
               ) : (
                 <>
-                  <span className="truncate">
+                  <span className="whitespace-normal">
                     {isTodayRealized ? (
                       <>
                         {isVi ? "Tổng" : "Total"}:{" "}
@@ -334,7 +334,7 @@ export function AccountPulseBand({
 
           {/* Cell 3: Prop Runway */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1  [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
               <Kpi.Title className="text-xs font-medium text-muted-foreground inline-flex items-center gap-1 whitespace-nowrap">
                 {(vm.tone === "danger" || vm.tone === "warn") && (
                   <AlertTriangleIcon
@@ -357,7 +357,7 @@ export function AccountPulseBand({
               <Kpi.Content className="items-baseline justify-between gap-2">
                 <Kpi.Value
                   className={cn(
-                    "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
+                    "text-[15px] sm:text-xl xl:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                     vm.tone === "danger"
                       ? "text-bear"
                       : vm.tone === "warn"
@@ -371,7 +371,7 @@ export function AccountPulseBand({
                     duration={420}
                   />
                 </Kpi.Value>
-                <span className="hidden sm:inline text-[11px] text-muted-foreground truncate">
+                <span className="hidden sm:inline text-[11px] text-muted-foreground whitespace-normal">
                   {propBindingLabel}
                 </span>
               </Kpi.Content>
@@ -392,8 +392,8 @@ export function AccountPulseBand({
               )}
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-2">
-              <span className="truncate font-mono">
+            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
+              <span className="whitespace-normal font-mono">
                 {isVi ? "Sàn" : "Floor"} {fmtUsd(vm.bindingMetric.breachThresholdLevel)}
               </span>
               <span className="hidden sm:inline font-mono shrink-0">
@@ -404,7 +404,7 @@ export function AccountPulseBand({
 
           {/* Cell 4: System Edge */}
           <Kpi className="justify-between gap-2">
-            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 sm:flex-nowrap [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
+            <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1  [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
               <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-nowrap">
                 {isVi ? "Lợi thế Hệ thống" : "System Edge"}
               </Kpi.Title>
@@ -419,7 +419,7 @@ export function AccountPulseBand({
               <Kpi.Content className="items-baseline gap-1">
                 <Kpi.Value
                   className={cn(
-                    "text-base sm:text-xl lg:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
+                    "text-[15px] sm:text-xl xl:text-2xl font-mono font-semibold leading-none tracking-tight whitespace-nowrap",
                     expectancyUsd > 0
                       ? "text-bull"
                       : expectancyUsd < 0
@@ -461,8 +461,8 @@ export function AccountPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-2">
-              <span className="font-mono truncate">
+            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
+              <span className="font-mono whitespace-normal">
                 {winRate.toFixed(1)}% WR ({wins}W/{losses}L)
               </span>
               <span className={cn("hidden sm:inline font-mono shrink-0", hasDrawdown && "text-bear")}>

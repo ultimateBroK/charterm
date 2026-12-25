@@ -65,14 +65,14 @@ export function LiveAccountOverview({
         className="shrink-0"
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch xl:flex-1 xl:min-h-[440px]">
         <OverviewPrimaryStage
           account={account}
           risk={risk}
           overview={overview}
           isVi={isVi}
           onOpenAnalytics={onOpenAnalytics}
-          className="xl:col-span-8"
+          className="lg:max-xl:h-[440px] xl:col-span-8"
         />
         <OverviewTacticalRail
           positions={positions}

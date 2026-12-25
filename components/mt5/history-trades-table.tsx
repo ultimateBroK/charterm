@@ -1053,11 +1053,12 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                             <ClockIcon className="size-3 text-info shrink-0" />
                             <span>{durationText || "00:00:00"}</span>
                           </div>
-                          <div className="flex items-center gap-1 font-mono text-muted-foreground truncate">
+                          <div className="flex items-center gap-1 font-mono text-muted-foreground max-[380px]:col-span-2">
                             <CalendarIcon className="size-3 shrink-0" />
                             <span>{openTimeStr}</span>
                           </div>
-                          <div className="flex items-center justify-end gap-1 font-mono text-muted-foreground truncate">
+                          <div className="flex items-center min-[380px]:justify-end gap-1 font-mono text-muted-foreground max-[380px]:col-span-2">
+                            <span className="min-[380px]:hidden">{isVi ? "Đóng" : "Closed"}</span>
                             <span>{closeTimeStr}</span>
                           </div>
                         </div>

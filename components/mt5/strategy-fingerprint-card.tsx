@@ -73,7 +73,7 @@ function DimensionList({
             key={b.key}
             className="flex items-center justify-between gap-2 text-xs py-1 border-b border-border/30 last:border-b-0"
           >
-            <div className="min-w-0 truncate text-foreground/90">
+            <div className="min-w-0 text-foreground/90">
               {isVi ? b.labelVi : b.labelEn}
             </div>
             <div className="flex items-center gap-2.5 shrink-0 font-mono text-[11px] tabular-nums">
@@ -139,7 +139,7 @@ export function StrategyFingerprintCard({
 
   if (loading && !report) {
     return (
-      <div className={cn("rounded-xl p-6 text-xs text-muted-foreground animate-pulse", FROSTED_CARD_SURFACE, className)}>
+      <div role="status" className={cn("rounded-xl p-6 text-xs text-muted-foreground", FROSTED_CARD_SURFACE, className)}>
         {isVi
           ? "Đang giải mã chiến thuật từ lịch sử lệnh MT5 & nến đa khung..."
           : "Reverse-engineering strategy fingerprint from MT5 history & multi-TF candles..."}
@@ -289,7 +289,7 @@ export function StrategyFingerprintCard({
               )}
             >
               <div className="flex items-center justify-between gap-2 w-full">
-                <span className="text-xs font-semibold text-foreground truncate">
+                <span className="text-xs font-semibold text-foreground whitespace-normal">
                   {isVi ? c.labelVi : c.labelEn}
                 </span>
                 <span className="px-1.5 py-0.5 rounded bg-muted/70 font-mono text-[10px] text-foreground shrink-0">
@@ -386,7 +386,7 @@ export function StrategyFingerprintCard({
               className="rounded-lg border border-border/50 bg-background/40 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
             >
               <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2 font-mono">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono">
                   <span className={cn("font-bold", p.type === "BUY" ? "text-bull" : "text-bear")}>
                     {p.type} {p.symbol} {p.volume}L
                   </span>
@@ -454,7 +454,7 @@ export function StrategyFingerprintCard({
               <TableHead className="py-1.5 pr-2">MAE / MFE</TableHead>
               <TableHead className="py-1.5 pr-2">{isVi ? "Chiến thuật" : "Setup"}</TableHead>
               <TableHead className="py-1.5 pr-2">{isVi ? "Vùng Chart" : "Chart Zones"}</TableHead>
-              <TableHead align="end" className="py-1.5 pr-0">Net</TableHead>
+              <TableHead align="end" className="py-1.5 pr-1 max-md:sticky max-md:right-0 max-md:bg-card">Net</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -494,7 +494,7 @@ export function StrategyFingerprintCard({
                 <TableCell
                   align="end"
                   className={cn(
-                    "py-1.5 pr-0 font-bold whitespace-nowrap",
+                    "py-1.5 pr-1 font-semibold whitespace-nowrap max-md:sticky max-md:right-0 max-md:bg-card",
                     t.netPnl > 0 ? "text-bull" : t.netPnl < 0 ? "text-bear" : "text-muted-foreground",
                   )}
                 >

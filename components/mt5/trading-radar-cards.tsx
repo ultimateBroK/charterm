@@ -181,7 +181,7 @@ function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
             className="grid grid-cols-12 items-center gap-1.5 text-[11px] font-mono tabular-nums py-0.5"
           >
             <span className="col-span-3 font-semibold text-foreground truncate">{r.axis}</span>
-            <div className="col-span-4 h-1.5 rounded-full bg-muted/60 overflow-hidden">
+            <div className="col-span-3 h-1.5 rounded-full bg-muted/60 overflow-hidden">
               {r.trades > 0 && (
                 <div
                   className={cn("h-full rounded-full", isPos ? "bg-bull" : "bg-bear")}
@@ -189,7 +189,7 @@ function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
                 />
               )}
             </div>
-            <span className="col-span-2 text-right text-muted-foreground text-[10px]">
+            <span className="col-span-3 text-right text-muted-foreground text-[11px]">
               {r.trades}T{typeof r.winRate === "number" && r.trades > 0 ? `·${r.winRate.toFixed(0)}%` : ""}
             </span>
             <span
@@ -272,10 +272,10 @@ function RadarCardPanel({
 
   return (
     <Frame variant="band" className="rounded-2xl lg:h-full lg:min-h-0 flex flex-col justify-between">
-      <Frame.Header className="px-3 py-1.5 flex-wrap gap-1.5 shrink-0">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider min-w-0">
+      <Frame.Header className="px-3 py-1.5 flex flex-wrap justify-between gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground min-w-0">
           <span className={cn("size-2 rounded-full shrink-0", dotColorClass)} />
-          <Frame.Title className="text-xs font-bold text-foreground uppercase tracking-wider truncate">
+          <Frame.Title className="text-xs font-semibold text-foreground whitespace-normal">
             {title}
           </Frame.Title>
           <InfoIcon className="size-3.5 opacity-50 shrink-0" />
@@ -555,13 +555,13 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
                 return (
                   <div key={lb.label} className="grid grid-cols-12 items-center gap-1.5 text-[11px] font-mono tabular-nums">
                     <span className="col-span-3 font-semibold text-foreground truncate">{lb.label}</span>
-                    <div className="col-span-4 h-1.5 rounded-full bg-muted/60 overflow-hidden">
+                    <div className="col-span-3 h-1.5 rounded-full bg-muted/60 overflow-hidden">
                       <div
                         className={cn("h-full rounded-full", lb.netPnl >= 0 ? "bg-bull" : "bg-bear")}
                         style={{ width: `${sharePct}%` }}
                       />
                     </div>
-                    <span className="col-span-2 text-right text-muted-foreground text-[10px]">
+                    <span className="col-span-3 text-right text-muted-foreground text-[11px]">
                       {lb.trades}T·{lb.winRate.toFixed(0)}%
                     </span>
                     <span className={cn("col-span-3 text-right font-bold", lb.netPnl >= 0 ? "text-bull" : "text-bear")}>
@@ -597,7 +597,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
   return (
     <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-2 items-stretch", className)}>
       <RadarCardPanel
-        title="WEEKDAY"
+        title={isVi ? "Theo ngày" : "Weekday"}
         dotColorClass="bg-info"
         seriesColor="info"
         subtitle={<p className="text-xs font-semibold text-bull">{radars.weekday.subtitle}</p>}
@@ -617,7 +617,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
       />
 
       <RadarCardPanel
-        title="SESSION PROFIT"
+        title={isVi ? "Lợi nhuận theo phiên" : "Session profit"}
         dotColorClass="bg-warn"
         seriesColor="warning"
         subtitle={

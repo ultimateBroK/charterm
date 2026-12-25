@@ -364,7 +364,7 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
               {isVi ? "Danh Mục Gate Stocks / ETF" : "Gate Stocks / ETF Portfolio"}
             </h3>
-            <p className="text-micro text-muted-foreground truncate">
+            <p className="text-micro text-muted-foreground">
               {isVi
                 ? `Giá trị vị thế ${formatMoney(snapshot.metrics.stocksMarketValueUsdt, currency, fx)} · Tiền mặt ${formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)} · Cổ tức ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`
                 : `Market Value ${formatMoney(snapshot.metrics.stocksMarketValueUsdt, currency, fx)} · Cash ${formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)} · Dividends ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`}
@@ -387,18 +387,18 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
       </div>
 
       <Tabs defaultValue="positions" variant="underline" className="flex-1 min-h-0 gap-2">
-        <Tabs.List className="shrink-0">
-          <Tabs.Trigger value="positions">
-            {isVi ? "Vị Thế" : "Positions"}
-            <Tabs.Badge>{snapshot.stockPositions.length}</Tabs.Badge>
+        <Tabs.List className="shrink-0 max-md:w-full max-md:justify-between max-md:gap-0">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="positions">
+            {isVi ? "Vị thế" : "Positions"}
+            <Tabs.Badge className="max-md:hidden">{snapshot.stockPositions.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger value="orders">
-            {isVi ? "Lịch Sử Lệnh" : "Orders"}
-            <Tabs.Badge>{allOrders.length}</Tabs.Badge>
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="orders">
+            {isVi ? "Lịch sử lệnh" : "Orders"}
+            <Tabs.Badge className="max-md:hidden">{allOrders.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger value="transactions">
-            {isVi ? "Dòng Tiền & Cổ Tức" : "Cashflow & Dividends"}
-            <Tabs.Badge>{snapshot.stockTransactions.length}</Tabs.Badge>
+          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="transactions">
+            {isVi ? "Dòng tiền" : "Cashflow"}<span className="hidden md:inline">{isVi ? " & cổ tức" : " & Dividends"}</span>
+            <Tabs.Badge className="max-md:hidden">{snapshot.stockTransactions.length}</Tabs.Badge>
           </Tabs.Trigger>
         </Tabs.List>
 
@@ -409,6 +409,7 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
           <TradingTable
             data={snapshot.stockPositions}
             columns={positionColumns}
+            compact={{ fields: ["symbol", "positionPnl"], below: 1030, isVi }}
             rowKey={(pos) => pos.symbol}
             defaultSort={{ field: "marketValue", direction: "desc" }}
             stickyHeader
@@ -424,6 +425,7 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
           <TradingTable
             data={allOrders}
             columns={orderColumns}
+            compact={{ fields: ["symbol", "statusDesc"], below: 790, isVi }}
             rowKey={(ord) => ord.orderId}
             defaultSort={{ field: "sortTime", direction: "desc" }}
             stickyHeader
@@ -461,6 +463,7 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
           <TradingTable
             data={filteredTx}
             columns={txColumns}
+            compact={{ fields: ["symbolDisplay", "change"], below: 630, isVi }}
             rowKey={(tx, idx) => `${tx.time}-${tx.type}-${tx.refId || idx}`}
             defaultSort={{ field: "time", direction: "desc" }}
             stickyHeader

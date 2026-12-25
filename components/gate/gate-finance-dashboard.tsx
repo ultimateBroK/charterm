@@ -164,18 +164,18 @@ export function GateFinanceDashboard() {
       className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
       {/* Unified Zero-Scroll Cockpit Toolbar */}
-      <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: View Switcher */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Tabs
             variant="segmented"
             value={activeView}
             onValueChange={(value) => handleSelectView(value as GateViewTab)}
-            className="gap-0 max-w-full min-w-0"
+            className="gap-0 max-w-full min-w-0 max-sm:w-full"
           >
             <Tabs.List
               aria-label={isVi ? "Chế độ xem tài khoản Gate" : "Gate account views"}
-              className="max-w-full overflow-x-auto scrollbar-none"
+              className="max-w-full overflow-x-auto scrollbar-none max-sm:w-full max-sm:justify-between"
             >
               {viewTabs.map((tab) => {
                 const Icon = tab.icon;
@@ -183,12 +183,12 @@ export function GateFinanceDashboard() {
                   <Tabs.Trigger
                     key={tab.id}
                     value={tab.id}
-                    className="h-7 px-1.5 sm:px-2 text-[11px] sm:text-caption gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
+                    className="h-9 sm:h-7 px-1 sm:px-2 text-[11px] sm:text-caption gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
                   >
-                    <Icon className="size-3.5 shrink-0" />
+                    <Icon className="hidden lg:block size-3.5 shrink-0" />
                     <span>{tab.label}</span>
                     {tab.count !== undefined && (
-                      <Tabs.Badge className="font-mono text-micro h-4 min-w-4 px-1">
+                      <Tabs.Badge className="max-sm:hidden font-mono text-micro h-4 min-w-4 px-1">
                         <RollingNumber
                           value={tab.count}
                           format={{ maximumFractionDigits: 0 }}
@@ -287,7 +287,7 @@ export function GateFinanceDashboard() {
                 variant="outline"
                 aria-pressed={currency === c}
                 onClick={() => setCurrency(c)}
-                className="h-6 font-mono text-micro px-1.5"
+                className="h-8 sm:h-6 font-mono text-micro px-1.5"
               >
                 {c}
               </Button>
@@ -415,7 +415,7 @@ export function GateFinanceDashboard() {
           </Button>
         </Card>
       ) : (
-        <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+        <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           {activeView === "overview" && (
             <>
               <GateKpiStrip snapshot={snapshot} fx={fx} currency={currency} compact />

@@ -66,11 +66,11 @@ export function GateKpiStrip({
   const cashSharePct = navTotal > 0 ? Math.max(0, 100 - stocksSharePct - earnSharePct - spotSharePct) : 0;
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 shrink-0">
-      {/* Card 1: Total Net Asset Value — Segmented NAV composition */}
+    <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 shrink-0 [&_[data-slot=stat-content]]:basis-36 [&_[data-slot=frame-title]]:whitespace-normal [&_[data-slot=stat-value]]:text-xl xl:[&_[data-slot=stat-value]]:text-2xl">
+      {/* Card 1: Net asset value — Segmented NAV composition */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "Tổng tài sản (NAV)" : "Total Net Asset Value"}
+        title={isVi ? "Tổng tài sản" : "Net asset value"}
         action={snapshot?.unifiedMode ? snapshot.unifiedMode.toUpperCase() : "GATE"}
         label={`UID ${snapshot?.accountUid || "—"}`}
         value={
@@ -101,10 +101,10 @@ export function GateKpiStrip({
         />
       </StatBandCard>
 
-      {/* Card 2: Unrealized & Today PnL — Kpi.Trend + Today footer */}
+      {/* Card 2: Position P&L — Kpi.Trend + Today footer */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "PnL chưa chốt & hôm nay" : "Unrealized & Today PnL"}
+        title={isVi ? "Lãi lỗ vị thế" : "Position P&L"}
         action={<Kpi.Trend value={pnlPct} variant="badge" />}
         label={isVi ? "Lãi / lỗ chưa chốt" : "Unrealized return"}
         value={

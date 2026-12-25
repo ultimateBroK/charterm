@@ -519,7 +519,7 @@ export function TradingOverviewCard({
 
       {/* Section 4: Net daily P&L */}
       <div className={cn(CARD, "p-2.5 flex flex-col min-h-[260px] lg:min-h-0 lg:h-full relative overflow-hidden z-30")}>
-        <div className="flex items-center justify-between mb-1.5 relative z-10 shrink-0 gap-2">
+        <div className="flex flex-wrap items-center justify-between mb-1.5 relative z-10 shrink-0 gap-2">
           <div className="flex items-center gap-2 text-base font-bold text-foreground min-w-0">
             <span className="size-2 rounded-full bg-bull shadow-xs shrink-0" />
             <span className="truncate">Net Daily P&L</span>
@@ -850,7 +850,7 @@ export function TradingOverviewCard({
       )}
 
       {overviewLens === "calendar" && (
-        <TradingCalendarCard account={account} history={history} className="lg:flex-1 lg:min-h-0" />
+        <TradingCalendarCard isVi={isVi} account={account} history={history} className="lg:flex-1 lg:min-h-0" />
       )}
 
       {overviewLens === "performance" && (
@@ -1099,7 +1099,7 @@ export function TradingOverviewCard({
             <div className="relative z-10 shrink-0 bg-muted/50 border border-border px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <LayersIcon className="size-3.5 text-primary shrink-0" />
-                <div className="min-w-0 truncate">
+                <div className="min-w-0 flex flex-wrap items-center">
                   <span className="font-medium text-foreground">
                     {positions.length} {isVi ? "lệnh mở" : "open"}
                   </span>
@@ -1218,7 +1218,7 @@ export function TradingOverviewCard({
                     key={t.id}
                     className="flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-background/40 hover:bg-white/[0.04] transition-colors text-xs font-mono"
                   >
-                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span
                         className={cn(
                           "px-1 py-0.5 rounded text-[9px] font-bold shrink-0",
@@ -1227,7 +1227,7 @@ export function TradingOverviewCard({
                       >
                         {t.type}
                       </span>
-                      <span className="font-bold text-foreground truncate">{t.symbol}</span>
+                      <span className="font-semibold text-foreground">{t.symbol}</span>
                       {typeof t.volume === "number" && t.volume > 0 && (
                         <span className="text-[10px] text-muted-foreground shrink-0">
                           {formatTradeVolume(t.volume, t.symbol, isPropr, "L")}
@@ -1238,7 +1238,7 @@ export function TradingOverviewCard({
                           {t.duration}
                         </span>
                       )}
-                      <span className="text-[10px] text-muted-foreground/75 shrink-0">{t.closeDate}</span>
+                      <span className="text-[11px] text-muted-foreground shrink-0 max-sm:basis-full">{t.closeDate}</span>
                     </div>
                     <span
                       className={cn(

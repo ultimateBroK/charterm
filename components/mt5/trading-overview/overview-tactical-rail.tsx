@@ -141,7 +141,7 @@ export function OverviewTacticalRail({
   }, [sessionSummary.items]);
 
   return (
-    <div className={cn("flex flex-col gap-3 min-w-0 lg:h-full lg:min-h-0", className)}>
+    <div className={cn("flex flex-col gap-3 min-w-0 lg:h-full lg:min-h-0 [&_[data-slot=frame-description]]:whitespace-normal! [&_[data-slot=frame-title]]:whitespace-normal!", className)}>
       {/* Panel 1: Session Edge — pure Frame + Frame.Row list */}
       <Frame className="shrink-0 flex flex-col">
         <Frame.Header>
@@ -183,7 +183,7 @@ export function OverviewTacticalRail({
                       </Badge>
                     )}
                   </Frame.Title>
-                  <Frame.Description className="text-micro font-mono tabular-nums">
+                  <Frame.Description className="text-micro font-mono tabular-nums whitespace-normal">
                     {sess.trades > 0
                       ? `${sess.trades}T · ${sess.winRate.toFixed(0)}% WR · PF ${pfDisplay} · ${sess.avgDuration || "—"}`
                       : isVi
@@ -258,14 +258,14 @@ export function OverviewTacticalRail({
             onClick={onNavigateTab ? () => onNavigateTab("positions") : undefined}
             className="py-2"
           >
-            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
+            <Frame.Media className={cn("max-sm:hidden size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <LayersIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
               <Frame.Title as="p" className="text-caption">
                 {isVi ? "Vị thế đang mở" : "Open Positions"}
               </Frame.Title>
-              <Frame.Description className="text-micro font-mono tabular-nums">
+              <Frame.Description className="text-micro font-mono tabular-nums whitespace-normal">
                 {positions.length > 0
                   ? `${positions.length} ${isVi ? "lệnh mở" : "active"} · ${summarizeVenueVolume(positions, isPropr, "lots").formatted}`
                   : isVi
@@ -296,7 +296,7 @@ export function OverviewTacticalRail({
             onClick={onNavigateTab ? () => onNavigateTab("history") : undefined}
             className="py-2"
           >
-            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
+            <Frame.Media className={cn("max-sm:hidden size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ActivityIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
@@ -352,7 +352,7 @@ export function OverviewTacticalRail({
             onClick={onNavigateTab ? () => onNavigateTab("rules") : undefined}
             className="py-2"
           >
-            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
+            <Frame.Media className={cn("max-sm:hidden size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ShieldAlertIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
@@ -393,14 +393,14 @@ export function OverviewTacticalRail({
             onClick={onOpenShadow}
             className="py-2"
           >
-            <Frame.Media className={cn("size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
+            <Frame.Media className={cn("max-sm:hidden size-8 rounded-lg text-muted-foreground", FROSTED_PANEL_SUBCARD)}>
               <ScaleIcon className="size-4" />
             </Frame.Media>
             <Frame.Content>
               <Frame.Title as="p" className="text-caption">
                 {isVi ? "Kỷ luật hành vi" : "Behavioral Discipline"}
               </Frame.Title>
-              <Frame.Description className="text-micro truncate">
+              <Frame.Description className="text-micro whitespace-normal">
                 {topHabit.label}
               </Frame.Description>
             </Frame.Content>

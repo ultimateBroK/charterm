@@ -16,7 +16,6 @@ import {
   TargetIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
-  SparklesIcon,
   ZapIcon,
   CoinsIcon,
   TrendingUpIcon,
@@ -523,7 +522,7 @@ export function RiskGuardCard({
                   className="hidden sm:inline-flex font-mono font-semibold border-border/40 bg-muted/40 text-muted-foreground"
                   title={isVi ? `Khớp tự động từ thông tin tài khoản (${risk.autoDetection.detectedFrom})` : `Auto-detected from account (${risk.autoDetection.detectedFrom})`}
                 >
-                  <ZapIcon className="size-2.5 text-warn animate-pulse" />
+                  <ZapIcon className="size-2.5 text-warn" />
                   <span>{isVi ? "Tự nhận diện" : "Auto-detect"}</span>
                 </Badge>
               )}
@@ -557,14 +556,13 @@ export function RiskGuardCard({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="px-2.5 text-xs font-semibold gap-1.5"
+                  className="px-2.5 text-xs font-semibold gap-1.5 max-w-full h-auto py-2"
                 />
               }
             >
-              <SparklesIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
               <span className="font-bold">{displayFirmShort}</span>
               <span className="text-muted-foreground/60">·</span>
-              <span className="font-semibold truncate max-w-[120px] sm:max-w-[150px]">
+              <span className="font-medium text-left whitespace-normal">
                 {isLiveProprOverride
                   ? displayModelTitle
                   : risk.selectedModel
@@ -573,7 +571,7 @@ export function RiskGuardCard({
               </span>
               <ChevronDownIcon className="size-3 opacity-60 ml-0.5" />
             </Menu.Trigger>
-            <Menu.Content align="end" className="w-88 max-h-[460px] overflow-y-auto">
+            <Menu.Content align="end" className="w-88 max-w-[calc(100vw-1.5rem)] max-h-[min(460px,var(--available-height))] overflow-y-auto">
               <Menu.Group>
                 <Menu.GroupLabel className="flex items-center justify-between">
                   <span>{isVi ? "Chọn Loại Tài Khoản (Model)" : "Select Account Model"}</span>
@@ -702,7 +700,7 @@ export function RiskGuardCard({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="px-2.5 text-xs font-semibold gap-1.5"
+                  className="px-2.5 text-xs font-semibold gap-1.5 max-w-full h-auto py-2"
                   title={isVi ? "Cấu hình chi tiết thông số quỹ" : "Custom parameters"}
                 >
                   <SlidersHorizontalIcon className="size-3.5" style={{ color: effectiveAccentColor }} />
@@ -1015,7 +1013,7 @@ export function RiskGuardCard({
               <span className="shrink-0">{risk.resetInfo?.resetTimeLocalFormatted}</span>
             </div>
             <div
-              className="truncate text-[10.5px] opacity-85"
+              className="text-[11px] text-muted-foreground"
               title={isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn}
             >
               {risk.config.firm === "propr" && (
@@ -1084,7 +1082,7 @@ export function RiskGuardCard({
                 <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0">
                   <ShieldAlertIcon className="size-3.5" />
                 </div>
-                <span className="truncate">{isVi ? "Đệm lỗ tối đa (Max DD)" : "Max DD Buffer"}</span>
+                <span className="truncate">{isVi ? "Đệm lỗ tối đa" : "Max DD Buffer"}</span>
               </span>
               <span
                 className={cn(
@@ -1154,7 +1152,7 @@ export function RiskGuardCard({
                 <div className="size-6 rounded-md bg-muted/50 text-muted-foreground ring-1 ring-border-subtle flex items-center justify-center shrink-0">
                   <TargetIcon className="size-3.5" />
                 </div>
-                <span className="text-foreground font-semibold truncate">{isVi ? "Mục tiêu lợi nhuận" : "Profit Target"}</span>
+                <span className="text-foreground font-semibold">{isVi ? "Mục tiêu lợi nhuận" : "Profit Target"}</span>
                 {risk.profitTarget.isCustom && (
                   <span
                     className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-bull/15 text-bull border border-bull/30 shrink-0"
@@ -1419,7 +1417,7 @@ export function RiskGuardCard({
                       ? "Ngày có lãi (≥0.5%)"
                       : "Min Profitable Days"
                     : isVi
-                    ? "Ngày giao dịch hợp lệ"
+                    ? "Ngày hợp lệ"
                     : "Valid Trading Days"}
                 </span>
               </span>
@@ -1576,7 +1574,7 @@ export function RiskGuardCard({
             },
             {
               id: "target-runway",
-              label: isVi ? "Tiến độ đạt Target" : "Target Progress",
+              label: isVi ? "Tiến độ" : "Target Progress",
               valueText:
                 targetRRemaining != null
                   ? risk.profitTarget.isAchieved
@@ -1616,15 +1614,15 @@ export function RiskGuardCard({
               </Frame.Header>
 
               <Frame.Panel className="flex-1 flex flex-col justify-between divide-y divide-border/60 p-0">
-                {/* Section A: Equity Corridor & Survival Meter */}
+                {/* Section A: Equity buffer */}
                 <div className="p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="size-6 rounded-md bg-bull/15 text-bull ring-1 ring-bull/30 flex items-center justify-center shrink-0">
                         <TrendingUpIcon className="size-3.5" />
                       </div>
-                      <h4 className="text-xs font-bold text-foreground truncate">
-                        {isVi ? "Thước đo sinh tồn & Hành lang Equity" : "Equity Corridor & Survival Meter"}
+                      <h4 className="text-xs font-semibold text-foreground">
+                        {isVi ? "Khoảng an toàn của vốn" : "Equity Corridor & Survival Meter"}
                       </h4>
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
@@ -1682,7 +1680,7 @@ export function RiskGuardCard({
                       <div className="size-6 rounded-md bg-primary/15 text-primary ring-1 ring-primary/30 flex items-center justify-center shrink-0">
                         <SlidersHorizontalIcon className="size-3.5" />
                       </div>
-                      <h4 className="text-xs font-bold text-foreground truncate">
+                      <h4 className="text-xs font-semibold text-foreground">
                         {isVi ? "Độ bền R-Multiple & Ngân sách rủi ro" : "R-Multiple Runway & Risk Budget"}
                       </h4>
                     </div>
@@ -1766,7 +1764,7 @@ export function RiskGuardCard({
                       {isVi ? "Giờ Reset ngày" : "Daily Reset"}
                     </span>
                     <span
-                      className="text-foreground font-semibold font-mono text-xs truncate block"
+                      className="text-foreground font-semibold font-mono text-xs block"
                       title={`${(isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn) || ""} (${
                         risk.config.firm === "propr"
                           ? isVi
@@ -1784,7 +1782,7 @@ export function RiskGuardCard({
                       {risk.resetInfo?.resetTimeFormatted || getModelResetTime(risk.selectedModel, localeKey)}
                       {liveCountdown ? ` · ${isVi ? `Còn ${liveCountdown}` : `${liveCountdown} left`}` : ""}
                     </span>
-                    <span className="text-[11px] text-muted-foreground font-mono block truncate">
+                    <span className="text-[11px] text-muted-foreground font-mono block">
                       {risk.config.firm === "propr"
                         ? isVi
                           ? "Giờ UTC cố định (Không đổi DST)"
@@ -1847,9 +1845,9 @@ export function RiskGuardCard({
                         size="xs"
                         aria-pressed={isSelected}
                         onClick={() => handleSelectAssetClass(asset.id)}
-                        className="h-7 flex-1 gap-1.5 px-2 text-xs font-semibold select-none shrink-0"
+                        className="h-9 sm:h-7 flex-1 gap-1.5 px-1 sm:px-2 text-[11px] sm:text-xs font-medium select-none"
                       >
-                        <Icon className={cn("size-3.5", isSelected ? "text-primary" : "text-current")} />
+                        <Icon className={cn("hidden sm:block size-3.5", isSelected ? "text-primary" : "text-current")} />
                         <span>{isVi ? asset.labelVi.split("(")[0].trim() : asset.labelEn}</span>
                       </Button>
                     );
@@ -1862,7 +1860,7 @@ export function RiskGuardCard({
                     <span className="text-muted-foreground block text-[10px] uppercase">
                       {isVi ? "Đòn bẩy" : "Leverage"}
                     </span>
-                    <strong className="text-foreground font-bold truncate block">
+                    <strong className="text-foreground font-semibold block">
                       {risk.activeProductRule.maxLeverage}
                     </strong>
                   </div>
@@ -1870,7 +1868,7 @@ export function RiskGuardCard({
                     <span className="text-muted-foreground block text-[10px] uppercase">
                       {isVi ? "Max Lot" : "Max Lot"}
                     </span>
-                    <strong className="text-foreground font-bold truncate block">
+                    <strong className="text-foreground font-semibold block">
                       {risk.activeProductRule.maxRecommendedLots} lots
                     </strong>
                   </div>
@@ -1878,7 +1876,7 @@ export function RiskGuardCard({
                     <span className="text-muted-foreground block text-[10px] uppercase">
                       {isVi ? "1R đề xuất" : "Rec 1R"}
                     </span>
-                    <strong className="text-foreground font-bold truncate block">
+                    <strong className="text-foreground font-semibold block">
                       {risk.activeProductRule.recommendedRiskPerTrade}
                     </strong>
                   </div>
@@ -1899,7 +1897,7 @@ export function RiskGuardCard({
                     >
                       <ShieldCheckIcon className="size-3" />
                     </div>
-                    <span className="truncate">
+                    <span className="whitespace-normal text-left">
                       {isVi ? `Quy định tin tức & cuối tuần (${displayFirmName})` : `News & Weekend Rules (${displayFirmName})`}
                     </span>
                   </div>

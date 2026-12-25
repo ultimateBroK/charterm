@@ -937,6 +937,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     stickyHeader
                     maxHeight="100%"
                     scrollLabel={m.openPositionsTitle}
+          compact={{ fields: ["symbol", "profit"], below: 1100, isVi }}
                     data={sortedPositions}
                     columns={columns}
                     rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
@@ -964,7 +965,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="bg-muted/60 border border-border rounded-xl p-1.5 sm:p-2 text-primary">
+          <div className="hidden sm:block text-muted-foreground">
             <LayersIcon className="size-4 sm:size-5" />
           </div>
           <div>
@@ -1008,11 +1009,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 sm:flex-none">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative max-sm:w-full sm:flex-none">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <input
               type="text"
+              aria-label={m.searchPlaceholder}
               placeholder={m.searchPlaceholder}
               value={effectiveSearchTerm}
               onChange={(e) => setInternalSearchTerm(e.target.value)}
@@ -1020,7 +1022,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             />
           </div>
 
-          <div className="px-2.5 py-1 rounded-xl border border-border/80 bg-card/60 dark:bg-black text-xs font-bold font-mono flex items-center gap-1.5 shrink-0">
+          <div className="max-sm:w-full max-sm:justify-between sm:px-2 py-1 text-xs font-semibold font-mono flex items-center gap-1.5 shrink-0">
             <span className="font-sans font-medium text-muted-foreground">
               {m.totalPnl}:
             </span>
@@ -1035,6 +1037,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           stickyHeader
           maxHeight="480px"
           scrollLabel={m.openPositionsTitle}
+          compact={{ fields: ["symbol", "profit"], below: 1100, isVi }}
           data={sortedPositions}
           columns={columns}
           rowKey={(p, idx) =>
