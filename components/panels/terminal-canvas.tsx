@@ -283,7 +283,25 @@ export function TerminalCanvas({
   isSplitRef.current = isSplit;
   const splitRatioRef = useRef(chartLayoutPrefs.splitRatio);
   splitRatioRef.current = chartLayoutPrefs.splitRatio;
+  const effectiveLayoutModeRef = useRef(effectiveLayoutMode);
+  effectiveLayoutModeRef.current = effectiveLayoutMode;
   const isApplyingSplitLayoutRef = useRef(false);
+
+  const getGlideScaleForPane = useCallback((paneId: ChartPaneId): number => {
+    if (!isSplitRef.current || effectiveLayoutModeRef.current !== "split-vertical") {
+      return 1;
+    }
+    const liveLayout = splitGroupRef.current?.getLayout();
+    const p0 = liveLayout?.["pane-0"];
+    const p1 = liveLayout?.["pane-1"];
+    if (typeof p0 === "number" && typeof p1 === "number" && p0 + p1 > 0) {
+      return paneId === "pane-0" ? p0 / (p0 + p1) : p1 / (p0 + p1);
+    }
+    const ratio = splitRatioRef.current;
+    return paneId === "pane-0" ? ratio / 100 : (100 - ratio) / 100;
+  }, []);
+  const getPane0GlideScale = useCallback(() => getGlideScaleForPane("pane-0"), [getGlideScaleForPane]);
+  const getPane1GlideScale = useCallback(() => getGlideScaleForPane("pane-1"), [getGlideScaleForPane]);
 
   useEffect(() => {
     if (!isSplit) {
@@ -931,6 +949,7 @@ export function TerminalCanvas({
                     {...sharedPaneProps}
                     paneId="pane-0"
                     isActive={!isSplit || resolvedActivePaneId === "pane-0"}
+                    layoutGlideScale={getPane0GlideScale}
                     seamlessSplitHeader={seamlessSplitHeader}
                     sameSplitSymbol={sameSplitSymbol}
                     onRegisterPaneActions={handleRegisterPaneActions}
@@ -977,6 +996,7 @@ export function TerminalCanvas({
                         {...sharedPaneProps}
                         paneId="pane-1"
                         isActive={resolvedActivePaneId === "pane-1"}
+                        layoutGlideScale={getPane1GlideScale}
                         seamlessSplitHeader={seamlessSplitHeader}
                         sameSplitSymbol={sameSplitSymbol}
                         onRegisterPaneActions={handleRegisterPaneActions}

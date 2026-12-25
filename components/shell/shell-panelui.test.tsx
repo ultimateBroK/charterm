@@ -284,6 +284,29 @@ describe("App Shell PanelUI compliance", () => {
     );
     expect(auroraResizeGlideSrc).toContain('detail.mode === "live-resize" || detail.axis === "y"');
     expect(auroraResizeGlideSrc).toContain('detail.mode === "snap-crisp"');
+    expect(auroraResizeGlideSrc).toContain("scaleLayoutGlideDetail");
+    expect(auroraResizeGlideSrc).toContain("shouldShrinkBacking");
+
+    const auroraRenderLoopSrc = readFileSync(
+      join(process.cwd(), "packages/react/src/use-aurora-render-loop.ts"),
+      "utf8",
+    );
+    expect(auroraRenderLoopSrc).toContain("lastRenderedScalesDimsRef");
+
+    expect(terminalCanvasSrc).toContain("layoutGlideScale={getPane0GlideScale}");
+    expect(terminalCanvasSrc).toContain("layoutGlideScale={getPane1GlideScale}");
+
+    const terminalChartPaneSrc = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/terminal-chart-pane.tsx"),
+      "utf8",
+    );
+    expect(terminalChartPaneSrc).toContain("layoutGlideScale={layoutGlideScale}");
+
+    const hostAuroraChartSrc = readFileSync(
+      join(process.cwd(), "components/charts/aurora-chart.tsx"),
+      "utf8",
+    );
+    expect(hostAuroraChartSrc).toContain("layoutGlideScale");
 
     expect(deskShellSrc).not.toContain('data-shell-chrome="pinned-nav-dock-bay"');
     const railNavSrc = readFileSync(

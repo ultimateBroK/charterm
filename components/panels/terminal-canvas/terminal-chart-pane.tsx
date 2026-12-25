@@ -144,6 +144,7 @@ export type TerminalChartPaneProps = {
   syncTime: boolean;
   syncDateRange: boolean;
   syncDrawings: boolean;
+  layoutGlideScale?: number | (() => number);
   // Shared lifted account/calendar state (never refetched per pane)
   calendarData: DeskCalendarResponse | null;
   positions: Mt5Position[];
@@ -208,6 +209,7 @@ export function TerminalChartPane({
   syncTime,
   syncDateRange,
   syncDrawings,
+  layoutGlideScale,
   calendarData,
   positions,
   pendingOrders,
@@ -1168,6 +1170,7 @@ export function TerminalChartPane({
               syncTime={isSplit && syncTime}
               syncDateRange={isSplit && syncDateRange}
               syncDrawings={isSplit && syncDrawings}
+              layoutGlideScale={layoutGlideScale}
               drawingStorageKey={
                 isSplit && !syncDrawings && paneId === "pane-1"
                   ? `aurora:drawings:${displayChart.symbol.toUpperCase()}:pane-1`
