@@ -129,7 +129,7 @@ export class GateSpotWsClient extends BaseReconnectingWebSocket<GateWsCandleCall
     }
   }
 
-  protected parseAndDispatch(data: any): void {
+  protected parseAndDispatch(data: string | { toString(): string }): void {
     try {
       const msg = typeof data === "string" ? JSON.parse(data) : JSON.parse(data.toString());
       if (msg.channel !== "spot.candlesticks" || (msg.event !== "update" && msg.event !== "all")) {

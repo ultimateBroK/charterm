@@ -40,10 +40,10 @@ export async function renderGrowthChartPng(
       .toBuffer();
 
     return png;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[GrowthChart] Sharp rasterization failed:", err);
     throw new Error(
-      `Không thể kết xuất ảnh đồ thị tăng trưởng: ${err?.message || "Unknown sharp error"}`
+      `Không thể kết xuất ảnh đồ thị tăng trưởng: ${(err instanceof Error ? err.message : undefined) || "Unknown sharp error"}`
     );
   }
 }

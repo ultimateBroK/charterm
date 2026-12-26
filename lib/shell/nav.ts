@@ -8,9 +8,10 @@ import {
 } from "lucide-react";
 
 export type ShellHubKey = "terminal" | "macro" | "portfolio" | "ai" | "blog";
+export type ShellHubHref = "/" | "/macro" | "/portfolio" | "/chat" | "/blog";
 export type ShellHubItem = {
   key: ShellHubKey;
-  href: string;
+  href: ShellHubHref;
   labelVi: string;
   labelEn: string;
   mobileLabelVi?: string;

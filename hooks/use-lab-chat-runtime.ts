@@ -148,7 +148,8 @@ export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
             text = firstUserMessage.content;
           } else if (Array.isArray(firstUserMessage.content)) {
             const textPart = firstUserMessage.content.find(
-              (p: any) => p?.type === "text" && typeof p?.text === "string",
+              (p): p is { type: "text"; text: string } =>
+                typeof p === "object" && p !== null && "type" in p && p.type === "text" && "text" in p && typeof p.text === "string",
             );
             text = textPart?.text ?? "";
           }

@@ -409,8 +409,11 @@ export function safeRoundRect(
   h: number,
   r: number,
 ): void {
-  if (typeof (ctx as any).roundRect === "function") {
-    (ctx as any).roundRect(x, y, w, h, r);
+  const ctxWithRoundRect = ctx as CanvasRenderingContext2D & {
+    roundRect?: (x: number, y: number, w: number, h: number, r: number) => void;
+  };
+  if (typeof ctxWithRoundRect.roundRect === "function") {
+    ctxWithRoundRect.roundRect(x, y, w, h, r);
   } else {
     ctx.rect(x, y, w, h);
   }

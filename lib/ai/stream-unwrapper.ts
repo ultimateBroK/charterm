@@ -7,9 +7,9 @@
  * - Drops trailing \n``` or ```
  * - Passes through all regular content with zero latency.
  */
-import type { TextStreamPart } from "ai";
+import type { TextStreamPart, ToolSet } from "ai";
 
-export function unwrapMarkdownStream<TOOLS extends Record<string, any>>(): TransformStream<
+export function unwrapMarkdownStream<TOOLS extends ToolSet>(): TransformStream<
   TextStreamPart<TOOLS>,
   TextStreamPart<TOOLS>
 > {

@@ -46,11 +46,12 @@ export function createApiHandler<TInput = void, TOutput = unknown>(
       }
 
       return apiSuccess(result, { headers: options.headers });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("[API Handler Error]", err);
       const message = err instanceof Error ? err.message : String(err);
-      const status = typeof err?.status === "number" ? err.status : 500;
-      const code = err?.code || (status === 502 ? "UPSTREAM" : "INTERNAL_ERROR");
+      const errObj = typeof err === "object" && err !== null ? (err as { status?: unknown; code?: unknown }) : undefined;
+      const status = typeof errObj?.status === "number" ? errObj.status : 500;
+      const code = typeof errObj?.code === "string" && errObj.code ? errObj.code : status === 502 ? "UPSTREAM" : "INTERNAL_ERROR";
       return apiError(message, code, status);
     }
   };

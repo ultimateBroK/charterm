@@ -15,7 +15,7 @@ export async function validateBody<T>(
   let rawBody: unknown;
   try {
     rawBody = await req.json();
-  } catch (err: any) {
+  } catch {
     const errorMsg = "Invalid JSON body";
     return {
       success: false,

@@ -18,6 +18,7 @@ function readClientLocale(): Locale | null {
 }
 
 export const Route = createFileRoute("/_desk")({
+  validateSearch: (search: Record<string, unknown>): Record<string, unknown> => search,
   loader: async () => {
     return { serverLocale: readClientLocale() };
   },

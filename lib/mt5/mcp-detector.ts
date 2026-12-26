@@ -84,12 +84,12 @@ export async function probeMt5McpEndpoint(
       error: result.error || "Server did not return account info",
       lastChecked: now,
     };
-  } catch (e: any) {
+  } catch (e: unknown) {
     return {
       endpoint,
       port,
       online: false,
-      error: e?.message || "Connection failed",
+      error: (e instanceof Error ? e.message : undefined) || "Connection failed",
       lastChecked: now,
     };
   }

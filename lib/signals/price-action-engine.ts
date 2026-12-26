@@ -1114,11 +1114,15 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const rawLastBar = rawBars.length ? rawBars[rawBars.length - 1]! : null;
   const tfMs = TIMEFRAME_MS[timeframe] ?? 900_000;
 
+  const rawLastClosed =
+    rawLastBar && "isClosed" in rawLastBar && typeof rawLastBar.isClosed === "boolean"
+      ? rawLastBar.isClosed
+      : undefined;
   const isUnclosed = rawLastBar
     ? input.isLiveBarUnclosed !== undefined
       ? input.isLiveBarUnclosed
-      : (rawLastBar as any).isClosed !== undefined
-        ? !(rawLastBar as any).isClosed
+      : rawLastClosed !== undefined
+        ? !rawLastClosed
         : (Date.now() >= rawLastBar.timestamp && Date.now() < rawLastBar.timestamp + tfMs)
     : false;
 

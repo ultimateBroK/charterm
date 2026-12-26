@@ -174,11 +174,14 @@ export default defineConfig({
         res.on("error", (err: unknown) => {
           if (isBenignNetworkError(err)) return;
         });
-        if (req.socket && !(req.socket as any).__benignPatched) {
-          (req.socket as any).__benignPatched = true;
-          req.socket.on("error", (err: unknown) => {
-            if (isBenignNetworkError(err)) return;
-          });
+        if (req.socket) {
+          const sock = req.socket as typeof req.socket & { __benignPatched?: boolean };
+          if (!sock.__benignPatched) {
+            sock.__benignPatched = true;
+            req.socket.on("error", (err: unknown) => {
+              if (isBenignNetworkError(err)) return;
+            });
+          }
         }
         next();
       });

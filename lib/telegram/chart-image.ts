@@ -594,7 +594,7 @@ export function buildPositionChartSvg(
     effectiveCurrentPrice >= range.min &&
     effectiveCurrentPrice <= range.max
   ) {
-    const key = isClosed ? "CLOSE" : "NOW";
+    const key: "CLOSE" | "NOW" = isClosed ? "CLOSE" : "NOW";
     let startX = lastBarX;
     if (isClosed && (position.closeTime || subPositions[0]?.closeTime)) {
       const closeBarIdx = findEntryBarIndex(bars, {
@@ -605,7 +605,7 @@ export function buildPositionChartSvg(
       startX = xAt(closeBarIdx);
     }
     levelDefs.push({
-      key: key as any,
+      key,
       price: effectiveCurrentPrice,
       color: CHART_COLORS.now,
       startX,

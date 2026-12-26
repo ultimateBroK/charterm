@@ -154,7 +154,7 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
     }
   }
 
-  protected parseAndDispatch(data: any): void {
+  protected parseAndDispatch(data: string | { toString(): string }): void {
     try {
       const msg = typeof data === "string" ? JSON.parse(data) : JSON.parse(data.toString());
 
