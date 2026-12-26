@@ -528,15 +528,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
+    title: "E8 Markets 2026: Luật 5 gói SimFi™, Drawdown và lưu ý cho trader Việt",
     subtitle:
-      "Nghiên cứu kiểm toán trực tiếp từ 18 tài liệu gốc trên help.e8markets.com/en/ và hồ sơ Trustpilot 04/12/2026: giải phẫu E8 One, E8 Pro, E8 Classic (v.2), E8 Signature & E8 Zero, cơ chế khóa sàn sau Payout 1, cửa sổ tin tức ±5 phút, trần $200.000 và lệnh cấm Futures đối với KYC Việt Nam.",
+      "Đối chiếu 30 tài liệu Help Center E8 và Trustpilot 04/12/2026: 5 gói 1-Phase, khóa sàn sau Payout 1, tin tức ±5 phút, trần $200K và lưu ý Futures VN.",
     excerpt:
-      "Bản phân tích toàn diện quỹ E8 Markets (tiền thân E8 Funding, thành lập 2021 tại Dallas): đối chiếu thông số 5 dòng tài khoản 1-Phase SimFi™, biểu phí gốc $29–$2.598, 4 biến thể Drawdown, công thức 40%/35% Best Day, cơ chế giữ 50% Buffer + Cap 2%/ngày của E8 Pro, thống kê chi trả $76,7M+ (11h–24h), cảnh báo Trustpilot đang bị ẩn điểm và bộ mô phỏng Payout tương tác.",
+      "Ghi chép về quỹ E8 Markets (tiền thân E8 Funding, lập 2021 tại Dallas): 5 gói 1-Phase SimFi™, giá gốc $29–$2.598, 4 cơ chế Drawdown, Best Day 40%/35%, Buffer 50/50 + Cap 2%/ngày của E8 Pro, số liệu $76,7M+ (11h/24h), cờ Trustpilot và bộ mô phỏng Payout.",
     category: "prop-firms",
     categoryName: "Nghiên cứu Quỹ Prop · E8 Markets",
     themeColor: "blue",
-    readTime: "26 phút đọc",
+    readTime: "12 phút đọc",
     date: "4 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
@@ -561,7 +561,7 @@ export const BLOG_POSTS: BlogPost[] = [
     stats: [
       { label: "Tổng chi trả công bố", value: "$76,7M+ · 22.606 payouts" },
       { label: "Trung vị duyệt / về ví", value: "11h duyệt · 24h (Rise/WM)" },
-      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K · Cấm Futures" },
+      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K · Hạn chế Futures" },
     ],
   },
   {
