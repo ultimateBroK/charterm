@@ -717,7 +717,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd",
     title: "TradersYard 2026: Luật Futures Standard/Premium và khác biệt với CFD",
     subtitle:
-      "Pháp nhân Vienna FN 543439a, giấy phép CME $117.120/năm, payout $65.209, EoD Trailing 0%, bẫy Consistency cộng dồn và so sánh CFD.",
+      "Pháp nhân Vienna FN 543439a, giấy phép CME $117.120/năm, payout on-chain 30N $65.209, EoD Trailing 0%, bẫy Consistency cộng dồn và so sánh CFD.",
     excerpt:
       "Đánh giá quỹ TradersYard (tradersyard.com): pháp nhân Áo FN 543439a, hậu thuẫn Andromeda, ví on-chain $65.209, cảnh báo Trustpilot, 8 gói Standard/Premium ($49–$699, $0/tháng), Consistency cộng dồn, Carry-Forward 50%, Move to Live $12.750 và khác biệt với quỹ CFD.",
     category: "prop-firms",

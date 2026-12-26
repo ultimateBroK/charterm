@@ -290,7 +290,7 @@ const PROHIBITED_ROWS = [
   {
     level: "Cấp 2 · Cấm vĩnh viễn",
     rule: "Copy, Hedge chéo & EA",
-    detail: "Cấm copy nhóm, hedge chéo, latency arb, ăn gap, churning, EA ngoài.",
+    detail: "Cấm copy nhóm, hedge chéo, latency arb, ăn gap, churning, EA không sở hữu mã nguồn.",
   },
 ];
 
@@ -802,7 +802,7 @@ export function TradersyardFuturesPropFirmArticle() {
           <li>Lãi mới tối thiểu 1% vốn gốc/chu kỳ ($1.000 trên $100K); rút tối thiểu 1%.</li>
           <li>Carry-Forward 50%: rút tối đa 50% tổng lãi trên vốn gốc (gồm phần giữ lại kỳ trước); 50% còn lại cộng dồn kỳ sau.</li>
           <li>Chia bậc: 100% cho $300 đầu, 90% phần trên $300 (giveaway $10K rút 1 lần trần $500).</li>
-          <li>Duyệt 1–2 ngày làm việc sau KYC (thực tế 4–6 giờ); trễ quá 48 giờ làm việc thưởng thêm 1% (max $500).</li>
+          <li>Duyệt 1–2 ngày làm việc sau KYC (thực tế 4–6 giờ); trễ quá 48 giờ làm việc thưởng thêm 1% tổng quỹ thưởng (max $500).</li>
         </ArticleList>
       </ArticleSection>
 
