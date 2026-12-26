@@ -19,7 +19,7 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd": "TradersYard 2026: Luật Futures Standard/Premium và khác biệt với CFD",
   "huong-dan-su-dung-va-ket-hop-chi-bao-charterm": "Bản đồ 9 chỉ báo & Nghệ thuật Hợp lưu: Hướng dẫn minh họa cách kết hợp để kiếm tiền bền vững",
   "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Giải phẫu 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
-  "propr-hyperliquid-prop-firm-luat-va-so-lieu": "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.6 và dữ liệu onchain 2026",
+  "propr-hyperliquid-prop-firm-luat-va-so-lieu": "Propr (propr.xyz): Luật v1.0.6, phí 5 gói và dữ liệu Hyperliquid",
   "ba-tang-mien-tru-bo-luat-hinh-su-2026": "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
   "viet-nam-trung-quoc-mini-kiem-duyet": "Việt Nam: Trung Quốc phiên bản mini hay lối đi riêng? Kiểm duyệt, Tự do ngôn luận và Ngụ ngôn Trại súc vật",
   "tham-hoa-cong-ly-vu-an-nguyen-sy": "Thảm họa công lý: Vụ án “Nguyễn Sỹ Cương-BMW” ngày 30/5/2025",

@@ -49,15 +49,15 @@ export type BlogPost = {
 export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
-    title: "Giải mã Propr (propr.xyz): Quỹ Perps trên Hyperliquid, bộ luật v1.0.6 và dữ liệu onchain 2026",
+    title: "Propr (propr.xyz): Luật v1.0.6, phí 5 gói và dữ liệu Hyperliquid",
     subtitle:
-      "Nghiên cứu chuyên sâu từ Official Rulebook 24 mục (v1.0.6) và dữ liệu thời gian thực 15/12/2026 trên Transparency Dashboard: $7,54M doanh thu, $5,06M chi trả USDC, tỷ lệ đậu 14,52%, tuổi thọ trung vị 1,32 ngày, nâng cấp 1-Step Max No-DLL & drop BTC 100x.",
+      "Số liệu 15/12/2026 từ Rulebook v1.0.6 và Transparency Dashboard: $5,06M chi trả USDC, pass rate 14,52%, 1-Step Max No-DLL, BTC 100x và bẫy Full Sweep.",
     excerpt:
-      "Bản phân tích toàn diện quỹ cấp vốn Propr trên hạ tầng Hyperliquid: bảng phí 5 gói chính (từ $25 đến gói 1-Step Max 40x tùy chọn No-DLL tắt lỗ ngày & 160+ cặp), drop BTC 100x, công thức Max Daily Loss v1.0.5, đối chiếu Static vs. Trailing HWM Drawdown, cơ chế Full Profit Sweep khi rút tiền USDC 80%, tỷ trọng 97,7% B-Book / 2,3% A-Book và 12 ranh giới đỏ Anti-Farming.",
+      "Tóm tắt quỹ Propr trên Hyperliquid: phí 5 gói chính (từ $25 đến 1-Step Max No-DLL 40x), drop BTC 100x, công thức Daily Loss v1.0.5, Static vs. Trailing HWM, Full Profit Sweep 80% USDC, tỷ trọng 97,7% B-Book và 12 luật Anti-Farming.",
     category: "prop-firms",
     categoryName: "Hạ tầng Quỹ & Perps Onchain",
     themeColor: "emerald",
-    readTime: "24 phút đọc",
+    readTime: "12 phút đọc",
     date: "15 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
