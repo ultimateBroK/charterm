@@ -740,7 +740,7 @@ export function EquityEdgePropFirmArticle() {
 
         <ArticleList spacing="tight">
           <li>
-            <strong>Consistency Score 15%</strong>: ngày lãi lớn nhất &le; 15% tổng lãi ròng. Ăn <code>$1.000</code> đòi tổng <code>$6.667</code>; ăn <code>$2.250</code> đòi <code>$15.000</code>.
+            <strong>Consistency Score 15%</strong>: ngày lãi lớn nhất &le; 15% tổng lãi ròng (từ đầu hoặc từ kỳ rút trước). Ăn <code>$1.000</code> đòi tổng <code>$6.667</code>; ăn <code>$2.250</code> đòi <code>$15.000</code>.
           </li>
           <li>
             Buffer 3% + <code>$125</code>: giữ 3% lãi đầu làm đệm; phải vượt buffer ít nhất <code>$125</code> (gói <code>$100K</code> cần <code>$103.125</code>).
