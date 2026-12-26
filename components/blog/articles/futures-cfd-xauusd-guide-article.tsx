@@ -5,32 +5,33 @@ import { Link } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
-  BarChart3Icon,
   BookOpenIcon,
   CalculatorIcon,
   CheckCircle2Icon,
   ClockIcon,
-  CoinsIcon,
   CompassIcon,
   GitBranchIcon,
   LayersIcon,
   ScaleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  TrendingUpIcon,
   WorkflowIcon,
 } from "lucide-react";
 import {
   ArticleCallout,
   ArticleCard,
+  ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
+  ArticleKeyFacts,
+  ArticleList,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
   ArticleSubheading,
   BlogArticleShell,
+  type ArticleKeyFactItem,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { FuturesRiskUnitComparisonChart } from "../diagrams/charts/futures-risk-unit-comparison-chart";
@@ -44,57 +45,57 @@ import { Table } from "@/components/panelui/table";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "vi-sao-re-khong-dong-nghia-de",
-    label: "Giải mã bài toán $49: GFT 2-Step GOAT ($25K) vs. TradersYard 1-Step ($25K)",
+    label: "Bài toán $49: GFT vs. TradersYard $25K",
     icon: ScaleIcon,
-    cat: "Bài toán chi phí",
+    cat: "Chi phí",
   },
   {
     id: "giai-phau-hop-dong-vang-cme",
-    label: "Giải phẫu hợp đồng Vàng CME: Quy đổi XAUUSD (CFD) sang MGC & GC không bị sốc",
+    label: "Quy đổi hợp đồng Vàng XAUUSD sang MGC",
     icon: LayersIcon,
-    cat: "Cấu trúc hợp đồng",
+    cat: "Hợp đồng",
   },
   {
     id: "bo-quy-doi-lot-sang-contract",
-    label: "Bộ quy đổi Lot XAUUSD sang MGC tương tác dưới trần rủi ro $750 EoD",
+    label: "Bộ quy đổi Lot sang MGC ($750 EoD)",
     icon: CalculatorIcon,
     cat: "Bộ quy đổi",
   },
   {
     id: "basis-rollover-va-so-lenh-cme",
-    label: "4 khác biệt kỹ thuật khiến trader Vàng CFD hay mất tiền khi sang CME Futures",
+    label: "4 khác biệt kỹ thuật sàn CME Futures",
     icon: GitBranchIcon,
-    cat: "Cơ chế sàn CME",
+    cat: "Cơ chế CME",
   },
   {
     id: "dong-ho-phien-cme-gio-viet-nam",
-    label: "Đồng hồ phiên COMEX Globex theo giờ Việt Nam & Cửa sổ cấm tin -10/+5 phút",
+    label: "Đồng hồ phiên CME (VN) & cửa sổ tin",
     icon: ClockIcon,
-    cat: "Đồng hồ phiên VN",
+    cat: "Phiên VN",
   },
   {
     id: "van-hanh-lenh-va-eod-consistency",
-    label: "Vận hành lệnh thực chiến: Chế ngự EoD Trailing, Consistency < 40% & Bẫy co đệm sau Payout",
+    label: "EoD Trailing, Consistency & co đệm",
     icon: ShieldCheckIcon,
-    cat: "Kỹ thuật quản trị",
+    cat: "Quản trị",
   },
   {
     id: "quy-trinh-vao-lenh-mgc-thuc-chien",
-    label: "Chu trình 6 bước vào 1 lệnh MGC chuẩn từ TradingView sang WebTrader",
+    label: "6 bước vào lệnh MGC trên WebTrader",
     icon: WorkflowIcon,
-    cat: "Quy trình 6 bước",
+    cat: "Quy trình",
   },
   {
     id: "lo-trinh-chuyen-doi-30-ngay",
-    label: "Lộ trình 30 ngày chuyển từ GFT 2-Step GOAT sang TradersYard $25K không sốc luật",
+    label: "Lộ trình 30 ngày chuyển sang $25K",
     icon: CompassIcon,
-    cat: "Lộ trình 30 ngày",
+    cat: "Lộ trình",
   },
   {
     id: "checklist-va-nguon",
-    label: "Checklist 7 điểm trước phiên MGC & Nguồn kiểm chứng (Q4/2026)",
+    label: "Checklist 7 điểm & nguồn kiểm chứng",
     icon: BookOpenIcon,
-    cat: "Checklist & Nguồn",
+    cat: "Checklist",
   },
 ];
 
@@ -102,92 +103,97 @@ const SECTIONS: BlogSectionItem[] = [
 /* Verified Data Constants (CME COMEX, TradersYard & GFT Q4/2026)     */
 /* ------------------------------------------------------------------ */
 
-const KPI_TRANSITION_CARDS = [
+const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   {
     value: "1 MGC = 0,10 lot",
-    label: "Micro Gold (10 oz · $1,00/tick · $10/giá) — đơn vị sống còn cho tài khoản $25K",
+    label: "10 troy oz · $1/tick · $10/$1 giá",
+    tone: "accent",
   },
   {
     value: "$49 vs. $79–$158",
-    label: "Phí thi $25K: TradersYard 1-Step Standard ($0 kích hoạt) vs. GFT 2-Step GOAT",
+    label: "Phí $25K: TY 1-Step vs. GFT GOAT",
+    tone: "default",
   },
   {
     value: "$750 vs. $2.500",
-    label: "Max Drawdown thực: TradersYard Standard (3% EoD) chỉ bằng 30% đệm lỗ của GFT GOAT",
+    label: "Max DD: EoD Trailing vs. Static",
+    tone: "warning",
   },
   {
     value: "$1,00 RT · $0 Swap",
-    label: "Phí khứ hồi cố định cho 1 MGC trên TradersYard (3,00 RT cho 1 GC Mini)",
+    label: "Phí 1 MGC (1 GC là $3,00 RT)",
+    tone: "default",
   },
   {
     value: "04:55 VN · -10/+5p",
-    label: "Giờ đóng toàn bộ lệnh (mùa đông) và cửa sổ cấm tin mạnh trên Funded TradersYard",
+    label: "Đóng lệnh mùa đông & cấm tin Funded",
+    tone: "danger",
   },
 ];
 
 const PACKAGE_25K_COMPARE_ROWS = [
   {
     metric: "Phí thi 1 lần ($25K)",
-    gftGoat: "~$158 (~$79 với code FIRSTGFT -50%)",
+    gftGoat: "~$158 (~$79 code FIRSTGFT -50%)",
     tyStandard: "$49 ($0/tháng · $0 kích hoạt)",
     tyPremium: "$109 ($0/tháng · $0 kích hoạt)",
   },
   {
-    metric: "Số vòng & Mục tiêu (Target)",
-    gftGoat: "2 vòng: +$2.000 (8%) rồi +$1.500 (6%)",
+    metric: "Số vòng & Target",
+    gftGoat: "2 vòng: +$2.000 (8%) / +$1.500 (6%)",
     tyStandard: "1 vòng: +$1.250 (5%)",
     tyPremium: "1 vòng: +$1.500 (6%)",
   },
   {
-    metric: "Giới hạn lỗ ngày (Daily DD)",
+    metric: "Daily DD",
     gftGoat: "4% ($1.000 · reset 17:00 EST)",
     tyStandard: "Không có (0% Daily DD)",
     tyPremium: "Không có (0% Daily DD)",
   },
   {
-    metric: "Hạn mức lỗ tối đa (Max DD)",
+    metric: "Max DD",
     gftGoat: "10% Static ($2.500 · sàn $22.500)",
-    tyStandard: "3% EoD Trailing ($750 · khóa tại $25.000)",
-    tyPremium: "4% EoD Trailing ($1.000 · khóa tại $25.000)",
+    tyStandard: "3% EoD Trailing ($750 · khóa $25.000)",
+    tyPremium: "4% EoD Trailing ($1.000 · khóa $25.000)",
   },
   {
-    metric: "Chi phí / $1.000 rủi ro thực",
+    metric: "Phí / $1.000 rủi ro thực",
     gftGoat: "$31,6 (sale $79) / $63,2 (gốc $158)",
     tyStandard: "$65,3 ($49 / $0,75K)",
     tyPremium: "$109,0 ($109 / $1,0K)",
   },
   {
-    metric: "Đòn bẩy / Hợp đồng tối đa",
-    gftGoat: "Eval Vàng 1:20 · Funded giảm 50% (1:10)",
+    metric: "Đòn bẩy / trần hợp đồng",
+    gftGoat: "Eval 1:20 · Funded giảm 50% (1:10)",
     tyStandard: "Tối đa 1 Mini (GC) / 10 Micros (MGC)",
     tyPremium: "Tối đa 2 Minis (GC) / 20 Micros (MGC)",
   },
   {
-    metric: "Lỗ thả nổi & Giữ lệnh ngắn",
-    gftGoat: "Goat Guard -$500 (2%) · Cấm chốt <120s Funded",
-    tyStandard: "Không giới hạn thả nổi · Trần 30% lệnh <10s",
-    tyPremium: "Không giới hạn thả nổi · Trần 30% lệnh <10s",
+    metric: "Lỗ thả nổi & giữ lệnh ngắn",
+    gftGoat: "Goat Guard -$500 (2%) · <120s Funded",
+    tyStandard: "Không giới hạn · Trần 30% lệnh <10s",
+    tyPremium: "Không giới hạn · Trần 30% lệnh <10s",
   },
   {
     metric: "Consistency & Min Days",
-    gftGoat: "Không Consistency · 3N Eval / 4N Funded (>=$125)",
-    tyStandard: "<40% Step 1 · Không có Funded (5N >=$75)",
+    gftGoat: "Không · 3N Eval / 4N Funded (>=$125)",
+    tyStandard: "<40% Step 1 · Không Funded (5N >=$75)",
     tyPremium: "<51% Step 1 · <40% cộng dồn vĩnh viễn Funded",
   },
   {
-    metric: "Tin mạnh & Giữ qua đêm/tuần",
-    gftGoat: "Tin ±5p trần lãi 1% ($250) · Giữ qua đêm/tuần OK",
-    tyStandard: "Cấm tin -10/+5p (Funded tắt khớp SL/TP) · Cấm qua đêm",
-    tyPremium: "Cấm tin -10/+5p (Funded tắt khớp SL/TP) · Cấm qua đêm",
+    metric: "Tin mạnh & qua đêm/tuần",
+    gftGoat: "Tin ±5p trần 1% ($250) · Qua đêm OK",
+    tyStandard: "Cấm -10/+5p (Funded tắt SL/TP) · Cấm qua đêm",
+    tyPremium: "Cấm -10/+5p (Funded tắt SL/TP) · Cấm qua đêm",
   },
 ];
 
 const GOLD_CONTRACT_SPECS = [
   {
     spec: "Quy mô 1 đơn vị",
-    cfd: "1,00 lot = 100 troy oz (chia nhỏ tới 0,01 lot = 1 oz)",
-    mgc: "1 MGC = 10 troy oz (cố định, không chia lẻ 0,5 MGC)",
-    gc: "1 GC = 100 troy oz (bằng 10 MGC)",
+    cfd: "1,00 lot = 100 troy oz (lẻ tới 0,01 lot = 1 oz)",
+    mgc: "1 MGC = 10 troy oz (không chia 0,5 MGC)",
+    gc: "1 GC = 100 troy oz (= 10 MGC)",
   },
   {
     spec: "Quy đổi sang CFD Lot",
@@ -196,28 +202,28 @@ const GOLD_CONTRACT_SPECS = [
     gc: "1 GC = đúng 1,00 lot XAUUSD",
   },
   {
-    spec: "Bước giá nhỏ nhất (Tick)",
-    cfd: "$0,01/oz (phụ thuộc feed broker)",
+    spec: "Bước giá (Tick)",
+    cfd: "$0,01/oz (theo feed broker)",
     mgc: "$0,10/oz = $1,00 / tick",
     gc: "$0,10/oz = $10,00 / tick",
   },
   {
     spec: "Biến động $1,00 giá Vàng",
-    cfd: "$100 (1 lot) · $10 (0,10 lot) · $1 (0,01 lot)",
-    mgc: "$10,00 / hợp đồng ($1,00 cho mỗi 0,1 giá)",
-    gc: "$100,00 / hợp đồng ($10,00 cho mỗi 0,1 giá)",
+    cfd: "$100 (1 lot) · $10 (0,10) · $1 (0,01)",
+    mgc: "$10,00 / hợp đồng ($1 cho mỗi 0,1 giá)",
+    gc: "$100,00 / hợp đồng ($10 cho mỗi 0,1 giá)",
   },
   {
     spec: "Chi phí giao dịch chuẩn",
-    cfd: "Spread biến động (~$0,20–$0,60/oz) + Comm + Swap đêm",
-    mgc: "$1,00 khứ hồi (TY) + spread sổ lệnh ~1 tick · $0 Swap",
-    gc: "$3,00 khứ hồi (TY) + spread sổ lệnh ~1 tick · $0 Swap",
+    cfd: "Spread ~$0,20–$0,60/oz + Comm + Swap",
+    mgc: "$1,00 RT (TY) + ~1 tick · $0 Swap",
+    gc: "$3,00 RT (TY) + ~1 tick · $0 Swap",
   },
   {
-    spec: "Trần khối lượng TY $25K Std",
-    cfd: "GFT $25K Vàng 1:20 Eval -> giảm 1:10 khi Funded",
-    mgc: "Tối đa 10 MGC (nhưng thực chiến chỉ nên đi 1–2 MGC)",
-    gc: "Tối đa 1 GC (Tuyệt đối tránh ở $25K: SL $7,5 = cháy)",
+    spec: "Trần TY $25K Standard",
+    cfd: "GFT Vàng 1:20 Eval, 1:10 Funded",
+    mgc: "Tối đa 10 MGC (nên đi 1–2 MGC)",
+    gc: "Tối đa 1 GC (tránh ở $25K: SL $7,5 = cháy)",
   },
 ];
 
@@ -225,91 +231,91 @@ const ALTERNATIVE_MICRO_ROWS = [
   {
     symbol: "MGC (Micro Gold)",
     exchange: "COMEX",
-    valuePerMove: "$1,00 / tick ($0,10) · $10,00 / $1 giá",
-    typicalSl: "$4,0 – $7,5 giá ($40 – $75 / 1 MGC)",
-    note: "Mã chính cho trader XAUUSD; tránh đánh phiên Á mỏng thanh khoản.",
+    valuePerMove: "$1,00 / tick ($0,10) · $10 / $1 giá",
+    typicalSl: "$4,0–$7,5 ($40–$75)",
+    note: "Mã chính cho XAUUSD; tránh phiên Á mỏng thanh khoản.",
   },
   {
     symbol: "MNQ (Micro Nasdaq 100)",
     exchange: "CME",
-    valuePerMove: "$0,50 / tick (0,25 pt) · $2,00 / 1 điểm",
-    typicalSl: "20 – 35 điểm ($40 – $70 / 1 MNQ)",
-    note: "Dễ chia nhỏ hơn MGC khi Vàng biến động quá rộng (ATR cao).",
+    valuePerMove: "$0,50 / tick (0,25 pt) · $2 / điểm",
+    typicalSl: "20–35 điểm ($40–$70)",
+    note: "Dễ chia nhỏ hơn MGC khi ATR Vàng quá rộng.",
   },
   {
     symbol: "MES (Micro S&P 500)",
     exchange: "CME",
-    valuePerMove: "$1,25 / tick (0,25 pt) · $5,00 / 1 điểm",
-    typicalSl: "8 – 14 điểm ($40 – $70 / 1 MES)",
-    note: "Nhịp đi mượt, ít quét râu hơn MGC và MNQ vào đầu phiên Mỹ.",
+    valuePerMove: "$1,25 / tick (0,25 pt) · $5 / điểm",
+    typicalSl: "8–14 điểm ($40–$70)",
+    note: "Ít quét râu hơn MGC và MNQ đầu phiên Mỹ.",
   },
   {
     symbol: "M6E (Micro EUR/USD)",
     exchange: "CME",
     valuePerMove: "$1,25 / tick (0,0001 = 1 pip)",
-    typicalSl: "20 – 40 pips ($25 – $50 / 1 M6E)",
-    note: "Phù hợp lúc Vàng đang nén biên hoặc chờ tin USD quá gắt.",
+    typicalSl: "20–40 pips ($25–$50)",
+    note: "Hợp khi Vàng nén biên hoặc chờ tin USD gắt.",
   },
   {
-    symbol: "QI / SIL (Mini & Micro Silver)",
+    symbol: "QI / SIL (Silver)",
     exchange: "COMEX",
-    valuePerMove: "QI = 2.500 oz ($31,25/tick) · SIL = 1.000 oz",
-    typicalSl: "Rất nặng tiền trên $25K ($750 EoD)",
-    note: "Không dùng cho $25K vì 1 tick của QI đã tốn $31,25.",
+    valuePerMove: "QI 2.500 oz ($31,25/tick) · SIL 1.000 oz",
+    typicalSl: "Quá nặng cho $750 EoD",
+    note: "Không dùng ở $25K vì 1 tick QI tốn $31,25.",
   },
 ];
 
 const ROLLOVER_MONTH_ROWS = [
-  { code: "G", month: "Tháng 2 (February)", window: "Cuối Tháng 1 chuyển sang J (Tháng 4)" },
-  { code: "J", month: "Tháng 4 (April)", window: "Cuối Tháng 3 chuyển sang M (Tháng 6)" },
-  { code: "M", month: "Tháng 6 (June)", window: "Cuối Tháng 5 chuyển sang Q (Tháng 8)" },
-  { code: "Q", month: "Tháng 8 (August)", window: "Cuối Tháng 7 chuyển sang V (Tháng 10)" },
-  { code: "V", month: "Tháng 10 (October)", window: "Cuối Tháng 9 chuyển sang Z (Tháng 12)" },
-  { code: "Z", month: "Tháng 12 (December)", window: "Cuối Tháng 11 chuyển sang G (Tháng 2 năm sau)" },
+  { code: "G", month: "Tháng 2", window: "Cuối T1 chuyển sang J (T4)" },
+  { code: "J", month: "Tháng 4", window: "Cuối T3 chuyển sang M (T6)" },
+  { code: "M", month: "Tháng 6", window: "Cuối T5 chuyển sang Q (T8)" },
+  { code: "Q", month: "Tháng 8", window: "Cuối T7 chuyển sang V (T10)" },
+  { code: "V", month: "Tháng 10", window: "Cuối T9 chuyển sang Z (T12)" },
+  { code: "Z", month: "Tháng 12", window: "Cuối T11 chuyển sang G (T2 năm sau)" },
 ];
 
 const SESSION_CLOCK_VN_ROWS = [
   {
-    session: "Mở ngày CME (Trade Date mới)",
+    session: "Mở ngày CME",
     etTime: "18:00 ET",
     vnWinter: "06:00 sáng",
     vnSummer: "05:00 sáng",
-    note: "Sổ lệnh vừa mở lại sau 60p bảo trì; spread có thể giãn 2–4 tick vài phút đầu.",
+    note: "Vừa mở lại sau 60p bảo trì; spread có thể giãn 2–4 tick.",
   },
   {
-    session: "Phiên Á (Tokyo / Singapore)",
-    etTime: "18:00 – 02:00 ET",
-    vnWinter: "06:00 – 14:00",
-    vnSummer: "05:00 – 13:00",
-    note: "MGC thường mỏng thanh khoản hơn CFD Spot; chỉ vào nếu có cấu trúc rõ trên M15.",
+    session: "Phiên Á",
+    etTime: "18:00–02:00 ET",
+    vnWinter: "06:00–14:00",
+    vnSummer: "05:00–13:00",
+    note: "MGC mỏng hơn CFD Spot; chỉ vào khi M15 rõ cấu trúc.",
   },
   {
     session: "London Killzone",
-    etTime: "03:00 – 05:00 ET",
-    vnWinter: "15:00 – 17:00",
-    vnSummer: "14:00 – 16:00",
-    note: "Thanh khoản bắt đầu dày lên; phù hợp bắt quét đỉnh/đáy phiên Á.",
+    etTime: "03:00–05:00 ET",
+    vnWinter: "15:00–17:00",
+    vnSummer: "14:00–16:00",
+    note: "Thanh khoản tăng; hợp bắt quét đỉnh/đáy Á.",
   },
   {
-    session: "COMEX Gold Pit & NY Open (Giờ vàng)",
-    etTime: "08:20 – 11:30 ET",
-    vnWinter: "20:20 – 23:30",
-    vnSummer: "19:20 – 22:30",
-    note: "Thanh khoản MGC dày nhất ngày (~1 tick spread); 80% kèo đẹp của trader VN nằm ở đây.",
+    session: "COMEX Pit & NY Open",
+    etTime: "08:20–11:30 ET",
+    vnWinter: "20:20–23:30",
+    vnSummer: "19:20–22:30",
+    note: "Spread dày nhất ngày (~1 tick); khung chính của trader VN.",
   },
   {
-    session: "Cửa sổ cấm tin mạnh TradersYard",
-    etTime: "-10p đến +5p tin đỏ",
+    session: "Cửa sổ cấm tin Funded TY",
+    etTime: "-10p đến +5p",
     vnWinter: "Thường 20:30 / 02:00",
     vnSummer: "Thường 19:30 / 01:00",
-    note: "Trên Funded TY, hệ thống KHÔNG khớp cả SL lẫn TP trong 15 phút này — bắt buộc đứng ngoài.",
+    note: "Funded TY không khớp cả SL lẫn TP trong 15p này.",
   },
   {
-    session: "Hạn chót đóng toàn bộ lệnh (Flatten)",
+    session: "Hạn đóng hết lệnh (Flatten)",
     etTime: "16:55 ET",
-    vnWinter: "04:55 sáng hôm sau",
-    vnSummer: "03:55 sáng hôm sau",
-    note: "Phải phẳng tài khoản trước 17:00 ET (giờ nghỉ 60p CME & chốt EoD snapshot).",
+    vnWinter: "04:55 hôm sau",
+    vnSummer: "03:55 hôm sau",
+    note: "Phẳng tài khoản trước 17:00 ET (nghỉ 60p & chốt EoD).",
   },
 ];
 
@@ -364,35 +370,35 @@ const SIM_ACCOUNTS: Record<SimAccountId, SimAccountSpec> = {
 };
 
 const MGC_CHECKLIST_ITEMS = [
-  "Tắt toàn bộ VPN/VPS trên máy tính và điện thoại trước khi mở TradersYard WebTrader hoặc app (luật cấp 2 khóa tài khoản vĩnh viễn).",
-  "Kiểm tra đúng mã hợp đồng MGC tháng đang có thanh khoản cao nhất (G, J, M, Q, V, Z), tránh tuần sát First Notice Day.",
-  "Đọc cấu trúc và vẽ vùng thanh khoản trực tiếp trên biểu đồ COMEX:MGC1! — không sao chép giá Spot XAUUSD vì lệch Basis $15–$40+.",
-  "Đánh dấu toàn bộ tin đỏ USD trên lịch kinh tế; đứng ngoài trước 10 phút và sau 5 phút (trên Funded TY, SL/TP không được khớp trong khung này).",
-  "Chỉ vào lệnh MGC khi Stoploss cấu trúc <= $7,5 giá (1 MGC <= $75 + $1 RT). Nếu ATR buộc đặt SL $10–$14, chuyển sang 1 MNQ hoặc 1 MES.",
-  "Đặt cứng OCO Bracket (SL + TP) ngay lúc khớp lệnh, giữ lệnh tối thiểu trên 10 giây, và dừng giao dịch ngay khi chạm +$420 hoặc -$150 trong ngày (Step 1).",
-  "Cài báo thức lúc 04:45 sáng VN (mùa đông) / 03:45 sáng VN (mùa hè) để đóng sạch toàn bộ lệnh mở trước mốc bảo trì 17:00 ET.",
+  "Tắt toàn bộ VPN/VPS trên máy tính và điện thoại trước khi mở TradersYard WebTrader hoặc app (vi phạm cấp 2 khóa tài khoản vĩnh viễn).",
+  "Kiểm tra đúng mã hợp đồng MGC tháng thanh khoản cao nhất (G, J, M, Q, V, Z), tránh tuần sát First Notice Day.",
+  "Phân tích trực tiếp trên COMEX:MGC1!, không sao chép giá Spot XAUUSD vì lệch Basis $15–$40+.",
+  "Đánh dấu tin đỏ USD; đứng ngoài -10/+5 phút vì Funded TY không khớp SL/TP trong khung này.",
+  "Chỉ vào MGC khi SL <= $7,5 giá (1 MGC <= $75 + $1 RT). Nếu ATR rộng $10–$14, chuyển sang 1 MNQ hoặc 1 MES.",
+  "Gắn cứng OCO Bracket (SL + TP), giữ lệnh trên 10 giây, khóa ngày ở +$420 hoặc -$150 tại Step 1.",
+  "Đặt báo thức 04:45 sáng VN (mùa đông) / 03:45 sáng VN (mùa hè) để đóng hết lệnh trước 17:00 ET.",
 ];
 
 const SOURCES = [
   {
-    source: "CME Group · Micro Gold (MGC) & Gold (GC) Specs",
+    source: "CME Group · MGC & GC Specs",
     date: "Q4/2026",
-    note: "Quy mô 10 oz vs. 100 oz, Tick $0,10/oz ($1 vs. $10), lịch 6 tháng đáo hạn (G/J/M/Q/V/Z) và giờ nghỉ Globex 17:00–18:00 ET.",
+    note: "Quy mô 10 oz vs. 100 oz, Tick $0,10/oz ($1 vs. $10), 6 tháng G/J/M/Q/V/Z, nghỉ 17:00–18:00 ET.",
   },
   {
-    source: "TradersYard Official Rules (tradersyard.com/rules)",
+    source: "TradersYard Official Rules",
     date: "11–12/2026",
-    note: "Gói $25K Standard ($49, 5%/3% EoD, $930 cap) & Premium ($109, 6%/4% EoD), commission $1,00 RT Micro, cấm tin -10/+5p, 50% Carry-Forward & Move to Live.",
+    note: "$25K Standard ($49, 5%/3% EoD, $930 cap) & Premium ($109, 6%/4% EoD), phí $1,00 RT Micro, cấm tin -10/+5p, 50% Carry-Forward & Move to Live.",
   },
   {
-    source: "Goat Funded Trader Help Center (2-Step GOAT)",
+    source: "Goat Funded Trader Help Center",
     date: "11–12/2026",
-    note: "Target 8%/6%, 10% Static DD, 4% Daily DD, Goat Guard 2% (-$500), giảm 50% đòn bẩy Funded, luật giữ lệnh 120s và tin ±5p trần 1%.",
+    note: "2-Step GOAT: Target 8%/6%, 10% Static DD, 4% Daily DD, Goat Guard 2% (-$500), giảm 50% đòn bẩy Funded, giữ lệnh 120s, tin ±5p trần 1%.",
   },
   {
-    source: "FundedTrading On-Chain Payout Tracker",
+    source: "FundedTrading On-Chain Tracker",
     date: "11/2026",
-    note: "Đối chiếu thanh toán 30 ngày: GFT $1,16M (Score 94) vs. TradersYard $65.209 (Score 74, dòng Futures chạy từ 01/2026, lưu ý Trustpilot tạm đình chỉ).",
+    note: "Payout 30N: GFT $1,16M (Score 94) vs. TradersYard $65.209 (Score 74, Futures từ 01/2026, Trustpilot tạm đình chỉ).",
   },
 ];
 
@@ -422,59 +428,50 @@ export function FuturesCfdXauusdGuideArticle() {
       sections={SECTIONS}
       themeColor="amber"
       topicLabel="Hướng dẫn Thực chiến · CME Futures"
-      readTime="26 phút đọc"
+      readTime="11 phút đọc"
     >
       <ArticleEpigraph
-        kicker="Cẩm nang Chuyển dịch CFD XAUUSD sang CME Futures · Cập nhật 12/2026"
-        quote="Cái bẫy đắt nhất khi cầm $49 mua tài khoản TradersYard $25K không phải là chuyển từ MetaTrader sang WebTrader — mà là mang tư duy rủi ro của đệm $2.500 Static sang một tài khoản chỉ có đúng $750 EoD Trailing và đơn vị nhỏ nhất cố định ở 0,10 lot (1 MGC)."
+        kicker="Chuyển từ CFD XAUUSD sang CME Futures · Cập nhật 12/2026"
+        quote="Cái bẫy đắt nhất khi cầm $49 mua TradersYard $25K không phải là chuyển sang WebTrader, mà là mang tư duy đệm $2.500 Static sang tài khoản chỉ có $750 EoD Trailing và đơn vị nhỏ nhất cố định 1 MGC (0,10 lot)."
         author="Charterm Research Desk"
         date="3 Tháng 12, 2026"
         sourceUrl="https://www.cmegroup.com/markets/metals/precious/e-micro-gold.contractSpecs.html"
         sourceLabel="CME COMEX MGC Specs"
       />
 
+      <ArticleKeyFacts items={KEY_FACTS} />
+
       {/* ============================================================ */}
       {/* SECTION 1: BÀI TOÁN CHI PHÍ $49 VS GFT 2-STEP GOAT          */}
       {/* ============================================================ */}
       <ArticleSection
         id="vi-sao-re-khong-dong-nghia-de"
-        title="Giải mã bài toán $49: GFT 2-Step GOAT ($25K) vs. TradersYard 1-Step ($25K)"
-        subtitle="Tại sao phí thi $49 của TradersYard $25K Standard trông rẻ hơn một nửa so với GFT 2-Step GOAT, nhưng vốn rủi ro thực tế lại nhỏ hơn 3,3 lần?"
+        title="Bài toán $49: GFT vs. TradersYard $25K"
+        subtitle="Vé thi $49 của TradersYard rẻ hơn một nửa so với GFT, nhưng đệm lỗ thực tế nhỏ hơn 3,3 lần."
         icon={ScaleIcon}
       >
         <ArticleParagraph lead>
-          Nếu bạn đang quen giao dịch <strong>XAUUSD</strong> trên tài khoản{" "}
-          <strong>GFT 2-Step GOAT ($25.000)</strong> và thấy mức giá <strong>$49</strong> cho gói{" "}
-          <strong>TradersYard Futures $25K 1-Step Standard</strong> (không phí tháng, không phí kích hoạt, không giới hạn lỗ ngày), phản xạ đầu tiên là muốn chuyển sang ngay. Nhưng trước khi bấm thanh toán, bạn cần tách bạch hai khái niệm hoàn toàn khác nhau: <strong>vốn danh nghĩa trên màn hình ($25.000)</strong> và <strong>số tiền tối đa quỹ cho phép bạn thua (Max Drawdown)</strong>.
+          Thấy gói TradersYard $25K 1-Step Standard giá $49 (không phí tháng, không phí kích hoạt, không Daily DD), trader quen GFT 2-Step GOAT ($25.000) rất dễ bấm mua ngay. Trước khi thanh toán, hãy tách riêng vốn danh nghĩa trên màn hình ($25.000) và số tiền tối đa được phép thua (Max DD).
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-4">
-          {KPI_TRANSITION_CARDS.map((kpi) => (
-            <ArticleCard key={kpi.value} className="p-3.5 space-y-1.5">
-              <div className="font-mono text-base sm:text-lg font-bold text-primary tabular-nums">
-                {kpi.value}
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{kpi.label}</p>
-            </ArticleCard>
-          ))}
-        </div>
-
         <ArticleParagraph>
-          Trên giấy tờ, cả hai đều ghi nhãn <strong>$25.000</strong>. Nhưng ngoài đời thực,{" "}
-          <strong>GFT 2-Step GOAT</strong> cấp cho bạn <strong>$2.500 đệm lỗ Static (10%)</strong>, còn{" "}
-          <strong>TradersYard $25K Standard</strong> chỉ cấp <strong>$750 đệm lỗ EoD Trailing (3%)</strong> — tức sức chịu lỗ thực tế chỉ tương đương một tài khoản CFD <strong>$7.500</strong>. Nếu quy đổi về <em>chi phí trên mỗi $1.000 tiền được phép lỗ</em>: giá sale 50% của GFT GOAT (~$79 với mã <code>FIRSTGFT</code>) chỉ tốn <strong>$31,6 / $1.000 rủi ro</strong> (giá gốc $158 tốn $63,2), trong khi TradersYard $25K Standard ($49) tốn <strong>$65,3 / $1.000 rủi ro</strong>. Nói cách khác, TradersYard rẻ về <strong>ngân sách vé vào cửa ($49)</strong> và thắng ở <strong>tốc độ 1 vòng (+$1.250)</strong>, chứ không hề rẻ hơn trên mỗi đô la rủi ro.
+          GFT 2-Step GOAT cấp <strong>$2.500 đệm lỗ Static (10%)</strong>, còn TradersYard Standard chỉ có <strong>$750 EoD Trailing (3%)</strong>, tương đương tài khoản CFD $7.500. Quy theo mỗi $1.000 rủi ro thực: GFT sale 50% (~$79, mã <code>FIRSTGFT</code>) tốn $31,6 (giá gốc $158 tốn $63,2), còn TradersYard $49 tốn $65,3.
         </ArticleParagraph>
 
         <FuturesRiskUnitComparisonChart />
+
+        <ArticleParagraph>
+          TradersYard thắng ở vé vào cửa thấp và tốc độ thi 1 vòng (+$1.250). Bảng dưới đối chiếu toàn bộ luật ảnh hưởng trực tiếp tới cách đi lệnh giữa ba gói $25K:
+        </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Thông số sống còn ($25K)</Table.Head>
+                <Table.Head>Thông số ($25K)</Table.Head>
                 <Table.Head>GFT 2-Step GOAT (CFD)</Table.Head>
-                <Table.Head>TradersYard Standard (CME)</Table.Head>
-                <Table.Head>TradersYard Premium (CME)</Table.Head>
+                <Table.Head>TradersYard Standard</Table.Head>
+                <Table.Head>TradersYard Premium</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -500,11 +497,11 @@ export function FuturesCfdXauusdGuideArticle() {
 
         <ArticleCallout
           variant="info"
-          title="Đọc thêm hai bài nghiên cứu nền tảng trước khi xuống tiền"
+          title="Hai bài nền tảng nên đọc song song"
           icon={CompassIcon}
         >
           <p className="text-sm leading-relaxed">
-            Bài viết này tập trung vào <strong>kỹ thuật giao dịch Futures cho người quen CFD XAUUSD</strong>. Nếu bạn muốn xem đầy đủ kiểm toán pháp lý TradersYard GmbH, payout on-chain và đối chiếu dòng tiền 3 chu kỳ với GFT, hãy mở song song hai chuyên khảo đã kiểm chứng:
+            Bài này chỉ tập trung vào kỹ thuật đánh Futures từ CFD XAUUSD. Phần pháp lý TradersYard GmbH và payout 3 chu kỳ nằm ở hai bài sau:
           </p>
           <div className="flex flex-wrap gap-2.5 pt-2">
             <Link
@@ -512,7 +509,7 @@ export function FuturesCfdXauusdGuideArticle() {
               params={{ slug: "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd" }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/70 px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary transition-colors"
             >
-              <span>Giải mã TradersYard Futures 2026</span>
+              <span>TradersYard Futures 2026</span>
               <ArrowRightIcon className="size-3.5 text-primary" />
             </Link>
             <Link
@@ -528,33 +525,32 @@ export function FuturesCfdXauusdGuideArticle() {
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 2: GIẢI PHẪU HỢP ĐỒNG VÀNG CME (MGC & GC)           */}
+      {/* SECTION 2: HỢP ĐỒNG VÀNG CME (MGC & GC)                     */}
       {/* ============================================================ */}
       <ArticleSection
         id="giai-phau-hop-dong-vang-cme"
-        title="Giải phẫu hợp đồng Vàng CME: Quy đổi XAUUSD (CFD) sang MGC & GC không bị sốc"
-        subtitle="Trong Futures không có khái niệm 0,01 hay 0,05 lot: bạn chỉ được chọn bội số nguyên của hợp đồng Micro (MGC) hoặc Standard (GC)."
+        title="Quy đổi hợp đồng Vàng XAUUSD sang MGC"
+        subtitle="CME Futures không có 0,01 hay 0,05 lot: bạn chỉ đặt số nguyên hợp đồng MGC hoặc GC."
         icon={LayersIcon}
       >
         <ArticleParagraph>
-          Trên MT5 hoặc cTrader ở GFT, bạn quen gõ <code>0,05</code>, <code>0,12</code> hay{" "}
-          <code>0,25 lot XAUUSD</code> để khớp chính xác 1% rủi ro cho mọi khoảng Stoploss. Khi bước sang sở giao dịch hàng hóa <strong>COMEX (thuộc CME Group)</strong>, khái niệm <em>Lot</em> biến mất hoàn toàn và được thay bằng hai mã hợp đồng chuẩn hóa: <strong>GC (Standard Gold)</strong> và <strong>MGC (Micro Gold)</strong>.
+          Trên MT5 ở GFT, bạn gõ lẻ <code>0,05</code> hay <code>0,12 lot XAUUSD</code> để khớp rủi ro 1%. Sang COMEX (CME Group), đơn vị lot biến mất và chỉ còn hai chuẩn: MGC (Micro Gold) và GC (Standard Gold).
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/xauusd-sang-mgc-gc-anatomy.jpg"
-          alt="Sơ đồ giải phẫu quy đổi từ Lot XAUUSD CFD sang hợp đồng GC và MGC trên sàn CME COMEX"
-          caption="1 GC tương đương đúng 1,00 lot XAUUSD (100 troy oz = $100 mỗi $1 biến động); 1 MGC tương đương đúng 0,10 lot XAUUSD (10 troy oz = $10 mỗi $1 biến động). Trên tài khoản $25K ($750 EoD), tuyệt đối tránh GC."
+          alt="Sơ đồ quy đổi từ Lot XAUUSD CFD sang hợp đồng GC và MGC trên sàn CME COMEX"
+          caption="1 GC = 1,00 lot XAUUSD (100 troy oz = $100/$1 giá); 1 MGC = 0,10 lot (10 troy oz = $10/$1 giá). Trên $25K ($750 EoD), tránh hẳn hợp đồng GC."
         />
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Thuộc tính kỹ thuật</Table.Head>
+                <Table.Head>Thuộc tính</Table.Head>
                 <Table.Head>XAUUSD (CFD · GFT)</Table.Head>
-                <Table.Head>MGC (Micro Gold · CME)</Table.Head>
-                <Table.Head>GC (Standard Gold · CME)</Table.Head>
+                <Table.Head>MGC (Micro · CME)</Table.Head>
+                <Table.Head>GC (Standard · CME)</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -580,18 +576,22 @@ export function FuturesCfdXauusdGuideArticle() {
 
         <ArticleCallout
           variant="warning"
-          title="Bẫy chia nhỏ khối lượng (Atomic Granularity Trap) trên tài khoản $25K"
+          title="Bẫy đơn vị tối thiểu 1 MGC trên tài khoản $25K"
           icon={AlertTriangleIcon}
         >
           <p className="text-sm leading-relaxed">
-            Đây là cú sốc thực tế nhất với trader Vàng CFD: bên GFT, nếu một kèo H1 có Stoploss <strong>$12 giá</strong>, bạn chỉ cần hạ xuống <strong>0,04 lot</strong> để giữ rủi ro ở mức <strong>$48</strong>. Sang CME Futures, đơn vị nhỏ nhất là <strong>1 MGC (= 0,10 lot)</strong>. Nếu bạn vẫn giữ thói quen đặt SL $12 giá cho 1 MGC, rủi ro đã là <strong>$120 + $1 phí = $121</strong> — nuốt trọn <strong>16,1%</strong> toàn bộ hạn mức $750 EoD chỉ trong một lệnh! Với TradersYard $25K Standard, bạn buộc phải thu hẹp khung vào lệnh xuống M1/M5 để SL cấu trúc nằm trong vùng <strong>$4,0 – $7,5 giá</strong>, hoặc chuyển sang <code>MNQ</code>/<code>MES</code> khi biên độ Vàng quá rộng.
+            Bên GFT, kèo H1 có SL $12 giá thì hạ về 0,04 lot ($48 rủi ro). Sang CME, tối thiểu là <strong>1 MGC (= 0,10 lot)</strong>, nên SL $12 ngốn $120 + $1 phí = <strong>$121</strong> (16,1% đệm $750 EoD chỉ trong 1 lệnh). Hãy ép SL cấu trúc M1/M5 xuống $4,0–$7,5 giá hoặc đổi sang mã Micro nhẹ hơn.
           </p>
         </ArticleCallout>
 
         <ArticleSubheading
           badge="2.1"
-          title="Bảng dự phòng các hợp đồng Micro khác khi Vàng chạy quá gắt"
+          title="Các hợp đồng Micro dự phòng khi Vàng giãn biên độ"
         />
+
+        <ArticleParagraph>
+          Khi ATR của Vàng quá rộng khiến SL 1 MGC vượt ngân sách rủi ro, bốn mã Micro dưới đây giúp bạn giữ nguyên kỷ luật tài khoản:
+        </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
           <Table density="compact" striped framed>
@@ -599,9 +599,9 @@ export function FuturesCfdXauusdGuideArticle() {
               <Table.Row>
                 <Table.Head>Mã hợp đồng</Table.Head>
                 <Table.Head>Sở</Table.Head>
-                <Table.Head>Giá trị Tick &amp; Điểm</Table.Head>
-                <Table.Head>SL thực chiến ($25K)</Table.Head>
-                <Table.Head>Ghi chú chuyển đổi</Table.Head>
+                <Table.Head>Tick &amp; giá trị điểm</Table.Head>
+                <Table.Head>SL ($25K)</Table.Head>
+                <Table.Head>Ghi chú</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -627,17 +627,19 @@ export function FuturesCfdXauusdGuideArticle() {
         </ArticleCard>
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
       {/* SECTION 3: BỘ QUY ĐỔI LOT SANG CONTRACT TƯƠNG TÁC            */}
       {/* ============================================================ */}
       <ArticleSection
         id="bo-quy-doi-lot-sang-contract"
-        title="Bộ quy đổi Lot XAUUSD sang MGC tương tác dưới trần rủi ro $750 EoD"
-        subtitle="Kéo thanh trượt Stoploss Vàng và mức rủi ro theo % Max DD để kiểm tra ngay số hợp đồng MGC an toàn và tuổi thọ chuỗi thua."
+        title="Bộ quy đổi Lot sang MGC ($750 EoD)"
+        subtitle="Tính số hợp đồng MGC an toàn và tuổi thọ chuỗi thua dựa trên Max DD thực thay vì vốn danh nghĩa."
         icon={CalculatorIcon}
       >
         <ArticleParagraph>
-          Thay vì tính nhẩm theo phần trăm của con số $25.000 (1% = $250 — mức cực kỳ nguy hiểm trên TradersYard Standard vì 3 lệnh thua sẽ cháy tài khoản), hãy tính rủi ro dựa trên <strong>tỷ lệ của Max Drawdown thực</strong>. Công thức vàng cho tài khoản Futures mới là <strong>5% đến 10% Max DD mỗi lệnh</strong> (tức <strong>$37,5 – $75</strong> trên gói Standard).
+          Đừng tính 1% của $25.000 ($250), vì 3 lệnh thua liên tiếp sẽ cháy TradersYard Standard. Hãy lấy <strong>5–10% của Max DD thực</strong> mỗi lệnh ($37,5–$75 trên gói Standard).
         </ArticleParagraph>
 
         <ArticleCard variant="amber" className="space-y-5 my-4">
@@ -748,7 +750,7 @@ export function FuturesCfdXauusdGuideArticle() {
             <div className="rounded-lg border border-border bg-background/60 p-2.5 sm:p-3">
               <div className="text-[11px] font-mono text-muted-foreground">Thắng R:R 1:2 để Pass</div>
               <div className="font-mono text-base sm:text-lg font-bold text-bull mt-1 tabular-nums">
-                {targetWinsAt2R > 0 ? `${targetWinsAt2R} kèo` : "—"}
+                {targetWinsAt2R > 0 ? `${targetWinsAt2R} kèo` : "N/A"}
               </div>
             </div>
           </div>
@@ -756,13 +758,10 @@ export function FuturesCfdXauusdGuideArticle() {
           {oneMgcExceedsBudget ? (
             <ArticleCallout
               variant="danger"
-              title="Cảnh báo Granularity: Ngay cả 1 MGC cũng vượt ngân sách rủi ro của bạn"
+              title="Cảnh báo: ngay cả 1 MGC cũng vượt ngân sách rủi ro"
               icon={ShieldAlertIcon}
             >
-              Với Stoploss <strong>${slDollars.toFixed(1)}</strong>, chỉ cần vào{" "}
-              <strong>1 MGC</strong> bạn đã chịu rủi ro <strong>${Math.round(riskPerOneMgc)}</strong>{" "}
-              (lớn hơn ngân sách <strong>${riskBudgetUsd}</strong> mà bạn đặt ra). Hãy chờ giá hồi về vùng khớp lệnh M1/M5 để ép SL xuống tối đa{" "}
-              <strong>${(riskBudgetUsd / 10).toFixed(1)}</strong>, hoặc chuyển sang 1 MNQ / 1 MES.
+              Với SL ${slDollars.toFixed(1)}, 1 MGC đã rủi ro ${Math.round(riskPerOneMgc)} (cao hơn ngân sách ${riskBudgetUsd}). Chờ hồi về M1/M5 để ép SL xuống tối đa ${(riskBudgetUsd / 10).toFixed(1)}, hoặc đổi sang 1 MNQ / 1 MES.
             </ArticleCallout>
           ) : (
             <div className="rounded-xl border border-border bg-muted/25 p-3.5 text-xs sm:text-sm text-muted-foreground flex flex-wrap items-center justify-between gap-2">
@@ -773,13 +772,13 @@ export function FuturesCfdXauusdGuideArticle() {
               <span>
                 {acc.step1DailySafeCap !== null ? (
                   <>
-                    Trần lãi 1 ngày an toàn dưới Consistency:{" "}
+                    Trần lãi ngày dưới Consistency:{" "}
                     <strong className="text-primary">&lt;= ${acc.step1DailySafeCap}/ngày</strong>
                   </>
                 ) : (
                   <>
-                    Lưu ý Funded GFT:{" "}
-                    <strong className="text-warn">Goat Guard cắt ngay nếu tổng âm thả nổi chạm -$500</strong>
+                    Funded GFT:{" "}
+                    <strong className="text-warn">Goat Guard cắt khi âm thả nổi chạm -$500</strong>
                   </>
                 )}
               </span>
@@ -793,51 +792,32 @@ export function FuturesCfdXauusdGuideArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="basis-rollover-va-so-lenh-cme"
-        title="4 khác biệt kỹ thuật khiến trader Vàng CFD hay mất tiền khi sang CME Futures"
-        subtitle="Không còn chênh spread theo broker hay tick volume giả lập — nhưng bạn phải hiểu độ vênh Basis, lịch đáo hạn tháng (G/J/M/Q/V/Z) và chiều sâu sổ lệnh."
+        title="4 khác biệt kỹ thuật sàn CME Futures"
+        subtitle="Hết lệch spread giữa các broker, nhưng phải quen Basis, lịch đáo hạn tháng và volume thật."
         icon={GitBranchIcon}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              1. Độ vênh giá Basis (Spot XAUUSD vs. Futures MGC/GC)
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Giá Vàng Futures (<code>GC</code>/<code>MGC</code>) thường cao hơn giá Vàng giao ngay (<code>XAUUSD</code>) từ <strong>$15 đến $40+</strong> do chi phí vốn và lưu kho (<em>Cost of Carry</em>) cho tới ngày đáo hạn hợp đồng. Lỗi kinh điển của người mới là mở chart <code>OANDA:XAUUSD</code> để phân tích rồi qua WebTrader đặt Limit đúng con số đó trên <code>MGC</code> — kết quả là lệnh khớp sai cấu trúc hoàn toàn. Hãy phân tích trực tiếp trên mã <code>COMEX:MGC1!</code> hoặc hợp đồng tháng đang active.
-            </p>
-          </ArticleCard>
+        <ArticleParagraph>
+          Bốn thay đổi cơ chế dưới đây là lý do phổ biến khiến trader quen đánh Vàng CFD khớp sai giá hoặc trượt phí ngay tuần đầu trên COMEX:
+        </ArticleParagraph>
 
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              2. Lịch đáo hạn &amp; Tuần Rollover (Không phải hợp đồng vĩnh viễn)
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              XAUUSD CFD là hợp đồng giao ngay trượt qua đêm vô thời hạn. Ngược lại, <code>MGC</code> và <code>GC</code> có ngày hết hạn giao nhận vật chất, giao dịch chính ở 6 tháng chẵn: <strong>G, J, M, Q, V, Z</strong>. Khoảng 1–2 tuần trước <em>First Notice Day</em>, thanh khoản dịch chuyển sang kỳ hạn kế tiếp (ví dụ cuối tháng 11 sang đầu tháng 12 chuyển từ mã tháng 12 <code>Z</code> sang tháng 2 năm sau <code>G</code>). Giao dịch nhầm tháng cũ đã cạn thanh khoản sẽ bị giãn spread nặng.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              3. Sổ lệnh tập trung (CLOB / DOM) &amp; Volume giao dịch thật
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Toàn thế giới giao dịch trên cùng một sổ lệnh tập trung (<em>Central Limit Order Book</em>) tại COMEX Globex. Không có chuyện broker A quét râu sâu hơn broker B, và <strong>Volume</strong> bạn nhìn thấy trên biểu đồ là số hợp đồng thật khớp qua sàn (không phải tick volume). Nhờ vậy, các công cụ như <em>Volume Profile</em>, <em>Anchored VWAP</em> và đọc khối lượng hấp thụ (Absorption) hoạt động chuẩn xác hơn hẳn trên CFD.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              4. Ma sát chi phí cố định ($1,00 RT Micro) &amp; $0 Swap
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Thay vì chịu spread CFD giãn mạnh lúc giao phiên hay mở cửa New York, TradersYard tính phí cố định <strong>$0,50/chiều ($1,00 khứ hồi)</strong> cho mỗi 1 MGC (và $3,00 khứ hồi cho 1 GC), hoàn toàn không thu phí Swap. Với người đánh tần suất 25–100 lệnh/tháng, chênh lệch chi phí ma sát trở thành lợi thế cộng dồn rất lớn.
-            </p>
-          </ArticleCard>
-        </div>
+        <ArticleList ordered>
+          <li>
+            Độ vênh Basis ($15–$40+): giá GC/MGC thường cao hơn Spot XAUUSD do chi phí vốn và lưu kho (Cost of Carry). Đừng xem <code>OANDA:XAUUSD</code> rồi đặt Limit sang WebTrader; hãy phân tích thẳng trên <code>COMEX:MGC1!</code> hoặc tháng đang active.
+          </li>
+          <li>
+            Lịch đáo hạn &amp; Rollover: hợp đồng MGC/GC giao dịch chính ở 6 tháng G, J, M, Q, V, Z. Trước <em>First Notice Day</em> 1–2 tuần, thanh khoản chuyển sang kỳ hạn kế tiếp; đánh nhầm tháng cũ sẽ giãn spread nặng.
+          </li>
+          <li>
+            Sổ lệnh tập trung (CLOB/DOM): mọi lệnh đi qua một sổ lệnh duy nhất tại COMEX Globex. Volume là số hợp đồng khớp thật nên Volume Profile, Anchored VWAP và hấp thụ lệnh (Absorption) đáng tin hơn tick volume CFD.
+          </li>
+          <li>
+            Phí cố định &amp; $0 Swap: TradersYard thu $0,50/chiều ($1,00 RT) cho 1 MGC và $3,00 RT cho 1 GC, không phí qua đêm. Trader đánh 25–100 lệnh/tháng tiết kiệm rõ chi phí ma sát so với spread CFD lúc mở cửa Mỹ.
+          </li>
+        </ArticleList>
 
         <ArticleSubheading
           badge="4.1"
-          title="Bảng mã 6 tháng giao dịch chính của Vàng COMEX (GC / MGC)"
+          title="6 tháng giao dịch chính của Vàng COMEX (GC / MGC)"
         />
 
         <ArticleCard className="p-0 overflow-hidden mb-4">
@@ -846,7 +826,7 @@ export function FuturesCfdXauusdGuideArticle() {
               <Table.Row>
                 <Table.Head>Ký tự mã</Table.Head>
                 <Table.Head>Tháng đáo hạn</Table.Head>
-                <Table.Head>Thời điểm dịch chuyển thanh khoản (Rollover)</Table.Head>
+                <Table.Head>Thời điểm Rollover</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -869,29 +849,29 @@ export function FuturesCfdXauusdGuideArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="dong-ho-phien-cme-gio-viet-nam"
-        title="Đồng hồ phiên COMEX Globex theo giờ Việt Nam & Cửa sổ cấm tin -10/+5 phút"
-        subtitle="Chuyển sang Futures đồng nghĩa bạn phải thuộc lòng hai khung giờ sinh tử theo giờ Việt Nam: giờ nghỉ bảo trì 60 phút của CME và cửa sổ tin đỏ của TradersYard."
+        title="Đồng hồ phiên CME (VN) & cửa sổ tin"
+        subtitle="Hai khung giờ phải thuộc theo giờ Việt Nam (UTC+7): nghỉ bảo trì 17:00 ET và cửa sổ tin đỏ TradersYard."
         icon={ClockIcon}
       >
         <ArticleParagraph>
-          Hợp đồng Vàng COMEX trên hệ thống điện tử Globex giao dịch 23 giờ mỗi ngày từ Chủ nhật 18:00 ET tới Thứ Sáu 17:00 ET, nghỉ bảo trì đúng 60 phút mỗi ngày từ <strong>17:00 đến 18:00 ET</strong>. Tại TradersYard, mốc <strong>17:00 EST/EDT</strong> cũng là thời điểm chụp ảnh số dư cuối ngày để tính <strong>EoD Trailing Drawdown</strong> và buộc mọi vị thế phải đóng phẳng trước giờ nghỉ.
+          COMEX Globex chạy 23 giờ/ngày từ Chủ nhật 18:00 ET đến Thứ Sáu 17:00 ET, nghỉ 60 phút mỗi ngày lúc 17:00–18:00 ET. TradersYard cũng chụp số dư cuối ngày lúc 17:00 EST/EDT để cập nhật EoD Trailing DD và buộc phẳng toàn bộ lệnh trước giờ này.
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/dong-ho-phien-cme-gio-viet-nam.jpg"
           alt="Đồng hồ phiên giao dịch COMEX Gold Futures ánh xạ sang giờ Việt Nam UTC+7"
-          caption="Bản đồ 24 giờ phiên Vàng Futures theo giờ Việt Nam (mùa đông): khung thanh khoản tối ưu COMEX NY Open rơi vào 20:20 – 23:30 tối, và hạn chót đóng sạch mọi lệnh là 04:55 sáng hôm sau (03:55 sáng vào mùa hè Mỹ)."
+          caption="Phiên Vàng Futures theo giờ VN (mùa đông): khung đẹp nhất rơi vào 20:20–23:30 tối, hạn đóng sạch lệnh là 04:55 sáng hôm sau (03:55 mùa hè Mỹ)."
         />
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Phiên / Mốc sự kiện</Table.Head>
+                <Table.Head>Phiên / sự kiện</Table.Head>
                 <Table.Head>Giờ Mỹ (ET)</Table.Head>
-                <Table.Head>Giờ VN (Mùa đông)</Table.Head>
-                <Table.Head>Giờ VN (Mùa hè)</Table.Head>
-                <Table.Head>Hành động thực chiến</Table.Head>
+                <Table.Head>VN (Mùa đông)</Table.Head>
+                <Table.Head>VN (Mùa hè)</Table.Head>
+                <Table.Head>Ghi chú</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -918,26 +898,26 @@ export function FuturesCfdXauusdGuideArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="van-hanh-lenh-va-eod-consistency"
-        title="Vận hành lệnh thực chiến: Chế ngự EoD Trailing, Consistency < 40% & Bẫy co đệm sau Payout"
-        subtitle="Không có Daily Drawdown giúp bạn không bị sút giữa phiên vì một nhịp giật râu, nhưng lại tạo ra cái bẫy tâm lý nếu không tự đặt giới hạn lỗ ngày."
+        title="EoD Trailing, Consistency & co đệm"
+        subtitle="Không có Daily DD giúp tránh bị sút vì giật râu, nhưng lại dễ cháy trọn $750 nếu thiếu trần lỗ tự đặt."
         icon={ShieldCheckIcon}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
           <ArticleCard variant="emerald" className="p-4 space-y-2">
             <div className="font-serif font-semibold text-foreground">
-              1. Không Daily DD không có nghĩa là đánh thả phanh
+              1. Tự cài trần lỗ ngày cá nhân
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Bên GFT, bạn bị chặn bởi Daily DD 4% ($1.000) và Goat Guard (-$500 floating trên Funded). Sang TradersYard, hệ thống <strong>không giới hạn lỗ trong ngày</strong> — tức nếu mất kiểm soát tâm lý (tilt), bạn hoàn toàn có thể đốt sạch toàn bộ $750 EoD chỉ trong một buổi tối. Hãy tự cài trần kỷ luật cá nhân: <strong>dừng ngày ngay ở -$150</strong> (tương đương 2–3 lệnh thua 1 MGC).
+              Khác với GFT (Daily DD 4% và Goat Guard -$500 Funded), TradersYard không chặn lỗ trong ngày. Chỉ một tối tilt có thể đốt hết $750 EoD, vì vậy hãy tự nghỉ ngay khi chạm <strong>-$150/ngày</strong> (2–3 lệnh thua 1 MGC).
             </p>
           </ArticleCard>
 
           <ArticleCard variant="amber" className="p-4 space-y-2">
             <div className="font-serif font-semibold text-foreground">
-              2. Luật Consistency &lt; 40% ở Step 1 ($25K Standard)
+              2. Consistency &lt; 40% ở Step 1 Standard
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Để qua vòng 1 (+$1.250) trên gói Standard, ngày lãi lớn nhất không được vượt <strong>40% tổng lãi đóng</strong> — tức tối đa <strong>$499/ngày</strong> nếu muốn pass đúng ở mốc $26.250. Nếu lỡ ăn một ngày +$750, hệ thống không đánh cháy bạn nhưng tổng lãi yêu cầu sẽ bị đẩy lên <code>$750 / 0,40 = $1.875</code> ($26.875). Vì vậy, hãy khóa mục tiêu mỗi phiên xanh trong vùng <strong>+$350 đến +$450</strong>.
+              Để pass $1.250 ở đúng $26.250, ngày lãi lớn nhất tối đa <strong>$499</strong>. Lỡ ăn +$750 thì mốc pass bị đẩy lên <code>$750 / 0,40 = $1.875</code> ($26.875). Hãy khóa mỗi phiên xanh quanh +$350 đến +$450.
             </p>
           </ArticleCard>
         </div>
@@ -946,60 +926,69 @@ export function FuturesCfdXauusdGuideArticle() {
 
         <ArticleCallout
           variant="warning"
-          title="Cạm bẫy co đệm rủi ro ngay sau lần rút tiền đầu tiên (50% Carry-Forward)"
+          title="Co đệm rủi ro sau payout đầu tiên (50% Carry-Forward)"
           icon={AlertTriangleIcon}
         >
           <p className="text-sm leading-relaxed">
-            Khi tài khoản $25K Standard Funded vượt mức $25.750 cuối phiên, sàn EoD khóa cứng vĩnh viễn tại <strong>$25.000</strong>. Giả sử sau 10 ngày bạn đánh lên <strong>$26.000</strong> (+$1.000 lãi) và gửi lệnh rút tối đa 50% theo cơ chế Carry-Forward = <strong>$500</strong> (nhận net $300 × 100% + $200 × 90% = <strong>$480</strong>). Khi đó, số dư tài khoản lùi về <strong>$25.500</strong> trong khi sàn cắt lỗ vẫn khóa cứng tại <strong>$25.000</strong>. Nghĩa là đệm chịu lỗ thực tế của bạn bị co từ $750 xuống chỉ còn <strong>$500</strong>! Ngay sau mỗi lần rút tiền, hãy giữ khối lượng ở mức tối thiểu <strong>1 MGC</strong> (SL &lt;= $5,0 = $50) cho tới khi tích lũy lại đệm lên trên $25.750.
+            Khi Funded Standard vượt $25.750 cuối phiên, sàn EoD khóa cứng tại $25.000. Nếu đánh lên $26.000 rồi rút tối đa 50% ($500, nhận net $300 × 100% + $200 × 90% = $480), số dư về $25.500 nhưng sàn vẫn ở $25.000: đệm co từ $750 còn <strong>$500</strong>. Sau mỗi lần rút, giữ đúng 1 MGC (SL &lt;= $5,0 = $50) tới khi đệm vượt lại $25.750.
           </p>
         </ArticleCallout>
 
         <ArticleParagraph>
-          <strong>Đặt lệnh Bracket (OCO) &amp; Thời gian giữ lệnh tối thiểu:</strong> Trên TradersYard WebTrader, luôn bật sẵn mẫu <em>OCO Bracket</em> (tự động gắn cứng Stoploss và Take Profit ngay khi khớp lệnh Market/Limit) để tránh trường hợp rớt mạng hoặc mất điện không kịp cắt lỗ trước tin đỏ. Đồng thời lưu ý sự khác biệt về thời gian giữ lệnh: <strong>GFT Funded xóa sạch lãi mọi lệnh đóng dưới 120 giây</strong>, còn TradersYard cho phép đóng thoải mái sau <strong>10 giây</strong> (chỉ các lệnh dưới 10 giây mới bị áp trần tối đa 30% tổng lợi nhuận).
+          Luôn gắn sẵn mẫu OCO Bracket (SL + TP tự động) trên TradersYard WebTrader để phòng rớt mạng. Về thời gian giữ lệnh: GFT Funded hủy lãi mọi lệnh đóng dưới 120 giây, còn TradersYard cho đóng tự do sau <strong>10 giây</strong> (lệnh dưới 10 giây bị giới hạn tối đa 30% tổng lợi nhuận).
         </ArticleParagraph>
       </ArticleSection>
+
+      <ArticleDivider />
 
       {/* ============================================================ */}
       {/* SECTION 7: CHU TRÌNH 6 BƯỚC VÀO LỆNH MGC THỰC CHIẾN          */}
       {/* ============================================================ */}
       <ArticleSection
         id="quy-trinh-vao-lenh-mgc-thuc-chien"
-        title="Chu trình 6 bước vào 1 lệnh MGC chuẩn từ TradingView sang WebTrader"
-        subtitle="Ánh xạ trực tiếp một kèo Price Action XAUUSD quen thuộc (quét thanh khoản + phá cấu trúc M5) thành một lệnh 1 MGC đúng chuẩn kỹ thuật CME."
+        title="6 bước vào lệnh MGC trên WebTrader"
+        subtitle="Quy đổi một kèo quét thanh khoản + phá cấu trúc M5 quen thuộc thành lệnh 1 MGC chuẩn COMEX."
         icon={WorkflowIcon}
       >
         <ArticleImage
           src="/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/quy-trinh-lenh-mgc-webtrader.jpg"
           alt="Chu trình 6 bước vào lệnh Micro Gold MGC trên TradersYard WebTrader"
-          caption="Quy trình 6 bước kiểm tra trước và trong lúc khớp lệnh MGC: từ tắt VPN, lọc tin đỏ -10/+5p, đối chiếu Basis trên COMEX:MGC1!, định cỡ 1 MGC với SL <= $7,5 cho tới đóng phẳng trước 04:55 sáng VN."
+          caption="Sáu bước từ tắt VPN, lọc tin đỏ -10/+5p, đọc COMEX:MGC1!, định cỡ 1 MGC (SL <= $7,5) tới đóng phẳng trước 04:55 sáng VN."
         />
 
-        <ArticleCard variant="blue" className="p-4 sm:p-5 space-y-3 my-4">
+        <ArticleParagraph>
+          Ví dụ thực chiến một kèo tối phiên Mỹ lúc 21:05 giờ VN (số dư $25.360, sàn EoD $24.610, còn $750 đệm), đi 1 MGC với R:R thực 1:2,44 (+$149 net):
+        </ArticleParagraph>
+
+        <ArticleCard variant="blue" className="p-4 sm:p-5 space-y-3 my-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-serif text-base sm:text-lg font-semibold text-foreground">
-              Ví dụ thực chiến 1 lệnh buổi tối (21:05 giờ VN · Phiên COMEX NY Open)
+              Kèo mẫu buổi tối (21:05 VN · COMEX NY Open)
             </span>
             <Badge variant="info" size="sm" className="font-mono">
-              1 MGC · R:R = 1:2,5 · +$149 NET
+              1 MGC · R:R 1:2,44 · +$149 NET
             </Badge>
           </div>
-          <ol className="list-decimal pl-5 space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <ArticleList ordered spacing="tight">
             <li>
-              <strong>Kiểm tra điều kiện môi trường (20:50 VN):</strong> Đã tắt VPN trên máy, lịch kinh tế không có tin đỏ Mỹ từ 20:55 đến 21:25, hợp đồng đang mở là <code>MGC</code> tháng active, số dư đang ở $25.360 (sàn EoD ở $24.610, còn $750 đệm).
+              Kiểm tra môi trường (20:50 VN): tắt VPN, không có tin đỏ Mỹ từ 20:55 đến 21:25, mở đúng mã MGC tháng active.
             </li>
             <li>
-              <strong>Đọc bối cảnh trên COMEX:MGC1! (không nhìn Spot):</strong> Giá Vàng Futures quét râu qua đáy phiên London tại <code>2662.0</code> rồi đóng nến M5 đảo chiều tạo CHoCH tăng qua <code>2665.5</code>, để lại vùng FVG sạch.
+              Đọc chart <code>COMEX:MGC1!</code> (không nhìn Spot): giá quét đáy London tại <code>2662.0</code>, đóng M5 tạo CHoCH tăng qua <code>2665.5</code> và để lại FVG sạch.
             </li>
             <li>
-              <strong>Đo Stoploss &amp; Chốt khối lượng:</strong> Đặt Buy Limit hồi về 50% FVG tại <code>2664.2</code>, SL dưới đáy quét tại <code>2658.2</code> → Khoảng SL đúng <strong>$6,0 giá (60 ticks)</strong>. Trên 1 MGC, rủi ro là <strong>$60 + $1,00 phí RT = $61</strong> (= 8,1% đệm $750 EoD). Đạt chuẩn an toàn!
+              Đo SL và chốt khối lượng: Buy Limit 50% FVG tại <code>2664.2</code>, SL tại <code>2658.2</code> ($6,0 = 60 ticks). Với 1 MGC, rủi ro là $60 + $1,00 RT = <strong>$61</strong> (8,1% đệm $750 EoD).
             </li>
             <li>
-              <strong>Gắn cứng OCO Bracket:</strong> Đặt TP tại đỉnh thanh khoản phiên Á <code>2679.2</code> (+$15,0 giá = +$150 gộp = <strong>+$149 net</strong> sau trừ $1 RT). Tỷ lệ R:R thực đạt <strong>1:2,44</strong>.
+              Gắn cứng OCO Bracket: TP tại đỉnh Á <code>2679.2</code> (+$15,0 = +$150 gộp, +$149 net sau phí), R:R thực đạt 1:2,44.
             </li>
             <li>
-              <strong>Quản trị sau khớp:</strong> Khi giá chạy đạt +1,5R (<code>2673.2</code>), dời SL về <code>2664.4</code> (+2 ticks bù phí). Nếu chạm TP lúc 22:18 VN, lệnh giữ 73 phút (vượt xa ngưỡng 10 giây) và số dư lên <strong>$25.509</strong> — dừng máy giữ phong độ.
+              Quản trị lệnh: chạm +1,5R (<code>2673.2</code>) thì dời SL lên <code>2664.4</code> (+2 ticks bù phí). Khớp TP lúc 22:18 VN (giữ 73 phút, vượt xa ngưỡng 10s), số dư lên $25.509.
             </li>
-          </ol>
+            <li>
+              Khóa phiên và phẳng lệnh: dừng máy giữ mốc lãi ngày dưới $499, kiểm tra không còn lệnh treo trước báo thức 04:45 sáng VN (03:45 mùa hè).
+            </li>
+          </ArticleList>
         </ArticleCard>
       </ArticleSection>
 
@@ -1008,55 +997,29 @@ export function FuturesCfdXauusdGuideArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="lo-trinh-chuyen-doi-30-ngay"
-        title="Lộ trình 30 ngày chuyển từ GFT 2-Step GOAT sang TradersYard $25K không sốc luật"
-        subtitle="Đừng đốt 3–4 tài khoản $49 chỉ để làm quen tick size; hãy dùng lộ trình 3 chặng kết hợp tự kiểm chứng khả năng thanh toán của quỹ."
+        title="Lộ trình 30 ngày chuyển sang $25K"
+        subtitle="Dùng gói $49 làm bài test có kiểm soát thay vì dồn ngân sách lớn ngay từ đầu."
         icon={CompassIcon}
       >
         <ArticleParagraph>
-          Một dữ kiện minh bạch bạn cần ghi nhớ khi cân nhắc chuyển ngân sách lớn từ GFT sang TradersYard: theo theo dõi ví on-chain của <em>FundedTrading</em> (11/2026), GFT chi trả khoảng <strong>$1,16M/30 ngày</strong> (1.825 lệnh, Payout Score 94), trong khi dòng Futures mới của TradersYard (chạy từ 01/2026) có quy mô nhỏ hơn (<strong>$65.209/30 ngày</strong> on-chain, 39 lệnh, Score 74) và hồ sơ Trustpilot đang bị tạm đình chỉ rà soát. Vì vậy, <strong>$49</strong> nên được dùng làm bài kiểm tra thực tế có kiểm soát theo đúng 3 chặng dưới đây:
+          Theo theo dõi ví on-chain của <em>FundedTrading</em> (11/2026), GFT chi trả khoảng <strong>$1,16M/30 ngày</strong> (1.825 lệnh, Score 94). Dòng Futures của TradersYard (từ 01/2026) nhỏ hơn rõ rệt ở mức <strong>$65.209/30 ngày</strong> (39 lệnh, Score 74) và Trustpilot đang tạm đình chỉ rà soát. Vì vậy hãy đi đúng 3 chặng:
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-4">
-          <ArticleCard variant="blue" className="p-4 space-y-2">
-            <Badge variant="info" size="sm" className="font-mono">
-              CHẶNG 1 · NGÀY 1–7
-            </Badge>
-            <div className="font-serif font-semibold text-foreground">
-              Paper &amp; Bar Replay trên COMEX:MGC1!
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Chưa mua thi vội. Dùng tài khoản Demo hoặc chế độ Bar Replay luyện vào đúng khung 20:20–23:30 VN với quy tắc cứng: chỉ khớp khi SL &lt;= $7,5 và mô phỏng khóa ngày ở +$420 / -$150 trong 1 tuần.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard variant="emerald" className="p-4 space-y-2">
-            <Badge variant="success" size="sm" className="font-mono">
-              CHẶNG 2 · NGÀY 8–20
-            </Badge>
-            <div className="font-serif font-semibold text-foreground">
-              Test 1 gói $25K Standard ($49) · 1 MGC
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Mua duy nhất 1 tài khoản $49 (không mua Premium lúc đầu để né bẫy Consistency vĩnh viễn khi Funded). Đánh đúng 1 MGC, hoàn thành mục tiêu +$1.250 trong 4–6 phiên xanh đều để vượt Step 1.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard variant="amber" className="p-4 space-y-2">
-            <Badge variant="warning" size="sm" className="font-mono">
-              CHẶNG 3 · NGÀY 21–30+
-            </Badge>
-            <div className="font-serif font-semibold text-foreground">
-              KYC Veriff &amp; Tự kiểm chứng Payout lần 1
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Đánh đủ tối thiểu 5 ngày lãi &gt;= $75 và chạm mốc +1% ($25.250+) sau chu kỳ 10 ngày, sau đó rút thử lần đầu qua Crypto (USDC/USDT) hoặc Riseworks để tự đo tốc độ thanh toán trước khi tăng size lên $50K–$100K.
-            </p>
-          </ArticleCard>
-        </div>
+        <ArticleList ordered>
+          <li>
+            Ngày 1–7 (Paper / Bar Replay): chưa mua thi. Luyện trên <code>COMEX:MGC1!</code> khung 20:20–23:30 VN với quy tắc SL &lt;= $7,5 và mô phỏng khóa ngày +$420 / -$150.
+          </li>
+          <li>
+            Ngày 8–20 (1 gói $25K Standard · $49): tránh Premium để không dính Consistency vĩnh viễn khi Funded. Đánh đúng 1 MGC qua 4–6 phiên xanh để vượt +$1.250.
+          </li>
+          <li>
+            Ngày 21–30+ (KYC Veriff &amp; rút thử): hoàn tất 5 ngày lãi &gt;= $75 và chạm +1% ($25.250+) sau chu kỳ 10 ngày, rồi rút thử qua Crypto (USDC/USDT) hoặc Riseworks để tự đo tốc độ thanh toán trước khi lên $50K–$100K.
+          </li>
+        </ArticleList>
 
         <ArticleSubheading
           badge="8.1"
-          title="Ai nên chuyển hẳn, ai nên ở lại GFT, và ai nên chạy mô hình lai?"
+          title="Chọn chuyển hẳn, ở lại GFT, hay chạy song song?"
         />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1065,7 +1028,7 @@ export function FuturesCfdXauusdGuideArticle() {
             title="Chuyển sang TradersYard $25K"
             badgeColor="emerald"
           >
-            Hợp nếu bạn đánh Intraday Vàng buổi tối VN (20:20–23:30), giữ lệnh từ 1 phút đến vài giờ (với GFT hay dính bẫy &lt;120s), muốn thi gọn 1 vòng với ngân sách $49 và ưa thích sự minh bạch của sổ lệnh CME không giãn spread.
+            Hợp nếu đánh Intraday tối VN (20:20–23:30), giữ lệnh từ 1 phút đến vài giờ (tránh luật &lt;120s của GFT), muốn thi 1 vòng $49 và sổ lệnh CME.
           </ArticlePillarCard>
 
           <ArticlePillarCard
@@ -1073,48 +1036,50 @@ export function FuturesCfdXauusdGuideArticle() {
             title="Giữ nguyên GFT 2-Step GOAT"
             badgeColor="amber"
           >
-            Hợp nếu bạn quen đánh Swing giữ lệnh XAUUSD qua đêm/cuối tuần, cần Stoploss rộng $12–$20 với khối lượng chia lẻ 0,03–0,05 lot, hoặc ưu tiên đệm chịu lỗ rộng $2.500 Static cùng lịch sử chi trả $1,16M/tháng.
+            Hợp nếu đánh Swing qua đêm/tuần, cần SL rộng $12–$20 với lot lẻ 0,03–0,05, hoặc ưu tiên đệm $2.500 Static và payout $1,16M/tháng.
           </ArticlePillarCard>
 
           <ArticlePillarCard
             pillarNumber={3}
-            title="Chạy song song Hybrid (Tối ưu nhất)"
+            title="Chạy song song Hybrid"
             badgeColor="blue"
           >
-            Dùng GFT $25K cho các setup H4/D1 giữ qua tuần (chấp nhận 2 vòng và luật &gt;120s), đồng thời dùng 1 gói TradersYard $25K ($49) chuyên đánh kèo M5 NY Open với 1 MGC để xoay vòng payout nhanh mỗi 10 ngày.
+            Dùng GFT $25K cho kèo H4/D1 qua tuần, kèm 1 gói TradersYard $25K ($49) chuyên đánh M5 NY Open với 1 MGC để xoay payout mỗi 10 ngày.
           </ArticlePillarCard>
         </div>
       </ArticleSection>
+
+      <ArticleDivider />
 
       {/* ============================================================ */}
       {/* SECTION 9: CHECKLIST 7 ĐIỂM & NGUỒN KIỂM CHỨNG               */}
       {/* ============================================================ */}
       <ArticleSection
         id="checklist-va-nguon"
-        title="Checklist 7 điểm trước phiên MGC & Nguồn kiểm chứng (Q4/2026)"
-        subtitle="In hoặc ghim 7 gạch đầu dòng này ngay cạnh màn hình trước khi mở WebTrader mỗi tối để không bao giờ mất tài khoản vì lỗi kỹ thuật."
+        title="Checklist 7 điểm & nguồn kiểm chứng"
+        subtitle="Rà lại bảy mục này trước khi mở WebTrader mỗi tối để không mất tài khoản vì lỗi kỹ thuật."
         icon={BookOpenIcon}
       >
         <ArticleCard className="p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-serif font-semibold text-foreground">
             <CheckCircle2Icon className="size-4 text-primary shrink-0" />
-            <span>Checklist 7 bước bắt buộc trước và trong phiên giao dịch MGC</span>
+            <span>Checklist trước và trong phiên MGC</span>
           </div>
-          <ol className="list-decimal pl-5 space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <ArticleList ordered spacing="tight">
             {MGC_CHECKLIST_ITEMS.map((item) => (
               <li key={item}>{item}</li>
             ))}
-          </ol>
+          </ArticleList>
         </ArticleCard>
 
         <ArticleQuote
-          quote="Chuyển từ CFD XAUUSD sang CME Futures không đòi hỏi bạn phải đổi phương pháp Price Action — nó chỉ đòi hỏi bạn đổi thước đo từ Lot sang MGC, đổi giờ đóng lệnh về 04:55 sáng VN và tôn trọng giới hạn $750 EoD như mạng sống của tài khoản."
-          context="Charterm Research Desk · Cẩm nang Thực chiến Futures cho Trader Vàng CFD"
+          quote="Sang CME Futures không buộc bạn đổi Price Action. Bạn chỉ cần đổi thước đo từ Lot sang MGC, phẳng lệnh trước 04:55 sáng VN và giữ kỷ luật với đệm $750 EoD."
+          context="Charterm Research Desk · Ghi chú chuyển đổi CFD sang Futures"
         />
 
         <ArticleSubheading
           badge="9.1"
-          title="Nguồn tư liệu & Thông số đối chiếu (Q4/2026)"
+          title="Nguồn tư liệu đối chiếu (Q4/2026)"
         />
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -1123,7 +1088,7 @@ export function FuturesCfdXauusdGuideArticle() {
               <Table.Row>
                 <Table.Head>Nguồn kiểm chứng</Table.Head>
                 <Table.Head>Thời điểm</Table.Head>
-                <Table.Head>Phạm vi dữ liệu trích xuất</Table.Head>
+                <Table.Head>Phạm vi dữ liệu</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>

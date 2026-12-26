@@ -677,15 +677,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k",
-    title: "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
+    title: "Giao dịch Vàng Futures từ CFD XAUUSD: Chuyển sang TradersYard $25K",
     subtitle:
-      "Cẩm nang thực hành đổi hệ quy chiếu từ Lot XAUUSD sang hợp đồng CME MGC/GC: giải phẫu Tick Size, độ vênh Basis Spot–Futures, lịch đáo hạn Rollover, sổ lệnh tập trung COMEX, bộ quy đổi khối lượng tự động dưới trần $750 EoD và lộ trình 30 ngày kiểm chứng tài khoản $49.",
+      "Đổi từ Lot XAUUSD sang hợp đồng MGC/GC (CME): tick size, Basis, Rollover, đồng hồ phiên VN, công cụ tính sizing $750 EoD và lộ trình 30 ngày.",
     excerpt:
       "Hướng dẫn từng bước cho trader quen đánh CFD XAUUSD muốn chuyển sang giao dịch CME Futures trên quỹ TradersYard $25K 1-Step ($49) từ GFT 2-Step GOAT: cách tính Tick/Point cho MGC và GC, xử lý Basis & Rollover (G/J/M/Q/V/Z), đồng hồ phiên CME theo giờ Việt Nam, bài toán $750 EoD Trailing vs. $2.500 Static + Goat Guard, cách đặt lệnh Bracket/OCO trên WebTrader và lộ trình chuyển dịch 30 ngày không sốc luật.",
     category: "prop-firms",
     categoryName: "Hướng dẫn Thực chiến · CME Futures",
     themeColor: "amber",
-    readTime: "26 phút đọc",
+    readTime: "11 phút đọc",
     date: "3 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
@@ -708,7 +708,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Quy đổi Vàng cốt lõi", value: "1 MGC = 0,10 lot · 1 GC = 1,00 lot" },
+      { label: "Quy đổi Vàng chuẩn", value: "1 MGC = 0,10 lot · 1 GC = 1,00 lot" },
       { label: "Phí $25K & Max DD", value: "$49 ($750 EoD) vs. $79–$158 ($2.500)" },
       { label: "Cửa sổ sống còn (VN)", value: "Đóng trước 04:55 · Cấm tin -10/+5p" },
     ],

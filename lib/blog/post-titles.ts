@@ -13,7 +13,7 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã E8 Markets (help.e8markets.com): Toàn bộ luật 5 gói SimFi™ 1-Phase, cơ chế Drawdown–Buffer, số liệu 12/2026 & Bẫy cho Trader Việt",
   "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",
   "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te": "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",
-  "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
+  "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": "Giao dịch Vàng Futures từ CFD XAUUSD: Chuyển sang TradersYard $25K",
   "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã IQ Capital (iqcapital.io): Hệ sinh thái Crypto–CFD–Futures, bộ luật Core/Flex/Rapid 2026 và những cái bẫy chữ nhỏ",
   "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k": "GFT vs. TradersYard trên tài khoản $25.000: So sánh luật & cách đánh",
   "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd": "Giải mã TradersYard (tradersyard.com): Quỹ 100% Futures, bộ luật Standard/Premium 2026 và khác biệt cốt lõi với CFD",
