@@ -348,9 +348,9 @@ const SOURCES = [
     scope: "On-Demand, Buffer, Best Day 40%/35%, tốc độ 11h/24h, Rise/WorkMarket/Aeropay.",
   },
   {
-    source: "Hành vi, Kỹ thuật & Quốc gia (9 bài)",
-    url: "help.e8markets.com/en/articles/6929927 · 9185497 · 5514966 · 9453425 · 5515409 · 5515039 · 9799834 · 5514278 · 10305202",
-    scope: "Tin tức ±5 phút, inactivity 60/7 ngày, 20 lots XAUUSD, trần $3,9M, VN & Server UTC+2.",
+    source: "Hành vi, Kỹ thuật & Quốc gia (10 bài)",
+    url: "help.e8markets.com/en/articles/6929927 · 9185497 · 5514957 · 5514966 · 9453425 · 5515409 · 5515039 · 9799834 · 5514278 · 10305202",
+    scope: "SimFi™ demo/live, tin tức ±5 phút, inactivity 60/7 ngày, 20 lots XAUUSD, trần $3,9M, VN & Server UTC+2.",
   },
   {
     source: "Kiểm chứng ngoài (04/12/2026)",
@@ -533,7 +533,7 @@ export function E8MarketsPropFirmArticle() {
       <ArticleEpigraph
         kicker="HỒ SƠ QUỸ PROP · HELP.E8MARKETS.COM/EN/ (04/12/2026)"
         quote="E8 Markets chạy hoàn toàn 1-Phase SimFi™ với 5 dòng tài khoản. Rủi ro thật nằm ở chữ nhỏ: khóa sàn sau Payout 1, tin tức ±5 phút, trần $200.000 cho VN và cờ Trustpilot 12/2026."
-        author="Charterm Research Desk · 30 tài liệu Help Center E8"
+        author="Charterm Research Desk · 31 tài liệu Help Center E8"
         date="04/12/2026"
         sourceUrl="https://help.e8markets.com/en/"
         sourceLabel="E8 Markets Help Center"
@@ -1106,7 +1106,7 @@ export function E8MarketsPropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="ket-luan-checklist-va-nguon"
-        title="Chọn gói, checklist và 30 nguồn gốc"
+        title="Chọn gói, checklist và 31 nguồn gốc"
         subtitle="Ba hướng chọn nhanh theo cách đánh và năm việc nên làm trước khi thanh toán."
         icon={BookOpenIcon}
       >
@@ -1147,10 +1147,10 @@ export function E8MarketsPropFirmArticle() {
           </ArticleList>
         </ArticleCard>
 
-        <ArticleSubheading badge="9.1" title="30 bài Help Center và nguồn ngoài (04/12/2026)" />
+        <ArticleSubheading badge="9.1" title="31 bài Help Center và nguồn ngoài (04/12/2026)" />
 
         <ArticleParagraph>
-          Toàn bộ thông số trích từ 29 bài trên <code>help.e8markets.com/en/</code>, 1 bài trên <code>helpfutures.e8markets.com/en/</code> và hồ sơ kiểm chứng độc lập:
+          Toàn bộ thông số trích từ 30 bài trên <code>help.e8markets.com/en/</code>, 1 bài trên <code>helpfutures.e8markets.com/en/</code> và hồ sơ kiểm chứng độc lập:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">

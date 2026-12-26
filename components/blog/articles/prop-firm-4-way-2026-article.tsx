@@ -1125,7 +1125,7 @@ export function PropFirm4Way2026Article() {
             Gói Instant Daily mới dùng 3% trailing khóa vốn gốc, 1% trần lỗ thả nổi, không min ngày/consistency, rút sau 24h (1%–3%/lần, 60% → 80%, 30 ngày).
           </li>
           <li>
-            Trần lãi ngày nâng từ $3.000 lên <strong>$4.000/ngày</strong> trên challenge chính funded (1-Step, 2-Step GOAT/Std, 3-Step); vượt chỉ trừ phần dôi.
+            Trần lãi ngày nâng từ $3.000 lên <strong>$4.000/ngày</strong> trên challenge chính funded (1-Step, 2-Step GOAT/Std/Premium, 3-Step); vượt chỉ trừ phần dôi.
           </li>
           <li>
             Trên challenge chuẩn, Goat Guard 2% hạ split còn 50% ở lần chạm 1 và khóa ở lần 2; còn Instant, Blitz và Pay Later breach thẳng ở 1%–2% floating.

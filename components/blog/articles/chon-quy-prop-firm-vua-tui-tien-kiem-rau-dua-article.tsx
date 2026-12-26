@@ -1250,19 +1250,21 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 my-5">
           <ArticleCard variant="emerald" className="p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="flex flex-col items-start gap-1.5">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Dưới $40
               </span>
-              <Badge variant="success">The5ers · High Stakes</Badge>
+              <Badge variant="success" className="whitespace-nowrap">
+                The5ers · High Stakes
+              </Badge>
             </div>
             <div className="font-serif text-lg font-semibold text-foreground">
               High Stakes Classic $5K ($39)
             </div>
-            <ArticleParagraph>
+            <p className="text-xs leading-relaxed text-muted-foreground">
               High Stakes tách bản New (10%/5%: $2,5K $19, $5K $35, $10K $69) và Classic (8%/5%: $2,5K $22, $5K $39, $10K $78). Trả thêm $4 cho bản Classic giúp giảm 2% mục tiêu vòng 1.
-            </ArticleParagraph>
-            <ArticleList spacing="tight" className="text-xs text-muted-foreground">
+            </p>
+            <ArticleList spacing="tight" className="text-xs leading-relaxed text-muted-foreground">
               <li>10% Static ($500), Daily 5% ($250) tính trên max(Balance, Equity) lúc 05:00 sáng VN mùa đông.</li>
               <li>Không giới hạn thời gian, không consistency, chia 80% tiến lên 100%, Trustpilot 4,8/5.</li>
               <li>Cần 3 ngày lãi &gt;=0,5%/phase, cấm tin ±2 phút, min rút $150 (phí 3,5% ngoài Hub Credits).</li>
@@ -1270,19 +1272,21 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
           </ArticleCard>
 
           <ArticleCard variant="blue" className="p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="flex flex-col items-start gap-1.5">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 An toàn $10K
               </span>
-              <Badge variant="info">FTMO · 2-Step</Badge>
+              <Badge variant="info" className="whitespace-nowrap">
+                FTMO · 2-Step
+              </Badge>
             </div>
             <div className="font-serif text-lg font-semibold text-foreground">
               FTMO 2-Step $10K ($89, sale ~$62)
             </div>
-            <ArticleParagraph>
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Ở tầm 1,6–2,3 triệu VNĐ, chọn <strong>2-Step</strong> để giữ đệm tĩnh sạch nhất. Cẩn thận với 1-Step vì bản đó có 10% EOD Trailing không khóa và 50% consistency.
-            </ArticleParagraph>
-            <ArticleList spacing="tight" className="text-xs text-muted-foreground">
+            </p>
+            <ArticleList spacing="tight" className="text-xs leading-relaxed text-muted-foreground">
               <li>10% Static ($1.000), lỗ ngày $500 cố định trừ từ balance lúc 06:00 sáng VN.</li>
               <li>11 năm lịch sử chi trả, phí rút $0, min rút $20, không consistency ở 2-Step.</li>
               <li>Tối thiểu 4 ngày lệnh/phase; Standard Funded né tin ±2 phút (Swing được miễn, đòn bẩy 1:30).</li>
@@ -1290,19 +1294,21 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
           </ArticleCard>
 
           <ArticleCard variant="amber" className="p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="flex flex-col items-start gap-1.5">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Tiết kiệm nhất
               </span>
-              <Badge variant="warning">Maven · 2-Step</Badge>
+              <Badge variant="warning" className="whitespace-nowrap">
+                Maven · 2-Step
+              </Badge>
             </div>
             <div className="font-serif text-lg font-semibold text-foreground">
               Maven 2-Step $5K ($22) / $10K ($44)
             </div>
-            <ArticleParagraph>
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Chọn đúng <strong>2-Step Standard</strong> (8% Static). Tránh Instant Mini (70% split, 3% intraday trailing, 15% consistency) và 1-Step Trailing.
-            </ArticleParagraph>
-            <ArticleList spacing="tight" className="text-xs text-muted-foreground">
+            </p>
+            <ArticleList spacing="tight" className="text-xs leading-relaxed text-muted-foreground">
               <li>8% Static ($400 trên $5K, $800 trên $10K), Daily 4% lúc 07:00 sáng VN (00:00 UTC).</li>
               <li>Rẻ nhất ngành ($5,50/$100 Static DD), không consistency ở 2-Step, min rút $20 mỗi 10 ngày làm việc.</li>
               <li>Funded cấm tin đỏ ±2 phút (gồm khớp SL/TP) và giữ &gt;=50% lệnh tối thiểu 60 giây.</li>

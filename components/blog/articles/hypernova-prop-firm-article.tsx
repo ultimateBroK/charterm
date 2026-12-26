@@ -1013,7 +1013,7 @@ export function HypernovaPropFirmArticle() {
           <li>Kiểm tra giảm giá Nova Score (tối đa 3 ví Hyperliquid) trước checkout.</li>
           <li>Nhắc lịch 07:00 VN (00:00 UTC) và hạn chế giữ qua mốc tròn giờ UTC.</li>
           <li>Rủi ro 0,5%–0,75%/lệnh (Low/Med), &le; 0,25% (Tight); chừa SL 15%–20%.</li>
-          <li>Ưu tiên Chase Limit / Post-Only để giảm 3x–6x phí so với Taker.</li>
+          <li>Ưu tiên Chase Limit / Post-Only để giảm 2x–6x phí so với Taker (tùy nhóm).</li>
           <li>Không hedge đối ứng giữa 2 tài khoản (dùng Hedge Mode nội bộ).</li>
           <li>Duyệt Sumsub sau khi pass; rút khi flat và đánh 1 round-trip giữa 2 lần rút.</li>
         </ArticleList>

@@ -530,7 +530,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026",
     title: "E8 Markets 2026: Luật 5 gói SimFi™, Drawdown và lưu ý cho trader Việt",
     subtitle:
-      "Đối chiếu 30 tài liệu Help Center E8 và Trustpilot 04/12/2026: 5 gói 1-Phase, khóa sàn sau Payout 1, tin tức ±5 phút, trần $200K và lưu ý Futures VN.",
+      "Đối chiếu 31 tài liệu Help Center E8 và Trustpilot 04/12/2026: 5 gói 1-Phase, khóa sàn sau Payout 1, tin tức ±5 phút, trần $200K và lưu ý Futures VN.",
     excerpt:
       "Ghi chép về quỹ E8 Markets (tiền thân E8 Funding, lập 2021 tại Dallas): 5 gói 1-Phase SimFi™, giá gốc $29–$2.598, 4 cơ chế Drawdown, Best Day 40%/35%, Buffer 50/50 + Cap 2%/ngày của E8 Pro, số liệu $76,7M+ (11h/24h), cờ Trustpilot và bộ mô phỏng Payout.",
     category: "prop-firms",

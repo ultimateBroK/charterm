@@ -1002,7 +1002,7 @@ export function FuturesCfdXauusdGuideArticle() {
         icon={CompassIcon}
       >
         <ArticleParagraph>
-          Theo theo dõi ví on-chain của <em>FundedTrading</em> (11/2026), GFT chi trả khoảng <strong>$1,16M/30 ngày</strong> (1.825 lệnh, Score 94). Dòng Futures của TradersYard (từ 01/2026) nhỏ hơn rõ rệt ở mức <strong>$65.209/30 ngày</strong> (39 lệnh, Score 74) và Trustpilot đang tạm đình chỉ rà soát. Vì vậy hãy đi đúng 3 chặng:
+          Theo dữ liệu ví on-chain của <em>FundedTrading</em> (11/2026), GFT chi trả khoảng <strong>$1,16M/30 ngày</strong> (1.825 lệnh, Score 94). Dòng Futures của TradersYard (từ 01/2026) nhỏ hơn rõ rệt ở mức <strong>$65.209/30 ngày</strong> (39 lệnh, Score 74) và Trustpilot đang tạm đình chỉ rà soát. Vì vậy hãy đi đúng 3 chặng:
         </ArticleParagraph>
 
         <ArticleList ordered>
@@ -1028,7 +1028,7 @@ export function FuturesCfdXauusdGuideArticle() {
             title="Chuyển sang TradersYard $25K"
             badgeColor="emerald"
           >
-            Hợp nếu đánh Intraday tối VN (20:20–23:30), giữ lệnh từ 1 phút đến vài giờ (tránh luật &lt;120s của GFT), muốn thi 1 vòng $49 và sổ lệnh CME.
+            Hợp nếu đánh Intraday tối VN (20:20–23:30), giữ lệnh từ 1 phút đến vài giờ (tránh luật &lt;120s của GFT), muốn thi 1 vòng $49 và dùng sổ lệnh CME.
           </ArticlePillarCard>
 
           <ArticlePillarCard

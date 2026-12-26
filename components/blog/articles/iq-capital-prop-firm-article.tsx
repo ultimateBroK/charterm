@@ -991,7 +991,7 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          100% gói dùng EoD Trailing, chốt <strong>17:15 EST / 23:15 CET</strong> (05:15 sáng VN mùa đông) cho Core; Rapid chốt 16:45 EDT / 22:45 CET. Lãi thả nổi không kéo sàn.
+          100% gói dùng EoD Trailing, chốt <strong>17:15 EST / 23:15 CET</strong> (05:15 sáng VN mùa đông) cho Core; Rapid chốt 16:45 EST / 22:45 CET (04:45 sáng VN mùa đông). Lãi thả nổi không kéo sàn.
         </ArticleParagraph>
 
         <IqCapitalEodFreezeChart />
