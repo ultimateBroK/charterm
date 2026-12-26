@@ -32,6 +32,8 @@ import {
 } from "@/lib/desk/chart-appearance";
 import {
   DEFAULT_CHART_LAYOUT_PREFS,
+  DEFAULT_SPLIT_PRIMARY_TIMEFRAME,
+  DEFAULT_SPLIT_SECONDARY_TIMEFRAME,
   getDefaultSecondaryTimeframe,
   loadChartLayoutPrefs,
   resolveEffectiveLayoutMode,
@@ -144,6 +146,11 @@ export function TerminalCanvas({
   const symbol = (
     propSymbol || searchParams?.get("symbol") || "XAUUSD"
   ).toUpperCase();
+  const hasExplicitTimeframeParam = Boolean(
+    propTimeframe ||
+      searchParams?.get("tf") ||
+      searchParams?.get("timeframe"),
+  );
   const timeframe = (
     propTimeframe ||
     searchParams?.get("tf") ||
@@ -329,43 +336,11 @@ export function TerminalCanvas({
     return () => window.cancelAnimationFrame(raf);
   }, [isSplit, effectiveLayoutMode]);
 
-  useEffect(() => {
-    if (!isSplit) return;
-    if (!hasInitializedSecondaryRef.current) {
-      hasInitializedSecondaryRef.current = true;
-      setSecondarySymbol(symbol);
-      setSecondaryTimeframe(
-        chartLayoutPrefs.sync.interval ? timeframe : getDefaultSecondaryTimeframe(timeframe),
-      );
-    }
-  }, [isSplit, symbol, timeframe, chartLayoutPrefs.sync.interval]);
-
-  const handleLayoutModeChange = useCallback(
-    (nextMode: ChartLayoutMode) => {
-      if (nextMode !== "single" && !hasInitializedSecondaryRef.current) {
-        hasInitializedSecondaryRef.current = true;
-        setSecondarySymbol(symbol);
-        setSecondaryTimeframe(
-          chartLayoutPrefs.sync.interval ? timeframe : getDefaultSecondaryTimeframe(timeframe),
-        );
-      }
-      if (nextMode === "single") {
-        setActivePaneId("pane-0");
-        setSettingsPaneId("pane-0");
-      }
-      setChartLayoutPrefs((prev) => {
-        const next: ChartLayoutPrefs = { ...prev, mode: nextMode };
-        saveChartLayoutPrefs(next);
-        return next;
-      });
-    },
-    [symbol, timeframe, chartLayoutPrefs.sync.interval],
-  );
-
   const navigatePrimary = useCallback(
-    (nextSymbol: string, nextTf: string) => {
+    (nextSymbol: string, nextTf: string, options?: { replace?: boolean }) => {
       navigate({
         to: ".",
+        replace: options?.replace,
         search: (prev: Record<string, unknown>) => {
           const next: Record<string, unknown> = {
             ...prev,
@@ -378,6 +353,60 @@ export function TerminalCanvas({
       });
     },
     [navigate],
+  );
+
+  useEffect(() => {
+    if (!isSplit) return;
+    if (!hasInitializedSecondaryRef.current) {
+      hasInitializedSecondaryRef.current = true;
+      setSecondarySymbol(symbol);
+      if (chartLayoutPrefs.sync.interval) {
+        setSecondaryTimeframe(timeframe);
+      } else {
+        setSecondaryTimeframe(DEFAULT_SPLIT_SECONDARY_TIMEFRAME);
+        if (!hasExplicitTimeframeParam && timeframe !== DEFAULT_SPLIT_PRIMARY_TIMEFRAME) {
+          navigatePrimary(symbol, DEFAULT_SPLIT_PRIMARY_TIMEFRAME, { replace: true });
+        }
+      }
+    }
+  }, [
+    isSplit,
+    symbol,
+    timeframe,
+    hasExplicitTimeframeParam,
+    chartLayoutPrefs.sync.interval,
+    navigatePrimary,
+  ]);
+
+  const handleLayoutModeChange = useCallback(
+    (nextMode: ChartLayoutMode) => {
+      const isFirstInit = nextMode !== "single" && !hasInitializedSecondaryRef.current;
+      const openingFromSingle = nextMode !== "single" && effectiveLayoutMode === "single";
+      if (isFirstInit) {
+        hasInitializedSecondaryRef.current = true;
+        setSecondarySymbol(symbol);
+      }
+      if (isFirstInit || openingFromSingle) {
+        if (chartLayoutPrefs.sync.interval) {
+          setSecondaryTimeframe(timeframe);
+        } else {
+          setSecondaryTimeframe(DEFAULT_SPLIT_SECONDARY_TIMEFRAME);
+          if (timeframe !== DEFAULT_SPLIT_PRIMARY_TIMEFRAME) {
+            navigatePrimary(symbol, DEFAULT_SPLIT_PRIMARY_TIMEFRAME);
+          }
+        }
+      }
+      if (nextMode === "single") {
+        setActivePaneId("pane-0");
+        setSettingsPaneId("pane-0");
+      }
+      setChartLayoutPrefs((prev) => {
+        const next: ChartLayoutPrefs = { ...prev, mode: nextMode };
+        saveChartLayoutPrefs(next);
+        return next;
+      });
+    },
+    [symbol, timeframe, effectiveLayoutMode, chartLayoutPrefs.sync.interval, navigatePrimary],
   );
 
   const handleLayoutSyncChange = useCallback(

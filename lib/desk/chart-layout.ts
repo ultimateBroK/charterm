@@ -1,5 +1,3 @@
-import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
-
 export type ChartLayoutMode = "single" | "split-vertical" | "split-horizontal";
 export type ChartPaneId = "pane-0" | "pane-1";
 
@@ -124,28 +122,13 @@ export function resolveEffectiveLayoutMode(
   return mode;
 }
 
+export const DEFAULT_SPLIT_PRIMARY_TIMEFRAME = "m5";
+export const DEFAULT_SPLIT_SECONDARY_TIMEFRAME = "h1";
+
 /**
- * Picks a practical complementary timeframe for the second chart on first split
- * so traders get HTF + LTF context on the same symbol with 0 extra upstream workers.
+ * Default timeframe for the secondary chart when opening dual chart
+ * (primary chart defaults to M5, secondary chart defaults to H1).
  */
-export function getDefaultSecondaryTimeframe(primaryTimeframe: string): string {
-  const tf = normalizeTimeframe(primaryTimeframe);
-  switch (tf) {
-    case "m1":
-    case "m5":
-      return "h1";
-    case "m15":
-    case "m30":
-      return "h1";
-    case "h1":
-      return "m15";
-    case "h4":
-      return "m15";
-    case "d1":
-      return "h4";
-    case "w1":
-      return "d1";
-    default:
-      return "m15";
-  }
+export function getDefaultSecondaryTimeframe(_primaryTimeframe?: string): string {
+  return DEFAULT_SPLIT_SECONDARY_TIMEFRAME;
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import {
   CHART_LAYOUT_STORAGE_KEY,
   DEFAULT_CHART_LAYOUT_PREFS,
+  DEFAULT_SPLIT_PRIMARY_TIMEFRAME,
+  DEFAULT_SPLIT_SECONDARY_TIMEFRAME,
   clampSplitRatio,
   getDefaultSecondaryTimeframe,
   loadChartLayoutPrefs,
@@ -74,10 +76,12 @@ describe("chart-layout prefs", () => {
     expect(resolveEffectiveLayoutMode("split-horizontal", true)).toBe("split-horizontal");
   });
 
-  it("picks a complementary secondary timeframe for HTF+LTF pairing", () => {
-    expect(getDefaultSecondaryTimeframe("h1")).toBe("m15");
-    expect(getDefaultSecondaryTimeframe("h4")).toBe("m15");
-    expect(getDefaultSecondaryTimeframe("d1")).toBe("h4");
+  it("defaults dual chart to M5 on chart 1 and H1 on chart 2", () => {
+    expect(DEFAULT_SPLIT_PRIMARY_TIMEFRAME).toBe("m5");
+    expect(DEFAULT_SPLIT_SECONDARY_TIMEFRAME).toBe("h1");
+    expect(getDefaultSecondaryTimeframe("h1")).toBe("h1");
+    expect(getDefaultSecondaryTimeframe("h4")).toBe("h1");
+    expect(getDefaultSecondaryTimeframe("d1")).toBe("h1");
     expect(getDefaultSecondaryTimeframe("m15")).toBe("h1");
     expect(getDefaultSecondaryTimeframe("m5")).toBe("h1");
   });
