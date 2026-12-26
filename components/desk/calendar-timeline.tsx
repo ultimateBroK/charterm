@@ -382,15 +382,23 @@ function resolveSessionTag(isoAt: string): string | null {
 const SLOT_COLUMNS = "@min-[680px]/agenda:grid-cols-[9rem_minmax(0,1fr)] @min-[900px]/agenda:grid-cols-[11rem_minmax(0,1fr)]";
 const EVENT_COLUMNS = "grid min-w-0 items-center gap-2 px-3 @min-[680px]/agenda:grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_6rem] @min-[900px]/agenda:grid-cols-[minmax(0,1fr)_5rem_5rem_8rem]";
 
-function EventRow({ e }: { e: Enriched }) {
+const STALE_PENDING_MS = 6 * 3_600_000;
+
+function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
   const dual = formatDualZoneDateTime(e.at);
 
   const isQualitative = !e.forecast?.trim() && !e.previous?.trim();
+  const isMissingActualStale =
+    !e.actual?.trim() &&
+    !isQualitative &&
+    e.status === "past" &&
+    nowMs - e.ts > STALE_PENDING_MS;
   const actualDisplay = e.actual?.trim()
     ? e.actual.trim()
-    : (e.status === "past" || e.status === "live") && !isQualitative
+    : (e.status === "live" || (e.status === "past" && nowMs - e.ts <= STALE_PENDING_MS)) &&
+        !isQualitative
       ? t.calendar.pending
       : "—";
   const tone = actualTone(e.actual, e.forecast);
@@ -529,6 +537,13 @@ function EventRow({ e }: { e: Enriched }) {
               <span className="font-semibold text-foreground">{actualDisplay}</span>
             </div>
           </div>
+          {isMissingActualStale ? (
+            <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[11px] leading-snug text-warn">
+              {isVi
+                ? "Nguồn chưa cập nhật số thực tế (sự kiện có thể đã dời lịch nghỉ lễ — thử đổi nguồn FXEmpire trong Bộ lọc)."
+                : "No actual reported by source (event may have been rescheduled for a holiday — try FXEmpire in Filters)."}
+            </p>
+          ) : null}
           {sessionTag ? (
             <div className="flex items-center justify-between border-t border-border/50 pt-1.5 text-[11px]">
               <span className="text-muted-foreground">{t.sessions.timelineSessions}</span>
@@ -688,6 +703,7 @@ function TimeClusterBlock({
           <EventRow
             key={`${ev.at}-${ev.currency}-${ev.title}-${idx}`}
             e={ev}
+            nowMs={nowMs}
           />
         ))}
       </ul>

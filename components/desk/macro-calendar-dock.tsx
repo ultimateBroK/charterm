@@ -24,7 +24,6 @@ import {
   FROSTED_COCKPIT_ISLAND,
   FROSTED_PANEL_CHROME,
   FROSTED_PANEL_CHIP,
-  FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -88,8 +87,8 @@ export function MacroCatalystSidebarSection({
     <div className={cn("flex min-w-0 w-full flex-col gap-3", className)}>
       {/* Next event Spotlight */}
       <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
-        <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
-          <div className="flex items-center justify-between gap-2">
+        <Frame.Header className={cn("px-4 py-2.5 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
+          <div className="flex items-center justify-between gap-3">
             <Frame.Title className="text-xs font-medium text-muted-foreground">
               {briefing.isSpotlightPast
                 ? isVi
@@ -104,10 +103,23 @@ export function MacroCatalystSidebarSection({
                     : "Next event"}
             </Frame.Title>
             {briefing.spotlight ? (
-              <span className={cn(
-                "text-xs font-mono font-semibold",
-                briefing.spotlight.impact === "high" ? "text-bear" : "text-muted-foreground",
-              )}>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 text-xs font-mono font-semibold shrink-0",
+                  briefing.spotlight.impact === "high" ? "text-bear" : "text-muted-foreground",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    briefing.spotlight.impact === "high"
+                      ? "bg-bear"
+                      : briefing.spotlight.impact === "medium"
+                        ? "bg-warn"
+                        : "bg-info",
+                  )}
+                />
                 {briefing.spotlight.currency} · {briefing.spotlight.impact === "high"
                   ? t.calendar.impactHigh
                   : briefing.spotlight.impact === "medium"
@@ -118,25 +130,25 @@ export function MacroCatalystSidebarSection({
           </div>
         </Frame.Header>
 
-        <Frame.Panel className="p-3 space-y-2.5 rounded-none! border-t-0! bg-transparent! dark:bg-transparent!">
+        <Frame.Panel className="divide-y-0 p-0 rounded-none! border-t-0! bg-transparent! dark:bg-transparent!">
           {briefing.spotlight ? (
             <>
-              <div className="space-y-1.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-[15px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
+              <div className="px-4 py-4 space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-base font-semibold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]">
                     {briefing.spotlight.title}
                   </h3>
                   {spotlightSession?.killzone ? (
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className="shrink-0 pt-0.5 font-mono text-[11px] font-medium text-muted-foreground">
                       {spotlightSession.killzone}
                     </span>
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
                   {spotlightTime ? (
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="inline-flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+                      <span className="inline-flex items-baseline gap-1">
                         <span className="text-[13px] text-primary font-semibold">
                           {spotlightTime.utc7Time}
                         </span>
@@ -144,13 +156,14 @@ export function MacroCatalystSidebarSection({
                           {LABEL_UTC7}
                         </span>
                       </span>
-                      <span className="text-[11px] text-muted-foreground/80">
+                      <span aria-hidden className="text-muted-foreground/70">·</span>
+                      <span className="text-[11px] text-muted-foreground">
                         {spotlightTime.utc7Date}
                       </span>
                     </div>
                   ) : null}
                   {spotlightMinsLeft != null && spotlightMinsLeft > 0 ? (
-                    <span className="text-primary font-medium">
+                    <span className="text-[11px] text-primary font-medium shrink-0">
                       <DurationFlow
                         totalMinutes={spotlightMinsLeft}
                         locale={isVi ? "vi" : "en"}
@@ -161,41 +174,36 @@ export function MacroCatalystSidebarSection({
                 </div>
               </div>
 
-              <div
-                className={cn(
-                  "grid grid-cols-3 divide-x divide-border/50 rounded-xl font-mono tabular-nums",
-                  FROSTED_PANEL_SUBCARD,
-                )}
-              >
-                <div className="px-2 py-2 [overflow-wrap:anywhere]">
-                  <span className="block text-[11px] font-sans text-muted-foreground">
+              <div className="grid grid-cols-3 gap-4 border-t border-border/50 dark:border-white/[0.08] px-4 py-3.5 font-mono tabular-nums">
+                <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                  <span className="block text-[11px] font-sans font-medium text-muted-foreground">
                     {t.calendar.previous}
                   </span>
-                  <span className="text-[13px] font-semibold text-muted-foreground">
+                  <span className="block text-sm font-semibold leading-tight text-foreground/80">
                     {cellVal(briefing.spotlight.previous)}
                   </span>
                 </div>
-                <div className="px-2 py-2 [overflow-wrap:anywhere]">
-                  <span className="block text-[11px] font-sans text-muted-foreground">
+                <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                  <span className="block text-[11px] font-sans font-medium text-muted-foreground">
                     {t.calendar.forecast}
                   </span>
-                  <span className="text-[13px] font-semibold text-foreground">
+                  <span className="block text-sm font-semibold leading-tight text-foreground">
                     {cellVal(briefing.spotlight.forecast)}
                   </span>
                 </div>
-                <div className="px-2 py-2 [overflow-wrap:anywhere]">
-                  <span className="block text-[11px] font-sans text-muted-foreground">
+                <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                  <span className="block text-[11px] font-sans font-medium text-muted-foreground">
                     {t.calendar.actual}
                   </span>
-                  <span className="text-[13px] font-semibold text-primary">
+                  <span className="block text-sm font-semibold leading-tight text-primary">
                     {cellVal(briefing.spotlight.actual)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center justify-between gap-3 border-t border-border/50 dark:border-white/[0.08] px-4 py-3">
                 {briefing.nextHigh ? (
-                  <span className="text-xs font-medium text-destructive [overflow-wrap:anywhere]">
+                  <span className="min-w-0 text-xs font-medium leading-snug text-destructive [overflow-wrap:anywhere]">
                     {t.calendar.impactHigh} · {briefing.nextHigh.currency} {briefing.nextHigh.title}
                   </span>
                 ) : (
@@ -206,7 +214,7 @@ export function MacroCatalystSidebarSection({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="shrink-0 gap-1.5 rounded-xl border-primary/40 text-xs font-semibold text-primary hover:text-primary"
+                  className="shrink-0 gap-1.5 rounded-lg border-primary/40 px-3 text-xs font-semibold text-primary hover:text-primary"
                   render={
                     <Link
                       to="/chat"
@@ -222,7 +230,7 @@ export function MacroCatalystSidebarSection({
               </div>
             </>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="px-4 py-3.5 text-xs text-muted-foreground">
               {cal.enriched.length ? t.calendar.noMatchFilter : t.calendar.noEvents}
             </p>
           )}

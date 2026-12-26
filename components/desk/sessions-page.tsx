@@ -683,10 +683,10 @@ export function SessionsPage({
                             cell.isToday
                               ? cell.isOpen
                                 ? "bg-primary text-primary-foreground"
-                                : "bg-warn text-warning-foreground"
+                                : "bg-warn/18 text-warn ring-1 ring-inset ring-warn/35"
                               : cell.isOpen
-                                ? "text-foreground/85"
-                                : "text-muted-foreground/70",
+                                ? "text-foreground/90"
+                                : "text-muted-foreground",
                           )}
                         >
                           {cell.short}
