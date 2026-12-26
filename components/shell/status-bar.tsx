@@ -76,7 +76,7 @@ function StatusSegment({
   "aria-current": ariaCurrent,
 }: StatusSegmentProps) {
   const baseClass = cn(
-    "inline-flex items-center gap-1.5 h-7 rounded-md px-1.5 transition-colors duration-150 shrink-0",
+    "inline-flex items-center gap-1.5 h-7 rounded-md px-2 transition-colors duration-150 shrink-0",
     onClick &&
       "cursor-pointer hover:bg-foreground/[0.045] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
     className,
@@ -219,6 +219,46 @@ export const StatusBar = memo(function StatusBar({
           ? "Mở Phiên ICT & Lịch Kinh Tế"
           : "Open ICT Sessions & Macro Calendar";
 
+  const pingTone: "success" | "warning" | "destructive" = !isConnected
+    ? "destructive"
+    : pingMs === undefined
+      ? "success"
+      : isProprProvider
+        ? pingMs < 300
+          ? "success"
+          : pingMs < 600
+            ? "warning"
+            : "destructive"
+        : pingMs < 50
+          ? "success"
+          : pingMs < 150
+            ? "warning"
+            : "destructive";
+
+  const providerLabel = isConnected
+    ? isProprProvider
+      ? "Propr"
+      : provider === "mt5"
+        ? "MT5"
+        : null
+    : null;
+
+  const liveEquity = isConnected ? (risk?.currentEquity ?? account?.equity ?? null) : null;
+  const liveTodayPnl = isConnected ? (risk?.todayPnl ?? null) : null;
+  const maxDdBufferPct = risk?.maxDrawdown
+    ? Math.max(0, Math.min(100, risk.maxDrawdown.bufferPercent))
+    : null;
+  const maxDdStatus = risk?.maxDrawdown?.status ?? "safe";
+
+  const equityFormatted =
+    liveEquity !== null && Number.isFinite(liveEquity)
+      ? `$${Math.round(liveEquity).toLocaleString("en-US")}`
+      : null;
+  const todayPnlFormatted =
+    liveTodayPnl !== null && Number.isFinite(liveTodayPnl)
+      ? `${liveTodayPnl > 0 ? "+" : liveTodayPnl < 0 ? "-" : ""}$${Math.abs(Math.round(liveTodayPnl)).toLocaleString("en-US")}`
+      : null;
+
   const primaryClockLabel =
     primaryTz === "h7" ? "VN" : primaryTz === "ny" ? "NY" : "UTC";
   const primaryClockValue = clocks ? clocks[primaryTz] : null;
@@ -227,11 +267,14 @@ export const StatusBar = memo(function StatusBar({
       ? "text-primary"
       : primaryTz === "ny"
         ? "text-info"
-        : "text-muted-foreground";
-  const secondaryClockLabel = primaryTz === "h7" ? "NY" : "VN";
-  const secondaryClockValue = clocks
-    ? (primaryTz === "h7" ? clocks.ny : clocks.h7).slice(0, 5)
-    : "--:--";
+        : "text-foreground/85";
+  const secondaryClocks = (
+    [
+      { id: "utc" as const, label: "UTC", value: clocks?.utc.slice(0, 5) ?? "--:--" },
+      { id: "ny" as const, label: "NY", value: clocks?.ny.slice(0, 5) ?? "--:--" },
+      { id: "h7" as const, label: "VN", value: clocks?.h7.slice(0, 5) ?? "--:--" },
+    ]
+  ).filter((c) => c.id !== primaryTz);
   const clockTitle = `${`NY ${clocks?.ny ?? "--:--:--"} · UTC ${clocks?.utc ?? "--:--:--"} · VN ${clocks?.h7 ?? "--:--:--"}`} — ${
     isVi ? "Nhấp để đổi múi giờ chính" : "Click to cycle primary timezone"
   }`;
@@ -245,7 +288,7 @@ export const StatusBar = memo(function StatusBar({
         }
       }}
       className={cn(
-        "relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2 sm:px-2.5 shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height,min-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "group/status relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2 sm:px-2.5 shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height,min-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         className,
       )}
     >
@@ -255,17 +298,17 @@ export const StatusBar = memo(function StatusBar({
         data-slot="status-bar-backdrop"
         className="pointer-events-none absolute inset-0 -z-10 border-t border-border-strong/75 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]"
       />
-      {/* Left Zone: Connection Status · Risk · Spread */}
-      <div className="flex items-center min-w-0 overflow-hidden h-full justify-self-start">
+      {/* Left Zone: Connection & Latency · Risk Guard · Equity / P&L · Max DD · Spread */}
+      <div className="flex items-center w-full min-w-0 overflow-hidden h-full justify-self-start gap-0.5">
         {/* 1. Connection Status & Ping Segment */}
         <StatusSegment
           onClick={onOpenPortfolio}
           title={connectionTitle}
           data-slot="status-mt5-well"
-          className="pl-2 min-w-[82px]"
+          className="pl-2"
         >
           <Badge
-            variant={isConnected ? "success" : "destructive"}
+            variant={pingTone}
             size="sm"
             dot
             aria-label={
@@ -280,29 +323,30 @@ export const StatusBar = memo(function StatusBar({
             className="bg-transparent border-transparent px-0 h-auto rounded-none text-micro font-medium gap-1.5 shrink-0"
           >
             {isConnected ? (
-              pingMs !== undefined ? (
-                <span
-                  className={cn(
-                    "inline-flex items-baseline font-mono tabular-nums text-micro",
-                    isProprProvider
-                      ? pingMs < 300
-                        ? "text-muted-foreground/85"
-                        : pingMs < 600
-                          ? "text-warn"
-                          : "text-bear"
-                      : pingMs < 50
-                        ? "text-muted-foreground/85"
-                        : pingMs < 150
+              <span className="inline-flex items-baseline gap-1.5">
+                {providerLabel ? (
+                  <span className="hidden xl:inline font-sans font-semibold text-foreground/85 group-has-[[data-pinned=true]]/status:hidden 2xl:group-has-[[data-pinned=true]]/status:inline">
+                    {providerLabel}
+                  </span>
+                ) : null}
+                {pingMs !== undefined ? (
+                  <span
+                    className={cn(
+                      "inline-flex items-baseline font-mono tabular-nums text-micro",
+                      pingTone === "success"
+                        ? "text-foreground/80"
+                        : pingTone === "warning"
                           ? "text-warn"
                           : "text-bear",
-                  )}
-                >
-                  <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
-                  <span>ms</span>
-                </span>
-              ) : (
-                <span className="font-mono text-micro text-muted-foreground/85">--ms</span>
-              )
+                    )}
+                  >
+                    <RollingNumber value={pingMs} format={{ maximumFractionDigits: 0 }} duration={300} />
+                    <span>ms</span>
+                  </span>
+                ) : (
+                  <span className="font-mono text-micro text-muted-foreground/85">--ms</span>
+                )}
+              </span>
             ) : (
               <span>{isVi ? "Chưa kết nối" : "Disconnected"}</span>
             )}
@@ -375,7 +419,75 @@ export const StatusBar = memo(function StatusBar({
           )}
         </StatusSegment>
 
-        {/* 3. Spread Segment */}
+        {/* 3. Account Equity & Today P&L */}
+        {equityFormatted ? (
+          <>
+            <StatusDivider className="hidden xl:block group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:block" />
+            <StatusSegment
+              onClick={onOpenPortfolio}
+              title={
+                liveTodayPnl !== null
+                  ? `${connectionTitle} · ${isVi ? "Lãi/lỗ hôm nay" : "Today P&L"} ${todayPnlFormatted}`
+                  : connectionTitle
+              }
+              data-slot="status-equity-well"
+              className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:inline-flex"
+            >
+              <span className="font-sans text-muted-foreground/80">
+                {isVi ? "Vốn" : "Eq"}
+              </span>
+              <Micro.Mono className="font-medium text-foreground/90">
+                {equityFormatted}
+              </Micro.Mono>
+              {todayPnlFormatted ? (
+                <>
+                  <span aria-hidden="true" className="text-muted-foreground/50">·</span>
+                  <Micro.Mono
+                    className={cn(
+                      "font-medium",
+                      (liveTodayPnl ?? 0) > 0
+                        ? "text-bull"
+                        : (liveTodayPnl ?? 0) < 0
+                          ? "text-bear"
+                          : "text-muted-foreground/80",
+                    )}
+                  >
+                    {todayPnlFormatted}
+                  </Micro.Mono>
+                </>
+              ) : null}
+            </StatusSegment>
+          </>
+        ) : null}
+
+        {/* 4. Max Drawdown Buffer */}
+        {maxDdBufferPct !== null ? (
+          <>
+            <StatusDivider className="hidden xl:block group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:block" />
+            <StatusSegment
+              onClick={onOpenPortfolio}
+              title={riskTitle}
+              data-slot="status-dd-well"
+              className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:inline-flex"
+            >
+              <span className="font-sans text-muted-foreground/80">DD</span>
+              <Micro.Mono
+                className={cn(
+                  "font-medium",
+                  maxDdStatus === "danger" || maxDdStatus === "breached"
+                    ? "text-bear"
+                    : maxDdStatus === "warning"
+                      ? "text-warn"
+                      : "text-foreground/85",
+                )}
+              >
+                {`${Math.round(maxDdBufferPct)}%`}
+              </Micro.Mono>
+            </StatusSegment>
+          </>
+        ) : null}
+
+        {/* 5. Spread Segment */}
         {spreadPip !== undefined ? (
           <>
             <StatusDivider className="hidden xl:block" />
@@ -397,8 +509,8 @@ export const StatusBar = memo(function StatusBar({
         {centerSlot}
       </div>
 
-      {/* Right Zone: Unified Market Time Context (Session & Killzone + Compact Smart Clock) */}
-      <div className="ml-auto md:ml-0 flex items-center min-w-0 overflow-hidden h-full justify-self-end">
+      {/* Right Zone: Unified Market Time Context (Session & Killzone + UTC/NY/VN Clocks) */}
+      <div className="ml-auto md:ml-0 flex items-center min-w-0 overflow-hidden h-full justify-self-end gap-0.5">
         {sessionName ? (
           <>
             <StatusSegment
@@ -456,17 +568,19 @@ export const StatusBar = memo(function StatusBar({
           aria-live="off"
           data-slot="status-clock-well"
           title={clockTitle}
-          className="hidden sm:inline-flex pr-2.5"
+          className="hidden sm:inline-flex pr-2.5 gap-2"
         >
-          <span className="hidden xl:inline-flex items-baseline gap-1 text-muted-foreground/70">
-            <span className="font-sans text-micro font-medium">
-              {secondaryClockLabel}
-            </span>
-            <span className="font-mono tabular-nums text-[11px]">{secondaryClockValue}</span>
-            <span className="text-muted-foreground/40 ml-0.5" aria-hidden="true">·</span>
+          <span className="hidden xl:inline-flex items-center gap-2 text-muted-foreground/75 group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:inline-flex">
+            {secondaryClocks.map((c) => (
+              <span key={c.id} className="inline-flex items-baseline gap-1">
+                <span className="font-sans text-micro font-medium">{c.label}</span>
+                <span className="font-mono tabular-nums text-[11px]">{c.value}</span>
+              </span>
+            ))}
           </span>
+          <span className="hidden xl:block w-px h-3 bg-border-subtle/70 shrink-0 group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:block" aria-hidden="true" />
           <span className="inline-flex items-center gap-1">
-            <ClockIcon className="size-3 text-muted-foreground/55 shrink-0" aria-hidden="true" />
+            <ClockIcon className="size-3 text-muted-foreground/60 shrink-0" aria-hidden="true" />
             <span
               className={cn(
                 "font-sans text-micro font-medium",
