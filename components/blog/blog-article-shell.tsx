@@ -314,6 +314,71 @@ export function ArticleCard({
   );
 }
 
+export interface ArticleKeyFactItem {
+  value: string;
+  label: string;
+  tone?: "default" | "accent" | "warning" | "danger";
+}
+
+export function ArticleKeyFacts({
+  items,
+  className,
+}: {
+  items: readonly ArticleKeyFactItem[];
+  className?: string;
+}): React.ReactElement {
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const theme = getBlogTheme(shellTheme || "blue");
+
+  const gridCols =
+    items.length === 4
+      ? "grid-cols-2 sm:grid-cols-2 lg:grid-cols-4"
+      : items.length === 3
+        ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-3"
+        : items.length === 2
+          ? "grid-cols-2"
+          : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5";
+
+  return (
+    <dl
+      data-slot="article-key-facts"
+      data-reading-block=""
+      className={cn(
+        "grid gap-x-5 gap-y-4 border-y border-border-subtle py-4",
+        gridCols,
+        className,
+      )}
+    >
+      {items.map((item) => {
+        const valueTone =
+          item.tone === "accent"
+            ? theme.text
+            : item.tone === "warning"
+              ? "text-warn"
+              : item.tone === "danger"
+                ? "text-destructive"
+                : "text-foreground";
+
+        return (
+          <div key={`${item.label}-${item.value}`} className="flex flex-col-reverse gap-1 min-w-0">
+            <dt className="font-sans text-[0.75em] leading-[1.35] text-muted-foreground text-pretty">
+              {item.label}
+            </dt>
+            <dd
+              className={cn(
+                "font-mono text-[1.12em] font-semibold tabular-nums tracking-[-0.02em] leading-[1.2] break-words",
+                valueTone,
+              )}
+            >
+              {item.value}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export function ArticleParagraph({
   children,
   lead = false,

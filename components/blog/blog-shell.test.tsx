@@ -17,6 +17,7 @@ import {
   ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
+  ArticleKeyFacts,
   ArticleList,
   ArticleParagraph,
   ArticlePillarCard,
@@ -370,5 +371,44 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(html).toContain("<hr");
     expect(html).toContain("Lỗi lặp #1");
     expect(html).not.toContain("Trụ cột Lặp #1");
+  });
+
+  it("renders ArticleKeyFacts as a flat hairline strip without nested card chrome", () => {
+    const html = renderToString(
+      <BlogArticleShell
+        themeColor="emerald"
+        showFooter={false}
+        sections={[{ id: "s1", label: "Mở đầu", icon: BookOpenIcon }]}
+      >
+        <ArticleKeyFacts
+          items={[
+            { value: "$25,000", label: "Quy mô tài khoản", tone: "default" },
+            { value: "10%", label: "Mục tiêu lợi nhuận", tone: "accent" },
+            { value: "5%", label: "Giới hạn lỗ ngày", tone: "warning" },
+            { value: "8%", label: "Max drawdown", tone: "danger" },
+          ]}
+        />
+      </BlogArticleShell>,
+    );
+    expect(html).toContain('data-slot="article-key-facts"');
+    expect(html).toContain("tabular-nums");
+    expect(html).toContain("$25,000");
+    expect(html).toContain("Quy mô tài khoản");
+    expect(html).toContain("10%");
+    expect(html).toContain("Mục tiêu lợi nhuận");
+    expect(html).toContain("5%");
+    expect(html).toContain("Giới hạn lỗ ngày");
+    expect(html).toContain("8%");
+    expect(html).toContain("Max drawdown");
+    expect(html).toContain("lg:grid-cols-4");
+    const stripMatch = html.match(/<dl[^>]*data-slot="article-key-facts"[\s\S]*?<\/dl>/);
+    expect(stripMatch).not.toBeNull();
+    const stripHtml = stripMatch![0];
+    expect(stripHtml).not.toContain("shadow-");
+    expect(stripHtml).not.toContain("bg-black");
+    expect(stripHtml).not.toContain("text-white");
+    expect(stripHtml).toContain("text-warn");
+    expect(stripHtml).toContain("text-destructive");
+    expect(stripHtml).toContain(getBlogTheme("emerald").text);
   });
 });
