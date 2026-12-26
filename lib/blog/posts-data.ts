@@ -753,15 +753,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k",
-    title: "So sánh GFT (Goat Funded Trader) vs. TradersYard: Cách giao dịch khác nhau ra sao trên cùng 1 tài khoản $25.000?",
+    title: "GFT vs. TradersYard trên tài khoản $25.000: So sánh luật & cách đánh",
     subtitle:
-      "Đặt cạnh nhau 4 gói $25K (GFT 2-Step GOAT, 1-Step vs. TradersYard Standard, Premium): sức chịu lỗ thực $2.500 Static vs. $750 EoD, bẫy Goat Guard -$500, đòn bẩy giảm 50% trên Funded, luật giữ lệnh 120s vs. 10s, bộ mô phỏng vào lệnh XAU/MGC – MNQ và dòng tiền payout 3 chu kỳ.",
+      "Đối chiếu 4 gói $25K giữa GFT (CFD) và TradersYard (CME Futures): đệm Max DD, Goat Guard, luật 120s vs. 10s, mô phỏng sizing và payout 3 chu kỳ.",
     excerpt:
-      "Phân tích thực chiến sự khác biệt khi cầm cùng một tài khoản $25.000 tại GFT (CFD đa nền tảng) và TradersYard (100% CME Futures): từ cách chia lot XAUUSD/NAS100 sang Micros MGC/MNQ, đòn bẩy Funded, ngưỡng Goat Guard 2%, quy tắc đánh tin và qua đêm, tới tổng tiền rút qua 3 chu kỳ ($3.600 vs. $2.565–$2.961 + xét Move to Live).",
+      "So sánh cách giao dịch trên cùng tài khoản $25.000 tại GFT (CFD) và TradersYard (CME Futures): lot XAUUSD/NAS100 vs. MGC/MNQ, đòn bẩy Funded, Goat Guard 2%, luật tin tức và dòng tiền 3 chu kỳ ($3.600 vs. $2.565–$2.961).",
     category: "prop-firms",
     categoryName: "So sánh Quỹ Prop · $25K",
     themeColor: "amber",
-    readTime: "22 phút đọc",
+    readTime: "9 phút đọc",
     date: "3 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
@@ -786,7 +786,7 @@ export const BLOG_POSTS: BlogPost[] = [
     stats: [
       { label: "Max DD thực ($25K)", value: "$2.500 Static vs. $750 EoD" },
       { label: "Payout On-Chain (30N)", value: "$1,16M (94) vs. $65,2K (74)" },
-      { label: "Khác biệt cốt lõi", value: "Goat Guard 2% vs. 0% Daily" },
+      { label: "Ràng buộc ngày", value: "Goat Guard 2% vs. 0% Daily" },
     ],
   },
   {

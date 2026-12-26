@@ -15,7 +15,7 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te": "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",
   "huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k": "Hướng dẫn giao dịch Futures cho Trader quen CFD XAUUSD: Lộ trình chuyển từ GFT 2-Step GOAT sang TradersYard 25K 1-Step",
   "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã IQ Capital (iqcapital.io): Hệ sinh thái Crypto–CFD–Futures, bộ luật Core/Flex/Rapid 2026 và những cái bẫy chữ nhỏ",
-  "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k": "So sánh GFT (Goat Funded Trader) vs. TradersYard: Cách giao dịch khác nhau ra sao trên cùng 1 tài khoản $25.000?",
+  "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k": "GFT vs. TradersYard trên tài khoản $25.000: So sánh luật & cách đánh",
   "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd": "Giải mã TradersYard (tradersyard.com): Quỹ 100% Futures, bộ luật Standard/Premium 2026 và khác biệt cốt lõi với CFD",
   "huong-dan-su-dung-va-ket-hop-chi-bao-charterm": "Bản đồ 9 chỉ báo & Nghệ thuật Hợp lưu: Hướng dẫn minh họa cách kết hợp để kiếm tiền bền vững",
   "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Giải phẫu 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
