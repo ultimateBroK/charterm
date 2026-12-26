@@ -398,10 +398,10 @@ const PROHIBITED_CONDUCT = [
 
 const COMPETITOR_COMPARISON = [
   { firm: "Propr", score: "4,2 / 5", fee100k: "$450 – $999", split: "80 %", maxFunded: "$300.000", api: "REST/WS + SDK" },
-  { firm: "Breakout (Kraken)", score: "3,7 / 5", fee100k: "$330 – $800", split: "80 % (90 %)", maxFunded: "$200.000", api: "Không" },
+  { firm: "Breakout (Kraken)", score: "3,7 / 5", fee100k: "$330 – $800", split: "80 % (90 % add-on)", maxFunded: "$200.000", api: "Không" },
   { firm: "Hypernova", score: "3,5 / 5", fee100k: "$400 – $1.350", split: "80 %", maxFunded: "$300.000", api: "Không (UI)" },
   { firm: "Vest", score: "3,5 / 5", fee100k: "Max $50K ($850)", split: "70 – 95 %", maxFunded: "$50.000 / TK", api: "Không" },
-  { firm: "My Funded Perps", score: "3,4 / 5", fee100k: "$360 – $870", split: "80 % (90 %)", maxFunded: "$300.000", api: "Có" },
+  { firm: "My Funded Perps", score: "3,4 / 5", fee100k: "$360 – $870", split: "80 % (90 % add-on)", maxFunded: "$300.000", api: "Có" },
 ];
 
 const CHANGELOG_ROWS = [
@@ -918,7 +918,7 @@ export function ProprHyperliquidPropFirmArticle() {
           title="Cơ chế Full Profit Sweep: Không cho rút một phần"
           icon={ShieldAlertIcon}
         >
-          Mục 11: <code>Payout = (Current Balance − Starting Balance) × 0,80</code>. Đóng mọi lệnh/lệnh chờ trước khi rút. Ví dụ Classic 1-Step $50K lên $56K (+$6K): nhận $4.800 USDC (80 %), Propr giữ $1.200; Balance về $50K, sàn DD về $47K (mất đệm $9K, chỉ còn $3K / 6 %).
+          Mục 11: <code>Payout = (Current Balance − Starting Balance) × 0,80</code>. Đóng mọi lệnh/lệnh chờ trước khi rút. Ví dụ Classic 1-Step $50K lên $56K (+$6K): nhận $4.800 USDC (80 %), Propr giữ $1.200; Balance về $50K, sàn DD về $47K (đệm giảm từ $9K về $3K / 6 %).
         </ArticleCallout>
 
         <ArticleSubheading badge="6.1" title="KYC, quốc gia hạn chế và trần vốn $300.000" />
@@ -929,7 +929,7 @@ export function ProprHyperliquidPropFirmArticle() {
 
         <ArticleList>
           <li>KYC chỉ bắt buộc sau khi đậu để mở Funded và rút: CCCD/Hộ chiếu + selfie, không đòi hóa đơn địa chỉ trừ rà soát riêng (3.730 hồ sơ duyệt).</li>
-          <li>Phục vụ 160+ quốc gia gồm Việt Nam, Mỹ, Anh; cấm 31 vùng (kể cả VPN): Nga, Belarus, Iran, Triều Tiên, Cuba, Venezuela, Myanmar, Pakistan, Nigeria, Crimea/Donetsk/Luhansk.</li>
+          <li>Phục vụ 160+ quốc gia gồm Việt Nam, Mỹ, Anh; cấm 31 vùng (kể cả VPN), tiêu biểu gồm Nga, Belarus, Iran, Triều Tiên, Cuba, Venezuela, Myanmar, Pakistan, Nigeria, Crimea/Donetsk/Luhansk...</li>
           <li>Trần gộp mỗi cá nhân: $200.000 Challenge và $300.000 Funded cùng lúc.</li>
         </ArticleList>
       </ArticleSection>
