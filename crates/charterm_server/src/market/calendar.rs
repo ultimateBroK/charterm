@@ -198,9 +198,17 @@ fn week_window(week_offset: i32, now: DateTime<Utc>) -> (DateTime<Utc>, DateTime
 }
 
 fn country_to_currency(raw: &str) -> String {
-    match raw.trim().to_ascii_lowercase().as_str() {
+    let norm = raw
+        .trim()
+        .to_ascii_lowercase()
+        .replace(['-', '_'], " ");
+    match norm.as_str() {
         "us" | "usa" | "united states" => "USD".to_string(),
-        "eu" | "eurozone" | "euro area" | "de" | "fr" | "it" | "es" => "EUR".to_string(),
+        "eu" | "eurozone" | "euro area" | "de" | "germany" | "fr" | "france" | "it" | "italy"
+        | "es" | "spain" | "nl" | "netherlands" | "be" | "belgium" | "at" | "austria"
+        | "fi" | "finland" | "pt" | "portugal" | "ie" | "ireland" | "gr" | "greece" => {
+            "EUR".to_string()
+        }
         "uk" | "gb" | "united kingdom" => "GBP".to_string(),
         "jp" | "japan" => "JPY".to_string(),
         "ca" | "canada" => "CAD".to_string(),
@@ -333,6 +341,8 @@ async fn fetch_single_calendar_source(
                         ("page", page.to_string()),
                     ])
                     .header("Referer", "https://www.fxempire.com/en/economic-calendar")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "Mozilla/5.0 (compatible; Charterm/1.0)")
                     .send()
                     .await
                     .map_err(|e| format!("fxempire failed: {e}"))?;

@@ -112,18 +112,20 @@ async fn desk_calendar_biquote_importance_and_fxempire_pagination() {
         )
         .route(
             "/fxe",
-            get(|Query(q): Query<HashMap<String, String>>| async move {
+            get(|headers: axum::http::HeaderMap, Query(q): Query<HashMap<String, String>>| async move {
+                assert!(headers.get(axum::http::header::USER_AGENT).is_some());
+                assert!(headers.get(axum::http::header::ACCEPT).is_some());
                 let page = q.get("page").map(String::as_str).unwrap_or("1");
                 let at = chrono::Utc::now().to_rfc3339();
                 if page == "1" {
                     Json(json!({
                         "last": false,
-                        "calendar": [{"events": [{"name": "F1", "country": "us", "date": at, "impact": 3}]}]
+                        "calendar": [{"events": [{"name": "F1", "country": "united-states", "date": at, "impact": 3}]}]
                     }))
                 } else {
                     Json(json!({
                         "last": true,
-                        "calendar": [{"events": [{"name": "F2", "country": "eu", "date": at, "impact": 3}]}]
+                        "calendar": [{"events": [{"name": "F2", "country": "euro-area", "date": at, "impact": 3}, {"name": "F3", "country": "germany", "date": at, "impact": 2}]}]
                     }))
                 }
             }),
@@ -172,5 +174,9 @@ async fn desk_calendar_biquote_importance_and_fxempire_pagination() {
         .json()
         .await
         .unwrap();
-    assert_eq!(fxe["events"].as_array().unwrap().len(), 2);
+    let evs = fxe["events"].as_array().unwrap();
+    assert_eq!(evs.len(), 3);
+    assert_eq!(evs[0]["currency"], "USD");
+    assert_eq!(evs[1]["currency"], "EUR");
+    assert_eq!(evs[2]["currency"], "EUR");
 }
