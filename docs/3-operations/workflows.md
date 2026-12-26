@@ -127,7 +127,7 @@ bun run start:prod                            # Build SPA + Rust workspace and b
 curl -fsS http://localhost:3000/healthz       # Pure-Rust server health check
 cargo test --workspace --locked               # Rust workspace suite (7 crates / 40 binaries: 259 pass, 0 fail, 1 ignored)
 bun run typecheck                             # tsc --noEmit (0 errors)
-bun test                                      # Full Bun suite (2,168 pass, 0 fail across 257 files)
+bun test                                      # Full Bun suite (2,220 pass, 0 fail across 269 files)
 bun run test:unit                             # Pure domain/hook unit tests (lib/, hooks/)
 bun run test:ui                               # React SSR, AuroraChart & UI guardrail tests
 bun run test:docs                             # Docs parity, links, and <=650 KB asset checks

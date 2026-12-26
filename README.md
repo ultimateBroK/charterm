@@ -22,7 +22,7 @@
   <code>7 Rust Crates</code> ·
   <code>67 PanelUI Primitives</code> ·
   <code>Dual SQLite WAL</code> ·
-  <code>2,170 Bun + 278 Rust + 8 E2E Tests</code>
+  <code>2,220 Bun + 278 Rust + 8 E2E Tests</code>
 </p>
 
 <br />
@@ -224,7 +224,7 @@ bun run test:unit                      # Pure domain/hook unit tests (lib/, hook
 bun run test:ui                        # React SSR, AuroraChart & UI guardrail tests
 bun run test:docs                      # Automated docs parity, link & asset checks
 cargo test --workspace --locked        # Rust workspace suite (278 passed, 0 failed, 1 ignored across 38 test binaries)
-bun test                               # Bun suite (2,170 tests across 258 files; 2,168 pass, 2 pre-existing WIP fail)
+bun test                               # Bun suite (2,220 tests across 269 files; 2,220 pass, 0 fail)
 bun run test:forex                     # Forex domain integration gate (alias: test:gate)
 bun run test:bun                       # Core Bun unit tests (risk, calendar, interpret, bridge)
 bun run db:clean                       # Reset SQLite & default watchlist
@@ -234,7 +234,7 @@ bun run package:dist                   # Production dist + dist-meta/product.jso
 bun run scripts/train-gate.ts          # Train optional logistic signal gate
 ./target/release/charterm_news         # Scrape 20 forex news sources (pure Rust)
 ```
-*Linux verification on 2026-12-24: 278 Rust tests (0 fail, 1 ignored live Propr trial), 8 Playwright E2E tests (0 fail), and 2,168/2,170 Bun tests passed (2 fail from unrelated local WIP in `lib/lab-settings.ts` and `components/shell/status-bar.tsx`). See `GATES.md`.*
+*Linux verification on 2026-12-26: 278 Rust tests (0 fail, 1 ignored live Propr trial), 8 Playwright E2E tests (0 fail), and 2,220/2,220 Bun tests passed (0 fail, 269 files), with `check:any` at 0 handwritten `any`. See `GATES.md`.*
 
 </details>
 

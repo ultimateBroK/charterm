@@ -42,8 +42,8 @@ STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
 ## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
 CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
-EXPECT: 0 fail across all 258 TS test files
-STATUS: 2,168 pass, 2 fail across 258 files (27,998 expect() calls) — 2 failures are from pre-existing unstaged WIP (`lib/lab-settings.test.ts` from `lib/lab-settings.ts`, `lib/utils.test.ts` from `components/shell/status-bar.tsx`)
+EXPECT: 0 fail across all 269 TS test files
+STATUS: VERIFIED PASS (2,220 pass, 0 fail across 269 files; 28,251 expect() calls)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build
@@ -87,8 +87,8 @@ STATUS: VERIFIED PASS (`preloads=29 rawBytes=1970514 css=1`)
 
 ## Gate 16: Explicit `any` AST Budget Ratchet
 CHECK: bun run check:any
-EXPECT: exit 0 (`handwritten <= 80`)
-STATUS: VERIFIED PASS (`handwritten=79 (budget<=80) rawTotal=89`)
+EXPECT: exit 0 (`handwritten <= 0`)
+STATUS: VERIFIED PASS (`handwritten=0 (budget<=0) rawTotal=10`)
 
 ## Gate 17: Playwright E2E Suite
 CHECK: bun run test:e2e
