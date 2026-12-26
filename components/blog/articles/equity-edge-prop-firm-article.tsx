@@ -9,22 +9,25 @@ import {
   CalculatorIcon,
   ClockIcon,
   CoinsIcon,
-  LayersIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  TrendingUpIcon,
+  LayersIcon,
 } from "lucide-react";
 import {
   ArticleCallout,
   ArticleCard,
+  ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
+  ArticleKeyFacts,
+  ArticleList,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
   ArticleSubheading,
   BlogArticleShell,
+  type ArticleKeyFactItem,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { EquityEdgeDrawdownMechanicsChart } from "../diagrams/charts/equity-edge-drawdown-mechanics-chart";
@@ -35,55 +38,55 @@ import { Table } from "@/components/panelui/table";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "tong-quan-phap-ly",
-    label: "Equity Edge là gì? Pháp nhân Saint Lucia #2025-00306, Chi phí & Biểu phí 2026",
+    label: "Pháp nhân, nền tảng và biểu phí 2026",
     icon: Building2Icon,
     cat: "Tổng quan & Pháp lý",
   },
   {
     id: "so-lieu-va-due-diligence",
-    label: "Kiểm chứng Độc lập: Số liệu công bố, Trustpilot, PropFirmMatch & Forex Peace Army",
+    label: "Kiểm chứng Trustpilot, PFM và FPA",
     icon: BarChart3Icon,
     cat: "Due Diligence",
   },
   {
     id: "ma-tran-7-mo-hinh",
-    label: "Giải mã 7 Mô hình Cấp vốn (Legacy, Swift, Flagship & Instant) & Hệ số Áp lực",
+    label: "So sánh 7 mô hình và hệ số áp lực",
     icon: LayersIcon,
     cat: "Cấu trúc sản phẩm",
   },
   {
     id: "giai-phau-drawdown-va-reset",
-    label: "Cơ chế Drawdown (Static vs. Trailing Equity HWM) & Mốc Reset 22:00 giờ Anh",
+    label: "Cơ chế Drawdown và giờ reset 22:00 UK",
     icon: ShieldCheckIcon,
     cat: "Quản trị rủi ro",
   },
   {
     id: "bo-mo-phong-payout-va-consistency",
-    label: "Bộ 5 Luật Instant (Consistency 15%, Buffer 3%) & Bộ mô phỏng Rút tiền tương tác",
+    label: "Luật Instant 15% và mô phỏng rút tiền",
     icon: CalculatorIcon,
     cat: "Payout & Mô phỏng",
   },
   {
     id: "luat-tin-tuc-va-2-phut",
-    label: "Luật Tin tức (±2p / ±5p / ±8p), Luật Thời lượng > 2 Phút & Ngưỡng Reset 25%",
+    label: "Luật tin tức và thời lượng >2 phút",
     icon: ClockIcon,
     cat: "Luật khớp lệnh",
   },
   {
     id: "luat-hanh-vi-va-vung-xam",
-    label: "Chiến lược bị cấm, Bẫy Gap Trading 2h cuối tuần, IP & Vùng xám xét duyệt",
+    label: "Hành vi bị cấm, Gap 2h và vùng IP",
     icon: ShieldAlertIcon,
     cat: "Luật hành vi",
   },
   {
     id: "scaling-plan-va-don-bay",
-    label: "Lộ trình Scaling Plan (Level 1 -> VIP $2M) & Bản đồ Đòn bẩy theo Nhóm Tài sản",
+    label: "Scaling VIP $2M và đòn bẩy 5 nhóm",
     icon: CoinsIcon,
     cat: "Scaling & Đòn bẩy",
   },
   {
     id: "ket-luan-checklist-va-nguon",
-    label: "Khuyến nghị thực chiến, Checklist 7 bước cho Trader Việt & Nguồn gốc kiểm chứng",
+    label: "Khuyến nghị, checklist và nguồn gốc",
     icon: BookOpenIcon,
     cat: "Tổng kết & Nguồn",
   },
@@ -93,54 +96,61 @@ const SECTIONS: BlogSectionItem[] = [
 /* Verified Primary Data (equityedge.io official docs & 12/2026 audit)*/
 /* ------------------------------------------------------------------ */
 
-const KPI_CARDS = [
+const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   {
     value: "$1M+ / 280K+",
-    label: "Tổng payout (> $1M) và quy mô cộng đồng (> 280.000 trader tại 160+ quốc gia) do Equity Edge tự công bố",
+    label: "Payout và trader quỹ tự công bố",
+    tone: "accent",
   },
   {
     value: "80% -> 90%",
-    label: "Tỷ lệ chia lời khởi điểm 80% trên 1-Step/2-Step (lên 90% ở VIP); gói Instant nhận 90% ngay từ kỳ rút đầu",
+    label: "Chia lời Challenge (VIP 90%), Instant 90%",
   },
   {
     value: "14N / 48h",
-    label: "Chu kỳ rút mỗi 14 ngày lịch (gửi trước 17:00 UK); mục tiêu xử lý trong 48 giờ làm việc qua Bank Wire/Crypto",
+    label: "Chu kỳ 14 ngày, mục tiêu trả 48h làm việc",
   },
   {
     value: "$500K Cap",
-    label: "Hạn mức vốn hoạt động tối đa gồm $200.000 tài khoản Funded (Challenge) cộng thêm $300.000 gói Instant",
+    label: "$200K Challenge + $300K Instant",
   },
   {
     value: "4,2/5 · Unlisted",
-    label: "Trustpilot ~3.000 review (~20–22% 1 sao); chưa phải đối tác xác minh trên PropFirmMatch; FPA 1,0/5",
+    label: "Trustpilot ~3K review, chưa xác minh PFM",
+    tone: "warning",
   },
 ];
 
 const DUE_DILIGENCE_ROWS = [
   {
-    item: "Pháp nhân & Trụ sở đăng ký",
+    item: "Pháp nhân & đăng ký",
     data: "Equity Edge Ltd · Saint Lucia #2025-00306",
-    audit: "Đăng ký tại Ground Floor, The Sotheby Building, Rodney Village, Rodney Bay, Gros-Islet, Saint Lucia. Khởi lập 02/2024 (đồng sáng lập Berkay), trước đây vận hành qua tên miền equityedge.co.uk (Equity Edge Analytics Limited).",
+    audit:
+      "Trụ sở tại Ground Floor, The Sotheby Building, Rodney Village, Rodney Bay, Gros-Islet, Saint Lucia. Ra mắt 02/2024 (đồng sáng lập Berkay), trước đó chạy tên miền equityedge.co.uk (Equity Edge Analytics Limited).",
   },
   {
-    item: "Bản chất tài khoản & Hoàn phí",
-    data: "100% môi trường mô phỏng · Không hoàn phí thi",
-    audit: "Chân trang chính thức khẳng định phí thi là participation fee cho hạ tầng đánh giá mô phỏng, không phải tiền ký quỹ khách hàng và không hoàn lại (All sales are final) ngay cả khi đậu quỹ.",
+    item: "Bản chất & hoàn phí",
+    data: "100% mô phỏng · Không hoàn phí thi",
+    audit:
+      "Phí thi là participation fee cho hạ tầng đánh giá mô phỏng, không phải tiền ký quỹ khách hàng và không hoàn lại (All sales are final) kể cả khi đậu quỹ.",
   },
   {
-    item: "Hồ sơ Trustpilot (equityedge.io)",
-    data: "4,2/5 (~3.000 review quốc tế) · 3,5/5 cục bộ",
-    audit: "Phân cực rõ rệt: nhiều người khen giá đầu vào thấp, dashboard dễ dùng và đội ngũ phản hồi 86%–92% đánh giá tiêu cực; nhưng ~20%–22% đánh giá 1 sao phản ánh chậm chi trả hoặc từ chối payout vì luật tin, nhất quán 15% hoặc gambling.",
+    item: "Trustpilot (equityedge.io)",
+    data: "4,2/5 (~3.000 review) · 3,5/5 cục bộ",
+    audit:
+      "Phân cực rõ: lời khen về giá rẻ, dashboard dễ dùng và phản hồi 86%–92% review tiêu cực; nhưng ~20%–22% là 1 sao phản ánh chậm chi trả hoặc từ chối payout vì luật tin, 15% hay gambling.",
   },
   {
-    item: "PropFirmMatch & Forex Peace Army",
-    data: "PFM: Unlisted (83 review · 4,0–4,4/5) · FPA: 1,0/5 (12 review)",
-    audit: "Chưa vượt qua bộ lọc đối tác xác minh của PropFirmMatch (nhóm ~70 quỹ có lịch sử kiểm chứng). Trên FPA ghi nhận tranh chấp payout từ giai đoạn chuyển đổi tên miền equityedge.co.uk -> equityedge.io.",
+    item: "PFM & Forex Peace Army",
+    data: "PFM: Unlisted (83 · 4,0–4,4/5) · FPA: 1,0/5 (12)",
+    audit:
+      "Chưa nằm trong nhóm ~70 quỹ đã xác minh của PropFirmMatch. Trên FPA có tranh chấp payout từ giai đoạn chuyển tên miền equityedge.co.uk sang equityedge.io.",
   },
   {
-    item: "Minh bạch thống kê Payout",
+    item: "Minh bạch payout",
     data: "Chưa có kiểm toán bên thứ ba",
-    audit: "Trang chủ công bố cột mốc > $1M payout nhưng không xuất bản tỷ lệ duyệt/từ chối rút tiền hay dữ liệu xác thực thời gian thực qua nền tảng độc lập.",
+    audit:
+      "Trang chủ nêu mốc > $1M payout nhưng không công bố tỷ lệ duyệt/từ chối hay bảng chi trả xác thực thời gian thực độc lập.",
   },
 ];
 
@@ -152,7 +162,7 @@ const SEVEN_MODELS_ROWS = [
     maxDd: "6% (Trailing)",
     pressure: "1,67x",
     minDays: "2 ngày",
-    news: "±2 phút (Thi & Funded)",
+    news: "±2p (Thi & Funded)",
     weekend: "Có*",
   },
   {
@@ -162,7 +172,7 @@ const SEVEN_MODELS_ROWS = [
     maxDd: "5% (Trailing)",
     pressure: "1,60x",
     minDays: "2 ngày",
-    news: "±2 phút (Thi & Funded)",
+    news: "±2p (Thi & Funded)",
     weekend: "Có*",
   },
   {
@@ -182,7 +192,7 @@ const SEVEN_MODELS_ROWS = [
     maxDd: "10% (Static)",
     pressure: "1,00x",
     minDays: "2 ngày / vòng",
-    news: "±2 phút (Thi & Funded)",
+    news: "±2p (Thi & Funded)",
     weekend: "Có*",
   },
   {
@@ -192,7 +202,7 @@ const SEVEN_MODELS_ROWS = [
     maxDd: "8% (Static)",
     pressure: "1,00x",
     minDays: "2 ngày / vòng",
-    news: "±2 phút (Thi & Funded)",
+    news: "±2p (Thi & Funded)",
     weekend: "Có*",
   },
   {
@@ -200,7 +210,7 @@ const SEVEN_MODELS_ROWS = [
     target: "8% / 5%",
     daily: "4%",
     maxDd: "10% (Static)",
-    pressure: "0,80x (Tối ưu)",
+    pressure: "0,80x",
     minDays: "3 ngày / vòng",
     news: "Thi: Miễn · Funded: ±5p",
     weekend: "Có*",
@@ -212,20 +222,20 @@ const SEVEN_MODELS_ROWS = [
     maxDd: "5% (Trailing)",
     pressure: "0,60x* (+15% Consist.)",
     minDays: "Không (Inact. 30N)",
-    news: "±8 phút (Rất gắt)",
-    weekend: "Cấm tuyệt đối",
+    news: "±8p (Thi: N/A)",
+    weekend: "Cấm giữ",
   },
 ];
 
 const PRICING_ROWS = [
-  { size: "$2.500", oneStep: "~$14 – $24", twoStep: "~$23 – $25", comm: "$3/lot (Instant $6) · Indices $0", note: "Mức thử nghiệm hạ tầng & spread" },
-  { size: "$5.000", oneStep: "~$18 – $29", twoStep: "~$29 – $32", comm: "$3/lot (Instant $6) · Indices $0", note: "Phù hợp kiểm thử payout vòng đầu" },
-  { size: "$10.000", oneStep: "~$39 – $54", twoStep: "~$50 – $59", comm: "$3/lot (Instant $6) · Indices $0", note: "Phân khúc phổ biến cho trader mới" },
-  { size: "$25.000", oneStep: "~$109 – $128", twoStep: "~$119 – $153", comm: "$3/lot (Instant $6) · Indices $0", note: "Cân bằng chi phí & lợi nhuận mục tiêu" },
-  { size: "$50.000", oneStep: "~$239 – $278", twoStep: "~$239 – $296", comm: "$3/lot (Instant $6) · Indices $0", note: "Phân khúc trung cấp" },
-  { size: "$100.000", oneStep: "~$379 – $526", twoStep: "~$379 – $549", comm: "$3/lot (Instant $6) · Indices $0", note: "Trần cộng dồn của Legacy + Swift" },
-  { size: "$200.000", oneStep: "Chỉ mở Flagship", twoStep: "Chỉ mở Flagship", comm: "$3/lot (Instant $6) · Indices $0", note: "Trần tối đa Funded Challenge" },
-  { size: "$300.000", oneStep: "—", twoStep: "—", comm: "$6/lot · Indices $0", note: "Độc quyền cho gói Instant Account" },
+  { size: "$2.500", oneStep: "~$14–$24", twoStep: "~$23–$25", comm: "$3/lot (Instant $6) · Indices $0", note: "Thử hạ tầng & spread" },
+  { size: "$5.000", oneStep: "~$18–$29", twoStep: "~$29–$32", comm: "$3/lot (Instant $6) · Indices $0", note: "Test payout vòng đầu" },
+  { size: "$10.000", oneStep: "~$39–$54", twoStep: "~$50–$59", comm: "$3/lot (Instant $6) · Indices $0", note: "Phổ biến với trader mới" },
+  { size: "$25.000", oneStep: "~$109–$128", twoStep: "~$119–$153", comm: "$3/lot (Instant $6) · Indices $0", note: "Cân bằng phí và mục tiêu" },
+  { size: "$50.000", oneStep: "~$239–$278", twoStep: "~$239–$296", comm: "$3/lot (Instant $6) · Indices $0", note: "Phân khúc trung cấp" },
+  { size: "$100.000", oneStep: "~$379–$526", twoStep: "~$379–$549", comm: "$3/lot (Instant $6) · Indices $0", note: "Trần cộng dồn Legacy + Swift" },
+  { size: "$200.000", oneStep: "Chỉ Flagship", twoStep: "Chỉ Flagship", comm: "$3/lot (Instant $6) · Indices $0", note: "Trần tối đa Funded Challenge" },
+  { size: "$300.000", oneStep: "Không mở", twoStep: "Không mở", comm: "$6/lot · Indices $0", note: "Chỉ mở ở Instant Account" },
 ];
 
 const LEVERAGE_ROWS = [
@@ -240,7 +250,7 @@ const LEVERAGE_ROWS = [
 const SCALING_ROWS = [
   {
     tier: "Khởi đầu (Funded)",
-    req: "Đậu vòng thi + Duyệt Risk (3 ngày) + KYC",
+    req: "Đậu thi + duyệt Risk (3N) + KYC",
     capBoost: "100% vốn gốc",
     split: "80%",
     payoutCycle: "Mỗi 14 ngày",
@@ -249,17 +259,17 @@ const SCALING_ROWS = [
   },
   {
     tier: "Level 1",
-    req: "4 lần payout + tổng lợi nhuận 10%",
-    capBoost: "+20% vốn ban đầu",
+    req: "4 payout + tổng lãi 10%",
+    capBoost: "+20% vốn gốc",
     split: "80%",
     payoutCycle: "Mỗi 14 ngày",
     maxDd: "1S: 7% (Swift 6%) · 2S: 11% (Swift 9%)",
-    dailyDd: "Giữ nguyên mức khởi đầu",
+    dailyDd: "Giữ nguyên khởi đầu",
   },
   {
     tier: "Level 2",
-    req: "8 lần payout + tổng lợi nhuận 20%",
-    capBoost: "+30% vốn ban đầu",
+    req: "8 payout + tổng lãi 20%",
+    capBoost: "+30% vốn gốc",
     split: "80%",
     payoutCycle: "Mỗi 14 ngày",
     maxDd: "1S: 8% (Swift 7%) · 2S: 12% (Swift 10%)",
@@ -267,19 +277,19 @@ const SCALING_ROWS = [
   },
   {
     tier: "Level 3",
-    req: "12 lần payout + tổng lợi nhuận 30%",
-    capBoost: "+40% vốn ban đầu",
+    req: "12 payout + tổng lãi 30%",
+    capBoost: "+40% vốn gốc",
     split: "80%",
     payoutCycle: "Mỗi 14 ngày",
     maxDd: "1S: 9% (Swift 8%) · 2S: 13% (Swift 11%)",
-    dailyDd: "Giữ nguyên bậc Level 2",
+    dailyDd: "Giữ nguyên Level 2",
   },
   {
     tier: "VIP Spot",
-    req: "16 lần payout + tổng lợi nhuận 40%",
-    capBoost: "x2 vốn gốc (tiềm năng tối đa $2.000.000)",
+    req: "16 payout + tổng lãi 40%",
+    capBoost: "x2 vốn (tối đa $2.000.000)",
     split: "90%",
-    payoutCycle: "On-Demand (Rút theo yêu cầu)",
+    payoutCycle: "On-Demand",
     maxDd: "1S: 10% (Swift 9%) · 2S: 14% (Swift 11%)",
     dailyDd: "1S: 6% (Swift 5%) · 2S: 7%/6%",
   },
@@ -288,33 +298,33 @@ const SCALING_ROWS = [
 const PROHIBITED_ROWS = [
   {
     rule: "Cấm EA & Trade Copier",
-    detail: "Không cho phép dùng Expert Advisors (EA), signal bot hay trade copier trên tài khoản Funded/Instant.",
-    penalty: "Từ chối đánh giá, hủy payout và đóng tài khoản.",
+    detail: "Không dùng EA, signal bot hoặc trade copier trên tài khoản Funded/Instant.",
+    penalty: "Hủy đánh giá, hủy payout, đóng tài khoản.",
   },
   {
-    rule: "Gap Trading (2 giờ cuối thứ Sáu)",
-    detail: "Mở lệnh trong 2 giờ cuối trước giờ đóng cửa rồi giữ xuyên kỳ nghỉ kéo dài trên 2 giờ (dù 1-Step/2-Step cho giữ qua tuần).",
-    penalty: "Từ chối payout, từ chối hợp đồng hoặc chấm dứt tài khoản.",
+    rule: "Gap Trading (2h cuối thứ Sáu)",
+    detail: "Mở lệnh trong 2 giờ cuối trước đóng cửa rồi giữ qua kỳ nghỉ dài hơn 2 giờ (áp dụng cả 1-Step/2-Step).",
+    penalty: "Từ chối payout hoặc chấm dứt tài khoản.",
   },
   {
-    rule: "One-Sided Betting (Đặt cược 1 chiều)",
-    detail: "Đóng lệnh rồi liên tục mở lại cùng chiều trên cùng một mã. Quỹ chỉ chấp nhận tối đa 1 lần re-entry cùng chiều.",
-    penalty: "Xóa lợi nhuận và/hoặc chấm dứt tài khoản.",
+    rule: "One-Sided Betting",
+    detail: "Đóng rồi mở lại cùng chiều liên tục trên 1 mã. Tối đa 1 lần re-entry cùng chiều.",
+    penalty: "Xóa lợi nhuận hoặc đóng tài khoản.",
   },
   {
-    rule: "Impulsive Decision Making (Cảm tính)",
-    detail: "Đảo chiều Mua–Bán liên tục, giao dịch trả thù (revenge), FOMO không có kế hoạch và hành vi dời Stop-Loss ra xa hơn để né cắt lỗ.",
-    penalty: "Gắn cờ kiểm tra rủi ro, khấu trừ hoặc chấm dứt tài khoản.",
+    rule: "Impulsive Decision Making",
+    detail: "Đảo chiều Mua/Bán liên tục, revenge trade, FOMO, dời Stop-Loss ra xa hơn.",
+    penalty: "Gắn cờ Risk, khấu trừ hoặc đóng tài khoản.",
   },
   {
     rule: "Full Porting, Martingale & Spamming",
-    detail: "Rủi ro gần chạm hết Daily DD trong 1 lệnh (hoặc tách nhỏ nhiều lệnh để lách), gấp thếp sau thua, bấm liên tiếp nhiều lệnh nhỏ cách nhau vài giây.",
-    penalty: "Hard breach hoặc hủy toàn bộ quyền rút tiền.",
+    detail: "Rủi ro gần chạm Daily DD trong 1 lệnh (hoặc tách nhỏ lách luật), gấp thếp, bắn lệnh dày vài giây.",
+    penalty: "Hard breach hoặc hủy quyền rút tiền.",
   },
   {
     rule: "Hedging, Reverse & Copy Trading",
-    detail: "Cấm đối ứng Mua/Bán trên cùng mã (kể cả lệch giờ giữa 2 tài khoản). Copy trading chỉ cho tối đa 2 tài khoản Challenge; cấm tuyệt đối trên Instant.",
-    penalty: "Từ chối payout, tịch thu lợi nhuận và đóng toàn bộ tài khoản liên quan.",
+    detail: "Cấm đối ứng Mua/Bán cùng mã (kể cả lệch giờ giữa 2 tài khoản). Copy tối đa 2 tài khoản Challenge; cấm trên Instant.",
+    penalty: "Tịch thu lợi nhuận, đóng toàn bộ tài khoản liên quan.",
   },
 ];
 
@@ -322,32 +332,32 @@ const SOURCES = [
   {
     source: "Trang chủ & Pháp nhân",
     url: "equityedge.io · equityedge.io/about · equityedge.io/funded",
-    scope: "Pháp nhân Equity Edge Ltd (Saint Lucia #2025-00306), số liệu công bố >$1M / 280K+ trader, miễn trừ pháp lý & khu vực hạn chế",
+    scope: "Equity Edge Ltd (Saint Lucia #2025-00306), số liệu tự công bố >$1M / 280K+ trader, quốc gia bị chặn",
   },
   {
-    source: "Bộ luật Giao dịch Gốc (Mục 1–13)",
+    source: "Bộ luật Giao dịch (Mục 1–13)",
     url: "equityedge.io/trading-rules/trading-rules-and-guidelines",
-    scope: "Thông số 7 mô hình, giờ reset 22:00 UK, ví dụ Trailing DD, hạn mức $200K/$300K, IP matching, không hoàn phí & bảng đòn bẩy 5 nhóm tài sản",
+    scope: "Thông số 7 mô hình, reset 22:00 UK, Trailing DD, trần $200K/$300K, IP matching, không hoàn phí, đòn bẩy 5 nhóm",
   },
   {
-    source: "Luật Tin tức & Thời lượng 2 Phút",
+    source: "Luật Tin tức & 2 Phút",
     url: "equityedge.io/trading-rules/news-trading · .../2-minute-average-trade-duration-rule",
-    scope: "Khung cấm ±2p / ±5p / ±8p, tin USD khoá mọi cặp, quy tắc bài phát biểu, ngưỡng khấu trừ & reset tài khoản 25%",
+    scope: "Khung ±2p / ±5p / ±8p, tin USD khóa mọi cặp, bài phát biểu, ngưỡng khấu trừ và reset 25%",
   },
   {
-    source: "Luật Instant & Scaling Plan",
+    source: "Instant & Scaling Plan",
     url: "equityedge.io/instant-accounts/performance-consistency-rules · .../scaling-plan",
-    scope: "Consistency 15% (4 ví dụ), Buffer 3%, tối thiểu $125, Biggest Loss <= Biggest Win, 30-Day Inactivity & lộ trình 4 bậc VIP $2M",
+    scope: "Consistency 15%, Buffer 3%, tối thiểu $125, Biggest Loss <= Biggest Win, 30-Day Inactivity, VIP $2M",
   },
   {
-    source: "Chiến lược bị cấm & Hoa hồng",
+    source: "Hành vi cấm & Hoa hồng",
     url: "equityedge.io/funded-traders/prohibited-strategies-on-funded-accounts · .../commission-fees",
-    scope: "Gap Trading 2h, One-Sided Betting, Impulsive Decision Making (dời SL), EA/Copy policy & bảng phí $3/$6/lot",
+    scope: "Gap Trading 2h, One-Sided Betting, dời SL, EA/Copy policy và bảng phí $3/$6/lot",
   },
   {
-    source: "Kiểm chứng Cộng đồng Độc lập",
+    source: "Đánh giá độc lập",
     url: "trustpilot.com/review/equityedge.io · propfirmmatch.com/unlisted-prop-firms/equity-edge",
-    scope: "Điểm Trustpilot 4,2/5 (~3K review; 3,5/5 cục bộ), tỷ lệ phản hồi 86%–92%, trạng thái Unlisted trên PFM và đánh giá trên Forex Peace Army",
+    scope: "Trustpilot 4,2/5 (~3K review; 3,5/5 cục bộ), phản hồi 86%–92%, Unlisted PFM, tranh chấp FPA",
   },
 ];
 
@@ -412,7 +422,7 @@ const SIM_SCENARIOS: {
   {
     id: "steady",
     label: "Kịch bản 1: Lãi đều 8 ngày (+$5.000)",
-    desc: "Đỉnh Equity $105.000, chốt lời gọn $105.000; ngày thắng lớn nhất chỉ $700 (14% tổng lãi).",
+    desc: "Đỉnh Equity $105.000, chốt lời $105.000; ngày thắng lớn nhất $700 (14% tổng lãi).",
     peakEquity: 105000,
     endingEquity: 105000,
     bestDayProfit: 700,
@@ -421,7 +431,7 @@ const SIM_SCENARIOS: {
   {
     id: "big-day",
     label: "Kịch bản 2: Một ngày ăn lớn +$1.500 (Tổng +$5.000)",
-    desc: "Tổng lãi ròng +$5.000 nhưng có 1 ngày ăn đậm $1.500 (chiếm 30% tổng lãi — vi phạm mốc 15%).",
+    desc: "Tổng lãi ròng +$5.000 nhưng có 1 ngày ăn $1.500 (chiếm 30% tổng lãi, vượt mốc 15%).",
     peakEquity: 105000,
     endingEquity: 105000,
     bestDayProfit: 1500,
@@ -430,7 +440,7 @@ const SIM_SCENARIOS: {
   {
     id: "floating-pullback",
     label: "Kịch bản 3: Thả nổi đỉnh $109K rồi hồi về $102K",
-    desc: "Lệnh từng lời thả nổi +$9.000 ($109.000) nhưng không chốt, giá đảo chiều kéo Equity về $102.000.",
+    desc: "Từng lãi thả nổi +$9.000 ($109.000) nhưng không chốt, giá hồi kéo Equity về $102.000.",
     peakEquity: 109000,
     endingEquity: 102000,
     bestDayProfit: 900,
@@ -470,10 +480,10 @@ export function EquityEdgePropFirmArticle() {
   let explanation = "";
 
   if (isBreached) {
-    statusLabel = "HARD BREACH — CHÁY TÀI KHOẢN";
+    statusLabel = "HARD BREACH: CHÁY TÀI KHOẢN";
     statusVariant = "danger";
     netPayoutUsd = 0;
-    explanation = `Sàn ${model.ddType} ${model.maxDdPct}% đã leo theo đỉnh Equity ${formatUsd(scenario.peakEquity)} lên mức ${formatUsd(lossFloor)}. Khi Equity hồi về ${formatUsd(scenario.endingEquity)}, tài khoản bị đánh cháy ngay lập tức dù vẫn dương ${formatUsd(scenario.endingEquity - baseCapital)} so với vốn gốc!`;
+    explanation = `Sàn ${model.ddType} ${model.maxDdPct}% đã leo theo đỉnh Equity ${formatUsd(scenario.peakEquity)} lên mức ${formatUsd(lossFloor)}. Khi Equity hồi về ${formatUsd(scenario.endingEquity)}, tài khoản bị đánh cháy ngay dù vẫn dương ${formatUsd(scenario.endingEquity - baseCapital)} so với vốn gốc.`;
   } else if (isInstant) {
     if (scenario.totalNetProfit < minInstantTotal) {
       statusLabel = `Chưa vượt Buffer 3% + $125 (${formatUsd(minInstantTotal)})`;
@@ -482,107 +492,71 @@ export function EquityEdgePropFirmArticle() {
     } else if (scenario.bestDayProfit > scenario.totalNetProfit * 0.15) {
       statusLabel = `Chưa đạt Consistency 15% (Hiện tại: ${consistencyRatioPct}%)`;
       statusVariant = "warning";
-      explanation = `Ngày thắng lớn nhất ${formatUsd(scenario.bestDayProfit)} chiếm ${consistencyRatioPct}% tổng lãi (vượt trần 15%). Theo công thức chính thức (${formatUsd(scenario.bestDayProfit)} / 0,15), bạn phải cày tổng lãi ròng lên tối thiểu ${formatUsd(reqProfitByConsistency)} (còn thiếu ${formatUsd(reqProfitByConsistency - scenario.totalNetProfit)}) trước khi được rút.`;
+      explanation = `Ngày thắng lớn nhất ${formatUsd(scenario.bestDayProfit)} chiếm ${consistencyRatioPct}% tổng lãi (vượt trần 15%). Theo công thức chính thức (${formatUsd(scenario.bestDayProfit)} / 0,15), bạn phải cày tổng lãi ròng lên tối thiểu ${formatUsd(reqProfitByConsistency)} (còn thiếu ${formatUsd(reqProfitByConsistency - scenario.totalNetProfit)}) trước khi rút.`;
     } else {
       const withdrawableGross = Math.max(0, scenario.totalNetProfit - safetyBufferUsd);
       netPayoutUsd = Math.round((withdrawableGross * model.splitPct) / 100);
       statusLabel = "Đủ điều kiện rút tiền (90% Split)";
       statusVariant = "success";
-      explanation = `Thỏa mãn đồng thời Consistency 15% (${consistencyRatioPct}%) và vượt vùng đệm 3% (${formatUsd(safetyBufferUsd)}). Phần lợi nhuận khả dụng trên buffer là ${formatUsd(withdrawableGross)} -> Thực nhận ${formatUsd(netPayoutUsd)} (sau 90% split) vào ngày lịch thứ 14.`;
+      explanation = `Đạt cả Consistency 15% (${consistencyRatioPct}%) lẫn vượt đệm 3% (${formatUsd(safetyBufferUsd)}). Phần khả dụng trên buffer là ${formatUsd(withdrawableGross)}, thực nhận ${formatUsd(netPayoutUsd)} (sau 90% split) vào ngày lịch thứ 14.`;
     }
   } else {
     netPayoutUsd = Math.round((scenario.totalNetProfit * model.splitPct) / 100);
     statusLabel = "An toàn & Đủ điều kiện rút tiền";
     statusVariant = "success";
-    explanation = `Gói ${model.name} KHÔNG áp dụng quy tắc Consistency 15% hay Safety Buffer 3% của Instant. Với sàn ${model.ddType} tại ${formatUsd(lossFloor)} (đệm còn ${formatUsd(remainingBuffer)}), khoản lãi ${formatUsd(scenario.totalNetProfit)} cho mức thực nhận ${formatUsd(netPayoutUsd)} (80% split) sau chu kỳ 14 ngày.`;
+    explanation = `Gói ${model.name} không áp dụng Consistency 15% hay Safety Buffer 3% của Instant. Với sàn ${model.ddType} tại ${formatUsd(lossFloor)} (đệm còn ${formatUsd(remainingBuffer)}), lãi ${formatUsd(scenario.totalNetProfit)} cho thực nhận ${formatUsd(netPayoutUsd)} (80% split) sau 14 ngày.`;
   }
 
   return (
-    <BlogArticleShell sections={SECTIONS} themeColor="emerald" readTime="24 phút đọc">
+    <BlogArticleShell sections={SECTIONS} themeColor="emerald" readTime="11 phút đọc">
       {/* ============================================================ */}
-      {/* EPIGRAPH & KPI SUMMARY                                       */}
+      {/* EPIGRAPH & KEY FACTS                                         */}
       {/* ============================================================ */}
       <ArticleEpigraph
-        kicker="HỒ SƠ NGHIÊN CỨU QUỸ PROP · EQUITYEDGE.IO (12/2026)"
-        quote="Equity Edge thu hút hàng trăm nghìn trader nhờ rào cản gia nhập siêu thấp ($14–$25 cho gói $2.500), đòn bẩy 1:100 ở 2-Step Flagship và lộ trình VIP 90% On-Demand. Nhưng ranh giới giữa rút tiền trong 48 giờ và bị reset tài khoản nằm ở bộ luật phân tầng gắt gao: Equity Trailing Drawdown trên 1-Step/Instant, Consistency 15%, luật thời lượng lệnh > 2 phút, bẫy Gap Trading 2 giờ cuối tuần và lệnh cấm EA ở vòng Funded."
-        author="Charterm Research Desk — Kiểm toán tài liệu gốc equityedge.io"
+        kicker="HỒ SƠ QUỸ PROP · EQUITYEDGE.IO (12/2026)"
+        quote="Equity Edge có giá vào thấp ($14–$25 cho gói $2.500), đòn bẩy 1:100 ở 2-Step Flagship và VIP 90% On-Demand. Nhưng muốn rút tiền, bạn phải tránh 4 rào chắn: Trailing Equity Drawdown (1-Step/Instant), Consistency 15%, lệnh TB >2 phút và Gap Trading 2 giờ cuối tuần."
+        author="Charterm Research Desk, đối chiếu tài liệu equityedge.io"
         date="04/12/2026"
         sourceUrl="https://equityedge.io/trading-rules/trading-rules-and-guidelines"
         sourceLabel="Equity Edge Official Trading Rules"
         themeColor="emerald"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-6">
-        {KPI_CARDS.map((card) => (
-          <ArticleCard key={card.value} className="p-3.5 sm:p-4 space-y-1.5">
-            <div className="font-mono text-lg sm:text-xl font-bold text-primary tabular-nums">
-              {card.value}
-            </div>
-            <div className="text-xs leading-relaxed text-muted-foreground">{card.label}</div>
-          </ArticleCard>
-        ))}
-      </div>
+      <ArticleKeyFacts items={KEY_FACTS} />
 
       {/* ============================================================ */}
       {/* SECTION 1: TỔNG QUAN PHÁP LÝ & CHI PHÍ                       */}
       {/* ============================================================ */}
       <ArticleSection
         id="tong-quan-phap-ly"
-        title="Equity Edge là gì? Pháp nhân Saint Lucia #2025-00306, Chi phí & Biểu phí 2026"
-        subtitle="Hồ sơ pháp lý, lịch sử chuyển dịch từ Anh Quốc sang Saint Lucia, hạ tầng MT5 / Match-Trader và cơ cấu phí hoa hồng."
+        title="Pháp nhân Saint Lucia #2025-00306, nền tảng và biểu phí"
+        subtitle="Pháp lý, hạ tầng hỗ trợ VN và khung giá 8 mức tài khoản."
         icon={Building2Icon}
       >
         <ArticleParagraph>
-          Ra mắt vào <strong>tháng 02/2024</strong> (đồng sáng lập bởi <strong>Berkay</strong>),{" "}
-          <strong>Equity Edge</strong> (<code>equityedge.io</code>) định vị mình là quỹ cấp vốn (Prop Firm) chi phí thấp phủ rộng cả CFD truyền thống (Forex, Kim loại, Chỉ số, Năng lượng) lẫn Crypto. Khởi đầu với dấu ấn vận hành gắn với thị trường Anh Quốc (tên miền cũ <code>equityedge.co.uk</code> thuộc <em>Equity Edge Analytics Limited</em> và hệ thống kênh truyền thông <code>@EquityEdgeUK</code>), hiện tại pháp nhân chính thức công bố trên website là{" "}
-          <strong>Equity Edge Ltd</strong>, đăng ký tại <strong>Saint Lucia</strong> theo mã doanh nghiệp{" "}
-          <code>2025-00306</code>.
+          Ra mắt <code>02/2024</code> (đồng sáng lập Berkay), <strong>Equity Edge</strong> (<code>equityedge.io</code>) phủ CFD và Crypto. Từ tên miền cũ <code>equityedge.co.uk</code> (<em>Equity Edge Analytics Limited</em>, <code>@EquityEdgeUK</code>), pháp nhân hiện tại là <strong>Equity Edge Ltd</strong> tại Saint Lucia (<code>2025-00306</code>).
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Tuyên bố pháp lý ở chân trang <code>equityedge.io</code> nêu rất rõ: toàn bộ chương trình thi và tài khoản cấp vốn đều vận hành trong{" "}
-          <strong>môi trường giao dịch mô phỏng (simulated trading environment)</strong>. Khoản tiền trader thanh toán là{" "}
-          <strong>phí dịch vụ tham gia hệ thống đánh giá (participation fee)</strong>, không phải tiền ký quỹ khách hàng và{" "}
-          <strong>không được hoàn lại dưới bất kỳ hình thức nào</strong> (khác với nhiều quỹ hoàn phí thi ở kỳ rút đầu tiên).
+          Mọi tài khoản đều là mô phỏng. Phí thi là participation fee, không phải tiền ký quỹ và không hoàn lại kể cả khi đậu quỹ.
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-4">
-          <ArticleCard variant="emerald" className="p-4 space-y-1.5">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-              Nền tảng &amp; Khả dụng VN
-            </div>
-            <div className="font-serif font-semibold text-foreground">MT5 &amp; Match-Trader (Hỗ trợ VN)</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Phủ sóng <strong>160+ quốc gia</strong>, <strong>Việt Nam được hỗ trợ đầy đủ</strong> (không nằm trong danh sách 25 quốc gia bị chặn). Mỹ &amp; Canada bị cấm MT5/dịch vụ; Ba Lan bị cấm Match-Trader. Không được đổi nền tảng sau khi thanh toán.
-            </p>
-          </ArticleCard>
-          <ArticleCard variant="blue" className="p-4 space-y-1.5">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-              Chi phí giao dịch trực tiếp
-            </div>
-            <div className="font-serif font-semibold text-foreground">$3/lot (Thi) · $6/lot (Instant)</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Spread thả nổi theo thị trường, phí Swap qua đêm tính lúc <code>00:00 UTC</code> (chưa hỗ trợ Swap-free). Hoa hồng <strong>$3/round lot</strong> cho 1-Step/2-Step, <strong>$6/round lot</strong> cho Instant; riêng <strong>Chỉ số (Indices) miễn phí $0</strong>.
-            </p>
-          </ArticleCard>
-          <ArticleCard variant="amber" className="p-4 space-y-1.5">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-              Trần phân bổ vốn tối đa
-            </div>
-            <div className="font-serif font-semibold text-foreground">$200K Challenge + $300K Instant</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Không giới hạn tổng vốn đang thi, nhưng vốn <strong>Funded Challenge tối đa $200.000</strong> (trong đó Legacy + Swift cộng dồn tối đa $100.000; Flagship tối đa $200.000), cộng thêm tối đa <strong>$300.000 Instant</strong>. Cấm gộp tài khoản (No Merging).
-            </p>
-          </ArticleCard>
-        </div>
+        <ArticleList spacing="tight">
+          <li>
+            Nền tảng: <code>MT5</code>, <code>Match-Trader</code> (160+ nước; hỗ trợ VN, ngoài 25 nước bị chặn). Mỹ &amp; Canada cấm MT5/dịch vụ; Ba Lan cấm Match-Trader; không đổi sau khi mua.
+          </li>
+          <li>
+            Chi phí: spread thả nổi, Swap <code>00:00 UTC</code> (chưa có Swap-free). Phí <code>$3/lot</code> (1S/2S), <code>$6/lot</code> (Instant), Indices <code>$0</code>.
+          </li>
+          <li>
+            Trần vốn: không giới hạn vốn thi. Funded tối đa <code>$200K</code> (Legacy + Swift cộng dồn <code>$100K</code>; Flagship <code>$200K</code>), cộng <code>$300K</code> Instant; cấm gộp (No Merging).
+          </li>
+        </ArticleList>
 
-        <ArticleSubheading
-          badge="1.1"
-          title="Khung giá tham khảo 8 mức quy mô tài khoản ($2.500 – $300.000)"
-        />
+        <ArticleSubheading badge="1.1" title="Khung giá tham khảo ($2.500–$300.000)" />
 
         <ArticleParagraph>
-          Equity Edge áp dụng định giá động theo biến thể (<em>Swift</em> rẻ nhất, <em>Legacy</em> và <em>Flagship</em> cao hơn) và thường xuyên tung mã giảm giá 35%–50% qua kênh đối tác. Bảng dưới tổng hợp mức phí niêm yết tham khảo trước khuyến mãi:
+          Swift rẻ nhất, thường giảm 35%–50% qua mã đối tác. Giá niêm yết trước khuyến mãi:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -590,10 +564,10 @@ export function EquityEdgePropFirmArticle() {
             <Table.Header>
               <Table.Row>
                 <Table.Head>Quy mô vốn</Table.Head>
-                <Table.Head>Phí 1-Step (Tham khảo)</Table.Head>
-                <Table.Head>Phí 2-Step (Tham khảo)</Table.Head>
-                <Table.Head>Hoa hồng (Commission)</Table.Head>
-                <Table.Head>Ghi chú phân bổ</Table.Head>
+                <Table.Head>Phí 1-Step</Table.Head>
+                <Table.Head>Phí 2-Step</Table.Head>
+                <Table.Head>Hoa hồng</Table.Head>
+                <Table.Head>Ghi chú</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -618,21 +592,21 @@ export function EquityEdgePropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="so-lieu-va-due-diligence"
-        title="Kiểm chứng Độc lập: Số liệu công bố, Trustpilot, PropFirmMatch & Forex Peace Army"
-        subtitle="Đối chiếu những con số marketing nổi bật trên trang chủ Equity Edge với dữ liệu đánh giá thực tế từ cộng đồng giao dịch quốc tế."
+        title="Kiểm chứng Trustpilot, PropFirmMatch và FPA"
+        subtitle="Đối chiếu số liệu tự công bố với nguồn đánh giá ngoài."
         icon={BarChart3Icon}
       >
         <ArticleParagraph>
-          Trên trang chủ <code>equityedge.io</code>, quỹ công bố đã phục vụ hơn <strong>280.000 trader</strong> toàn cầu, chi trả vượt mốc <strong>$1.000.000</strong> tổng payout và xử lý yêu cầu rút tiền trong vòng <strong>48 giờ làm việc</strong>. Tuy nhiên, một quy trình kiểm toán độc lập cần đặt các thông điệp marketing cạnh dữ liệu từ các tổ chức đánh giá bên thứ ba.
+          Trang chủ nêu hơn 280.000 trader, <code>$1.000.000+</code> payout và xử lý trong 48 giờ làm việc. Đối chiếu độc lập:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Hạng mục kiểm chứng</Table.Head>
+                <Table.Head>Hạng mục</Table.Head>
                 <Table.Head>Dữ liệu ghi nhận</Table.Head>
-                <Table.Head>Phân tích bối cảnh &amp; Điểm cần lưu ý</Table.Head>
+                <Table.Head>Bối cảnh &amp; lưu ý</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -651,14 +625,14 @@ export function EquityEdgePropFirmArticle() {
 
         <ArticleCallout
           variant="warning"
-          title="Góc nhìn Due Diligence: Vì sao đánh giá Equity Edge bị phân cực mạnh?"
+          title="Vì sao đánh giá bị phân cực?"
           icon={AlertTriangleIcon}
         >
           <p>
-            Phần lớn đánh giá 5 sao đến từ giai đoạn <strong>mua gói rẻ, giao diện dashboard mượt và đội ngũ hỗ trợ phản hồi nhanh</strong>. Ngược lại, nhóm 20%–22% đánh giá 1 sao trên Trustpilot và các chủ đề trên Reddit gần như tập trung vào cùng một nút thắt: <strong>khâu xét duyệt payout thủ công của Risk Team</strong>.
+            Review 5 sao khen giá rẻ, dashboard mượt. Nhóm 20%–22% review 1 sao trên Trustpilot tập trung vào khâu duyệt payout thủ công của Risk Team.
           </p>
           <p>
-            Vì Equity Edge chưa công bố báo cáo kiểm toán tỷ lệ duyệt/từ chối payout và đang nằm ở nhóm <em>Unlisted</em> trên PropFirmMatch, trader nên xem đây là một <strong>quỹ cấp vốn chi phí thấp mang tính thử nghiệm phân bổ nhỏ</strong> — tuyệt đối không bỏ vốn lớn ngay từ đầu trước khi tự kiểm chứng thành công 1–2 kỳ rút tiền thực tế.
+            Chưa có kiểm toán payout và vẫn Unlisted trên PropFirmMatch: chỉ nên thử vốn nhỏ qua 1–2 kỳ rút thực tế.
           </p>
         </ArticleCallout>
       </ArticleSection>
@@ -668,18 +642,18 @@ export function EquityEdgePropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="ma-tran-7-mo-hinh"
-        title="Giải mã 7 Mô hình Cấp vốn (Legacy, Swift, Flagship & Instant) & Hệ số Áp lực"
-        subtitle="So sánh trực diện mục tiêu lợi nhuận, drawdown cố định vs. đuổi theo equity, số ngày thi tối thiểu và khung cấm tin của cả 7 gói."
+        title="So sánh 7 mô hình và hệ số áp lực"
+        subtitle="Target, Daily DD, Max DD (Static vs. Trailing) và luật tin."
         icon={LayersIcon}
       >
         <ArticleParagraph>
-          Toàn bộ sản phẩm của Equity Edge được chia thành <strong>6 chương trình đánh giá (Evaluation)</strong> không giới hạn ngày thi và không có luật không hoạt động (<em>No Inactivity Rule</em>), cộng thêm <strong>1 dòng cấp vốn trực tiếp (Instant Account)</strong>. Điểm mấu chốt nằm ở việc <strong>1-Step và Instant dùng Trailing Drawdown</strong>, trong khi <strong>toàn bộ nhóm 2-Step dùng Static Drawdown</strong>.
+          Có 6 gói Evaluation (không giới hạn thời gian thi, No Inactivity Rule) và 1 gói Instant. Nhóm 1-Step và Instant dùng <strong>Trailing</strong>; cả 3 gói 2-Step dùng <strong>Static</strong>.
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/ma-tran-7-mo-hinh-equity-edge-2026.jpg"
           alt="Phân tích định lượng 7 mô hình cấp vốn Equity Edge gồm mục tiêu Phase 1, Max Drawdown, Daily Loss và chỉ số áp lực toán học"
-          caption="So sánh định lượng 7 mô hình của Equity Edge: 2-Step Flagship có hệ số áp lực Phase 1 thấp nhất (0,80x = 8% Target / 10% Static DD) kèm đòn bẩy 1:100 và miễn luật tin vòng thi; trong khi cả 3 gói 1-Step đều chịu áp lực 1,60x–1,67x trên sàn Trailing."
+          caption="2-Step Flagship có áp lực Phase 1 thấp nhất (0,80x = 8% Target / 10% Static DD), đòn bẩy 1:100 và miễn tin vòng thi. Cả 3 gói 1-Step đều ở mức 1,60x–1,67x trên sàn Trailing."
         />
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -687,12 +661,12 @@ export function EquityEdgePropFirmArticle() {
             <Table.Header>
               <Table.Row>
                 <Table.Head>Mô hình</Table.Head>
-                <Table.Head>Mục tiêu (P1 / P2)</Table.Head>
+                <Table.Head>Mục tiêu (P1/P2)</Table.Head>
                 <Table.Head>Daily DD</Table.Head>
                 <Table.Head>Max DD</Table.Head>
                 <Table.Head>Hệ số P1</Table.Head>
-                <Table.Head>Ngày tối thiểu</Table.Head>
-                <Table.Head>Cấm tin đỏ</Table.Head>
+                <Table.Head>Ngày min</Table.Head>
+                <Table.Head>Tin đỏ</Table.Head>
                 <Table.Head>Qua tuần</Table.Head>
               </Table.Row>
             </Table.Header>
@@ -716,7 +690,7 @@ export function EquityEdgePropFirmArticle() {
         </ArticleCard>
 
         <ArticleParagraph>
-          Về mặt toán học, <strong>2-Step Flagship</strong> vượt trội hoàn toàn phần còn lại trong hệ sinh thái Equity Edge: mục tiêu vòng 1 chỉ <strong>8%</strong> (vòng 2 là <strong>5%</strong>) trên đệm <strong>10% Static Drawdown cố định</strong>, chỉ đòi thêm 1 ngày giao dịch tối thiểu (3 ngày thay vì 2 ngày), được <strong>miễn toàn bộ luật tin ở cả 2 vòng thi</strong> và hưởng đòn bẩy Forex cao gấp 2,5–3,3 lần các gói khác.
+          Xét tỷ lệ lợi nhuận/rủi ro, <strong>2-Step Flagship</strong> vượt hẳn phần còn lại: Phase 1 chỉ 8% (Phase 2 là 5%) trên <strong>10% Static DD</strong>, tối thiểu 3 ngày/vòng, miễn luật tin ở cả 2 vòng thi và đòn bẩy Forex cao gấp 2,5–3,3 lần gói khác.
         </ArticleParagraph>
       </ArticleSection>
 
@@ -725,82 +699,72 @@ export function EquityEdgePropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="giai-phau-drawdown-va-reset"
-        title="Cơ chế Drawdown (Static vs. Trailing Equity HWM) & Mốc Reset 22:00 giờ Anh"
-        subtitle="Hiểu đúng cách tính sàn lỗ ngày theo max(Balance, Equity) và lý do tài khoản 1-Step/Instant có thể cháy ngay cả khi đang có lãi."
+        title="Cơ chế Drawdown và giờ reset 22:00 UK"
+        subtitle="Sàn lỗ ngày max(Balance, Equity) và Trailing Equity HWM."
         icon={ShieldCheckIcon}
       >
         <ArticleParagraph>
-          Tại Equity Edge, giới hạn lỗ ngày (<strong>Maximum Daily Loss</strong>) tự động reset vào lúc{" "}
-          <strong>22:00 giờ London (UK)</strong> — tương ứng <strong>04:00 sáng giờ Việt Nam</strong> vào mùa hè (BST, tháng 4–10) và{" "}
-          <strong>05:00 sáng giờ Việt Nam</strong> vào mùa đông (GMT, tháng 11–3). Mức lỗ ngày được tính bằng tỷ lệ phần trăm (<code>3%</code>, <code>4%</code> hoặc <code>5%</code>) nhân với{" "}
-          <strong>giá trị cao hơn giữa Balance và Equity</strong> tại đúng thời điểm rollover 22:00 UK. Toàn bộ lãi/lỗ thả nổi, lỗ đã chốt, phí Swap và Commission đều cộng dồn vào giới hạn này.
+          Daily DD reset lúc <code>22:00</code> UK (<code>04:00</code> VN hè BST, tháng 4–10; <code>05:00</code> VN đông GMT, tháng 11–3). Sàn bằng 3%/4%/5% nhân <code>max(Balance, Equity)</code>, gồm cả lãi/lỗ thả nổi, Swap và Commission.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Khác biệt sống còn nhất giữa 2-Step và 1-Step/Instant nằm ở <strong>Max Loss Limit</strong>. Trên tài khoản{" "}
-          <strong>1-Step (6% / 5%)</strong> và <strong>Instant (5%)</strong>, sàn cắt lỗ đuổi liên tục theo{" "}
-          <strong>đỉnh Balance hoặc Equity cao nhất từng ghi nhận</strong> (High-Water Mark) — bao gồm cả lãi thả nổi chưa chốt lời. Trang hướng dẫn chính thức của Equity Edge cảnh báo rõ: nếu lệnh của bạn kéo Equity tăng vọt rồi quay đầu trước khi chốt, sàn Trailing đã dâng lên theo đỉnh và có thể đánh cháy tài khoản ngay cả khi số dư vẫn cao hơn vốn ban đầu.
+          Trên 1-Step (6%/5%) và Instant (5%), <strong>Max Loss Limit</strong> đuổi theo đỉnh Balance/Equity cao nhất (High-Water Mark), gồm lãi thả nổi chưa chốt. Giá hồi sau đỉnh có thể đánh cháy tài khoản dù vẫn dương vốn.
         </ArticleParagraph>
 
         <EquityEdgeDrawdownMechanicsChart />
 
-        <ArticleCallout
-          variant="danger"
-          title="Hai chi tiết nhỏ về Drawdown cực dễ gây cháy oan"
-          icon={AlertTriangleIcon}
-        >
-          <p>
-            <strong>1. Lãi thả nổi xuyên 04:00/05:00 sáng VN:</strong> Nếu bạn cầm tài khoản <code>$100.000</code> (Daily DD 4%) và giữ lệnh đang lãi thả nổi <code>+$5.000</code> (Equity <code>$105.000</code>) đi qua mốc reset 22:00 UK, sàn Daily DD ngày mới sẽ chốt ở <code>$100.800</code> (<code>$105.000 - 4%</code>). Nếu lệnh quay đầu về hòa vốn <code>$100.000</code> ngay trong phiên sáng, tài khoản lập tức bị <strong>Hard Breach</strong>.
-          </p>
-          <p>
-            <strong>2. Reset sàn Trailing trên Instant sau payout:</strong> Riêng gói Instant, sau khi bạn gửi yêu cầu rút tiền thành công, sàn Max Trailing Loss (nếu đã trượt vượt vốn gốc) sẽ reset về lại đúng mức <strong>vốn ban đầu</strong> — và đó cũng là lý do Equity Edge bắt buộc phải giữ lại <strong>3% Safety Buffer</strong> để bạn có đệm giao dịch tiếp.
-          </p>
-        </ArticleCallout>
+        <ArticleList spacing="tight">
+          <li>
+            Lãi thả nổi qua rollover: gói <code>$100K</code> (Daily 4%) lãi nổi <code>+$5K</code> qua 22:00 UK chốt sàn <code>$100.800</code> (<code>$105K - 4%</code>); về hòa vốn là <strong>Hard Breach</strong>.
+          </li>
+          <li>
+            Reset Trailing trên Instant: sau payout, sàn Trailing (nếu vượt vốn gốc) về lại vốn ban đầu nhờ giữ lại <code>3% Safety Buffer</code>.
+          </li>
+        </ArticleList>
       </ArticleSection>
+
+      <ArticleDivider />
 
       {/* ============================================================ */}
       {/* SECTION 5: LUẬT INSTANT & BỘ MÔ PHỎNG TƯƠNG TÁC              */}
       {/* ============================================================ */}
       <ArticleSection
         id="bo-mo-phong-payout-va-consistency"
-        title="Bộ 5 Luật Instant (Consistency 15%, Buffer 3%) & Bộ mô phỏng Rút tiền tương tác"
-        subtitle="Kiểm thử trực tiếp tác động của Equity Trailing Drawdown và công thức Nhất quán 15% trên cùng quy mô tài khoản $100.000."
+        title="Luật Instant 15% và mô phỏng rút tiền"
+        subtitle="5 chốt chặn Instant và bộ kiểm thử gốc $100.000."
         icon={CalculatorIcon}
       >
         <ArticleParagraph>
-          Nhiều trader bị hấp dẫn bởi quảng cáo <em>&ldquo;Instant Account — không cần thi, chia 90%&rdquo;</em> mà bỏ qua trang{" "}
-          <code>performance-consistency-rules</code>. Thực tế, để bấm được nút rút tiền trên tài khoản Instant, bạn phải đồng thời vượt qua <strong>5 lớp chốt chặn</strong>:
+          Gói Instant chia 90% không cần thi, nhưng phải vượt 5 luật (<code>performance-consistency-rules</code>) mới rút được:
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 my-4">
-          <ArticleCard variant="emerald" className="p-4 space-y-1">
-            <Badge variant="outline" size="sm">Chốt chặn 1</Badge>
-            <div className="font-serif font-semibold text-foreground">Consistency Score 15%</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Ngày lãi lớn nhất không được vượt quá <strong>15% tổng lợi nhuận ròng</strong> kể từ đầu (hoặc từ kỳ rút trước). Một ngày ăn $1.000 buộc tổng lãi đạt <code>$6.667</code>; ăn $2.250 buộc tổng lãi đạt <code>$15.000</code>.
-            </p>
-          </ArticleCard>
-          <ArticleCard variant="blue" className="p-4 space-y-1">
-            <Badge variant="outline" size="sm">Chốt chặn 2</Badge>
-            <div className="font-serif font-semibold text-foreground">Safety Buffer 3% + Tối thiểu $125</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              3% lãi đầu tiên là vùng đệm an toàn không được rút; lợi nhuận phải đạt thêm ít nhất <strong>$125 nằm trên buffer 3%</strong> (trên gói $100K tối thiểu là <code>$103.125</code>).
-            </p>
-          </ArticleCard>
-          <ArticleCard variant="amber" className="p-4 space-y-1">
-            <Badge variant="outline" size="sm">Chốt chặn 3–5</Badge>
-            <div className="font-serif font-semibold text-foreground">Biggest Loss, 2 Phút &amp; 30 Ngày</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              <strong>Lệnh lỗ lớn nhất không được vượt quá lệnh lãi lớn nhất</strong>; thời lượng lệnh trung bình &gt; 2 phút; và sau lệnh đầu tiên không được bỏ trống tài khoản quá <strong>30 ngày</strong> (tài khoản bị hủy vĩnh viễn).
-            </p>
-          </ArticleCard>
-        </div>
+        <ArticleList spacing="tight">
+          <li>
+            <strong>Consistency Score 15%</strong>: ngày lãi lớn nhất &le; 15% tổng lãi ròng. Ăn <code>$1.000</code> đòi tổng <code>$6.667</code>; ăn <code>$2.250</code> đòi <code>$15.000</code>.
+          </li>
+          <li>
+            Buffer 3% + <code>$125</code>: giữ 3% lãi đầu làm đệm; phải vượt buffer ít nhất <code>$125</code> (gói <code>$100K</code> cần <code>$103.125</code>).
+          </li>
+          <li>
+            Biggest Loss &le; Biggest Win: lệnh lỗ lớn nhất không vượt lệnh lãi lớn nhất.
+          </li>
+          <li>
+            Thời lượng TB &gt; 2 phút (giống Funded).
+          </li>
+          <li>
+            30-Day Inactivity: sau lệnh đầu, bỏ trống quá 30 ngày sẽ bị hủy vĩnh viễn.
+          </li>
+        </ArticleList>
 
         <ArticleImage
           src="/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/bay-trailing-drawdown-va-consistency-15.jpg"
-          alt="Minh họa hai cái bẫy định lượng dễ mất payout nhất tại Equity Edge: Trailing Drawdown theo đỉnh Equity và Quy tắc Nhất quán 15%"
-          caption="Trực quan hóa hai bẫy toán học lớn nhất tại Equity Edge: (Trái) Đường Trailing 5%/6% quét cháy tài khoản ngay khi vẫn đang dương +$2.000–$3.200; (Phải) Công thức Consistency 15% nhân gấp 6,67 lần mức lãi yêu cầu nếu bạn có một ngày thắng lớn."
+          alt="Minh họa hai rủi ro định lượng dễ mất payout tại Equity Edge: Trailing Drawdown theo đỉnh Equity và Quy tắc Nhất quán 15%"
+          caption="Trái: Trailing 5%/6% quét cháy tài khoản dù vẫn dương +$2.000–$3.200. Phải: Consistency 15% nhân 6,67 lần tổng lãi yêu cầu nếu có 1 ngày thắng đậm."
         />
+
+        <ArticleParagraph>
+          Chọn mô hình và kịch bản bên dưới để xem sàn cắt lỗ, yêu cầu 15% và tiền thực nhận trên tài khoản <code>$100.000</code>:
+        </ArticleParagraph>
 
         {/* Interactive Payout & Drawdown Simulator */}
         <ArticleCard className="p-4 sm:p-5 space-y-4 my-5 border-primary/30">
@@ -906,47 +870,47 @@ export function EquityEdgePropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="luat-tin-tuc-va-2-phut"
-        title="Luật Tin tức (±2p / ±5p / ±8p), Luật Thời lượng > 2 Phút & Ngưỡng Reset 25%"
-        subtitle="Hai quy tắc khớp lệnh tự động kích hoạt điều khoản tịch thu lợi nhuận và đưa tài khoản về vốn gốc nếu vượt mốc 25%."
+        title="Luật tin tức và thời lượng >2 phút"
+        subtitle="Khung ±2p/±5p/±8p và án reset 25%."
         icon={ClockIcon}
       >
-        <ArticleSubheading badge="6.1" title="Luật giao dịch tin đỏ (High-Impact / Red Folder News)" />
+        <ArticleSubheading badge="6.1" title="Cửa sổ tin đỏ (High-Impact News)" />
 
         <ArticleParagraph>
-          Equity Edge cho phép <strong>giữ lệnh xuyên tin</strong> nếu lệnh được mở trước thời điểm cấm, nhưng{" "}
-          <strong>cấm tuyệt đối mở mới hoặc đóng lệnh</strong> (bao gồm cả bấm tay, lệnh chờ Pending và{" "}
-          <strong>cả trường hợp SL/TP tự kích hoạt!</strong>) trong cửa sổ thời gian quy định theo từng dòng gói:
+          Cho phép giữ lệnh mở trước giờ cấm; cấm mở/đóng (bấm tay, Pending và SL/TP tự khớp) trong cửa sổ sau:
         </ArticleParagraph>
 
-        <ul className="list-disc pl-5 space-y-1.5 text-sm text-muted-foreground my-3">
+        <ArticleList spacing="tight">
           <li>
-            <strong>Legacy &amp; Swift (±2 phút):</strong> Áp dụng ở cả vòng Thi và vòng Funded. Nếu SL/TP khớp trong khung ±2 phút ở <strong>vòng thi</strong>, tài khoản bị tính <strong>vi phạm (Hard Breach)</strong> ngay lập tức.
+            Legacy &amp; Swift (<code>±2p</code>): cả Thi và Funded; khớp SL/TP vòng thi bị <strong>Hard Breach</strong> ngay.
           </li>
           <li>
-            <strong>Flagship (±5 phút):</strong> <strong>Miễn hoàn toàn trong vòng thi</strong>; chỉ áp dụng khung cấm ±5 phút ở giai đoạn tài khoản Funded.
+            Flagship (<code>±5p</code>): miễn vòng thi, chỉ áp dụng ở Funded.
           </li>
           <li>
-            <strong>Instant Account (±8 phút):</strong> Khung cấm rộng nhất (tổng 16 phút quanh mỗi bản tin đỏ); tái phạm có thể dẫn đến chấm dứt tài khoản vĩnh viễn.
+            Instant (<code>±8p</code>): tổng 16 phút quanh tin đỏ; tái phạm có thể bị đóng vĩnh viễn.
           </li>
           <li>
-            <strong>Phạm vi khóa theo tiền tệ &amp; bài phát biểu:</strong> Tin đỏ <strong>USD khóa toàn bộ mọi sản phẩm</strong> (gồm cả Vàng, Forex chéo, Chỉ số, Crypto). Tin EUR khóa cặp EUR và chỉ số <code>GER30 / FRA40 / ITA40</code>; tin GBP khóa cặp GBP và <code>UK100</code>. Với <strong>bài phát biểu (Speeches)</strong>, cửa sổ cấm kéo dài từ trước khi bắt đầu cho tới <strong>sau khi diễn giả kết thúc hoàn toàn</strong>.
+            Phạm vi: USD khóa mọi mã (Vàng, chéo, Chỉ số, Crypto). EUR khóa EUR + <code>GER30/FRA40/ITA40</code>; GBP khóa GBP + <code>UK100</code>. Speeches khóa từ trước khi bắt đầu đến sau khi kết thúc hẳn.
           </li>
-        </ul>
+        </ArticleList>
 
-        <ArticleSubheading badge="6.2" title="Luật Thời lượng Lệnh Trung bình > 2 Phút & Án phạt mốc 25%" />
+        <ArticleSubheading badge="6.2" title="Thời lượng lệnh TB >2 phút & ngưỡng 25%" />
 
         <ArticleParagraph>
-          Trên cả tài khoản <strong>Funded</strong> lẫn <strong>Instant</strong>, thời lượng nắm giữ trung bình của tất cả các lệnh phải <strong>vượt quá 2 phút</strong> (chống tick scalping và HFT). Điểm cực kỳ nguy hiểm là <strong>cả Luật Tin tức lẫn Luật 2 Phút đều gắn chung ngưỡng 25%</strong>: mọi lợi nhuận phát sinh từ lệnh đóng dưới 2 phút hoặc khớp trong khung tin sẽ bị khấu trừ khi xét duyệt payout; nếu tổng phần bị khấu trừ đạt từ{" "}
-          <strong>25% trở lên so với phần lợi nhuận yêu cầu rút</strong>, toàn bộ payout sẽ bị <strong>từ chối, tịch thu lợi nhuận và reset tài khoản Funded về số dư ban đầu</strong>.
+          Funded và Instant đều đòi thời lượng TB trên 2 phút. Cả luật tin lẫn 2 phút dùng chung ngưỡng <code>25%</code>: lãi vi phạm bị trừ; nếu tổng phần trừ &ge; 25% lãi yêu cầu rút, quỹ hủy payout, tịch thu lãi và reset Funded về vốn gốc.
         </ArticleParagraph>
 
         <ArticleCallout
           variant="info"
-          title="Đừng bỏ lỡ 'Ngày thứ 14' và mốc 17:00 giờ Anh khi bấm rút tiền"
+          title="Đừng lỡ ngày thứ 14 và mốc 17:00 UK"
           icon={ClockIcon}
         >
           <p>
-            Chu kỳ rút tiền là <strong>mỗi 14 ngày lịch</strong> tính từ lệnh giao dịch đầu tiên trên tài khoản Funded/Instant. Yêu cầu phải gửi trước <strong>17:00 giờ UK</strong> (tức <code>23:00</code> mùa hè / <code>00:00</code> mùa đông giờ VN); yêu cầu gửi ngày Chủ nhật sẽ bắt đầu xử lý từ Thứ Hai và hoàn tất mục tiêu trong <strong>48 giờ làm việc</strong> qua Bank Wire hoặc Crypto. Đặc biệt trên <strong>Instant Account</strong>: nếu bạn <strong>bỏ lỡ ngày lịch thứ 14</strong>, bạn phải <strong>chờ thêm trọn vẹn 14 ngày lịch tiếp theo</strong> mới được bấm rút!
+            Chu kỳ rút 14 ngày lịch từ lệnh đầu trên Funded/Instant; gửi trước <code>17:00</code> UK (<code>23:00</code> hè / <code>00:00</code> đông VN). Gửi Chủ nhật xử lý Thứ Hai, mục tiêu 48h làm việc (Bank Wire/Crypto).
+          </p>
+          <p>
+            Riêng Instant: lỡ ngày 14 phải chờ trọn 14 ngày tiếp theo.
           </p>
         </ArticleCallout>
       </ArticleSection>
@@ -956,21 +920,21 @@ export function EquityEdgePropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="luat-hanh-vi-va-vung-xam"
-        title="Chiến lược bị cấm, Bẫy Gap Trading 2h cuối tuần, IP & Vùng xám xét duyệt"
-        subtitle="Danh mục đầy đủ các hành vi cấm được trích nguyên văn từ mục Prohibited Strategies trên equityedge.io."
+        title="Hành vi bị cấm, Gap 2h và vùng IP"
+        subtitle="Các điều khoản từ mục Prohibited Strategies."
         icon={ShieldAlertIcon}
       >
         <ArticleParagraph>
-          Sau khi hoàn thành mục tiêu vòng thi (chuyển từ Phase 1 sang Phase 2 thường tự động trong ~2 giờ), toàn bộ lịch sử giao dịch của bạn sẽ được <strong>Risk Team kiểm tra thủ công trong tối đa 3 ngày làm việc</strong> trước khi cấp hợp đồng Funded. Hiểu rõ bảng điều khoản cấm dưới đây giúp bạn tránh rơi vào các lý do từ chối payout phổ biến nhất:
+          Lên Phase 2 tự động sau ~2 giờ; trước khi cấp Funded, Risk Team rà soát thủ công tối đa 3 ngày làm việc. Các hành vi cấm chính:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Điều khoản cấm</Table.Head>
-                <Table.Head>Mô tả chính thức từ Equity Edge</Table.Head>
-                <Table.Head>Chế tài xử lý</Table.Head>
+                <Table.Head>Điều khoản</Table.Head>
+                <Table.Head>Mô tả chính thức</Table.Head>
+                <Table.Head>Chế tài</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -987,11 +951,10 @@ export function EquityEdgePropFirmArticle() {
           </Table>
         </ArticleCard>
 
-        <ArticleSubheading badge="7.1" title="Quy định đồng bộ vùng IP & Bằng chứng di chuyển" />
+        <ArticleSubheading badge="7.1" title="Đồng bộ vùng IP & bằng chứng di chuyển" />
 
         <ArticleParagraph>
-          Vùng địa lý của địa chỉ IP dùng lúc <strong>thanh toán mua gói</strong>, đăng nhập dashboard (<code>app.equityedge.io</code>), thi vòng đánh giá và giao dịch tài khoản Funded/Instant phải <strong>trùng khớp nhau</strong>. Nếu hệ thống phát hiện thay đổi vùng IP trên tài khoản Funded/Instant, Risk Team có quyền yêu cầu cung cấp{" "}
-          <strong>vé máy bay, dấu xuất nhập cảnh hộ chiếu hoặc quay video trực tiếp tại địa điểm</strong> để chứng minh không có bên thứ ba đánh hộ. Do đó, hãy tắt VPN hoàn toàn và chủ động gửi email báo trước cho <code>support@equityedge.io</code> nếu có kế hoạch đi công tác hoặc du lịch.
+          Vùng địa lý của IP lúc thanh toán, đăng nhập <code>app.equityedge.io</code>, thi và giao dịch Funded/Instant phải khớp nhau. Nếu đổi vùng IP, Risk Team có thể đòi vé máy bay, dấu xuất nhập cảnh hộ chiếu hoặc video trực tiếp; hãy tắt VPN và email trước tới <code>support@equityedge.io</code> khi đi xa.
         </ArticleParagraph>
       </ArticleSection>
 
@@ -1000,20 +963,18 @@ export function EquityEdgePropFirmArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="scaling-plan-va-don-bay"
-        title="Lộ trình Scaling Plan (Level 1 -> VIP $2M) & Bản đồ Đòn bẩy theo Nhóm Tài sản"
-        subtitle="Cơ chế nới rộng đồng thời vốn cấp, Daily DD lẫn Max DD qua 4 cấp độ tuần tự — cùng bảng đòn bẩy chính thức cho 5 nhóm tài sản."
+        title="Scaling VIP $2M và đòn bẩy 5 nhóm"
+        subtitle="4 bậc tăng vốn và bảng đòn bẩy (1-Step/2-Step)."
         icon={CoinsIcon}
       >
         <ArticleParagraph>
-          Một điểm cộng lớn của Equity Edge dành cho trader đường dài trên các gói <strong>1-Step và 2-Step</strong> là{" "}
-          <strong>Scaling Plan 4 cấp độ</strong> (<em>không áp dụng cho Instant Account</em>). Trader bắt buộc thăng hạng tuần tự từ Level 1 đến VIP Spot (cấm nhảy cóc); bù lại, không chỉ quy mô vốn tăng mà{" "}
-          <strong>cả Max Drawdown lẫn Daily Drawdown đều được nới rộng thêm tới +4% và +2%</strong> khi chạm mốc VIP.
+          Scaling Plan 4 cấp áp dụng cho 1-Step và 2-Step (không áp dụng cho Instant). Trader thăng hạng tuần tự không nhảy cóc; lên <strong>VIP Spot</strong> không chỉ gấp đôi vốn mà Max DD tăng +4% và Daily DD tăng +2%.
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/equity-edge-prop-firm-luat-so-lieu-va-co-che-2026/lo-trinh-scaling-va-ma-tran-don-bay.jpg"
           alt="Lộ trình mở rộng vốn Scaling Plan 4 cấp độ và bản đồ đòn bẩy chính thức theo 5 nhóm tài sản của Equity Edge"
-          caption="Trái: Lộ trình thăng hạng 4 bậc Scaling Plan trên gốc $100K (2-Step Legacy/Flagship) mở rộng Max DD từ 10% lên 14% và đạt VIP 90% On-Demand. Phải: Heatmap đòn bẩy cho thấy 2-Step Flagship vượt trội tuyệt đối ở Forex (1:100), Vàng/Bạc (1:30) và Chỉ số (1:20)."
+          caption="Trái: 4 bậc Scaling trên gốc $100K (2-Step Legacy/Flagship) mở rộng Max DD từ 10% lên 14%, VIP 90% On-Demand. Phải: 2-Step Flagship dẫn đầu ở Forex (1:100), Vàng/Bạc (1:30), Chỉ số (1:20)."
         />
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1021,7 +982,7 @@ export function EquityEdgePropFirmArticle() {
             <Table.Header>
               <Table.Row>
                 <Table.Head>Cấp độ</Table.Head>
-                <Table.Head>Điều kiện thăng hạng</Table.Head>
+                <Table.Head>Điều kiện</Table.Head>
                 <Table.Head>Tăng vốn</Table.Head>
                 <Table.Head>Split</Table.Head>
                 <Table.Head>Chu kỳ rút</Table.Head>
@@ -1047,7 +1008,11 @@ export function EquityEdgePropFirmArticle() {
           </Table>
         </ArticleCard>
 
-        <ArticleSubheading badge="8.1" title="Bảng đòn bẩy chính thức theo 5 nhóm tài sản (Mục 13 Trading Rules)" />
+        <ArticleSubheading badge="8.1" title="Đòn bẩy chính thức (Mục 13 Trading Rules)" />
+
+        <ArticleParagraph>
+          Bảng đòn bẩy theo từng nhóm tài khoản và 5 lớp tài sản tại <code>equityedge.io</code>:
+        </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
@@ -1055,9 +1020,9 @@ export function EquityEdgePropFirmArticle() {
               <Table.Row>
                 <Table.Head>Nhóm tài khoản</Table.Head>
                 <Table.Head>Forex</Table.Head>
-                <Table.Head>Metals (Vàng/Bạc)</Table.Head>
-                <Table.Head>Indices (Chỉ số)</Table.Head>
-                <Table.Head>Energies (Dầu)</Table.Head>
+                <Table.Head>Metals</Table.Head>
+                <Table.Head>Indices</Table.Head>
+                <Table.Head>Energies</Table.Head>
                 <Table.Head>Crypto</Table.Head>
               </Table.Row>
             </Table.Header>
@@ -1079,85 +1044,87 @@ export function EquityEdgePropFirmArticle() {
         </ArticleCard>
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
       {/* SECTION 9: KẾT LUẬN, CHECKLIST 7 BƯỚC & NGUỒN GỐC            */}
       {/* ============================================================ */}
       <ArticleSection
         id="ket-luan-checklist-va-nguon"
-        title="Khuyến nghị thực chiến, Checklist 7 bước cho Trader Việt & Nguồn gốc kiểm chứng"
-        subtitle="Tổng kết lựa chọn gói tối ưu theo từng hồ sơ rủi ro, quy tắc sống sót thực tế và danh mục tài liệu gốc đã đối chiếu."
+        title="Khuyến nghị, checklist 7 bước và nguồn gốc"
+        subtitle="Chọn gói, việc cần kiểm tra và tài liệu gốc."
         icon={BookOpenIcon}
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <ArticlePillarCard
             pillarNumber={1}
-            title="Ưu tiên số 1: 2-Step Flagship ($5K–$25K)"
+            title="Ưu tiên: 2-Step Flagship ($5K–$25K)"
             badgeColor="emerald"
           >
-            Đây là gói duy nhất hội tụ <strong>Static Drawdown 10%</strong>, mục tiêu Phase 1 thấp (<strong>8%</strong>), đòn bẩy <strong>1:100 FX / 1:30 Vàng</strong>, hoa hồng chỉ $3/lot và <strong>miễn luật tin trong vòng thi</strong>. Nên test quy mô nhỏ để xác thực payout trước khi nâng cấp.
+            Hội tụ <strong>Static DD 10%</strong>, mục tiêu Phase 1 8%, đòn bẩy <code>1:100</code> FX / <code>1:30</code> Vàng, phí <code>$3/lot</code> và miễn tin vòng thi. Nên test gói nhỏ trước khi tăng vốn.
           </ArticlePillarCard>
 
           <ArticlePillarCard
             pillarNumber={2}
-            title="Cân nhắc kỹ trước khi mua 1-Step hoặc Instant"
+            title="Cân nhắc 1-Step và Instant"
             badgeColor="amber"
           >
-            Nhóm <strong>1-Step</strong> có hệ số áp lực 1,60x–1,67x trên sàn <strong>Equity Trailing</strong> rất dễ bị quét khi thả nổi lãi. Gói <strong>Instant</strong> dù chia 90% nhưng phí $6/lot, cấm qua tuần, cấm tin ±8p và dính <strong>Consistency 15%</strong> chỉ phù hợp trader đánh đều tay siêu kỷ luật.
+            1-Step chịu áp lực 1,60x–1,67x trên <strong>Trailing Equity</strong>. Instant chia 90% nhưng phí <code>$6/lot</code>, cấm qua tuần, cấm tin ±8p và dính Consistency 15%.
           </ArticlePillarCard>
 
           <ArticlePillarCard
             pillarNumber={3}
-            title="Quản trị rủi ro đối tác (Counterparty Risk)"
+            title="Rủi ro đối tác"
             badgeColor="blue"
           >
-            Vì Equity Edge là pháp nhân offshore Saint Lucia, không hoàn phí thi, chưa có kiểm toán payout độc lập và nằm ở nhóm <em>Unlisted</em> trên PropFirmMatch, chỉ nên phân bổ tỷ trọng vốn nhỏ (phần ngân sách thử nghiệm) song song với các quỹ đầu ngành.
+            Pháp nhân offshore Saint Lucia, không hoàn phí thi, chưa kiểm toán payout độc lập và Unlisted trên PropFirmMatch. Chỉ phân bổ tỷ trọng thử nghiệm nhỏ.
           </ArticlePillarCard>
         </div>
 
         <ArticleQuote
-          quote="Tại Equity Edge, lợi thế nằm ở giá đầu vào thấp và gói 2-Step Flagship Static 10%; nhưng phần thưởng chỉ thực sự về ví nếu bạn tôn trọng tuyệt đối ba hàng rào: đồng hồ 22:00 UK, thời lượng lệnh > 2 phút và không để lại dấu vết vi phạm các điều khoản hành vi chủ quan."
-          context="Charterm Research Desk · Tổng kết kiểm toán Equity Edge 2026"
+          quote="Lợi thế của Equity Edge nằm ở giá rẻ và 2-Step Flagship Static 10%. Muốn tiền về ví, hãy giữ chặt 3 hàng rào: mốc 22:00 UK, thời lượng lệnh >2 phút và tránh các lỗi hành vi chủ quan."
+          context="Charterm Research Desk · Tổng kết 12/2026"
         />
 
-        <ArticleCard className="p-4 sm:p-5 space-y-3 my-4">
-          <div className="flex items-center gap-2 font-serif font-semibold text-foreground">
-            <TrendingUpIcon className="h-4 w-4 text-primary shrink-0" />
-            <span>Checklist 7 bước bắt buộc cho Trader Việt Nam trước khi xuống tiền</span>
-          </div>
-          <ol className="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-muted-foreground">
-            <li>
-              <strong>Chọn đúng nền tảng ngay lúc checkout:</strong> MT5 và Match-Trader đều mở cho KYC Việt Nam, nhưng không được đổi nền tảng sau khi mua; kiểm tra kỹ tổng phí thực tế sau mã giảm giá và nhớ rằng phí không hoàn lại.
-            </li>
-            <li>
-              <strong>Ghi nhớ đồng hồ Reset Daily DD theo giờ VN:</strong> Đặt báo thức lúc <code>04:00 sáng</code> (mùa hè) và <code>05:00 sáng</code> (mùa đông) để không giữ lệnh đang lãi thả nổi lớn xuyên qua mốc chốt sàn ngày 22:00 UK.
-            </li>
-            <li>
-              <strong>Kiểm tra lịch tin đỏ trước mỗi phiên giao dịch:</strong> Đóng lệnh hoặc tháo toàn bộ SL/TP/Pending trước khung cấm (±2p / ±5p / ±8p); ghi nhớ tin đỏ USD khóa toàn bộ mọi cặp tiền và Vàng.
-            </li>
-            <li>
-              <strong>Giữ thời lượng mọi lệnh trên 3 phút:</strong> Chủ động tạo vùng an toàn vượt mốc trung bình 2 phút để không bao giờ chạm ngưỡng khấu trừ/reset tài khoản 25%.
-            </li>
-            <li>
-              <strong>Cố định SL từ lúc vào lệnh, rủi ro 0,5%–1%/lệnh:</strong> Không dời SL ra xa hơn, không nhồi lệnh gấp thếp, không bấm liên tiếp nhiều lệnh nhỏ và không mở lại cùng chiều quá 1 lần sau khi đóng (tránh bị quy kết <em>Impulsive / One-Sided Betting / Full Porting</em>).
-            </li>
-            <li>
-              <strong>Tránh mở lệnh mới trong 2 giờ cuối phiên thứ Sáu:</strong> Kể cả khi dùng 1-Step/2-Step được giữ lệnh qua tuần, mở lệnh sát giờ đóng cửa sẽ dính điều khoản <em>Gap Trading</em>; trên Instant phải đóng sạch lệnh trước khi thị trường nghỉ cuối tuần.
-            </li>
-            <li>
-              <strong>Tắt VPN, giữ ổn định vùng IP &amp; đặt lịch ngày thứ 14:</strong> Báo trước cho <code>support@equityedge.io</code> nếu đi công tác/du lịch; đặt lịch bấm rút đúng ngày thứ 14 trước <code>23:00/00:00 giờ VN</code> để không bị trượt sang chu kỳ 14 ngày tiếp theo.
-            </li>
-          </ol>
-        </ArticleCard>
+        <ArticleSubheading badge="9.1" title="Checklist 7 bước cho trader Việt" />
 
-        <ArticleSubheading badge="9.1" title="Danh mục tài liệu gốc & nguồn kiểm chứng (04/12/2026)" />
+        <ArticleParagraph>
+          Rà nhanh trước khi thanh toán và trước mỗi kỳ rút:
+        </ArticleParagraph>
+
+        <ArticleList ordered spacing="tight">
+          <li>
+            Chọn đúng MT5 hoặc Match-Trader lúc mua (không đổi được, phí không hoàn).
+          </li>
+          <li>
+            Đặt nhắc <code>04:00</code> hè / <code>05:00</code> đông VN để tránh lãi nổi lớn qua 22:00 UK.
+          </li>
+          <li>
+            Tháo SL/TP/Pending trước tin đỏ (±2p / ±5p / ±8p); tin USD khóa mọi mã.
+          </li>
+          <li>
+            Giữ lệnh trên 3 phút để tránh ngưỡng TB 2 phút và án reset 25%.
+          </li>
+          <li>
+            SL cố định 0,5%–1%/lệnh; cấm gấp thếp, dời SL xa, spam lệnh; tối đa 1 re-entry cùng chiều.
+          </li>
+          <li>
+            Tránh mở lệnh trong 2h cuối thứ Sáu (Gap Trading); Instant đóng sạch trước cuối tuần.
+          </li>
+          <li>
+            Tắt VPN (báo trước <code>support@equityedge.io</code> nếu đi xa); rút đúng ngày 14 trước <code>23:00/00:00</code> VN.
+          </li>
+        </ArticleList>
+
+        <ArticleSubheading badge="9.2" title="Nguồn tài liệu gốc đã đối chiếu (04/12/2026)" />
 
         <ArticleCard className="p-0 overflow-hidden">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
                 <Table.Head>Nhóm tài liệu</Table.Head>
-                <Table.Head>Đường dẫn đối chiếu</Table.Head>
-                <Table.Head>Phạm vi dữ liệu trích xuất</Table.Head>
+                <Table.Head>Đường dẫn</Table.Head>
+                <Table.Head>Phạm vi dữ liệu</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>

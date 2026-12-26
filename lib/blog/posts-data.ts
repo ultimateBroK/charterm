@@ -490,15 +490,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã Equity Edge (equityedge.io): Ma trận 7 mô hình, bộ luật Trailing–Consistency 15% & Kiểm chứng độc lập 2026",
+    title: "Equity Edge 2026: 7 mô hình, luật Trailing và Consistency 15%",
     subtitle:
-      "Nghiên cứu kiểm toán trực tiếp từ bộ luật gốc trên equityedge.io và dữ liệu cộng đồng 12/2026: pháp nhân Equity Edge Ltd (Saint Lucia #2025-00306), phân tích định lượng 7 gói Legacy/Swift/Flagship/Instant, bẫy Trailing Drawdown theo Equity, Consistency 15%, luật tin ±2p/±5p/±8p, thời lượng > 2 phút, Scaling Plan VIP $2M và bộ mô phỏng Payout tương tác.",
+      "Đối chiếu luật gốc equityedge.io: pháp nhân Saint Lucia #2025-00306, 7 gói cấp vốn, drawdown theo Equity, khung tin ±2p/±5p/±8p và bộ mô phỏng rút tiền.",
     excerpt:
-      "Báo cáo nghiên cứu toàn diện quỹ Equity Edge (equityedge.io) cập nhật 12/2026: hồ sơ pháp lý Saint Lucia, bảng phí & hoa hồng $3/$6/lot, so sánh 7 mô hình cấp vốn (chỉ ra vì sao 2-Step Flagship Static 10% tối ưu nhất), bộ mô phỏng tương tác Trailing Drawdown & Consistency 15%, 9 điều khoản sống còn, bản đồ đòn bẩy 1:100 và kiểm chứng Trustpilot / PropFirmMatch.",
+      "Tổng hợp số liệu và luật giao dịch Equity Edge (equityedge.io) cập nhật 12/2026: pháp nhân Saint Lucia, phí $3/$6/lot, so sánh 7 mô hình, Consistency 15%, Scaling VIP $2M và đối chiếu Trustpilot / PropFirmMatch.",
     category: "prop-firms",
     categoryName: "Nghiên cứu Quỹ Prop · Equity Edge",
     themeColor: "emerald",
-    readTime: "24 phút đọc",
+    readTime: "11 phút đọc",
     date: "4 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
