@@ -537,16 +537,6 @@ impl CandleDb {
         }
     }
 
-    #[deprecated(
-        note = "Use query_candles_strict_source or query_candles_with_fallback to prevent cross-feed mixing"
-    )]
-    pub fn query_historical_candles(
-        &self,
-        filter: &QueryCandlesFilter<'_>,
-    ) -> Result<Vec<CandleBar>, String> {
-        self.query_historical_candles_for_source(filter, None)
-    }
-
     pub fn query_candles_strict_source(
         &self,
         filter: &QueryCandlesFilter<'_>,

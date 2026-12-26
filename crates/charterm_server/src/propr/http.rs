@@ -27,79 +27,6 @@ pub fn is_cloudflare_html_challenge(
             || trimmed.contains("cloudflare"))
 }
 
-pub(crate) fn escape_curl_config_value(raw: &str) -> String {
-    raw.replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace(['\r', '\n'], "")
-}
-
-pub fn build_curl_config_stdin(
-    url: &str,
-    method: &str,
-    creds: &ProprCredentials,
-    body_json: Option<&Value>,
-) -> String {
-    let marker = "__PROPR_HTTP_CODE__:";
-    let mut lines = vec![
-        format!("url = \"{}\"", escape_curl_config_value(url)),
-        format!("request = \"{}\"", escape_curl_config_value(method)),
-        "silent".to_string(),
-        "show-error".to_string(),
-        "max-time = 10".to_string(),
-        format!("write-out = \"\\n{marker}%{{http_code}}\""),
-        "header = \"Accept: application/json\"".to_string(),
-        "header = \"Accept-Language: en\"".to_string(),
-        format!(
-            "header = \"X-API-Key: {}\"",
-            escape_curl_config_value(&creds.api_key)
-        ),
-    ];
-    if let Some(ref bc) = creds.builder_code {
-        lines.push(format!(
-            "header = \"X-Builder-Code: {}\"",
-            escape_curl_config_value(bc)
-        ));
-    }
-    if let Some(b) = body_json {
-        lines.push("header = \"Content-Type: application/json\"".to_string());
-        lines.push(format!(
-            "data-binary = \"{}\"",
-            escape_curl_config_value(&b.to_string())
-        ));
-    } else if method.eq_ignore_ascii_case("POST") {
-        lines.push("header = \"Content-Length: 0\"".to_string());
-    }
-    lines.push(String::new());
-    lines.join("\n")
-}
-
-pub fn build_public_curl_config_stdin(
-    url: &str,
-    method: &str,
-    body_json: Option<&Value>,
-) -> String {
-    let marker = "__PROPR_HTTP_CODE__:";
-    let mut lines = vec![
-        format!("url = \"{}\"", escape_curl_config_value(url)),
-        format!("request = \"{}\"", escape_curl_config_value(method)),
-        "silent".to_string(),
-        "show-error".to_string(),
-        "max-time = 10".to_string(),
-        format!("write-out = \"\\n{marker}%{{http_code}}\""),
-        "header = \"Accept: application/json\"".to_string(),
-        "header = \"Accept-Language: en\"".to_string(),
-    ];
-    if let Some(b) = body_json {
-        lines.push("header = \"Content-Type: application/json\"".to_string());
-        lines.push(format!(
-            "data-binary = \"{}\"",
-            escape_curl_config_value(&b.to_string())
-        ));
-    }
-    lines.push(String::new());
-    lines.join("\n")
-}
-
 async fn curl_ffi_fetch(
     url: String,
     method: String,
@@ -411,12 +338,10 @@ pub async fn propr_request(
 
 #[cfg(test)]
 mod tests {
-    use super::super::config::{PROPR_LIVE_BASE_URL, PROPR_LIVE_WS_URL};
     use super::*;
-    use serde_json::json;
 
     #[test]
-    fn test_cloudflare_html_challenge_detection_and_curl_config_stdin() {
+    fn test_cloudflare_html_challenge_detection() {
         assert!(is_cloudflare_html_challenge(
             403,
             "text/html",
@@ -429,29 +354,5 @@ mod tests {
             "cloudflare",
             "{\"error\":\"nope\"}"
         ));
-        let creds = ProprCredentials {
-            api_key: "pk_live_secret_xyz".into(),
-            builder_code: Some("bld_123".into()),
-            env: "live".into(),
-            base_url: PROPR_LIVE_BASE_URL.into(),
-            ws_url: PROPR_LIVE_WS_URL.into(),
-            updated_at: None,
-        };
-        let cfg = build_curl_config_stdin("https://api.propr.xyz/v1/users/me", "GET", &creds, None);
-        assert!(cfg.contains("header = \"X-API-Key: pk_live_secret_xyz\""));
-        assert!(cfg.contains("header = \"X-Builder-Code: bld_123\""));
-
-        let post_empty = build_curl_config_stdin(
-            "https://api.propr.xyz/v1/accounts/acc/orders/ord/cancel",
-            "POST",
-            &creds,
-            None,
-        );
-        assert!(post_empty.contains("header = \"Content-Length: 0\""));
-
-        let payload = json!({ "type": "allMids" });
-        let pub_cfg =
-            build_public_curl_config_stdin("https://api.hyperliquid.xyz/info", "POST", Some(&payload));
-        assert!(pub_cfg.contains("data-binary = \"{\\\"type\\\":\\\"allMids\\\"}\""));
     }
 }

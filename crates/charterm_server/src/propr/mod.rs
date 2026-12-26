@@ -18,10 +18,7 @@ pub use config::{
     ProprApiError, ProprAvailableEnvs, ProprConfigStatus, ProprCredentials,
     PROPR_BETA_BASE_URL, PROPR_BETA_WS_URL, PROPR_LIVE_BASE_URL, PROPR_LIVE_WS_URL,
 };
-pub use http::{
-    build_curl_config_stdin, build_public_curl_config_stdin,
-    fetch_public_json_resilient, is_cloudflare_html_challenge, propr_request,
-};
+pub use http::{fetch_public_json_resilient, is_cloudflare_html_challenge, propr_request};
 pub use market::{
     fetch_hyperliquid_klines, fetch_propr_asset_trading_meta, fetch_propr_live_mark,
     fetch_propr_live_spread_bps,
