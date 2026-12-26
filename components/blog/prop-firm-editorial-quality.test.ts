@@ -230,6 +230,67 @@ function getStringAttrValues(attrs: string, names: readonly string[]): string[] 
   return values;
 }
 
+function findMatchingCloseBracket(src: string, openIndex: number): number {
+  let depth = 0;
+  let i = openIndex;
+  let quote: string | null = null;
+  while (i < src.length) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === "\\" && i + 1 < src.length) {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "[") depth += 1;
+    else if (ch === "]") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+    i += 1;
+  }
+  return src.length - 1;
+}
+
+function extractKeyFactLiterals(arraySlice: string): string[] {
+  const values: string[] = [];
+  const re = /\b(?:label|value)\s*:\s*(["'`])((?:\\.|(?!\1)[\s\S])*)\1/g;
+  for (const m of arraySlice.matchAll(re)) {
+    values.push(m[2]);
+  }
+  return values;
+}
+
+function extractKeyFactsText(attrs: string, fullSrc: string): string[] {
+  const itemsMatch = attrs.match(/(?:^|\s)items\s*=\s*\{/);
+  if (!itemsMatch || itemsMatch.index === undefined) return [];
+  const openBrace = itemsMatch.index + itemsMatch[0].length - 1;
+  const closeBrace = findMatchingCloseBrace(attrs, openBrace);
+  const itemsExpr = attrs.slice(openBrace + 1, closeBrace).trim();
+  if (!itemsExpr) return [];
+
+  const inlineValues = extractKeyFactLiterals(itemsExpr);
+  if (inlineValues.length > 0) return inlineValues;
+
+  const identMatch = itemsExpr.match(/^([A-Za-z_$][A-Za-z0-9_$]*)(?:\s+as\b[\s\S]*)?$/);
+  if (!identMatch) return [];
+
+  const declRe = new RegExp(`\\bconst\\s+${escapeRegExp(identMatch[1])}(?:\\s*:[^=;]+)?\\s*=\\s*\\[`);
+  const declMatch = fullSrc.match(declRe);
+  if (!declMatch || declMatch.index === undefined) return [];
+  const openBracket = declMatch.index + declMatch[0].length - 1;
+  const closeBracket = findMatchingCloseBracket(fullSrc, openBracket);
+  return extractKeyFactLiterals(fullSrc.slice(openBracket, closeBracket + 1));
+}
+
 function stripUrlsAndPaths(text: string): string {
   return text
     .replace(/https?:\/\/[^\s"'`)>\]]+/gi, " ")
@@ -390,7 +451,7 @@ function analyzeArticle(rawSrc: string): ExtractedArticleMetrics {
         } else if (tag.tagName === "ArticleQuote") {
           headingChunks.push(...getStringAttrValues(tag.attrs, ["quote", "context"]));
         } else if (tag.tagName === "ArticleKeyFacts") {
-          headingChunks.push(...getStringAttrValues(tag.attrs, ["label", "value"]));
+          headingChunks.push(...extractKeyFactsText(tag.attrs, src));
         } else if (tag.tagName === "ArticleImage") {
           headingChunks.push(...getStringAttrValues(tag.attrs, ["caption"]));
         }
@@ -585,4 +646,27 @@ describe("Prop-firm blog editorial quality gate", () => {
       expect(failures).toEqual([]);
     });
   }
+});
+
+describe("Prop-firm editorial quality gate helpers", () => {
+  it("extracts ArticleKeyFacts inline and const-ref items for banned slop scanning", () => {
+    const inlineSample = `<ArticleKeyFacts items={[
+      { value: "6 giây", label: "Giải mã payout thực tế", tone: "accent" },
+      { value: "97%", label: "Tỷ trọng B-Book" },
+    ]} />`;
+    const inlineMetrics = analyzeArticle(inlineSample);
+    expect(findBannedSlop(inlineMetrics.headingAndMetaText)).toEqual(['"giải mã" (1)']);
+
+    const constRefSample = `
+      const KEY_FACTS = [
+        { value: "$5,06M", label: "Tổng chi trả tuyệt đối", tone: "accent" },
+        { value: "14,52%", label: "Tỷ lệ đậu" },
+      ] as const;
+      export function Demo() {
+        return <ArticleKeyFacts items={KEY_FACTS} />;
+      }
+    `;
+    const constRefMetrics = analyzeArticle(constRefSample);
+    expect(findBannedSlop(constRefMetrics.headingAndMetaText)).toEqual(['"tuyệt đối" (1)']);
+  });
 });
