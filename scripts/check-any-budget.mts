@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-export const MAX_HANDWRITTEN_ANY = 80;
+export const MAX_HANDWRITTEN_ANY = 0;
 export const GENERATED_EXCLUSIONS = new Set(["src/routeTree.gen.ts"]);
 const WALK_SKIP_DIRS = new Set([
   ".git",

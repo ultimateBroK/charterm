@@ -109,7 +109,7 @@ export async function assertNonBlankPng(
 }
 
 type CdpPending = {
-  resolve: (v: any) => void;
+  resolve: (v: unknown) => void;
   reject: (e: Error) => void;
   timer: ReturnType<typeof setTimeout>;
 };
@@ -118,7 +118,7 @@ class CdpClient {
   private ws: WebSocket;
   private seq = 0;
   private pending = new Map<number, CdpPending>();
-  private eventListeners = new Map<string, Set<(params: any) => void>>();
+  private eventListeners = new Map<string, Set<(params: Record<string, unknown> | undefined) => void>>();
 
   private constructor(ws: WebSocket) {
     this.ws = ws;
@@ -126,8 +126,8 @@ class CdpClient {
       const msg = JSON.parse(typeof ev.data === "string" ? ev.data : new TextDecoder().decode(ev.data)) as {
         id?: number;
         method?: string;
-        params?: any;
-        result?: any;
+        params?: Record<string, unknown>;
+        result?: unknown;
         error?: { message?: string };
       };
       if (typeof msg.id === "number") {
@@ -156,21 +156,21 @@ class CdpClient {
     return new CdpClient(ws);
   }
 
-  send<T = any>(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<T> {
+  send<T = unknown>(method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<T> {
     const id = ++this.seq;
-    return new Promise((resolve, reject) => {
+    return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`CDP timeout on ${method}`));
       }, 25_000);
-      this.pending.set(id, { resolve, reject, timer });
+      this.pending.set(id, { resolve: (v) => resolve(v as T), reject, timer });
       const payload: Record<string, unknown> = { id, method, params };
       if (sessionId) payload.sessionId = sessionId;
       this.ws.send(JSON.stringify(payload));
     });
   }
 
-  on(method: string, fn: (params: any) => void): () => void {
+  on(method: string, fn: (params: Record<string, unknown> | undefined) => void): () => void {
     let set = this.eventListeners.get(method);
     if (!set) {
       set = new Set();
@@ -340,8 +340,15 @@ async function capturePage(
 
   let docStatus: number | null = null;
   const offResp = cdp.on("Network.responseReceived", (p) => {
-    if (p?.type === "Document" && typeof p?.response?.status === "number") {
-      docStatus = p.response.status;
+    const resp = p?.response;
+    if (
+      p?.type === "Document" &&
+      typeof resp === "object" &&
+      resp !== null &&
+      "status" in resp &&
+      typeof resp.status === "number"
+    ) {
+      docStatus = resp.status;
     }
   });
 
