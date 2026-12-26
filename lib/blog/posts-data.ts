@@ -715,15 +715,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd",
-    title: "Giải mã TradersYard (tradersyard.com): Quỹ 100% Futures, bộ luật Standard/Premium 2026 và khác biệt cốt lõi với CFD",
+    title: "TradersYard 2026: Luật Futures Standard/Premium và khác biệt với CFD",
     subtitle:
-      "Nghiên cứu pháp nhân TradersYard GmbH (Vienna), cú chuyển trục bỏ hẳn FX/CFD sau 30/09/2026, giấy phép dữ liệu CME $117.120/năm, số liệu ví on-chain $65.209, toàn bộ quy tắc EoD Trailing 0% – Consistency – Move to Live và đối chiếu định lượng với quỹ CFD.",
+      "Pháp nhân Vienna FN 543439a, giấy phép CME $117.120/năm, payout $65.209, EoD Trailing 0%, bẫy Consistency cộng dồn và so sánh CFD.",
     excerpt:
-      "Bản phân tích toàn diện quỹ TradersYard (tradersyard.com): hồ sơ công ty tại Áo & hậu thuẫn Andromeda Capital Partners, dữ liệu thanh toán on-chain và cảnh báo Trustpilot, bảng thông số 8 gói Standard/Premium ($49–$699, 0% Daily DD), bẫy cộng dồn Consistency, cơ chế rút 50% Carry-Forward, lộ trình Move to Live $12.750 và giải đáp chi tiết quỹ Futures khác gì quỹ CFD.",
+      "Đánh giá quỹ TradersYard (tradersyard.com): pháp nhân Áo FN 543439a, hậu thuẫn Andromeda, ví on-chain $65.209, cảnh báo Trustpilot, 8 gói Standard/Premium ($49–$699, $0/tháng), Consistency cộng dồn, Carry-Forward 50%, Move to Live $12.750 và khác biệt với quỹ CFD.",
     category: "prop-firms",
     categoryName: "Hạ tầng Quỹ & CME Futures",
     themeColor: "emerald",
-    readTime: "24 phút đọc",
+    readTime: "12 phút đọc",
     date: "3 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
