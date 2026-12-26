@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   AlertTriangleIcon,
   BarChart3Icon,
-  BookOpenIcon,
   CalculatorIcon,
   CheckCircle2Icon,
   ClockIcon,
@@ -18,14 +17,18 @@ import {
 import {
   ArticleCallout,
   ArticleCard,
+  ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
+  ArticleKeyFacts,
+  ArticleList,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
   ArticleSubheading,
   BlogArticleShell,
+  type ArticleKeyFactItem,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { PropFourWayCostAndTrustChart } from "../diagrams/charts/prop-four-way-cost-and-trust-chart";
@@ -38,55 +41,55 @@ import { Table } from "@/components/panelui/table";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "kiem-toan-va-diem-sua-12-2026",
-    label: "Kiểm toán lại bản đồ 4 quỹ (10/2026 → 12/2026): 5 điểm đã cập nhật & xác thực",
+    label: "Kiểm toán 10–12/2026: 5 điểm cập nhật",
     icon: FileSearchIcon,
     cat: "Kiểm toán 12/2026",
   },
   {
     id: "so-sanh-nhanh-4-quy",
-    label: "Bảng đối chiếu nhanh 4 quỹ trên 14 chỉ tiêu & 6 cái bẫy tốn tiền nhất",
+    label: "Đối chiếu 4 quỹ và 6 quy tắc tốn tiền",
     icon: ScaleIcon,
-    cat: "Toàn cảnh 4 quỹ",
+    cat: "So sánh 4 quỹ",
   },
   {
     id: "co-che-drawdown-song-con",
-    label: "Cơ chế Drawdown: 4 kiểu sàn tổng, 2 họ công thức sàn ngày & Bộ mô phỏng sống còn",
+    label: "Drawdown: 4 sàn tổng và bộ mô phỏng",
     icon: CalculatorIcon,
     cat: "Cơ chế Drawdown",
   },
   {
     id: "dong-ho-reset-gio-viet-nam",
-    label: "Đồng hồ reset ngày theo giờ Việt Nam (mùa đông 12/2026) & Cửa sổ lệch DST tháng 3",
+    label: "Giờ reset tại Việt Nam và lịch DST",
     icon: ClockIcon,
     cat: "Đồng hồ giờ VN",
   },
   {
     id: "ho-so-ftmo-va-the5ers",
-    label: "Hồ sơ chi tiết FTMO & The5ers: Đa dòng CFD/Futures, Premium Prime/Supreme & bẫy 50K–100K",
+    label: "Hồ sơ FTMO và The5ers: cỡ 50K–100K",
     icon: ShieldCheckIcon,
     cat: "FTMO & The5ers",
   },
   {
     id: "ho-so-gft-va-e8-markets",
-    label: "Hồ sơ chi tiết Goat Funded Trader & E8 Markets: Cap lãi $4.000, cấm VPN, SimFi™ 1-Phase",
+    label: "Hồ sơ GFT và E8 Markets: luật kỹ thuật",
     icon: LayersIcon,
     cat: "GFT & E8 Markets",
   },
   {
     id: "rui-ro-doi-tac-va-trustpilot",
-    label: "Kiểm toán rủi ro đối tác & Trustpilot 12/2026: Khoảng cách giữa giá rẻ và uy tín chi trả",
+    label: "Chi phí trên $1K DD và Trustpilot",
     icon: ShieldAlertIcon,
     cat: "Rủi ro & Trustpilot",
   },
   {
     id: "giai-dap-8-mau-thuan",
-    label: "Giải quyết 8 mâu thuẫn từng bỏ ngỏ: 6 điểm đã có câu trả lời chính thức, 2 điểm chốt ở checkout",
+    label: "8 mâu thuẫn đã đối chiếu lại",
     icon: CheckCircle2Icon,
     cat: "8 Mâu thuẫn",
   },
   {
     id: "ma-tran-chon-quy-va-nguon",
-    label: "Ma trận chọn quỹ theo phong cách giao dịch & Hệ thống nguồn kiểm chứng (10/2026 – 12/2026)",
+    label: "Chọn quỹ theo phong cách và nguồn gốc",
     icon: CompassIcon,
     cat: "Chọn quỹ & Nguồn",
   },
@@ -96,79 +99,81 @@ const SECTIONS: BlogSectionItem[] = [
 /* Verified Audit & Comparison Datasets (Oct 2026 -> Dec 2026)        */
 /* ------------------------------------------------------------------ */
 
-const KPI_CARDS = [
+const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   {
-    value: "4 Quỹ · 32 Gói",
-    label: "Phạm vi khảo sát: Goat Funded Trader, FTMO, The5ers và E8 Markets (dữ liệu gốc 10/2026, kiểm chứng lại 05/12/2026)",
+    value: "4 quỹ · 32 gói",
+    label: "GFT, FTMO, The5ers, E8 (10/2026 → 05/12/2026)",
+    tone: "accent",
   },
   {
-    value: "05:00 vs. 06:00",
-    label: "Giờ reset ngày tại Việt Nam (mùa đông): GFT, The5ers & E8 cùng ở 05:00 sáng; riêng FTMO ở 06:00 sáng",
+    value: "05:00 / 06:00",
+    label: "Reset VN mùa đông: GFT/5ers/E8 · FTMO",
   },
   {
     value: "$4.000/ngày",
-    label: "Trần lãi ngày mới trên tài khoản funded GFT các dòng challenge chính (nâng từ mức $3.000/ngày trước đây)",
+    label: "Trần lãi funded mới trên challenge chính GFT",
   },
   {
     value: "max(Bal, Eq)",
-    label: "Công thức sàn ngày chính thức của The5ers & GFT: khác hoàn toàn kiểu trừ khoản $ cố định của FTMO & E8 One/Pro",
+    label: "Công thức ngày của The5ers & GFT (≠ $ cố định)",
   },
   {
     value: "4,8 vs. Flagged",
-    label: "Trustpilot 12/2026: FTMO (4,8/5 · 59K+) và The5ers (4,8/5 · 46K+) dẫn đầu; GFT ~3,5/5; E8 Markets bị tạm ẩn điểm",
+    label: "Trustpilot 12/2026: FTMO/5ers · GFT ~3,5 · E8 ẩn",
+    tone: "warning",
   },
 ];
 
 const AUDIT_DELTA_ROWS = [
   {
-    topic: "Công thức Daily Loss của The5ers",
-    octDraft: "Ghi 'chưa công bố công thức sàn ngày' (Mâu thuẫn #1)",
-    decVerified: "Xác nhận dùng max(Balance, Equity) tại 00:00 server (EET) trừ X%: chung họ công thức với Goat Funded Trader",
-    status: "Đã giải mã",
+    topic: "Công thức Daily Loss The5ers",
+    octDraft: "Ghi 'chưa công bố công thức' (Mục #1)",
+    decVerified: "Dùng max(Balance, Equity) lúc 00:00 EET trừ X%, cùng họ với GFT",
+    status: "Đã xác minh",
   },
   {
-    topic: "GFT: Cap lãi $4.000 & gói mới",
-    octDraft: "Ghi $3.000/ngày trên funded; chưa có Instant Daily & 2-Step Premium",
-    decVerified: "GFT nâng cap lãi funded lên $4.000/ngày (challenge chính); bổ sung 2-Step Premium (85% split) & Instant Daily (3% trailing khoá vốn gốc, rút sau 24h)",
+    topic: "GFT: cap $4.000 và gói mới",
+    octDraft: "Ghi $3.000/ngày; chưa có Instant Daily & 2-Step Premium",
+    decVerified: "Nâng trần funded lên $4.000/ngày (challenge chính); thêm 2-Step Premium (85% split) & Instant Daily (3% trailing khóa vốn gốc, rút sau 24h)",
     status: "Cập nhật mới",
   },
   {
-    topic: "Giờ reset ngày tại Việt Nam",
-    octDraft: "Đo 29/10/2026 khi Mỹ còn DST: GFT & E8 ở 04:00 VN; The5ers 05:00; FTMO 06:00",
-    decVerified: "Từ 01/11/2026 Mỹ hết DST: GFT (UTC+2), E8 (UTC+2) và The5ers (EET UTC+2) đều reset 05:00 VN; FTMO (CET UTC+1) ở 06:00 VN",
+    topic: "Giờ reset tại Việt Nam",
+    octDraft: "Đo 29/10/2026 (Mỹ còn DST): GFT/E8 04:00 · The5ers 05:00 · FTMO 06:00",
+    decVerified: "Từ 01/11/2026 Mỹ hết DST: GFT, E8 (UTC+2) và The5ers (EET UTC+2) về 05:00 VN; FTMO (CET UTC+1) giữ 06:00 VN",
     status: "Đã chuyển mùa",
   },
   {
-    topic: "E8 Markets: Classic v.2, ELEV8 & trần VN",
-    octDraft: "Chưa rõ ELEV8; tưởng Classic đã bỏ; chưa ghi nhận giới hạn KYC Việt Nam",
-    decVerified: "ELEV8 đã ngừng; E8 Classic (v.2) quay lại với 4% static (tổng 5 dòng 1-Phase); Signature/Zero tối đa 4 payout; KYC VN trần $200K trên E8 One & hạn chế CME Futures",
+    topic: "E8: Classic v.2, ELEV8 & VN",
+    octDraft: "Chưa rõ ELEV8; tưởng Classic đã bỏ; thiếu trần KYC VN",
+    decVerified: "ELEV8 ngừng; Classic (v.2) quay lại (4% static, đủ 5 dòng 1-Phase); Signature/Zero tối đa 4 payout; KYC VN trần $200K E8 One & hạn chế CME Futures",
     status: "Cập nhật 05/12",
   },
   {
-    topic: "Uy tín chi trả & cảnh báo Trustpilot",
-    octDraft: "Chưa đối chiếu hồ sơ đánh giá độc lập bên ngoài trang bán hàng",
-    decVerified: "FTMO 4,8/5 (59K+ review), The5ers 4,8/5 (46K+ review), GFT ~3,5/5 (tranh chấp copy/VPN), E8 bị Trustpilot tạm ẩn điểm gỡ fake reviews (PropFirmMatch 4,8/5)",
+    topic: "Uy tín chi trả & Trustpilot",
+    octDraft: "Chưa đối chiếu hồ sơ đánh giá độc lập ngoài trang bán",
+    decVerified: "FTMO 4,8/5 (59K+ review), The5ers 4,8/5 (46K+ review), GFT ~3,5/5 (tranh chấp copy/VPN), E8 tạm ẩn điểm (PropFirmMatch 4,8/5)",
     status: "Bổ sung 12/2026",
   },
 ];
 
 const QUICK_COMPARE_ROWS = [
   {
-    metric: "Các gói đang bán",
-    gft: "2-Step Standard, 2-Step GOAT, 2-Step Premium, 1-Step, GOAT BLITZ, Pay Later + 7 gói Instant (gồm Instant Daily)",
+    metric: "Gói đang bán",
+    gft: "2-Step Standard/GOAT/Premium, 1-Step, GOAT BLITZ, Pay Later + 7 gói Instant (gồm Instant Daily)",
     ftmo: "2-Step, 1-Step, Instant (+ Futures Growth / Pro)",
     the5ers: "High Stakes (New & Classic), Growth (Pro & Hyper), Bootcamp, Summer Plan (+ Futures)",
     e8: "E8 One, E8 Pro, E8 Classic (v.2), E8 Signature, E8 Zero (5 dòng 1-Phase SimFi™)",
   },
   {
-    metric: "Mục tiêu lợi nhuận",
+    metric: "Target lợi nhuận",
     gft: "2-Step: 10%/5% · GOAT: 8%/6% · Premium: 8%/5–6% · 1-Step: 10% · Blitz: 3% · Instant: không",
     ftmo: "2-Step: 10%/5% · 1-Step: 10% · Instant: không · Futures: $3K/$6K/$9K",
-    the5ers: "HS: 10%/5% (New) hoặc 8%/5% (Classic) · Growth: 10% · Bootcamp: 6%x3",
-    e8: "One: 6–21% (1,5x DD) · Pro: 8% · Classic v.2: 8% · Signature: 6% · Zero: 6–6,75%",
+    the5ers: "HS: 10%/5% (New) hoặc 8%/5% (Classic) · Growth: 10% · Bootcamp: 6%×3",
+    e8: "One: 6–21% (1,5× DD) · Pro: 8% · Classic v.2: 8% · Signature: 6% · Zero: 6–6,75%",
   },
   {
-    metric: "Sàn ngày (Daily DD)",
+    metric: "Sàn ngày (Daily)",
     gft: "5% (2-Step), 3–5% (Premium), 3% (1-Step từ 01/08/2026, Blitz, Instant), $30 cố định (Goat $1)",
     ftmo: "5% (2-Step), 3% (1-Step, Instant) · Futures Growth eval: không",
     the5ers: "5% (HS 2,5K–25K), 4% (HS 50K–100K), 3% (Growth/Summer), 3% soft (Hyper/Bootcamp funded)",
@@ -176,249 +181,249 @@ const QUICK_COMPARE_ROWS = [
   },
   {
     metric: "Sàn tổng (Max Loss)",
-    gft: "10% static (2-Step/Premium), 6% static (1-Step), 5% trailing (Blitz/HERO), 3% trailing khoá vốn gốc (Instant Daily)",
+    gft: "10% static (2-Step/Premium), 6% static (1-Step), 5% trailing (Blitz/HERO), 3% trailing khóa vốn gốc (Instant Daily)",
     ftmo: "2-Step: 10% static · 1-Step: 10% EOD trailing · Instant: 10% trailing balance (không reset)",
     the5ers: "HS: 10% static (8% ở 50K–100K) · Growth: 6% static · Bootcamp: 5%/4% · Futures: 4% EOD",
     e8: "One: 4–14% dynamic (khóa vốn gốc) · Pro: 6–10% static · Classic v.2: 4% static vĩnh viễn · Signature/Zero: 3–4% EOD",
   },
   {
-    metric: "Công thức sàn ngày",
-    gft: "max(Balance, Equity) tại 17:00 NY trừ X% (biên độ co giãn theo tài khoản)",
-    ftmo: "Balance lúc 00:00 CET trừ (X% x vốn gốc) (khoản $ cố định suốt đời TK)",
-    the5ers: "max(Balance, Equity) lúc 00:00 server (EET) trừ X% (đo trên equity)",
-    e8: "One/Pro: Số dư đầu ngày trừ (X% x vốn gốc) · Classic v.2 (2%): trên max(Balance, Equity)",
+    metric: "Công thức ngày",
+    gft: "max(Balance, Equity) lúc 17:00 NY trừ X%",
+    ftmo: "Balance lúc 00:00 CET trừ (X% × vốn gốc)",
+    the5ers: "max(Balance, Equity) lúc 00:00 EET trừ X% (đo equity)",
+    e8: "One/Pro: Balance đầu ngày trừ (X% × vốn gốc) · Classic v.2 (2%): max(Balance, Equity)",
   },
   {
-    metric: "Ngày có lãi tối thiểu",
-    gft: "3 ngày >=0,5% (4 ngày funded cho đơn từ 25–27/07/2026); Instant/Blitz 5–6 ngày",
+    metric: "Ngày lãi tối thiểu",
+    gft: "3 ngày >=0,5% (4 ngày funded đơn 25–27/07/2026); Instant/Blitz 5–6 ngày",
     ftmo: "2-Step: 4 ngày giao dịch · 1-Step & Instant: không · Futures: 4–5 ngày theo P&L",
-    the5ers: "High Stakes: 3 ngày >=0,5% · Pro Growth: 3 ngày · Hyper Growth & Bootcamp eval: không",
-    e8: "Không yêu cầu ở giai đoạn challenge (Signature Performance cần 5 ngày >=0,3% giữa các payout)",
+    the5ers: "High Stakes: 3 ngày >=0,5% · Pro Growth: 3 ngày · Hyper/Bootcamp eval: không",
+    e8: "Eval: không yêu cầu (Signature Performance cần 5 ngày >=0,3% giữa payout)",
   },
   {
     metric: "Luật Consistency",
     gft: "2-Step & 1-Step: không · Blitz/HERO/Stride/Goat $1: 15% · Instant PRO: 20% · Pay Later: 20–30%",
     ftmo: "2-Step: không · 1-Step: 50% (từ 12/10/2026) · Instant: 30% · Futures: 40–50%",
     the5ers: "High Stakes & Growth: không · Summer Plan: 50% · Futures: 40%/lệnh",
-    e8: "One Performance: 40% · Signature Performance: 35% · Pro: không (cap lãi 2%/ngày) · Zero eval: 40%",
+    e8: "One Performance: 40% · Signature Performance: 35% · Pro: không (cap 2%/ngày) · Zero eval: 40%",
   },
   {
     metric: "Chia lợi nhuận",
     gft: "80% mặc định (HERO & Stride 90%; add-on 100%)",
-    ftmo: "2-Step: 80% -> 90% · 1-Step, Instant & Futures: 90%",
-    the5ers: "High Stakes: 80% -> 100% · Pro Growth: 75% · Hyper/Bootcamp: khởi điểm 50%, scale lên 75–100%",
-    e8: "80% mặc định; nâng 90%/100% là add-on trả phí",
+    ftmo: "2-Step: 80% → 90% · 1-Step, Instant & Futures: 90%",
+    the5ers: "High Stakes: 80% → 100% · Pro Growth: 75% · Hyper/Bootcamp: 50% → 75–100%",
+    e8: "80% mặc định; 90%/100% là add-on trả phí",
   },
   {
     metric: "Chu kỳ & phí rút",
     gft: "14 ngày (Instant PREMIUM 14 ngày từ 21/09/2026) · Phí 3%, min $100",
-    ftmo: "Từ ngày 14 kể từ lệnh đầu · Không thu phí rút, min $20 (bank) / $50 (crypto)",
-    the5ers: "14 ngày sau funded, tiếp theo mỗi 2 tuần · Phí 3,5% (0% Hub Credits), min $150",
-    e8: "One/Signature: on-demand · Pro/Zero: hằng ngày · E8 không thu phí, min $100",
+    ftmo: "Từ ngày 14 kể từ lệnh đầu · Phí 0%, min $20 (bank) / $50 (crypto)",
+    the5ers: "14 ngày sau funded, sau đó mỗi 2 tuần · Phí 3,5% (0% Hub Credits), min $150",
+    e8: "One/Signature: on-demand · Pro/Zero: hằng ngày · Phí 0%, min $100",
   },
   {
-    metric: "Giờ reset tại VN (12/2026)",
-    gft: "05:00 sáng (17:00 EST / UTC+2) · Sang 04:00 từ 14/03/2027",
-    ftmo: "06:00 sáng (00:00 CET / UTC+1) · Sang 05:00 từ 28/03/2027",
-    the5ers: "05:00 sáng (00:00 EET / UTC+2) · Sang 04:00 từ 28/03/2027",
-    e8: "05:00 sáng (00:00 server UTC+2) · Sang 04:00 từ 14/03/2027",
+    metric: "Reset VN (12/2026)",
+    gft: "05:00 sáng (17:00 EST / UTC+2) · 04:00 từ 14/03/2027",
+    ftmo: "06:00 sáng (00:00 CET / UTC+1) · 05:00 từ 28/03/2027",
+    the5ers: "05:00 sáng (00:00 EET / UTC+2) · 04:00 từ 28/03/2027",
+    e8: "05:00 sáng (00:00 server UTC+2) · 04:00 từ 14/03/2027",
   },
   {
     metric: "Giao dịch tin tức",
-    gft: "Được trade tin, nhưng lệnh mở/đóng trong +-5 phút quanh tin đỏ bị cap lãi 1%/lệnh",
-    ftmo: "Eval & Swing miễn · Standard FTMO Account cấm +-2 phút quanh tin trọng yếu",
-    the5ers: "Cấm đặt/khớp lệnh +-2 phút quanh tin high-impact (lãi bị trừ, lỗ tự chịu)",
-    e8: "One Performance cấm +-5 phút · Signature, Pro, Zero tự do (cấm straddle/bắt surge)",
+    gft: "Được trade; lệnh mở/đóng ±5 phút quanh tin đỏ cap lãi 1%/lệnh",
+    ftmo: "Eval & Swing miễn · Standard Account cấm ±2 phút quanh tin trọng yếu",
+    the5ers: "Cấm đặt/khớp ±2 phút quanh tin high-impact (trừ lãi, giữ lỗ)",
+    e8: "One Performance cấm ±5 phút · Signature/Pro/Zero tự do (cấm straddle/surge)",
   },
   {
-    metric: "Đòn bẩy (Leverage)",
-    gft: "Eval FX 1:100 -> funded 1:50; indices/hàng hóa 1:20 -> 1:10; crypto 1:2",
+    metric: "Đòn bẩy",
+    gft: "Eval FX 1:100 → funded 1:50; indices/hàng hóa 1:20 → 1:10; crypto 1:2",
     ftmo: "Standard 1:100 · Swing 1:30",
     the5ers: "1:100 (High Stakes, Summer) · 1:30 (Growth, Bootcamp)",
     e8: "FX 1:30 · Indices/kim loại/năng lượng 1:15 · Crypto 1:1",
   },
   {
-    metric: "Nền tảng hỗ trợ",
+    metric: "Nền tảng",
     gft: "MT5, cTrader, TradeLocker, MatchTrader, Volumetrica",
     ftmo: "MT4, MT5, cTrader, TradingView",
-    the5ers: "MT5 Hedge (+ Futures dùng contract riêng)",
+    the5ers: "MT5 Hedge (+ Futures hợp đồng riêng)",
     e8: "MT5, cTrader, TradeLocker, MatchTrader, E8 Terminal, Tradovate",
   },
   {
     metric: "Trustpilot (12/2026)",
-    gft: "~3,5 / 5 (>1.000 đánh giá · tranh chấp copy/VPN khi rút tiền)",
-    ftmo: "~4,8 / 5 (59.000+ đánh giá)",
-    the5ers: "~4,8 / 5 (46.000+ đánh giá)",
-    e8: "Bị Trustpilot tạm rút điểm & gắn cảnh báo fake reviews (PropFirmMatch 4,8/5)",
+    gft: "~3,5 / 5 (>1.000 review · tranh chấp copy/VPN)",
+    ftmo: "~4,8 / 5 (59.000+ review)",
+    the5ers: "~4,8 / 5 (46.000+ review)",
+    e8: "Tạm ẩn điểm & cảnh báo fake reviews (PropFirmMatch 4,8/5)",
   },
 ];
 
 const FOUR_MAX_LOSS_TYPES = [
   {
-    type: "Static (Cố định từ vốn gốc)",
-    formula: "Vốn ban đầu - X%",
-    firms: "FTMO 2-Step, GFT 2-Step/Premium & 1-Step, The5ers High Stakes & Growth, E8 Classic (v.2) 4% vĩnh viễn, E8 Pro (trước payout 1)",
-    note: "Dễ thở nhất: lãi không kéo sàn lên, càng lãi đệm càng dày",
+    type: "Static (cố định vốn gốc)",
+    formula: "Vốn gốc - X%",
+    firms: "FTMO 2-Step, GFT 2-Step/Premium & 1-Step, The5ers HS & Growth, E8 Classic v.2 (4% vĩnh viễn), E8 Pro (trước payout 1)",
+    note: "Lãi không kéo sàn lên, càng lãi đệm càng dày",
   },
   {
     type: "Intraday Equity Trailing",
-    formula: "Đỉnh equity (hoặc balance) trong ngày - X%",
-    firms: "GFT GOAT BLITZ (5%), GFT Instant HERO (5%, khóa vốn gốc & reset sau payout), GFT Instant Daily (3%, khoá vốn gốc)",
-    note: "Chặt nhất: chỉ một nhịp lãi nổi rồi quay đầu trong phiên cũng đủ đẩy sàn chạm lệnh",
+    formula: "Đỉnh equity/balance trong ngày - X%",
+    firms: "GFT GOAT BLITZ (5%), Instant HERO (5%, khóa vốn gốc & reset sau payout), Instant Daily (3%, khóa vốn gốc)",
+    note: "Chặt nhất: lãi nổi quay đầu trong phiên là sàn chạm lệnh",
   },
   {
     type: "Closed-Balance Trailing",
-    formula: "Đỉnh balance đã đóng lệnh - X%",
+    formula: "Đỉnh balance đã đóng - X%",
     firms: "FTMO Instant (10%, real-time, không reset khi rút), E8 One Dynamic (4–14%, khóa ở vốn gốc)",
-    note: "Chịu được swing khi lệnh đang lãi nổi, nhưng FTMO Instant không khóa sàn khi rút tiền",
+    note: "Không đuổi theo lãi nổi; riêng FTMO Instant không khóa sàn",
   },
   {
     type: "End-of-Day (EOD) Trailing",
-    formula: "Đỉnh balance/equity cuối ngày - X%",
-    firms: "FTMO 1-Step (10%, reset khi rút), E8 Signature (3–4%, khóa ở vốn gốc/payout 1), E8 Zero (3%, không khóa), Goat $1 (6% EOD)",
-    note: "Trong ngày giao dịch thoải mái, nhưng qua mốc chốt ngày là sàn nhích lên",
+    formula: "Đỉnh cuối ngày - X%",
+    firms: "FTMO 1-Step (10%, reset khi rút), E8 Signature (3–4%, khóa vốn gốc/payout 1), E8 Zero (3%, không khóa), Goat $1 (6% EOD)",
+    note: "Thoải mái trong phiên, sàn nhích lên lúc chốt ngày",
   },
 ];
 
 const VN_RESET_ROWS = [
   {
     firm: "Goat Funded Trader",
-    origin: "17:00 New York (17:00:01 bắt đầu ngày mới)",
-    winterTz: "Server UTC+2 (NY đang EST = UTC-5)",
+    origin: "17:00 New York (17:00:01 ngày mới)",
+    winterTz: "UTC+2 (NY đang EST = UTC-5)",
     winterVn: "05:00 sáng",
-    summerVn: "04:00 sáng (từ 14/03/2027)",
-    verify: "Đã đo thực tế MT5 GoatFunded-Server2 ngày 29/10/2026 (UTC+3 lúc NY còn EDT) -> lùi 1h sau 01/11/2026",
+    summerVn: "04:00 (từ 14/03/2027)",
+    verify: "Đo MT5 GoatFunded-Server2 ngày 29/10/2026 (UTC+3 lúc EDT)",
   },
   {
     firm: "The5ers",
-    origin: "00:00 giờ server (EET)",
+    origin: "00:00 server (EET)",
     winterTz: "EET = UTC+2 (từ 25/10/2026)",
     winterVn: "05:00 sáng",
-    summerVn: "04:00 sáng (từ 28/03/2027)",
-    verify: "Bảng Trading Hours (EET) trên trang asset-specifications của The5ers",
+    summerVn: "04:00 (từ 28/03/2027)",
+    verify: "Bảng Trading Hours (EET) tại asset-specifications",
   },
   {
     firm: "E8 Markets",
-    origin: "00:00 giờ server (đồng bộ 17:00 NY)",
-    winterTz: "Server UTC+2 (mùa đông) / UTC+3 (mùa hè)",
+    origin: "00:00 server (theo 17:00 NY)",
+    winterTz: "UTC+2 (hè: UTC+3)",
     winterVn: "05:00 sáng",
-    summerVn: "04:00 sáng (từ 14/03/2027)",
-    verify: "Tài liệu Server Time E8 & Loss Level trên dashboard E8X",
+    summerVn: "04:00 (từ 14/03/2027)",
+    verify: "Tài liệu Server Time & Loss Level trên dashboard E8X",
   },
   {
     firm: "FTMO (CFD)",
     origin: "00:00 CE(S)T (Prague)",
     winterTz: "CET = UTC+1 (từ 25/10/2026)",
     winterVn: "06:00 sáng",
-    summerVn: "05:00 sáng (từ 28/03/2027)",
-    verify: "Dashboard Account MetriX & đồng hồ server MT4/MT5",
+    summerVn: "05:00 (từ 28/03/2027)",
+    verify: "Account MetriX & đồng hồ server MT4/MT5",
   },
 ];
 
 const EIGHT_CONTRADICTIONS_ROWS = [
   {
     id: "#1",
-    question: "The5ers tính sàn ngày theo công thức nào?",
+    question: "Công thức sàn ngày của The5ers?",
     status: "Đã xác minh",
-    finding: "Dùng max(Balance, Equity) tại 00:00 server (EET) trừ X% (5% cho HS <=25K, 4% cho HS 50K–100K, 3% cho Growth/Summer/Bootcamp funded). Đo vi phạm real-time trên equity.",
+    finding: "max(Balance, Equity) lúc 00:00 EET trừ X% (5% HS ≤25K, 4% HS 50K–100K, 3% Growth/Summer/Bootcamp funded). Đo real-time trên equity.",
   },
   {
     id: "#2",
-    question: "Trần vốn Hyper Growth ($4M hay $500K) và split khởi điểm (50% hay 75/25)?",
+    question: "Trần vốn Hyper Growth ($4M vs. $500K) và split đầu?",
     status: "Đã xác minh",
-    finding: "High Stakes trần $500.000 (split 80% -> 100%). Hyper Growth và Bootcamp scale tới $4.000.000 (Hyper Growth nhân đôi mỗi 10% lãi, khởi điểm 50% rồi lên 75%/90%/100%).",
+    finding: "High Stakes trần $500.000 (split 80% → 100%). Hyper Growth và Bootcamp scale tới $4.000.000 (Hyper Growth ×2 mỗi 10% lãi, split đầu 50% → 75/90/100%).",
   },
   {
     id: "#3",
-    question: "The5ers có cho phép copy trading nội bộ giữa các tài khoản của chính mình?",
+    question: "The5ers có cho tự copy nội bộ giữa TK của chính mình?",
     status: "Đã xác minh",
-    finding: "Được phép copy giữa các tài khoản của cùng một trader trong giới hạn trần vốn (trừ Bootcamp bắt buộc mỗi tài khoản một phương pháp). Cấm tuyệt đối copy từ người khác hoặc tín hiệu công cộng.",
+    finding: "Được phép trong trần vốn (trừ Bootcamp phải khác phương pháp). Cấm copy người khác hoặc tín hiệu công cộng.",
   },
   {
     id: "#4",
-    question: "Gói Instant Funding 'không evaluation' của The5ers còn bán không?",
+    question: "Gói Instant Funding (0-step) của The5ers còn bán?",
     status: "Đã xác minh",
-    finding: "Đã ngừng/chuyển hướng. Đường dẫn /instant-funding/ hiện chuyển sang Growth (1 bước). Không còn sản phẩm 0-step không thi.",
+    finding: "Đã ngừng. URL /instant-funding/ hiện chuyển hướng sang Growth (1 bước).",
   },
   {
     id: "#5",
-    question: "Server E8 Markets đã chuyển từ UTC+3 về UTC+2 chưa (04:00 hay 05:00 VN)?",
+    question: "Server E8 đã lùi từ UTC+3 về UTC+2 chưa?",
     status: "Đã xác minh",
-    finding: "E8 dùng UTC+2 vào mùa đông (khớp 17:00 EST New York) và UTC+3 vào mùa hè. Từ đầu tháng 11/2026 đến 14/03/2027, mốc reset là 05:00 giờ Việt Nam.",
+    finding: "Đúng: UTC+2 mùa đông (theo 17:00 EST NY) và UTC+3 mùa hè. Từ đầu 11/2026 đến 14/03/2027 reset lúc 05:00 VN.",
   },
   {
     id: "#6",
-    question: "Preset mặc định của E8 One là 6%/3%/4% hay 9%/4%/6%?",
+    question: "Preset mặc định E8 One là 6/3/4 hay 9/4/6?",
     status: "Đã xác minh",
-    finding: "Cấu hình chuẩn hiển thị ở configurator là 9% target / 4% daily / 6% dynamic theo công thức cố định target = 1,5 x DD (mức 4% DD ứng với 6% target / 3% daily là tùy chọn thấp nhất). Ngoài ra E8 đã đưa trở lại E8 Classic (v.2) nâng tổng danh mục lên 5 gói 1-Phase.",
+    finding: "Cấu hình chuẩn hiển thị là 9% target / 4% daily / 6% dynamic (target = 1,5 × DD; mức 6/3/4 là tùy chọn thấp nhất). E8 cũng khôi phục Classic v.2.",
   },
   {
     id: "#7",
-    question: "Chương trình scaling ELEV8 ($2,4M) của E8 Markets còn hiệu lực không?",
+    question: "Chương trình scaling ELEV8 ($2,4M) còn hiệu lực?",
     status: "Đã xác minh",
-    finding: "Đã ngừng (retired). E8 thay bằng việc bán thẳng size lớn tới $500.000/thị trường và cơ chế gộp tài khoản Performance.",
+    finding: "Đã ngừng. E8 thay bằng bán size tới $500.000/thị trường và gộp tài khoản Performance.",
   },
   {
     id: "#8",
-    question: "Cap lãi $4.000/ngày (trước là $3.000) của GFT có áp cho các gói Instant không, và giá sale cuối cùng là bao nhiêu?",
+    question: "Cap lãi $4.000/ngày GFT áp cho Instant? Giá sale cuối cùng?",
     status: "Chốt ở checkout",
-    finding: "Cap $4.000/ngày ghi rõ trên nhóm 1-Step, 2-Step GOAT/Standard/Premium, 3-Step; riêng gói Instant Daily mới áp giới hạn rút 1%–3%/lần (các gói Instant cũ cap 6% hoặc 4% ở 5K). Luôn chụp lại điều khoản + giá sau mã giảm ngay trước khi trả tiền.",
+    finding: "Hai điểm kiểm tra khi mua: (1) Cap $4.000 ghi rõ cho 1-Step, 2-Step GOAT/Standard/Premium, 3-Step; còn Instant Daily giới hạn rút 1%–3%/lần và các Instant cũ cap 6% (4% ở 5K). (2) Chụp giá sau mã giảm ngay trước khi trả tiền.",
   },
 ];
 
 const DECISION_MATRIX_ROWS = [
   {
-    profile: "Trader ưu tiên an toàn chi trả, đánh dài hạn, cần hoàn phí",
+    profile: "Ưu tiên an toàn chi trả, đánh dài hạn, cần hoàn phí",
     pick: "FTMO 2-Step (10K–200K)",
-    reason: "10% static DD, 5% daily cố định bằng USD (lãi nổi không kéo sàn), không consistency, hoàn phí ở payout 1, Trustpilot 4,8/5 trên 59K+ đánh giá.",
-    watchout: "Mất tối thiểu 4 ngày giao dịch; tài khoản Standard cấm tin +-2 phút và cấm giữ qua kỳ nghỉ >2 giờ (chọn Swing nếu đánh tin/qua tuần).",
+    reason: "10% static DD, 5% daily $ cố định, không consistency, hoàn phí payout 1, Trustpilot 4,8/5 (59K+ review).",
+    watchout: "Tối thiểu 4 ngày giao dịch; Standard cấm tin ±2p và nghỉ >2h (dùng Swing nếu giữ qua tuần).",
   },
   {
-    profile: "Trader muốn phí vào cửa thấp nhưng vẫn cần uy tín tốt (size <=25K)",
-    pick: "The5ers High Stakes (Classic 2,5K–25K)",
-    reason: "Giá 5K chỉ $39, 25K $195; target 8%/5%, static DD 10%, không consistency, Trustpilot 4,8/5 (46K+ đánh giá), có lộ trình scale và lương cố định ở mốc cao.",
-    watchout: "Nếu mua size 50K hoặc 100K, High Stakes bị siết daily xuống 4% và max loss xuống 8%. Cấm bulk trading (mở nhiều lệnh đồng loạt) và tin +-2 phút.",
+    profile: "Phí thấp nhưng vẫn cần uy tín cao (size ≤25K)",
+    pick: "The5ers High Stakes Classic (2,5K–25K)",
+    reason: "Giá 5K $39, 25K $195; target 8%/5%, static 10%, không consistency, Trustpilot 4,8/5 (46K+ review).",
+    watchout: "Lên 50K–100K bị siết 4% daily / 8% max loss. Cấm bulk trading và tin ±2p.",
   },
   {
-    profile: "Trader ngân sách rất mỏng muốn đòn bẩy thử nghiệm (chấp nhận rủi ro đối tác cao hơn)",
-    pick: "Goat Funded Trader 2-Step GOAT ($36–$263 sau mã)",
-    reason: "Chi phí trên mỗi $1.000 Max DD thấp nhất bảng ($26,3/$1K DD ở 100K), sàn tổng static 10%, có Goat Guard cứu lần đầu chạm 2% floating.",
-    watchout: "Cấm VPN/VPS/proxy từ 06/10/2026; tối thiểu giữ lệnh 1 phút; cap tin đỏ 1%; Trustpilot ~3,5/5 với nhiều tranh chấp từ chối payout vì cáo buộc copy/IP.",
+    profile: "Ngân sách mỏng, chấp nhận rủi ro đối tác cao hơn",
+    pick: "GFT 2-Step GOAT ($36–$263 sau mã)",
+    reason: "Rẻ nhất theo đệm lỗ ($26,3/$1K DD ở 100K), static 10%, có Goat Guard cứu lần đầu 2% floating.",
+    watchout: "Cấm VPN/VPS từ 06/10/2026; giữ lệnh ≥1p; cap tin đỏ 1%; Trustpilot ~3,5/5.",
   },
   {
-    profile: "Trader 1-Step không thích daily DD cứng hoặc muốn chạy Martingale/Grid hợp lệ",
-    pick: "E8 Classic (v.2) (4% Static) hoặc E8 Pro (Static + rút hằng ngày)",
-    reason: "E8 Classic (v.2) giữ 4% static vĩnh viễn không buffer, không consistency; E8 không cấm tường minh Martingale/Grid trên Classic Markets.",
-    watchout: "Trustpilot của E8 đang bị tạm ẩn điểm cảnh báo fake reviews. KYC VN bị giới hạn E8 One $200K và hạn chế CME Futures (Signature/Zero); E8 Pro cắt lãi vượt 2%/ngày.",
+    profile: "Đánh 1-Step, không thích daily cứng hoặc dùng Grid/Martingale",
+    pick: "E8 Classic v.2 (4% Static) hoặc E8 Pro",
+    reason: "Classic v.2 giữ 4% static vĩnh viễn, không buffer/consistency; E8 không cấm tường minh Martingale/Grid trên Classic Markets.",
+    watchout: "Trustpilot tạm ẩn điểm; KYC VN trần $200K E8 One & hạn chế CME Futures; E8 Pro cắt lãi >2%/ngày.",
   },
   {
-    profile: "Trader hay giữ lệnh ngắn dưới 60 giây hoặc muốn không bị luật consistency",
-    pick: "The5ers Hyper Growth (1-Step) hoặc FTMO 2-Step",
-    reason: "FTMO 2-Step không có consistency và không có sàn giữ lệnh 1 phút như GFT/E8; Hyper Growth dùng 3% Daily Pause (soft) và không yêu cầu ngày giao dịch tối thiểu.",
-    watchout: "The5ers cấm tick scalping/HFT và split khởi điểm Hyper Growth bắt đầu từ 50% trước khi scale lên 75–100%.",
+    profile: "Giữ lệnh ngắn <60 giây hoặc né luật consistency",
+    pick: "The5ers Hyper Growth hoặc FTMO 2-Step",
+    reason: "FTMO 2-Step không consistency và không min hold 1 phút; Hyper Growth dùng 3% Daily Pause soft, không min ngày.",
+    watchout: "The5ers cấm tick scalping/HFT; Hyper Growth khởi điểm split 50% trước khi scale.",
   },
 ];
 
 const VERIFIED_SOURCES = [
   {
     firm: "Goat Funded Trader",
-    primary: "help.goatfundedtrader.com (2-Step Standard/GOAT/Premium, 1-Step, Blitz, Instant Daily/HERO, Goat Guard, VPN Ban 06/10/2026)",
-    verification: "Đo trực tiếp server MT5 GoatFunded-Server2 (29/10/2026) + kiểm lại cập nhật Daily Profit Cap $4.000, gói Instant Daily & Trustpilot (~3,5/5) ngày 05/12/2026",
+    primary: "help.goatfundedtrader.com (2-Step Std/GOAT/Premium, 1-Step, Blitz, Instant Daily/HERO, Goat Guard, VPN Ban 06/10/2026)",
+    verification: "Đo server MT5 GoatFunded-Server2 (29/10/2026); kiểm lại cap $4.000, Instant Daily & Trustpilot (~3,5/5) ngày 05/12/2026",
   },
   {
     firm: "FTMO",
-    primary: "ftmo.com/en (Trading Objectives 2-Step/1-Step/Instant, Futures Growth/Pro, Forbidden Practices, Premium Programme, Trading Update 08/10/2026)",
-    verification: "Đối chiếu quy tắc reset rút thưởng Instant vs 1-Step, Consistency 50% (từ 12/10/2026) & Trustpilot 4,8/5 (59.000+ reviews) ngày 05/12/2026",
+    primary: "ftmo.com/en (Trading Objectives, Futures Growth/Pro, Forbidden Practices, Premium Programme, Update 08/10/2026)",
+    verification: "Đối chiếu reset Instant vs. 1-Step, Consistency 50% (12/10/2026) & Trustpilot 4,8/5 (59K+ review) ngày 05/12/2026",
   },
   {
     firm: "The5ers",
-    primary: "the5ers.com (/high-stakes/, /hyper-growth/, /bootcamp/, /summer-plan/, /futures/, /asset-specifications/, FAQ High Stakes 15/09/2026)",
-    verification: "Xác nhận công thức daily loss max(Balance, Equity), siết 4%/8% ở 50K–100K, trần $4M Hyper Growth & Trustpilot 4,8/5 (46.000+ reviews) ngày 05/12/2026",
+    primary: "the5ers.com (/high-stakes/, /hyper-growth/, /bootcamp/, /summer-plan/, /futures/, /asset-specifications/, FAQ 15/09/2026)",
+    verification: "Xác nhận max(Balance, Equity), siết 4%/8% ở 50K–100K, trần $4M & Trustpilot 4,8/5 (46K+ review) ngày 05/12/2026",
   },
   {
     firm: "E8 Markets",
-    primary: "help.e8markets.com (E8 One, E8 Pro, E8 Classic v.2, E8 Signature, E8 Zero, Daily/Dynamic/EOD/Static Drawdown, Daily Pause, Server Time)",
-    verification: "Xác nhận ELEV8 đã ngừng, bổ sung E8 Classic v.2, Signature/Zero tối đa 4 payout, trần VN $200K E8 One & Trustpilot bị tạm ẩn điểm ngày 05/12/2026",
+    primary: "help.e8markets.com (E8 One, Pro, Classic v.2, Signature, Zero, Drawdown, Daily Pause, Server Time)",
+    verification: "Xác nhận ngừng ELEV8, thêm Classic v.2, trần 4 payout, KYC VN $200K & Trustpilot ẩn điểm ngày 05/12/2026",
   },
 ];
 
@@ -466,15 +471,15 @@ const SIM_FIRMS: Record<
     note: "Khoản trừ cố định = 5% vốn gốc mãi mãi. Lãi thả nổi qua đêm không kéo sàn ngày lên.",
   },
   the5ers_std: {
-    label: "The5ers HS <=25K (5%)",
+    label: "The5ers HS ≤25K (5%)",
     modelName: "The5ers · High Stakes (2,5K–25K)",
     dailyPct: 0.05,
     maxPct: 0.1,
     formulaType: "max_bal_eq",
-    breachMode: "Hard breach (chấm dứt tài khoản ngay khi chạm trên equity; riêng Hyper Growth/Bootcamp funded là Soft Daily Pause 3%)",
+    breachMode: "Hard breach ngay khi chạm trên equity (riêng Hyper Growth/Bootcamp funded là Soft Daily Pause 3%)",
     resetVnWinter: "05:00 sáng (00:00 EET / UTC+2)",
     resetVnSummer: "04:00 sáng (từ 28/03/2027)",
-    note: "Mốc đầu ngày lấy max(Balance, Equity) lúc 00:00 EET. Nếu chuyển sang size 50K–100K, giới hạn tụt xuống 4% / 8%.",
+    note: "Mốc đầu ngày lấy max(Balance, Equity) lúc 00:00 EET. Nếu lên size 50K–100K, giới hạn tụt xuống 4% / 8%.",
   },
   the5ers_big: {
     label: "The5ers HS 50K–100K (4%)",
@@ -485,7 +490,7 @@ const SIM_FIRMS: Record<
     breachMode: "Hard breach ngay khi Equity chạm ngưỡng ngày 4% hoặc sàn tổng static 8%",
     resetVnWinter: "05:00 sáng (00:00 EET / UTC+2)",
     resetVnSummer: "04:00 sáng (từ 28/03/2027)",
-    note: "Cạm bẫy kích thước: ở 50K và 100K, The5ers siết Daily xuống 4% và Max Loss xuống 8% static thay vì 5%/10%.",
+    note: "Ở 50K và 100K, The5ers siết Daily xuống 4% và Max Loss xuống 8% static thay vì 5%/10%.",
   },
   e8: {
     label: "E8 One Preset (4%)",
@@ -564,7 +569,7 @@ function DailyFloorSimulator() {
             Công cụ kiểm tra sàn ngày &amp; giờ Reset
           </p>
           <h4 className="font-serif text-base sm:text-lg font-semibold text-foreground">
-            Tính sàn ngày thực tế ($) và đệm an toàn từ Balance qua giờ Reset
+            Tính sàn ngày thực tế ($) và đệm an toàn qua giờ Reset
           </h4>
         </div>
         <span className="font-mono text-xs text-muted-foreground tabular-nums">
@@ -701,54 +706,47 @@ export function PropFirm4Way2026Article() {
     <BlogArticleShell
       sections={SECTIONS}
       themeColor="indigo"
-      readTime="28 phút đọc"
+      readTime="13 phút đọc"
     >
       {/* ------------------------------------------------------------ */}
-      {/* 01. KIỂM TOÁN 10/2026 → 12/2026                             */}
+      {/* 01. KIỂM TOÁN 10/2026 → 12/2026                              */}
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="kiem-toan-va-diem-sua-12-2026"
-        title="Kiểm toán lại bản đồ 4 quỹ (10/2026 → 12/2026): 5 điểm đã cập nhật & xác thực"
-        subtitle="Rà soát toàn bộ số liệu 32 gói sản phẩm từ bản gốc tháng 10/2026 đến cập nhật 05/12/2026 về đồng hồ giờ Việt Nam mùa đông, công thức sàn ngày, gói mới và hồ sơ Trustpilot"
+        title="Kiểm toán 10/2026 → 12/2026: 5 điểm đã cập nhật"
+        subtitle="Rà soát 32 gói của 4 quỹ từ 10/2026 đến 05/12/2026"
         icon={FileSearchIcon}
       >
         <ArticleEpigraph
-          kicker="Bản chất pháp lý của cả 4 quỹ"
-          quote="Mọi tài khoản của cả Goat Funded Trader, FTMO, The5ers và E8 Markets đều là tài khoản mô phỏng (simulated accounts). Thứ bạn mua không phải quyền quản lý tiền thật từ ngày đầu, mà là một hợp đồng đánh giá và chia lợi nhuận dựa trên kỷ luật tuân thủ bộ luật riêng của từng quỹ."
-          author="Charterm Research Desk · Kiểm toán lại ngày 05/12/2026"
-          date="Cập nhật từ bản gốc 16–29/10/2026"
+          kicker="Lưu ý pháp lý"
+          quote="Mọi tài khoản ở GFT, FTMO, The5ers và E8 đều là mô phỏng (simulated accounts): bạn mua hợp đồng đánh giá, không quản lý tiền thật từ ngày đầu."
+          author="Charterm Research Desk · 05/12/2026"
+          date="Gốc 16–29/10/2026"
           icon={AlertTriangleIcon}
         />
 
         <ArticleParagraph lead>
-          Bài viết này kiểm toán và hệ thống hóa lại toàn bộ cẩm nang đối chiếu 4 quỹ prop CFD/Futures phổ biến nhất với trader Việt Nam gồm Goat Funded Trader (GFT), FTMO, The5ers và E8 Markets. Tài liệu nền được thu thập trực tiếp từ help centre và trang bán hàng gốc ngày 16/10/2026, đo giờ server MT5 ngày 29/10/2026, sau đó được kiểm chứng chéo lại toàn diện đến ngày 05/12/2026 khi cả Mỹ và châu Âu đã chuyển sang giờ tiêu chuẩn mùa đông.
+          Số liệu gốc lấy từ Help Center (16/10/2026), đo server MT5 (29/10/2026) và kiểm lại ngày 05/12/2026 theo giờ mùa đông.
         </ArticleParagraph>
 
-        <ArticleParagraph>
-          Quá trình kiểm chứng lại phát hiện các thay đổi và mảnh ghép quan trọng so với bản nháp tháng 10: công thức tính sàn ngày của The5ers thực chất đã rõ ràng (cùng họ max(Balance, Equity) với GFT), GFT nâng trần lãi ngày trên tài khoản funded lên $4.000 và bổ sung Instant Daily / 2-Step Premium, E8 Markets đưa trở lại E8 Classic (v.2) nâng danh mục lên 5 gói 1-Phase kèm giới hạn KYC Việt Nam $200K trên E8 One, đồng hồ reset giờ Việt Nam của GFT và E8 đã dịch về 05:00 sáng sau ngày 01/11/2026, và hồ sơ Trustpilot phân hóa rất mạnh khi đặt cạnh giá bán.
-        </ArticleParagraph>
-
-        <dl className="divide-y divide-border-subtle border-y border-border-subtle font-sans">
-          {KPI_CARDS.map(({ value, label }) => (
-            <div key={value} className="grid gap-1 py-4 sm:grid-cols-[11rem_1fr] sm:gap-5">
-              <dt className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}</dt>
-              <dd className="text-sm leading-relaxed text-muted-foreground">{label}</dd>
-            </div>
-          ))}
-        </dl>
+        <ArticleKeyFacts items={KEY_FACTS} />
 
         <ArticleSubheading
           badge="1.1"
-          title="Nhật ký kiểm toán: 5 điểm thay đổi từ tháng 10/2026 sang tháng 12/2026"
+          title="5 thay đổi chính từ tháng 10 sang tháng 12/2026"
         />
+
+        <ArticleParagraph>
+          Khác biệt giữa bản ghi tháng 10 và đợt kiểm chứng 05/12/2026:
+        </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Hạng mục kiểm toán</Table.Head>
+                <Table.Head>Hạng mục</Table.Head>
                 <Table.Head>Bản gốc (16–29/10/2026)</Table.Head>
-                <Table.Head>Xác thực lại (05/12/2026)</Table.Head>
+                <Table.Head>Xác thực (05/12/2026)</Table.Head>
                 <Table.Head>Trạng thái</Table.Head>
               </Table.Row>
             </Table.Header>
@@ -771,24 +769,24 @@ export function PropFirm4Way2026Article() {
 
         <ArticleCallout
           variant="warning"
-          title="Luật prop firm phụ thuộc vào ngày mua tài khoản"
+          title="Luật áp theo ngày mua"
           icon={AlertTriangleIcon}
         >
-          Nhiều quy định của FTMO (Consistency 50% trên 1-Step từ 12/10/2026), Goat Funded Trader (cấm VPN/VPS và min hold 1 phút từ 06/10/2026; giảm daily 1-Step từ 01/08/2026) và E8 Signature (điều chỉnh DD gói 150K từ 01/10/2026) chỉ áp dụng theo dấu thời gian kích hoạt đơn hàng. Trước khi bấm thanh toán, hãy chụp màn hình trang Checkout và Help Centre tại đúng thời điểm mua.
+          FTMO Consistency 50% (12/10/2026), GFT cấm VPN/VPS + giữ lệnh 1 phút (06/10/2026), GFT 1-Step daily 3% (01/08/2026) và E8 Signature 150K (01/10/2026) đều tính từ lúc kích hoạt đơn. Chụp trang Checkout trước khi trả tiền.
         </ArticleCallout>
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
-      {/* 02. SO SÁNH NHANH 4 QUỸ & 6 CÁI BẪY                          */}
+      {/* 02. SO SÁNH NHANH 4 QUỸ & 6 QUY TẮC TỐN TIỀN                 */}
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="so-sanh-nhanh-4-quy"
-        title="Bảng đối chiếu nhanh 4 quỹ trên 14 chỉ tiêu & 6 cái bẫy tốn tiền nhất"
-        subtitle="Toàn cảnh 32 gói sản phẩm từ phí vào cửa, mục tiêu lợi nhuận, drawdown, consistency, giờ reset đến uy tín chi trả thực tế"
+        title="Đối chiếu 4 quỹ trên 14 chỉ tiêu và 6 quy tắc tốn tiền"
+        subtitle="32 gói đặt cạnh nhau từ target, drawdown đến Trustpilot"
         icon={ScaleIcon}
       >
         <ArticleParagraph>
-          Bảng dưới đây đặt 4 quỹ cạnh nhau trên cùng 14 tiêu chí vận hành. Đừng chỉ đọc dòng giá bán hay tỷ lệ chia lãi 80%–100%, vì thứ làm trader cháy tài khoản hoặc bị từ chối rút tiền nằm ở hàng công thức sàn ngày, kiểu trailing tổng, trần lợi nhuận theo ngày và điều khoản cấm công cụ.
+          Chênh lệch thật không nằm ở phí thi hay split 80%–100%, mà ở công thức sàn ngày, kiểu trailing và trần lãi.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -820,64 +818,33 @@ export function PropFirm4Way2026Article() {
 
         <ArticleSubheading
           badge="2.1"
-          title="6 cái bẫy tốn tiền nhất trong 4 bộ luật này"
+          title="6 quy tắc tốn tiền nhất"
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <ArticleCard className="p-4 space-y-1.5">
-            <div className="font-serif font-semibold text-foreground">
-              1. Nhầm giữa Static và 3 kiểu Trailing
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              GFT 2-Step, FTMO 2-Step và The5ers High Stakes giữ sàn cố định từ vốn gốc. Ngược lại, FTMO 1-Step trailing theo balance cuối ngày, FTMO Instant trailing real-time theo balance đóng lệnh và không reset khi rút, GFT Blitz/HERO kéo theo đỉnh equity trong ngày, còn E8 One trailing theo balance đã chốt nhưng khóa ở vốn gốc.
-            </p>
-          </ArticleCard>
+        <ArticleParagraph>
+          Sáu điểm thường làm trượt eval hoặc kẹt payout nhất:
+        </ArticleParagraph>
 
-          <ArticleCard className="p-4 space-y-1.5">
-            <div className="font-serif font-semibold text-foreground">
-              2. Hai họ công thức sàn ngày cho đệm lỗ khác hẳn nhau
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              GFT và The5ers lấy % của <code className="font-mono text-xs">max(Balance, Equity)</code> tại mốc reset: đang gồng lãi nổi qua giờ reset sẽ đẩy sàn ngày lên cao. FTMO và E8 trừ một khoản đô la cố định (X% vốn gốc) vào số dư đầu ngày nên lãi nổi không làm sàn nhích lên.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard className="p-4 space-y-1.5">
-            <div className="font-serif font-semibold text-foreground">
-              3. Ngày có lãi tối thiểu chặn kiểu &quot;một lệnh qua vòng&quot;
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              GFT yêu cầu 3 ngày đạt từ 0,5% trở lên (4 ngày funded với đơn từ 25–27/07/2026), FTMO 2-Step cần tối thiểu 4 ngày giao dịch, The5ers High Stakes cần 3 ngày từ 0,5%. Chỉ duy nhất E8 Markets, FTMO 1-Step/Instant và The5ers Hyper Growth không ép số ngày tối thiểu ở eval.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard className="p-4 space-y-1.5">
-            <div className="font-serif font-semibold text-foreground">
-              4. Consistency không làm cháy tài khoản nhưng khóa nút rút tiền
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              FTMO 1-Step áp 50%, FTMO Instant áp 30%, E8 One Performance 40%, E8 Signature 35%, GFT Blitz/HERO/Stride 15% và Instant PRO 20%. Vượt tỷ lệ này không bị đánh rớt, nhưng bạn buộc phải giao dịch thêm để pha loãng tỷ trọng ngày lãi lớn nhất trước khi được duyệt payout.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard className="p-4 space-y-1.5">
-            <div className="font-serif font-semibold text-foreground">
-              5. Trần lãi ngày và trần rút ở giai đoạn đầu
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              GFT áp trần lãi $4.000/ngày trên funded (nâng từ $3.000), giới hạn 2 lần rút đầu ở 6% vốn hoặc $10.000 (4% ở size 5K), và cap lãi 1%/lệnh quanh tin đỏ. E8 Pro xóa phần lãi vượt 2%/ngày và giữ lại 50% lợi nhuận làm buffer. E8 Signature chia bậc cap theo số lần rút.
-            </p>
-          </ArticleCard>
-
-          <ArticleCard className="p-4 space-y-1.5">
-            <div className="font-serif font-semibold text-foreground">
-              6. Cấm chặt công cụ, IP và thao tác kỹ thuật
-            </div>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Từ 06/10/2026, GFT cấm mọi VPN/VPS/proxy khi đang giao dịch (chỉ châm chước lần đăng nhập đầu), cấm tuyệt đối hedging và martingale. FTMO cấm gap trading và giữ lệnh Standard qua kỳ nghỉ thị trường dài hơn 2 giờ. The5ers cấm bulk trading và giao dịch một chiều (one-sided bets).
-            </p>
-          </ArticleCard>
-        </div>
+        <ArticleList ordered>
+          <li>
+            <strong>Static vs. Trailing:</strong> GFT 2-Step, FTMO 2-Step, The5ers HS cố định; FTMO 1-Step EOD, FTMO Instant trailing balance không reset, GFT Blitz/HERO đuổi đỉnh equity, E8 One khóa vốn gốc.
+          </li>
+          <li>
+            <strong>2 công thức ngày:</strong> GFT và The5ers dùng <code className="font-mono text-xs">max(Balance, Equity)</code>; FTMO và E8 One/Pro trừ khoản $ cố định.
+          </li>
+          <li>
+            <strong>Ngày lãi tối thiểu:</strong> GFT 3 ngày ≥0,5% (4 ngày funded đơn 25–27/07/2026), FTMO 2-Step 4 ngày, The5ers HS 3 ngày ≥0,5%.
+          </li>
+          <li>
+            <strong>Consistency khóa payout:</strong> FTMO 1-Step 50%, Instant 30%, E8 One/Signature (Performance) 40%/35%, GFT Blitz/HERO/Stride 15%, Instant PRO 20%.
+          </li>
+          <li>
+            <strong>Trần lãi và rút đầu:</strong> GFT cap $4.000/ngày (challenge chính funded), 2 payout đầu cap 6% hoặc $10.000 (4% ở 5K); E8 Pro cắt lãi &gt;2%/ngày, giữ 50% buffer.
+          </li>
+          <li>
+            <strong>Cấm công cụ/IP:</strong> GFT cấm VPN/VPS khi giao dịch (06/10/2026), hedging, martingale; FTMO cấm gap/nghỉ &gt;2h (Standard); The5ers cấm bulk trading, one-sided bets.
+          </li>
+        </ArticleList>
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
@@ -885,18 +852,22 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="co-che-drawdown-song-con"
-        title="Cơ chế Drawdown: 4 kiểu sàn tổng, 2 họ công thức sàn ngày & Bộ mô phỏng sống còn"
-        subtitle="Phần quyết định tiền bạc mà các trang tổng hợp hay viết sai: phân biệt sàn ngày, sàn tổng, lỗ thả nổi và ngưỡng khóa vốn gốc"
+        title="Cơ chế Drawdown: 4 sàn tổng, 2 công thức ngày và bộ mô phỏng"
+        subtitle="Phân biệt sàn ngày, sàn tổng và mốc khóa vốn gốc"
         icon={CalculatorIcon}
       >
         <ArticleParagraph>
-          Cả 4 quỹ đều dùng chung chữ &quot;drawdown&quot;, nhưng thực tế tài khoản của bạn bị giám sát đồng thời bởi ba thước đo độc lập: sàn ngày (Daily Loss), sàn tổng (Max Overall Loss) và trần lỗ thả nổi (như Goat Guard 2% trên GFT). Chỉ cần vi phạm một thước đo, tài khoản bị đóng ngay hoặc bị hạ tỷ lệ chia lãi.
+          Mỗi tài khoản chịu 3 lớp giám sát: Daily Loss, Max Overall Loss và trần lỗ thả nổi như Goat Guard 2% trên GFT.
         </ArticleParagraph>
 
         <ArticleSubheading
           badge="3.1"
-          title="Bốn kiểu sàn tổng (Max Overall Loss) trên 32 gói sản phẩm"
+          title="Bốn kiểu sàn tổng trên 32 gói"
         />
+
+        <ArticleParagraph>
+          Static và Trailing tách biệt hẳn khi tài khoản bắt đầu có lãi.
+        </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
           <Table density="compact" striped framed>
@@ -905,7 +876,7 @@ export function PropFirm4Way2026Article() {
                 <Table.Head>Kiểu sàn tổng</Table.Head>
                 <Table.Head>Công thức</Table.Head>
                 <Table.Head>Quỹ và gói áp dụng</Table.Head>
-                <Table.Head>Đặc điểm sống còn</Table.Head>
+                <Table.Head>Lưu ý</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -924,33 +895,39 @@ export function PropFirm4Way2026Article() {
         <PropFourWayDrawdownFloorChart />
 
         <ArticleParagraph>
-          Nhìn vào biểu đồ mô phỏng trên tài khoản $100.000, có hai bẫy cấu trúc trader thường bỏ qua. Thứ nhất, trailing theo đỉnh equity trong ngày (GFT BLITZ 5%, Instant HERO 5%) đẩy sàn lên ngay tại đỉnh giá chưa chốt: chỉ cần lệnh đang lãi +$6.500 quay đầu về $101.500 là tài khoản chạm ngưỡng cháy dù tổng tài khoản vẫn dương +$1.500. Thứ hai, FTMO Instant 10% không có cơ chế khóa sàn ở vốn gốc và cũng không reset sau khi rút thưởng: nếu chốt lên $111.000 (sàn lên $101.000) rồi rút $9.000, số dư còn $102.000 nhưng đệm sống sót chỉ còn đúng $1.000.
+          Trên TK $100K, Intraday Equity Trailing 5% đẩy sàn lên $101.500 khi đỉnh nổi chạm $106.500: lùi về $101.500 là cháy dù vẫn lãi +$1.500. FTMO Instant 10% rút $9.000 từ $111.000 xuống $102.000 chỉ còn đệm $1.000.
         </ArticleParagraph>
 
         <ArticleSubheading
           badge="3.2"
-          title="Hai họ công thức sàn ngày: Khoản $ cố định vs. % của max(Balance, Equity)"
+          title="Hai họ công thức sàn ngày"
         />
 
         <ArticleParagraph>
-          Sau khi kiểm chứng lại tài liệu chính thức của The5ers trong đợt cập nhật 12/2026, bức tranh sàn ngày của 4 quỹ chia gọn thành đúng hai họ công thức. GFT và The5ers cùng dùng chuẩn <code className="font-mono text-xs">max(Balance, Equity)</code> tại thời điểm reset rồi nhân với tỷ lệ phần trăm, trong khi FTMO và E8 Markets dùng một khoản đô la cố định tính trên vốn ban đầu trừ vào balance đầu ngày.
+          GFT và The5ers nhân tỷ lệ với <code className="font-mono text-xs">max(Balance, Equity)</code> lúc reset; FTMO và E8 One/Pro trừ khoản $ cố định theo vốn gốc.
         </ArticleParagraph>
 
         <PropFourWayDailyFloorChart />
 
         <ArticleCallout
           variant="info"
-          title="Vì sao GFT và The5ers bất lợi nếu bạn hay gồng lãi nổi qua giờ reset?"
+          title="Gồng lãi nổi qua giờ reset"
           icon={BarChart3Icon}
         >
-          Giả sử tài khoản $100.000 đang có Balance $105.000 và lệnh mở gồng lãi +$2.000 (Equity $107.000) đúng lúc 05:00 sáng giờ Việt Nam. Trên FTMO (5% cố định), sàn ngày là $105.000 - $5.000 = $100.000, giữ nguyên $5.000 đệm từ Balance. Trên GFT 2-Step Standard hoặc The5ers 5%, hệ thống lấy $107.000 x 95% = $101.650: nếu sáng hôm sau giá quay đầu làm bạn đóng lệnh hòa vốn ở $105.000, đệm lỗ ngày còn lại từ Balance chỉ còn $3.350 chứ không phải $5.250.
+          TK $100K có Bal $105.000, Eq $107.000 lúc 05:00 VN. FTMO giữ sàn $100.000 ($105K − $5K). GFT/The5ers 5% đặt sàn $101.650 ($107K × 95%): đóng hòa $105K thì đệm chỉ còn $3.350 thay vì $5.250.
         </ArticleCallout>
 
         <ArticleImage
           src="/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/co-che-4-kieu-drawdown-va-san-ngay.jpg"
-          alt="Sơ đồ minh họa bốn hình thái sàn tổng drawdown trong quản trị rủi ro quỹ prop"
-          caption="Hình học bốn kiểu sàn tổng: đường ngang cố định (Static), bậc thang cuối ngày (EOD), đường cong khóa trần tại vốn gốc (Locked Dynamic) và ranh giới đỉnh equity trong phiên (Intraday Trailing)."
+          alt="Sơ đồ bốn kiểu sàn tổng drawdown trên tài khoản quỹ prop"
+          caption="Bốn hình thái sàn tổng: Static cố định, EOD theo bậc thang, Dynamic khóa vốn gốc và Intraday Trailing bám đỉnh equity."
         />
+
+        <ArticleDivider />
+
+        <ArticleParagraph>
+          Tính nhanh sàn ngày thực và đệm từ Balance qua giờ reset:
+        </ArticleParagraph>
 
         <DailyFloorSimulator />
       </ArticleSection>
@@ -960,16 +937,12 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="dong-ho-reset-gio-viet-nam"
-        title="Đồng hồ reset ngày theo giờ Việt Nam (mùa đông 12/2026) & Cửa sổ lệch DST tháng 3"
-        subtitle="Đối chiếu bằng chứng đo thực tế MT5 từ cuối tháng 10/2026 sang trạng thái mùa đông chuẩn hóa sau ngày 01/11/2026"
+        title="Đồng hồ reset theo giờ Việt Nam và cửa sổ lệch DST"
+        subtitle="Số đo MT5 ngày 29/10/2026 và giờ mùa đông sau 01/11/2026"
         icon={ClockIcon}
       >
         <ArticleParagraph>
-          Rất nhiều bài viết tiếng Việt ghi nhầm mốc reset ngày vì mặc định &quot;EST&quot; luôn là UTC-5 quanh năm. Thực tế, phần lớn quỹ dùng chữ EST để chỉ giờ địa phương New York (tự động nhảy EDT = UTC-4 vào mùa hè), trong khi châu Âu dùng CE(S)T hoặc EET theo lịch chuyển giờ riêng.
-        </ArticleParagraph>
-
-        <ArticleParagraph>
-          Vào lúc 10:41 UTC ngày 29/10/2026, kiểm tra trực tiếp hàm <code className="font-mono text-xs">get_time_information</code> trên terminal MT5 <code className="font-mono text-xs">GoatFunded-Server2</code> cho thấy giờ server là 13:41 (tức UTC+3, khi Mỹ vẫn còn EDT còn châu Âu đã về giờ đông ngày 25/10/2026). Từ ngày 01/11/2026, khi Mỹ kết thúc DST và lùi 1 tiếng, server của Goat Funded Trader và E8 Markets cùng lùi về UTC+2. Như vậy tại thời điểm tháng 12/2026, ba quỹ GFT, The5ers và E8 cùng reset lúc 05:00 sáng giờ Việt Nam, riêng FTMO reset lúc 06:00 sáng.
+          &quot;EST&quot; ở nhiều quỹ thực chất là giờ New York (nhảy sang EDT = UTC-4 mùa hè). Đo lúc 10:41 UTC ngày 29/10/2026, <code className="font-mono text-xs">GoatFunded-Server2</code> báo 13:41 (UTC+3). Từ 01/11/2026 hết DST Mỹ, GFT/The5ers/E8 cùng ở 05:00 VN; FTMO ở 06:00.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -978,10 +951,10 @@ export function PropFirm4Way2026Article() {
               <Table.Row>
                 <Table.Head>Quỹ</Table.Head>
                 <Table.Head>Mốc gốc</Table.Head>
-                <Table.Head>Múi giờ mùa đông (12/2026)</Table.Head>
+                <Table.Head>Múi giờ đông (12/2026)</Table.Head>
                 <Table.Head>Giờ VN hiện tại</Table.Head>
-                <Table.Head>Giờ VN mùa hè 2027</Table.Head>
-                <Table.Head>Cách tự kiểm chứng</Table.Head>
+                <Table.Head>Mùa hè 2027</Table.Head>
+                <Table.Head>Nguồn kiểm chứng</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1005,16 +978,16 @@ export function PropFirm4Way2026Article() {
 
         <ArticleCallout
           variant="warning"
-          title="Cảnh báo cửa sổ lệch pha 2 tuần vào tháng 3 hàng năm"
+          title="Lệch pha 2 tuần tháng 3/2027"
           icon={ClockIcon}
         >
-          Mỹ vào giờ mùa hè sớm hơn châu Âu 2 tuần (năm 2027 là từ Chủ nhật 14/03 đến Chủ nhật 28/03). Trong đúng 14 ngày này, nhóm đồng bộ theo New York (GFT và E8) nhảy sang reset lúc 04:00 sáng giờ Việt Nam, trong khi The5ers vẫn giữ 05:00 sáng và FTMO vẫn giữ 06:00 sáng. Nếu bạn dùng chung một bot cắt lệnh qua đêm cho cả 4 quỹ, hãy kiểm tra lại giờ server ngay trên dashboard vào thứ Hai 15/03/2027.
+          Từ 14/03 đến 28/03/2027, GFT và E8 về 04:00 sáng VN trước châu Âu (The5ers 05:00, FTMO 06:00). Kiểm lại giờ bot vào 15/03/2027.
         </ArticleCallout>
 
         <ArticleImage
           src="/images/blog/ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets/dong-ho-reset-dst-4-quy-gio-viet-nam.jpg"
-          alt="Sơ đồ đồng hồ đồng bộ giờ reset của bốn quỹ prop firm theo múi giờ Việt Nam"
-          caption="Đồng bộ mốc reset mùa đông (05/12/2026): GFT, The5ers và E8 cùng hội tụ tại 05:00 sáng giờ Việt Nam; FTMO theo múi CET lùi sau 1 tiếng ở mốc 06:00 sáng."
+          alt="Sơ đồ đồng hồ reset của bốn quỹ prop theo giờ Việt Nam"
+          caption="Mốc reset mùa đông (05/12/2026): GFT, The5ers và E8 cùng ở 05:00 sáng giờ VN; FTMO theo CET ở 06:00 sáng."
         />
       </ArticleSection>
 
@@ -1023,62 +996,43 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ho-so-ftmo-va-the5ers"
-        title="Hồ sơ chi tiết FTMO & The5ers: Đa dòng CFD/Futures, Premium Prime/Supreme & bẫy 50K–100K"
-        subtitle="Hai quỹ có tuổi đời và điểm số Trustpilot cao nhất thị trường, nhưng vẫn ẩn chứa các thay đổi theo cỡ tài khoản và loại lệnh"
+        title="Hồ sơ FTMO và The5ers: đa dòng CFD/Futures và cỡ 50K–100K"
+        subtitle="Hai quỹ Trustpilot cao nhất nhưng vẫn đổi luật theo cỡ tài khoản"
         icon={ShieldCheckIcon}
       >
         <ArticleSubheading
           badge="5.1"
-          title="FTMO: 3 gói CFD, 2 gói Futures & hệ sinh thái Premium"
+          title="FTMO: 3 gói CFD, 2 gói Futures và Premium"
         />
 
         <ArticleParagraph>
-          FTMO vận hành ba dòng CFD một lần phí (2-Step từ €89 cho 10K đến €1.080 cho 200K; 1-Step từ €79 đến €999; Instant Account từ €169 cho 5K đến €2.999 cho 100K) và hai gói thuê bao FTMO Futures (Growth $119–$229/tháng; Pro $139–$269/tháng cho size 50K–150K). Điểm khác biệt tài chính lớn nhất là chỉ gói 2-Step được hoàn lại phí thi ở lần rút thưởng đầu tiên; 1-Step và Instant không hoàn phí.
+          FTMO thu phí một lần cho 3 dòng CFD: 2-Step (€89–€1.080, 10K–200K), 1-Step (€79–€999), Instant (€169–€2.999, 5K–100K); kèm Futures thuê bao (Growth $119–$229, Pro $139–$269/tháng, 50K–150K). Chỉ 2-Step hoàn phí.
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              Khác biệt vận hành giữa FTMO 2-Step, 1-Step &amp; Instant
-            </div>
-            <ul className="text-xs sm:text-sm text-muted-foreground space-y-1.5 list-disc pl-4">
-              <li>
-                <strong className="text-foreground">2-Step:</strong> Target 10%/5%, daily 5% cố định, max loss 10% static, tối thiểu 4 ngày giao dịch, không có luật consistency, split 80% lên 90%.
-              </li>
-              <li>
-                <strong className="text-foreground">1-Step:</strong> Target 10%, daily 3% cố định, max loss 10% EOD trailing (reset hoàn toàn về 90% vốn gốc khi rút Reward và nhận tài khoản mới), split 90%. Áp luật Consistency 50% từ 09:00 ngày 12/10/2026 thay cho Best Day Rule.
-              </li>
-              <li>
-                <strong className="text-foreground">Instant:</strong> Không có target, daily 3%, max loss 10% trailing real-time theo balance đóng lệnh và không reset khi rút tiền, Consistency 30%, split 90%.
-              </li>
-            </ul>
-          </ArticleCard>
+        <ArticleList>
+          <li>
+            <strong>2-Step:</strong> 10%/5%, daily 5% cố định, 10% static, 4 ngày min, không consistency, split 80% → 90%.
+          </li>
+          <li>
+            <strong>1-Step:</strong> 10%, daily 3%, 10% EOD (reset về 90% khi rút), split 90%, Consistency 50% (12/10/2026).
+          </li>
+          <li>
+            <strong>Instant:</strong> không target, daily 3%, 10% trailing balance không reset, Consistency 30%, split 90%.
+          </li>
+          <li>
+            <strong>Standard &amp; Premium:</strong> Eval/Swing (1:30) miễn tin; Standard (1:100) cấm tin ±2p, nghỉ &gt;2h, gap trading, 2.000 req/ngày. Prime tăng trần $400K → $600K (90%, thi lại miễn phí); Supreme ($1M) bỏ Max Daily Loss, rút tức thì; cao nhất là Quantlane Prague.
+          </li>
+        </ArticleList>
 
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              Luật cấm trên FTMO Account Standard &amp; lộ trình Premium
-            </div>
-            <ul className="text-xs sm:text-sm text-muted-foreground space-y-1.5 list-disc pl-4">
-              <li>
-                <strong className="text-foreground">Tin tức &amp; kỳ nghỉ:</strong> Giai đoạn Challenge/Verification và tài khoản Swing (đòn bẩy 1:30) được miễn hoàn toàn. Trên FTMO Account Standard (1:100), cấm mở/đóng/khớp SL-TP trong +-2 phút quanh tin trọng yếu (Fed, NFP, CPI, lãi suất...) và cấm giữ lệnh qua kỳ nghỉ thị trường dài hơn 2 giờ.
-              </li>
-              <li>
-                <strong className="text-foreground">Công nghệ &amp; lệnh:</strong> Giới hạn 2.000 server request/ngày, cấm gap trading và cấm chia lãi nhân tạo qua nhiều ngày để né Consistency.
-              </li>
-              <li>
-                <strong className="text-foreground">Premium Programme:</strong> Đạt Prime nâng trần vốn từ $400K lên $600K, split 90% và miễn phí thi lại. Lên Supreme ($1M) được bỏ luôn Max Daily Loss và rút tức thì; cao nhất là hợp đồng Quantlane tại Prague.
-              </li>
-            </ul>
-          </ArticleCard>
-        </div>
+        <ArticleDivider />
 
         <ArticleSubheading
           badge="5.2"
-          title="The5ers: High Stakes, Hyper Growth, Bootcamp & cái bẫy thông số ở size 50K–100K"
+          title="The5ers: thông số siết chặt ở cỡ 50K–100K"
         />
 
         <ArticleParagraph>
-          The5ers phân phối bốn dòng sản phẩm CFD chính trên nền tảng MT5 Hedge gồm High Stakes (2 bước, từ $19 đến $455), Growth (Pro Growth $52–$329 và Hyper Growth $260–$850), Bootcamp (3 bước, đóng phí hai chặng $22+$50 đến $225+$350) và Summer Plan, cùng mảng Futures (Day Trade và Swing 25K/50K). Với trader Việt Nam, The5ers có hai chi tiết dễ nhầm nhất: một là ngưỡng daily/max loss của High Stakes thay đổi theo cỡ tài khoản, hai là sự khác biệt giữa tài khoản bị chấm dứt vĩnh viễn và tài khoản chỉ bị tạm dừng trong ngày.
+          High Stakes ($19–$455), Pro Growth ($52–$329), Hyper Growth ($260–$850), Bootcamp ($22+$50 đến $225+$350), Summer Plan và Futures (25K–50K) chạy trên MT5 Hedge. Lưu ý ngưỡng 50K–100K bị siết:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -1087,60 +1041,65 @@ export function PropFirm4Way2026Article() {
               <Table.Row>
                 <Table.Head>Gói The5ers</Table.Head>
                 <Table.Head>Mục tiêu</Table.Head>
-                <Table.Head>Daily Limit</Table.Head>
+                <Table.Head>Daily</Table.Head>
                 <Table.Head>Max Loss</Table.Head>
-                <Table.Head>Hậu quả chạm Daily</Table.Head>
-                <Table.Head>Trần Scale &amp; Split</Table.Head>
+                <Table.Head>Chạm Daily</Table.Head>
+                <Table.Head>Scale &amp; Split</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">High Stakes (2,5K–25K)</Table.Cell>
-                <Table.Cell className="text-xs">10%/5% (New) · 8%/5% (Classic)</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">HS (2,5K–25K)</Table.Cell>
+                <Table.Cell className="text-xs">10%/5% · 8%/5%</Table.Cell>
                 <Table.Cell className="font-mono text-xs">5%</Table.Cell>
                 <Table.Cell className="font-mono text-xs">10% static</Table.Cell>
-                <Table.Cell className="text-xs text-rose-600 dark:text-rose-400">Chấm dứt tài khoản ngay</Table.Cell>
-                <Table.Cell className="text-xs">$500K · 80% -&gt; 100% + lương</Table.Cell>
+                <Table.Cell className="text-xs text-rose-600 dark:text-rose-400">Chấm dứt TK</Table.Cell>
+                <Table.Cell className="text-xs">$500K · 80% → 100%</Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">High Stakes (50K &amp; 100K)</Table.Cell>
-                <Table.Cell className="text-xs">10%/5% (New) · 8%/5% (Classic)</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">HS (50K–100K)</Table.Cell>
+                <Table.Cell className="text-xs">10%/5% · 8%/5%</Table.Cell>
                 <Table.Cell className="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">4%</Table.Cell>
                 <Table.Cell className="font-mono text-xs font-semibold text-amber-600 dark:text-amber-400">8% static</Table.Cell>
-                <Table.Cell className="text-xs text-rose-600 dark:text-rose-400">Chấm dứt tài khoản ngay</Table.Cell>
-                <Table.Cell className="text-xs">Cap payout Pro: $3K (50K) / $4K (100K)</Table.Cell>
+                <Table.Cell className="text-xs text-rose-600 dark:text-rose-400">Chấm dứt TK</Table.Cell>
+                <Table.Cell className="text-xs">Cap: $3K / $4K</Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">Pro Growth (1-Step)</Table.Cell>
-                <Table.Cell className="text-xs">10% (3 ngày có lãi)</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">Pro Growth</Table.Cell>
+                <Table.Cell className="text-xs">10% (3 ngày)</Table.Cell>
                 <Table.Cell className="font-mono text-xs">3%</Table.Cell>
                 <Table.Cell className="font-mono text-xs">6% static</Table.Cell>
-                <Table.Cell className="text-xs text-rose-600 dark:text-rose-400">Chấm dứt tài khoản ngay</Table.Cell>
-                <Table.Cell className="text-xs">$500K · 75/25 (đòn bẩy 1:30)</Table.Cell>
+                <Table.Cell className="text-xs text-rose-600 dark:text-rose-400">Chấm dứt TK</Table.Cell>
+                <Table.Cell className="text-xs">$500K · 75/25</Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">Hyper Growth (1-Step)</Table.Cell>
-                <Table.Cell className="text-xs">10% (không min ngày)</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">Hyper Growth</Table.Cell>
+                <Table.Cell className="text-xs">10% (0 min ngày)</Table.Cell>
                 <Table.Cell className="font-mono text-xs">3%</Table.Cell>
                 <Table.Cell className="font-mono text-xs">6% static</Table.Cell>
-                <Table.Cell className="text-xs text-emerald-600 dark:text-emerald-400">Soft Daily Pause tới ngày mai</Table.Cell>
-                <Table.Cell className="text-xs">$4M (nhân đôi mỗi +10%) · 50% -&gt; 100%</Table.Cell>
+                <Table.Cell className="text-xs text-emerald-600 dark:text-emerald-400">Soft Pause ngày</Table.Cell>
+                <Table.Cell className="text-xs">$4M · 50% → 100%</Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">Bootcamp (3-Step)</Table.Cell>
-                <Table.Cell className="text-xs">6% x 3 bước</Table.Cell>
-                <Table.Cell className="font-mono text-xs">Eval: 0 · Funded: 3%</Table.Cell>
-                <Table.Cell className="font-mono text-xs">5% eval / 4% funded</Table.Cell>
-                <Table.Cell className="text-xs text-emerald-600 dark:text-emerald-400">Funded: đóng lệnh, tạm dừng ngày</Table.Cell>
-                <Table.Cell className="text-xs">$4M (mỗi +5%) · Bắt buộc SL 100% lệnh</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">Bootcamp</Table.Cell>
+                <Table.Cell className="text-xs">6% × 3 bước</Table.Cell>
+                <Table.Cell className="font-mono text-xs">0 / 3%</Table.Cell>
+                <Table.Cell className="font-mono text-xs">5% / 4%</Table.Cell>
+                <Table.Cell className="text-xs text-emerald-600 dark:text-emerald-400">Soft Pause (funded)</Table.Cell>
+                <Table.Cell className="text-xs">$4M · SL 100% lệnh</Table.Cell>
               </Table.Row>
             </Table.Body>
           </Table>
         </ArticleCard>
 
-        <ArticleParagraph>
-          Về chi phí và điều khoản ẩn: The5ers thu phí $4/lot round-trip cho Forex, miễn phí commission cho indices, đòn bẩy hàng hóa 1:5 và tính swap x10 với commodities hoặc x3 với indices qua cuối tuần. Rút tiền tối thiểu $150, mất phí xử lý 3,5% qua Rise/Crypto/Bank (crypto trần $1.500/lần; chỉ Hub Credits mua tài khoản mới được miễn phí). Đặc biệt, The5ers cấm đặt/khớp lệnh trong +-2 phút quanh tin high-impact (lãi bị trừ, lỗ giữ nguyên), cấm mở nhiều lệnh hàng loạt (bulk trading) và cấm chiến lược chỉ đánh một chiều (one-sided bets).
-        </ArticleParagraph>
+        <ArticleList>
+          <li>
+            FX $4/lot round-trip, indices $0, hàng hóa 1:5; swap cuối tuần ×10 (hàng hóa) hoặc ×3 (indices).
+          </li>
+          <li>
+            Rút min $150, phí 3,5% (crypto trần $1.500/lần; Hub Credits 0%); cấm tin ±2p, bulk trading và one-sided bets.
+          </li>
+        </ArticleList>
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
@@ -1148,83 +1107,62 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ho-so-gft-va-e8-markets"
-        title="Hồ sơ chi tiết Goat Funded Trader & E8 Markets: Cap lãi $4.000, cấm VPN, SimFi™ 1-Phase"
-        subtitle="Hai quỹ có giá vào cửa linh hoạt hoặc nhiều tùy biến nhất, nhưng đi kèm mật độ quy tắc kỹ thuật dày đặc ở giai đoạn rút thưởng"
+        title="Hồ sơ GFT và E8 Markets: luật kỹ thuật và giới hạn VN"
+        subtitle="Phí rẻ hơn, đổi lại điều khoản kiểm duyệt payout dày hơn"
         icon={LayersIcon}
       >
         <ArticleSubheading
           badge="6.1"
-          title="Goat Funded Trader: 13 model (thêm 2-Step Premium & Instant Daily), Goat Guard 2%, trần lãi $4.000 & lệnh cấm VPN"
+          title="Goat Funded Trader: 13 model, cap $4.000 và lệnh cấm VPN"
         />
 
         <ArticleParagraph>
-          Sau khi ngừng bán 2-Step PRO (13/06/2026) và 3-Step (12/08/2026), Goat Funded Trader vẫn là quỹ nhiều model nhất trong bốn cái tên: 2-Step Standard, 2-Step GOAT, 2-Step Premium (mới bổ sung với split mặc định 85%, tuỳ chọn Step 2 5%/6% và Daily DD 3%/4%/5%), 1-Step, GOAT BLITZ, Pay Later và 7 gói Instant (Instant Daily, GOAT, PREMIUM, PRO, HERO, Goat Stride, Goat $1 — riêng Goat $1 giới hạn tối đa 1 tài khoản/user). Đặc biệt, gói Instant Daily mới mở cuối 2026 dùng trailing 3% khoá ở vốn gốc, 1% trần lỗ thả nổi, bỏ yêu cầu số ngày tối thiểu/consistency và cho rút đầu sau 24 giờ (1%–3%/lần, split 60%→80%, hiệu lực 30 ngày).
+          Bỏ 2-Step PRO (13/06/2026) và 3-Step (12/08/2026), GFT còn 13 model: 6 challenge/pay-later (Standard, GOAT, Premium 85%, 1-Step, BLITZ, Pay Later) và 7 Instant (Daily, GOAT, PREMIUM, PRO, HERO, Stride, Goat $1 giới hạn 1 TK/user).
         </ArticleParagraph>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              Cập nhật quan trọng 10–12/2026 trên GFT
-            </div>
-            <ul className="text-xs sm:text-sm text-muted-foreground space-y-1.5 list-disc pl-4">
-              <li>
-                <strong className="text-foreground">Daily Profit Cap nâng lên $4.000/ngày:</strong> Áp dụng cho tài khoản funded các dòng challenge chính (1-Step, 2-Step GOAT/Standard, 3-Step), thay thế mức $3.000 cũ. Vượt ngưỡng không bị đánh rớt, hệ thống chỉ trừ phần dôi khi kiểm toán.
-              </li>
-              <li>
-                <strong className="text-foreground">Goat Guard vs. Breach thẳng:</strong> Trên các gói challenge tiêu chuẩn, nếu tổng lỗ thả nổi chạm 2% vốn gốc, lần 1 Goat Guard hạ split xuống 50% thay vì khóa tài khoản; lần 2 mới đóng vĩnh viễn. Nhưng trên Instant, Blitz và Pay Later, chạm 1–2% floating loss là breach thẳng.
-              </li>
-              <li>
-                <strong className="text-foreground">Trần 2 payout đầu &amp; phí rút:</strong> Giới hạn 6% vốn gốc hoặc $10.000 lấy số nhỏ hơn (4% với size 5K mua từ 25/07/2026 trở đi), rút tối thiểu $100, phí rút 3%, chu kỳ 14 ngày.
-              </li>
-            </ul>
-          </ArticleCard>
+        <ArticleList>
+          <li>
+            <strong>Instant Daily:</strong> 3% trailing khóa vốn gốc, 1% trần lỗ thả nổi, không min ngày/consistency, rút sau 24h (1%–3%/lần, 60% → 80%, 30 ngày).
+          </li>
+          <li>
+            <strong>Cap $4.000/ngày:</strong> nâng từ $3.000 trên challenge chính funded (1-Step, 2-Step GOAT/Std, 3-Step); vượt chỉ trừ phần dôi.
+          </li>
+          <li>
+            <strong>Goat Guard 2%:</strong> challenge chuẩn chạm lần 1 hạ split 50%, lần 2 khóa; Instant/Blitz/Pay Later breach thẳng ở 1%–2%.
+          </li>
+          <li>
+            <strong>2 payout đầu:</strong> cap 6% hoặc $10.000 lấy số nhỏ hơn (4% ở 5K từ 25/07/2026), min $100, phí 3%, chu kỳ 14 ngày.
+          </li>
+          <li>
+            <strong>Kỹ thuật:</strong> cấm VPN/VPS/proxy (06/10/2026, trừ đăng nhập đầu), trùng IP/ví; min hold ≥1p, tin đỏ ±5p cap 1%/lệnh. Đòn bẩy funded nửa (FX 1:50, indices 1:10); cấm hedging, martingale, grid, EA riêng (Copier $2/tháng).
+          </li>
+        </ArticleList>
 
-          <ArticleCard className="p-4 space-y-2">
-            <div className="font-serif font-semibold text-foreground">
-              Bộ lọc kỹ thuật dễ làm trader Việt mất payout oan
-            </div>
-            <ul className="text-xs sm:text-sm text-muted-foreground space-y-1.5 list-disc pl-4">
-              <li>
-                <strong className="text-foreground">Cấm VPN/VPS/Proxy từ 06/10/2026:</strong> Vi phạm khi đang giao dịch dẫn đến khóa tài khoản và hủy payout (chỉ châm chước VPN ở lần đăng nhập đầu tiên). Trùng IP hoặc trùng ví nhận tiền với người khác cũng bị breach.
-              </li>
-              <li>
-                <strong className="text-foreground">Min holding time &amp; News:</strong> Đơn mua từ 06/10/2026 giữ tối thiểu 1 phút (trước đó 2 phút); lệnh ngắn hơn bị xóa lãi, giữ lỗ. Tin đỏ +-5 phút bị cap lãi 1%/lệnh.
-              </li>
-              <li>
-                <strong className="text-foreground">Đòn bẩy tụt nửa khi lên Funded:</strong> Eval FX 1:100 rớt còn 1:50; indices/hàng hóa 1:20 rớt còn 1:10. Cấm tuyệt đối hedging, martingale, grid-recovery và EA bên thứ ba (chỉ dùng GOAT Trade Copier đám mây $2/tháng).
-              </li>
-            </ul>
-          </ArticleCard>
-        </div>
+        <ArticleDivider />
 
         <ArticleSubheading
           badge="6.2"
-          title="E8 Markets: Hệ sinh thái 5 gói SimFi™ 1-Phase (thêm Classic v.2) & Hạn mức Việt Nam $200K"
+          title="E8 Markets: 5 gói SimFi™ 1-Phase và trần Việt Nam $200K"
         />
 
         <ArticleParagraph>
-          Mọi bài đánh giá trên mạng vẫn nhắc đến E8 Classic 2-Step (8%/5%) hoặc chương trình scaling ELEV8 $2,4M đều đã lỗi thời. E8 Markets đã chuyển toàn bộ danh mục hiện hành sang năm gói một bước thuộc hệ SimFi™: E8 One (tự cấu hình tỷ lệ <code className="font-mono text-xs">target = 1,5 x DD</code>, cấu hình chuẩn là 9% target / 4% daily / 6% dynamic), E8 Pro (8% target / 2,5% daily / 6–10% static), E8 Classic (v.2) (8% target / 4% static vĩnh viễn / chọn 2% Daily trên max(Balance, Equity) hoặc Không Daily DD, không consistency, rút hằng ngày), E8 Signature (6% target / 3–4% EOD dynamic / 2% Daily Pause soft) và E8 Zero (Futures, 6–6,75% target / 3% EOD dynamic không khóa ở eval).
+          E8 đã bỏ Classic 2-Step (8%/5%) và ELEV8 ($2,4M), hiện chạy 5 dòng 1-Phase SimFi™: E8 One (chuẩn 9%/4%/6%), E8 Pro, E8 Classic v.2, E8 Signature và E8 Zero (Futures).
         </ArticleParagraph>
 
-        <ArticleCard className="p-4 space-y-2.5">
-          <div className="font-serif font-semibold text-foreground">
-            Bốn điểm vận hành đặc trưng chỉ có ở E8 Markets (kiểm chứng 05/12/2026)
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            <p>
-              <strong className="text-foreground">1. Cơ chế khóa sàn &amp; giữ buffer của E8 Pro / One / Classic v.2:</strong> E8 One cho rút on-demand từ ngày thứ 3 nếu best day &lt;= 40% và lãi ròng &gt; 50% daily DD, nhưng không reset loss level khi rút. E8 Pro rút hằng ngày (min 1% vốn gốc), trả 50% tiền mặt và giữ 50% làm đệm, đồng thời nhảy sàn static lên đúng vốn gốc sau lần rút đầu và cắt sạch lãi vượt 2%/ngày trong khung 00:00–01:00 server. Riêng E8 Classic (v.2) giữ 4% static vĩnh viễn, rút hằng ngày min $100 net không buffer.
-            </p>
-            <p>
-              <strong className="text-foreground">2. Daily Pause (soft) &amp; trần 4 payout ở Signature / Zero:</strong> Giai đoạn Performance của Signature dùng 2% Daily Pause (tạm ngưng đến 00:00 server nếu chạm, không mất tài khoản), buộc tự đóng mọi vị thế lúc 23:00 server và yêu cầu 5 ngày đạt &gt;=0,3% từ payout 2. Cả E8 Signature lẫn E8 Zero (đơn từ 01/10/2026) đều áp trần tối đa 4 payout/tài khoản trước khi cấp challenge miễn phí cùng size.
-            </p>
-            <p>
-              <strong className="text-foreground">3. Cho phép Martingale nhưng bóp chặt volume &amp; tần suất:</strong> E8 là quỹ hiếm hoi không cấm Martingale/Grid trên Classic Markets và cho phép dùng EA bên thứ ba (miễn mỗi người một chiến lược). Đổi lại, tối đa 50 lot/lệnh (chỉ 20 lot với XAUUSD), trần 100 lệnh mở cùng lúc, không quá 50% số lệnh giữ dưới 1 phút và tối đa 2.000 lệnh/request mỗi ngày.
-            </p>
-            <p>
-              <strong className="text-foreground">4. Trần phân bổ hộ gia đình &amp; giới hạn KYC Việt Nam:</strong> Toàn cầu tối đa $500.000/market cho E8 One &amp; Pro (tổng $3,9M tính theo hộ gia đình/IP). Tuy nhiên, tài khoản KYC Việt Nam bị giới hạn E8 One tối đa $200.000 (size $400K/$500K bị khoá) và mảng CME Futures (Signature/Zero) có Việt Nam trong danh sách hạn chế.
-            </p>
-          </div>
-        </ArticleCard>
+        <ArticleList>
+          <li>
+            <strong>Khóa sàn/buffer:</strong> One rút on-demand ngày 3 (best day ≤40%, lãi ròng &gt;50% daily DD), không reset sàn. Pro rút hằng ngày (min 1%), giữ 50% buffer, nâng sàn sau payout 1, cắt lãi &gt;2%/ngày (00:00–01:00 server). Classic v.2 giữ 4% static vĩnh viễn, không consistency, rút hằng ngày min $100 net.
+          </li>
+          <li>
+            <strong>Signature &amp; Zero:</strong> 2% Daily Pause soft, đóng lệnh 23:00 server, 5 ngày ≥0,3% từ payout 2; trần 4 payout (đơn từ 01/10/2026) rồi cấp challenge miễn phí.
+          </li>
+          <li>
+            <strong>Martingale/volume:</strong> cho phép Martingale/Grid (Classic Markets) và EA riêng; trần 50 lot/lệnh (XAUUSD 20 lot), 100 lệnh mở, ≤50% &lt;1p, 2.000 req/ngày.
+          </li>
+          <li>
+            <strong>KYC Việt Nam:</strong> trần toàn cầu $500K/market ($3,9M/hộ); riêng VN khóa E8 One ở $200K và hạn chế CME Futures (Signature/Zero).
+          </li>
+        </ArticleList>
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
@@ -1232,12 +1170,12 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="rui-ro-doi-tac-va-trustpilot"
-        title="Kiểm toán rủi ro đối tác & Trustpilot 12/2026: Khoảng cách giữa giá rẻ và uy tín chi trả"
-        subtitle="Chuẩn hóa phí thi trên mỗi $1.000 vốn chịu lỗ thực tế và đặt cạnh hồ sơ Trustpilot của từng quỹ"
+        title="Chi phí trên $1.000 Max DD và Trustpilot 12/2026"
+        subtitle="Quy đổi phí thi theo sức chịu lỗ thật ($6K–$10K)"
         icon={ShieldAlertIcon}
       >
         <ArticleParagraph>
-          Sai lầm phổ biến nhất của người mới là chia phí thi cho vốn danh nghĩa $100.000 rồi kết luận gói nào rẻ nhất. Trên thực tế, bạn không được phép thua $100.000 mà chỉ được phép thua phần Max Drawdown ($6.000 đến $10.000 tùy gói). Khi quy đổi phí vào cửa về đơn vị giá mua cho mỗi $1.000 sức chịu lỗ ban đầu và ghép với lịch sử Trustpilot tính đến 12/2026, thứ hạng hấp dẫn thay đổi hoàn toàn.
+          Chia phí thi cho vốn danh nghĩa $100K dễ gây nhầm. Quy đổi trên mỗi $1.000 Max DD và đặt cạnh Trustpilot 12/2026 sẽ thấy rõ thứ hạng thật.
         </ArticleParagraph>
 
         <PropFourWayCostAndTrustChart />
@@ -1247,50 +1185,50 @@ export function PropFirm4Way2026Article() {
             <Table.Header>
               <Table.Row>
                 <Table.Head>Quỹ</Table.Head>
-                <Table.Head>Điểm Trustpilot (12/2026)</Table.Head>
-                <Table.Head>Độ ổn định chi trả</Table.Head>
-                <Table.Head>Điểm rủi ro đối tác cần lưu ý</Table.Head>
+                <Table.Head>Trustpilot (12/2026)</Table.Head>
+                <Table.Head>Độ ổn định</Table.Head>
+                <Table.Head>Điểm cần canh chừng</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">FTMO</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                  ~4,8 / 5 (59.000+ đánh giá)
+                  ~4,8/5 (59K+)
                 </Table.Cell>
-                <Table.Cell className="text-xs sm:text-sm">Chuẩn mực cao nhất ngành</Table.Cell>
+                <Table.Cell className="text-xs sm:text-sm">Cao nhất ngành</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
-                  Duyệt 1–2 ngày làm việc, không phí rút, hoàn phí 2-Step. Rủi ro chính nằm ở việc tự phạm lỗi Standard News +-2p hoặc giữ qua kỳ nghỉ &gt;2h.
+                  Duyệt 1–2 ngày, phí 0%, hoàn phí 2-Step; tránh tin ±2p/nghỉ &gt;2h (Standard).
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">The5ers</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-emerald-600 dark:text-emerald-400">
-                  ~4,8 / 5 (46.000+ đánh giá)
+                  ~4,8/5 (46K+)
                 </Table.Cell>
-                <Table.Cell className="text-xs sm:text-sm">Rất cao (hoạt động từ 2016)</Table.Cell>
+                <Table.Cell className="text-xs sm:text-sm">Rất cao (từ 2016)</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
-                  Phí rút 3,5% và duyệt 24–48h làm việc. Cần tránh tuyệt đối bulk trading, one-sided bets và tin +-2 phút.
+                  Phí rút 3,5%, duyệt 24–48h; tránh bulk trading, one-sided bets, tin ±2p.
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">Goat Funded Trader</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">GFT</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-amber-600 dark:text-amber-400">
-                  ~3,5 / 5 (&gt;1.000 đánh giá · trung bình)
+                  ~3,5/5 (&gt;1K)
                 </Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm">Phân hóa mạnh</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
-                  Giá thi rẻ và nhiều người vẫn nhận payout sau ~1–2 ngày, nhưng tỷ lệ phàn nàn trên Trustpilot/Reddit khá cao về việc khóa tài khoản khi rút tiền với lý do copy nhóm, VPN/VPS hoặc trùng IP/ví.
+                  Rẻ, nhiều ca nhận 1–2 ngày; nhiều khiếu nại khóa TK vì copy/VPN/trùng IP.
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
                 <Table.Cell className="font-semibold text-foreground">E8 Markets</Table.Cell>
                 <Table.Cell className="font-mono text-xs text-rose-600 dark:text-rose-400">
-                  Bị Trustpilot tạm ẩn điểm cảnh báo
+                  Tạm ẩn điểm
                 </Table.Cell>
-                <Table.Cell className="text-xs sm:text-sm">Tranh cãi về điều khoản</Table.Cell>
+                <Table.Cell className="text-xs sm:text-sm">Tranh cãi luật</Table.Cell>
                 <Table.Cell className="text-xs sm:text-sm text-muted-foreground">
-                  Trustpilot (3.311 reviews) gắn thông báo vi phạm hướng dẫn do gỡ đánh giá giả mạo; bù lại PropFirmMatch giữ mức 4,79–4,8/5. Cộng đồng hay tranh luận quanh buffer 50/50, ép risk 1% (de-risking) và hạn mức VN.
+                  3.311 review gắn cờ fake reviews (PFM 4,79–4,8/5); buffer 50/50, de-risk 1%, trần VN.
                 </Table.Cell>
               </Table.Row>
             </Table.Body>
@@ -1303,12 +1241,12 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giai-dap-8-mau-thuan"
-        title="Giải quyết 8 mâu thuẫn từng bỏ ngỏ: 6 điểm đã có câu trả lời chính thức, 2 điểm chốt ở checkout"
-        subtitle="Khép lại toàn bộ danh sách câu hỏi support từ bản ghi tháng 10/2026 bằng dữ liệu xác thực 12/2026"
+        title="8 mâu thuẫn đã đối chiếu lại"
+        subtitle="7 mục (#1–#7) đã rõ; mục #8 giữ 2 điểm chốt ở checkout"
         icon={CheckCircle2Icon}
       >
         <ArticleParagraph>
-          Trong bản tổng hợp ngày 29/10/2026, có 8 điểm mâu thuẫn giữa trang bán hàng, bài blog và help centre của bốn quỹ được đánh dấu cần hỏi support. Sau khi đối chiếu lại toàn bộ tài liệu chính thức vào tháng 12/2026, 7 mục lớn đã có câu trả lời rõ ràng (trong đó 6 mục đã đóng hoàn toàn và mục #8 còn nhánh riêng cho các gói Instant và giá khuyến mãi tại thời điểm bấm mua).
+          Trong 8 câu hỏi lệch từ bản 29/10/2026, 7 mục (#1–#7) đã đóng hoàn toàn; riêng mục #8 còn 2 điểm kiểm tra ngay lúc thanh toán.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -1316,8 +1254,8 @@ export function PropFirm4Way2026Article() {
             <Table.Header>
               <Table.Row>
                 <Table.Head>Mục</Table.Head>
-                <Table.Head>Mâu thuẫn ban đầu (10/2026)</Table.Head>
-                <Table.Head>Kết luận xác thực (12/2026)</Table.Head>
+                <Table.Head>Câu hỏi gốc (10/2026)</Table.Head>
+                <Table.Head>Kết luận (12/2026)</Table.Head>
                 <Table.Head>Trạng thái</Table.Head>
               </Table.Row>
             </Table.Header>
@@ -1347,49 +1285,53 @@ export function PropFirm4Way2026Article() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ma-tran-chon-quy-va-nguon"
-        title="Ma trận chọn quỹ theo phong cách giao dịch & Hệ thống nguồn kiểm chứng (10/2026 – 12/2026)"
-        subtitle="Không có quỹ nào tốt nhất cho mọi người: chỉ có bộ luật drawdown và giới hạn kỹ thuật khớp hoặc khắc với thói quen vào lệnh của bạn"
+        title="Chọn quỹ theo phong cách giao dịch và nguồn gốc"
+        subtitle="Chọn bộ luật hợp thói quen vào lệnh thay vì tìm quỹ tốt nhất"
         icon={CompassIcon}
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <ArticlePillarCard
             pillarNumber={1}
-            title="Chọn công thức sàn trước khi nhìn phí thi"
+            title="Xem công thức sàn trước"
             badgeColor="indigo"
           >
-            Nếu hay gồng lệnh qua 05:00 sáng hoặc giữ swing nhiều ngày, ưu tiên FTMO 2-Step (sàn tổng Static, sàn ngày trừ $ cố định không kéo theo lãi nổi). Tránh các gói Intraday Equity Trailing như GFT BLITZ hoặc Instant HERO.
+            Giữ lệnh qua 05:00 hoặc swing dài thì chọn FTMO 2-Step (Static + $ cố định), tránh GFT BLITZ/HERO.
           </ArticlePillarCard>
 
           <ArticlePillarCard
             pillarNumber={2}
-            title="Đọc kỹ ngưỡng chặn kỹ thuật theo phong cách"
+            title="Né luật khắc phong cách"
             badgeColor="amber"
           >
-            Scalper giữ lệnh dưới 1 phút không hợp với GFT (bị xóa lãi &lt;1 phút) hay E8 (&gt;50% lệnh &lt;1 phút). Người đánh tin mạnh cần chọn FTMO Swing hoặc tránh nhóm standard/performance của FTMO, The5ers và E8 One.
+            Scalper &lt;1p tránh GFT và E8; đánh tin dùng FTMO Swing thay vì Standard, The5ers hay E8 One.
           </ArticlePillarCard>
 
           <ArticlePillarCard
             pillarNumber={3}
-            title="Định giá rủi ro đối tác vào chi phí vốn"
+            title="Định giá rủi ro đối tác"
             badgeColor="emerald"
           >
-            Mức chênh $100–$150 phí thi ở tài khoản $100K nhỏ hơn rất nhiều so với rủi ro bị từ chối một lần payout $3.000–$5.000. Với vốn chủ lực để scale dài hạn, FTMO (4,8/5) và The5ers (4,7–4,8/5) vẫn giữ biên an toàn cao nhất.
+            Chênh $100–$150 phí thi nhỏ hơn nhiều một payout $3K–$5K bị từ chối. Vốn chính neo ở FTMO/The5ers (~4,8/5).
           </ArticlePillarCard>
         </div>
 
         <ArticleSubheading
           badge="9.1"
-          title="Ma trận khuyến nghị theo chân dung trader"
+          title="Gợi ý theo chân dung trader"
         />
+
+        <ArticleParagraph>
+          Đối chiếu nhanh phong cách, gói phù hợp và lưu ý cần canh:
+        </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
-                <Table.Head>Chân dung trader</Table.Head>
-                <Table.Head>Lựa chọn phù hợp</Table.Head>
-                <Table.Head>Lý do cốt lõi</Table.Head>
-                <Table.Head>Điều kiện phải canh chừng</Table.Head>
+                <Table.Head>Chân dung</Table.Head>
+                <Table.Head>Lựa chọn</Table.Head>
+                <Table.Head>Lý do</Table.Head>
+                <Table.Head>Cần canh chừng</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1406,13 +1348,13 @@ export function PropFirm4Way2026Article() {
         </ArticleCard>
 
         <ArticleQuote
-          quote="Thứ quyết định bạn sống hay chết trên tài khoản quỹ không phải target 8% hay 10%, mà là việc sàn ngày có bị kéo theo lãi thả nổi lúc 05:00 sáng hay không, sàn tổng có dừng lại khi chạm vốn gốc hay không, và đến ngày rút tiền thì bộ phận rủi ro có chấp nhận cách bạn đã giao dịch hay không."
-          context="Charterm Research Desk · Tổng kết kiểm toán 4 quỹ Prop Firm 12/2026"
+          quote="Điều quyết định tài khoản sống hay chết không phải target 8% hay 10%, mà là sàn ngày có kéo theo lãi nổi lúc 05:00, sàn tổng có khóa vốn gốc, và kỳ rút có duyệt cách bạn đánh."
+          context="Charterm Research Desk · 12/2026"
         />
 
         <ArticleSubheading
           badge="9.2"
-          title="Hệ thống nguồn tham chiếu & kiểm chứng"
+          title="Nguồn gốc và mốc kiểm chứng"
         />
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -1421,7 +1363,7 @@ export function PropFirm4Way2026Article() {
               <Table.Row>
                 <Table.Head>Quỹ</Table.Head>
                 <Table.Head>Tài liệu gốc (16/10/2026)</Table.Head>
-                <Table.Head>Kiểm chứng thực tế &amp; cập nhật (29/10 – 05/12/2026)</Table.Head>
+                <Table.Head>Kiểm chứng (29/10 – 05/12/2026)</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>

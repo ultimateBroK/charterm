@@ -378,15 +378,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets",
-    title: "Bản đồ 4 Quỹ Prop Firm 2026 (FTMO, The5ers, Goat Funded Trader, E8 Markets): Kiểm chứng Luật Drawdown, Đồng hồ Reset VN & Rủi ro Đối tác",
+    title: "Bản đồ 4 quỹ Prop Firm 2026: FTMO, The5ers, GFT và E8 Markets",
     subtitle:
-      "Kiểm toán chéo 32 gói sản phẩm từ dữ liệu gốc 10/2026 sang trạng thái mùa đông 05/12/2026: giải mã công thức sàn ngày max(Balance, Equity) của The5ers & GFT so với khoản $ cố định của FTMO & E8, cập nhật cap lãi $4.000/ngày + Instant Daily trên GFT, bổ sung E8 Classic (v.2) & hạn mức KYC Việt Nam $200K, đồng hồ reset 05:00/06:00 VN và hồ sơ Trustpilot thực tế.",
+      "Đối chiếu 32 gói (10–12/2026): sàn ngày max(Balance, Equity) vs. $ cố định, cap GFT $4.000, E8 Classic v.2, giờ reset 05:00/06:00 VN và Trustpilot.",
     excerpt:
-      "Bản đồ so sánh và kiểm toán độc lập 4 quỹ prop firm lớn (Goat Funded Trader, FTMO, The5ers, E8 Markets) cập nhật 05/12/2026: phân tích 4 kiểu sàn tổng, 2 họ công thức sàn ngày, gói mới GFT Instant Daily & E8 Classic (v.2), bộ mô phỏng tính đệm lỗ thực qua giờ reset Việt Nam, giải quyết 8 mâu thuẫn từng bỏ ngỏ và đối chiếu điểm Trustpilot 12/2026.",
+      "Đối chiếu 4 quỹ prop firm lớn (GFT, FTMO, The5ers, E8 Markets) cập nhật 05/12/2026: 4 kiểu sàn tổng, 2 họ công thức sàn ngày, GFT Instant Daily & E8 Classic (v.2), bộ mô phỏng giờ reset Việt Nam, 8 mâu thuẫn đã rà soát và Trustpilot 12/2026.",
     category: "prop-firms",
     categoryName: "Nghiên cứu Quỹ Prop · Đối chiếu 4 Quỹ",
     themeColor: "indigo",
-    readTime: "28 phút đọc",
+    readTime: "13 phút đọc",
     date: "5 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
