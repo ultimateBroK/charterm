@@ -144,8 +144,8 @@ const COMPARE_25K_ROWS = [
     metric: "Lỗ tối đa (Max DD)",
     gft2Step: "10% Static ($2.500, sàn $22.500)",
     gft1Step: "6% Static ($1.500, sàn $23.500)",
-    tyStd: "3% EoD ($750, khóa ở $25K)",
-    tyPrm: "4% EoD ($1.000, khóa ở $25K)",
+    tyStd: "3% EoD Trailing ($750, khóa ở $25K)",
+    tyPrm: "4% EoD Trailing ($1.000, khóa ở $25K)",
   },
   {
     metric: "Lỗ thả nổi (Floating)",
@@ -173,7 +173,7 @@ const COMPARE_25K_ROWS = [
     gft2Step: "Không có",
     gft1Step: "Không có",
     tyStd: "< 40% Step 1 · Không có Funded",
-    tyPrm: "< 51% Step 1 · < 40% Funded",
+    tyPrm: "< 51% Step 1 · < 40% cộng dồn vĩnh viễn Funded",
   },
   {
     metric: "Chu kỳ & trần rút",
@@ -286,7 +286,7 @@ const SOURCES = [
   {
     source: "TradersYard Rules & HelpCenter",
     date: "11/2026",
-    note: "tradersyard.com/rules (Standard & Premium $25K–$150K, EoD 3–4%, 50% Carry-Forward, Move to Live) và Country Restrictions (02/11/2026).",
+    note: "tradersyard.com/rules (Standard & Premium $25K–$150K, EoD Trailing 3–4%, 50% Carry-Forward, Move to Live) và Country Restrictions (02/11/2026).",
   },
   {
     source: "FundedTrading Reviews & Trackers",
