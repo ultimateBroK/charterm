@@ -827,22 +827,22 @@ export function PropFirm4Way2026Article() {
 
         <ArticleList ordered>
           <li>
-            <strong>Static vs. Trailing:</strong> GFT 2-Step, FTMO 2-Step, The5ers HS cố định; FTMO 1-Step EOD, FTMO Instant trailing balance không reset, GFT Blitz/HERO đuổi đỉnh equity, E8 One khóa vốn gốc.
+            GFT 2-Step, FTMO 2-Step và The5ers HS giữ sàn tổng cố định; ngược lại FTMO 1-Step trailing EOD, FTMO Instant trailing balance không reset, GFT Blitz/HERO đuổi đỉnh equity, còn E8 One khóa tại vốn gốc.
           </li>
           <li>
-            <strong>2 công thức ngày:</strong> GFT và The5ers dùng <code className="font-mono text-xs">max(Balance, Equity)</code>; FTMO và E8 One/Pro trừ khoản $ cố định.
+            GFT và The5ers tính sàn ngày bằng <code className="font-mono text-xs">max(Balance, Equity)</code> lúc reset, trong khi FTMO và E8 One/Pro trừ khoản $ cố định theo vốn gốc.
           </li>
           <li>
-            <strong>Ngày lãi tối thiểu:</strong> GFT 3 ngày ≥0,5% (4 ngày funded đơn 25–27/07/2026), FTMO 2-Step 4 ngày, The5ers HS 3 ngày ≥0,5%.
+            GFT yêu cầu 3 ngày lãi ≥0,5% (4 ngày funded đơn 25–27/07/2026), FTMO 2-Step cần 4 ngày giao dịch, The5ers HS cần 3 ngày ≥0,5%.
           </li>
           <li>
-            <strong>Consistency khóa payout:</strong> FTMO 1-Step 50%, Instant 30%, E8 One/Signature (Performance) 40%/35%, GFT Blitz/HERO/Stride 15%, Instant PRO 20%.
+            Consistency không làm cháy tài khoản nhưng khóa payout: FTMO 1-Step 50%, Instant 30%, E8 One/Signature (Performance) 40%/35%, GFT Blitz/HERO/Stride 15%, Instant PRO 20%.
           </li>
           <li>
-            <strong>Trần lãi và rút đầu:</strong> GFT cap $4.000/ngày (challenge chính funded), 2 payout đầu cap 6% hoặc $10.000 (4% ở 5K); E8 Pro cắt lãi &gt;2%/ngày, giữ 50% buffer.
+            GFT áp trần $4.000/ngày trên challenge chính funded và cap 2 payout đầu ở 6% hoặc $10.000 (4% ở 5K); E8 Pro cắt lãi &gt;2%/ngày và giữ 50% làm buffer.
           </li>
           <li>
-            <strong>Cấm công cụ/IP:</strong> GFT cấm VPN/VPS khi giao dịch (06/10/2026), hedging, martingale; FTMO cấm gap/nghỉ &gt;2h (Standard); The5ers cấm bulk trading, one-sided bets.
+            Từ 06/10/2026, GFT cấm VPN/VPS khi giao dịch, hedging và martingale; FTMO cấm gap trading và giữ lệnh Standard qua kỳ nghỉ &gt;2h; The5ers cấm bulk trading và one-sided bets.
           </li>
         </ArticleList>
       </ArticleSection>
@@ -1011,16 +1011,16 @@ export function PropFirm4Way2026Article() {
 
         <ArticleList>
           <li>
-            <strong>2-Step:</strong> 10%/5%, daily 5% cố định, 10% static, 4 ngày min, không consistency, split 80% → 90%.
+            FTMO 2-Step đặt mục tiêu 10%/5%, daily 5% cố định, 10% static, tối thiểu 4 ngày, không consistency, split 80% → 90%.
           </li>
           <li>
-            <strong>1-Step:</strong> 10%, daily 3%, 10% EOD (reset về 90% khi rút), split 90%, Consistency 50% (12/10/2026).
+            FTMO 1-Step đặt mục tiêu 10%, daily 3%, 10% EOD (reset về 90% khi rút), split 90%, Consistency 50% (12/10/2026).
           </li>
           <li>
-            <strong>Instant:</strong> không target, daily 3%, 10% trailing balance không reset, Consistency 30%, split 90%.
+            FTMO Instant không có target, daily 3%, 10% trailing balance không reset, Consistency 30%, split 90%.
           </li>
           <li>
-            <strong>Standard &amp; Premium:</strong> Eval/Swing (1:30) miễn tin; Standard (1:100) cấm tin ±2p, nghỉ &gt;2h, gap trading, 2.000 req/ngày. Prime tăng trần $400K → $600K (90%, thi lại miễn phí); Supreme ($1M) bỏ Max Daily Loss, rút tức thì; cao nhất là Quantlane Prague.
+            Eval và Swing (1:30) miễn luật tin; Standard (1:100) cấm tin ±2p, nghỉ &gt;2h, gap trading, 2.000 req/ngày. Lên Prime tăng trần $400K → $600K (90%, thi lại miễn phí); Supreme ($1M) bỏ Max Daily Loss, rút tức thì; cao nhất là Quantlane Prague.
           </li>
         </ArticleList>
 
@@ -1122,19 +1122,19 @@ export function PropFirm4Way2026Article() {
 
         <ArticleList>
           <li>
-            <strong>Instant Daily:</strong> 3% trailing khóa vốn gốc, 1% trần lỗ thả nổi, không min ngày/consistency, rút sau 24h (1%–3%/lần, 60% → 80%, 30 ngày).
+            Gói Instant Daily mới dùng 3% trailing khóa vốn gốc, 1% trần lỗ thả nổi, không min ngày/consistency, rút sau 24h (1%–3%/lần, 60% → 80%, 30 ngày).
           </li>
           <li>
-            <strong>Cap $4.000/ngày:</strong> nâng từ $3.000 trên challenge chính funded (1-Step, 2-Step GOAT/Std, 3-Step); vượt chỉ trừ phần dôi.
+            Trần lãi ngày nâng từ $3.000 lên <strong>$4.000/ngày</strong> trên challenge chính funded (1-Step, 2-Step GOAT/Std, 3-Step); vượt chỉ trừ phần dôi.
           </li>
           <li>
-            <strong>Goat Guard 2%:</strong> challenge chuẩn chạm lần 1 hạ split 50%, lần 2 khóa; Instant/Blitz/Pay Later breach thẳng ở 1%–2%.
+            Trên challenge chuẩn, Goat Guard 2% hạ split còn 50% ở lần chạm 1 và khóa ở lần 2; còn Instant, Blitz và Pay Later breach thẳng ở 1%–2% floating.
           </li>
           <li>
-            <strong>2 payout đầu:</strong> cap 6% hoặc $10.000 lấy số nhỏ hơn (4% ở 5K từ 25/07/2026), min $100, phí 3%, chu kỳ 14 ngày.
+            Hai payout đầu giới hạn 6% hoặc $10.000 lấy số nhỏ hơn (4% ở 5K từ 25/07/2026), min $100, phí 3%, chu kỳ 14 ngày.
           </li>
           <li>
-            <strong>Kỹ thuật:</strong> cấm VPN/VPS/proxy (06/10/2026, trừ đăng nhập đầu), trùng IP/ví; min hold ≥1p, tin đỏ ±5p cap 1%/lệnh. Đòn bẩy funded nửa (FX 1:50, indices 1:10); cấm hedging, martingale, grid, EA riêng (Copier $2/tháng).
+            GFT cấm VPN/VPS/proxy từ 06/10/2026 (trừ đăng nhập đầu) và trùng IP/ví; đơn từ 06/10/2026 giữ lệnh ≥1p (trước đó 2p, ngắn hơn xóa lãi, giữ lỗ); tin đỏ ±5p cap 1%/lệnh. Đòn bẩy funded nửa (FX 1:50, indices 1:10); cấm hedging, martingale, grid, EA riêng (Copier $2/tháng).
           </li>
         </ArticleList>
 
@@ -1151,16 +1151,16 @@ export function PropFirm4Way2026Article() {
 
         <ArticleList>
           <li>
-            <strong>Khóa sàn/buffer:</strong> One rút on-demand ngày 3 (best day ≤40%, lãi ròng &gt;50% daily DD), không reset sàn. Pro rút hằng ngày (min 1%), giữ 50% buffer, nâng sàn sau payout 1, cắt lãi &gt;2%/ngày (00:00–01:00 server). Classic v.2 giữ 4% static vĩnh viễn, không consistency, rút hằng ngày min $100 net.
+            E8 One rút on-demand từ ngày 3 (best day ≤40%, lãi ròng &gt;50% daily DD), không reset sàn. E8 Pro rút hằng ngày (min 1%), giữ 50% buffer, nâng sàn sau payout 1, cắt lãi &gt;2%/ngày (00:00–01:00 server). Classic v.2 giữ 4% static vĩnh viễn, không consistency, rút hằng ngày min $100 net.
           </li>
           <li>
-            <strong>Signature &amp; Zero:</strong> 2% Daily Pause soft, đóng lệnh 23:00 server, 5 ngày ≥0,3% từ payout 2; trần 4 payout (đơn từ 01/10/2026) rồi cấp challenge miễn phí.
+            E8 Signature (Performance) dùng 2% Daily Pause (soft), buộc đóng lệnh lúc 23:00 server và cần 5 ngày ≥0,3% từ payout 2. Riêng trần <strong>4 payout</strong> (đơn từ 01/10/2026, sau đó cấp challenge miễn phí cùng size) áp dụng cho cả E8 Signature và E8 Zero.
           </li>
           <li>
-            <strong>Martingale/volume:</strong> cho phép Martingale/Grid (Classic Markets) và EA riêng; trần 50 lot/lệnh (XAUUSD 20 lot), 100 lệnh mở, ≤50% &lt;1p, 2.000 req/ngày.
+            Trên Classic Markets, E8 cho phép Martingale/Grid và EA riêng nhưng giới hạn 50 lot/lệnh (XAUUSD 20 lot), 100 lệnh mở, ≤50% giữ &lt;1p và 2.000 req/ngày.
           </li>
           <li>
-            <strong>KYC Việt Nam:</strong> trần toàn cầu $500K/market ($3,9M/hộ); riêng VN khóa E8 One ở $200K và hạn chế CME Futures (Signature/Zero).
+            Trần phân bổ toàn cầu là $500K/market ($3,9M/hộ); riêng KYC Việt Nam khóa E8 One ở $200K và hạn chế CME Futures (Signature/Zero).
           </li>
         </ArticleList>
       </ArticleSection>
