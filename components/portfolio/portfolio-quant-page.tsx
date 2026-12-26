@@ -81,11 +81,11 @@ function PortfolioContent() {
     !["positions", "history", "analytics", "strategy", "calendar", "rules", "integrations"].includes(subtabParam);
 
   const handleOpenRules = useCallback(() => {
-    navigate({ to: "/portfolio", search: { subtab: "rules" } as any });
+    navigate({ to: "/portfolio", search: { subtab: "rules" } });
   }, [navigate]);
 
   const handleOpenShadow = useCallback(() => {
-    navigate({ to: "/portfolio", search: { tab: "shadow" } as any });
+    navigate({ to: "/portfolio", search: { tab: "shadow" } });
   }, [navigate]);
 
   return (

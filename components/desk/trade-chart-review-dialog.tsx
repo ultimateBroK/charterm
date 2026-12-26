@@ -158,7 +158,7 @@ export function TradeChartReviewDialog({
   const [svgContent, setSvgContent] = useState<string | null>(null);
   const [bars, setBars] = useState<OhlcBar[] | null>(null);
   const [levels, setLevels] = useState<PositionChartLevels | null>(null);
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<{ duration?: string; pips?: number; [key: string]: unknown } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isFullscreenChart, setIsFullscreenChart] = useState(false);
   const [mobileTab, setMobileTab] = useState<"chart" | "journal">("chart");
@@ -249,9 +249,9 @@ export function TradeChartReviewDialog({
       setBars(Array.isArray(data.bars) ? data.bars : null);
       setLevels(data.levels ?? null);
       setStats(data.stats);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(
-        err?.message ||
+        (err instanceof Error ? err.message : undefined) ||
           (isVi ? "Lỗi tải biểu đồ M30" : "Failed to load M30 candlestick chart")
       );
     } finally {
@@ -359,8 +359,8 @@ export function TradeChartReviewDialog({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (err: any) {
-      alert(err?.message || (isVi ? "Không thể tải ảnh PNG" : "Unable to download PNG"));
+    } catch (err: unknown) {
+      alert((err instanceof Error ? err.message : undefined) || (isVi ? "Không thể tải ảnh PNG" : "Unable to download PNG"));
     }
   };
 

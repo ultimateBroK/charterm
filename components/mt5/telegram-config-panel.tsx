@@ -138,7 +138,10 @@ export function TelegramConfigPanel({
     onConfigChange?.(next);
   };
 
-  const updateConfig = (key: keyof TelegramNotificationConfig, value: any) => {
+  const updateConfig = <K extends keyof TelegramNotificationConfig>(
+    key: K,
+    value: TelegramNotificationConfig[K],
+  ) => {
     persistLocal({ ...config, [key]: value });
   };
 
@@ -226,8 +229,8 @@ export function TelegramConfigPanel({
           ? { type: "success", text: data.message || m.tgChartSuccess }
           : { type: "error", text: data.error || m.tgChartFail },
       );
-    } catch (err: any) {
-      setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
+    } catch (err: unknown) {
+      setStatusMessage({ type: "error", text: (err instanceof Error ? err.message : undefined) || m.tgChartFail });
     } finally {
       setChartLoading(false);
     }
@@ -250,8 +253,8 @@ export function TelegramConfigPanel({
           ? { type: "success", text: data.message || m.tgChartSuccess }
           : { type: "error", text: data.error || m.tgChartFail },
       );
-    } catch (err: any) {
-      setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
+    } catch (err: unknown) {
+      setStatusMessage({ type: "error", text: (err instanceof Error ? err.message : undefined) || m.tgChartFail });
     } finally {
       setLoading(false);
     }
@@ -276,8 +279,8 @@ export function TelegramConfigPanel({
           ? { type: "success", text: data.message || m.tgTestSuccess }
           : { type: "error", text: data.error || m.tgTestFail },
       );
-    } catch (err: any) {
-      setStatusMessage({ type: "error", text: err?.message || m.tgTestFail });
+    } catch (err: unknown) {
+      setStatusMessage({ type: "error", text: (err instanceof Error ? err.message : undefined) || m.tgTestFail });
     } finally {
       setTestLoading(false);
     }
@@ -318,8 +321,8 @@ export function TelegramConfigPanel({
           ? { type: "success", text: data.message || fallbackSuccess }
           : { type: "error", text: data.error || fallbackFail },
       );
-    } catch (err: any) {
-      setStatusMessage({ type: "error", text: err?.message || fallbackFail });
+    } catch (err: unknown) {
+      setStatusMessage({ type: "error", text: (err instanceof Error ? err.message : undefined) || fallbackFail });
     } finally {
       setRealDispatchLoading(false);
     }

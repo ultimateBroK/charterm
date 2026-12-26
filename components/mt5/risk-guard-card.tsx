@@ -25,6 +25,7 @@ import {
   CheckIcon,
   ClockIcon,
   InfoIcon,
+  type LucideIcon,
 } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
@@ -459,7 +460,7 @@ export function RiskGuardCard({
 
   const statusBadge = getStatusBadge(risk.overallStatus);
 
-  const assetsList: { id: RiskAssetCategory; labelVi: string; labelEn: string; icon: any }[] = [
+  const assetsList: { id: RiskAssetCategory; labelVi: string; labelEn: string; icon: LucideIcon }[] = [
     { id: "forex", labelVi: "Forex (Ngoại hối)", labelEn: "Forex FX", icon: CoinsIcon },
     { id: "metals", labelVi: "Vàng (XAUUSD)", labelEn: "Gold (XAU)", icon: FlameIcon },
     { id: "indices", labelVi: "Chỉ số (US30/NAS)", labelEn: "Indices", icon: TrendingUpIcon },

@@ -775,24 +775,24 @@ export function DeskShell({
   const handleSelectSymbol = (sym: string) => {
     const nextSym = sym.toUpperCase();
     navigate({
-      to: pathname as any,
-      search: ((prev: any) => {
-        const next = { ...prev, symbol: nextSym, tf: currentTimeframe };
+      to: ".",
+      search: (prev) => {
+        const next: Record<string, unknown> = { ...prev, symbol: nextSym, tf: currentTimeframe };
         delete next.timeframe;
         return next;
-      }) as any,
+      },
     });
   };
 
   const handleSelectTimeframe = (tf: string) => {
     const nextTf = tf.toLowerCase();
     navigate({
-      to: pathname as any,
-      search: ((prev: any) => {
-        const next = { ...prev, symbol: currentSymbol, tf: nextTf };
+      to: ".",
+      search: (prev) => {
+        const next: Record<string, unknown> = { ...prev, symbol: currentSymbol, tf: nextTf };
         delete next.timeframe;
         return next;
-      }) as any,
+      },
     });
   };
 

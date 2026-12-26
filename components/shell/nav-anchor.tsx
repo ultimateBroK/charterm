@@ -1,11 +1,16 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { useLinkProps, useRouter } from "@tanstack/react-router";
+import { useLinkProps, useRouter, type LinkProps } from "@tanstack/react-router";
 import { preloadHubRoute } from "@/lib/shell/preload-hub";
 
 type NavAnchorProps = Omit<ComponentProps<"a">, "href"> & {
   to: string;
+};
+
+type RouterAnchorProps = ComponentProps<"a"> & {
+  "data-status"?: string;
+  "aria-current"?: ComponentProps<"a">["aria-current"];
 };
 
 function RouterNavAnchor({
@@ -16,7 +21,7 @@ function RouterNavAnchor({
   ...extraProps
 }: NavAnchorProps) {
   const linkProps = useLinkProps({
-    to: to as any,
+    to: to as NonNullable<LinkProps["to"]>,
     className,
     title,
     activeProps: () => ({}),
@@ -35,7 +40,7 @@ function RouterNavAnchor({
     onPointerEnter: linkPointerEnter,
     onFocus: linkFocus,
     ...rest
-  } = linkProps as Record<string, any>;
+  } = linkProps as RouterAnchorProps;
 
   return (
     <a

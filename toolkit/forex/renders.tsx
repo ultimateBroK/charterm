@@ -21,18 +21,19 @@ export const MarketAnalyzeRender = memo(function MarketAnalyzeRender(props: {
   args?: { symbol?: string; timeframe?: string; fromDate?: string; position?: unknown };
 }) {
   const res = props.result as { chart?: unknown; evaluatedPosition?: unknown } | undefined;
+  const planProps = { result: props.result, status: props.status, args: props.args };
   if (res?.evaluatedPosition && !res?.chart) {
-    return <EvaluatePlanRender {...(props as any)} />;
+    return <EvaluatePlanRender {...planProps} />;
   }
   if (res?.evaluatedPosition && res?.chart) {
     return (
       <div className="space-y-2">
-        <EvaluatePlanRender {...(props as any)} />
-        <ForexAnalyzeRender {...(props as any)} />
+        <EvaluatePlanRender {...planProps} />
+        <ForexAnalyzeRender {...planProps} />
       </div>
     );
   }
-  return <ForexAnalyzeRender {...(props as any)} />;
+  return <ForexAnalyzeRender {...planProps} />;
 });
 
 export const ForexAnalyzeRender = createToolRenderer<
@@ -507,18 +508,18 @@ export const MarketPlanRender = memo(function MarketPlanRender(props: {
   const mode = props.args?.mode;
 
   if (res?.kind === "market_plan_full" || (!res?.kind && (!mode || mode === "full"))) {
-    return <ForexPlanFullRender {...(props as any)} />;
+    return <ForexPlanFullRender {...props} />;
   }
   if (res?.kind === "forex_interpret" || (!res?.kind && mode === "score")) {
-    return <ForexInterpretRender {...(props as any)} />;
+    return <ForexInterpretRender {...props} />;
   }
   if (res?.kind === "forex_full") {
-    return <ForexFullRender {...(props as any)} />;
+    return <ForexFullRender {...props} />;
   }
   if (res?.kind === "forex_smc") {
-    return <ForexSmcRender {...(props as any)} />;
+    return <ForexSmcRender {...props} />;
   }
-  return <ForexPaRender {...(props as any)} />;
+  return <ForexPaRender {...props} />;
 });
 
 export const MarketSmcRender = memo(function MarketSmcRender(props: {
@@ -530,12 +531,12 @@ export const MarketSmcRender = memo(function MarketSmcRender(props: {
   const mode = props.args?.mode;
 
   if (res?.kind === "forex_full" || (!res?.kind && mode === "full")) {
-    return <ForexFullRender {...(props as any)} />;
+    return <ForexFullRender {...props} />;
   }
   if (res?.kind === "forex_interpret" || (!res?.kind && mode === "score")) {
-    return <ForexInterpretRender {...(props as any)} />;
+    return <ForexInterpretRender {...props} />;
   }
-  return <ForexSmcRender {...(props as any)} />;
+  return <ForexSmcRender {...props} />;
 });
 
 export const MarketCompareRender = memo(function MarketCompareRender(props: {
@@ -550,13 +551,13 @@ export const MarketCompareRender = memo(function MarketCompareRender(props: {
   if (hasChart && hasMatrix) {
     return (
       <div className="space-y-2">
-        <ForexCompareRender {...(props as any)} />
-        <ForexCorrelationRender {...(props as any)} />
+        <ForexCompareRender {...props} />
+        <ForexCorrelationRender {...props} />
       </div>
     );
   }
   if (hasMatrix || (!res && props.args?.mode === "correlation")) {
-    return <ForexCorrelationRender {...(props as any)} />;
+    return <ForexCorrelationRender {...props} />;
   }
-  return <ForexCompareRender {...(props as any)} />;
+  return <ForexCompareRender {...props} />;
 });

@@ -823,7 +823,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       onFocus={() => preloadHubRoute(hub.href)}
                       onClick={(event) => {
                         event.preventBaseUIHandler?.();
-                        navigate({ to: hub.href as any });
+                        navigate({ to: hub.href });
                         dismissAfterNavigation();
                       }}
                       className={dockButtonClass}

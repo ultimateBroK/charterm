@@ -149,16 +149,16 @@ export function Mt5Dashboard({
     (tabId: DashboardTab) => {
       setActiveTab(tabId);
       navigate({
-        to: (location.pathname || "/portfolio") as any,
-        search: ((prev: Record<string, unknown>) => {
-          const next = { ...prev };
+        to: ".",
+        search: (prev) => {
+          const next: Record<string, unknown> = { ...prev };
           if (tabId === "overview") {
             delete next.subtab;
             delete next.tab;
           } else next.subtab = tabId;
           if (tabId !== "analytics") delete next.lens;
           return next;
-        }) as any,
+        },
         replace: true,
       });
     },
@@ -170,12 +170,12 @@ export function Mt5Dashboard({
       setAnalyticsLens(lens);
       setActiveTab("analytics");
       navigate({
-        to: (location.pathname || "/portfolio") as any,
-        search: ((prev: Record<string, unknown>) => ({
+        to: ".",
+        search: (prev) => ({
           ...prev,
           subtab: "analytics",
           lens,
-        })) as any,
+        }),
         replace: true,
       });
     },

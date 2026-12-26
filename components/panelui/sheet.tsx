@@ -558,7 +558,7 @@ export interface SheetNextProps extends Omit<SheetContentProps, 'children' | 'in
    * The sheet's parts. Pass a function to read the `payload` of the trigger
    * that opened it; it is `undefined` when that trigger has none.
    */
-  children?: ReactNode | ((payload: any) => ReactNode);
+  children?: ReactNode | ((payload: unknown) => ReactNode);
   /** The edge it rises from. Default: the edge of the sheet it is declared in. */
   side?: SheetSide;
   /** Whether a click outside, a swipe or Escape closes it. Default true. */
@@ -612,7 +612,7 @@ SheetNext.displayName = 'Sheet.Next';
  * runs once the sheet is open and its content mounted, which is when the
  * trigger has handed over its payload.
  */
-function NextParts({ render, payload }: { render: (payload: any) => ReactNode; payload: unknown }) {
+function NextParts({ render, payload }: { render: (payload: unknown) => ReactNode; payload: unknown }) {
   return <>{render(payload)}</>;
 }
 

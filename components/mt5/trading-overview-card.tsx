@@ -91,7 +91,17 @@ function CustomDailyPnlTooltip({
   showLinearReg,
 }: {
   active?: boolean;
-  payload?: Array<{ payload?: any }>;
+  payload?: Array<{
+    payload?: {
+      date?: string;
+      fullDate?: string;
+      pnl?: number;
+      isQuietDay?: boolean;
+      ma7?: number;
+      ma30?: number;
+      linReg?: number;
+    };
+  }>;
   showMa7: boolean;
   showMa30: boolean;
   showLinearReg: boolean;

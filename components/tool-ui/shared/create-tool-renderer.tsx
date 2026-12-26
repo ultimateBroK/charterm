@@ -5,7 +5,7 @@ import { CollapsibleToolWrapper } from "./collapsible-tool-wrapper";
 import { useI18n } from "@/lib/i18n";
 import { ErrorCard, LoadingRow } from "@/toolkit/forex/common";
 
-export interface CreateToolRendererOptions<TData = any, TArgs = any> {
+export interface CreateToolRendererOptions<TData = Record<string, unknown>, TArgs = Record<string, unknown>> {
   title: (ctx: { isVi: boolean; data?: TData; args?: TArgs }) => string;
   badge?: (ctx: { isVi: boolean; data?: TData; args?: TArgs }) => string | undefined;
   loadingMessage: (ctx: { isVi: boolean; args?: TArgs }) => string;
@@ -43,7 +43,7 @@ class ToolBoundary extends React.Component<{
   }
 }
 
-export function createToolRenderer<TData = any, TArgs = any>(
+export function createToolRenderer<TData = Record<string, unknown>, TArgs = Record<string, unknown>>(
   options: CreateToolRendererOptions<TData, TArgs>,
 ) {
   function ToolRow({ result, status, args, isError }: ToolProps<TArgs>) {

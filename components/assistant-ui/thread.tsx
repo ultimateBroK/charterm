@@ -931,7 +931,7 @@ const AssistantMessage: FC = () => {
                   case "tool-call":
                     return part.toolUI ?? (
                       part.toolName === "market_smc"
-                        ? <MarketSmcRender result={part.result} status={part.status} args={part.args as any} />
+                        ? <MarketSmcRender result={part.result} status={part.status} args={part.args as Parameters<typeof MarketSmcRender>[0]["args"]} />
                         : <ToolFallbackComponent {...part} />
                     );
                   case "data":

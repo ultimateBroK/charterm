@@ -19,14 +19,14 @@ import { Menu } from "@/components/panelui/menu";
 import { Progress } from "@/components/panelui/progress";
 import { RadarChart, type RadarChartColor, type RadarChartDatum } from "@/components/panelui/radar-chart";
 import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
-import type { TradingOverviewData } from "@/lib/mt5/analytics-types";
+import type { RadarPoint, TradingOverviewData } from "@/lib/mt5/analytics-types";
 import { cn } from "@/lib/utils";
 
 type HighlightMode = "none" | "best" | "worst" | "above_avg";
 type ThirdCardMode = "pairs" | "hold" | "hours";
 
 export interface TradingRadarCardsProps {
-  radars: any;
+  radars: TradingOverviewData["radars"];
   overviewData?: TradingOverviewData;
   isVi?: boolean;
   className?: string;
@@ -57,7 +57,7 @@ export function computeRadarDomain(rows: readonly NormalizedRadarRow[]): [number
 }
 
 function buildRadarRows(
-  rawData: any[],
+  rawData: RadarPoint[],
   mode: HighlightMode,
   shortLabelFn: (raw: string) => string,
 ): NormalizedRadarRow[] {

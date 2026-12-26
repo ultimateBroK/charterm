@@ -696,12 +696,12 @@ export const AccountJournalRender = React.memo(function AccountJournalRender(pro
   if (showJournal && (res?.journalMarkdown || hasTrades)) {
     return (
       <div className="space-y-2">
-        <TradeAnalyticsRender {...(props as any)} />
-        <ExportTradeJournalRender {...(props as any)} />
+        <TradeAnalyticsRender {...props} />
+        <ExportTradeJournalRender {...props} />
       </div>
     );
   }
-  return <TradeAnalyticsRender {...(props as any)} />;
+  return <TradeAnalyticsRender {...props} />;
 });
 
 /**

@@ -37,7 +37,29 @@ const CUMULATIVE_CONFIG = {
   dayPnlNeg: { label: "Daily Loss Bar", colors: ROSE },
 } satisfies ChartConfig;
 
-function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
+interface CumulativeTooltipPayloadItem {
+  payload?: {
+    date?: string;
+    cumulativePnl?: number;
+    stdDevPlus2?: number;
+    stdDevMinus2?: number;
+    stdDevPlus1?: number;
+    stdDevMinus1?: number;
+    stdDevMean?: number;
+  };
+}
+
+function CustomCumulativeTooltip({
+  active,
+  payload,
+  label,
+  showStdDev,
+}: {
+  active?: boolean;
+  payload?: CumulativeTooltipPayloadItem[];
+  label?: string;
+  showStdDev?: boolean;
+}) {
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload;
   if (!point) return null;

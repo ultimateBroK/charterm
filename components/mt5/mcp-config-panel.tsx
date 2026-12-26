@@ -121,7 +121,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
   // Persist MCP config to data/mt5/mt5-server-config.json only after user edits.
   useSyncMt5ConfigToData(hasUserEdited ? config : undefined);
 
-  const updateConfig = (key: keyof Mt5McpConfig, value: any) => {
+  const updateConfig = <K extends keyof Mt5McpConfig>(key: K, value: Mt5McpConfig[K]) => {
     const updated = { ...config, [key]: value };
     setHasUserEdited(true);
     setConfig(updated);
@@ -198,10 +198,10 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
           details: m.mcpErrorDetails,
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatus({
         type: "error",
-        message: err?.message || m.mcpConnectionError,
+        message: (err instanceof Error ? err.message : undefined) || m.mcpConnectionError,
       });
     } finally {
       setTesting(false);

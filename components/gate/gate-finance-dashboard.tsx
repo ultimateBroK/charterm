@@ -94,13 +94,13 @@ export function GateFinanceDashboard() {
     (view: GateViewTab) => {
       setActiveView(view);
       navigate({
-        to: (location.pathname || "/portfolio") as any,
-        search: ((prev: Record<string, unknown>) => {
-          const next = { ...prev, tab: "gate" };
-          if (view === "overview") delete (next as Record<string, unknown>).subtab;
-          else (next as Record<string, unknown>).subtab = view;
+        to: ".",
+        search: (prev) => {
+          const next: Record<string, unknown> = { ...prev, tab: "gate" };
+          if (view === "overview") delete next.subtab;
+          else next.subtab = view;
           return next;
-        }) as any,
+        },
         replace: true,
       });
     },
