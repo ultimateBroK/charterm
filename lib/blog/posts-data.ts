@@ -452,15 +452,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
+    title: "Hypernova 2026: Quỹ Perps Arbitrum, luật v1.6 và payout 6,2 giây",
     subtitle:
-      "Nghiên cứu kiểm toán trực tiếp từ Rulebook v1.6 (28/11/2026), biểu phí mới 04/12/2026 và dữ liệu on-chain trực tiếp trên hypernova.xyz/stats: pháp nhân Hypernova Systems (Cayman), vòng $3M Pre-Seed (Lemniscap), giải phẫu $4,33M payout & $638,1K dự trữ, nghịch lý tuổi thọ 0,2 ngày ở gói Tight Risk, 4 hạng rủi ro Static Drawdown, Nova Score giảm tới 80% phí thi và 9 điều khoản cấm vĩnh viễn.",
+      "Đối chiếu Rulebook v1.6 (28/11/2026), biểu phí 04/12/2026 và stats Arbitrum: $4,33M payout, Static DD, Nova Score giảm tới 80% và 9 điều cấm.",
     excerpt:
-      "Báo cáo nghiên cứu toàn diện quỹ Hypernova (hypernova.xyz) cập nhật 04/12/2026: kiến trúc 3 tầng Hyperliquid – Risk Engine – Arbitrum Smart Contracts, phễu thực tế 14.122 trader & $4,33M payout tốc độ 6,2 giây, biểu phí 4 hạng Tight/Low/Medium/High, bộ mô phỏng gói thi + add-on 90/10, 108 thị trường 24/7, Nova Score giảm giá ví Hyperliquid và đối chiếu trực tiếp với Propr.",
+      "Tổng hợp luật và số liệu Hypernova (hypernova.xyz) cập nhật 04/12/2026: kiến trúc Hyperliquid và Arbitrum, $4,33M payout (6,2 giây), 4 gói Static DD, mô phỏng phí + add-on 90/10, 108 Perps 24/7, Nova Score và so sánh với Propr.",
     category: "prop-firms",
     categoryName: "Nghiên cứu Quỹ Prop · Hypernova",
     themeColor: "indigo",
-    readTime: "25 phút đọc",
+    readTime: "14 phút đọc",
     date: "4 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",

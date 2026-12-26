@@ -7,7 +7,7 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "chien-thuat-khong-chi-bao-va-tuong-quan-phien-2026": "Giao Dịch Không Chỉ Báo Trên Tài Sản Thanh Khoản Cao: 5 Chiến Thuật Kinh Điển & Sự Thật Thống Kê Về Tương Quan Giữa Các Phiên",
   "nghien-cuu-chien-thuat-support-resistance-price-action-smc-2026": "Từ Kháng Cự – Hỗ Trợ, Price Action Đến Smart Money Concepts (SMC): Nghiên Cứu Vi Mô Sổ Lệnh, Kiểm Chứng Thực Nghiệm & Khung Hợp Nhất",
   "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026": "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
-  "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026": "Giải mã Hypernova (hypernova.xyz): Quỹ Perps On-Chain trên Arbitrum, Rulebook v1.6, Số liệu Thực & Cơ chế Payout 6 Giây",
+  "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026": "Hypernova 2026: Quỹ Perps Arbitrum, luật v1.6 và payout 6,2 giây",
   "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026": "Equity Edge 2026: 7 mô hình, luật Trailing và Consistency 15%",
   "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
   "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026": "E8 Markets 2026: Luật 5 gói SimFi™, Drawdown và lưu ý cho trader Việt",
