@@ -6,8 +6,6 @@ import {
   AwardIcon,
   BookOpenIcon,
   CalculatorIcon,
-  CheckCircle2Icon,
-  ClockIcon,
   CoinsIcon,
   FilterIcon,
   LayersIcon,
@@ -20,14 +18,18 @@ import {
 import {
   ArticleCallout,
   ArticleCard,
+  ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
+  ArticleKeyFacts,
+  ArticleList,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
   ArticleSubheading,
   BlogArticleShell,
+  type ArticleKeyFactItem,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { PropBudgetDrawdownCostChart } from "../diagrams/charts/prop-budget-drawdown-cost-chart";
@@ -40,49 +42,49 @@ import { Table } from "@/components/panelui/table";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "dinh-nghia-rau-dua-va-bay-gia-re",
-    label: "Tư duy kiếm 'rau dưa' & Bẫy giá rẻ: Công thức Chi phí / $100 Drawdown thực",
+    label: "Tư duy rau dưa & Chi phí / $100 DD",
     icon: ScaleIcon,
     cat: "Tư duy & Toán học",
   },
   {
     id: "ban-do-phan-tang-17-quy",
-    label: "Tổng kiểm toán FAQ 17 quỹ (12 CFD + 5 Crypto): Chia 3 tầng Ưu tiên / Có điều kiện / Tránh",
+    label: "Phân tầng FAQ 17 quỹ CFD & Crypto",
     icon: LayersIcon,
-    cat: "Toàn cảnh 17 Quỹ",
+    cat: "17 Quỹ (12+5)",
   },
   {
     id: "nhom-cfd-nen-chon",
-    label: "Nhánh CFD/Forex: Top 3 gói vừa túi tiền (The5ers, FTMO, Maven) & 4 quỹ Tier 2",
+    label: "Nhánh CFD: Top 3 Tier 1 & 4 Tier 2",
     icon: ShieldCheckIcon,
-    cat: "Quỹ CFD / Forex",
+    cat: "CFD / Forex",
   },
   {
     id: "nhom-crypto-nen-chon",
-    label: "Nhánh Crypto 24/7: Top 3 gói nên chọn (Breakout, Propr, HyroTrader) vs. CFT & Vest",
+    label: "Nhánh Crypto 24/7: 3 chọn & 2 tránh",
     icon: CoinsIcon,
-    cat: "Quỹ Crypto / Perps",
+    cat: "Crypto / Perps",
   },
   {
     id: "bo-loc-chon-goi-tuong-tac",
-    label: "Bộ lọc Chọn Quỹ & Mô phỏng Dòng tiền 'Rau Dưa' theo Ngân sách (Tương tác)",
+    label: "Bộ lọc ngân sách & dòng tiền",
     icon: FilterIcon,
-    cat: "Công cụ Chọn Gói",
+    cat: "Công cụ chọn gói",
   },
   {
     id: "danh-sach-do-can-tranh",
-    label: "6 quỹ Tier 3 cần tránh khi vốn mỏng: Từ bẫy cap $100 tới MFF tái sinh & UZO 2026",
+    label: "6 quỹ Tier 3 cần tránh khi vốn mỏng",
     icon: ShieldAlertIcon,
-    cat: "Danh sách Đỏ",
+    cat: "Danh sách đỏ",
   },
   {
     id: "chien-thuat-giu-tai-khoan-kiem-rau-dua",
-    label: "Lộ trình 'lấy mỡ nó rán nó' ($5K -> $10K -> $25K) & 5 nguyên tắc giữ tài khoản",
+    label: "Lộ trình $5K -> $25K & 5 nguyên tắc",
     icon: TrendingUpIcon,
-    cat: "Chiến thuật Vận hành",
+    cat: "Vận hành",
   },
   {
     id: "checklist-va-ket-luan",
-    label: "Chốt chọn trong 30 giây, Checklist 7 bước đọc FAQ & Nguồn đối chiếu 17 quỹ",
+    label: "Chốt nhanh, Checklist 7 bước & nguồn",
     icon: BookOpenIcon,
     cat: "Tổng kết & Nguồn",
   },
@@ -92,27 +94,12 @@ const SECTIONS: BlogSectionItem[] = [
 /* Verified FAQ & Help Center Data (Audited Nov–Dec 2026)             */
 /* ------------------------------------------------------------------ */
 
-const KPI_CARDS = [
-  {
-    value: "17 Quỹ",
-    label: "12 quỹ CFD/Forex + 5 quỹ Crypto/Perps được rà soát trực tiếp qua FAQ & Help Center chính thức (12/2026)",
-  },
-  {
-    value: "$35–$89",
-    label: "Điểm ngọt ngân sách vừa túi tiền (~900K–2,2 tr VNĐ) cho cỡ $5K–$10K có Static Drawdown 8%–10%",
-  },
-  {
-    value: "$5,50–$8,90",
-    label: "Chi phí hiệu dụng trên mỗi $100 Max Static DD ở nhóm dẫn đầu (Maven 2-Step, The5ers HS, FTMO 2-Step)",
-  },
-  {
-    value: "3%–5%",
-    label: "Mục tiêu lãi thực tế hàng tháng để kiếm 'rau dưa' bền ($120–$400 net trên $5K–$10K) mà không cháy phí",
-  },
-  {
-    value: "6 Quỹ Tránh",
-    label: "Nhóm Tier 3 rủi ro cao hoặc thiếu lịch sử payout: MFF (mới mở lại 23/11), UZO, NLF, FT, Equity Edge, Vest",
-  },
+const KEY_FACTS: readonly ArticleKeyFactItem[] = [
+  { value: "17 Quỹ", label: "12 CFD + 5 Crypto, rà soát FAQ 12/2026", tone: "accent" },
+  { value: "$35–$89", label: "Điểm ngọt cỡ $5K–$10K Static DD" },
+  { value: "$5,50–$8,90", label: "Phí trên mỗi $100 Max Static DD" },
+  { value: "3%–5%", label: "Lãi tháng mục tiêu ($120–$400 net)" },
+  { value: "6 Quỹ tránh", label: "Tier 3 rủi ro cao hoặc thiếu payout", tone: "danger" },
 ];
 
 type TierLevel = "Tier 1" | "Tier 2" | "Tier 3";
@@ -135,7 +122,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     entryPrice: "High Stakes $2,5K $19–$22 · $5K $35–$39 · $10K $69–$78",
     drawdown: "10% Static · Daily 5% (max Bal/Eq lúc 05:00 VN)",
     keyTrap: "Cần 3 ngày lãi >=0,5%/phase · Cấm tin ±2p · Min rút $150 (phí 3,5%)",
-    faqVerdict: "Ứng viên số 1 dưới $40: không consistency, Trustpilot 4,8/5, scaling tốt",
+    faqVerdict: "Số 1 dưới $40: không consistency, Trustpilot 4,8/5, scaling tốt",
   },
   {
     name: "FTMO",
@@ -144,7 +131,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     entryPrice: "2-Step $10K $89 (sale ~$62) · $25K $250 (sale ~$199)",
     drawdown: "10% Static · Daily 5% khoản $ cố định (06:00 VN)",
     keyTrap: "4 ngày trade tối thiểu · 1-Step có EOD trailing + 50% consistency",
-    faqVerdict: "Chuẩn mực an toàn nhất 11 năm: phí rút $0, min rút $20, luật sạch",
+    faqVerdict: "Ổn định nhất 11 năm: phí rút $0, min rút $20, luật sạch",
   },
   {
     name: "Maven Trading",
@@ -152,7 +139,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 1",
     entryPrice: "2-Step $2K $19 · $5K $22 · $10K $44 (1-Step $15–$37)",
     drawdown: "2-Step: 8% Static · Daily 4% (07:00 VN) · 1-Step: 5% Trailing",
-    keyTrap: "Funded cấm tin ±2p (gồm cả khớp SL/TP) · 50% lệnh giữ >=60 giây",
+    keyTrap: "Funded cấm tin ±2p (gồm khớp SL/TP) · 50% lệnh giữ >=60 giây",
     faqVerdict: "Rẻ nhất trên mỗi $100 Static DD ($5,50); chọn 2-Step, tránh Instant/Mini",
   },
   {
@@ -161,7 +148,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 1",
     entryPrice: "1-Step Classic $5K $45 / $10K $85 · Pro $33 · Turbo $20",
     drawdown: "Static 6% (Classic) / 5% (Pro) / 3% (Turbo) · Daily 3% (07:30 VN)",
-    keyTrap: "2-Step đã ngừng bán · Daily 3% đo trên equity mở · Min rút $50 USDC",
+    keyTrap: "2-Step đã ngừng bán · Daily 3% đo equity mở · Min rút $50 USDC",
     faqVerdict: "Top 1 Crypto dễ thở: hậu thuẫn Kraken, 0 min days, 0 consistency, rút 24/7",
   },
   {
@@ -180,7 +167,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     entryPrice: "Hyro Core $2,5K $9 · Two-Step $5K $59 · One-Step $5K $69",
     drawdown: "Static 5% (Core) · 8% (One-Step) · 10% (Two-Step)",
     keyTrap: "Bắt buộc SL · Eval giới hạn 40%/ngày · Mỗi lần rút tối đa 5% vốn gốc",
-    faqVerdict: "API Bybit/BloFin thật, có dùng thử miễn phí 7 ngày; One-Step đệm rộng 8%",
+    faqVerdict: "API Bybit/BloFin thật, dùng thử 7 ngày miễn phí; One-Step đệm rộng 8%",
   },
   {
     name: "Hola Prime",
@@ -188,8 +175,8 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 2",
     entryPrice: "2-Step $5K ~$53–$59 · $10K ~$89–$109 (chưa giảm giá)",
     drawdown: "2-Step: 10% Static · Daily 5% · 1-Step Prime: 6% Static",
-    keyTrap: "Split phụ thuộc chu kỳ rút (14 ngày 80%, 30 ngày 95%); rút có phí ~2,5%",
-    faqVerdict: "Duyệt rút 1 giờ (TP 4,5/5); tốt nếu muốn rút nhanh nhưng giá $5K cao hơn 5ers",
+    keyTrap: "Split theo chu kỳ rút (14 ngày 80%, 30 ngày 95%); phí rút ~2,5%",
+    faqVerdict: "Duyệt rút 1 giờ (TP 4,5/5); hợp cần rút nhanh nhưng $5K đắt hơn 5ers",
   },
   {
     name: "E8 Markets",
@@ -198,7 +185,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     entryPrice: "E8 Pro $5K $32 / $10K $68 · E8 One $5K $48 / $10K $88",
     drawdown: "One: 6% Dynamic · Pro: 8% Static (khóa sau Payout 1) · Classic: 4% Static",
     keyTrap: "E8 One dính 40% Best Day; E8 Pro dính Cap 2%/ngày + giữ 50% buffer; ẩn TP",
-    faqVerdict: "1-Phase rẻ nhưng quá nhiều luật phụ; Trustpilot đang treo cờ xóa fake review",
+    faqVerdict: "1-Phase rẻ nhưng nhiều luật phụ; Trustpilot đang treo cờ xóa fake review",
   },
   {
     name: "IQ Capital CFD",
@@ -206,8 +193,8 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 2",
     entryPrice: "Core / Flex / Rapid / Instant ($5K–$200K)",
     drawdown: "EoD Trailing Drawdown · Max Position Loss 0,5% (3 Strikes)",
-    keyTrap: "Consistency 30% · Rút 50% + 50% lãi mới · Giữ lệnh >=15s · Inactivity 8 ngày",
-    faqVerdict: "Chia 90/10 phẳng và trả nhanh (~3h), nhưng luật 0,5%/lệnh rất gắt khi đánh Vàng",
+    keyTrap: "Consistency 30% · Rút 50% + 50% lãi mới · Giữ >=15s · Inactivity 8 ngày",
+    faqVerdict: "Chia 90/10 phẳng, trả nhanh (~3h), nhưng luật 0,5%/lệnh gắt khi đánh Vàng",
   },
   {
     name: "The Trading Pit",
@@ -216,7 +203,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     entryPrice: "CFD Prime $5K ~$49 · $10K ~$99",
     drawdown: "Static 6%–8% · Daily EOD 3%–4% (chốt 16:15 CT)",
     keyTrap: "Cấm micro-scalping <10–15s · Soi lot consistency chặt · Min rút $100",
-    faqVerdict: "Quỹ lâu năm (2022) nhưng giá $5K–$10K đắt hơn 5ers/Maven và ít linh hoạt",
+    faqVerdict: "Lâu năm (2022) nhưng giá $5K–$10K đắt hơn 5ers/Maven và ít linh hoạt",
   },
   {
     name: "Crypto Fund Trader",
@@ -224,17 +211,17 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 2",
     entryPrice: "1-Phase $5K ~$40 · 2-Phase $5K ~$58 (MT5 / Bybit)",
     drawdown: "2-Phase: 10% Static, Daily 5% · 1-Phase: 6%/5%/3% Static",
-    keyTrap: "Gói Break thu Activation Fee cao ($198+); Ascend chỉ trả học bổng 1 lần rồi đóng",
-    faqVerdict: "Hợp người bắt buộc dùng MT5 đánh Crypto; chu kỳ rút chậm hơn Breakout/Propr",
+    keyTrap: "Gói Break thu Activation Fee cao ($198+); Ascend trả học bổng 1 lần rồi đóng",
+    faqVerdict: "Hợp người buộc dùng MT5 đánh Crypto; rút chậm hơn Breakout/Propr",
   },
   {
     name: "My Forex Funds",
     market: "CFD / Forex",
     tier: "Tier 3",
     entryPrice: "Evolution 1/2-Step · Accelerated $2K từ $99",
-    drawdown: "Evolution 1-Step: 6% Static, Daily 3% · Cơ chế Partner/Intern Strikes",
-    keyTrap: "Tái sinh 23/11/2026 dưới chủ mới Dubai · Split khởi điểm 70% · Cấm giữ qua tuần",
-    faqVerdict: "Chưa đủ lịch sử payout hậu tái sinh sau vụ CFTC 2023 — không làm chuột bạch",
+    drawdown: "Evolution 1-Step: 6% Static, Daily 3% · Partner/Intern Strikes",
+    keyTrap: "Tái sinh 23/11/2026 dưới chủ mới Dubai · Split 70% · Cấm giữ qua tuần",
+    faqVerdict: "Chưa đủ lịch sử payout sau vụ CFTC 2023, nên tránh làm chuột bạch",
   },
   {
     name: "UZO",
@@ -243,7 +230,7 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     entryPrice: "Instant $5K từ $41 · 1-Step / 2-Step / Flex",
     drawdown: "Trailing 5%–6% (Instant/Standard) · Daily 3%–4% (07:00 VN)",
     keyTrap: "Best Day 20% (Standard) · Phí rút $19,90 + 2,49% · Mới mở giữa 2026",
-    faqVerdict: "Pháp nhân EonStrategy (Dubai) tuổi đời quá non; phí rút cố định ăn mòn lãi nhỏ",
+    faqVerdict: "Pháp nhân EonStrategy (Dubai) còn non; phí cố định ăn mòn lãi nhỏ",
   },
   {
     name: "Next Level Funded",
@@ -251,8 +238,8 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 3",
     entryPrice: "Instant Flex $10K $9,90 · Instant Crown $5K $49",
     drawdown: "4% Trailing · Crown giới hạn lỗ thả nổi tổng chỉ 1% vốn gốc",
-    keyTrap: "Flex $9,90 khóa trần rút 1 lần duy nhất $100 (trừ $15 phí = $85) rồi đóng TK",
-    faqVerdict: "Điển hình bẫy mồi giá rẻ (Trustpilot ~2,9/5) + giữ lệnh >=2 phút + 15% consistency",
+    keyTrap: "Flex $9,90 khóa trần rút 1 lần $100 (trừ $15 = $85) rồi đóng TK",
+    faqVerdict: "Bẫy giá mồi điển hình (TP ~2,9/5) + giữ >=2 phút + 15% consistency",
   },
   {
     name: "Funding Traders",
@@ -260,8 +247,8 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 3",
     entryPrice: "$5K ~$39–$79 · $10K ~$59–$119",
     drawdown: "Static (2-Step Pro) / Trailing (1-Step Pro) · Daily 3%–5%",
-    keyTrap: "Chu kỳ rút 21 ngày · Cap 30% lãi tin tức · Nhiều vụ RMG hủy payout & watchlist",
-    faqVerdict: "Rủi ro đối tác cao khi rút tiền dù marketing rẻ — nên bỏ qua",
+    keyTrap: "Chu kỳ rút 21 ngày · Cap 30% lãi tin · Nhiều vụ RMG hủy payout",
+    faqVerdict: "Rủi ro đối tác cao ở khâu duyệt rút dù marketing rẻ, nên bỏ qua",
   },
   {
     name: "Equity Edge",
@@ -269,8 +256,8 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 3",
     entryPrice: "$2,5K / $5K / $10K giá mềm theo mã giảm giá",
     drawdown: "Trailing DD trên 1-Step/Instant · Safety buffer 3%",
-    keyTrap: "Consistency 15% rất chặt · Review thủ công 3 ngày · Nhiều tranh chấp rút lớn",
-    faqVerdict: "Phụ thuộc influencer marketing; luật 15% biến mục tiêu rau dưa thành gánh nặng",
+    keyTrap: "Consistency 15% · Review thủ công 3 ngày · Tranh chấp rút lớn",
+    faqVerdict: "Nặng marketing influencer; luật 15% làm chậm tiến độ rút rau dưa",
   },
   {
     name: "Vest Markets",
@@ -278,8 +265,8 @@ const MASTER_17_FIRMS: MasterFirmRow[] = [
     tier: "Tier 3",
     entryPrice: "Silver $5K $40 (Bespoke $90) · Instant $500 từ $10",
     drawdown: "6% Static · Daily 3% (Instant 4% Static)",
-    keyTrap: "Cấm API/bot · Không có bảng payout công khai · Tài liệu mâu thuẫn đòn bẩy 5x–100x",
-    faqVerdict: "Thiếu bằng chứng thanh toán độc lập & có 3 sự cố giá trong 2026; thua xa Propr/Breakout",
+    keyTrap: "Cấm API/bot · Không bảng payout công khai · Mâu thuẫn đòn bẩy 5x–100x",
+    faqVerdict: "Thiếu bằng chứng chi trả độc lập & có 3 sự cố giá 2026; thua xa Propr/Breakout",
   },
 ];
 
@@ -326,8 +313,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 150,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Không luật consistency, 10% Static DD ($500) cực dễ thở cho người vốn nhỏ, Trustpilot 4,8/5, hoàn phí khi lên Pro.",
-      watchOut: "Phải đạt 3 ngày lãi >=0,5%/phase, cấm đặt/khớp lệnh ±2 phút quanh tin đỏ, min rút $150 (3,5% phí rút).",
+      whyFit: "Không luật consistency, 10% Static DD ($500) dễ thở cho vốn nhỏ, Trustpilot 4,8/5, hoàn phí khi lên Pro.",
+      watchOut: "Cần 3 ngày lãi >=0,5%/phase, cấm đặt/khớp lệnh ±2 phút quanh tin đỏ, min rút $150 (3,5% phí rút).",
     },
     {
       rank: "Ưu tiên 2",
@@ -342,8 +329,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 150,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Tiết kiệm thêm $4 so với Classic, vẫn giữ trọn 10% Static DD ($500) và uy tín payout hàng đầu.",
-      watchOut: "Vòng 1 phải kéo tới 10% thay vì 8% — thêm 2% mục tiêu chỉ để tiết kiệm $4, nên Classic $39 vẫn đáng tiền hơn.",
+      whyFit: "Tiết kiệm thêm $4 so với Classic, vẫn giữ 10% Static DD ($500) và uy tín payout cao.",
+      watchOut: "Vòng 1 phải kéo tới 10% thay vì 8% (thêm 2% mục tiêu chỉ để bớt $4), nên Classic $39 vẫn đáng hơn.",
     },
   ],
   under40_cfd_cheap: [
@@ -360,8 +347,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Chi phí hiệu dụng rẻ nhất ngành CFD ($5,50/$100 Static DD), không consistency ở 2-Step thường, min rút chỉ $20 mỗi 10 ngày làm việc.",
-      watchOut: "Tuyệt đối tránh tin đỏ ±2 phút trên tài khoản funded (kể cả lệnh bị chạm SL/TP tự động) và giữ >=50% lệnh trên 60 giây.",
+      whyFit: "Chi phí hiệu dụng rẻ nhất ngành CFD ($5,50/$100 Static DD), không consistency ở 2-Step thường, min rút $20 mỗi 10 ngày làm việc.",
+      watchOut: "Tránh tin đỏ ±2 phút trên tài khoản funded (kể cả lệnh chạm SL/TP tự động) và giữ >=50% lệnh trên 60 giây.",
     },
     {
       rank: "Ưu tiên 2",
@@ -376,8 +363,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 150,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Phí siêu mềm dưới 500K VNĐ để tập làm quen quy trình quỹ chuẩn tier 1 trước khi nâng lên $5K–$10K.",
-      watchOut: "Min rút $150 tương đương phải kiếm 7,5% lãi gộp trên $2,5K mới đủ rút 1 lần — hợp luyện tay hơn là rút rau dưa đều.",
+      whyFit: "Phí dưới 500K VNĐ để làm quen quy trình quỹ Tier 1 trước khi nâng lên $5K–$10K.",
+      watchOut: "Min rút $150 tương đương 7,5% lãi gộp trên $2,5K mới đủ 1 lượt rút, hợp luyện tay hơn rút đều.",
     },
   ],
   under40_cfd_fast: [
@@ -394,8 +381,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 100,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Chỉ 1 vòng thi 8% với Static DD 8% ở mức $32, không cần Best Day Rule và cho phép rút hằng ngày sau khi có lãi.",
-      watchOut: "Daily DD rất hẹp (2,5% = $125), bị xóa lãi vượt 2%/ngày, chỉ rút 50% (giữ 50% buffer), và Trustpilot E8 đang bị ẩn điểm.",
+      whyFit: "1 vòng thi 8% với Static DD 8% giá $32, không Best Day Rule và rút hằng ngày khi có lãi.",
+      watchOut: "Daily DD hẹp (2,5% = $125), xóa lãi vượt 2%/ngày, rút 50% (giữ 50% buffer), Trustpilot E8 đang bị ẩn điểm.",
     },
     {
       rank: "Ưu tiên 2",
@@ -410,8 +397,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Vào nhanh 1 vòng giá chỉ $19, min rút $20; hợp trader scalping chắc tay thích thử 1 pha ngắn.",
-      watchOut: "5% Trailing theo đỉnh equity rất dễ quét cháy nếu gồng lãi rồi quay đầu — phần lớn người mới nên bỏ thêm $3 mua 2-Step Static.",
+      whyFit: "1 vòng giá $19, min rút $20; hợp trader scalping quen đánh 1 pha ngắn.",
+      watchOut: "5% Trailing theo đỉnh equity dễ quét cháy khi lãi quay đầu; đa số người mới nên thêm $3 lấy 2-Step Static.",
     },
   ],
   under40_crypto_safe: [
@@ -428,8 +415,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
-      whyFit: "Hậu thuẫn Kraken, không ngày tối thiểu, không consistency, rút USDC 24/7 theo yêu cầu — an toàn hơn gói Turbo $20 (chỉ 3% DD).",
-      watchOut: "Nếu cố thêm $12 nữa ($45) lên Breakout Classic sẽ có 6% Static DD và mục tiêu giảm từ 12% xuống 10% (rất đáng nâng).",
+      whyFit: "Hậu thuẫn Kraken, không ngày tối thiểu, không consistency, rút USDC 24/7. An toàn hơn gói Turbo $20 (3% DD).",
+      watchOut: "Thêm $12 ($45) lên Breakout Classic sẽ có 6% Static DD và mục tiêu hạ từ 12% xuống 10%.",
     },
     {
       rank: "Ưu tiên 2",
@@ -444,8 +431,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 25,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Vé vào cổng rẻ nhất nhóm Crypto ($9), chạy trên hạ tầng Bybit/BloFin thật, có bản dùng thử miễn phí 7 ngày trước khi mua.",
-      watchOut: "Bắt buộc đặt Stop-Loss cho mọi lệnh, có luật 40%/ngày ở vòng thi và không hoàn phí $9.",
+      whyFit: "Vé vào rẻ nhất nhóm Crypto ($9), chạy trên Bybit/BloFin thật, có dùng thử miễn phí 7 ngày.",
+      watchOut: "Bắt buộc đặt SL mọi lệnh, có luật 40%/ngày ở vòng thi và không hoàn phí $9.",
     },
   ],
   under40_crypto_cheap: [
@@ -462,8 +449,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 25,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Chỉ 230K VNĐ cho một tài khoản Crypto Perps nghiêm túc, min rút $25 phần trader về ví USDT/USDC trong 24h.",
-      watchOut: "Đệm tuyệt đối chỉ $125 (lỗ ngày $75) — phải chia rủi ro cực nhỏ (~$12/lệnh) nếu không muốn cháy chỉ sau vài cú quét râu BTC.",
+      whyFit: "Chỉ 230K VNĐ cho tài khoản Crypto Perps nghiêm túc, min rút $25 phần trader về ví USDT/USDC trong 24h.",
+      watchOut: "Đệm lỗ tối đa chỉ $125 (lỗ ngày $75), cần chia rủi ro nhỏ (~$12/lệnh) để chịu râu nến BTC.",
     },
     {
       rank: "Ưu tiên 2",
@@ -479,7 +466,7 @@ const RECOMMENDATIONS: Record<
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
       whyFit: "Chỉ $20, không consistency, không min days, rút USDC 24/7 trên hạ tầng Kraken.",
-      watchOut: "Tỷ lệ Target/DD = 3,0x (kiếm 9% nhưng chỉ được sai 3% = $150) — chỉ hợp người đã có hệ thống thắng rõ ràng, không hợp người mới.",
+      watchOut: "Tỷ lệ Target/DD = 3,0x (kiếm 9%, chỉ sai tối đa 3% = $150), không hợp người mới.",
     },
   ],
   under40_crypto_fast: [
@@ -496,8 +483,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
-      whyFit: "Đánh 1 pha có thể pass ngay trong ngày nếu đúng sóng, không consistency, rút tiền theo yêu cầu 24/7.",
-      watchOut: "Lỗ ngày 3% ($150) tính cả lệnh đang mở lúc 00:30 UTC — không giữ lệnh quá khổ qua giờ đóng nến ngày.",
+      whyFit: "Đánh 1 pha có thể pass ngay trong ngày nếu đúng sóng, không consistency, rút theo yêu cầu 24/7.",
+      watchOut: "Lỗ ngày 3% ($150) tính cả lệnh đang mở lúc 00:30 UTC, tránh giữ lệnh quá khổ qua giờ đóng nến.",
     },
     {
       rank: "Ưu tiên 2",
@@ -512,8 +499,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Cho phép chạy API/Bot Python/JS, rút USDC on-chain trung vị 2h58m, min rút chỉ $20.",
-      watchOut: "Biên độ DD chỉ 3% ($150) — tỷ lệ pass thực tế toàn nền tảng Propr chỉ ~14,05%, cân nhắc nâng lên Classic $60 (6% DD).",
+      whyFit: "Hỗ trợ API/Bot Python/JS, rút USDC on-chain trung vị 2h58m, min rút chỉ $20.",
+      watchOut: "Đệm DD chỉ 3% ($150); pass rate toàn nền tảng Propr ~14,05%, nên cân nhắc Classic $60 (6% DD).",
     },
   ],
   mid45to100_cfd_safe: [
@@ -530,8 +517,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "06:00 sáng VN (mùa đông)",
-      whyFit: "Điểm ngọt tuyệt đối để kiếm rau dưa dài hạn: 11 năm lịch sử payout, phí rút $0, min rút $20, lỗ ngày $500 cố định dễ tính lot Vàng.",
-      watchOut: "Cần tối thiểu 4 ngày giao dịch mỗi vòng; trên tài khoản Standard Funded phải né tin đỏ ±2 phút (Swing được miễn nhưng đòn bẩy 1:30).",
+      whyFit: "Điểm ngọt ổn định dài hạn: 11 năm payout, phí rút $0, min rút $20, lỗ ngày $500 cố định dễ tính lot Vàng.",
+      watchOut: "Cần tối thiểu 4 ngày giao dịch mỗi vòng; Standard Funded né tin đỏ ±2 phút (Swing được miễn nhưng đòn bẩy 1:30).",
     },
     {
       rank: "Ưu tiên 2",
@@ -546,8 +533,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 150,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Rẻ hơn FTMO niêm yết, mục tiêu vòng 1 nhẹ hơn (8% thay vì 10%), chia lãi tăng dần tới 100% và lộ trình scaling rộng nhất ngành.",
-      watchOut: "Yêu cầu 3 ngày lãi >=0,5% (không chỉ mở lệnh như FTMO) và thu phí rút 3,5% nếu rút tiền mặt/crypto thay vì Hub Credits.",
+      whyFit: "Rẻ hơn FTMO niêm yết, vòng 1 nhẹ hơn (8% thay vì 10%), chia lãi tăng dần tới 100%, scaling rộng.",
+      watchOut: "Cần 3 ngày lãi >=0,5% và phí rút 3,5% nếu rút tiền mặt/crypto thay vì Hub Credits.",
     },
   ],
   mid45to100_cfd_cheap: [
@@ -564,8 +551,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Với $44 bạn sở hữu cỡ vốn $10K Static DD $800 — chỉ cần lãi đều 4%/tháng là rút $320 net (~8 tr VNĐ), hoàn phí ở lần rút thứ 3.",
-      watchOut: "Lỗ ngày 4% ($400) chặt hơn FTMO/The5ers ($500) và bắt buộc tuân thủ cửa sổ tin đỏ ±2 phút + giữ lệnh tối thiểu 60 giây.",
+      whyFit: "Giá $44 cho cỡ $10K Static DD $800; lãi đều 4%/tháng rút $320 net (~8 tr VNĐ), hoàn phí ở lần rút thứ 3.",
+      watchOut: "Lỗ ngày 4% ($400) chặt hơn FTMO/The5ers ($500); tuân thủ cửa sổ tin đỏ ±2 phút và giữ >=60 giây.",
     },
     {
       rank: "Ưu tiên 2",
@@ -580,8 +567,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 150,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Bỏ thêm $34 so với Maven để đổi lấy thêm $200 đệm Static DD, thêm $100 lỗ ngày và mức độ yên tâm payout bậc cao nhất.",
-      watchOut: "Min rút $150 nên trên $10K cần đạt tối thiểu ~1,9% lãi gộp mới bấm rút được một lượt.",
+      whyFit: "Thêm $34 so với Maven đổi lấy thêm $200 đệm Static DD, thêm $100 lỗ ngày và uy tín payout cao hơn.",
+      watchOut: "Min rút $150 nên trên $10K cần đạt ~1,9% lãi gộp (chính xác 1,875%) mới đủ 1 lượt rút.",
     },
   ],
   mid45to100_cfd_fast: [
@@ -598,8 +585,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 90,
       minPayoutUsd: 20,
       resetVn: "06:00 sáng VN (mùa đông)",
-      whyFit: "Thi 1 vòng duy nhất, không yêu cầu ngày tối thiểu, chia thẳng 90% lợi nhuận và hưởng độ tin cậy thanh toán số 1 của FTMO.",
-      watchOut: "Có 50% consistency và 10% EOD Trailing (không khóa ở vốn gốc — rút sạch lãi có thể đẩy sàn sát balance).",
+      whyFit: "Thi 1 vòng, không yêu cầu ngày tối thiểu, chia thẳng 90% và hưởng độ tin cậy chi trả của FTMO.",
+      watchOut: "Có 50% consistency và 10% EOD Trailing không khóa ở vốn gốc (rút sạch lãi có thể kéo sàn sát balance).",
     },
     {
       rank: "Ưu tiên 2",
@@ -614,8 +601,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 50,
       resetVn: "05:00 sáng VN (17:00 EST)",
-      whyFit: "Xử lý payout trong 1 giờ, dòng Prime cho phép trade tin đỏ cả ở vòng thi lẫn funded, Trustpilot 4,5/5.",
-      watchOut: "Chọn sai chu kỳ rút (On-Demand dính consistency 20–40%) hoặc rút nhiều lần mất phí xử lý ~2,5%.",
+      whyFit: "Xử lý payout trong 1 giờ, dòng Prime cho trade tin đỏ cả vòng thi lẫn funded, Trustpilot 4,5/5.",
+      watchOut: "Tránh chọn On-Demand (dính consistency 20%–40%); rút nhiều lần mất phí xử lý ~2,5%.",
     },
   ],
   mid45to100_crypto_safe: [
@@ -632,8 +619,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
-      whyFit: "Lựa chọn Crypto $10K cân bằng nhất: Kraken hậu thuẫn, 1 vòng 10%, 6% Static DD, 0 min days, 0 consistency, rút USDC 24/7.",
-      watchOut: "Daily loss 3% ($300) đo cả floating PnL lúc 00:30 UTC — giữ rủi ro mỗi lệnh Crypto ở mức 0,5% ($50).",
+      whyFit: "Cân bằng nhất ở $10K Crypto: Kraken hậu thuẫn, 1 vòng 10%, 6% Static DD, 0 min days, 0 consistency, rút USDC 24/7.",
+      watchOut: "Daily loss 3% ($300) đo cả floating PnL lúc 00:30 UTC; giữ rủi ro mỗi lệnh ở mức 0,5% ($50).",
     },
     {
       rank: "Ưu tiên 2",
@@ -648,8 +635,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 25,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Hình học rủi ro rộng nhất nhánh Crypto (tỷ lệ Target/DD chỉ 1,25x), nối thẳng API Bybit/BloFin và hoàn phí $69 ở lần rút đầu tiên.",
-      watchOut: "Bắt buộc đặt SL, vòng thi giới hạn 40%/ngày (tối đa 4%/ngày tính vào target), trần mỗi lần rút là 5% vốn gốc ($250).",
+      whyFit: "Tỷ lệ Target/DD rộng nhất nhánh Crypto (1,25x), nối API Bybit/BloFin và hoàn phí $69 ở lần rút đầu.",
+      watchOut: "Bắt buộc đặt SL, Eval giới hạn 40%/ngày (tối đa 4%/ngày tính vào target), trần mỗi lần rút là 5% vốn gốc ($250).",
     },
   ],
   mid45to100_crypto_cheap: [
@@ -667,7 +654,7 @@ const RECOMMENDATIONS: Record<
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
       whyFit: "Rẻ hơn Propr Classic $15 trên cùng cấu hình 10%/6% Static, không ràng buộc số ngày hay consistency.",
-      watchOut: "Nếu muốn nâng lên 90% profit split phải mua add-on ngay lúc thanh toán (chỉ nên giữ mặc định 80% để tiết kiệm phí).",
+      watchOut: "Nâng lên 90% profit split phải mua add-on lúc thanh toán; nên giữ mặc định 80% để tiết kiệm.",
     },
     {
       rank: "Ưu tiên 2",
@@ -682,8 +669,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 25,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Đệm lỗ ngang quỹ CFD chuẩn (10% Static / 5% Daily) trên 700+ cặp USDT perp và hoàn lại toàn bộ $59 khi rút lần 1.",
-      watchOut: "Cần 4 ngày trade tối thiểu mỗi vòng và không được để lệnh không có SL.",
+      whyFit: "Đệm lỗ ngang quỹ CFD chuẩn (10% Static / 5% Daily) trên 700+ cặp USDT perp và hoàn lại $59 khi rút lần 1.",
+      watchOut: "Cần 4 ngày trade tối thiểu mỗi vòng và không được mở lệnh thiếu SL.",
     },
   ],
   mid45to100_crypto_fast: [
@@ -700,8 +687,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Rút USDC on-chain trung vị 2h58m, tra được tx hash công khai, trade được cả Vàng/FX/Crypto 24/7 trên Hyperliquid và hỗ trợ Bot/API.",
-      watchOut: "Cơ chế Full Profit Sweep quét sạch lãi trên vốn gốc mỗi lần rút và giới hạn tối đa 6 lệnh mở đồng thời.",
+      whyFit: "Rút USDC on-chain trung vị 2h58m, tra được tx hash công khai, đánh cả Vàng/FX/Crypto 24/7 trên Hyperliquid, hỗ trợ Bot/API.",
+      watchOut: "Cơ chế Full Profit Sweep quét toàn bộ lãi vượt vốn gốc mỗi lần rút và giới hạn tối đa 6 lệnh mở.",
     },
     {
       rank: "Ưu tiên 2",
@@ -734,8 +721,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 150,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Đệm lỗ ngày $1.250 chịu tốt biên độ Vàng XAUUSD 2026 (~$108/ngày), chỉ cần lãi 3%/tháng đã rút $600 net (~15 tr VNĐ).",
-      watchOut: "Chia nhỏ thành 2 tài khoản $10K khác quỹ nếu bạn chưa từng rút payout trên $5K–$10K trước đó.",
+      whyFit: "Lỗ ngày $1.250 chịu tốt biên độ XAUUSD (~$108/ngày); lãi 3%/tháng rút $600 net (~15 tr VNĐ).",
+      watchOut: "Nên chia thành 2 tài khoản $10K khác quỹ nếu chưa từng rút payout trên $5K–$10K.",
     },
     {
       rank: "Ưu tiên 2",
@@ -750,15 +737,15 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "06:00 sáng VN (mùa đông)",
-      whyFit: "Rủi ro đối tác thấp nhất toàn ngành khi bạn nâng quy mô dòng tiền lên $500–$1.000/tháng; phí rút $0 giúp giữ trọn 100% phần chia.",
-      watchOut: "Chờ các đợt sale chính hãng (~$199) thay vì mua giá gốc $250 nếu chưa gấp.",
+      whyFit: "Rủi ro đối tác thấp nhất khi dòng tiền lên $500–$1.000/tháng; phí rút $0 giữ trọn phần chia.",
+      watchOut: "Chờ đợt sale chính hãng (~$199) thay vì mua giá gốc $250 nếu chưa gấp.",
     },
   ],
   scale150to250_cfd_cheap: [
     {
       rank: "Ưu tiên 1",
       firm: "FTMO + The5ers",
-      planName: "Combo phân tán: FTMO $10K ($89) + The5ers $10K ($78)",
+      planName: "Combo: FTMO $10K ($89) + The5ers $10K ($78)",
       accountSize: 20000,
       feeUsd: 167,
       feeVndApprox: "~4,3 triệu VNĐ",
@@ -768,8 +755,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "05:00 (5ers) & 06:00 (FTMO)",
-      whyFit: "Tổng phí rẻ hơn 1 gói $25K đơn lẻ nhưng giảm 50% rủi ro đối tác và cho phép giữ 1 tài khoản đánh đều khi tài khoản kia đang nghỉ chờ payout.",
-      watchOut: "Tuyệt đối KHÔNG đánh lệnh đối ứng (reverse hedging) giữa hai tài khoản và nhớ lệch nhau 1 tiếng giờ reset sáng VN.",
+      whyFit: "Rẻ hơn 1 gói $25K đơn lẻ, giảm 50% rủi ro đối tác và luân phiên chờ payout thuận tiện.",
+      watchOut: "Không đánh lệnh đối ứng (reverse hedging) giữa hai tài khoản và nhớ lệch 1 giờ reset sáng VN.",
     },
     {
       rank: "Ưu tiên 2",
@@ -784,8 +771,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Tối ưu ngân sách nhất để giữ sẵn vốn dự phòng thi lại nếu có chuỗi thua ngoài ý muốn.",
-      watchOut: "Luôn chừa ít nhất 50% ngân sách làm quỹ dự phòng thay vì dồn hết tiền vào một lần thi duy nhất.",
+      whyFit: "Giữ sẵn vốn dự phòng thi lại nếu gặp chuỗi thua ngoài ý muốn.",
+      watchOut: "Luôn chừa ít nhất 50% ngân sách làm quỹ dự phòng thay vì dồn hết vào 1 lượt thi.",
     },
   ],
   scale150to250_cfd_fast: [
@@ -802,8 +789,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 90,
       minPayoutUsd: 20,
       resetVn: "06:00 sáng VN (mùa đông)",
-      whyFit: "Chia 90% ngay từ payout đầu, không ngày tối thiểu, đặc biệt đáng giá trong các đợt sale $159.",
-      watchOut: "Chấp nhận luật 50% consistency và sàn EOD Trailing không khóa ở vốn gốc — luôn chừa lại 3%–4% đệm khi rút.",
+      whyFit: "Chia 90% ngay từ payout đầu, không ngày tối thiểu, đáng cân nhắc trong đợt sale $159.",
+      watchOut: "Có 50% consistency và sàn EOD Trailing không khóa ở vốn gốc; luôn chừa 3%–4% đệm khi rút.",
     },
     {
       rank: "Ưu tiên 2",
@@ -818,8 +805,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 100,
       resetVn: "05:00 sáng VN (mùa đông)",
-      whyFit: "Vào nhanh 1 vòng $25K dưới $150, duyệt rút trung vị 11h qua Rise/WorkMarket.",
-      watchOut: "Cân nhắc kỹ cờ cảnh báo Trustpilot 12/2026 và giới hạn 2,5% lỗ ngày ($625) + xóa lãi vượt 2%/ngày của E8 Pro.",
+      whyFit: "1 vòng $25K dưới $150, duyệt rút trung vị 11h qua Rise/WorkMarket.",
+      watchOut: "Cân nhắc cờ cảnh báo Trustpilot 12/2026, lỗ ngày 2,5% ($625) và xóa lãi vượt 2%/ngày của E8 Pro.",
     },
   ],
   scale150to250_crypto_safe: [
@@ -836,8 +823,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 25,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Biên độ 10% Static ($2.500) trên Bybit/BloFin chịu được biến động BTC/ETH mạnh và hoàn lại toàn bộ $249 ở lần rút đầu.",
-      watchOut: "Mỗi lượt rút bị chặn trần 5% vốn gốc ($1.250), muốn rút hơn phải chia làm nhiều đợt.",
+      whyFit: "10% Static ($2.500) trên Bybit/BloFin chịu biến động BTC/ETH tốt và hoàn lại $249 ở lần rút đầu.",
+      watchOut: "Trần mỗi lượt rút 5% vốn gốc ($1.250), muốn rút hơn phải chia nhiều đợt.",
     },
     {
       rank: "Ưu tiên 2",
@@ -852,15 +839,15 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
-      whyFit: "Không consistency, không giới hạn trần rút theo % mỗi lượt, rút USDC 24/7 theo nhu cầu.",
-      watchOut: "Lỗ ngày 3% ($750) đo theo equity mở — giảm rủi ro xuống 0,4%/lệnh ($100) để không bị râu nến quét.",
+      whyFit: "Không consistency, không trần rút theo % mỗi lượt, rút USDC 24/7 theo nhu cầu.",
+      watchOut: "Lỗ ngày 3% ($750) đo theo equity mở; nên hạ rủi ro còn 0,4%/lệnh ($100).",
     },
   ],
   scale150to250_crypto_cheap: [
     {
       rank: "Ưu tiên 1",
       firm: "Breakout + Propr",
-      planName: "Combo 2 quỹ: Breakout Classic $10K ($85) + Propr Classic $10K ($115)",
+      planName: "Combo: Breakout Classic $10K ($85) + Propr Classic $10K ($115)",
       accountSize: 20000,
       feeUsd: 200,
       feeVndApprox: "~5,15 triệu VNĐ",
@@ -870,8 +857,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 (Propr) & 07:30 (Breakout)",
-      whyFit: "Vừa có thanh khoản Kraken vừa có tính minh bạch on-chain Hyperliquid + API; phân tán rủi ro trên 2 hạ tầng độc lập.",
-      watchOut: "Cả hai đều có lỗ ngày 3% — không mở cùng lúc quá nhiều vị thế altcoin tương quan cao.",
+      whyFit: "Phân tán trên 2 hạ tầng độc lập: Kraken + on-chain Hyperliquid có API.",
+      watchOut: "Cả hai đều có lỗ ngày 3%; tránh mở nhiều vị thế altcoin tương quan cao cùng lúc.",
     },
     {
       rank: "Ưu tiên 2",
@@ -886,8 +873,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Tiết kiệm $90 so với Classic $25K ($275), vẫn được toàn quyền API/bot và thanh toán on-chain ~3 giờ.",
-      watchOut: "Mục tiêu tăng lên 12% trên đệm 5% (tỷ lệ 2,40x) — chỉ nên chọn nếu đã có nhật ký backtest dương rõ ràng.",
+      whyFit: "Rẻ hơn Classic $25K ($275) tới $90, giữ đủ quyền API/bot và rút on-chain ~3 giờ.",
+      watchOut: "Mục tiêu 12% trên đệm 5% (tỷ lệ 2,40x); chỉ nên chọn khi có backtest dương rõ ràng.",
     },
   ],
   scale150to250_crypto_fast: [
@@ -904,8 +891,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 20,
       resetVn: "07:00 sáng VN (00:00 UTC)",
-      whyFit: "Vào 1 vòng không min days, đánh cả Crypto lẫn Vàng/Chỉ số 24/7 trên Hyperliquid, tiền USDC về ví trong vài giờ.",
-      watchOut: "Mỗi lần bấm rút sẽ quét sạch toàn bộ phần lãi dư (Full Profit Sweep), nên chốt rõ nhịp rút thay vì rút lắt nhắt.",
+      whyFit: "1 vòng không min days, đánh cả Crypto lẫn Vàng/Chỉ số 24/7 trên Hyperliquid, USDC về ví trong vài giờ.",
+      watchOut: "Full Profit Sweep quét sạch phần lãi dư mỗi lần rút; nên chốt rõ nhịp rút.",
     },
     {
       rank: "Ưu tiên 2",
@@ -920,8 +907,8 @@ const RECOMMENDATIONS: Record<
       splitPct: 80,
       minPayoutUsd: 50,
       resetVn: "07:30 sáng VN (00:30 UTC)",
-      whyFit: "Phí gọn trong tầm $160, không ngày tối thiểu, không consistency, rút USDC 24/7.",
-      watchOut: "Target 12% đòi hỏi giữ kỷ luật R:R >= 2:1 đều đặn thay vì đánh gấp thếp.",
+      whyFit: "Phí gọn $160, không ngày tối thiểu, không consistency, rút USDC 24/7.",
+      watchOut: "Target 12% đòi hỏi giữ kỷ luật R:R >= 2:1 thay vì đánh gấp thếp.",
     },
   ],
 };
@@ -930,30 +917,30 @@ const TIER_2_CFD_ROWS = [
   {
     firm: "Hola Prime",
     cost5k10k: "$53–$59 (5K) · $89–$109 (10K)",
-    drawdown: "2-Step: 10% Static · Daily 5% (giá đóng ngày trước)",
-    payout: "Xử lý 1 giờ · 14 ngày (80%) · 30 ngày (95%) · phí ~2,5%",
-    fitWhen: "Bạn cần tốc độ rút cực nhanh và muốn trade tin đỏ tự do (chọn dòng Prime, tránh Pro/On-Demand dính consistency).",
+    drawdown: "2-Step: 10% Static · Daily 5% (đóng ngày trước)",
+    payout: "1 giờ · 14 ngày (80%) · 30 ngày (95%) · phí ~2,5%",
+    fitWhen: "Cần rút rất nhanh & trade tin tự do (chọn dòng Prime, tránh Pro/On-Demand).",
   },
   {
     firm: "E8 Markets",
     cost5k10k: "Pro $32/$68 · One $48/$88 · Classic $59/$119",
     drawdown: "One 6% Dynamic · Pro 8% Static (khóa sau P1) · Classic 4% Static",
-    payout: "Trung vị 11h duyệt / 24h về ví (Rise/WM) · Min $100 · VN trần $200K",
-    fitWhen: "Bạn thích 1-Phase và hiểu rõ luật phụ (Best Day 40% của One hoặc Cap 2%/ngày + 50% Buffer của Pro); lưu ý Trustpilot đang bị ẩn điểm.",
+    payout: "11h duyệt / 24h về ví (Rise/WM) · Min $100 · VN trần $200K",
+    fitWhen: "Chấp nhận luật phụ (40% Best Day của One, Cap 2%/ngày + 50% Buffer của Pro); TP đang bị ẩn điểm.",
   },
   {
     firm: "IQ Capital CFD",
     cost5k10k: "Core / Flex / Rapid / Instant ($5K–$200K)",
     drawdown: "EoD Trailing · Max Position Loss 0,5%/lệnh (3 Strikes)",
-    payout: "Chia 90/10 phẳng từ $1 · Trung bình ~3h · Rút 50% + 50% lãi mới",
-    fitWhen: "Bạn đánh rủi ro siêu nhỏ <=0,3%/lệnh, chịu được Consistency 30%, giữ lệnh >=15s và không bỏ trống tài khoản quá 8 ngày.",
+    payout: "90/10 phẳng từ $1 · ~3h · Rút 50% + 50% lãi mới",
+    fitWhen: "Đánh <=0,3%/lệnh, chịu Consistency 30%, giữ >=15s, không nghỉ quá 8 ngày.",
   },
   {
     firm: "The Trading Pit",
     cost5k10k: "CFD Prime ~$49 (5K) · ~$99 (10K)",
     drawdown: "Static 6%–8% · Daily EOD 3%–4% (16:15 CT)",
-    payout: "80% · 14 ngày/lần · Min $100 · Hỗ trợ MT4/MT5/cTrader",
-    fitWhen: "Bạn cần thương hiệu thành lập từ 2022 có cả Futures lẫn CFD, không micro-scalping (<10–15s) và giữ khối lượng lot rất đều.",
+    payout: "80% · 14 ngày/lần · Min $100 · MT4/MT5/cTrader",
+    fitWhen: "Cần quỹ lâu năm (2022) cả Futures lẫn CFD, không micro-scalping <10–15s.",
   },
 ];
 
@@ -962,123 +949,123 @@ const CRYPTO_COMPARE_ROWS = [
     firm: "Breakout Prop",
     backing: "Hậu thuẫn Kraken · Terminal riêng",
     entry5k10k: "Classic $45/$85 · Pro $33/$65 · Turbo $20/$40",
-    geometry: "1-Step: 10%/6% Static (Classic) · Daily 3% lúc 07:30 VN",
-    rules: "0 ngày tối thiểu · 0 consistency · Không bắt buộc SL",
-    payout: "USDC 24/7 theo yêu cầu · Min $50 sau split · 80% (add-on 90%)",
+    geometry: "1-Step: 10%/6% Static (Classic) · Daily 3% (07:30 VN)",
+    rules: "0 min days · 0 consistency · Không bắt buộc SL",
+    payout: "USDC 24/7 theo yêu cầu · Min $50 · 80% (add-on 90%)",
   },
   {
     firm: "Propr",
-    backing: "Hyperliquid + Lighter · Hậu thuẫn SwissBorg",
+    backing: "Hyperliquid + Lighter · SwissBorg",
     entry5k10k: "Classic 1S $60 · Classic 2S $50 · Pro 1S $45 · Turbo $25",
     geometry: "1-Step: 10%/6% Static · 2-Step: 5%/10% & 8% Trailing khóa gốc",
-    rules: "0 ngày tối thiểu · 0 consistency · Hỗ trợ API/Bot · Max 6 lệnh mở",
-    payout: "USDC on-chain (tx hash công khai) · Trung vị 2h58m · Min $20 · Full Sweep",
+    rules: "0 min days · 0 consistency · API/Bot · Max 6 lệnh mở",
+    payout: "USDC on-chain (tx hash) · Trung vị 2h58m · Min $20 · Full Sweep",
   },
   {
     firm: "HyroTrader",
     backing: "API Bybit / BloFin · 700+ cặp USDT perp",
     entry5k10k: "Core $2,5K $9 · Two-Step $5K $59 · One-Step $5K $69",
-    geometry: "One-Step: 10%/8% Static (rộng nhất) · Two-Step: 15%/10% Static",
-    rules: "Bắt buộc SL · Eval giới hạn 40%/ngày · 3–4 ngày tối thiểu · Free trial 7 ngày",
-    payout: "USDT/USDC trong 24h · Min $25 · Trần 5% vốn gốc/lượt · Hoàn phí ở Payout 1",
+    geometry: "One-Step: 10%/8% Static · Two-Step: 15%/10% Static",
+    rules: "Bắt buộc SL · Eval 40%/ngày · 3–4 min days · Trial 7 ngày",
+    payout: "USDT/USDC 24h · Min $25 · Trần 5% gốc/lượt · Hoàn phí P1",
   },
   {
     firm: "Crypto Fund Trader",
     backing: "MT5 / Match-Trader / Bybit",
     entry5k10k: "1-Phase $5K ~$40 · 2-Phase $5K ~$58",
-    geometry: "2-Phase: 8%/5% & 10% Static · Daily 5% lúc 07:05 VN",
-    rules: "5 ngày tối thiểu/phase · Gói Break thu phí kích hoạt ($198+) · Ascend đóng TK sau P2",
+    geometry: "2-Phase: 8%/5% & 10% Static · Daily 5% (07:05 VN)",
+    rules: "5 min days/phase · Break phí kích hoạt $198+ · Ascend đóng sau P2",
     payout: "80%→90% · Mỗi 15 ngày trade hoặc 30 ngày lịch (add-on tuần)",
   },
   {
     firm: "Vest Markets",
-    backing: "Sàn perp riêng Vest Labs (Panama · Không quản lý)",
+    backing: "Vest Labs (Panama · Không quản lý)",
     entry5k10k: "Silver $5K $40 (Bespoke $90) · Instant $500 từ $10",
     geometry: "10% Target · 6% Static · Daily 3% (Instant 4% Static)",
-    rules: "Cấm API/bot · Tài liệu mâu thuẫn đòn bẩy (5x vs 50x vs 100x)",
-    payout: "USDC 24h · Min $1 · Không có bảng payout công khai kiểm chứng độc lập",
+    rules: "Cấm API/bot · Mâu thuẫn đòn bẩy (5x vs 50x vs 100x)",
+    payout: "USDC 24h · Min $1 · Không bảng payout công khai độc lập",
   },
 ];
 
 const RED_FLAG_ROWS = [
   {
     firm: "Next Level Funded",
-    bait: "Quảng cáo Instant Flex $10K chỉ $9,90 (~250K VNĐ) & Instant Crown chia 100%",
-    faqFact: "FAQ xác nhận Flex $9,90 dùng 4% Trailing, 15% consistency, tối thiểu 10 lệnh >=0,5%, giữ >=2 phút và KHÓA TRẦN RÚT 1 LẦN DUY NHẤT $100 (trừ $15 phí còn $85) rồi đóng tài khoản. Gói Crown $49 giới hạn lỗ thả nổi tổng chỉ 1% vốn gốc ($50 trên $5K).",
-    verdict: "Bẫy giá mồi điển hình (Trustpilot ~2,9/5). Không thể tạo dòng tiền rau dưa bền vững.",
+    bait: "Instant Flex $10K chỉ $9,90 (~250K VNĐ) & Crown chia 100%",
+    faqFact: "Flex $9,90 dùng 4% Trailing, 15% consistency, min 10 lệnh >=0,5%, giữ >=2p và khóa trần rút 1 lần $100 (trừ $15 phí còn $85) rồi đóng TK. Crown $49 giới hạn lỗ thả nổi tổng 1% ($50 trên $5K).",
+    verdict: "Bẫy giá mồi (TP ~2,9/5), không tạo dòng tiền bền.",
   },
   {
     firm: "My Forex Funds (MFF)",
-    bait: "Thương hiệu cũ đình đám vừa tái sinh chính thức ngày 23/11/2026",
-    faqFact: "Đổi sang chủ mới tại Dubai (Global Solutions Operations FZE). Evolution 1-Step áp mục tiêu 12% / 6% Static kèm hệ thống Partner/Intern Strikes (lỗ 2%–3% tự đóng lệnh + nhận strike). Split khởi điểm chỉ 70%, cấm giữ lệnh qua tuần, gói Accelerated $2K giá $99.",
-    verdict: "Quá mới hậu tái sinh, chưa có chuỗi dữ liệu chi trả ổn định 6–12 tháng — đừng bỏ tiền làm chuột bạch.",
+    bait: "Thương hiệu cũ tái sinh ngày 23/11/2026",
+    faqFact: "Chủ mới Dubai (Global Solutions Operations FZE). Evolution 1-Step áp 12% / 6% Static kèm Partner/Intern Strikes (lỗ 2%–3% tự đóng lệnh). Split khởi điểm 70%, cấm giữ qua tuần, Accelerated $2K giá $99.",
+    verdict: "Thiếu dữ liệu payout 6–12 tháng hậu tái sinh.",
   },
   {
     firm: "UZO (EonStrategy)",
-    bait: "Nền tảng 'Syn-Fi' AI mới ra giữa 2026, Instant $5K từ $41, chia 90%",
-    faqFact: "Standard dính 20% Best Day consistency (muốn bỏ phải đổi sang Flex, giảm split còn 80% và thêm min days). Biểu phí rút tiền thu $19,90 cố định + 2,49% — rút $100 rau dưa bị xén mất hơn $22 tiền phí.",
-    verdict: "Tuổi đời quá non và cấu trúc phí rút bất lợi nặng cho tài khoản nhỏ $5K–$10K.",
+    bait: "Nền tảng 'Syn-Fi' AI mở giữa 2026, Instant $5K từ $41, chia 90%",
+    faqFact: "Standard dính 20% Best Day consistency (đổi Flex giảm split còn 80% + thêm min days). Phí rút $19,90 + 2,49%: rút $100 mất $22,39 tiền phí.",
+    verdict: "Tuổi đời non, phí cố định xén nặng lãi nhỏ.",
   },
   {
     firm: "Funding Traders",
-    bait: "Phí $5K–$10K giảm giá mạnh, quảng bá 0% hoa hồng & không giới hạn thời gian",
-    faqFact: "Chu kỳ rút 21 ngày trên bản Pro, giới hạn 30% lãi từ tin tức, 15% consistency (Instant) / 50% (1-Step). Lịch sử cộng đồng dày đặc khiếu nại RMG từ chối payout vì lỗi mơ hồ và từng bị PropFirmMatch gắn cảnh báo/gỡ niêm yết.",
-    verdict: "Rủi ro đối tác ở khâu duyệt rút vượt xa phần phí tiết kiệm được.",
+    bait: "Giảm giá mạnh gói $5K–$10K, 0% hoa hồng",
+    faqFact: "Chu kỳ rút 21 ngày (bản Pro), cap 30% lãi tin, 15% consistency (Instant) / 50% (1-Step). Nhiều khiếu nại RMG hủy payout và từng bị PropFirmMatch cảnh báo/gỡ niêm yết.",
+    verdict: "Rủi ro duyệt rút vượt phần phí tiết kiệm.",
   },
   {
     firm: "Equity Edge",
-    bait: "Đánh mạnh truyền thông influencer, nhiều mã giảm giá gói $2,5K–$10K",
-    faqFact: "FAQ áp dụng 15% consistency (1 ngày thắng to buộc phải cày thêm tổng lãi gấp ~6,7 lần ngày đó mới được rút), safety buffer 3%, review thủ công 3 ngày làm việc và nhiều tranh chấp khóa tài khoản khi rút lớn.",
-    verdict: "Luật 15% và Trailing DD khiến người đánh rau dưa mất rất nhiều thời gian chỉ để hợp thức hóa lệnh rút.",
+    bait: "Quảng bá influencer, nhiều mã giảm $2,5K–$10K",
+    faqFact: "Consistency 15% (1 ngày thắng buộc cày tổng lãi gấp ~6,7 lần mới rút được), safety buffer 3%, review thủ công 3 ngày làm việc, nhiều tranh chấp khi rút lớn.",
+    verdict: "Trailing DD + luật 15% làm chậm tiến độ rút.",
   },
   {
     firm: "Vest Markets",
-    bait: "Trade 24/7 cả cổ phiếu/vàng/crypto, gói Instant từ $10, min rút $1 USDC",
-    faqFact: "Cấm hoàn toàn API/bot, xảy ra 3 sự cố định giá trong 2026, tài liệu disclosure và marketing mâu thuẫn nhau (đòn bẩy 5x–100x, challenge vs instant) và là quỹ duy nhất trong nhóm Crypto lớn không công bố bất kỳ bảng payout kiểm chứng on-chain nào.",
-    verdict: "Đắt hơn mặt bằng ở cấu hình chuẩn ($90 Bespoke $5K) mà minh bạch thua xa Propr và Breakout.",
+    bait: "Trade 24/7 cả cổ phiếu/vàng/crypto, Instant từ $10, min rút $1",
+    faqFact: "Cấm API/bot, xảy ra 3 sự cố giá trong 2026, tài liệu mâu thuẫn đòn bẩy 5x–100x và không có bảng payout on-chain kiểm chứng độc lập.",
+    verdict: "Bespoke $5K ($90) đắt hơn mặt bằng mà kém minh bạch.",
   },
 ];
 
 const QUICK_VERDICT_ROWS = [
   {
-    profile: "Vốn mỏng (< 1 triệu VNĐ) · Đánh Vàng / Forex",
+    profile: "Vốn mỏng (< 1 tr VNĐ) · Vàng / Forex",
     pick: "The5ers High Stakes Classic $5K ($39)",
-    backup: "Maven Trading 2-Step $5K ($22) nếu muốn phí thấp hơn nữa",
-    targetMonthly: "3%–5% ($120–$200 net / ~3–5 tr VNĐ)",
+    backup: "Maven 2-Step $5K ($22) nếu cần phí thấp nhất",
+    targetMonthly: "3%–5% ($120–$200 net)",
   },
   {
-    profile: "Vốn vừa (1,5–2,3 triệu VNĐ) · Ưu tiên an toàn tuyệt đối",
-    pick: "FTMO 2-Step $10K ($89 gốc / ~$62 sale)",
+    profile: "Vốn vừa (1,5–2,3 tr VNĐ) · Ưu tiên an toàn",
+    pick: "FTMO 2-Step $10K ($89 / ~$62 sale)",
     backup: "The5ers High Stakes Classic $10K ($78)",
-    targetMonthly: "3%–5% ($240–$400 net / ~6–10 tr VNĐ)",
+    targetMonthly: "3%–5% ($240–$400 net)",
   },
   {
-    profile: "Đánh Crypto 24/7 · Không thích luật lắt nhắt",
-    pick: "Breakout Prop 1-Step Classic $5K ($45) hoặc $10K ($85)",
-    backup: "Propr Classic 1-Step $5K ($60) nếu cần API/Bot & on-chain",
-    targetMonthly: "4%–6% ($160–$480 net USDC về ví)",
+    profile: "Crypto 24/7 · Ít luật phụ",
+    pick: "Breakout Classic $5K ($45) / $10K ($85)",
+    backup: "Propr Classic 1-Step $5K ($60) nếu cần API/Bot",
+    targetMonthly: "4%–6% ($160–$480 net USDC)",
   },
   {
-    profile: "Muốn thử quỹ Crypto siêu rẻ hoặc chạy sàn Bybit thật",
-    pick: "HyroTrader Free Trial 7 ngày -> Core $2,5K ($9) hoặc One-Step $5K ($69)",
-    backup: "HyroTrader Two-Step $5K ($59, hoàn phí ở Payout 1)",
-    targetMonthly: "3%–5% ($60–$200 net, rút <=5%/lượt)",
+    profile: "Thử quỹ Crypto rẻ / chạy Bybit thật",
+    pick: "HyroTrader Trial 7N -> Core $2,5K ($9) / One-Step $5K ($69)",
+    backup: "HyroTrader Two-Step $5K ($59, hoàn phí P1)",
+    targetMonthly: "3%–5% ($60–$200 net, <=5%/lượt)",
   },
 ];
 
 const FAQ_SOURCES = [
-  { firm: "The5ers", url: "https://the5ers.com/high-stakes/", note: "High Stakes New & Classic pricing, 10% Static DD, 3 profitable days" },
-  { firm: "FTMO", url: "https://ftmo.com/en/faq/", note: "2-Step / 1-Step rules, 00:00 CET reset, $0 withdrawal fee, min $20" },
-  { firm: "Maven Trading", url: "https://maventrading.com/faq", note: "2-Step 8% Static, 00:00 UTC reset, ±2m news window, 60s hold rule" },
-  { firm: "Breakout Prop", url: "https://www.breakoutprop.com/faq/", note: "1-Step Classic/Pro/Turbo ($45/$33/$20), 00:30 UTC daily reset, USDC 24/7" },
-  { firm: "Propr", url: "https://www.propr.xyz/rules", note: "Rulebook v1.0.5, on-chain Transparency Dashboard ($4,58M payouts)" },
-  { firm: "HyroTrader", url: "https://www.hyrotrader.com/trading-rules/", note: "Core $9, One-Step 8% Static, 40% eval daily cap, mandatory SL" },
-  { firm: "Hola Prime", url: "https://holaprime.com/", note: "1-Hour payout, Bi-weekly (80%) vs Monthly (95%), Prime vs Pro news rules" },
-  { firm: "E8 Markets", url: "https://help.e8markets.com/en/", note: "5 dòng SimFi 1-Phase, 40% Best Day, 50/50 Buffer, VN $200K cap" },
+  { firm: "The5ers", url: "https://the5ers.com/high-stakes/", note: "Giá High Stakes New/Classic, 10% Static DD, 3 ngày lãi" },
+  { firm: "FTMO", url: "https://ftmo.com/en/faq/", note: "Luật 2-Step/1-Step, reset 00:00 CET, phí rút $0, min $20" },
+  { firm: "Maven Trading", url: "https://maventrading.com/faq", note: "2-Step 8% Static, reset 00:00 UTC, tin ±2p, giữ 60s" },
+  { firm: "Breakout Prop", url: "https://www.breakoutprop.com/faq/", note: "1-Step Classic/Pro/Turbo ($45/$33/$20), 00:30 UTC, USDC 24/7" },
+  { firm: "Propr", url: "https://www.propr.xyz/rules", note: "Rulebook v1.0.5, dashboard on-chain ($4,58M payout)" },
+  { firm: "HyroTrader", url: "https://www.hyrotrader.com/trading-rules/", note: "Core $9, One-Step 8% Static, cap 40%/ngày eval, bắt buộc SL" },
+  { firm: "Hola Prime", url: "https://holaprime.com/", note: "Payout 1h, 14N (80%) vs 30N (95%), luật tin Prime/Pro" },
+  { firm: "E8 Markets", url: "https://help.e8markets.com/en/", note: "5 dòng SimFi 1-Phase, 40% Best Day, 50/50 Buffer, trần VN $200K" },
   { firm: "IQ Capital", url: "https://support.iqcapital.io/", note: "EoD Trailing, Max Position Loss 0,5% (3 Strikes), 30% consistency" },
-  { firm: "The Trading Pit", url: "https://www.thetradingpit.com/", note: "CFD Prime 5K/10K, EOD daily cutoff 16:15 CT, min payout $100" },
-  { firm: "Crypto Fund Trader", url: "https://cryptofundtrader.com/", note: "1/2-Phase static rules, Break Activation Fee, Ascend scholarship model" },
-  { firm: "My Forex Funds / UZO / NLF / FT / Equity Edge / Vest", url: "https://myforexfunds.com/", note: "Đối chiếu FAQ trực tiếp 12/2026 cho nhóm cảnh báo Tier 3" },
+  { firm: "The Trading Pit", url: "https://www.thetradingpit.com/", note: "CFD Prime 5K/10K, cutoff EOD 16:15 CT, min payout $100" },
+  { firm: "Crypto Fund Trader", url: "https://cryptofundtrader.com/", note: "1/2-Phase static, phí kích hoạt Break, mô hình học bổng Ascend" },
+  { firm: "MFF / UZO / NLF / FT / Equity Edge / Vest", url: "https://myforexfunds.com/", note: "Đối chiếu FAQ trực tiếp 12/2026 cho 6 quỹ Tier 3" },
 ];
 
 function getTierBadgeVariant(tier: TierLevel): "success" | "warning" | "destructive" {
@@ -1108,67 +1095,58 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
   ).toFixed(2);
 
   return (
-    <BlogArticleShell sections={SECTIONS} themeColor="emerald" readTime="24 phút đọc">
+    <BlogArticleShell sections={SECTIONS} themeColor="emerald" readTime="12 phút đọc">
       {/* ============================================================ */}
-      {/* EPIGRAPH & KPI SUMMARY                                       */}
+      {/* EPIGRAPH & KEY FACTS                                         */}
       {/* ============================================================ */}
       <ArticleEpigraph
-        kicker="CẨM NANG CHỌN QUỸ PROP FIRM · KIỂM CHỨNG FAQ 17 QUỸ (04/12/2026)"
-        quote="Muốn dùng Prop Firm kiếm 'rau dưa' đều hàng tháng mà không biến mình thành nguồn thu phí thi của quỹ, đừng bắt đầu từ câu hỏi 'quỹ nào bán gói $10 rẻ nhất?'. Hãy bắt đầu từ ba con số thực dụng hơn: bạn tốn bao nhiêu đô để mua mỗi $100 đệm Drawdown tĩnh, có bao nhiêu luật ẩn chặn ở cửa rút tiền, và bạn cần đánh bao nhiêu phần trăm mỗi tháng để tiền về ví đủ sống khỏe mà không phải gồng quá sức."
-        author="Charterm Research Desk — Đối chiếu FAQ gốc 12 quỹ CFD & 5 quỹ Crypto"
+        kicker="Cẩm nang chọn quỹ · Đối chiếu FAQ 17 quỹ (04/12/2026)"
+        quote="Muốn kiếm 'rau dưa' đều từ Prop Firm, đừng hỏi gói $10 nào rẻ nhất. Hãy tính phí trên mỗi $100 đệm Drawdown tĩnh, đếm số luật chặn ở cửa rút và giữ mục tiêu ở mức 3%–5%/tháng."
+        author="Charterm Research Desk (12 quỹ CFD & 5 quỹ Crypto)"
         date="04/12/2026"
         themeColor="emerald"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 my-6">
-        {KPI_CARDS.map((card) => (
-          <ArticleCard key={card.value} className="p-3.5 sm:p-4 space-y-1.5">
-            <div className="font-mono text-lg sm:text-xl font-bold text-primary tabular-nums">
-              {card.value}
-            </div>
-            <div className="text-xs leading-relaxed text-muted-foreground">{card.label}</div>
-          </ArticleCard>
-        ))}
-      </div>
+      <ArticleKeyFacts items={KEY_FACTS} />
 
       {/* ============================================================ */}
       {/* SECTION 1: TƯ DUY RAU DƯA & BẪY GIÁ RẺ                       */}
       {/* ============================================================ */}
       <ArticleSection
         id="dinh-nghia-rau-dua-va-bay-gia-re"
-        title="Tư duy kiếm 'rau dưa' & Bẫy giá rẻ: Công thức Chi phí / $100 Drawdown thực"
-        subtitle="Vì sao gói thi $9,90 hay $20 thường đốt tiền túi nhanh gấp 3 lần gói $39–$89, và ngưỡng vốn nào mới thực sự tạo được dòng tiền đều."
+        title="Tư duy rau dưa & Chi phí / $100 DD"
+        subtitle="Vì sao gói $9,90 hay $20 thường đốt tiền túi nhanh hơn gói $39–$89 có đệm Static."
         icon={ScaleIcon}
       >
         <ArticleParagraph>
-          Hầu hết trader mới bước vào thị trường Prop Firm với ngân sách giới hạn đều mắc chung một phản xạ: mở bảng giá, tìm gói rẻ nhất dưới <strong>$20</strong> (như Instant Flex $9,90, Turbo $20, hoặc các gói Mini) rồi nhẩm tính <em>&ldquo;cháy cũng chỉ mất vài trăm nghìn&rdquo;</em>. Đó chính là mô hình kinh doanh béo bở nhất của các quỹ giá rẻ: bán cho bạn một con số danh nghĩa to ($5.000 hoặc $10.000) nhưng kẹp bên trong một <strong>biên độ lỗ (Drawdown) siêu mỏng</strong> hoặc một <strong>bộ luật chặn rút tiền dày đặc</strong>.
+          Phản xạ phổ biến của người vốn mỏng là mua gói dưới $20 vì nghĩ cháy cũng chỉ mất vài trăm nghìn. Quỹ giá rẻ kiếm tiền từ đúng tâm lý đó: họ bán con số danh nghĩa $5K hoặc $10K nhưng kẹp bên trong đệm lỗ rất mỏng hoặc hàng loạt điều khoản chặn rút.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Trên thực tế, <strong>số vốn danh nghĩa $5K hay $10K không phải tiền của bạn</strong>. Thứ duy nhất bạn đang bỏ tiền ra mua là <strong>đệm lỗ tối đa (Max Drawdown)</strong> — vì chạm vạch đó là tài khoản chấm dứt. Khi quy đổi mọi gói thi về cùng một thước đo duy nhất là <strong>Chi phí trên mỗi $100 Max Drawdown thực</strong>, bức tranh đảo ngược hoàn toàn:
+          Số vốn danh nghĩa không phải tiền của bạn. Thứ duy nhất bạn mua là <strong>đệm lỗ tối đa (Max Drawdown)</strong>, vì chạm vạch đó là dừng cuộc chơi. Khi chia phí thi cho mỗi $100 đệm thực, thứ tự rẻ và đắt đảo ngược rõ rệt.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-4">
           <ArticlePillarCard
             pillarNumber="01"
-            title="Gói Turbo $20 đắt hơn The5ers $39"
+            title="Turbo $20 đắt hơn The5ers $39"
             badgeColor="amber"
           >
-            Breakout Turbo $5K giá $20 nhưng Max DD chỉ 3% ($150) =&gt; bạn trả $13,33 cho mỗi $100 đệm lỗ. The5ers High Stakes Classic $5K giá $39 có 10% Static DD ($500) =&gt; chỉ tốn $7,80 cho mỗi $100 đệm lỗ, lại dễ thở hơn gấp 3,3 lần.
+            Breakout Turbo $5K giá $20 chỉ có 3% DD ($150), tức $13,33 cho mỗi $100 đệm. The5ers Classic $5K giá $39 có 10% Static DD ($500), tức $7,80 cho mỗi $100 đệm và rộng gấp ~3,3 lần.
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber="02"
-            title="Static DD là bạn của người đánh rau dưa"
+            title="Ưu tiên Static DD"
             badgeColor="emerald"
           >
-            Với sàn tĩnh (Static), lãi không kéo vạch cháy lên. Bạn ăn +3% rồi lùi lại 2% vẫn hoàn toàn bình yên. Với Trailing theo equity trong ngày, một cú rút râu của Vàng hay BTC cũng đủ đóng tài khoản dù cả tháng bạn đang dương.
+            Sàn tĩnh (Static) không nâng theo đỉnh lãi: dương 3% rồi lùi 2% tài khoản vẫn yên ổn. Sàn Trailing theo equity trong ngày dễ quét cháy chỉ vì một cú rút râu của Vàng hay BTC.
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber="03"
-            title="Kiếm rau dưa = 3% đến 5%/tháng"
+            title="Mục tiêu 3%–5%/tháng"
             badgeColor="blue"
           >
-            Cố ép 15%/tháng trên tài khoản $2,5K sẽ đẩy bạn vào over-leverage và cháy phí liên tục. Một tài khoản $5K–$10K đánh chậm 3%–5%/tháng (rủi ro 0,5%/lệnh) tạo đều $120–$400 net (~3–10 tr VNĐ) mà tâm lý hoàn toàn nhẹ.
+            Ép 15%/tháng trên tài khoản $2,5K đẩy rủi ro lên quá cao. Đánh đều 3%–5%/tháng trên $5K–$10K (rủi ro 0,5%/lệnh) tạo $120–$400 net mà vẫn giữ được nhịp tâm lý.
           </ArticlePillarCard>
         </div>
 
@@ -1176,32 +1154,41 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
 
         <ArticleCallout
           variant="info"
-          title="Nhắc lại bản chất pháp lý trước khi xuống tiền"
+          title="Nhắc lại bản chất pháp lý"
           icon={AlertTriangleIcon}
         >
           <p>
-            Toàn bộ 17 quỹ trong danh sách này — kể cả FTMO, The5ers, Breakout hay Propr — đều ghi rõ trong FAQ và Điều khoản rằng <strong>mọi tài khoản (gồm cả tài khoản đã cấp vốn) là tài khoản mô phỏng (simulated/demo)</strong>. Bạn đang mua một hợp đồng chia thưởng dựa trên hiệu suất giao dịch mô phỏng, nên <strong>uy tín chi trả (payout reliability)</strong> quan trọng ngang hàng với giá mua gói thi.
+            Cả 17 quỹ trong bài (gồm FTMO, The5ers, Breakout, Propr) đều ghi rõ trong FAQ rằng mọi tài khoản đều là mô phỏng (simulated/demo). Bạn mua quyền nhận thưởng theo hiệu suất mô phỏng, nên lịch sử chi trả quan trọng ngang giá vé.
           </p>
         </ArticleCallout>
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
-      {/* SECTION 2: TỔNG KIỂM TOÁN FAQ 17 QUỸ                         */}
+      {/* SECTION 2: PHÂN TẦNG FAQ 17 QUỸ                              */}
       {/* ============================================================ */}
       <ArticleSection
         id="ban-do-phan-tang-17-quy"
-        title="Tổng kiểm toán FAQ 17 quỹ (12 CFD + 5 Crypto): Chia 3 tầng Ưu tiên / Có điều kiện / Tránh"
-        subtitle="Rà soát trực tiếp trang FAQ & Help Center của toàn bộ 12 quỹ CFD và 5 quỹ Crypto từ danh sách cộng đồng tính đến 04/12/2026."
+        title="Phân tầng FAQ 17 quỹ CFD & Crypto"
+        subtitle="Rà soát trực tiếp 12 quỹ CFD/Forex và 5 quỹ Crypto/Perps tính đến 04/12/2026."
         icon={LayersIcon}
       >
         <ArticleParagraph>
-          Thay vì cảm tính theo review quảng cáo hoặc mã giảm giá trên mạng xã hội, bảng dưới đây tổng hợp đầy đủ <strong>17 quỹ</strong> (12 quỹ nhánh CFD/Forex và 5 quỹ nhánh Crypto/Perps) dựa trên 4 bộ lọc khắt khe cho người tìm quỹ <em>vừa túi tiền &amp; kiếm rau dưa</em>: <strong>(1) Giá/Đệm Static DD</strong>, <strong>(2) Độ sạch của luật phụ (Consistency, Tin tức, Thời gian giữ lệnh)</strong>, <strong>(3) Ngưỡng rút tối thiểu &amp; phí rút</strong>, và <strong>(4) Lịch sử chi trả kiểm chứng được</strong>.
+          Bảng tổng hợp xếp 17 quỹ vào ba tầng dựa trên bốn bộ lọc thực dụng thay vì mã giảm giá hay review tài trợ:
         </ArticleParagraph>
+
+        <ArticleList spacing="tight">
+          <li>Chi phí hiệu dụng trên mỗi $100 Max Static Drawdown.</li>
+          <li>Độ sạch của luật phụ gồm consistency, cửa sổ tin tức và thời gian giữ lệnh tối thiểu.</li>
+          <li>Ngưỡng rút tối thiểu (min payout) và phí rút thực tế ăn vào phần lãi nhỏ.</li>
+          <li>Lịch sử chi trả kiểm chứng được độc lập (on-chain, thời gian hoạt động, cờ Trustpilot).</li>
+        </ArticleList>
 
         <ArticleImage
           src="/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/ma-tran-17-quy-cfd-va-crypto-2026.jpg"
           alt="Sơ đồ phễu lọc phân tầng 17 quỹ Prop Firm năm 2026 thành 3 nhóm Tier 1 ưu tiên, Tier 2 có điều kiện và Tier 3 cần tránh"
-          caption="Phễu sàng lọc 17 quỹ Prop Firm theo tiêu chí vừa túi tiền và kiếm dòng tiền ổn định: chỉ 6 cái tên (3 CFD + 3 Crypto) lọt vào Tier 1 nhờ cân bằng được đệm Drawdown tĩnh, luật sạch và lịch sử payout minh bạch."
+          caption="Phễu lọc 17 quỹ: 6 quỹ vào Tier 1 (3 CFD + 3 Crypto), 5 quỹ ở Tier 2 có điều kiện và 6 quỹ rơi vào Tier 3."
         />
 
         <ArticleCard className="p-0 overflow-hidden my-5">
@@ -1210,11 +1197,11 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
               <Table.Row>
                 <Table.Head>Quỹ</Table.Head>
                 <Table.Head>Nhánh</Table.Head>
-                <Table.Head>Xếp tầng</Table.Head>
+                <Table.Head>Tầng</Table.Head>
                 <Table.Head>Giá khởi điểm ($2,5K–$10K)</Table.Head>
-                <Table.Head>Cơ chế Drawdown (FAQ)</Table.Head>
-                <Table.Head>Bẫy chữ nhỏ cần biết</Table.Head>
-                <Table.Head>Kết luận nhanh</Table.Head>
+                <Table.Head>Drawdown (FAQ)</Table.Head>
+                <Table.Head>Bẫy chữ nhỏ</Table.Head>
+                <Table.Head>Kết luận</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1246,84 +1233,86 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
         <PropBudgetFirmTierChart />
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
       {/* SECTION 3: NHÁNH CFD / FOREX                                 */}
       {/* ============================================================ */}
       <ArticleSection
         id="nhom-cfd-nen-chon"
-        title="Nhánh CFD/Forex: Top 3 gói vừa túi tiền (The5ers, FTMO, Maven) & 4 quỹ Tier 2"
-        subtitle="Nếu bạn giao dịch Vàng (XAUUSD), EURUSD, GBPUSD hay Chỉ số trên MT5/cTrader, đây là ba lựa chọn hiệu quả nhất cho từng cỡ ví."
+        title="Nhánh CFD: Top 3 Tier 1 & 4 Tier 2"
+        subtitle="Ba lựa chọn hàng đầu cho Vàng (XAUUSD), Forex và Chỉ số trên MT5/cTrader."
         icon={ShieldCheckIcon}
       >
         <ArticleParagraph>
-          Trong 12 quỹ CFD/Forex được rà soát, chỉ có <strong>3 cái tên</strong> thực sự tối ưu cho mục tiêu đánh nhỏ, giữ kỷ luật và rút tiền bền vững: <strong>The5ers</strong> (cân bằng tốt nhất ở $5K), <strong>FTMO</strong> (an toàn tuyệt đối ở $10K–$25K) và <strong>Maven Trading</strong> (giá mềm nhất trên mỗi $100 Static DD).
+          Trong 12 quỹ CFD/Forex, chỉ ba quỹ cân bằng tốt giá vào, đệm Static DD và độ sạch điều khoản cho người vốn mỏng: The5ers ở cỡ $5K, FTMO ở cỡ $10K–$25K và Maven Trading nếu bạn ưu tiên phí thấp nhất.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 my-5">
           <ArticleCard variant="emerald" className="p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Top 1 dưới $40
+                Dưới $40
               </span>
               <Badge variant="success">The5ers · High Stakes</Badge>
             </div>
             <div className="font-serif text-lg font-semibold text-foreground">
-              High Stakes Classic $5K — $39
+              High Stakes Classic $5K ($39)
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Theo FAQ chính thức của The5ers, dòng High Stakes tách thành bản <strong>New</strong> (10%/5%: $2,5K $19 · $5K $35 · $10K $69) và <strong>Classic</strong> (8%/5%: $2,5K $22 · $5K $39 · $10K $78). Nên trả thêm đúng $4 chọn <strong>Classic $5K ($39)</strong> để giảm 2% mục tiêu vòng 1.
-            </p>
-            <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
-              <li><strong>Đệm rủi ro:</strong> 10% Static ($500), Daily Loss 5% ($250, hard breach, tính trên max(Balance, Equity) lúc 05:00 sáng VN mùa đông).</li>
-              <li><strong>Điểm mạnh:</strong> Không giới hạn thời gian, <strong>không luật consistency</strong>, chia 80% tiến lên 100%, Trustpilot 4,8/5.</li>
-              <li><strong>Cần nhớ:</strong> Phải có 3 ngày lãi &gt;=0,5%/phase, cấm tin đỏ ±2 phút, min rút $150 (phí rút 3,5% nếu rút Rise/Crypto/Bank).</li>
-            </ul>
+            <ArticleParagraph>
+              High Stakes tách bản New (10%/5%: $2,5K $19, $5K $35, $10K $69) và Classic (8%/5%: $2,5K $22, $5K $39, $10K $78). Trả thêm $4 cho bản Classic giúp giảm 2% mục tiêu vòng 1.
+            </ArticleParagraph>
+            <ArticleList spacing="tight" className="text-xs text-muted-foreground">
+              <li>10% Static ($500), Daily 5% ($250) tính trên max(Balance, Equity) lúc 05:00 sáng VN mùa đông.</li>
+              <li>Không giới hạn thời gian, không consistency, chia 80% tiến lên 100%, Trustpilot 4,8/5.</li>
+              <li>Cần 3 ngày lãi &gt;=0,5%/phase, cấm tin ±2 phút, min rút $150 (phí 3,5% ngoài Hub Credits).</li>
+            </ArticleList>
           </ArticleCard>
 
           <ArticleCard variant="blue" className="p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Top 1 An toàn $10K
+                An toàn $10K
               </span>
               <Badge variant="info">FTMO · 2-Step</Badge>
             </div>
             <div className="font-serif text-lg font-semibold text-foreground">
-              FTMO 2-Step $10K — $89 (Sale ~$62)
+              FTMO 2-Step $10K ($89, sale ~$62)
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Nếu túi tiền cho phép tầm 1,6–2,3 triệu VNĐ, FTMO 2-Step $10K là tài khoản <em>&ldquo;mua một lần cho đỡ đau đầu&rdquo;</em> nhất. Đặc biệt <strong>chọn 2-Step, cẩn thận với 1-Step</strong> vì FTMO 1-Step áp 10% EOD Trailing không khóa và 50% consistency.
-            </p>
-            <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
-              <li><strong>Đệm rủi ro:</strong> 10% Static ($1.000), lỗ ngày 5% là <strong>khoản $500 cố định</strong> trừ vào balance đầu ngày lúc 06:00 sáng VN (lãi thả nổi không đẩy sàn ngày lên).</li>
-              <li><strong>Điểm mạnh:</strong> 11 năm lịch sử chi trả, <strong>phí rút $0</strong>, min rút chỉ <strong>$20</strong>, không consistency ở 2-Step.</li>
-              <li><strong>Cần nhớ:</strong> Tối thiểu 4 ngày mở lệnh/phase; tài khoản Standard Funded cấm tin ±2 phút (bản Swing được phép nhưng đòn bẩy 1:30).</li>
-            </ul>
+            <ArticleParagraph>
+              Ở tầm 1,6–2,3 triệu VNĐ, chọn <strong>2-Step</strong> để giữ đệm tĩnh sạch nhất. Cẩn thận với 1-Step vì bản đó có 10% EOD Trailing không khóa và 50% consistency.
+            </ArticleParagraph>
+            <ArticleList spacing="tight" className="text-xs text-muted-foreground">
+              <li>10% Static ($1.000), lỗ ngày $500 cố định trừ từ balance lúc 06:00 sáng VN.</li>
+              <li>11 năm lịch sử chi trả, phí rút $0, min rút $20, không consistency ở 2-Step.</li>
+              <li>Tối thiểu 4 ngày lệnh/phase; Standard Funded né tin ±2 phút (Swing được miễn, đòn bẩy 1:30).</li>
+            </ArticleList>
           </ArticleCard>
 
           <ArticleCard variant="amber" className="p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Top 1 Tiết kiệm
+                Tiết kiệm nhất
               </span>
               <Badge variant="warning">Maven · 2-Step</Badge>
             </div>
             <div className="font-serif text-lg font-semibold text-foreground">
               Maven 2-Step $5K ($22) / $10K ($44)
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Dành cho người muốn phí vào cực nhẹ để thử kỷ luật trên tài khoản thật. Bắt buộc chọn <strong>2-Step Standard</strong> (8% Static) — <strong>tránh Instant Mini</strong> (70% split, 3% intraday trailing, 15% consistency) và tránh 1-Step Trailing.
-            </p>
-            <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
-              <li><strong>Đệm rủi ro:</strong> 8% Static ($400 trên $5K; $800 trên $10K), Daily DD 4% đo theo max(Balance, Equity) lúc 07:00 sáng VN (00:00 UTC).</li>
-              <li><strong>Điểm mạnh:</strong> Chi phí hiệu dụng rẻ nhất ($5,50/$100 Static DD), <strong>không consistency ở 2-Step tiêu chuẩn</strong>, min rút chỉ $20 mỗi 10 ngày làm việc.</li>
-              <li><strong>Cần nhớ:</strong> FAQ cấm mở/đóng lệnh (kể cả SL/TP tự khớp) trong ±2 phút quanh tin đỏ trên funded, và &gt;=50% lệnh phải giữ tối thiểu 60 giây.</li>
-            </ul>
+            <ArticleParagraph>
+              Chọn đúng <strong>2-Step Standard</strong> (8% Static). Tránh Instant Mini (70% split, 3% intraday trailing, 15% consistency) và 1-Step Trailing.
+            </ArticleParagraph>
+            <ArticleList spacing="tight" className="text-xs text-muted-foreground">
+              <li>8% Static ($400 trên $5K, $800 trên $10K), Daily 4% lúc 07:00 sáng VN (00:00 UTC).</li>
+              <li>Rẻ nhất ngành ($5,50/$100 Static DD), không consistency ở 2-Step, min rút $20 mỗi 10 ngày làm việc.</li>
+              <li>Funded cấm tin đỏ ±2 phút (gồm khớp SL/TP) và giữ &gt;=50% lệnh tối thiểu 60 giây.</li>
+            </ArticleList>
           </ArticleCard>
         </div>
 
-        <ArticleSubheading title="Bốn quỹ CFD nhóm Tier 2: Vì sao chỉ nên chọn có điều kiện?" />
+        <ArticleSubheading title="4 quỹ CFD nhóm Tier 2" />
         <ArticleParagraph>
-          Bốn quỹ <strong>Hola Prime</strong>, <strong>E8 Markets</strong>, <strong>IQ Capital CFD</strong> và <strong>The Trading Pit</strong> đều có lượng người dùng thật và vẫn đang trả thưởng, nhưng mỗi quỹ lại mang theo ít nhất một rào cản kỹ thuật khiến người đánh rau dưa vốn nhỏ phải tính toán rất kỹ:
+          Hola Prime, E8 Markets, IQ Capital CFD và The Trading Pit đều vẫn trả thưởng, nhưng mỗi quỹ gắn ít nhất một rào cản kỹ thuật khiến người vốn nhỏ phải cân nhắc trước khi mua.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1334,7 +1323,7 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
                 <Table.Head>Giá $5K / $10K</Table.Head>
                 <Table.Head>Drawdown (FAQ)</Table.Head>
                 <Table.Head>Cơ chế Payout</Table.Head>
-                <Table.Head>Chỉ nên chọn khi...</Table.Head>
+                <Table.Head>Chỉ nên chọn khi</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1359,12 +1348,12 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
       {/* ============================================================ */}
       <ArticleSection
         id="nhom-crypto-nen-chon"
-        title="Nhánh Crypto 24/7: Top 3 gói nên chọn (Breakout, Propr, HyroTrader) vs. CFT & Vest"
-        subtitle="Giao dịch cuối tuần, rút USDC trực tiếp về ví không qua ngân hàng trung gian — nhưng khác biệt giữa 5 quỹ Crypto nằm ở minh bạch on-chain và hình học rủi ro."
+        title="Nhánh Crypto 24/7: 3 chọn & 2 tránh"
+        subtitle="Rút USDC trực tiếp về ví cuối tuần, nhưng cần tránh gói Turbo 3% mỏng."
         icon={CoinsIcon}
       >
         <ArticleParagraph>
-          Nếu bạn bận làm giờ hành chính, chủ yếu giao dịch buổi tối hoặc cuối tuần và muốn nhận tiền qua ví <strong>USDC/USDT</strong> thay vì khai báo ngân hàng/Rise, nhánh quỹ Crypto là giải pháp rất gọn. Tuy nhiên, đòn bẩy và tốc độ giật râu của BTC/ETH/Altcoin khiến <strong>biên độ lỗ 3% (gói Turbo) trở thành cạm bẫy chết người</strong>. Hãy ưu tiên cấu hình <strong>5%–8% Static DD</strong> từ ba quỹ đứng đầu dưới đây.
+          Nhánh Crypto hợp người chỉ rảnh buổi tối hoặc cuối tuần và muốn nhận USDC/USDT thẳng về ví. Vì BTC/ETH giật râu nhanh hơn FX, hãy ưu tiên gói 5%–8% Static DD ở ba quỹ đầu thay vì ham rẻ gói Turbo 3%.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1375,8 +1364,8 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
                 <Table.Head>Hạ tầng &amp; Hậu thuẫn</Table.Head>
                 <Table.Head>Giá $5K / $10K</Table.Head>
                 <Table.Head>Hình học rủi ro</Table.Head>
-                <Table.Head>Luật đặc thù (FAQ)</Table.Head>
-                <Table.Head>Payout &amp; Kiểm chứng</Table.Head>
+                <Table.Head>Luật đặc thù</Table.Head>
+                <Table.Head>Payout</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1398,32 +1387,30 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
 
         <ArticleCallout
           variant="warning"
-          title="3 chi tiết FAQ đắt giá ở nhánh Crypto mà bảng quảng cáo thường bỏ qua"
+          title="3 chi tiết FAQ nhánh Crypto dễ bị bỏ sót"
           icon={AlertTriangleIcon}
         >
-          <p>
-            <strong>1. Breakout Prop đã ngừng bán 2-Step cho người mua mới:</strong> Hiện chỉ mở 1-Step Classic ($45/$85), Pro ($33/$65) và Turbo ($20/$40). Lỗ ngày 3% reset lúc <strong>00:30 UTC (07:30 sáng VN)</strong> và đo trên cả lệnh đang mở. Hãy chọn <strong>Classic ($45)</strong> để có 6% Static DD thay vì ham rẻ Turbo $20 (chỉ 3% DD).
-          </p>
-          <p>
-            <strong>2. Propr có cơ chế Full Profit Sweep:</strong> Dù minh bạch số 1 với $4,58M payout on-chain (trung vị 2h58m) và hỗ trợ bot/API, mỗi lần bấm rút trên Propr sẽ quét toàn bộ phần lãi vượt vốn gốc (tách 80% về ví bạn, 20% về quỹ) và đưa tài khoản về lại đúng vạch xuất phát.
-          </p>
-          <p>
-            <strong>3. Crypto Fund Trader (CFT) tách bẫy Ascend và Break:</strong> Gói <em>Ascend</em> không cấp tài khoản funded dài hạn mà tự đóng sau Phase 2 để trả một phiếu học bổng cố định ($210 cho $5K; $420 cho $10K) và cấm tin ±2 phút. Trong khi đó gói <em>Break</em> bán phí vào rẻ nhưng thu thêm <strong>Activation Fee</strong> rất cao ($198–$328) sau khi bạn pass.
-          </p>
+          <ArticleList spacing="tight">
+            <li>Breakout Prop đã ngừng bán 2-Step cho người mới; hiện chỉ còn 1-Step Classic ($45/$85), Pro ($33/$65) và Turbo ($20/$40). Lỗ ngày 3% reset lúc 00:30 UTC (07:30 sáng VN) trên cả lệnh đang mở, nên Classic $45 (6% Static) an toàn hơn Turbo $20 (3% Static).</li>
+            <li>Propr minh bạch on-chain với $4,58M payout (trung vị 2h58m) và hỗ trợ bot/API, nhưng áp Full Profit Sweep: mỗi lần rút sẽ quét toàn bộ lãi vượt vốn gốc (80% về ví, 20% về quỹ).</li>
+            <li>Crypto Fund Trader tách hai bẫy rõ: gói Ascend tự đóng sau Phase 2 để trả học bổng một lần ($210 cho $5K, $420 cho $10K, cấm tin ±2 phút), còn gói Break thu Activation Fee $198–$328 sau khi pass.</li>
+          </ArticleList>
         </ArticleCallout>
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
-      {/* SECTION 5: BỘ LỌC TƯƠNG TÁC & MÔ PHỎNG DÒNG TIỀN RAU DƯA     */}
+      {/* SECTION 5: BỘ LỌC TƯƠNG TÁC & MÔ PHỎNG DÒNG TIỀN             */}
       {/* ============================================================ */}
       <ArticleSection
         id="bo-loc-chon-goi-tuong-tac"
-        title="Bộ lọc Chọn Quỹ & Mô phỏng Dòng tiền 'Rau Dưa' theo Ngân sách (Tương tác)"
-        subtitle="Chọn đúng cỡ ví, thị trường quen tay và phong cách giao dịch của bạn để lấy ngay 2 đề xuất cụ thể kèm bảng tính quản trị rủi ro."
+        title="Bộ lọc ngân sách & dòng tiền"
+        subtitle="Chọn cỡ ví, thị trường và ưu tiên để lấy 2 gói hợp nhất kèm rủi ro 0,5%/lệnh."
         icon={FilterIcon}
       >
         <ArticleParagraph>
-          Thay vì phải tự nhớ hàng trăm thông số từ 17 trang FAQ, bạn chỉ cần chọn 3 tiêu chí sát nhất với tình hình hiện tại của mình bên dưới. Hệ thống sẽ trả về <strong>Top 2 gói phù hợp nhất</strong>, quy đổi ra chi phí hiệu dụng trên mỗi $100 Drawdown, mức rủi ro tối đa 0,5%/lệnh và dòng tiền ròng kỳ vọng khi đánh đều 3%–5%/tháng.
+          Chọn ba thông số bên dưới để lọc nhanh từ 17 trang FAQ. Công cụ tính luôn phí trên mỗi $100 Max DD, rủi ro tối đa 0,5%/lệnh và lợi nhuận ròng kỳ vọng ở mức 3%–5%/tháng.
         </ArticleParagraph>
 
         <ArticleCard className="p-4 sm:p-5 space-y-5 my-5">
@@ -1542,10 +1529,10 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
                   </div>
                 </div>
                 <p className="text-xs leading-relaxed text-foreground">
-                  <strong>Vì sao hợp:</strong> {pick.whyFit}
+                  Lý do hợp: {pick.whyFit}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <strong>Lưu ý FAQ:</strong> {pick.watchOut}
+                  Lưu ý FAQ: {pick.watchOut}
                 </p>
               </div>
             ))}
@@ -1554,7 +1541,7 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
           <div className="rounded-xl border border-border bg-card p-4 space-y-2">
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-primary">
               <CalculatorIcon className="h-3.5 w-3.5" />
-              <span>Thông số vận hành đề xuất cho gói Ưu tiên 1 ({primaryPick.firm} · {formatUsd(primaryPick.accountSize)})</span>
+              <span>Thông số vận hành cho {primaryPick.firm} ({formatUsd(primaryPick.accountSize)})</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
               <div>
@@ -1564,27 +1551,27 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-muted-foreground">Rủi ro tối đa / lệnh (0,5%)</div>
+                <div className="text-[11px] text-muted-foreground">Rủi ro / lệnh (0,5%)</div>
                 <div className="font-mono text-base font-bold text-foreground tabular-nums">
                   {formatUsd(primaryRiskPerTrade)}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-muted-foreground">Trần lỗ ngày tự khóa (50% DD)</div>
+                <div className="text-[11px] text-muted-foreground">Trần lỗ ngày tự khóa (50%)</div>
                 <div className="font-mono text-base font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                   {formatUsd(primarySelfDailyCap)}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-muted-foreground">Rau dưa net (3%–5%/tháng)</div>
+                <div className="text-[11px] text-muted-foreground">Lãi net (3%–5%/tháng)</div>
                 <div className="font-mono text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                   {formatUsd(primaryNet3Pct)}–{formatUsd(primaryNet5Pct)}
                 </div>
               </div>
             </div>
             <p className="text-xs text-muted-foreground pt-1">
-              Ngưỡng rút tối thiểu của gói này là <strong>{formatUsd(primaryPick.minPayoutUsd)}</strong> (tỷ lệ chia {primaryPick.splitPct}%). Khi đạt mức lãi 3%–5%/tháng, bạn cần khoảng{" "}
-              <strong>{primaryNet3Pct >= primaryPick.minPayoutUsd ? "1 chu kỳ (2–4 tuần)" : "2 chu kỳ tích lũy"}</strong> để nhận đủ khoản rút đầu tiên.
+              Min rút {formatUsd(primaryPick.minPayoutUsd)} (chia {primaryPick.splitPct}%). Ở nhịp 3%–5%/tháng, bạn cần khoảng{" "}
+              {primaryNet3Pct >= primaryPick.minPayoutUsd ? "1 chu kỳ (2–4 tuần)" : "2 chu kỳ tích lũy"} cho lượt rút đầu tiên.
             </p>
           </div>
         </ArticleCard>
@@ -1592,18 +1579,29 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
         <PropBudgetPayoutExpectancyChart />
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
-      {/* SECTION 6: DANH SÁCH ĐỎ 6 QUỸ TIER 3 CẦN TRÁNH               */}
+      {/* SECTION 6: DANH SÁCH ĐỎ 6 QUỸ TIER 3                         */}
       {/* ============================================================ */}
       <ArticleSection
         id="danh-sach-do-can-tranh"
-        title="6 quỹ Tier 3 cần tránh khi vốn mỏng: Từ bẫy cap $100 tới MFF tái sinh & UZO 2026"
-        subtitle="Tiền túi eo hẹp thì càng không có dư địa để đánh cược vào các quỹ thiếu minh bạch, mới mở lại hoặc gài trần rút tiền."
+        title="6 quỹ Tier 3 cần tránh khi vốn mỏng"
+        subtitle="Vốn nhỏ không đủ dư địa thử các quỹ mới mở lại, phí rút nặng hoặc gài trần rút."
         icon={ShieldAlertIcon}
       >
         <ArticleParagraph>
-          Trong danh sách 17 kênh Discord, có tới <strong>6 cái tên</strong> tạo cảm giác rất hấp dẫn nhờ quảng cáo phí siêu rẻ hoặc tên tuổi cũ, nhưng khi mở đúng trang FAQ và hồ sơ vận hành tháng 12/2026 thì lộ ra những rủi ro không đáng đánh đổi:
+          Sáu quỹ dưới đây quảng cáo phí mềm hoặc dựa vào tên tuổi cũ, nhưng đối chiếu FAQ tháng 12/2026 lộ ra rủi ro không tương xứng:
         </ArticleParagraph>
+
+        <ArticleList spacing="tight">
+          <li>Next Level Funded khóa trần rút 1 lần $100 (còn $85 sau phí) ở gói Flex $9,90.</li>
+          <li>My Forex Funds vừa tái sinh ngày 23/11/2026 dưới chủ mới Dubai, chưa đủ lịch sử chi trả.</li>
+          <li>UZO (EonStrategy) thu phí rút cố định $19,90 cộng 2,49% và áp Best Day 20%.</li>
+          <li>Funding Traders kéo chu kỳ rút 21 ngày kèm nhiều khiếu nại RMG từ chối payout.</li>
+          <li>Equity Edge dùng luật Consistency 15% khiến 1 ngày thắng lớn phải cày bù ~6,7 lần.</li>
+          <li>Vest Markets cấm API/bot, có 3 sự cố giá năm 2026 và thiếu bảng payout công khai.</li>
+        </ArticleList>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
@@ -1611,8 +1609,8 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
               <Table.Row>
                 <Table.Head>Quỹ cần tránh</Table.Head>
                 <Table.Head>Mồi hút khách</Table.Head>
-                <Table.Head>Sự thật trong FAQ &amp; Hồ sơ 12/2026</Table.Head>
-                <Table.Head>Lý do loại trừ</Table.Head>
+                <Table.Head>Số liệu FAQ (12/2026)</Table.Head>
+                <Table.Head>Lý do loại</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1633,127 +1631,104 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
         </ArticleCard>
 
         <ArticleQuote
-          quote="Một trader vốn nhỏ thua lỗ nặng nhất không phải lúc bị cháy một tài khoản $39, mà là lúc dồn 3 tuần kỷ luật để pass một quỹ lạ rồi nhận email từ chối payout vì 'vi phạm rủi ro nội bộ' hoặc phát hiện trần rút chỉ có $85 sau phí."
-          context="Charterm Research Desk · Kiểm chứng FAQ 17 Quỹ Prop (12/2026)"
+          quote="Thua nặng nhất không phải lúc cháy gói $39, mà là lúc dồn 3 tuần kỷ luật pass một quỹ lạ rồi nhận email từ chối payout hoặc trần rút $85 sau phí."
+          context="Charterm Research Desk · Đối chiếu FAQ 12/2026"
         />
       </ArticleSection>
 
+      <ArticleDivider />
+
       {/* ============================================================ */}
-      {/* SECTION 7: LỘ TRÌNH LẤY MỠ NÓ RÁN NÓ & 5 NGUYÊN TẮC          */}
+      {/* SECTION 7: LỘ TRÌNH 3 TẦNG & 5 NGUYÊN TẮC                    */}
       {/* ============================================================ */}
       <ArticleSection
         id="chien-thuat-giu-tai-khoan-kiem-rau-dua"
-        title="Lộ trình 'lấy mỡ nó rán nó' ($5K -> $10K -> $25K) & 5 nguyên tắc giữ tài khoản"
-        subtitle="Cách biến 1 triệu VNĐ ban đầu thành hệ thống tài khoản $10K–$25K kiếm rau dưa đều mà không phải nạp thêm tiền túi."
+        title="Lộ trình $5K -> $25K & 5 nguyên tắc"
+        subtitle="Biến 1 triệu VNĐ ban đầu thành hai tài khoản độc lập bằng chính tiền payout."
         icon={TrendingUpIcon}
       >
         <ArticleParagraph>
-          Sai lầm lớn nhất của người có ngân sách ~5 triệu VNĐ là dồn trọn một cục vào 1 tài khoản $25K ngay từ lần đầu. Cháy một phát là mất sạch vốn lẫn tâm lý. Thay vào đó, hãy vận hành theo <strong>lộ trình 3 tầng "lấy mỡ nó rán nó"</strong>:
+          Thay vì dồn trọn 5 triệu VNĐ vào một gói $25K ngay lần đầu, hãy đi theo lộ trình ba tầng dùng tiền rút thưởng để mở rộng cỡ vốn:
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026/lo-trinh-3-tang-ngan-sach-kiem-rau-dua.jpg"
           alt="Lộ trình 3 tầng nâng cỡ tài khoản Prop Firm bằng tiền payout từ 5K lên 10K và 25K"
-          caption="Chiến lược nâng cấp cỡ tài khoản bằng chính tiền rút thưởng: dùng $39–$45 mua bước đệm đầu tiên, dùng payout đầu tiên hoàn vốn túi và mua tài khoản $10K thứ hai để phân tán rủi ro đối tác."
+          caption="Nâng cấp từ $5K lên $10K–$25K bằng tiền payout giúp đưa rủi ro vốn túi về 0 sau lượt rút đầu."
         />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-4">
           <ArticleCard className="p-4 space-y-1.5">
             <div className="flex items-center gap-2 font-mono text-xs text-primary">
               <WalletIcon className="h-3.5 w-3.5" />
-              <span>TẦNG 1 · VỐN TÚI ($35–$45)</span>
+              <span>Tầng 1 · Vốn túi ($35–$45)</span>
             </div>
             <div className="font-serif font-semibold text-foreground">
-              1 tài khoản $5K làm máy in học phí
+              1 gói $5K làm bước đệm
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Chọn <strong>The5ers Classic $5K ($39)</strong> hoặc <strong>Breakout Classic $5K ($45)</strong> (hoặc Maven 2-Step $5K $22). Mục tiêu duy nhất: chứng minh bạn pass và rút được <strong>payout đầu tiên $150–$200</strong>.
+              Chọn The5ers Classic $5K ($39), Breakout Classic $5K ($45) hoặc Maven 2-Step $5K ($22). Mục tiêu đầu tiên là rút về $150–$200.
             </p>
           </ArticleCard>
 
           <ArticleCard className="p-4 space-y-1.5">
             <div className="flex items-center gap-2 font-mono text-xs text-primary">
               <AwardIcon className="h-3.5 w-3.5" />
-              <span>TẦNG 2 · TIỀN QUỸ ($0 VỐN TÚI)</span>
+              <span>Tầng 2 · $0 vốn túi</span>
             </div>
             <div className="font-serif font-semibold text-foreground">
-              Lấy Payout 1 mua FTMO / 5ers $10K
+              Lấy Payout 1 mua gói $10K
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Khi rút về $200 net từ tài khoản $5K: cất lại $40 hoàn vốn túi ban đầu, trích <strong>$62–$89</strong> mua 1 gói <strong>FTMO 2-Step $10K</strong>, phần dư ~$70–$90 bỏ túi tiêu rau dưa. Lúc này rủi ro tiền túi bằng 0.
+              Rút $200 net từ $5K: hoàn lại $40 vốn túi, trích $62–$89 mua FTMO 2-Step $10K, phần dư ~$71–$98 giữ tiêu dùng.
             </p>
           </ArticleCard>
 
           <ArticleCard className="p-4 space-y-1.5">
             <div className="flex items-center gap-2 font-mono text-xs text-primary">
               <TrendingUpIcon className="h-3.5 w-3.5" />
-              <span>TẦNG 3 · DÒNG TIỀN ĐỀU ($15K–$35K)</span>
+              <span>Tầng 3 · $15K–$35K</span>
             </div>
             <div className="font-serif font-semibold text-foreground">
-              Vận hành song song 2 quỹ độc lập
+              Chạy song song 2 quỹ Tier 1
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Giữ song song 2 tài khoản ở 2 quỹ Tier 1 (ví dụ FTMO $10K + The5ers $5K/$10K hoặc thêm Breakout $10K). Chỉ cần mỗi tài khoản đều tay <strong>3%–4%/tháng</strong> là đủ tạo dòng tiền phụ bền bỉ mà không chịu áp lực.
+              Ví dụ FTMO $10K + The5ers $5K/$10K (hoặc thêm Breakout $10K). Đánh đều 3%–4%/tháng trên mỗi quỹ để giảm rủi ro phụ thuộc một nơi.
             </p>
           </ArticleCard>
         </div>
 
-        <ArticleSubheading title="5 nguyên tắc sống sót bắt buộc để không cháy tài khoản rau dưa" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-4">
-          <ArticleCard className="p-4 space-y-1">
-            <div className="font-semibold text-sm text-foreground">1. Rủi ro cố định 0,4%–0,5% mỗi lệnh</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Trên $5K là <strong>$20–$25/lệnh</strong>; trên $10K là <strong>$40–$50/lệnh</strong>. Với mức này, bạn phải thua liên tiếp 20 lệnh mới chạm sàn 10% Static DD — dư sức sống qua mọi chuỗi nhiễu thị trường.
-            </p>
-          </ArticleCard>
-          <ArticleCard className="p-4 space-y-1">
-            <div className="font-semibold text-sm text-foreground">2. Tự khóa lỗ ngày ở mức 50% Daily DD của quỹ</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Quỹ cho lỗ ngày 5% thì tự chốt trần <strong>2%–2,5%</strong> (thua 2 lệnh nghỉ luôn phiên đó); quỹ Crypto cho 3% thì tự chốt <strong>1,5%</strong>. Tuyệt đối không để một ngày tilt xóa sạch công sức 2 tuần.
-            </p>
-          </ArticleCard>
-          <ArticleCard className="p-4 space-y-1">
-            <div className="font-semibold text-sm text-foreground">3. Nhớ đúng đồng hồ Reset theo giờ Việt Nam (mùa đông)</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              <strong>05:00 sáng VN:</strong> The5ers, E8 Markets, Hola Prime · <strong>06:00 sáng VN:</strong> FTMO · <strong>07:00 sáng VN:</strong> Maven, Propr, HyroTrader · <strong>07:30 sáng VN:</strong> Breakout. Tránh giữ lệnh lỗ thả nổi lớn đi qua giờ reset vì spread giãn mạnh.
-            </p>
-          </ArticleCard>
-          <ArticleCard className="p-4 space-y-1">
-            <div className="font-semibold text-sm text-foreground">4. Tránh hẳn cửa sổ tin đỏ ±5 phút ở mọi quỹ</div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Dù luật ghi ±2 phút (The5ers, FTMO Standard, Maven) hay ±5 phút (E8), hãy đặt thói quen chung là đóng hoặc không mở mới lệnh quanh CPI, NFP, FOMC ±5 phút — vừa tránh vi phạm, vừa tránh trượt giá SL Vàng.
-            </p>
-          </ArticleCard>
-        </div>
-
-        <ArticleCallout
-          variant="success"
-          title="5. Quy tắc chia ngân sách 1/3 khi bắt đầu"
-          icon={ClockIcon}
-        >
-          <p>
-            Nếu tổng số tiền bạn sẵn sàng chi cho Prop Firm là <strong>$120 (~3 triệu VNĐ)</strong>, đừng mua một gói $120. Hãy mua một gói <strong>$35–$45</strong> và giữ lại <strong>$75–$85</strong> làm hai mạng dự phòng (hoặc chờ pass xong dùng mua gói thứ hai). Có mạng dự phòng trong ví làm giảm đáng kể áp lực tâm lý khi vào lệnh.
-          </p>
-        </ArticleCallout>
+        <ArticleSubheading title="5 nguyên tắc giữ tài khoản" />
+        <ArticleList ordered>
+          <li>Cố định rủi ro 0,4%–0,5% mỗi lệnh ($20–$25 trên $5K, $40–$50 trên $10K) để chịu được chuỗi 20 lệnh thua liên tiếp trước vạch 10% Static DD.</li>
+          <li>Tự khóa lỗ ngày ở 50% hạn mức của quỹ: quỹ cho 5% thì nghỉ ở 2%–2,5%, quỹ Crypto cho 3% thì nghỉ ở 1,5%.</li>
+          <li>Canh đúng giờ reset mùa đông Việt Nam: 05:00 (The5ers, E8, Hola Prime), 06:00 (FTMO), 07:00 (Maven, Propr, HyroTrader) và 07:30 (Breakout).</li>
+          <li>Đứng ngoài cửa sổ tin đỏ CPI, NFP, FOMC ±5 phút ở mọi quỹ dù luật ghi ±2 phút để tránh trượt giá SL Vàng và vi phạm ngoài ý muốn.</li>
+          <li>Chia ngân sách làm ba phần khi bắt đầu: có $120 (~3 triệu VNĐ) thì mua một gói $35–$45 và giữ lại $75–$85 làm hai mạng dự phòng.</li>
+        </ArticleList>
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 8: CHỐT CHỌN TRONG 30 GIÂY, CHECKLIST & NGUỒN        */}
+      {/* SECTION 8: CHỐT NHANH, CHECKLIST 7 BƯỚC & NGUỒN              */}
       {/* ============================================================ */}
       <ArticleSection
         id="checklist-va-ket-luan"
-        title="Chốt chọn trong 30 giây, Checklist 7 bước đọc FAQ & Nguồn đối chiếu 17 quỹ"
-        subtitle="Bảng tóm gọn hành động ngay theo 4 chân dung phổ biến nhất và danh sách nguồn FAQ chính thức để tự kiểm tra lại trước lúc thanh toán."
+        title="Chốt nhanh, Checklist 7 bước & nguồn"
+        subtitle="Bảng chọn theo 4 chân dung phổ biến và 12 cổng FAQ chính thức để kiểm tra lại."
         icon={BookOpenIcon}
       >
+        <ArticleParagraph>
+          Nếu cần chốt ngay trong 30 giây, đối chiếu ví và thị trường quen tay của bạn ở bảng dưới.
+        </ArticleParagraph>
+
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
                 <Table.Head>Chân dung &amp; Ngân sách</Table.Head>
-                <Table.Head>Lựa chọn số 1</Table.Head>
+                <Table.Head>Chọn số 1</Table.Head>
                 <Table.Head>Phương án thay thế</Table.Head>
-                <Table.Head>Kỳ vọng rau dưa (3%–5%)</Table.Head>
+                <Table.Head>Kỳ vọng 3%–5%</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -1773,38 +1748,25 @@ export function ChonQuyPropFirmVuaTuiTienKiemRauDuaArticle() {
           </Table>
         </ArticleCard>
 
-        <ArticleSubheading title="Checklist 7 bước bắt buộc kiểm tra trên FAQ trước khi quẹt thẻ" />
-        <div className="space-y-2 my-4">
-          {[
-            "Kiểm tra lại Max Drawdown là Static (tĩnh) hay Trailing (chạy theo equity/balance) — ưu tiên Static cho người mới.",
-            "Xác nhận công thức Daily Drawdown đo trên Balance đầu ngày hay max(Balance, Equity) và quy đổi sang giờ Việt Nam.",
-            "Tìm cụm từ 'Consistency Rule' hoặc 'Best Day Rule' trong FAQ của đúng gói sắp mua (nhiều quỹ miễn ở 2-Step nhưng gài ở 1-Step/Instant).",
-            "Kiểm tra có phí ẩn sau khi pass (Activation Fee) hay trần rút tiền (Payout Cap) ở 1–2 lần rút đầu hay không.",
-            "Đọc rõ ngưỡng rút tối thiểu (Min Payout) và phí rút (0% ở FTMO/Propr/Breakout so với 3,5% ở The5ers hoặc $19,90 + 2,49% ở UZO).",
-            "Xác nhận luật tin tức (±2 phút hay ±5 phút, có tính lệnh chạm SL/TP tự động như Maven không) và thời gian giữ lệnh tối thiểu (15s–120s).",
-            "Kiểm tra danh sách quốc gia hạn chế KYC đối với Việt Nam (ví dụ E8 Markets giới hạn trần $200K và cấm mảng CME Futures cho VN).",
-          ].map((item, index) => (
-            <div
-              key={item}
-              className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5 text-xs sm:text-sm text-foreground"
-            >
-              <CheckCircle2Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-              <span>
-                <strong className="font-mono mr-1.5">0{index + 1}.</strong>
-                {item}
-              </span>
-            </div>
-          ))}
-        </div>
+        <ArticleSubheading title="Checklist 7 bước đọc FAQ trước khi trả tiền" />
+        <ArticleList ordered spacing="tight">
+          <li>Xác nhận Max Drawdown là Static hay Trailing; ưu tiên Static khi vốn nhỏ.</li>
+          <li>Kiểm tra Daily Drawdown đo trên Balance đầu ngày hay max(Balance, Equity) và đổi sang giờ Việt Nam.</li>
+          <li>Tìm mục Consistency Rule hoặc Best Day Rule của đúng gói sắp mua vì nhiều quỹ miễn ở 2-Step nhưng gài ở 1-Step/Instant.</li>
+          <li>Đọc kỹ phí ẩn sau khi pass (Activation Fee) và trần rút tiền (Payout Cap) ở 1–2 lần đầu.</li>
+          <li>So sánh min payout và phí rút (0% ở FTMO/Propr/Breakout so với 3,5% ở The5ers hay $19,90 + 2,49% ở UZO).</li>
+          <li>Xác nhận cửa sổ cấm tin (±2 hay ±5 phút, có tính chạm SL/TP tự động như Maven không) và thời gian giữ lệnh tối thiểu (15s–120s).</li>
+          <li>Kiểm tra hạn chế KYC cho Việt Nam (ví dụ E8 Markets giới hạn trần $200K và cấm mảng CME Futures).</li>
+        </ArticleList>
 
-        <ArticleSubheading title="Nguồn FAQ & Tài liệu chính thức đã đối chiếu (04/12/2026)" />
+        <ArticleSubheading title="Nguồn FAQ đối chiếu (04/12/2026)" />
         <ArticleCard className="p-0 overflow-hidden my-4">
           <Table density="compact" striped framed>
             <Table.Header>
               <Table.Row>
                 <Table.Head>Quỹ</Table.Head>
                 <Table.Head>Cổng FAQ / Rulebook gốc</Table.Head>
-                <Table.Head>Nội dung đã kiểm chứng</Table.Head>
+                <Table.Head>Nội dung kiểm chứng</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>

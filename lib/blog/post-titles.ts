@@ -9,7 +9,7 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026": "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
   "hypernova-onchain-prop-firm-luat-so-lieu-va-co-che-2026": "Hypernova 2026: Quỹ Perps Arbitrum, luật v1.6 và payout 6,2 giây",
   "equity-edge-prop-firm-luat-so-lieu-va-co-che-2026": "Equity Edge 2026: 7 mô hình, luật Trailing và Consistency 15%",
-  "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
+  "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026": "Chọn quỹ Prop Firm vừa túi tiền 2026: Rà soát 17 quỹ CFD & Crypto",
   "e8-markets-prop-firm-luat-so-lieu-va-co-che-2026": "E8 Markets 2026: Luật 5 gói SimFi™, Drawdown và lưu ý cho trader Việt",
   "ban-do-4-quy-prop-firm-2026-gft-ftmo-the5ers-e8-markets": "Bản đồ 4 quỹ Prop Firm 2026: FTMO, The5ers, GFT và E8 Markets",
   "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te": "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",

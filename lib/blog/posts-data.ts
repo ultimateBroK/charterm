@@ -415,15 +415,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "chon-quy-prop-firm-vua-tui-tien-kiem-rau-dua-2026",
-    title: "Chọn Quỹ Prop Firm Vừa Túi Tiền & Kiếm 'Rau Dưa' 2026: Kiểm chứng FAQ 17 Quỹ (12 CFD + 5 Crypto), Top Gói Theo Ngân Sách & Lộ Trình Giữ Tài Khoản",
+    title: "Chọn quỹ Prop Firm vừa túi tiền 2026: Rà soát 17 quỹ CFD & Crypto",
     subtitle:
-      "Phân tích thực dụng từ FAQ chính thức của 17 quỹ Prop Firm (The5ers, FTMO, Maven Trading, Breakout Prop, Propr, HyroTrader, Hola Prime, E8 Markets, IQ Capital, The Trading Pit, CFT, MFF, UZO, Next Level Funded, Funding Traders, Equity Edge, Vest Markets): công thức Chi phí / $100 Drawdown thực, bộ lọc chọn gói tương tác và danh sách 6 quỹ cần tránh khi vốn mỏng.",
+      "Đối chiếu FAQ 12 quỹ CFD và 5 quỹ Crypto (04/12/2026): công thức Chi phí / $100 Drawdown, 6 quỹ Tier 1, 6 quỹ cần tránh và bộ lọc ngân sách.",
     excerpt:
-      "Cẩm nang chọn quỹ Prop Firm vừa túi tiền cho trader muốn kiếm dòng tiền phụ ('rau dưa') ổn định cuối năm 2026: đối chiếu FAQ 12 quỹ CFD và 5 quỹ Crypto, vạch trần bẫy giá rẻ $9,90–$20, đề xuất Top gói theo 3 tầng ngân sách ($22–$250), lộ trình 'lấy mỡ nó rán nó' từ $5K lên $10K–$25K và bộ lọc tương tác tính rủi ro 0,5%/lệnh.",
+      "Cẩm nang chọn quỹ Prop Firm vừa túi tiền cho trader kiếm dòng tiền phụ ('rau dưa') cuối 2026: rà soát FAQ 17 quỹ, công thức Chi phí / $100 Static DD, bộ lọc tương tác và lộ trình 3 tầng từ $5K lên $10K–$25K.",
     category: "prop-firms",
     categoryName: "Cẩm nang Chọn Quỹ · 17 Prop Firms",
     themeColor: "emerald",
-    readTime: "24 phút đọc",
+    readTime: "12 phút đọc",
     date: "4 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
