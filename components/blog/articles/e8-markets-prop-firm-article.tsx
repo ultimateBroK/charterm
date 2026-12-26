@@ -272,10 +272,10 @@ const BEHAVIOR_RULES_ROWS = [
     e8Classic: "Cho phép (chú ý equity đầu ngày)",
   },
   {
-    rule: "Inactivity",
+    rule: "Inactivity (CME Futures: 7 ngày)",
     e8One: "60 ngày (đóng ≥1 lệnh, kể cả 0,1 lot)",
     e8Pro: "60 ngày (gồm TK mới chưa trade)",
-    e8Classic: "60 ngày (Futures: 7 ngày)",
+    e8Classic: "60 ngày (Classic/Perpetual)",
   },
   {
     rule: "EA & Copy trade",
