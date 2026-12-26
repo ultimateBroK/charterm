@@ -42,8 +42,8 @@ STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
 ## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
 CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
-EXPECT: 0 fail across all 269 TS test files
-STATUS: VERIFIED PASS (2,220 pass, 0 fail across 269 files; 28,251 expect() calls)
+EXPECT: 0 fail across all 267 TS test files
+STATUS: VERIFIED PASS (2,204 pass, 0 fail across 267 files; 28,212 expect() calls)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
 CHECK: bun run typecheck && bun run build
