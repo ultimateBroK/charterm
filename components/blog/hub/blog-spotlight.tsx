@@ -206,9 +206,9 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />
 
           {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[384px]">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[384px] lg:h-[432px] xl:h-[456px]">
           {/* Left 6 Cols — Framed Cover Artwork Plate */}
-          <div className="lg:col-span-6 p-[12px] pb-[8px] sm:p-6 lg:p-[24px] lg:pr-[12px] flex items-center lg:h-full">
+          <div className="lg:col-span-6 p-[12px] pb-[8px] sm:p-6 lg:p-[24px] lg:pr-[12px] flex items-center lg:h-full lg:min-h-0">
             <div
               ref={plateRef}
               onMouseMove={handlePlatePointerMove}
@@ -284,8 +284,8 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
           </div>
 
           {/* Right 6 Cols — Editorial Headline, Excerpt, Stats & CTA */}
-          <article className="blog-spotlight-copy lg:col-span-6 relative flex flex-col justify-between lg:h-full overflow-hidden">
-            <div className="relative z-10 flex-1">
+          <article className="blog-spotlight-copy lg:col-span-6 relative flex flex-col justify-between h-[332px] sm:h-[348px] lg:h-full min-h-0 overflow-hidden">
+            <div className="relative z-10 flex-1 min-h-0 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={`copy-${activePost.slug}`}
@@ -293,59 +293,64 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
                   transition={{ duration: 0.2, ease: STAGE_EASE }}
-                  className="relative flex flex-col h-full"
+                  className="relative flex flex-col justify-center h-full min-h-0 gap-2.5 sm:gap-3"
                 >
-                  <div className="my-auto space-y-2.5 sm:space-y-3 py-1">
-                    <div
-                      className="border-s-2 ps-[calc(var(--copy-inset)-2px)] space-y-[4px] sm:space-y-2 transition-colors duration-500"
-                      style={{ borderColor: "var(--cover-accent)" }}
-                    >
-                      <div className="flex flex-wrap items-center gap-x-[5px] sm:gap-x-2 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
-                        <span
-                          className={cn(
-                            "uppercase tracking-[0.12em] font-medium",
-                            getBlogCategoryTextClass(activePost.category),
-                          )}
-                        >
-                          {activePost.categoryName}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{activePost.readTime}</span>
-                      </div>
-
-                      <Link
-                        to="/blog/$slug"
-                        params={{ slug: activePost.slug }}
-                        className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+                  <div
+                    className="border-s-2 ps-[calc(var(--copy-inset)-2px)] space-y-[4px] sm:space-y-2 py-0.5 transition-colors duration-500 min-w-0"
+                    style={{ borderColor: "var(--cover-accent)" }}
+                  >
+                    <div className="flex flex-nowrap items-center gap-x-[5px] sm:gap-x-2 font-mono text-micro tabular-nums text-muted-foreground min-w-0">
+                      <span
+                        className={cn(
+                          "uppercase tracking-[0.12em] font-medium truncate min-w-0",
+                          getBlogCategoryTextClass(activePost.category),
+                        )}
                       >
-                        <h2 className="font-serif font-medium text-xl sm:text-[25px] lg:text-[28px] xl:text-[31px] tracking-[-0.025em] leading-[1.2] sm:py-0.5 text-foreground group-hover:text-primary transition-colors text-balance">
-                          {activePost.title}
-                        </h2>
-                      </Link>
-
-                      <p className="text-[13.5px] sm:text-[14.5px] text-muted-foreground leading-[1.55] line-clamp-2 xl:line-clamp-3 max-w-[58ch] text-pretty">
-                        {activePost.excerpt}
-                      </p>
+                        {activePost.categoryName}
+                      </span>
+                      <span aria-hidden="true" className="shrink-0">·</span>
+                      <span className="shrink-0 whitespace-nowrap">{activePost.readTime}</span>
                     </div>
 
-                    {activePost.stats && activePost.stats.length > 0 && (
-                      <dl className="ms-(--copy-inset) divide-y divide-border-subtle text-xs leading-relaxed tabular-nums">
-                        {activePost.stats.slice(0, 3).map((stat) => (
-                          <div key={stat.label} className="flex flex-wrap items-baseline justify-between gap-x-[12px] max-sm:gap-y-px py-[4px] sm:py-1.5">
-                            <dt className="text-muted-foreground">{stat.label}</dt>
-                            <dd className="font-medium text-foreground">{stat.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
+                    <Link
+                      to="/blog/$slug"
+                      params={{ slug: activePost.slug }}
+                      className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+                    >
+                      <h2 className="font-serif font-medium text-xl sm:text-[25px] lg:text-[27px] xl:text-[30px] tracking-[-0.025em] leading-[1.2] sm:py-0.5 text-foreground group-hover:text-primary transition-colors text-balance line-clamp-3 sm:line-clamp-4">
+                        {activePost.title}
+                      </h2>
+                    </Link>
+
+                    <p className="text-[13.5px] sm:text-[14.5px] text-muted-foreground leading-[1.52] line-clamp-2 max-w-[58ch] text-pretty">
+                      {activePost.excerpt}
+                    </p>
                   </div>
+
+                  {activePost.stats && activePost.stats.length > 0 && (
+                    <dl className="ms-(--copy-inset) divide-y divide-border-subtle text-[11px] sm:text-xs leading-relaxed tabular-nums shrink-0">
+                      {activePost.stats.slice(0, 3).map((stat) => (
+                        <div
+                          key={stat.label}
+                          className="flex flex-nowrap items-baseline justify-between gap-x-[10px] sm:gap-x-[12px] py-[4px] sm:py-1.5 min-w-0"
+                        >
+                          <dt className="text-muted-foreground truncate min-w-0 shrink-0 max-w-[48%]">
+                            {stat.label}
+                          </dt>
+                          <dd className="font-medium text-foreground truncate min-w-0 text-right">
+                            {stat.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </div>
 
             {/* Bottom Colophon Row */}
             <div className="relative z-10 flex items-center justify-between gap-3 ms-(--copy-inset) pt-[8px] sm:pt-3 border-t border-border-subtle shrink-0">
-            <div className="min-w-0 text-micro font-mono tabular-nums text-muted-foreground text-pretty">
+            <div className="min-w-0 flex-1 truncate text-micro font-mono tabular-nums text-muted-foreground">
               <span className="font-sans font-medium text-[13px] text-foreground">
                 {activePost.author.name}
               </span>

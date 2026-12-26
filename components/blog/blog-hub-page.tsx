@@ -292,11 +292,11 @@ export function BlogHubPage() {
               <span className="shrink-0">{post.readTime}</span>
             </div>
 
-            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] py-0.5 text-pretty lg:min-h-[2.52em] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
+            <h3 className="font-serif font-medium text-[17.5px] sm:text-[18.5px] leading-[1.26] py-0.5 text-pretty md:min-h-[2.52em] tracking-[-0.015em] text-foreground group-hover:text-primary transition-colors line-clamp-2">
               {post.title}
             </h3>
 
-            <p className="text-[13px] text-muted-foreground leading-[1.56] line-clamp-2">
+            <p className="text-[13px] text-muted-foreground leading-[1.56] md:min-h-[3.12em] line-clamp-2">
               {post.excerpt}
             </p>
           </div>
