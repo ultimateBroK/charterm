@@ -791,15 +791,15 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "iq-capital-prop-firm-luat-so-lieu-va-co-che-2026",
-    title: "Giải mã IQ Capital (iqcapital.io): Hệ sinh thái Crypto–CFD–Futures, bộ luật Core/Flex/Rapid 2026 và những cái bẫy chữ nhỏ",
+    title: "IQ Capital 2026: Luật Core/Flex/Rapid, phí thật và lưu ý rủi ro",
     subtitle:
-      "Nghiên cứu pháp nhân BEYOND IQ CAPITAL Ltd. (Saint Lucia) – luật UAE (Dubai), nhà sáng lập Christoph Radecker, kiểm toán Trustpilot 4,7/5 (697 đánh giá), giải phẫu 4 dòng gói Core/Flex/Rapid/Instant, cơ chế EoD khóa sàn sau payout đầu, Max Position Loss 0,5% (3 Strikes), biểu phí MT5 vs. Volumetrica và lộ trình vốn thật IQ Elite.",
+      "Pháp nhân Saint Lucia–Dubai, Trustpilot 4,7/5 (697 đánh giá), 4 dòng gói, EoD khóa sàn sau payout 1, Max Position Loss 0,5% và lộ trình IQ Elite.",
     excerpt:
-      "Bản phân tích toàn diện quỹ IQ Capital (iqcapital.io) cập nhật 12/2026: hồ sơ pháp lý & mâu thuẫn số liệu, bộ mô phỏng chi phí thực (gồm Activation Fee $129–$999), cơ chế EoD Trailing & Max Position Loss 0,5%, luật Consistency 30%, Scalping 15 giây, 8-Day Inactivity, bảng hoa hồng Volumetrica vs. MT5, lộ trình IQ Elite và chiến thuật tối ưu cho trader Việt Nam.",
+      "Phân tích quỹ IQ Capital (iqcapital.io) cập nhật 12/2026: pháp lý, mâu thuẫn số liệu, bộ mô phỏng gồm Activation Fee $129–$999, EoD Trailing, Max Position Loss 0,5%, Consistency 30%, Scalping 15 giây, luật 8 ngày, phí Volumetrica vs. MT5 và IQ Elite.",
     category: "prop-firms",
     categoryName: "Nghiên cứu Quỹ Prop · Đa tài sản",
     themeColor: "blue",
-    readTime: "24 phút đọc",
+    readTime: "12 phút đọc",
     date: "3 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
