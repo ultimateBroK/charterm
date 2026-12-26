@@ -301,7 +301,7 @@ const SESSION_CLOCK_VN_ROWS = [
     etTime: "08:20–11:30 ET",
     vnWinter: "20:20–23:30",
     vnSummer: "19:20–22:30",
-    note: "Spread dày nhất ngày (~1 tick); khung chính của trader VN.",
+    note: "Thanh khoản dày nhất ngày (~1 tick spread); khung chính của trader VN.",
   },
   {
     session: "Cửa sổ cấm tin Funded TY",
