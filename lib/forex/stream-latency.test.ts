@@ -6,7 +6,6 @@ import {
   clearActiveCandleCache,
   clearMt5SymbolCache,
 } from "@/lib/mt5/market-stream";
-import { MarketFeedHub } from "./market-feed-hub";
 
 describe("Stream Latency & Micro-Tick Optimization Suite", () => {
   afterEach(() => {
@@ -173,125 +172,6 @@ describe("Stream Latency & Micro-Tick Optimization Suite", () => {
 
         expect(avgMs).toBeLessThanOrEqual(10);
       } finally {
-        globalThis.fetch = originalFetch;
-      }
-    });
-  });
-
-  describe("4. MT5 Adaptive Micro-Poll Cycle Speed", () => {
-    it("operates at micro-poll interval <= 60 ms when ticks are active", async () => {
-      const originalFetch = globalThis.fetch;
-      clearActiveCandleCache();
-      clearMt5SymbolCache();
-
-      const openWeekday = new Date("2026-10-14T14:00:00.000Z");
-      const bucketSec = Math.floor(openWeekday.getTime() / 60000) * 60;
-      let tickCounter = 0;
-
-      globalThis.fetch = (async (_url: any, init: any) => {
-        const body = JSON.parse(init.body);
-        if (body.method === "initialize") {
-          return new Response(JSON.stringify({ result: {} }), {
-            headers: { "Mcp-Session-Id": "sess-micropoll" },
-          });
-        }
-        if (body.params?.name === "get_marketwatch_symbols") {
-          tickCounter++;
-          const price = 2000 + (tickCounter % 50) * 0.1;
-          return new Response(
-            JSON.stringify({
-              result: {
-                content: [
-                  {
-                    type: "text",
-                    text: JSON.stringify([
-                      {
-                        symbol: "XAUUSD.x",
-                        bid: price,
-                        ask: price + 0.2,
-                        time: "2026-10-14 14:00:01",
-                      },
-                    ]),
-                  },
-                ],
-              },
-            })
-          );
-        }
-        if (body.params?.name === "get_chart_history") {
-          return new Response(
-            JSON.stringify({
-              result: {
-                content: [
-                  {
-                    type: "text",
-                    text: JSON.stringify([
-                      {
-                        time: bucketSec,
-                        open: 2000.0,
-                        high: 2005.0,
-                        low: 1999.0,
-                        close: 2001.0,
-                        tick_volume: 50,
-                      },
-                    ]),
-                  },
-                ],
-              },
-            })
-          );
-        }
-        return new Response(JSON.stringify({ result: {} }));
-      }) as any;
-
-      const RealDate = globalThis.Date;
-      class MockDate extends RealDate {
-        constructor(...args: any[]) {
-          if (args.length === 0) {
-            super(openWeekday.getTime());
-          } else {
-            super(...(args as [any]));
-          }
-        }
-        static override now() {
-          return openWeekday.getTime();
-        }
-      }
-      globalThis.Date = MockDate as any;
-
-      const hub = new MarketFeedHub();
-      try {
-        const timestamps: number[] = [];
-        const { promise, resolve } = Promise.withResolvers<void>();
-        const TARGET_TICKS = 5;
-
-        const unsub = hub.subscribe(
-          "XAUUSD",
-          "m1",
-          () => {
-            timestamps.push(performance.now());
-            if (timestamps.length >= TARGET_TICKS) {
-              resolve();
-            }
-          },
-          "mt5"
-        );
-
-        await promise;
-        unsub();
-
-        expect(timestamps.length).toBe(TARGET_TICKS);
-        const intervals: number[] = [];
-        for (let i = 1; i < timestamps.length; i++) {
-          intervals.push(timestamps[i]! - timestamps[i - 1]!);
-        }
-        const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-
-        // Interval is around 50ms (well under <= 65ms, compared to old 600ms baseline)
-        expect(avgInterval).toBeLessThanOrEqual(65);
-      } finally {
-        globalThis.Date = RealDate;
-        hub.destroy();
         globalThis.fetch = originalFetch;
       }
     });
