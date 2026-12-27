@@ -67,9 +67,9 @@ export function appendKillzoneBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): 
         borderCol = isDark ? "rgba(52, 211, 153, 0.42)" : "rgba(5, 150, 105, 0.58)";
         txtCol = isDark ? "#6EE7B7" : "#047857";
       } else if (kz.name === "NY PM") {
-        col = isDark ? "rgba(59, 130, 246, 0.035)" : "rgba(59, 130, 246, 0.11)";
-        borderCol = isDark ? "rgba(96, 165, 250, 0.42)" : "rgba(37, 99, 235, 0.52)";
-        txtCol = isDark ? "#93C5FD" : "#1D4ED8";
+        col = isDark ? "rgba(168, 85, 247, 0.04)" : "rgba(147, 51, 234, 0.11)";
+        borderCol = isDark ? "rgba(192, 132, 252, 0.44)" : "rgba(126, 34, 206, 0.55)";
+        txtCol = isDark ? "#D8B4FE" : "#7E22CE";
       }
 
       let kzProx: number | undefined;
