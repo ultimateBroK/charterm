@@ -323,6 +323,7 @@ async fn async_main(cwd: PathBuf, env_loaded: usize) {
         .mt5_worker
         .ensure_started_with_shutdown(shutdown_rx.clone());
 
+    charterm_server::demo::start(state.clone()).expect("restore demo trading");
     let maintenance_state = state.clone();
     let mut maint_rx = shutdown_rx.clone();
     let maint_handle = tokio::spawn(async move {

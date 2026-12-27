@@ -2,7 +2,7 @@ use serde_json::json;
 use std::sync::Arc;
 
 #[tokio::test]
-async fn charterm_server_serves_static_spa_routes_and_all_48_api_endpoints_without_bun() {
+async fn charterm_server_serves_static_spa_routes_and_all_50_api_endpoints_without_bun() {
     let tmp = std::env::temp_dir().join(format!("charterm-spa-{}", std::process::id()));
     let client_dir = tmp.join("dist/client");
     let assets_dir = client_dir.join("assets");
@@ -31,7 +31,7 @@ async fn charterm_server_serves_static_spa_routes_and_all_48_api_endpoints_witho
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
 
-    for route in ["/", "/macro", "/portfolio", "/chat"] {
+    for route in ["/", "/demo", "/macro", "/portfolio", "/chat"] {
         let resp = client.get(format!("http://{addr}{route}")).send().await.unwrap();
         assert_eq!(resp.status(), reqwest::StatusCode::OK, "SPA route {route}");
         assert!(resp.text().await.unwrap().contains("Charterm"));
@@ -64,7 +64,7 @@ async fn charterm_server_serves_static_spa_routes_and_all_48_api_endpoints_witho
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs")).unwrap();
     assert!(lib_src.contains("\"/api/chat\""));
     assert!(lib_src.contains("\"/api/propr/safety\""));
-    assert_eq!(lib_src.matches("\"/api/").count(), 48);
+    assert_eq!(lib_src.matches("\"/api/").count(), 50);
 
     // Sanity check POST /api/chat route responds cleanly over HTTP
     let chat_probe = client

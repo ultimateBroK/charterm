@@ -334,7 +334,7 @@ impl GateRestClient {
         Ok(out)
     }
 
-    async fn fetch_tradfi_klines(
+    pub(crate) async fn fetch_tradfi_klines(
         &self,
         canonical_symbol: &str,
         gate_sym: &str,
@@ -494,6 +494,16 @@ impl GateRestClient {
             return Ok(px);
         }
 
+        let val = self.fetch_tradfi_ticker(&gate_sym).await?;
+        let data = val.get("data").unwrap_or(&val);
+        let px = ["last_price", "bid_price", "ask_price"]
+            .iter()
+            .find_map(|k| parse_json_f64(&data[*k]).filter(|p| p.is_finite() && *p > 0.0))
+            .ok_or_else(|| "Missing Gate TradFi ticker price".to_string())?;
+        Ok(px)
+    }
+
+    pub(crate) async fn fetch_tradfi_ticker(&self, gate_sym: &str) -> Result<serde_json::Value, String> {
         let _permit = self
             .tradfi_sem
             .acquire()
@@ -510,20 +520,14 @@ impl GateRestClient {
         if !resp.status().is_success() {
             return Err(format!("Gate TradFi ticker HTTP {}", resp.status()));
         }
-        let val: serde_json::Value = resp
+        resp
             .json()
             .await
-            .map_err(|e| format!("Gate TradFi ticker parse failed: {e}"))?;
-        let data = val.get("data").unwrap_or(&val);
-        let px = ["last_price", "bid_price", "ask_price"]
-            .iter()
-            .find_map(|k| parse_json_f64(&data[*k]).filter(|p| p.is_finite() && *p > 0.0))
-            .ok_or_else(|| "Missing Gate TradFi ticker price".to_string())?;
-        Ok(px)
+            .map_err(|e| format!("Gate TradFi ticker parse failed: {e}"))
     }
 }
 
-fn parse_json_f64(v: &serde_json::Value) -> Option<f64> {
+pub(crate) fn parse_json_f64(v: &serde_json::Value) -> Option<f64> {
     v.as_f64()
         .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
 }

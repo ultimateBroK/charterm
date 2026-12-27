@@ -106,6 +106,7 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
 
         // Market data & public-on-LAN-flag read endpoints
         "/api/desk/series"
+        | "/api/gate/market"
         | "/api/desk/session"
         | "/api/desk/market-schedule"
         | "/api/desk/calendar"
@@ -137,6 +138,7 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
         | "/api/mt5/config"
         | "/api/mt5/risk-guard"
         | "/api/mt5/shadow-counterfactuals"
+        | "/api/gate/demo"
         | "/api/gate/config"
         | "/api/propr/config"
         | "/api/propr/margin-config"

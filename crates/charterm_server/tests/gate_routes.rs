@@ -24,6 +24,23 @@ async fn gate_routes_enforce_lan_guard_verify_config_handle_partial_errors_and_r
     let ftb = Arc::clone(&fail_total_balance);
 
     let mock_upstream = Router::new()
+        .route("/api/v4/tradfi/symbols", get(|| async {
+            Json(json!({"data":{"list":[
+                {"symbol":"XAUUSD","category_id":1,"price_precision":2},
+                {"symbol":"XAUUSD20","is_base":false,"category_id":1,"price_precision":2},
+                {"symbol":"BTCUSD","category_id":13,"price_precision":1},
+                {"symbol":"AAPL","category_id":2,"price_precision":2}
+            ]}}))
+        }))
+        .route("/api/v4/tradfi/symbols/XAUUSD/tickers", get(|| async {
+            Json(json!({"timestamp":1798397641632_i64,"data":{
+                "bid_price":"3636.69","ask_price":"3636.78","status":"open","trade_mode":"4",
+                "price_change":"0.28","close_time":1798398600
+            }}))
+        }))
+        .route("/api/v4/tradfi/symbols/XAUUSD/klines", get(|| async {
+            Json(json!({"data":{"list":[{"t":1798137900,"o":"3636.69","h":"3636.69","l":"3636.25","c":"3636.25"}]}}))
+        }))
         .route("/api/v4/wallet/total_balance", get(move |AxumQuery(q): AxumQuery<HashMap<String, String>>| {
             let ftb = Arc::clone(&ftb);
             async move {
@@ -122,6 +139,9 @@ async fn gate_routes_enforce_lan_guard_verify_config_handle_partial_errors_and_r
         tmp,
     );
     st.gate_api_base = format!("http://{up_addr}/api/v4");
+    st.gate_rest = charterm_server::market::gate_client::GateRestClient::with_base(
+        reqwest::Client::builder().no_proxy().build().unwrap(), st.gate_api_base.clone(),
+    );
     st.gate_fx_url = format!("http://{up_addr}/fx");
     st.gate_config_path = cfg_path.clone();
     st.telegram_api_base = format!("http://{up_addr}");
@@ -131,6 +151,26 @@ async fn gate_routes_enforce_lan_guard_verify_config_handle_partial_errors_and_r
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+    let catalog:Value = client.get(format!("http://{addr}/api/gate/market?catalog=true"))
+        .send().await.unwrap().json().await.unwrap();
+    let items=catalog["symbols"].as_array().unwrap();
+    assert_eq!(items.len(),4);
+    assert!(items.iter().all(|item| item["marketType"]=="tradfi"));
+    assert!(items.iter().any(|item| item["symbol"]=="XAUUSD20"));
+    assert!(items.iter().any(|item| item["symbol"]=="AAPL" && item["assetClass"]=="equity"));
+    assert_eq!(client.get(format!("http://{addr}/api/gate/market?symbol=BTC_USDT"))
+        .send().await.unwrap().status(),StatusCode::BAD_REQUEST);
+    let market = format!("http://{addr}/api/gate/market?symbol=XAUUSD");
+    let response = client.get(&market).send().await.unwrap();
+    assert_eq!(response.headers()["cache-control"], "no-store");
+    let q: Value = response.json().await.unwrap();
+    assert_eq!(q["bid"], 3636.69);
+    assert_eq!(q["ask"], 3636.78);
+    assert_eq!(q["closesAt"], 1798398600000_i64);
+    let candles: Value = client.get(format!("{market}&tf=m15")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(candles["candles"][0]["close"], 3636.25);
+    assert_eq!(client.get(format!("{market}&tf=bad")).send().await.unwrap().status(), StatusCode::BAD_REQUEST);
 
     // 1. LAN guard blocks spoofed remote XFF across all 4 routes
     for (method, path) in [

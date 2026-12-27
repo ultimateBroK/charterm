@@ -331,10 +331,14 @@ fn is_leveraged_etf(base: &str) -> bool {
 }
 
 pub fn parse_gate_tradfi_symbols(raw_list: &[Value]) -> Vec<SourceSymbolItem> {
+    tradfi_contracts(raw_list, false)
+}
+
+pub(crate) fn tradfi_contracts(raw_list: &[Value], include_variants:bool) -> Vec<SourceSymbolItem> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for row in raw_list {
-        if row.get("is_base").and_then(|v| v.as_bool()) == Some(false) {
+        if !include_variants && row.get("is_base").and_then(|v| v.as_bool()) == Some(false) {
             continue;
         }
         let Some(raw_sym) = row.get("symbol").and_then(|v| v.as_str()) else {

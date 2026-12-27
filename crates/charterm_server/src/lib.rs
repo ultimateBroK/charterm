@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod charts;
 pub mod db;
+pub mod demo;
 pub mod env_loader;
 pub mod gate;
 pub mod http;
@@ -140,6 +141,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/telegram/send-direct-positions", post(routes::telegram::post_telegram_send_direct_positions))
         .route("/api/telegram/send-position-charts", post(routes::telegram::post_telegram_send_position_charts))
         .route("/api/telegram/send-account-growth", post(routes::telegram::post_telegram_send_account_growth))
+        .route("/api/gate/demo", get(demo::snapshot).post(demo::submit))
+        .route("/api/gate/market", get(routes::gate_market::market))
         .route("/api/gate/account", get(routes::gate::get_gate_account))
         .route(
             "/api/gate/config",
