@@ -35,7 +35,6 @@ import { StrategyFingerprintCard } from "@/components/mt5/strategy-fingerprint-c
 import { derivePropBufferViewModel } from "@/components/portfolio/prop-buffer-cell";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { resolveProprLocalizedText } from "@/lib/propr/metrics";
-import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { calculateRiskGuard, getPresetDisplayName } from "@/lib/mt5/risk-calc";
 import { analyzeBehavioralBiases } from "@/lib/desk/behavioral-bias-engine";
 import { formatCurrency } from "@/lib/mt5/format";
@@ -113,11 +112,28 @@ export function Mt5Dashboard({
 
   // Standalone fallback state when rendered outside PortfolioMt5Provider
   const mt5Enabled = useMt5Enabled();
-  const [localAccount, setLocalAccount] = useState<Mt5AccountSummary>(MOCK_DEMO_ACCOUNT);
-  const [localPositions, setLocalPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
-  const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
+  const EMPTY_MT5_ACCOUNT: Mt5AccountSummary = useMemo(
+    () => ({
+      balance: 0,
+      equity: 0,
+      margin: 0,
+      freeMargin: 0,
+      marginLevel: 0,
+      profit: 0,
+      leverage: 0,
+      currency: "USD",
+      server: "",
+      login: 0,
+      name: "",
+      company: "",
+    }),
+    [],
+  );
+  const [localAccount, setLocalAccount] = useState<Mt5AccountSummary>(EMPTY_MT5_ACCOUNT);
+  const [localPositions, setLocalPositions] = useState<Mt5Position[]>([]);
+  const [localHistory, setLocalHistory] = useState<Mt5HistoryTrade[]>([]);
   const [localLoading, setLocalLoading] = useState(false);
-  const [localSource, setLocalSource] = useState<string>("demo");
+  const [localSource, setLocalSource] = useState<string>("disconnected");
   const [localServerOffsetHours, setLocalServerOffsetHours] = useState<number | undefined>(undefined);
   const [, setConsecutiveErrors] = useState<number>(0);
 
@@ -253,13 +269,13 @@ export function Mt5Dashboard({
     if (mt5Enabled) {
       void loadLocalMt5Data(false);
     } else {
-      setLocalAccount(MOCK_DEMO_ACCOUNT);
-      setLocalPositions(MOCK_DEMO_POSITIONS);
-      setLocalHistory(MOCK_DEMO_HISTORY);
-      setLocalSource("demo");
+      setLocalAccount(EMPTY_MT5_ACCOUNT);
+      setLocalPositions([]);
+      setLocalHistory([]);
+      setLocalSource("disconnected");
       setLocalServerOffsetHours(undefined);
     }
-  }, [shared, mt5Enabled, loadLocalMt5Data]);
+  }, [shared, mt5Enabled, loadLocalMt5Data, EMPTY_MT5_ACCOUNT]);
 
   useEffect(() => {
     if (shared || !mt5Enabled || localAutoRefreshSec === 0) return;

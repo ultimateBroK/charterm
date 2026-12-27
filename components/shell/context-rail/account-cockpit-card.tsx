@@ -285,10 +285,10 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             <Badge
               variant="outline"
               size="sm"
-              title={isVi ? "Dữ liệu minh họa" : "Sample account data"}
+              title={isVi ? "Chưa kết nối tài khoản giao dịch" : "No trading account connected"}
               className="font-mono font-medium text-muted-foreground"
             >
-              {isVi ? "Mô phỏng" : "Simulated"}
+              {isVi ? "Chưa kết nối" : "Offline"}
             </Badge>
           )}
           <Button

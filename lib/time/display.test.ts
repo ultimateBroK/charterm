@@ -22,6 +22,8 @@ import {
   formatInZone,
   formatTimePair,
   formatTimePairLine,
+  formatUiDate,
+  formatUiDateTime,
   groupByDateAndTime,
 } from "./display";
 
@@ -191,4 +193,16 @@ test("groupByDateAndTime merges shared dates and shared times while preserving o
   assert.deepEqual(groups[1]!.slots[0]!.items, [items[1]!, items[2]!]);
   assert.equal(groups[1]!.slots[1]!.time, "20:00");
   assert.deepEqual(groups[1]!.slots[1]!.items, [items[3]!]);
+});
+
+test("formatUiDate and formatUiDateTime render canonical ISO dates on UTC+7 by default", () => {
+  assert.equal(formatUiDate("2026-11-23T18:30:00.000Z"), "2026-11-24");
+  assert.equal(formatUiDate("2026-11-23T18:30:00.000Z", { timeZone: TZ_UTC }), "2026-11-23");
+  assert.equal(formatUiDate(null), "—");
+  assert.equal(formatUiDateTime("2026-11-23T18:30:45.000Z"), "2026-11-24 01:30");
+  assert.equal(
+    formatUiDateTime("2026-11-23T18:30:45.000Z", { withSeconds: true }),
+    "2026-11-24 01:30:45",
+  );
+  assert.equal(formatUiDateTime(undefined), "—");
 });

@@ -326,3 +326,24 @@ export function formatTimePairLine(
   const utc7 = formatInZone(input, TZ_UTC7, base);
   return `${utc} ${LABEL_UTC} · ${utc7} ${LABEL_UTC7}`;
 }
+
+/** Canonical ISO date (YYYY-MM-DD), defaulting to UTC+7. */
+export function formatUiDate(
+  input: Date | string | number | null | undefined,
+  opts?: { timeZone?: string },
+): string {
+  const parts = formatFullDateTimeParts(input, { timeZone: opts?.timeZone ?? TZ_UTC7 });
+  return parts ? parts.date : "—";
+}
+
+/** Canonical ISO date+time (YYYY-MM-DD HH:mm[:ss]), defaulting to UTC+7. */
+export function formatUiDateTime(
+  input: Date | string | number | null | undefined,
+  opts?: { timeZone?: string; withSeconds?: boolean },
+): string {
+  const parts = formatFullDateTimeParts(input, {
+    timeZone: opts?.timeZone ?? TZ_UTC7,
+    withSeconds: opts?.withSeconds,
+  });
+  return parts ? `${parts.date} ${parts.time}` : "—";
+}

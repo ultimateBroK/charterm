@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/panelui/button";
 import { Input } from "@/components/panelui/input";
 import { FROSTED_CHART_HUD_CARD } from "@/components/panelui/frosted-surface";
+import { formatUiDateTime } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 import {
   resolveDrawingDisplayColor,
@@ -50,7 +51,7 @@ function formatDrawingSummary(d: ChartDrawing, isVi: boolean, decimals: number):
     return `${name} · ${d.label.trim()}`;
   }
   if (d.type === "vertical") {
-    return `${name} · ${new Date(d.t1 * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    return `${name} · ${formatUiDateTime(d.t1 * 1000)}`;
   }
   if (d.p2 != null && d.type !== "horizontal" && d.type !== "horizontal_ray" && d.type !== "crossline") {
     return `${name} · ${d.p1.toFixed(decimals)} → ${d.p2.toFixed(decimals)}`;

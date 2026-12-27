@@ -6,6 +6,8 @@ import {
   formatPip,
   formatDuration,
   formatPercentage,
+  formatUiNumber,
+  formatUiPercent,
 } from "./index";
 
 describe("Formatting Kernel", () => {
@@ -94,6 +96,22 @@ describe("Formatting Kernel", () => {
       expect(formatTradePrice(undefined, "XAUUSD")).toBe("—");
       expect(formatTradePrice(0, "XAUUSD")).toBe("—");
       expect(formatTradePrice(NaN, "XAUUSD")).toBe("—");
+    });
+  });
+
+  describe("formatUiNumber and formatUiPercent", () => {
+    it("formats finite numbers consistently with en-US grouping and tabular decimals", () => {
+      expect(formatUiNumber(12345.678, 2)).toBe("12,345.68");
+      expect(formatUiNumber(1000)).toBe("1,000");
+      expect(formatUiNumber(null)).toBe("—");
+      expect(formatUiNumber(Number.NaN)).toBe("—");
+    });
+
+    it("formats percents with explicit sign option", () => {
+      expect(formatUiPercent(3.456, 1, true)).toBe("+3.5%");
+      expect(formatUiPercent(-2.1, 1, true)).toBe("-2.1%");
+      expect(formatUiPercent(0, 2, true)).toBe("0.00%");
+      expect(formatUiPercent(undefined)).toBe("—");
     });
   });
 });

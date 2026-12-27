@@ -87,19 +87,15 @@ export function BlogMasthead({
             </div>
           </div>
 
-          {/* Right: 1-Line Editorial Scope + Command Search */}
+          {/* Right: Command Search */}
           <div className="hidden lg:flex flex-col lg:items-end gap-1.5 shrink-0">
-            <p className="hidden xl:block text-xs text-foreground/75 whitespace-nowrap text-right">
-              Chuyên khảo thị trường, tâm lý, AI &amp; thể chế.
-            </p>
-
             <button
               type="button"
               data-blog-pill=""
               onClick={onOpenCommand}
               className="inline-flex items-center gap-2 rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 py-1 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer"
             >
-              <SearchIcon className="size-3 text-primary" />
+              <SearchIcon className="size-3 text-muted-foreground" />
               <span>Tìm nhanh</span>
               <kbd className="hidden sm:inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/60 dark:bg-black/70 px-1 text-micro leading-none text-muted-foreground">
                 /

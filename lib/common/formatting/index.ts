@@ -168,6 +168,38 @@ export function formatPercentage(
   return `${formatted}${percentSign}`;
 }
 
+/** Canonical finite number formatter with en-US grouping and fixed decimals. */
+export function formatUiNumber(
+  value: number | null | undefined,
+  decimals?: number,
+): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  if (decimals == null) {
+    return value.toLocaleString("en-US");
+  }
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+/** Canonical percent formatter with optional leading plus sign on positive values. */
+export function formatUiPercent(
+  value: number | null | undefined,
+  decimals = 2,
+  showSign = false,
+): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const rounded = Number(value.toFixed(decimals));
+  const formatted = Math.abs(rounded).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  if (rounded < 0) return `-${formatted}%`;
+  if (showSign && rounded > 0) return `+${formatted}%`;
+  return `${formatted}%`;
+}
+
 // Re-export time formatters for centralized formatting import
 export {
   formatTimePair,
@@ -180,6 +212,8 @@ export {
   formatDateTimeSeparated,
   formatDateTimeRange,
   formatDualZoneDateTime,
+  formatUiDate,
+  formatUiDateTime,
   groupByDateAndTime,
   formatTimePairLine,
   formatInZone,

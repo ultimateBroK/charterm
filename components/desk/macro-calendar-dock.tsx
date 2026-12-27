@@ -15,6 +15,7 @@ import {
   type EnrichedCalendarEvent,
 } from "@/components/desk/calendar-timeline";
 import type { useMacroCalendar } from "@/components/desk/use-macro-calendar";
+import { formatUiDate } from "@/lib/time/display";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
@@ -814,9 +815,7 @@ export function MacroCalendarDock({
                 color="var(--warn)"
                 label={isVi ? "Mật độ tin tức theo ngày" : "News density by day"}
                 formatCellLabel={(cell) =>
-                  cell.date
-                    ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh" })}: ${cell.count}`
-                    : null
+                  cell.date ? `${formatUiDate(cell.date)}: ${cell.count}` : null
                 }
               >
                 <HeatmapChart.Cells />
@@ -832,9 +831,7 @@ export function MacroCalendarDock({
                 />
                 <HeatmapChart.Tooltip
                   formatLabel={(cell) =>
-                    cell.date
-                      ? `${cell.date.toLocaleDateString(isVi ? "vi-VN" : "en-GB", { timeZone: "Asia/Ho_Chi_Minh" })}: ${cell.count}`
-                      : ""
+                    cell.date ? `${formatUiDate(cell.date)}: ${cell.count}` : ""
                   }
                 />
               </HeatmapChart>
