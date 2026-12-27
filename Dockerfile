@@ -55,6 +55,7 @@ RUN if [ "$WITH_LOCAL_AI" = "1" ]; then \
     fi
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
+COPY lib/shell/legacy-redirects.json ./lib/shell/legacy-redirects.json
 RUN mkdir -p /opt/local-ai \
   && if [ "$WITH_LOCAL_AI" = "1" ]; then \
        cargo build --release --workspace --locked \
