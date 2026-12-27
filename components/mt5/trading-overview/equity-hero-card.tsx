@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ToggleChevron } from "@/components/panelui/collapsible-motion";
-import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
-import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import {
+  ComposedChart,
+  type ComposedChartTooltipContent,
+} from "@/components/panelui/composed-chart";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/panelui/popover";
 import { Switch } from "@/components/panelui/switch";
 import {
   calculateCumulativeAnalytics,
   calculateCumulativeYAxis,
-  resolveChartDotLabelProps,
 } from "@/lib/mt5/cumulative-analytics";
 import { formatShortUtcDate, parseCalendarDateMs } from "@/lib/mt5/daily-analytics";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
@@ -21,88 +21,49 @@ import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
-import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 
-const HERO_CHART_MARGIN = { margin: { top: 20, right: 20, left: 4, bottom: 6 } };
-const HERO_X_PADDING = { left: 10, right: 16 };
+const HERO_CHART_MARGIN = { top: 20, right: 20, left: 4, bottom: 6 };
+const SHARPE_Y_DOMAIN: [number, number] = [-3.5, 3.5];
+const SHARPE_Y_TICKS = [-3, 0, 3];
 
-const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
-const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] };
-
-const CUMULATIVE_CONFIG = {
-  cumulativePnl: { label: "Cumulative P&L", colors: EMERALD },
-  pnlPos: { label: "Cumulative Gain", colors: EMERALD },
-  pnlNeg: { label: "Cumulative Loss", colors: ROSE },
-  dayPnlPos: { label: "Daily Profit Bar", colors: EMERALD },
-  dayPnlNeg: { label: "Daily Loss Bar", colors: ROSE },
-} satisfies ChartConfig;
-
-interface CumulativeTooltipPayloadItem {
-  payload?: {
-    date?: string;
-    cumulativePnl?: number;
-    stdDevPlus2?: number;
-    stdDevMinus2?: number;
-    stdDevPlus1?: number;
-    stdDevMinus1?: number;
-    stdDevMean?: number;
+function formatCumulativeTooltip(
+  datum: Record<string, unknown>,
+  showStdDev: boolean,
+): ComposedChartTooltipContent {
+  const fmt = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) ? formatCurrency(v) : "--";
+  const cumulative = typeof datum.cumulativePnl === "number" ? datum.cumulativePnl : 0;
+  const isPos = cumulative >= 0;
+  const rows = [
+    {
+      label: "Cumulative P&L",
+      value: fmt(datum.cumulativePnl),
+      color: isPos ? "#00df81" : "#f43f5e",
+    },
+  ];
+  if (showStdDev && typeof datum.stdDevPlus2 === "number") {
+    rows.push(
+      {
+        label: "+2σ / -2σ",
+        value: `${fmt(datum.stdDevPlus2)} / ${fmt(datum.stdDevMinus2)}`,
+        color: "#a855f7",
+      },
+      {
+        label: "+1σ / -1σ",
+        value: `${fmt(datum.stdDevPlus1)} / ${fmt(datum.stdDevMinus1)}`,
+        color: "#a855f7",
+      },
+      {
+        label: "Mean",
+        value: fmt(datum.stdDevMean),
+        color: "var(--foreground)",
+      },
+    );
+  }
+  return {
+    title: typeof datum.date === "string" ? datum.date : "",
+    rows,
   };
-}
-
-function CustomCumulativeTooltip({
-  active,
-  payload,
-  label,
-  showStdDev,
-}: {
-  active?: boolean;
-  payload?: CumulativeTooltipPayloadItem[];
-  label?: string;
-  showStdDev?: boolean;
-}) {
-  if (!active || !payload || payload.length === 0) return null;
-  const point = payload[0]?.payload;
-  if (!point) return null;
-  const fmt = (v: number | undefined) => formatCurrency(v);
-  const isPos = (point.cumulativePnl ?? 0) >= 0;
-
-  return (
-    <div className={cn("rounded-xl p-3 min-w-[190px] text-xs font-sans space-y-1.5 z-50", FROSTED_TOOLTIP_SURFACE)}>
-      <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
-        {label || point.date}
-      </div>
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 rounded-xs shrink-0", isPos ? "bg-bull" : "bg-bear")} />
-          <span className="text-muted-foreground font-medium">Cumulative P&amp;L:</span>
-        </div>
-        <span className={cn("font-mono font-bold", isPos ? "text-bull" : "text-bear")}>
-          {fmt(point.cumulativePnl)}
-        </span>
-      </div>
-
-      {showStdDev && point.stdDevPlus2 !== undefined && (
-        <div className="pt-1.5 border-t border-border/30 space-y-1 text-[11px]">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">+2σ / -2σ:</span>
-            <span className="font-mono font-bold text-primary">
-              {fmt(point.stdDevPlus2)} / {fmt(point.stdDevMinus2)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">+1σ / -1σ:</span>
-            <span className="font-mono font-bold text-primary">
-              {fmt(point.stdDevPlus1)} / {fmt(point.stdDevMinus1)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Mean:</span>
-            <span className="font-mono font-bold text-foreground">{fmt(point.stdDevMean)}</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
 }
 
 export interface EquityHeroCardProps {
@@ -117,12 +78,6 @@ export interface EquityHeroCardProps {
  */
 export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) {
   const shouldReduceMotion = useReducedMotion();
-  const svgChartId = useId().replace(/:/g, "");
-  const cumClipId = `cumEquityWipeClip-${svgChartId}`;
-  const cumGradId = `cumSignGrad-${svgChartId}`;
-  const cumStemTextureId = `cumStemTexture-${svgChartId}`;
-  const cumStemMaskId = `cumStemMask-${svgChartId}`;
-  const cumStemFillId = `cumStemFill-${svgChartId}`;
   const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
 
@@ -230,10 +185,21 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
     [filteredCumulative.points, cumXAxisDays]
   );
 
-  const { cumYDomain, cumYTicks, zeroOffsetPercent } = useMemo(
+  const { cumYDomain, cumYTicks } = useMemo(
     () => calculateCumulativeYAxis(computedCumulativeData.points),
     [computedCumulativeData.points]
   );
+
+  const heroChartData = useMemo(
+    () =>
+      computedCumulativeData.points.map((pt) => ({
+        ...pt,
+      })),
+    [computedCumulativeData.points],
+  );
+
+  const equityStroke =
+    (heroChartData[heroChartData.length - 1]?.cumulativePnl ?? 0) >= 0 ? "#00df81" : "#f43f5e";
 
   const maxDrawdownDollars = useMemo(() => {
     const drawdowns = computedCumulativeData.points.map((p) => Math.abs(p.drawdown || 0));
@@ -381,160 +347,178 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
 
       {/* Main Chart (>= 300px tall) */}
       <Frame.Panel className="rounded-xl px-2 pt-2">
-        <div className="h-[300px] w-full relative">
-          <EvilAreaChart
-            data={computedCumulativeData.points}
-            config={CUMULATIVE_CONFIG}
-            className="h-[300px] w-full"
-            chartProps={HERO_CHART_MARGIN}
+        <motion.div
+          key={`${timeframe}-${cumViewMode}-${cumXAxisDays}`}
+          className="h-[300px] w-full relative"
+          initial={shouldReduceMotion ? false : { opacity: 0.72 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <ComposedChart
+            data={heroChartData}
+            xDataKey="date"
+            height={300}
+            className="w-full"
+            margin={HERO_CHART_MARGIN}
+            yDomain={cumYDomain}
+            yTicks={cumYTicks}
+            yTickFormatter={(val) =>
+              val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`
+            }
           >
-            <EvilAreaChart.XAxis dataKey="date" padding={HERO_X_PADDING} />
-            <EvilAreaChart.YAxis
-              domain={cumYDomain}
-              ticks={cumYTicks}
-              tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`)}
+            <ComposedChart.Grid opacity={0.45} dashArray="3 3" />
+            <ComposedChart.XAxis dataKey="date" />
+            <ComposedChart.YAxis />
+            <ComposedChart.Tooltip
+              formatContent={({ datum }) => formatCumulativeTooltip(datum, cumShowStdDevBands)}
             />
-            <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
-
-            <defs>
-              <clipPath id={cumClipId} clipPathUnits="objectBoundingBox">
-                {shouldReduceMotion ? (
-                  <rect x="0" y="0" width="1" height="1" />
-                ) : (
-                  <motion.rect
-                    key={`${timeframe}-${cumViewMode}-${cumXAxisDays}`}
-                    x="0"
-                    y="0"
-                    height="1"
-                    initial={{ width: 0 }}
-                    animate={{ width: 1 }}
-                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                )}
-              </clipPath>
-
-              <linearGradient id={cumGradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00df81" />
-                <stop offset={`${zeroOffsetPercent}%`} stopColor="#00df81" />
-                <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
-                <stop offset="100%" stopColor="#f43f5e" />
-              </linearGradient>
-
-              <pattern id={cumStemTextureId} patternUnits="userSpaceOnUse" width="4" height="4">
-                <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeWidth="1.2" />
-              </pattern>
-
-              <mask id={cumStemMaskId}>
-                <rect width="100%" height="100%" fill={`url(#${cumStemTextureId})`} fillOpacity="0.3" />
-              </mask>
-
-              <pattern id={cumStemFillId} patternUnits="userSpaceOnUse" width="100%" height="100%">
-                <rect width="100%" height="100%" fill={`url(#${cumGradId})`} mask={`url(#${cumStemMaskId})`} />
-              </pattern>
-            </defs>
 
             {cumShowDailyPnlBars && (
               <>
-                <Bar dataKey="dayPnlPos" fill="rgba(16, 185, 129, 0.45)" barSize={28} radius={[4, 4, 4, 4]} />
-                <Bar dataKey="dayPnlNeg" fill="rgba(244, 63, 94, 0.45)" barSize={28} radius={[4, 4, 4, 4]} />
+                <ComposedChart.Bar
+                  dataKey="dayPnlPos"
+                  label="Daily Profit"
+                  fill="rgba(16, 185, 129, 0.45)"
+                  maxBarWidth={28}
+                  radius={4}
+                />
+                <ComposedChart.Bar
+                  dataKey="dayPnlNeg"
+                  label="Daily Loss"
+                  fill="rgba(244, 63, 94, 0.45)"
+                  maxBarWidth={28}
+                  radius={4}
+                />
               </>
             )}
 
             {cumShowMarketRegime &&
               computedCumulativeData.regimeSegments.map((seg, idx) => (
-                <ReferenceArea
+                <ComposedChart.ReferenceArea
                   key={`regime-${idx}-${seg.startDate}-${seg.endDate}`}
                   x1={seg.startDate}
                   x2={seg.endDate}
                   fill={
                     seg.regime === "Uptrend"
-                      ? "rgba(16, 185, 129, 0.06)"
+                      ? "rgba(16, 185, 129, 0.08)"
                       : seg.regime === "Downtrend"
-                      ? "rgba(244, 63, 94, 0.12)"
-                      : "rgba(245, 158, 11, 0.08)"
+                      ? "rgba(244, 63, 94, 0.14)"
+                      : "rgba(245, 158, 11, 0.09)"
                   }
-                  stroke="none"
                 />
               ))}
 
             {cumShowStdDevBands && computedCumulativeData.stdDevBands && (
               <>
-                <ReferenceArea
+                <ComposedChart.ReferenceArea
                   y1={computedCumulativeData.stdDevBands.plus1}
                   y2={computedCumulativeData.stdDevBands.plus2}
                   fill="rgba(168, 85, 247, 0.12)"
-                  strokeOpacity={0}
                 />
-                <ReferenceArea
+                <ComposedChart.ReferenceArea
                   y1={computedCumulativeData.stdDevBands.minus2}
                   y2={computedCumulativeData.stdDevBands.minus1}
                   fill="rgba(168, 85, 247, 0.12)"
-                  strokeOpacity={0}
                 />
-                <ReferenceLine y={computedCumulativeData.stdDevBands.mean} stroke="#a855f7" strokeWidth={1.2} />
+                <ComposedChart.ReferenceLine
+                  y={computedCumulativeData.stdDevBands.mean}
+                  stroke="#a855f7"
+                  strokeWidth={1.2}
+                />
               </>
             )}
 
             {(cumViewMode === "equity" || cumViewMode === "both") && (
-              <Area
-                type="monotone"
+              <ComposedChart.Area
                 dataKey="cumulativePnl"
-                stroke={`url(#${cumGradId})`}
+                label="Cumulative P&L"
+                stroke={equityStroke}
+                fill={equityStroke}
+                fillOpacity={0.16}
                 strokeWidth={2}
-                fill={`url(#${cumStemFillId})`}
                 baseValue={0}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
               />
             )}
 
             {(cumViewMode === "drawdown" || cumViewMode === "both") && (
-              <Area
-                type="monotone"
+              <ComposedChart.Area
                 dataKey="drawdown"
+                label="Drawdown"
                 stroke="#f43f5e"
                 fill="#f43f5e"
                 fillOpacity={0.15}
                 strokeWidth={1.8}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${cumClipId})` }}
+                baseValue={0}
               />
             )}
 
             {cumShowMa7 && (
-              <Line type="monotone" dataKey="ma7" stroke="#a855f7" strokeWidth={1.4} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+              <ComposedChart.Line
+                dataKey="ma7"
+                label="MA 7"
+                stroke="#a855f7"
+                strokeWidth={1.4}
+                strokeDasharray="4 4"
+              />
             )}
             {cumShowEma10 && (
-              <Line type="monotone" dataKey="ema10" stroke="#ec4899" strokeWidth={1.4} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+              <ComposedChart.Line
+                dataKey="ema10"
+                label="EMA 10"
+                stroke="#ec4899"
+                strokeWidth={1.4}
+                strokeDasharray="3 3"
+              />
             )}
             {cumShowEma20 && (
-              <Line type="monotone" dataKey="ema20" stroke="#06b6d4" strokeWidth={1.4} strokeDasharray="3 3" dot={false} isAnimationActive={false} />
+              <ComposedChart.Line
+                dataKey="ema20"
+                label="EMA 20"
+                stroke="#06b6d4"
+                strokeWidth={1.4}
+                strokeDasharray="3 3"
+              />
             )}
             {cumShowMa30 && (
-              <Line type="monotone" dataKey="ma30" stroke="#f59e0b" strokeWidth={1.4} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+              <ComposedChart.Line
+                dataKey="ma30"
+                label="MA 30"
+                stroke="#f59e0b"
+                strokeWidth={1.4}
+                strokeDasharray="4 4"
+              />
             )}
             {cumShowLinearReg && (
-              <Line type="monotone" dataKey="linReg" stroke="#14b8a6" strokeWidth={1.8} dot={false} isAnimationActive={false} />
+              <ComposedChart.Line
+                dataKey="linReg"
+                label="Linear Reg"
+                stroke="#14b8a6"
+                strokeWidth={1.8}
+                curve="linear"
+              />
             )}
 
             {cumShowMonthlyDividers &&
               computedCumulativeData.monthDividers.map((divider) => (
-                <ReferenceLine
+                <ComposedChart.ReferenceLine
                   key={`month-${divider.date}`}
                   x={divider.date}
                   stroke="rgba(255, 255, 255, 0.25)"
                   strokeDasharray="3 3"
-                  label={{ value: divider.label, position: "top", fill: "#9ca3af", fontSize: 11 }}
+                  label={divider.label}
+                  labelColor="#9ca3af"
                 />
               ))}
 
-            <ReferenceLine y={0} stroke="rgba(255, 255, 255, 0.2)" strokeDasharray="3 3" />
+            <ComposedChart.ReferenceLine
+              y={0}
+              stroke="rgba(255, 255, 255, 0.2)"
+              strokeDasharray="3 3"
+            />
 
             {(() => {
               const pts = computedCumulativeData.points;
-              const total = pts.length;
-              if (total === 0) return null;
-              const [yMin, yMax] = cumYDomain;
+              if (pts.length === 0) return null;
 
               const bestIdx = filteredCumulative.bestDayDate
                 ? (() => {
@@ -563,50 +547,36 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               return (
                 <>
                   {bestPt && (
-                    <ReferenceDot
+                    <ComposedChart.ReferenceDot
                       x={bestPt.date}
                       y={bestPt.cumulativePnl}
                       r={4}
                       fill="#00df81"
                       stroke="#03624c"
                       strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "Best Day",
-                        index: bestIdx,
-                        total,
-                        y: bestPt.cumulativePnl,
-                        yMin,
-                        yMax,
-                        preferredPosition: "top",
-                        fill: "#00df81",
-                      })}
+                      label="Best Day"
+                      labelColor="#00df81"
+                      labelPosition="top"
                     />
                   )}
                   {worstPt && (
-                    <ReferenceDot
+                    <ComposedChart.ReferenceDot
                       x={worstPt.date}
                       y={worstPt.cumulativePnl}
                       r={4}
                       fill="#f43f5e"
                       stroke="#be123c"
                       strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "Worst Day",
-                        index: worstIdx,
-                        total,
-                        y: worstPt.cumulativePnl,
-                        yMin,
-                        yMax,
-                        preferredPosition: "bottom",
-                        fill: "#f43f5e",
-                      })}
+                      label="Worst Day"
+                      labelColor="#f43f5e"
+                      labelPosition="bottom"
                     />
                   )}
                 </>
               );
             })()}
-          </EvilAreaChart>
-        </div>
+          </ComposedChart>
+        </motion.div>
 
         {cumShowRollingSharpe && (
           <div className="mt-2 pt-2 border-t border-border/75">
@@ -621,16 +591,28 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </span>
             </div>
             <div className="h-20 w-full">
-              <EvilAreaChart
-                data={computedCumulativeData.points}
-                config={{ rollingSharpe: { label: "Rolling Sharpe", colors: EMERALD } }}
-                className="h-20 w-full"
+              <ComposedChart
+                data={heroChartData}
+                xDataKey="date"
+                height={80}
+                className="w-full"
+                yDomain={SHARPE_Y_DOMAIN}
+                yTicks={SHARPE_Y_TICKS}
               >
-                <EvilAreaChart.XAxis dataKey="date" />
-                <EvilAreaChart.YAxis domain={[-3.5, 3.5]} ticks={[-3, 0, 3]} />
-                <ReferenceLine y={0} stroke="rgba(255,255,255,0.2)" strokeDasharray="3 3" />
-                <Line type="monotone" dataKey="rollingSharpe" stroke="#00df81" strokeWidth={1.6} dot={false} isAnimationActive={false} />
-              </EvilAreaChart>
+                <ComposedChart.XAxis dataKey="date" hide />
+                <ComposedChart.YAxis />
+                <ComposedChart.ReferenceLine
+                  y={0}
+                  stroke="rgba(255,255,255,0.2)"
+                  strokeDasharray="3 3"
+                />
+                <ComposedChart.Line
+                  dataKey="rollingSharpe"
+                  label="Rolling Sharpe"
+                  stroke="#00df81"
+                  strokeWidth={1.6}
+                />
+              </ComposedChart>
             </div>
           </div>
         )}

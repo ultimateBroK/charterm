@@ -83,4 +83,16 @@ describe("Mt5Dashboard MT5 & Telegram config tab & hydration", () => {
     expect(css).toContain("background-color: rgb(8 8 8 / 0.80);");
     expect(css).toContain('[data-slot="badge"][data-variant="secondary"]');
   });
+
+  it("contains zero recharts or evilcharts imports across MT5 chart modules", () => {
+    for (const rel of [
+      "components/mt5/trading-overview/shared-constants.ts",
+      "components/mt5/trading-overview/equity-hero-card.tsx",
+      "components/mt5/trading-overview-card.tsx",
+    ]) {
+      const src = readFileSync(join(process.cwd(), rel), "utf8");
+      expect(src).not.toMatch(/from\s+["']recharts["']/);
+      expect(src).not.toContain("@/components/evilcharts/");
+    }
+  });
 });

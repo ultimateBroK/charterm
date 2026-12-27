@@ -41,7 +41,7 @@ import { cn } from '@/lib/utils';
 
 const MemoChart = memo(Chart) as typeof Chart;
 
-export type ComposedChartDatum = Record<string, string | number | boolean | null | undefined>;
+export type ComposedChartDatum = Record<string, unknown>;
 export type ComposedChartCurve = 'monotone' | 'linear' | 'step';
 
 export interface ComposedChartTooltipContext<T extends ComposedChartDatum = ComposedChartDatum> {

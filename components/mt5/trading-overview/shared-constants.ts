@@ -1,5 +1,9 @@
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+
+export type ChartConfig = Record<
+  string,
+  { label: string; colors: { light: string[]; dark: string[] } }
+>;
 
 export const EMERALD = { light: ["#03624c"], dark: ["#00df81"] };
 export const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] };

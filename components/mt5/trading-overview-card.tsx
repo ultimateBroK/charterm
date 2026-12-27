@@ -23,9 +23,10 @@ import {
   PopoverContent,
 } from "@/components/panelui/popover";
 import { Switch } from "@/components/panelui/switch";
-import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Bar } from "recharts";
-import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
-import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
+import {
+  ComposedChart,
+  type ComposedChartTooltipContent,
+} from "@/components/panelui/composed-chart";
 import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatProprQuantity, formatTradeVolume, isProprAccount } from "@/lib/propr/volume-unit";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
@@ -37,10 +38,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { FROSTED_TOOLTIP_SURFACE } from "@/components/panelui/frosted-surface";
 import { CARD as SHARED_CARD } from "./trading-overview/shared-constants";
-import {
-  calculateCumulativeAnalytics,
-  resolveChartDotLabelProps,
-} from "@/lib/mt5/cumulative-analytics";
+import { calculateCumulativeAnalytics } from "@/lib/mt5/cumulative-analytics";
 import { calculateDailyPnlAnalytics } from "@/lib/mt5/daily-analytics";
 import {
   EquityHeroCard,
@@ -76,12 +74,38 @@ const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 // Shared card surface — reuses the frosted overview card pattern
 const CARD = SHARED_CARD;
 
-const DAILY_CHART_MARGIN = { margin: { top: 24, right: 20, left: 4, bottom: 24 } };
-const DAILY_X_PADDING = { left: 8, right: 12 };
-const DAILY_Y_DOMAIN: [(min: number) => number, (max: number) => number] = [
-  (min) => Math.min(0, Math.floor(min * 1.18)),
-  (max) => Math.max(0, Math.ceil(max * 1.18)),
-];
+const DAILY_CHART_MARGIN = { top: 24, right: 20, left: 4, bottom: 24 };
+
+function formatDailyPnlTooltip(
+  datum: Record<string, unknown>,
+  showMa7: boolean,
+  showMa30: boolean,
+  showLinearReg: boolean,
+): ComposedChartTooltipContent {
+  const pnl = typeof datum.pnl === "number" ? datum.pnl : 0;
+  const isQuiet = Boolean(datum.isQuietDay) || Math.abs(pnl) < 0.005;
+  const isPos = pnl > 0;
+  const rows = [
+    {
+      label: "Net P&L",
+      value: formatCurrency(pnl),
+      color: isQuiet ? "var(--muted-foreground)" : isPos ? "#00df81" : "#f43f5e",
+    },
+  ];
+  if (showMa7 && typeof datum.ma7 === "number") {
+    rows.push({ label: "7-Day MA", value: formatCurrency(datum.ma7), color: "#a855f7" });
+  }
+  if (showMa30 && typeof datum.ma30 === "number") {
+    rows.push({ label: "30-Day MA", value: formatCurrency(datum.ma30), color: "#f59e0b" });
+  }
+  if (showLinearReg && typeof datum.linReg === "number") {
+    rows.push({ label: "Linear Reg", value: formatCurrency(datum.linReg), color: "#06b6d4" });
+  }
+  return {
+    title: typeof datum.date === "string" ? datum.date : "",
+    rows,
+  };
+}
 
 function CustomDailyPnlTooltip({
   active,
@@ -324,15 +348,16 @@ export function TradingOverviewCard({
     [],
   );
 
-  const DYNAMIC_DAILY_CONFIG = React.useMemo(() => {
-    return {
-      pnlPos: { label: "Profit", colors: EMERALD },
-      pnlNeg: { label: "Loss", colors: ROSE },
-      ...(showMa7 ? { ma7: { label: "7-Day MA", colors: PURPLE } } : {}),
-      ...(showMa30 ? { ma30: { label: "30-Day MA", colors: AMBER } } : {}),
-      ...(showLinearReg ? { linReg: { label: "Linear Regression", colors: CYAN } } : {}),
-    } satisfies ChartConfig;
-  }, [showMa7, showMa30, showLinearReg]);
+  const dailyYDomain = React.useMemo<[number, number]>(() => {
+    let yMin = 0;
+    let yMax = 0;
+    for (const p of computedDailyPnlData.points) {
+      const v = Number(p.pnl ?? 0);
+      if (v < yMin) yMin = v;
+      if (v > yMax) yMax = v;
+    }
+    return [Math.min(0, Math.floor(yMin * 1.18)), Math.max(0, Math.ceil(yMax * 1.18))];
+  }, [computedDailyPnlData.points]);
 
   // Compute Long / Short / All statistics dynamically based on directionFilter
   const computedLongShortStats = React.useMemo(() => {
@@ -683,166 +708,114 @@ export function TradingOverviewCard({
         </div>
 
         <div className="h-56 lg:h-auto lg:flex-1 lg:min-h-[150px] w-full">
-          <EvilComposedChart
-            data={computedDailyPnlData.points}
-            config={DYNAMIC_DAILY_CONFIG}
-            className="h-56 lg:h-full w-full aspect-auto"
-            chartProps={DAILY_CHART_MARGIN}
+          <ComposedChart
+            data={computedDailyPnlData.points.map((pt) => ({ ...pt }))}
+            xDataKey="axisKey"
+            height={224}
+            className="w-full"
+            margin={DAILY_CHART_MARGIN}
+            yDomain={dailyYDomain}
+            xTickFormatter={formatDailyXAxisTick}
+            yTickFormatter={formatDailyYAxisTick}
           >
-            <EvilComposedChart.XAxis
-              dataKey="axisKey"
-              padding={DAILY_X_PADDING}
-              tickFormatter={formatDailyXAxisTick}
-            />
-            <EvilComposedChart.YAxis
-              domain={DAILY_Y_DOMAIN}
-              tickFormatter={formatDailyYAxisTick}
-            />
-            <Tooltip
-              cursor={{ strokeDasharray: "3 3", strokeWidth: 2 }}
-              content={
-                <CustomDailyPnlTooltip
-                  showMa7={showMa7}
-                  showMa30={showMa30}
-                  showLinearReg={showLinearReg}
-                />
+            <ComposedChart.Grid opacity={0.4} dashArray="3 3" />
+            <ComposedChart.XAxis dataKey="axisKey" tickFormatter={formatDailyXAxisTick} />
+            <ComposedChart.YAxis />
+            <ComposedChart.Tooltip
+              formatContent={({ datum }) =>
+                formatDailyPnlTooltip(datum, showMa7, showMa30, showLinearReg)
               }
             />
-            <EvilComposedChart.Bar
+            <ComposedChart.Bar
               dataKey="pnlPos"
+              label="Profit"
+              fill="#00df81"
               radius={4}
-              barProps={{ stackId: "pnl", maxBarSize: 40 }}
+              maxBarWidth={40}
+              stackId="pnl"
             />
-            <EvilComposedChart.Bar
+            <ComposedChart.Bar
               dataKey="pnlNeg"
+              label="Loss"
+              fill="#f43f5e"
               radius={4}
-              barProps={{ stackId: "pnl", maxBarSize: 40 }}
+              maxBarWidth={40}
+              stackId="pnl"
             />
             {showMa7 && (
-              <EvilComposedChart.Line
+              <ComposedChart.Line
                 dataKey="ma7"
-                strokeVariant="dashed"
-                curveType="monotone"
+                label="7-Day MA"
+                stroke="#a855f7"
+                strokeDasharray="4 4"
+                strokeWidth={1.6}
+                curve="monotone"
               />
             )}
             {showMa30 && (
-              <EvilComposedChart.Line
+              <ComposedChart.Line
                 dataKey="ma30"
-                strokeVariant="dashed"
-                curveType="monotone"
+                label="30-Day MA"
+                stroke="#f59e0b"
+                strokeDasharray="4 4"
+                strokeWidth={1.6}
+                curve="monotone"
               />
             )}
             {showLinearReg && (
-              <EvilComposedChart.Line
+              <ComposedChart.Line
                 dataKey="linReg"
-                strokeVariant="solid"
-                curveType="linear"
+                label="Linear Regression"
+                stroke="#06b6d4"
+                strokeWidth={1.8}
+                curve="linear"
               />
             )}
-            <ReferenceLine
+            <ComposedChart.ReferenceLine
               y={0}
               strokeDasharray="3 3"
               stroke="#9ca3af"
-              label={{ value: "Breakeven", position: "insideTopLeft", fill: "#6b7280", fontSize: 10 }}
+              label="Breakeven"
+              labelColor="#6b7280"
             />
             {showMonthlyDividers &&
-              computedDailyPnlData.monthDividers.map((div) => {
-                const divIdx = computedDailyPnlData.points.findIndex(
-                  (p) => p.axisKey === div.axisKey,
-                );
-                const totalPts = computedDailyPnlData.points.length;
-                const divAnchor =
-                  totalPts > 1 && divIdx >= 0
-                    ? divIdx / (totalPts - 1) >= 0.88
-                      ? "end"
-                      : divIdx / (totalPts - 1) <= 0.12
-                        ? "start"
-                        : "middle"
-                    : "middle";
-                return (
-                  <ReferenceLine
-                    key={div.key}
-                    x={div.axisKey}
-                    strokeDasharray="3 3"
-                    stroke="#4b5563"
-                    label={{
-                      value: div.monthLabel,
-                      position: "top",
-                      dy: -4,
-                      textAnchor: divAnchor,
-                      fill: "#9ca3af",
-                      fontSize: 10,
-                    }}
-                  />
-                );
-              })}
-            {(() => {
-              const pts = computedDailyPnlData.points;
-              const total = pts.length;
-              if (total === 0) return null;
-              let yMin = 0;
-              let yMax = 0;
-              for (const p of pts) {
-                const v = Number(p.pnl ?? 0);
-                if (v < yMin) yMin = v;
-                if (v > yMax) yMax = v;
-              }
-              yMin = Math.floor(yMin * 1.18);
-              yMax = Math.ceil(yMax * 1.18);
-
-              const bestIdx = computedDailyPnlData.bestDayKey
-                ? pts.findIndex((p) => p.axisKey === computedDailyPnlData.bestDayKey)
-                : -1;
-              const worstIdx = computedDailyPnlData.worstDayKey
-                ? pts.findIndex((p) => p.axisKey === computedDailyPnlData.worstDayKey)
-                : -1;
-
-              return (
-                <>
-                  {computedDailyPnlData.bestDayKey && (
-                    <ReferenceDot
-                      x={computedDailyPnlData.bestDayKey}
-                      y={computedDailyPnlData.bestDayVal}
-                      r={5}
-                      fill="#00df81"
-                      stroke="#03624c"
-                      strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "Best Day",
-                        index: bestIdx,
-                        total,
-                        y: computedDailyPnlData.bestDayVal,
-                        yMin,
-                        yMax,
-                        preferredPosition: "top",
-                        fill: "#00df81",
-                      })}
-                    />
-                  )}
-                  {computedDailyPnlData.worstDayKey && (
-                    <ReferenceDot
-                      x={computedDailyPnlData.worstDayKey}
-                      y={computedDailyPnlData.worstDayVal}
-                      r={5}
-                      fill="#f43f5e"
-                      stroke="#be123c"
-                      strokeWidth={2}
-                      label={resolveChartDotLabelProps({
-                        value: "Worst Day",
-                        index: worstIdx,
-                        total,
-                        y: computedDailyPnlData.worstDayVal,
-                        yMin,
-                        yMax,
-                        preferredPosition: "bottom",
-                        fill: "#f43f5e",
-                      })}
-                    />
-                  )}
-                </>
-              );
-            })()}
-          </EvilComposedChart>
+              computedDailyPnlData.monthDividers.map((div) => (
+                <ComposedChart.ReferenceLine
+                  key={div.key}
+                  x={div.axisKey}
+                  strokeDasharray="3 3"
+                  stroke="#4b5563"
+                  label={div.monthLabel}
+                  labelColor="#9ca3af"
+                />
+              ))}
+            {computedDailyPnlData.bestDayKey && (
+              <ComposedChart.ReferenceDot
+                x={computedDailyPnlData.bestDayKey}
+                y={computedDailyPnlData.bestDayVal}
+                r={5}
+                fill="#00df81"
+                stroke="#03624c"
+                strokeWidth={2}
+                label="Best Day"
+                labelColor="#00df81"
+                labelPosition="top"
+              />
+            )}
+            {computedDailyPnlData.worstDayKey && (
+              <ComposedChart.ReferenceDot
+                x={computedDailyPnlData.worstDayKey}
+                y={computedDailyPnlData.worstDayVal}
+                r={5}
+                fill="#f43f5e"
+                stroke="#be123c"
+                strokeWidth={2}
+                label="Worst Day"
+                labelColor="#f43f5e"
+                labelPosition="bottom"
+              />
+            )}
+          </ComposedChart>
         </div>
 
       </div>
