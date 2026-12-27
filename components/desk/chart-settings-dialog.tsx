@@ -5,7 +5,7 @@ import { Sheet } from "@/components/panelui/sheet";
 import { Tabs } from "@/components/panelui/tabs";
 import { Switch } from "@/components/panelui/switch";
 import { Button } from "@/components/panelui/button";
-import { AnimatedHeightSwitch } from "@/components/panelui/collapsible-motion";
+import { AnimatedHeightSwitch, CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import { FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
 import { SETTINGS_OPTION, SETTINGS_SEGMENT } from "@/components/settings/settings-styles";
 import { RollingNumber } from "@/components/panelui/rolling-number";
@@ -376,7 +376,10 @@ export function ChartSettingsDialog({
             </Tabs.List>
           </div>
 
-          <Sheet.Body key={activeTab} className="w-full min-w-0 p-0 [container-type:inline-size]">
+          <Sheet.Body
+            key={activeTab}
+            className="w-full min-w-0 p-0 [container-type:inline-size] animate-[charterm-panel-enter_180ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+          >
             <Tabs.Content value="feed" className="p-4 sm:p-5 min-w-0 focus-visible:outline-none">
               <div className="space-y-6 min-w-0">
                 <section className="space-y-3">
@@ -528,7 +531,7 @@ export function ChartSettingsDialog({
                                       setExpandedIndicatorKey(expanded ? null : item.key);
                                       setExpandedIndicatorTab("inputs");
                                     }}
-                                    className="size-10 shrink-0 rounded-md text-muted-foreground aria-expanded:bg-muted aria-expanded:text-primary sm:size-8"
+                                    className="size-10 shrink-0 rounded-md text-muted-foreground transition-[background-color,color,transform] duration-150 active:scale-95 aria-expanded:bg-muted aria-expanded:text-primary sm:size-8"
                                   >
                                     <SlidersHorizontalIcon className="size-4" aria-hidden />
                                   </Button>
@@ -540,70 +543,72 @@ export function ChartSettingsDialog({
                                   onCheckedChange={() => handleIndicatorToggle(item.key)}
                                 />
                               </div>
-                              {expanded && indicatorParams && onIndicatorParamsChange && (
-                                <div
-                                  id={`${id}-config`}
-                                  data-testid={`settings-config-drawer-${item.key}`}
-                                  className="mb-3 space-y-3 rounded-lg bg-muted/50 p-2 sm:p-3"
-                                >
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div className="flex gap-1">
-                                      {(["inputs", "style"] as const).map((tab) => (
-                                        <Button
-                                          key={tab}
-                                          variant="ghost"
-                                          size="sm"
-                                          aria-pressed={expandedIndicatorTab === tab}
-                                          onClick={() => setExpandedIndicatorTab(tab)}
-                                          className={cn("h-8 px-2 text-[12px]", SETTINGS_SEGMENT)}
-                                        >
-                                          {tab === "inputs" ? (isVi ? "Thông số" : "Inputs") : (isVi ? "Hiển thị" : "Style")}
-                                        </Button>
-                                      ))}
-                                    </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => onIndicatorParamsChange(resetIndicatorParam(indicatorParams, item.key))}
-                                      className="h-8 gap-1 px-1 text-[12px] text-muted-foreground"
-                                    >
-                                      <RotateCcwIcon className="size-3.5" aria-hidden />
-                                      {isVi ? "Đặt lại" : "Reset"}
-                                    </Button>
-                                  </div>
-                                  <AnimatedHeightSwitch
-                                    switchKey={`${item.key}:${expandedIndicatorTab}`}
+                              {indicatorParams && onIndicatorParamsChange && (
+                                <CollapsibleContent open={expanded} fast>
+                                  <div
+                                    id={`${id}-config`}
+                                    data-testid={`settings-config-drawer-${item.key}`}
+                                    className="mb-3 space-y-3 rounded-lg bg-muted/50 p-2 sm:p-3"
                                   >
-                                    {expandedIndicatorTab === "inputs" ? (
-                                      <IndicatorParamInputs
-                                        indicatorKey={item.key}
-                                        params={indicatorParams}
-                                        onParamsChange={onIndicatorParamsChange}
-                                        isVi={isVi}
-                                        pivotMethodSelectItems={pivotMethodSelectItems}
-                                        trendEngineSelectItems={trendEngineSelectItems}
-                                        trendTrailModeSelectItems={trendTrailModeSelectItems}
-                                      />
-                                    ) : (
-                                      <IndicatorStyleTab
-                                        indicatorKey={item.key}
-                                        indicators={indicators}
-                                        onIndicatorsChange={onIndicatorsChange}
-                                        muted={mutedIndicators}
-                                        onToggleMuted={(k) => {
-                                          if (!onMutedIndicatorsChange) return;
-                                          const next = { ...mutedIndicators };
-                                          if (next[k]) delete next[k];
-                                          else next[k] = true;
-                                          onMutedIndicatorsChange(next);
-                                        }}
-                                        params={indicatorParams}
-                                        onParamsChange={onIndicatorParamsChange}
-                                        isVi={isVi}
-                                      />
-                                    )}
-                                  </AnimatedHeightSwitch>
-                                </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <div className="flex gap-1">
+                                        {(["inputs", "style"] as const).map((tab) => (
+                                          <Button
+                                            key={tab}
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-pressed={expandedIndicatorTab === tab}
+                                            onClick={() => setExpandedIndicatorTab(tab)}
+                                            className={cn("h-8 px-2 text-[12px]", SETTINGS_SEGMENT)}
+                                          >
+                                            {tab === "inputs" ? (isVi ? "Thông số" : "Inputs") : (isVi ? "Hiển thị" : "Style")}
+                                          </Button>
+                                        ))}
+                                      </div>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => onIndicatorParamsChange(resetIndicatorParam(indicatorParams, item.key))}
+                                        className="h-8 gap-1 px-1 text-[12px] text-muted-foreground"
+                                      >
+                                        <RotateCcwIcon className="size-3.5" aria-hidden />
+                                        {isVi ? "Đặt lại" : "Reset"}
+                                      </Button>
+                                    </div>
+                                    <AnimatedHeightSwitch
+                                      switchKey={`${item.key}:${expandedIndicatorTab}`}
+                                    >
+                                      {expandedIndicatorTab === "inputs" ? (
+                                        <IndicatorParamInputs
+                                          indicatorKey={item.key}
+                                          params={indicatorParams}
+                                          onParamsChange={onIndicatorParamsChange}
+                                          isVi={isVi}
+                                          pivotMethodSelectItems={pivotMethodSelectItems}
+                                          trendEngineSelectItems={trendEngineSelectItems}
+                                          trendTrailModeSelectItems={trendTrailModeSelectItems}
+                                        />
+                                      ) : (
+                                        <IndicatorStyleTab
+                                          indicatorKey={item.key}
+                                          indicators={indicators}
+                                          onIndicatorsChange={onIndicatorsChange}
+                                          muted={mutedIndicators}
+                                          onToggleMuted={(k) => {
+                                            if (!onMutedIndicatorsChange) return;
+                                            const next = { ...mutedIndicators };
+                                            if (next[k]) delete next[k];
+                                            else next[k] = true;
+                                            onMutedIndicatorsChange(next);
+                                          }}
+                                          params={indicatorParams}
+                                          onParamsChange={onIndicatorParamsChange}
+                                          isVi={isVi}
+                                        />
+                                      )}
+                                    </AnimatedHeightSwitch>
+                                  </div>
+                                </CollapsibleContent>
                               )}
                             </li>
                           );
@@ -935,7 +940,7 @@ export function ChartSettingsDialog({
                       onCheckedChange={(checked) => updateAppearance({ showMarketBreaks: checked })}
                     />
                   </div>
-                  {chartAppearance.showMarketBreaks !== false && (
+                  <CollapsibleContent open={chartAppearance.showMarketBreaks !== false} fast>
                     <div className="flex items-center justify-between gap-2.5 px-3 py-2">
                       <span className="text-[12px] text-muted-foreground">
                         {isVi ? "Hiện nhãn ngày trên vạch nghỉ" : "Show date label on break dividers"}
@@ -949,7 +954,7 @@ export function ChartSettingsDialog({
                         }
                       />
                     </div>
-                  )}
+                  </CollapsibleContent>
                 </div>
 
                 {/* 3. Background Color */}

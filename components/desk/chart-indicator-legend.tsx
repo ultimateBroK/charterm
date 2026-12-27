@@ -825,145 +825,138 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
         </AnimatePresence>
       </CollapsibleContent>
 
-      {/* Collapse / Expand Chevron Row + Quick Add (hidden when no indicators are active) */}
+      {/* Unified Segmented Control Pill (hidden when no indicators are active) */}
       {activeCount > 0 && (
         <div
           data-testid="indicator-legend-controls"
-          className="pointer-events-auto shrink-0 flex items-center gap-1"
-        >
-          {/* Single unified Suite Chip when collapsed — opens Chart Settings -> Indicators */}
-          {collapsed && onOpenFullSettings && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              data-testid="indicator-suite-chip"
-              onClick={onOpenFullSettings}
-              title={
-                isVi
-                  ? "Mở cài đặt biểu đồ để bật/tắt & cấu hình từng chỉ báo"
-                  : "Open Chart Settings to configure each indicator"
-              }
-              className={cn(
-                "relative overflow-hidden h-7 sm:h-5 px-2 rounded-md gap-1.5 text-micro font-medium transition-colors focus-visible:ring-0",
-                FROSTED_COCKPIT_ISLAND,
-                allMuted ? "text-warn border-warn/40" : "text-foreground hover:border-primary/45",
-              )}
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-              />
-              <span className="relative z-10 inline-flex items-center gap-0.5" aria-hidden="true">
-                {activeItems.slice(0, 4).map((item) => {
-                  const isMuted = Boolean(muted[item.key]) || isItemAutoHidden(item.key);
-                  return (
-                    <span
-                      key={item.key}
-                      className={cn("size-1.5 rounded-full shrink-0", isMuted && "opacity-30")}
-                      style={{ backgroundColor: getEffectiveAccentColor(item.key, params) }}
-                    />
-                  );
-                })}
-              </span>
-              <span className="relative z-10">
-                {isVi ? "Bộ chỉ báo" : "Indicators"}
-              </span>
-              <span className="relative z-10 font-mono tabular-nums text-muted-foreground">
-                {visibleCount}/{activeCount}
-                {autoHiddenCount > 0 ? ` · ${autoHiddenCount} ${isVi ? "tự ẩn" : "auto"}` : ""}
-              </span>
-            </Button>
+          className={cn(
+            "pointer-events-auto relative shrink-0 inline-flex items-center rounded-lg p-0.5 gap-0.5 overflow-hidden",
+            FROSTED_COCKPIT_ISLAND,
+            allMuted && "border-warn/45",
           )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            data-testid="indicator-legend-collapse-btn"
-            aria-expanded={!collapsed}
-            onClick={() => onCollapsedChange(!collapsed)}
-            title={
-              collapsed
-                ? isVi
-                  ? `Mở danh sách chỉ báo (${visibleCount}/${activeCount})`
-                  : `Expand indicator legend (${visibleCount}/${activeCount})`
-                : isVi
-                  ? "Thu gọn danh sách chỉ báo"
-                  : "Collapse indicator legend"
-            }
-            className={cn(
-              "relative overflow-hidden h-7 sm:h-5 px-1.5 sm:px-1 rounded-md gap-1 text-micro font-mono tabular-nums transition-all duration-200 focus-visible:ring-0",
-              FROSTED_COCKPIT_ISLAND,
-              collapsed && !onOpenFullSettings ? "px-2 sm:px-1.5" : "w-7 sm:w-5 justify-center",
-            )}
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-            />
-            <ToggleChevron
-              open={!collapsed}
-              direction="down"
-              className="relative z-10 size-3 text-muted-foreground"
-            />
-            {collapsed && !onOpenFullSettings && (
-              <span
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+          />
+          {/* Left group: Suite Chip + inline Collapse Chevron paired together */}
+          <div className="relative z-10 inline-flex items-center">
+            {collapsed && onOpenFullSettings && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                data-testid="indicator-suite-chip"
+                onClick={onOpenFullSettings}
+                title={
+                  isVi
+                    ? "Mở cài đặt biểu đồ để bật/tắt & cấu hình từng chỉ báo"
+                    : "Open Chart Settings to configure each indicator"
+                }
                 className={cn(
-                  "relative z-10 text-micro font-semibold",
+                  "h-6 sm:h-5 pl-2 pr-1.5 rounded-md gap-1.5 text-micro font-medium transition-colors focus-visible:ring-0 hover:bg-foreground/[0.06]",
                   allMuted ? "text-warn" : "text-foreground",
                 )}
               >
-                {visibleCount}/{activeCount}
-                {autoHiddenCount > 0 ? (
-                  <span className="ml-1 font-normal text-muted-foreground">
-                    · {autoHiddenCount} {isVi ? "tự ẩn" : "auto"}
-                  </span>
-                ) : null}
-              </span>
+                <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                  {activeItems.slice(0, 4).map((item) => {
+                    const isMuted = Boolean(muted[item.key]) || isItemAutoHidden(item.key);
+                    return (
+                      <span
+                        key={item.key}
+                        className={cn("size-1.5 rounded-full shrink-0", isMuted && "opacity-30")}
+                        style={{ backgroundColor: getEffectiveAccentColor(item.key, params) }}
+                      />
+                    );
+                  })}
+                </span>
+                <span>{isVi ? "Bộ chỉ báo" : "Indicators"}</span>
+                <span className="font-mono tabular-nums text-muted-foreground">
+                  {visibleCount}/{activeCount}
+                  {autoHiddenCount > 0 ? ` · ${autoHiddenCount} ${isVi ? "tự ẩn" : "auto"}` : ""}
+                </span>
+              </Button>
             )}
-          </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              data-testid="indicator-legend-collapse-btn"
+              aria-expanded={!collapsed}
+              onClick={() => onCollapsedChange(!collapsed)}
+              title={
+                collapsed
+                  ? isVi
+                    ? `Mở danh sách chỉ báo (${visibleCount}/${activeCount})`
+                    : `Expand indicator legend (${visibleCount}/${activeCount})`
+                  : isVi
+                    ? "Thu gọn danh sách chỉ báo"
+                    : "Collapse indicator legend"
+              }
+              className={cn(
+                "h-6 sm:h-5 rounded-md gap-1 text-micro font-mono tabular-nums transition-colors duration-150 focus-visible:ring-0 hover:bg-foreground/[0.06]",
+                collapsed && !onOpenFullSettings ? "px-2" : "w-6 sm:w-5 px-0 justify-center",
+              )}
+            >
+              <ToggleChevron
+                open={!collapsed}
+                direction="down"
+                className="size-3 text-muted-foreground"
+              />
+              {collapsed && !onOpenFullSettings && (
+                <span
+                  className={cn(
+                    "text-micro font-semibold",
+                    allMuted ? "text-warn" : "text-foreground",
+                  )}
+                >
+                  {visibleCount}/{activeCount}
+                  {autoHiddenCount > 0 ? (
+                    <span className="ml-1 font-normal text-muted-foreground">
+                      · {autoHiddenCount} {isVi ? "tự ẩn" : "auto"}
+                    </span>
+                  ) : null}
+                </span>
+              )}
+            </Button>
+          </div>
 
           {/* Calm Mode & Focus Lenses popover (live A/B comparison controls) */}
           {calmMode && onCalmModeChange && (
-            <Popover open={calmMenuOpen} onOpenChange={setCalmMenuOpen}>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    data-testid="indicator-calm-btn"
-                    title={
-                      isVi
-                        ? "Chế độ Dịu mắt & lọc chỉ báo nhanh"
-                        : "Calm display & focus lenses"
-                    }
-                    className={cn(
-                      "relative overflow-hidden h-7 sm:h-5 px-2 sm:px-1.5 rounded-md gap-1 text-micro font-mono transition-colors focus-visible:ring-0",
-                      FROSTED_COCKPIT_ISLAND,
-                      calmOptionCount > 0
-                        ? "text-foreground border-primary/40"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                      style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-                    />
-                    <SlidersHorizontalIcon className="relative z-10 size-2.5" />
-                    <span className="relative z-10">
-                      {isVi ? "Dịu mắt" : "Calm"}
-                    </span>
-                    <span className="relative z-10 tabular-nums text-muted-foreground">
-                      {calmOptionCount}/7
-                    </span>
-                  </Button>
-                }
-              />
+            <>
+              <span className="relative z-10 h-3 w-px shrink-0 bg-border/75" aria-hidden="true" />
+              <Popover open={calmMenuOpen} onOpenChange={setCalmMenuOpen}>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      data-testid="indicator-calm-btn"
+                      title={
+                        isVi
+                          ? "Chế độ Dịu mắt & lọc chỉ báo nhanh"
+                          : "Calm display & focus lenses"
+                      }
+                      className={cn(
+                        "relative z-10 h-6 sm:h-5 px-2 sm:px-1.5 rounded-md gap-1 text-micro font-mono transition-colors focus-visible:ring-0 hover:bg-foreground/[0.06]",
+                        calmOptionCount > 0
+                          ? "text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <SlidersHorizontalIcon
+                        className={cn("size-2.5", calmOptionCount > 0 && "text-primary")}
+                      />
+                      <span>{isVi ? "Dịu mắt" : "Calm"}</span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {calmOptionCount}/7
+                      </span>
+                    </Button>
+                  }
+                />
               <PopoverContent
                 align="start"
                 sideOffset={4}
@@ -1084,13 +1077,15 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   </button>
                 </div>
               </PopoverContent>
-            </Popover>
+              </Popover>
+            </>
           )}
 
           {/* Quick Hide / Show All Indicators toggle (Alt+V) */}
+          <span className="relative z-10 h-3 w-px shrink-0 bg-border/75" aria-hidden="true" />
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="xs"
             data-testid="indicator-legend-mute-all-btn"
             aria-pressed={allMuted}
@@ -1114,22 +1109,16 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   : "Hide all indicators"
             }
             className={cn(
-              "relative overflow-hidden h-7 w-7 sm:h-5 sm:w-5 p-0 rounded-md justify-center font-mono transition-colors duration-150 focus-visible:ring-0",
-              FROSTED_COCKPIT_ISLAND,
+              "relative z-10 h-6 w-6 sm:h-5 sm:w-5 p-0 rounded-md justify-center font-mono transition-colors duration-150 focus-visible:ring-0",
               allMuted
-                ? "text-warn border-warn/45 bg-warn/12 hover:text-warn"
-                : "text-muted-foreground hover:text-foreground",
+                ? "text-warn bg-warn/14 hover:bg-warn/20 hover:text-warn"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]",
             )}
           >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-            />
             {allMuted ? (
-              <EyeOffIcon className="relative z-10 size-3" />
+              <EyeOffIcon className="size-3" />
             ) : (
-              <EyeIcon className="relative z-10 size-3" />
+              <EyeIcon className="size-3" />
             )}
           </Button>
 
@@ -1142,27 +1131,21 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 animate={{ opacity: 1, scale: 1, x: 0 }}
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9, x: -4 }}
                 transition={rowTransition}
+                className="relative z-10 inline-flex items-center gap-0.5"
               >
+                <span className="h-3 w-px shrink-0 bg-border/75" aria-hidden="true" />
                 <Popover open={addMenuOpen} onOpenChange={setAddMenuOpen}>
                   <PopoverTrigger
                     render={
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="xs"
                         data-testid="indicator-legend-add-btn"
                         title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
-                        className={cn(
-                          "relative overflow-hidden h-7 sm:h-5 px-2 sm:px-1.5 rounded-md gap-1 text-micro font-mono text-muted-foreground hover:text-foreground focus-visible:ring-0",
-                          FROSTED_COCKPIT_ISLAND,
-                        )}
+                        className="h-6 w-6 sm:h-5 sm:w-5 p-0 rounded-md justify-center font-mono text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-0"
                       >
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                          style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-                        />
-                        <PlusIcon className="relative z-10 size-2.5" />
+                        <PlusIcon className="size-2.5" />
                       </Button>
                     }
                   />

@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type SyntheticEvent } from "react";
 import { ChevronDownIcon, KeyRoundIcon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
+import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { SETTINGS_OPTION } from "@/components/settings/settings-styles";
@@ -63,10 +64,10 @@ export function ProprConfigSection(props: ProprConfigProps) {
             ? `${status.env.toUpperCase()} · ${status.apiKeyPreview ?? status.source}`
             : locale === "vi" ? "Kết nối" : "Connect"}
         </span>
-        <ChevronDownIcon aria-hidden className={cn("size-4 shrink-0", expanded && "rotate-180")} />
+        <ChevronDownIcon aria-hidden className={cn("size-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none", expanded && "rotate-180")} />
       </button>
-      <div id={id} hidden={!expanded}>
-        {expanded && (
+      <CollapsibleContent open={expanded} fast>
+        <div id={id}>
           <ProprConfigForm
             {...props}
             onSave={async (input) => {
@@ -82,8 +83,8 @@ export function ProprConfigSection(props: ProprConfigProps) {
               toggle.current?.focus();
             }}
           />
-        )}
-      </div>
+        </div>
+      </CollapsibleContent>
     </div>
   );
 }

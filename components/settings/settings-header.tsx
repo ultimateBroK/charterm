@@ -199,7 +199,7 @@ export function SettingsHeader({
               role="listbox"
               aria-label={isVi ? "Kết quả tìm kiếm cài đặt" : "Settings search results"}
               className={cn(
-                "absolute inset-x-0 top-full mt-1.5 z-40 max-h-[min(18rem,55dvh)] overflow-y-auto rounded-lg p-1.5",
+                "absolute inset-x-0 top-full mt-1.5 z-40 max-h-[min(18rem,55dvh)] overflow-y-auto rounded-lg p-1.5 origin-top animate-[charterm-panel-enter_150ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
                 FROSTED_POPOVER_SURFACE,
                 "bg-popover dark:bg-popover shadow-none",
               )}

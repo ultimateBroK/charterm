@@ -11,6 +11,7 @@ import {
 import { CandlestickChart, type ChartLevel } from "@/components/charts/candlestick-chart";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import { Input } from "@/components/panelui/input";
 import { Micro } from "@/components/panelui/micro";
 import { Sheet } from "@/components/panelui/sheet";
@@ -147,9 +148,8 @@ export function SignalDetailDrawer({
     return levels.filter((lvl) => Number.isFinite(lvl.price) && lvl.price > 0);
   }, [signal]);
 
-  if (!open) return null;
-
   const useInline = inline ?? typeof document === "undefined";
+  if (useInline && !open) return null;
   const hasVenueLink = signal ? hasLinkedVenueExecution(signal) : false;
   const setupLabel = signal
     ? isVi
@@ -388,7 +388,7 @@ export function SignalDetailDrawer({
                     </div>
                   </div>
                 </div>
-                {!hasVenueLink && linkOpen && (
+                <CollapsibleContent open={!hasVenueLink && linkOpen} fast>
                   <div
                     data-slot="signal-link-form"
                     className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/60 p-2.5 space-y-2"
@@ -476,7 +476,7 @@ export function SignalDetailDrawer({
                       </Button>
                     </div>
                   </div>
-                )}
+                </CollapsibleContent>
               </section>
 
               {/* Scorecard Criteria + Missing Conditions */}
