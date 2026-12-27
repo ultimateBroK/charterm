@@ -107,7 +107,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
 
   const phaseDotClass =
     stats.phase === "scanning_fvg"
-      ? "bg-bull animate-pulse"
+      ? "bg-bull"
       : stats.phase === "forming_or"
         ? "bg-warn"
         : "bg-muted-foreground/50";
@@ -258,7 +258,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
                         className="h-7 px-2.5 font-mono text-[11px] touch-manipulation"
                       >
                         {isVi ? `Chuyển ${tf.toUpperCase()}` : `Switch ${tf.toUpperCase()}`}
-                        {isRec ? " ★" : ""}
+                        {isRec ? (isVi ? " (Đề xuất)" : " (Best)") : ""}
                       </Button>
                     );
                   })}

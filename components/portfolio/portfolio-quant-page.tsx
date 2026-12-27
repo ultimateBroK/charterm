@@ -8,6 +8,7 @@ import {
   useOptionalPortfolioMt5Data,
 } from "@/lib/mt5/use-mt5-portfolio-data";
 import { AccountSpine } from "@/components/portfolio/account-spine";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SubtabTransitionStage } from "@/components/shell/page-transition-stage";
 
 const SPINE_COLLAPSED_STORAGE_KEY = "charterm:portfolio-spine-collapsed";
@@ -113,8 +114,9 @@ function PortfolioContent() {
       )}
       <Suspense
         fallback={
-          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground" role="status">
-            {isVi ? "Đang tải dữ liệu..." : "Loading data..."}
+          <div className="flex flex-1 min-h-0 flex-col gap-2 p-2" role="status">
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="flex-1 min-h-64 w-full rounded-xl" />
           </div>
         }
       >

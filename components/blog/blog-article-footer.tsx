@@ -57,14 +57,7 @@ export function BlogArticleFooter({
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className={cn("pt-8 mt-10 sm:pt-10 sm:mt-14 border-t border-border-subtle space-y-6 sm:space-y-8", className)}
     >
-      <div className="flex items-center justify-center">
-        <span
-          aria-hidden="true"
-          className={cn("font-mono text-xs tracking-[0.4em] select-none opacity-65", theme.text)}
-        >
-          ◆ ◆ ◆
-        </span>
-      </div>
+      <div className="h-px w-12 mx-auto bg-border" aria-hidden="true" />
 
       {/* End-of-Essay Colophon Bar */}
       <div className="space-y-4">

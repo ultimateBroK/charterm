@@ -907,7 +907,7 @@ function ChatInner({
         >
           /
         </span>
-        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 overflow-x-auto scrollbar-none">
           <MobileThreadSheet />
           <CollapseRailButton />
           <CollapsedRailNewChat />

@@ -14,13 +14,13 @@ import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactu
 import type { TradeJournalEntry } from "@/lib/desk/trade-journal-storage";
 import { useI18n } from "@/lib/i18n";
 import {
+  Activity,
   Scale,
   Brain,
   Clock,
   Copy,
   Check,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -603,7 +603,7 @@ export function ShadowTradeInspectionDialog({
             <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Sparkles className="h-3.5 w-3.5 text-bull shrink-0" />
+                  <Activity className="h-3.5 w-3.5 text-bull shrink-0" />
                   <span className="text-[11px] font-medium text-foreground/90 whitespace-normal">
                     {isProtective
                       ? (isVi ? "Thước Đo Bảo Toàn Vốn" : "Protective Capital Preservation")
@@ -651,7 +651,7 @@ export function ShadowTradeInspectionDialog({
                   }
                 >
                   <span className="font-bold text-warn">
-                    ▲ <span className="font-mono tabular-nums">{progressPercent.toFixed(1)}%</span> {isVi ? "Đóng" : "Exit"}
+                    <span className="font-mono tabular-nums">{progressPercent.toFixed(1)}%</span> {isVi ? "Đóng" : "Exit"}
                   </span>
                   <span className="font-mono tabular-nums text-muted-foreground">
                     · {trade.closePrice.toFixed(decimals)}

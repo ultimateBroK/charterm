@@ -65,7 +65,7 @@ export function DirectionBadge({
       {dot && (
         <span
           className={cn(
-            "rounded-full shrink-0 animate-pulse",
+            "rounded-full shrink-0",
             size === "xs" ? "size-1" : "size-1.5",
             isBull ? "bg-bull" : isBear ? "bg-bear" : "bg-muted-foreground",
           )}

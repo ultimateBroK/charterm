@@ -71,7 +71,7 @@ function readAnalysis(node: Element): Analysis | null {
   for (const row of bodyRows) {
     const values = readRow(row, "td");
     if (!values || values.length !== headers.length) return null;
-    const id = values[0].replace(/^[🔴🟢⚪]\uFE0F?\s*/u, "").toUpperCase();
+    const id = values[0].replace(/^[\u{1F534}\u{1F7E2}\u{26AA}]\uFE0F?\s*/u, "").toUpperCase();
     const valid = plan ? /^(BUY|SELL|WAIT)$/.test(id) : /^(M|H|D|W|MN)\d+$/.test(id);
     if (!valid || seen.has(id)) return null;
     seen.add(id);

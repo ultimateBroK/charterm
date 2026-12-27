@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, memo } from "react";
 import {
   PinIcon,
   ClockIcon,
+  XIcon,
 } from "lucide-react";
 import { ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { cn } from "@/lib/utils";
@@ -353,9 +354,7 @@ function TimeframeBarImpl({
                   >
                     <span>{tf.label}</span>
                     {isEditing && (
-                      <span className="ml-1 text-destructive font-bold" title={isVi ? "Bỏ ghim" : "Unpin"}>
-                        ✕
-                      </span>
+                      <XIcon className="ml-1 size-3 text-destructive" aria-label={isVi ? "Bỏ ghim" : "Unpin"} />
                     )}
                   </Button>
                 </div>

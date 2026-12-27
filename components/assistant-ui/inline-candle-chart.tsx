@@ -15,6 +15,7 @@ import {
   type InlineChartSpec,
 } from "@/lib/ai/inline-chart-spec";
 import { useI18n } from "@/lib/i18n";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 type CachedSeriesEntry = {
@@ -438,8 +439,9 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
 
   if (!spec) {
     return (
-      <div className="my-2 h-[300px] rounded-xl border border-border/50 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        {isVi ? "Đang dựng biểu đồ nến..." : "Building candlestick chart..."}
+      <div className="my-2 h-[300px] rounded-xl border border-border-subtle bg-card p-3 flex flex-col gap-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="flex-1 w-full rounded-lg" />
       </div>
     );
   }
@@ -455,10 +457,9 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
 
   if (!seriesState.data || seriesState.key !== cacheKey) {
     return (
-      <div className="my-2 h-[300px] rounded-xl border border-border/50 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        {isVi
-          ? `Đang tải biểu đồ ${spec.symbol} ${spec.tf.toUpperCase()}...`
-          : `Loading ${spec.symbol} ${spec.tf.toUpperCase()} chart...`}
+      <div className="my-2 h-[300px] rounded-xl border border-border-subtle bg-card p-3 flex flex-col gap-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="flex-1 w-full rounded-lg" />
       </div>
     );
   }

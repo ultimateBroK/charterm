@@ -671,7 +671,7 @@ export function CorrelationPanel({
                       title={
                         diagonal
                           ? `${row} · 1.00`
-                          : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
+                          : `${row} / ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
                       }
                       className={cn(
                         "relative flex items-center justify-center rounded-md font-mono tabular-nums transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
@@ -1329,7 +1329,7 @@ export function CorrelationPanel({
               )}
             </span>
             <span className="truncate text-[11px] sm:text-xs font-bold text-foreground">
-              {topPos ? `${topPos.a} ↔ ${topPos.b}` : isVi ? "Không có" : "None"}
+              {topPos ? `${topPos.a} / ${topPos.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
           <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
@@ -1363,7 +1363,7 @@ export function CorrelationPanel({
               )}
             </span>
             <span className="truncate text-[11px] sm:text-xs font-bold text-foreground">
-              {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : isVi ? "Không có" : "None"}
+              {topNeg ? `${topNeg.a} / ${topNeg.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
           <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
@@ -1536,7 +1536,7 @@ export function CorrelationPanel({
                     title={
                       diagonal
                         ? `${row} · Tự tương quan 1.00`
-                        : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
+                        : `${row} / ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
                     }
                     className={cn(
                       "flex items-center justify-center rounded-xl font-mono tabular-nums transition-[transform,background-color,border-color,box-shadow] duration-150 relative",
@@ -1573,7 +1573,7 @@ export function CorrelationPanel({
               <div>
                 <div className="flex items-center gap-2">
                   <h4 className="font-mono text-xs font-black text-foreground sm:text-sm">
-                    {selectedPair.a} ↔ {selectedPair.b}
+                    {selectedPair.a} / {selectedPair.b}
                   </h4>
                   <Badge
                     variant="outline"

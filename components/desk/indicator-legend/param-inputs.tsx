@@ -409,7 +409,7 @@ export function IndicatorParamInputs({
               }
             />
             <ToggleRow
-              label={isVi ? "Chỉ giữ vùng phản ứng cao (★)" : "High-Reaction Zones Only (★)"}
+              label={isVi ? "Chỉ giữ vùng phản ứng cao" : "High-Reaction Zones Only"}
               description={isVi ? "Lọc bỏ vùng B-tier yếu để giảm nhiễu" : "Hide weaker B-tier bands"}
               checked={params.sr.highReactionOnly}
               onCheckedChange={(highReactionOnly) =>
@@ -865,7 +865,7 @@ export function IndicatorParamInputs({
               }
             />
             <ToggleRow
-              label="MSS ⚡ (Market Structure Shift)"
+              label="MSS (Market Structure Shift)"
               checked={params.structure.showMss}
               onCheckedChange={(showMss) =>
                 onParamsChange({ ...params, structure: { ...params.structure, showMss } })

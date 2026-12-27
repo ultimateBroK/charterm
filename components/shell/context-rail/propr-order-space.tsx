@@ -338,12 +338,10 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
             aria-hidden="true"
           />
           <span
-            className="absolute -top-1.5 -translate-x-1/2 text-[9px] leading-none text-foreground"
+            className="absolute -top-0.5 -translate-x-1/2 size-1.5 rotate-45 bg-foreground"
             style={{ left: `${equityMarkerPct}%` }}
             aria-hidden="true"
-          >
-            ▼
-          </span>
+          />
         </div>
 
         <div className="grid grid-cols-3 text-[10px] leading-tight">
@@ -1065,7 +1063,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
         className="flex flex-col flex-1 min-h-0 h-full overflow-hidden text-card-foreground"
       >
         {/* Top/Middle: Flexible Order Entry Area (fits without scroll even with TP/SL open on standard screens) */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-1.5 flex flex-col gap-1.5 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 [&::-webkit-scrollbar-thumb]:rounded-full">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2.5 pt-2 pb-1.5 flex flex-col gap-1.5 overscroll-contain touch-pan-y scrollbar-thin">
           {attachedSignalId && !reduceOnly && (
             <div
               data-slot="propr-attached-signal"

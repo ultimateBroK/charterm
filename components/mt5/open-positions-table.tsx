@@ -407,7 +407,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     if (isTerminal) {
       baseCols.push({
         id: "corridor",
-        header: isVi ? "SL ↔ TP" : "Corridor",
+        header: isVi ? "SL / TP" : "Corridor",
         headerClassName: "hidden lg:table-cell whitespace-nowrap",
         className: "hidden lg:table-cell",
         cell: (pos) => {

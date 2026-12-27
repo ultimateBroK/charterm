@@ -12,7 +12,7 @@ import {
 } from "./terminal-chart-loading";
 
 describe("TerminalChartLoading, Trader Vault Doors & locale sync", () => {
-  it("renders calm initial SVG candlestick boot skeleton without flashing scan lines", () => {
+  it("renders flat Skeleton boot loading without decorative SVG or scan lines", () => {
     const enHtml = renderToString(
       <I18nProvider locale="en">
         <TerminalChartLoading symbol="EURUSD" timeframe="h1" />
@@ -20,7 +20,7 @@ describe("TerminalChartLoading, Trader Vault Doors & locale sync", () => {
     );
 
     expect(enHtml).toContain('data-slot="terminal-chart-loading"');
-    expect(enHtml).toContain("<svg");
+    expect(enHtml).toContain('data-slot="skeleton"');
     expect(enHtml).toContain("EURUSD");
     expect(enHtml).toContain("H1");
     expect(enHtml).toContain("Loading chart data…");
@@ -51,8 +51,6 @@ describe("TerminalChartLoading, Trader Vault Doors & locale sync", () => {
     expect(closedEn).toContain("z-[35]");
     expect(closedEn).toContain("[contain:layout_style_paint]");
     expect(closedEn).not.toContain("backdrop-blur-xl");
-    expect(closedEn).toContain("BID · BOOK");
-    expect(closedEn).toContain("ASK · TAPE");
     expect(closedEn).toContain("MARKET GATE");
     expect(closedEn).toContain("charterm-door-close-left");
     expect(closedEn).toContain("charterm-door-close-right");
@@ -87,8 +85,7 @@ describe("TerminalChartLoading, Trader Vault Doors & locale sync", () => {
     expect(openingVi).toContain('data-door-phase="opening"');
     expect(openingVi).toContain("charterm-door-open-left");
     expect(openingVi).toContain("charterm-door-open-right");
-    expect(openingVi).toContain("charterm-door-threshold-fade");
-    expect(openingVi).toContain("charterm-door-seam-glow");
+    expect(openingVi).not.toContain("charterm-door-seam-glow");
     expect(openingVi).toContain("Biểu đồ đã sẵn sàng");
   });
 

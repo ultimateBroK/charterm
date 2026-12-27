@@ -11,6 +11,7 @@ import {
   Minimize2Icon,
   Share2Icon,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getBlogPostBySlug } from "@/lib/blog/posts-data";
 import {
   extractCoverPaletteFromUrl,
@@ -190,9 +191,9 @@ function ArticleSkeleton() {
         <span>Đang tải nội dung nghiên cứu...</span>
       </div>
       <div className="space-y-3">
-        <div className="h-6 w-2/3 rounded-md bg-muted/50 dark:bg-foreground/[0.06] animate-pulse" />
-        <div className="h-4 w-full rounded-md bg-muted/35 dark:bg-foreground/[0.045] animate-pulse" />
-        <div className="h-4 w-5/6 rounded-md bg-muted/35 dark:bg-foreground/[0.045] animate-pulse" />
+        <Skeleton className="h-6 w-2/3" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
       </div>
     </Card>
   );

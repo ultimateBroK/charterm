@@ -503,7 +503,7 @@ export function TradeJournalPage() {
           <ButtonGroup
             ref={categoryStripRef}
             aria-label={isVi ? "Danh mục lệnh" : "Trade category"}
-            className="max-sm:w-full max-sm:*:flex-1 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="max-sm:w-full max-sm:*:flex-1 max-w-full overflow-x-auto scrollbar-none"
           >
             {[
               { id: "all", label: isVi ? `Tất cả ${history.length + positions.length}` : `All ${history.length + positions.length}` },

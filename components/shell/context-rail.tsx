@@ -580,7 +580,7 @@ function ContextRailImpl({
             }
           }}
           className={cn(
-            "absolute inset-0 overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] [contain:layout_style_paint]",
+            "absolute inset-0 overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] [contain:layout_style_paint]",
             "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isCockpitSpace

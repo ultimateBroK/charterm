@@ -41,12 +41,12 @@ import {
   type TableAlign,
 } from "@/components/panelui/table";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
     fallback={
-      <div className="h-32 rounded border border-border/40 bg-muted/20 motion-safe:animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        Đang tải sơ đồ...
-      </div>
+      <Skeleton className="h-32 w-full rounded-lg" />
     }
   >
     <LazyMermaidDiagram {...props} />
@@ -56,9 +56,7 @@ const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
 const InlineCandleChartWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
     fallback={
-      <div className="my-2 h-[260px] rounded-xl border border-border/50 bg-muted/20 motion-safe:animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        Đang tải biểu đồ...
-      </div>
+      <Skeleton className="my-2 h-[300px] w-full rounded-xl" />
     }
   >
     <LazyInlineCandleChart {...props} />
@@ -68,9 +66,7 @@ const InlineCandleChartWrapper: FC<SyntaxHighlighterProps> = (props) => (
 const TradePlanWidgetWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
     fallback={
-      <div className="my-3 h-40 rounded-xl border border-border bg-card motion-safe:animate-pulse flex items-center justify-center text-xs text-muted-foreground">
-        Đang tải kế hoạch giao dịch...
-      </div>
+      <Skeleton className="my-3 h-40 w-full rounded-xl" />
     }
   >
     <LazyTradePlanWidget {...props} />

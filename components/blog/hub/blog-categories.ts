@@ -3,8 +3,8 @@ import {
   CandlestickChartIcon,
   CpuIcon,
   LandmarkIcon,
+  LayoutGridIcon,
   ScaleIcon,
-  SparklesIcon,
 } from "lucide-react";
 import {
   BLOG_CATEGORY_LABELS,
@@ -31,7 +31,7 @@ export const BLOG_CATEGORIES: BlogCategoryMeta[] = [
     id: "all",
     label: "Tất cả",
     shortLabel: "Tất cả",
-    icon: SparklesIcon,
+    icon: LayoutGridIcon,
     color: "primary",
     progressColor: "primary",
     badgeVariant: "secondary",

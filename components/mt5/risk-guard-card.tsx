@@ -25,6 +25,7 @@ import {
   CheckIcon,
   ClockIcon,
   InfoIcon,
+  XIcon,
   type LucideIcon,
 } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
@@ -530,7 +531,7 @@ export function RiskGuardCard({
 
               {/* SQLite DB Status Indicator */}
               {dbStatus === "saving" && (
-                <Badge variant="warning" size="sm" dot="pulse" className="font-mono">
+                <Badge variant="warning" size="sm" dot className="font-mono">
                   {isVi ? "Đang lưu DB..." : "Saving DB..."}
                 </Badge>
               )}
@@ -1455,7 +1456,7 @@ export function RiskGuardCard({
                 {risk.tradingDays.isRequirementMet ? (
                   <CheckCircle2Icon className="size-4 text-bull" />
                 ) : (
-                  <span className="text-muted-foreground font-bold">✗</span>
+                  <XIcon className="size-4 text-muted-foreground" />
                 )}
               </span>
             </div>
@@ -1834,7 +1835,7 @@ export function RiskGuardCard({
               <div className="space-y-2.5">
                 <ButtonGroup
                   aria-label={isVi ? "Nhóm sản phẩm giao dịch" : "Asset class"}
-                  className="w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="w-full overflow-x-auto scrollbar-none"
                 >
                   {assetsList.map((asset) => {
                     const Icon = asset.icon;

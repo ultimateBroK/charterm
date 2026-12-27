@@ -2,7 +2,7 @@
 
 import { useEffect, useState, memo } from "react";
 import "katex/dist/katex.min.css";
-import { CheckIcon, CopyIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, SigmaIcon } from "lucide-react";
 import { Button } from "@/components/panelui/button";
 import { Frame } from "@/components/panelui/frame";
 
@@ -53,7 +53,7 @@ export const LatexMath = memo(function LatexMath({
     <Frame variant="band" className="blog-formula min-w-0">
       <Frame.Header>
         <Frame.Title className="flex items-center gap-2 text-[15px] font-sans font-semibold">
-          <SparklesIcon className="size-3.5 text-warn shrink-0" />
+          <SigmaIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span>{title || "Công thức Toán học"}</span>
         </Frame.Title>
         <Frame.Action>

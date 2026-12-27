@@ -175,7 +175,44 @@ export function TerminalChartDoorPortal({
             <span>{toSymbol}</span>
           </div>
         </div>
+        <span className="text-caption text-muted-foreground">
+          {isOpening ? t.chart.vaultReady : t.chart.switchingChart}
+        </span>
       </div>
+    </div>
+  );
+}
+
+export interface TerminalChartSyncBadgeProps {
+  symbol: string;
+  timeframe: string;
+  className?: string;
+}
+
+/**
+ * Compact flat badge shown when candles are refreshing over an already-rendered chart.
+ */
+export function TerminalChartSyncBadge({
+  symbol,
+  timeframe,
+  className,
+}: TerminalChartSyncBadgeProps) {
+  const { t } = useI18n();
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-slot="terminal-chart-sync-badge"
+      className={cn(
+        "pointer-events-none inline-flex items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 text-caption font-mono text-muted-foreground",
+        className,
+      )}
+    >
+      <Spinner size="sm" variant="dither" />
+      <span className="font-semibold text-foreground">
+        {`${symbol} · ${timeframe.toUpperCase()}`}
+      </span>
+      <span className="font-sans">{t.chart.syncingData}</span>
     </div>
   );
 }

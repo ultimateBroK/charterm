@@ -665,7 +665,7 @@ export function ShadowAuditDashboard({
               size="sm"
               className="hidden sm:inline-flex font-mono tabular-nums"
             >
-              ✓ {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
+              {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
               {isVi ? "nến xác thực" : "replay verified"}
             </Badge>
           )}

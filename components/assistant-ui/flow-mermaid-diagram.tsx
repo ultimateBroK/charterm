@@ -24,12 +24,12 @@ import "@xyflow/react/dist/style.css";
 import {
   AlertCircle,
   CheckCircle2,
+  CircleDot,
   Database,
   GitFork,
   HelpCircle,
   Maximize2,
   ShieldAlert,
-  Sparkles,
   TrendingDown,
   TrendingUp,
   X,
@@ -180,7 +180,7 @@ const CustomMermaidNode: FC<NodeProps<MermaidFlowNode>> = memo(
     } else if (shape === "circle") {
       shapeClasses =
         "rounded-full border border-primary/40 bg-card text-card-foreground p-4 shadow-sm text-center flex flex-col items-center justify-center";
-      IconComponent = Sparkles;
+      IconComponent = CircleDot;
     } else if (shape === "database") {
       shapeClasses =
         "rounded-b-lg rounded-t-sm border-2 border-t-4 border-info/50 bg-card text-card-foreground p-3.5 shadow-sm";
@@ -468,15 +468,15 @@ const MermaidDiagramImpl: FC<MermaidDiagramProps> = ({ code, className }) => {
         data-slot="mermaid-skeleton"
         aria-label="Rendering diagram"
         className={cn(
-          "aui-mermaid-skeleton bg-muted/50 border-border flex h-40 animate-pulse items-center justify-center gap-3 rounded-b-lg border p-4",
+          "aui-mermaid-skeleton border-border flex h-40 items-center justify-center gap-3 rounded-b-lg border bg-card p-4",
           className,
         )}
       >
-        <div className="bg-muted-foreground/20 h-9 w-24 rounded-md" />
-        <div className="bg-muted-foreground/20 h-px w-10" />
-        <div className="bg-muted-foreground/20 h-9 w-24 rounded-md" />
-        <div className="bg-muted-foreground/20 h-px w-10" />
-        <div className="bg-muted-foreground/20 h-9 w-24 rounded-md" />
+        <div className="bg-accent h-9 w-24 rounded-md" />
+        <div className="bg-border h-px w-10" />
+        <div className="bg-accent h-9 w-24 rounded-md" />
+        <div className="bg-border h-px w-10" />
+        <div className="bg-accent h-9 w-24 rounded-md" />
       </div>
     );
   }

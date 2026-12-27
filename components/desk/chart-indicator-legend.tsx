@@ -13,7 +13,6 @@ import {
   RotateCcwIcon,
   SettingsIcon,
   SlidersHorizontalIcon,
-  SparklesIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -790,7 +789,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         }}
                         className="justify-start gap-2 h-7 px-2 text-xs font-normal focus-visible:ring-0"
                       >
-                        <SparklesIcon className="size-3.5 text-muted-foreground" />
+                        <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
                         <span>{isVi ? "Tất cả chỉ báo & Preset..." : "All indicators & presets..."}</span>
                       </Button>
                       <Button
@@ -1285,7 +1284,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     }}
                     className="h-6 px-2 gap-1 text-[10.5px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
                   >
-                    <SparklesIcon className="size-3" />
+                    <SlidersHorizontalIcon className="size-3" />
                     <span>{isVi ? "Preset" : "Presets"}</span>
                   </Button>
                 )}

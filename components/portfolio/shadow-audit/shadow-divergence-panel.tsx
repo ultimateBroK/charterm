@@ -253,7 +253,7 @@ export function ShadowDivergencePanel({
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 text-micro font-mono text-muted-foreground/75">
                     <span className="truncate">{formatTradeTimeWindow(row.openTime, row.closeTime)}</span>
                     {row.isReplayVerified && (
-                      <span className="text-bull/90 shrink-0">✓ M30</span>
+                      <span className="text-bull/90 shrink-0">M30</span>
                     )}
                   </div>
                   <p
@@ -404,7 +404,7 @@ export function ShadowDivergencePanel({
                             <RuleBadge rule={row.ruleViolated} isVi={isVi} />
                             {row.isReplayVerified && (
                               <span className="inline-flex items-center gap-0.5 text-micro font-mono text-bull/90">
-                                ✓ M30
+                                M30
                               </span>
                             )}
                           </div>

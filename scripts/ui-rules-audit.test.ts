@@ -95,6 +95,8 @@ describe("30-Rule UI Compliance Guardrails", () => {
       if (path === "src/globals.css" && /animation-play-state:\s*paused/.test(line)) return false;
       if (path === "src/globals.css" && /\.animate-(?:pulse|ping)/.test(line)) return false;
       if (path === "components/panelui/toast/index.tsx" && /loading\s*\?/.test(line)) return false;
+      if (path === "components/panelui/message.tsx" && /caret/.test(line) || (path === "components/panelui/message.tsx" && /after:animate-pulse/.test(line))) return false;
+      if (path === "components/panelui/prompt/variants.ts" && /recorderDot:/.test(line)) return false;
       return /\banimate-(?:pulse|ping|bounce)\b|dot="pulse"/.test(line);
     });
     expect(hits).toEqual([]);

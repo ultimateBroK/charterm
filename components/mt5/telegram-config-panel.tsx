@@ -11,6 +11,7 @@ import {
   PlusIcon,
   Trash2Icon,
   ZapIcon,
+  CheckIcon,
   CheckSquareIcon,
   ImageIcon,
   SendHorizonalIcon,
@@ -337,8 +338,9 @@ export function TelegramConfigPanel({
           <span className="whitespace-normal">{m.tgBotTokenLabel}</span>
         </Label>
         {config.botToken && (
-          <span className="text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
-            {isVi ? "✓ Đã nạp" : "✓ Loaded"}
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
+            <CheckIcon className="size-3" aria-hidden="true" />
+            {isVi ? "Đã nạp" : "Loaded"}
           </span>
         )}
       </div>
@@ -488,7 +490,7 @@ export function TelegramConfigPanel({
           disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
           className="min-h-9 h-auto whitespace-normal text-xs font-semibold gap-2 shadow-none"
         >
-          <SendHorizonalIcon className={cn("size-3.5 shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
+          <SendHorizonalIcon className="size-3.5 shrink-0" />
           <span>
             {realPosLoading || realDispatchLoading
               ? isVi
@@ -566,7 +568,7 @@ export function TelegramConfigPanel({
           disabled={chartLoading || !config.botToken || !hasValidChatId}
           className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
         >
-          <ImageIcon className={cn("size-3.5 text-primary shrink-0", chartLoading && "animate-pulse")} />
+          <ImageIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span>{chartLoading ? "..." : "Chart"}</span>
         </Button>
 
@@ -577,7 +579,7 @@ export function TelegramConfigPanel({
           disabled={demoPosLoading || !config.botToken || !hasValidChatId}
           className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
         >
-          <FlaskConicalIcon className={cn("size-3.5 text-primary shrink-0", demoPosLoading && "animate-pulse")} />
+          <FlaskConicalIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span>{demoPosLoading ? "..." : "Demo"}</span>
         </Button>
       </div>

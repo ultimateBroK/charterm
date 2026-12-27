@@ -10,6 +10,7 @@ import type {
   SettingsDeckId,
   SettingsTab,
 } from "@/components/settings/settings-types";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
@@ -37,14 +38,14 @@ export type SettingsSheetProps = {
 function SettingsSkeletonBody() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-transparent p-4 sm:p-6 gap-4">
-      <div className="h-10 w-56 rounded-xl bg-muted/50" />
-      <div className="h-9 w-full rounded-xl bg-muted/40" />
+      <Skeleton className="h-10 w-56 rounded-xl" />
+      <Skeleton className="h-9 w-full rounded-xl" />
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-[200px_1fr] gap-4">
-        <div className="hidden lg:block rounded-xl bg-muted/35" />
+        <Skeleton className="hidden lg:block rounded-xl" />
         <div className="space-y-3">
-          <div className="h-28 rounded-2xl bg-muted/35" />
-          <div className="h-28 rounded-2xl bg-muted/35" />
-          <div className="h-24 rounded-2xl bg-muted/35" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
         </div>
       </div>
     </div>

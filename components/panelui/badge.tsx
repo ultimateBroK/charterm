@@ -47,7 +47,7 @@ const badgeVariants = tv({
       'tabular-nums [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-3.5',
     ],
     dot: 'relative inline-flex size-1.5 shrink-0 rounded-full bg-current',
-    halo: 'absolute inset-0 rounded-full bg-current opacity-60 animate-ping motion-reduce:hidden',
+    halo: 'hidden',
   },
   variants: {
     variant: {
