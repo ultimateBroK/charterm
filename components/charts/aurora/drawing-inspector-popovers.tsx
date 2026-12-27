@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowDownToLineIcon,
   ArrowUpToLineIcon,
@@ -93,6 +94,10 @@ export function DrawingObjectManagerPopover({
   const [importOpen, setImportOpen] = useState(false);
   const [importDraft, setImportDraft] = useState("");
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const popoverTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
 
   const reversed = [...drawings].reverse();
   const selectedSet = new Set(
@@ -105,17 +110,39 @@ export function DrawingObjectManagerPopover({
 
   return (
     <div
-      data-testid="drawing-object-manager"
-      onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto absolute z-[26] flex w-72 max-h-[min(22rem,calc(100%-var(--desk-chart-top-inset,0px)-3rem))] flex-col gap-1.5 rounded-2xl p-2.5 text-[11px] font-mono",
+        "pointer-events-none absolute z-[26] flex w-72 max-h-[min(22rem,calc(100%-var(--desk-chart-top-inset,0px)-3rem))]",
         isDesktop
           ? "left-[52px] top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)]"
           : "bottom-[76px] left-1/2 -translate-x-1/2",
-        FROSTED_CHART_HUD_CARD,
       )}
     >
+      <motion.div
+        data-testid="drawing-object-manager"
+        onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+        initial={
+          prefersReducedMotion
+            ? false
+            : isDesktop
+              ? { opacity: 0, x: -10, scale: 0.96 }
+              : { opacity: 0, y: 10, scale: 0.96 }
+        }
+        animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+        exit={
+          prefersReducedMotion
+            ? { opacity: 0 }
+            : isDesktop
+              ? { opacity: 0, x: -8, scale: 0.96 }
+              : { opacity: 0, y: 8, scale: 0.96 }
+        }
+        transition={popoverTransition}
+        className={cn(
+          "pointer-events-auto flex w-full max-h-full flex-col gap-1.5 rounded-2xl p-2.5 text-[11px] font-mono",
+          isDesktop ? "origin-top-left" : "origin-bottom",
+          FROSTED_CHART_HUD_CARD,
+        )}
+      >
       <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1.5">
         <span className="font-semibold text-foreground">
           {isVi ? `Danh sách hình vẽ (${drawings.length})` : `Object Tree (${drawings.length})`}
@@ -165,41 +192,52 @@ export function DrawingObjectManagerPopover({
         </div>
       </div>
 
-      {importOpen && onImportDrawings && (
-        <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/60 p-1.5">
-          <textarea
-            value={importDraft}
-            onChange={(e) => setImportDraft(e.target.value)}
-            placeholder={isVi ? "Dán mảng JSON hình vẽ..." : "Paste drawings JSON array..."}
-            rows={3}
-            className="w-full resize-none rounded border border-border/70 bg-background px-1.5 py-1 text-[10px] font-mono text-foreground outline-none focus:border-primary"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] text-muted-foreground truncate">
-              {importFeedback ?? ""}
-            </span>
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              onClick={() => {
-                const res = onImportDrawings(importDraft);
-                if (res.ok) {
-                  setImportDraft("");
-                  setImportOpen(false);
-                  setImportFeedback(null);
-                } else {
-                  setImportFeedback(isVi ? "JSON không hợp lệ" : "Invalid JSON");
-                }
-              }}
-              className="h-5 px-2 text-[10px]"
-            >
-              <CheckIcon className="size-3 mr-1" aria-hidden="true" />
-              {isVi ? "Nhập" : "Import"}
-            </Button>
-          </div>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {importOpen && onImportDrawings && (
+          <motion.div
+            key="drawing-import-panel"
+            initial={prefersReducedMotion ? false : { opacity: 0, height: 0, y: -4 }}
+            animate={{ opacity: 1, height: "auto", y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+            transition={popoverTransition}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/60 p-1.5">
+              <textarea
+                value={importDraft}
+                onChange={(e) => setImportDraft(e.target.value)}
+                placeholder={isVi ? "Dán mảng JSON hình vẽ..." : "Paste drawings JSON array..."}
+                rows={3}
+                className="w-full resize-none rounded border border-border/70 bg-background px-1.5 py-1 text-[10px] font-mono text-foreground outline-none focus:border-primary"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] text-muted-foreground truncate">
+                  {importFeedback ?? ""}
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => {
+                    const res = onImportDrawings(importDraft);
+                    if (res.ok) {
+                      setImportDraft("");
+                      setImportOpen(false);
+                      setImportFeedback(null);
+                    } else {
+                      setImportFeedback(isVi ? "JSON không hợp lệ" : "Invalid JSON");
+                    }
+                  }}
+                  className="h-5 px-2 text-[10px]"
+                >
+                  <CheckIcon className="size-3 mr-1" aria-hidden="true" />
+                  {isVi ? "Nhập" : "Import"}
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {reversed.length === 0 ? (
         <div className="py-4 text-center text-[10px] text-muted-foreground">
@@ -295,6 +333,7 @@ export function DrawingObjectManagerPopover({
           })}
         </div>
       )}
+      </motion.div>
     </div>
   );
 }
@@ -338,6 +377,10 @@ export function DrawingPropertiesPopover({
   const [tpStr, setTpStr] = useState(() =>
     drawing.targetPrice != null ? drawing.targetPrice.toFixed(decimals) : "",
   );
+  const prefersReducedMotion = useReducedMotion();
+  const popoverTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
 
   useEffect(() => {
     setP1Str(drawing.p1.toFixed(decimals));
@@ -401,15 +444,24 @@ export function DrawingPropertiesPopover({
 
   return (
     <div
-      data-testid="drawing-properties-popover"
-      onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
       className={cn(
-        "pointer-events-auto absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+7rem)] z-[27] -translate-x-1/2 flex w-64 max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] flex-col gap-2 rounded-2xl p-2.5 text-[10px] font-mono sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+3.25rem)]",
+        "pointer-events-none absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+7rem)] z-[27] -translate-x-1/2 w-64 max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+3.25rem)]",
         isOpenToolbar && "sm:left-[calc(50%+23px)]",
-        FROSTED_CHART_HUD_CARD,
       )}
     >
+      <motion.div
+        data-testid="drawing-properties-popover"
+        onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: -8, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+        transition={popoverTransition}
+        className={cn(
+          "pointer-events-auto flex w-full origin-top flex-col gap-2 rounded-2xl p-2.5 text-[10px] font-mono",
+          FROSTED_CHART_HUD_CARD,
+        )}
+      >
       <div className="flex items-center justify-between border-b border-border/60 pb-1">
         <span className="font-semibold text-foreground">
           {isMulti
@@ -595,6 +647,7 @@ export function DrawingPropertiesPopover({
           </div>
         </div>
       )}
+      </motion.div>
     </div>
   );
 }

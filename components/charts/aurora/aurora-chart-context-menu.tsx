@@ -215,7 +215,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
             role="menu"
             aria-label={isVi ? "Menu tùy chọn biểu đồ" : "Chart context menu"}
             className={cn(
-              "z-50 flex w-58 flex-col overflow-y-auto rounded-xl p-1 text-xs",
+              "z-50 flex w-58 flex-col overflow-y-auto rounded-xl p-1 text-xs origin-top-left animate-[charterm-panel-enter_140ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
               contextMenu.chartRect ? "fixed" : "absolute",
               FROSTED_POPOVER_SURFACE,
               "bg-popover/78 dark:bg-popover/68 backdrop-blur-xl backdrop-saturate-150 shadow-xl",

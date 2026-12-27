@@ -1164,112 +1164,147 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       </AnimatePresence>
 
       {/* Selected Drawing Floating Quick-Action Bar */}
-      {isOpen && defaultPaletteOpen && onDefaultColorChange && (
-        <div
-          data-testid="drawing-default-color-popover"
-          onPointerDown={(e) => e.stopPropagation()}
-          className={cn(
-            "pointer-events-auto absolute z-[26] flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
-            isDesktop
-              ? "left-[52px] top-[max(calc(var(--desk-chart-top-inset,0px)+0.5rem),50%)] -translate-y-1/2"
-              : "bottom-[76px] left-1/2 -translate-x-1/2",
-            FROSTED_COCKPIT_ISLAND,
-          )}
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-          />
-          <button
-            type="button"
-            data-testid="drawing-default-color-auto"
-            onClick={() => {
-              onDefaultColorChange(null);
-              setDefaultPaletteOpen(false);
-            }}
-            aria-pressed={defaultColor == null}
+      <AnimatePresence initial={false}>
+        {isOpen && defaultPaletteOpen && onDefaultColorChange && (
+          <div
+            key="drawing-default-color-anchor"
             className={cn(
-              "relative z-10 rounded-md px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer",
-              defaultColor == null
-                ? "bg-foreground text-background font-semibold"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+              "pointer-events-none absolute z-[26]",
+              isDesktop
+                ? "left-[52px] top-[max(calc(var(--desk-chart-top-inset,0px)+0.5rem),50%)] -translate-y-1/2"
+                : "bottom-[76px] left-1/2 -translate-x-1/2",
             )}
           >
-            {isVi ? "Tự động" : "Auto"}
-          </button>
-          <div className="relative z-10 h-3.5 w-px bg-border/70" />
-          <div
-            className="relative z-10 flex items-center gap-1"
-            role="group"
-            aria-label={isVi ? "Màu mặc định theo nền biểu đồ" : "Theme-aware default colors"}
-          >
-            {colorPresets.map((preset) => {
-              const active =
-                defaultColor != null &&
-                resolveDrawingDisplayColor(defaultColor, activeTool, isDark).toLowerCase() ===
-                  preset.toLowerCase();
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => {
-                    onDefaultColorChange(preset);
-                    setDefaultPaletteOpen(false);
-                  }}
-                  aria-label={preset}
-                  aria-pressed={active}
-                  className={cn(
-                    "size-3.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                    active
-                      ? "border-foreground ring-1 ring-foreground/60 scale-110"
-                      : "border-foreground/25",
-                  )}
-                  style={{ backgroundColor: preset }}
-                />
-              );
-            })}
+            <motion.div
+              data-testid="drawing-default-color-popover"
+              onPointerDown={(e) => e.stopPropagation()}
+              initial={
+                prefersReducedMotion
+                  ? false
+                  : isDesktop
+                    ? { opacity: 0, x: -8, scale: 0.96 }
+                    : { opacity: 0, y: 8, scale: 0.96 }
+              }
+              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : isDesktop
+                    ? { opacity: 0, x: -6, scale: 0.96 }
+                    : { opacity: 0, y: 6, scale: 0.96 }
+              }
+              transition={flyoutTransition}
+              className={cn(
+                "pointer-events-auto relative flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
+                isDesktop ? "origin-left" : "origin-bottom",
+                FROSTED_COCKPIT_ISLAND,
+              )}
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+              />
+              <button
+                type="button"
+                data-testid="drawing-default-color-auto"
+                onClick={() => {
+                  onDefaultColorChange(null);
+                  setDefaultPaletteOpen(false);
+                }}
+                aria-pressed={defaultColor == null}
+                className={cn(
+                  "relative z-10 rounded-md px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer",
+                  defaultColor == null
+                    ? "bg-foreground text-background font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+                )}
+              >
+                {isVi ? "Tự động" : "Auto"}
+              </button>
+              <div className="relative z-10 h-3.5 w-px bg-border/70" />
+              <div
+                className="relative z-10 flex items-center gap-1"
+                role="group"
+                aria-label={isVi ? "Màu mặc định theo nền biểu đồ" : "Theme-aware default colors"}
+              >
+                {colorPresets.map((preset) => {
+                  const active =
+                    defaultColor != null &&
+                    resolveDrawingDisplayColor(defaultColor, activeTool, isDark).toLowerCase() ===
+                      preset.toLowerCase();
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        onDefaultColorChange(preset);
+                        setDefaultPaletteOpen(false);
+                      }}
+                      aria-label={preset}
+                      aria-pressed={active}
+                      className={cn(
+                        "size-3.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
+                        active
+                          ? "border-foreground ring-1 ring-foreground/60 scale-110"
+                          : "border-foreground/25",
+                      )}
+                      style={{ backgroundColor: preset }}
+                    />
+                  );
+                })}
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
-      {isOpen && objectManagerOpen && allDrawings && onSelectDrawingFromManager && onUpdateDrawingById && onDeleteDrawingById && (
-        <DrawingObjectManagerPopover
-          drawings={allDrawings}
-          selectedDrawingId={selectedDrawingId}
-          selectedDrawingIds={resolvedSelectedIds}
-          decimals={decimals}
-          isDark={isDark}
-          isVi={isVi}
-          isDesktop={isDesktop}
-          onClose={() => setObjectManagerOpen(false)}
-          onSelectDrawing={(id, toggle) => {
-            onSelectDrawingFromManager(id, toggle);
-            if (!toggle) setObjectManagerOpen(false);
-          }}
-          onUpdateDrawing={onUpdateDrawingById}
-          onReorderDrawing={onReorderDrawing}
-          onDeleteDrawing={onDeleteDrawingById}
-          onExportDrawings={onExportDrawings}
-          onImportDrawings={onImportDrawings}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {isOpen && objectManagerOpen && allDrawings && onSelectDrawingFromManager && onUpdateDrawingById && onDeleteDrawingById && (
+          <DrawingObjectManagerPopover
+            key="drawing-object-manager"
+            drawings={allDrawings}
+            selectedDrawingId={selectedDrawingId}
+            selectedDrawingIds={resolvedSelectedIds}
+            decimals={decimals}
+            isDark={isDark}
+            isVi={isVi}
+            isDesktop={isDesktop}
+            onClose={() => setObjectManagerOpen(false)}
+            onSelectDrawing={(id, toggle) => {
+              onSelectDrawingFromManager(id, toggle);
+              if (!toggle) setObjectManagerOpen(false);
+            }}
+            onUpdateDrawing={onUpdateDrawingById}
+            onReorderDrawing={onReorderDrawing}
+            onDeleteDrawing={onDeleteDrawingById}
+            onExportDrawings={onExportDrawings}
+            onImportDrawings={onImportDrawings}
+          />
+        )}
+      </AnimatePresence>
 
-      {hasSelection && (
-        <div
-          onPointerDown={(e) => e.stopPropagation()}
-          className={cn(
-            "pointer-events-none absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+4.5rem)] z-[26] -translate-x-1/2 flex max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] flex-col items-center gap-1.5 transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)] sm:max-w-[calc(100%-1rem)]",
-            isOpen && "sm:left-[calc(50%+26px)] sm:max-w-[calc(100%-4.5rem)]",
-          )}
-        >
-        <div
-          data-slot="aurora-drawing-quickbar"
-          className={cn(
-            "pointer-events-auto relative flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-[11px] font-mono",
-            FROSTED_COCKPIT_ISLAND,
-          )}
-        >
+      <AnimatePresence initial={false}>
+        {hasSelection && (
+          <div
+            key="drawing-quickbar-anchor"
+            onPointerDown={(e) => e.stopPropagation()}
+            className={cn(
+              "pointer-events-none absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+4.5rem)] z-[26] -translate-x-1/2 flex max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] flex-col items-center gap-1.5 transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)] sm:max-w-[calc(100%-1rem)]",
+              isOpen && "sm:left-[calc(50%+26px)] sm:max-w-[calc(100%-4.5rem)]",
+            )}
+          >
+            <motion.div
+              data-slot="aurora-drawing-quickbar"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: -8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+              transition={flyoutTransition}
+              className={cn(
+                "pointer-events-auto relative flex max-w-full origin-top flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-[11px] font-mono",
+                FROSTED_COCKPIT_ISLAND,
+              )}
+            >
           <span
             aria-hidden
             className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
@@ -1558,65 +1593,76 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             <Trash2Icon className="size-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">{isVi ? "Xóa" : "Delete"}</span>
           </Button>
-        </div>
+        </motion.div>
 
-        {quickColorOpen && primarySelectedDrawing && supportsStyle && onUpdateSelectedDrawing && (
-        <div
-          className={cn(
-            "pointer-events-auto relative overflow-hidden md:hidden flex items-center gap-1.5 rounded-xl px-2.5 py-1.5",
-            FROSTED_COCKPIT_ISLAND,
+        <AnimatePresence initial={false}>
+          {quickColorOpen && primarySelectedDrawing && supportsStyle && onUpdateSelectedDrawing && (
+            <motion.div
+              key="drawing-quick-color-popover"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
+              transition={flyoutTransition}
+              className={cn(
+                "pointer-events-auto relative origin-top overflow-hidden md:hidden flex items-center gap-1.5 rounded-xl px-2.5 py-1.5",
+                FROSTED_COCKPIT_ISLAND,
+              )}
+              role="group"
+              aria-label={isVi ? "Chọn màu hình vẽ" : "Pick drawing color"}
+            >
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
+              />
+              {colorPresets.map((preset) => {
+                const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      onUpdateSelectedDrawing({ color: preset });
+                      setQuickColorOpen(false);
+                    }}
+                    aria-label={preset}
+                    aria-pressed={active}
+                    className={cn(
+                      "size-4.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
+                      active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-foreground/20",
+                    )}
+                    style={{ backgroundColor: preset }}
+                  />
+                );
+              })}
+            </motion.div>
           )}
-          role="group"
-          aria-label={isVi ? "Chọn màu hình vẽ" : "Pick drawing color"}
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-          />
-            {colorPresets.map((preset) => {
-              const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
-              return (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => {
-                    onUpdateSelectedDrawing({ color: preset });
-                    setQuickColorOpen(false);
-                  }}
-                  aria-label={preset}
-                  aria-pressed={active}
-                  className={cn(
-                    "size-4.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                    active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-foreground/20",
-                  )}
-                  style={{ backgroundColor: preset }}
-                />
-              );
-            })}
-          </div>
-        )}
+        </AnimatePresence>
         </div>
-      )}
+        )}
+      </AnimatePresence>
 
-      {hasSelection && primarySelectedDrawing && propertiesOpen && onUpdateSelectedDrawing && (
-        <DrawingPropertiesPopover
-          drawing={primarySelectedDrawing}
-          selectedDrawings={resolvedSelectedDrawings}
-          decimals={decimals}
-          isVi={isVi}
-          isOpenToolbar={isOpen}
-          onUpdate={onUpdateSelectedDrawing}
-          onReorder={
-            isMultiSelect && onReorderSelectedDrawings
-              ? onReorderSelectedDrawings
-              : onReorderDrawing
-                ? (dir) => onReorderDrawing(primarySelectedDrawing.id, dir)
-                : undefined
-          }
-          onClose={() => setPropertiesOpen(false)}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {hasSelection && primarySelectedDrawing && propertiesOpen && onUpdateSelectedDrawing && (
+          <DrawingPropertiesPopover
+            key="drawing-properties-popover"
+            drawing={primarySelectedDrawing}
+            selectedDrawings={resolvedSelectedDrawings}
+            decimals={decimals}
+            isVi={isVi}
+            isOpenToolbar={isOpen}
+            onUpdate={onUpdateSelectedDrawing}
+            onReorder={
+              isMultiSelect && onReorderSelectedDrawings
+                ? onReorderSelectedDrawings
+                : onReorderDrawing
+                  ? (dir) => onReorderDrawing(primarySelectedDrawing.id, dir)
+                  : undefined
+            }
+            onClose={() => setPropertiesOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 
