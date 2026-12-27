@@ -1,9 +1,9 @@
 [Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
 
-# Architecture: 12 Unified AI Tools & 48 REST APIs
+# Architecture: 12 Unified AI Tools & 50 REST APIs
 
 > [!TIP]
-> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **48 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
+> **TL;DR:** Exact contracts for all **12 unified server tools** (`crates/charterm_server/src/ai/tools/`), the AI Copilot stream pipeline, and all **50 `/api/*` REST & SSE endpoints** (+ `/healthz`, `/readyz`, `/metrics`) mounted in `crates/charterm_server/src/lib.rs` (sole backend in both dev and production).
 
 ---
 
@@ -62,9 +62,9 @@ sequenceDiagram
 
 ---
 
-## 3. All 48 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
+## 3. All 50 REST & SSE APIs (`crates/charterm_server/src/lib.rs`)
 
-`charterm_server` (Axum `0.8`) serves all **48 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
+`charterm_server` (Axum `0.8`) serves all **50 `/api/*` endpoints** plus `/healthz` (process liveness), `/readyz` (DB + shutdown readiness), and LAN-guarded `/metrics` (Prometheus exposition) natively in Rust for both production and dev (`bun run dev` proxies `/api` and `/healthz` from Rsbuild `:3000` to `charterm_server` `:3001`).
 
 ### 3.1 Core, System & Audio APIs (5 Endpoints)
 
@@ -124,10 +124,12 @@ sequenceDiagram
 | `/api/telegram/send-account-growth` | `POST` | Send account summary + PNG equity growth chart |
 | `/api/telegram/test-chart` | `POST` | Render and dispatch a test candlestick PNG to verify media upload |
 
-### 3.5 Gate.io Finance APIs (4 Endpoints)
+### 3.5 Gate.io APIs (6 Endpoints)
 
 | Endpoint | Methods | Key Params / Body | Purpose |
 | :--- | :---: | :--- | :--- |
+| `/api/gate/demo` | `GET`, `POST` | `symbol`, `x-demo-id`, mutation revision | Multi-symbol demo account, place, modify, cancel, close, leverage, reset. No broker execution. |
+| `/api/gate/market` | `GET` | `catalog=true` or `symbol`, optional `tf` | CFD catalog with leverage variants, public Gate TradFi bid/ask and session status, or up to 200 candles when a timeframe is supplied. |
 | `/api/gate/account` | `GET` | `refresh? ('0'\|'1')`, `range? ('24h'\|'7d'\|'30d'\|'all')` | Live Gate.io multi-wallet snapshot (NAV, Gate Stocks/ETF, dividends, Simple Earn, Spot/Dust, FX) + 5-min SQLite equity history |
 | `/api/gate/config` | `GET`, `POST` | `POST`: `{ apiKey, apiSecret, testConnection? }` | Masked server credential status and LAN-guarded read-only API key verification/save (`data/gate/gate-server-config.json`, mode `0600`) |
 | `/api/gate/history` | `GET` | `range? ('24h'\|'7d'\|'30d'\|'all')`, `uid?` | Chronological `gate_equity_snapshots` equity history |
