@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useDemo } from "@/lib/gate/use-demo";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
@@ -472,7 +473,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         {/* Middle Vertical Text Label */}
         <div className="flex flex-col items-center gap-2 my-auto">
           <span className="[writing-mode:vertical-rl] rotate-180 text-micro font-bold text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
-            {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
+            {account?.server === "gate-demo" ? "GATE DEMO · COCKPIT" : isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
           </span>
           {risk?.config?.phase ? (
             <span
@@ -610,7 +611,8 @@ export function DeskShell({
   const navigate = useNavigate();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-  const isTerminal = pathname === "/";
+  const isDemo = pathname === "/demo";
+  const isTerminal = pathname === "/" || isDemo;
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
@@ -694,9 +696,11 @@ export function DeskShell({
     refreshPropr,
   } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery(
-    isTerminal ? { symbol: currentSymbol, source: settings.dataSource } : undefined,
+    isTerminal ? { symbol: currentSymbol, source: isDemo ? "gate" : settings.dataSource } : undefined,
   );
-  const isClosed = sessionData?.isClosed ?? false;
+  const demoSnapshot = useDemo()?.snapshot;
+  const quote = demoSnapshot?.quote;
+  const isClosed = quote ? !quote.open : sessionData?.isClosed ?? false;
   const activeSessionName = formatStatusSessionLabel(
     sessionData?.sessions,
     isClosed,
@@ -706,7 +710,11 @@ export function DeskShell({
   const activeSilverBullet = isClosed
     ? null
     : (sessionData?.silverBullets?.find((s) => s.active)?.label ?? null);
-  const reopenCountdown = isClosed
+  const remaining = quote?.reopens && demoSnapshot
+    ? Math.max(0, Math.ceil((quote.reopens - demoSnapshot.now) / 60000))
+    : 0;
+  const reopenCountdown = quote ? (isClosed && remaining
+    ? `${Math.floor(remaining / 60)}h ${remaining % 60}m` : null) : isClosed
     ? ((isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) ?? null)
     : null;
 
@@ -860,7 +868,7 @@ export function DeskShell({
             onRefreshPropr={refreshPropr}
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
-            dataSource={settings.dataSource}
+            dataSource={isDemo ? "gate" : settings.dataSource}
             middleRowRef={middleRowRef}
           />
         )}
@@ -909,7 +917,7 @@ export function DeskShell({
                 onRefreshPropr={refreshPropr}
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
-                dataSource={settings.dataSource}
+                dataSource={isDemo ? "gate" : settings.dataSource}
                 onCollapse={() => setMobileCockpitOpen(false)}
                 onSpaceChange={setMobileCockpitSpace}
                 className="rounded-none border-0 bg-transparent"

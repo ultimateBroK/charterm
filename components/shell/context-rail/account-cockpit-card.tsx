@@ -148,7 +148,8 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
     }
   })();
 
-  const firmName = isProprAccount
+  const isDemo = account?.server === "gate-demo";
+  const firmName = isDemo ? "Gate TradFi" : isProprAccount
     ? account?.name || risk?.config?.presetName || "Propr Live"
     : risk?.brandTheme
       ? getFirmDisplayName(risk.brandTheme, isVi ? "vi" : "en")
@@ -276,7 +277,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             </span>
           ) : account ? (
             <span
-              title={isProprAccount ? "Propr Read-Only Feed" : "MT5 Demo / Evaluation Feed"}
+              title={isDemo ? "Gate Demo" : isProprAccount ? "Propr Read-Only Feed" : "MT5 Demo / Evaluation Feed"}
               className="text-micro font-mono text-muted-foreground"
             >
               Demo
@@ -324,7 +325,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-1">
           <span className="text-micro font-medium text-muted-foreground">
-            {isVi ? "Vốn thực" : "Equity"}
+            {isVi ? (isDemo ? "Vốn demo" : "Vốn thực") : "Equity"}
           </span>
           <span data-slot="account-equity" className="text-kpi-hero leading-none font-semibold font-mono tabular-nums">
             <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
@@ -380,11 +381,11 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               {firmName}
             </span>
             <span className="text-micro text-muted-foreground shrink-0">
-              {phaseMeta.label}
+              {isDemo ? "Stop-out 50%" : phaseMeta.label}
             </span>
           </div>
 
-          {!isProprAccount && (
+          {!isDemo && !isProprAccount && (
             <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
               <span className="text-micro font-semibold text-muted-foreground shrink-0">
                 {isVi ? "Giai đoạn" : "Phase"}
@@ -478,7 +479,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                     )}
                     aria-hidden="true"
                   />
-                  {margin === 0 ? (
+                  {isDemo && margin === 0 ? "—" : margin === 0 ? (
                     <>
                       <span className="font-mono tabular-nums">100%</span>{" "}
                       {isVi ? "An toàn" : "Safe"}

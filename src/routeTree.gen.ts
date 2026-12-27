@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as DeskRouteImport } from './routes/_desk'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DeskIndexRouteImport } from './routes/_desk.index'
 import { Route as DeskChatRouteImport } from './routes/_desk.chat'
 import { Route as DeskMacroRouteImport } from './routes/_desk.macro'
@@ -27,6 +28,11 @@ const SplatRoute = SplatRouteImport.update({
 } as any)
 const DeskRoute = DeskRouteImport.update({
   id: '/_desk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeskIndexRoute = DeskIndexRouteImport.update({
@@ -73,6 +79,7 @@ const DeskChatThreadIdRoute = DeskChatThreadIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof DeskIndexRoute
+  '/demo': typeof DemoRoute
   '/chat': typeof DeskChatRouteWithChildren
   '/macro': typeof DeskMacroRoute
   '/portfolio': typeof DeskPortfolioRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/$': typeof SplatRoute
+  '/demo': typeof DemoRoute
   '/macro': typeof DeskMacroRoute
   '/portfolio': typeof DeskPortfolioRoute
   '/': typeof DeskIndexRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/$': typeof SplatRoute
   '/_desk': typeof DeskRouteWithChildren
+  '/demo': typeof DemoRoute
   '/_desk/chat': typeof DeskChatRouteWithChildren
   '/_desk/macro': typeof DeskMacroRoute
   '/_desk/portfolio': typeof DeskPortfolioRoute
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/$'
     | '/'
+    | '/demo'
     | '/chat'
     | '/macro'
     | '/portfolio'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/$'
+    | '/demo'
     | '/macro'
     | '/portfolio'
     | '/'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/$'
     | '/_desk'
+    | '/demo'
     | '/_desk/chat'
     | '/_desk/macro'
     | '/_desk/portfolio'
@@ -143,6 +155,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   DeskRoute: typeof DeskRouteWithChildren
+  DemoRoute: typeof DemoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -159,6 +172,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof DeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_desk/': {
@@ -257,6 +277,7 @@ const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   DeskRoute: DeskRouteWithChildren,
+  DemoRoute: DemoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

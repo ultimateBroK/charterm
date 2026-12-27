@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import {
   useCallback,
   useEffect,
@@ -56,6 +57,7 @@ export function DeskProviders({
   children: ReactNode;
   initialLocale?: Locale;
 }) {
+  const demo = useDemo();
   const [settings, setSettings] = useState<LabSettings>(() => ({
     ...DEFAULT_LAB_SETTINGS,
     locale:
@@ -79,6 +81,7 @@ export function DeskProviders({
     persistLocale(local.locale);
   }, []);
   useEffect(() => {
+    if (demo) return;
     // Sync with server prefs for market data provider outside React state updaters
     // so saveLabSettings event dispatches never mutate sibling components mid-render.
     let cancelled = false;
@@ -163,7 +166,7 @@ export function DeskProviders({
       onLocaleChange={onLocaleChange}
     >
       <Toast.Provider position="top-right" effect="timer" timeout={4500} limit={3}>
-        <TradingSoundMonitor settings={settings} />
+        {!demo && <TradingSoundMonitor settings={settings} />}
         <DeskContext.Provider value={deskContextValue}>
           <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
             {children}

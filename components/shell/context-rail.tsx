@@ -1,5 +1,7 @@
 "use client";
 
+import { DemoOrderSpace, DemoMeters } from "@/components/gate/demo-desk";
+import { useDemo } from "@/lib/gate/use-demo";
 import {
   lazy,
   memo,
@@ -198,10 +200,11 @@ function ContextRailImpl({
   }, [events]);
 
   const { data: sessionData } = useDeskSessionQuery({ symbol, source: dataSource });
+  const demo = useDemo();
   const conn = useMt5Connection();
   const account = propAccount !== undefined ? propAccount : conn.account;
   const activeProvider = propProvider ?? conn.provider;
-  const isProprAccount =
+  const isProprAccount = !!demo ||
     activeProvider === "propr" ||
     Boolean(account?.broker?.toLowerCase().includes("propr"));
 
@@ -452,7 +455,7 @@ function ContextRailImpl({
     },
     propr: {
       label: toOrderLabel,
-      title: isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
+      title: demo ? "Gate Demo" : isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
     },
     chat: {
       label: toChatLabel,
@@ -589,10 +592,11 @@ function ContextRailImpl({
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
-          <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
+          {demo && !account ? <p role="status" className="p-3 text-caption text-warn">{demo.offline ? (isVi ? "Mất kết nối máy chủ demo" : "Demo server offline") : "Gate Demo…"}</p> :
+            <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />}
 
           {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
-          <ChallengeMeters risk={risk ?? null} />
+          {demo ? <DemoMeters /> : <ChallengeMeters risk={risk ?? null} />}
 
           {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
           <SessionCockpitCard sessionData={sessionData} now={now} />
@@ -627,7 +631,7 @@ function ContextRailImpl({
                 : "opacity-0 pointer-events-none",
             )}
           >
-            <ProprOrderSpace
+            {demo ? <DemoOrderSpace/> : <ProprOrderSpace
               symbol={symbol ?? "XAUUSD"}
               account={account}
               risk={risk ?? null}
@@ -637,7 +641,7 @@ function ContextRailImpl({
               attachedSignalId={activeAttachedSignalId}
               attachedDirection={activeAttachedSignalId ? attachedSignal?.direction : undefined}
               onSignalConsumed={handleSignalConsumed}
-            />
+            />}
           </div>
         )}
 

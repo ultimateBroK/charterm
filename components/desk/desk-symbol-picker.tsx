@@ -34,6 +34,7 @@ import {
   resolveDisplaySymbolForSource,
   type SourceSymbolItem,
 } from "@/lib/forex/source-catalog-types";
+import { useDemo } from "@/lib/gate/use-demo";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
 import { scrollChildIntoContainer } from "@/lib/ui/scroll-into-view";
 import { useDeskContext } from "@/components/layout/desk-providers";
@@ -181,6 +182,7 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
 });
 
 function normalizePickerAssetClass(item: SourceSymbolItem): AssetClass {
+  if (item.marketType === "tradfi") return item.assetClass;
   if (item.marketType === "spot") return "crypto";
   const inferred = classifySymbol(item.symbol);
   if (
@@ -210,7 +212,8 @@ export function DeskSymbolPickerPanel({
   symbolsOverride,
 }: DeskSymbolPickerPanelProps) {
   const deskCtx = useDeskContext();
-  const effectiveSource: ForexDataSource =
+  const demo = useDemo();
+  const effectiveSource: ForexDataSource = demo ? "gate" :
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   const catalog = useSourceSymbols(effectiveSource, !symbolsOverride);
@@ -404,7 +407,7 @@ export function DeskSymbolPickerPanel({
           />
           <span className="text-micro font-semibold text-muted-foreground truncate">
             {isVi ? "Nguồn:" : "Feed:"}{" "}
-            <span className="text-foreground">{dataSourceLabel(effectiveSource)}</span>
+            <span className="text-foreground">{demo?"Gate CFD":dataSourceLabel(effectiveSource)}</span>
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -628,7 +631,8 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
 }: DeskSymbolPickerProps) {
   const [open, setOpen] = useState(false);
   const deskCtx = useDeskContext();
-  const effectiveSource: ForexDataSource =
+  const demo = useDemo();
+  const effectiveSource: ForexDataSource = demo ? "gate" :
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   // Pre-warm the selected source's scanned symbol catalog in the background
@@ -718,7 +722,9 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
         align="start"
         sideOffset={6}
         data-dropdown-motion="true"
-        className="w-[min(22rem,calc(100dvw-1rem))] p-0 overflow-hidden rounded-2xl z-50"
+        className={cn("p-0 overflow-hidden rounded-2xl z-50", demo
+          ? "w-[min(30rem,calc(100dvw-1rem))]"
+          : "w-[min(22rem,calc(100dvw-1rem))]")}
       >
         <DeskSymbolPickerPanel
           symbol={symbol}

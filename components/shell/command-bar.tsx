@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useLocation } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
+  FlaskConicalIcon,
   SearchIcon,
   Settings2Icon,
   ShieldCheckIcon,
@@ -78,7 +79,8 @@ export function CommandBar({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const location = useLocation();
-  const pathname = location.pathname || "/";
+  const demo = location.pathname === "/demo";
+  const pathname = demo ? "/" : location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const isMacroRoute = pathname === "/macro";
   const separateSubtabs = isMacroRoute || pathname === "/portfolio";
@@ -207,7 +209,7 @@ export function CommandBar({
                 ) : null}
               </>
             ) : (
-              <Breadcrumb.Item>
+              <Breadcrumb.Item className={pathname === "/" ? "hidden sm:flex" : undefined}>
                 <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 max-[359px]:px-0 text-caption font-semibold">
                   {currentHubInfo.label}
                 </Breadcrumb.Page>
@@ -215,6 +217,16 @@ export function CommandBar({
             )}
           </Breadcrumb.List>
         </Breadcrumb>
+
+        {pathname === "/" && (
+          <NavAnchor to={demo ? "/" : "/demo"} transition preserveSearch
+            data-gate-demo={demo ? "" : undefined}
+            aria-label={demo ? (isVi ? "Thoát Demo Trading" : "Exit Demo Trading") : "Demo Trading"}
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-warn/30 bg-warn/10 px-2.5 text-caption font-semibold text-warn hover:bg-warn/20 focus-visible:ring-2 focus-visible:ring-ring">
+            <FlaskConicalIcon className="hidden size-3.5 sm:block" aria-hidden />
+            Demo{demo && <span className="sm:hidden" aria-hidden>↩</span>}<span className="hidden sm:inline">{demo ? (isVi ? "· Thoát" : "· Exit") : "Trading"}</span>
+          </NavAnchor>
+        )}
 
         {/* Subtabs fallback inline on narrow viewports (< lg) */}
         {!hasSubtabs ? <div id="chat-topbar-target" className="contents" /> : null}

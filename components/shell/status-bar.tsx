@@ -235,7 +235,7 @@ export const StatusBar = memo(function StatusBar({
             ? "warning"
             : "destructive";
 
-  const providerLabel = isConnected
+  const providerLabel = account?.server === "gate-demo" ? "Gate Demo" : isConnected
     ? isProprProvider
       ? "Propr"
       : provider === "mt5"
@@ -358,7 +358,7 @@ export const StatusBar = memo(function StatusBar({
         {/* 2. Risk Guard Segment */}
         <StatusSegment
           onClick={onOpenPortfolio}
-          title={riskTitle}
+          title={account?.server === "gate-demo" ? "Stop-out · Equity ≤ 50% Margin" : riskTitle}
           data-slot="status-risk-well"
           className={cn(
             "hidden sm:inline-flex",
@@ -373,14 +373,14 @@ export const StatusBar = memo(function StatusBar({
           ) : (
             <ShieldCheckIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
           )}
-          <span className="font-sans text-muted-foreground/80">{isVi ? "Rủi ro:" : "Risk:"}</span>
+          <span className="font-sans text-muted-foreground/80">{account?.server === "gate-demo" ? "Stop-out" : isVi ? "Rủi ro:" : "Risk:"}</span>
           <span
             className={cn(
               "font-mono tabular-nums font-medium",
               isRiskDanger ? "text-bear" : isRiskWarn ? "text-warn" : "text-foreground/90",
             )}
           >
-            {displayRiskPerTrade}
+            {account?.server === "gate-demo" ? "50%" : displayRiskPerTrade}
           </span>
           {risk?.daily ? (
             <span className="hidden lg:inline-flex items-center gap-1.5">
@@ -414,7 +414,7 @@ export const StatusBar = memo(function StatusBar({
             </span>
           ) : (
             <span className="font-mono tabular-nums text-muted-foreground/75 hidden lg:inline">
-              ({displayMaxDailyRisk})
+              ({account?.server === "gate-demo" ? "1:" + account.leverage : displayMaxDailyRisk})
             </span>
           )}
         </StatusSegment>
@@ -466,7 +466,7 @@ export const StatusBar = memo(function StatusBar({
             <StatusDivider className="hidden xl:block group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:block" />
             <StatusSegment
               onClick={onOpenPortfolio}
-              title={riskTitle}
+              title={account?.server === "gate-demo" ? "Stop-out · Equity ≤ 50% Margin" : riskTitle}
               data-slot="status-dd-well"
               className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:inline-flex"
             >
