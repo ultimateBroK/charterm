@@ -9,13 +9,13 @@ export const FROSTED_GLASS_FILL =
 export const FROSTED_DOCK_SURFACE =
   "bg-card/72 dark:bg-popover/68 text-popover-foreground backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[var(--btn-frosted-shadow)]";
 
-/** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (translucent frosted glass + specular hairline). */
+/** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (flat hairline surface). */
 export const FROSTED_COCKPIT_ISLAND =
-  "border border-border-strong/85 dark:border-white/[0.07] bg-[rgb(245_248_252/0.82)] dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.92),0_2px_6px_-1px_rgb(15_23_42/0.07),0_10px_24px_-10px_rgb(15_23_42/0.14)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.045),0_10px_28px_-10px_rgb(0_0_0/0.82)]";
+  "border border-border-strong/85 dark:border-white/[0.08] bg-[rgb(245_248_252/0.90)] dark:bg-[rgb(8_8_8/0.88)] backdrop-blur-md shadow-none";
 
-/** Frosted chart HUD card & floating inspector surface over live candlesticks (translucent frosted glass + specular hairline). */
+/** Frosted chart HUD card & floating inspector surface over live candlesticks (flat hairline surface). */
 export const FROSTED_CHART_HUD_CARD =
-  "frosted-host border border-border-strong/85 dark:border-white/[0.07] bg-[rgb(246_249_253/0.86)] dark:bg-[rgb(10_10_12/0.62)] text-popover-foreground backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.92),0_4px_12px_-3px_rgb(15_23_42/0.10),0_14px_32px_-12px_rgb(15_23_42/0.16)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.045),0_14px_36px_-10px_rgb(0_0_0/0.82)]";
+  "frosted-host border border-border-strong/85 dark:border-white/[0.08] bg-[rgb(246_249_253/0.92)] dark:bg-[rgb(10_10_12/0.84)] text-popover-foreground backdrop-blur-md shadow-none";
 
 /** Standalone cards: Card, TiltCard, Frame panels, inline Command/Combobox, feature cards. */
 export const FROSTED_CARD_SURFACE =
@@ -50,15 +50,15 @@ export const FROSTED_PANEL_CHROME = "bg-[rgb(236_241_248/0.62)] dark:bg-black/32
 
 /** Uniform static inner card inside frosted windows & glass shells (clears nested blur, crisp light hairline). */
 export const FROSTED_PANEL_CARD =
-  "border border-border-strong/70 dark:border-white/[0.085] bg-card/90 dark:bg-[rgb(8_8_8/0.78)] text-foreground backdrop-blur-none shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_1px_2px_rgb(15_23_42/0.04)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]";
+  "border border-border-strong/70 dark:border-white/[0.085] bg-card/90 dark:bg-[rgb(8_8_8/0.88)] text-foreground backdrop-blur-none shadow-none";
 
 /** Uniform nested recessed sub-card / input well / row inside FROSTED_PANEL_CARD. */
 export const FROSTED_PANEL_SUBCARD =
-  "border border-border/90 dark:border-white/[0.075] bg-muted/72 dark:bg-black/48 text-foreground backdrop-blur-none shadow-[inset_0_1px_1px_rgb(15_23_42/0.03)] dark:shadow-none";
+  "border border-border/90 dark:border-white/[0.075] bg-muted/72 dark:bg-black/48 text-foreground backdrop-blur-none shadow-none";
 
 /** Uniform interactive inner card inside frosted windows & glass shells (clears blur, crisp hairline hover). */
 export const FROSTED_PANEL_CARD_INTERACTIVE =
-  "border border-border-strong/70 dark:border-white/[0.085] bg-card/90 dark:bg-[rgb(8_8_8/0.78)] text-foreground backdrop-blur-none shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_1px_2px_rgb(15_23_42/0.04)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] hover:not-disabled:border-border-strong dark:hover:not-disabled:border-white/[0.15] hover:not-disabled:bg-accent/85 dark:hover:not-disabled:bg-white/[0.06]";
+  "border border-border-strong/70 dark:border-white/[0.085] bg-card/90 dark:bg-[rgb(8_8_8/0.88)] text-foreground backdrop-blur-none shadow-none hover:not-disabled:border-border-strong dark:hover:not-disabled:border-white/[0.15] hover:not-disabled:bg-accent/85 dark:hover:not-disabled:bg-white/[0.06]";
 
 /** Uniform active primary inner card inside frosted windows. */
 export const FROSTED_PANEL_CARD_ACTIVE =

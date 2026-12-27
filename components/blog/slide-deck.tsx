@@ -473,7 +473,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                           {point.subpoints && point.subpoints.length > 0 && (
                             <ul
                               className={cn(
-                                "space-y-1 pl-3 border-l-2 border-border-strong text-muted-foreground mt-1.5",
+                                "space-y-1 pl-3 text-muted-foreground mt-1.5",
                                 isFs ? "text-xs sm:text-sm" : "text-xs",
                               )}
                             >

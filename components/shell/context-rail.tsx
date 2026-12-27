@@ -670,17 +670,17 @@ function ContextRailImpl({
         )}
       </div>
 
-      {/* 3. Subtle bottom gradient glow indicating content below (cockpit mode only) */}
+      {/* 3. Subtle scroll indicator hairline (cockpit mode only) */}
       <div
         className={cn(
-          "absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-card/85 dark:from-black/80 via-card/35 dark:via-black/30 to-transparent transition-opacity duration-200 z-10 flex items-end justify-center pb-1",
+          "absolute bottom-0 inset-x-0 h-5 pointer-events-none bg-card/90 border-t border-border-subtle transition-opacity duration-200 z-10 flex items-center justify-center",
           hasMoreBelow && isCockpitSpace
             ? "opacity-100"
             : "opacity-0",
         )}
         aria-hidden="true"
       >
-        <span className="w-8 h-0.5 rounded-full bg-primary/40" />
+        <span className="w-8 h-0.5 rounded-full bg-border-strong" />
       </div>
     </div>
   );

@@ -800,7 +800,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           </div>
 
           {activeStep && (
-            <div className="flex items-baseline gap-2 border-l-2 border-primary pl-2.5 text-xs">
+            <div className="flex items-baseline gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs">
               <span className="shrink-0 font-mono text-[11px] font-semibold text-primary tabular-nums">
                 {isVi ? "Bước" : "Step"} {activeStep.step}/{steps.length}
               </span>

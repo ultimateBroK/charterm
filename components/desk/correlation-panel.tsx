@@ -787,13 +787,15 @@ export function CorrelationPanel({
                     -1.0
                   </span>
                   <div
-                    className="h-2.5 w-24 rounded-full border border-border/60"
-                    style={{
-                      background:
-                        "linear-gradient(90deg, var(--bear) 0%, var(--muted-foreground) 50%, var(--bull) 100%)",
-                    }}
+                    className="grid h-2.5 w-24 grid-cols-5 gap-0.5 overflow-hidden rounded-full"
                     aria-hidden
-                  />
+                  >
+                    <span className="bg-bear/75" />
+                    <span className="bg-bear/35" />
+                    <span className="bg-muted" />
+                    <span className="bg-bull/35" />
+                    <span className="bg-bull/75" />
+                  </div>
                   <span className="font-mono text-xs font-semibold text-bull tabular-nums">
                     +1.0
                   </span>
@@ -1641,13 +1643,15 @@ export function CorrelationPanel({
             <span className="font-mono tabular-nums">-1.00</span> ({isVi ? "Nghịch mạnh" : "Inverse"})
           </span>
           <div
-            className="h-2 flex-1 rounded-full border border-border/40"
-            style={{
-              background:
-                "linear-gradient(90deg, color-mix(in oklab, var(--bear) 55%, transparent) 0%, color-mix(in oklab, var(--muted-foreground) 18%, transparent) 50%, color-mix(in oklab, var(--bull) 55%, transparent) 100%)",
-            }}
+            className="grid h-2 flex-1 grid-cols-5 gap-0.5 overflow-hidden rounded-full"
             aria-hidden
-          />
+          >
+            <span className="bg-bear/65" />
+            <span className="bg-bear/30" />
+            <span className="bg-muted" />
+            <span className="bg-bull/30" />
+            <span className="bg-bull/65" />
+          </div>
           <span className="shrink-0 text-[11px] font-semibold text-bull">
             <span className="font-mono tabular-nums">+1.00</span> ({isVi ? "Thuận mạnh" : "Positive"})
           </span>

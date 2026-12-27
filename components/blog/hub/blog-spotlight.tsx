@@ -201,10 +201,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
         )}
 
         <div className={cn("relative overflow-hidden rounded-2xl", FROSTED_CARD_SURFACE)}>
-          {/* Adaptive Chromatic Wash & Paper Grain */}
-          <div aria-hidden="true" className="blog-spotlight-atmosphere pointer-events-none absolute inset-0" />
-          <div aria-hidden="true" className="blog-cover-grain pointer-events-none absolute inset-0" />
-
           {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[384px] lg:h-[432px] xl:h-[456px]">
           {/* Left 6 Cols — Framed Cover Artwork Plate */}
@@ -249,10 +245,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                         }
                         className="absolute inset-0 size-full scale-[1.035] object-cover transition-transform duration-500 ease-out group-hover:scale-[1.055]"
                       />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/55 via-transparent to-transparent opacity-80"
-                      />
 
                       {/* Anchored Top-Right Open Cue */}
                       <div
@@ -295,10 +287,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                   transition={{ duration: 0.2, ease: STAGE_EASE }}
                   className="relative flex flex-col justify-center h-full min-h-0 gap-2.5 sm:gap-3"
                 >
-                  <div
-                    className="border-s-2 ps-[calc(var(--copy-inset)-2px)] space-y-[4px] sm:space-y-2 py-0.5 transition-colors duration-500 min-w-0"
-                    style={{ borderColor: "var(--cover-accent)" }}
-                  >
+                  <div className="ps-(--copy-inset) space-y-[4px] sm:space-y-2 py-0.5 min-w-0">
                     <div className="flex flex-nowrap items-center gap-x-[5px] sm:gap-x-2 font-mono text-micro tabular-nums text-muted-foreground min-w-0">
                       <span
                         className={cn(

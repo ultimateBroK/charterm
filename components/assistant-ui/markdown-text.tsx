@@ -234,7 +234,7 @@ export const ALERT_CONFIG: Record<
   note: {
     icon: InfoIcon,
     title: "NOTE",
-    borderCls: "border-0 border-s-2 border-info/60",
+    borderCls: "border border-info/25",
     bgCls: "bg-info/[0.06] dark:bg-info/[0.08]",
     textCls: "text-info",
     badgeCls: "bg-info/15 text-info",
@@ -242,7 +242,7 @@ export const ALERT_CONFIG: Record<
   tip: {
     icon: LightbulbIcon,
     title: "TIP",
-    borderCls: "border-0 border-s-2 border-bull/60",
+    borderCls: "border border-bull/25",
     bgCls: "bg-bull/[0.06] dark:bg-bull/[0.08]",
     textCls: "text-bull",
     badgeCls: "bg-bull/15 text-bull",
@@ -250,7 +250,7 @@ export const ALERT_CONFIG: Record<
   important: {
     icon: AlertCircleIcon,
     title: "IMPORTANT",
-    borderCls: "border-0 border-s-2 border-primary/60",
+    borderCls: "border border-primary/25",
     bgCls: "bg-primary/[0.06] dark:bg-primary/[0.08]",
     textCls: "text-primary",
     badgeCls: "bg-primary/15 text-primary",
@@ -258,7 +258,7 @@ export const ALERT_CONFIG: Record<
   warning: {
     icon: AlertTriangleIcon,
     title: "WARNING",
-    borderCls: "border-0 border-s-2 border-warn/65",
+    borderCls: "border border-warn/25",
     bgCls: "bg-warn/[0.06] dark:bg-warn/[0.08]",
     textCls: "text-warn",
     badgeCls: "bg-warn/15 text-warn",
@@ -266,7 +266,7 @@ export const ALERT_CONFIG: Record<
   caution: {
     icon: ShieldAlertIcon,
     title: "CAUTION",
-    borderCls: "border-0 border-s-2 border-bear/65",
+    borderCls: "border border-bear/25",
     bgCls: "bg-bear/[0.06] dark:bg-bear/[0.08]",
     textCls: "text-bear",
     badgeCls: "bg-bear/15 text-bear",
@@ -361,7 +361,7 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
   return (
     <blockquote
       className={cn(
-        "aui-md-blockquote my-3.5 rounded-e-lg border-s-2 border-foreground/25 dark:border-primary/45 bg-muted/20 dark:bg-card/45 px-4 py-2.5 text-[var(--md-ink,var(--foreground))] italic text-xs sm:text-sm leading-[1.7]",
+        "aui-md-blockquote my-3.5 rounded-lg border border-border-subtle bg-muted/20 dark:bg-card/45 px-4 py-2.5 text-[var(--md-ink,var(--foreground))] italic text-xs sm:text-sm leading-[1.7]",
         className,
       )}
     >

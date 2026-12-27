@@ -57,8 +57,7 @@ const tiltCardVariants = tv({
      */
     card: `relative overflow-hidden rounded-3xl ${FROSTED_CARD_SURFACE} transition-[transform,box-shadow,border-color] duration-500 ease-out [transform-style:preserve-3d] [transform:rotateX(var(--pu-rx,0deg))_rotateY(var(--pu-ry,0deg))] group-data-[tilting]/tilt:shadow-xl group-data-[tilting]/tilt:duration-100 motion-reduce:transition-none motion-reduce:[transform:none]`,
     // The light is the card's colour, soft and wide, centred on the pointer.
-    glare:
-      'pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(18rem_circle_at_var(--pu-gx,50%)_var(--pu-gy,50%),color-mix(in_oklab,var(--pu-color)_16%,transparent),transparent_70%)] opacity-0 transition-opacity duration-300 group-data-[tilting]/tilt:opacity-100',
+    glare: 'pointer-events-none absolute inset-0 rounded-[inherit] opacity-0',
     title: 'text-base font-semibold',
     description: 'text-sm text-muted-foreground',
     layer:

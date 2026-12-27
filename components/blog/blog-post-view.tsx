@@ -488,7 +488,6 @@ export function BlogPostView({ slug }: { slug: string }) {
 
               <ScrollHeader.Large className="px-0 py-0">
                 <div className="blog-banner">
-                  <div aria-hidden="true" className="blog-cover-atmosphere absolute inset-0" />
                   {post.coverImage && (
                     <ImageViewer.Trigger
                       src={post.coverImage}
@@ -505,10 +504,6 @@ export function BlogPostView({ slug }: { slug: string }) {
                       />
                     </ImageViewer.Trigger>
                   )}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[var(--md-surface,var(--background))]"
-                  />
                   <div className="pointer-events-none relative z-10 blog-page-width">
                     <div className="blog-banner-copy pointer-events-auto">
                       <Link

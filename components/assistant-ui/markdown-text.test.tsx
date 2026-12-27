@@ -181,7 +181,7 @@ describe("markdown-text: defaultComponents styling & attributes", () => {
     assert.ok(!element.props.className.includes("rounded-t-none"));
   });
 
-  it("renders SmartBlockquote alerts and quotes with calm left-border editorial styling and readable body ink", () => {
+  it("renders SmartBlockquote alerts and quotes with flat hairline styling and readable body ink", () => {
     const alertHtml = renderToString(
       React.createElement(
         SmartBlockquote,
@@ -190,7 +190,8 @@ describe("markdown-text: defaultComponents styling & attributes", () => {
       ),
     );
     assert.ok(alertHtml.includes("aui-md-alert"));
-    assert.ok(alertHtml.includes("border-s-2"));
+    assert.ok(alertHtml.includes("border-warn/25"));
+    assert.ok(!alertHtml.includes("border-s-2"));
     assert.ok(alertHtml.includes("text-[var(--md-ink,var(--foreground))]"));
     assert.ok(alertHtml.includes("Rủi ro thanh khoản phiên Á."));
 
@@ -202,7 +203,8 @@ describe("markdown-text: defaultComponents styling & attributes", () => {
       ),
     );
     assert.ok(quoteHtml.includes("aui-md-blockquote"));
-    assert.ok(quoteHtml.includes("border-s-2"));
+    assert.ok(quoteHtml.includes("border-border-subtle"));
+    assert.ok(!quoteHtml.includes("border-s-2"));
     assert.ok(quoteHtml.includes("Kỷ luật vị thế quyết định đường cong vốn."));
   });
 });

@@ -232,7 +232,7 @@ function transitionTheme(
     "contain:strict",
     "will-change:transform,opacity",
     "transform-origin:center center",
-    `background:radial-gradient(circle, ${palette.solid} 0%, ${palette.solid} 82%, ${palette.edge} 93%, transparent 100%)`,
+    `background:${palette.solid}`,
     "transform:translate3d(0,0,0) scale3d(0.06,0.06,1)",
     "opacity:0.94",
   ].join(";");

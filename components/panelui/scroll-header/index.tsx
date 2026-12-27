@@ -745,17 +745,13 @@ function ScrollHeaderCover({
             ) : (
               <div
                 aria-hidden="true"
-                className="absolute inset-0"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(135deg, var(--chart-1, var(--primary)), var(--chart-2, var(--primary)))',
-                }}
+                className="absolute inset-0 bg-muted"
               />
             )}
             {scrim ? (
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"
+                className="absolute inset-0 bg-background/45"
               />
             ) : null}
             {children}

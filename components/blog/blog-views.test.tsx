@@ -73,7 +73,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain('data-slot="blog-hero-canopy"');
     expect(html).toContain('aria-label="Bài tiêu điểm trước"');
     expect(html).toContain('aria-label="Bài tiêu điểm tiếp theo"');
-    expect(html).toContain('data-slot="gradient-ascii"');
+    expect(html).not.toContain('data-slot="gradient-ascii"');
     expect(html).toContain("Lưới");
     expect(html).toContain("Danh mục");
     expect(html).toContain("md:sticky md:top-0");

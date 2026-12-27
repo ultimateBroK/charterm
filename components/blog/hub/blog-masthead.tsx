@@ -4,7 +4,6 @@ import { useMemo, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import type { BlogPost, BlogPostCategory } from "@/lib/blog/posts-data";
 import { cn } from "@/lib/utils";
-import { GradientASCII } from "./gradient-ascii";
 import { useTheme } from "@/components/theme-provider";
 import { BLOG_CATEGORIES } from "./blog-categories";
 
@@ -27,7 +26,7 @@ export function BlogMasthead({
   onOpenCommand,
   children,
 }: BlogMastheadProps) {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme: _resolvedTheme } = useTheme();
   const hasSpotlight = Boolean(children);
 
   const activeCategories = useMemo(
@@ -45,22 +44,6 @@ export function BlogMasthead({
         !hasSpotlight && "border-b border-border",
       )}
     >
-      <div aria-hidden="true" className="blog-spectrum absolute inset-0">
-        <GradientASCII
-          shape="canopy"
-          colors={["#00e6be", "#00b6fa", "#575aff", "#ab49ef", "#ff5086", "#ff993e", "#ffcf68"]}
-          characters=" .:·+*×#"
-          lightMode={resolvedTheme === "light"}
-          cellSize={13}
-          colorCycleSpeed={0.16}
-          colorCycleSpan={2.3}
-          speed={0.45}
-          glow={0.24}
-          flicker={0.08}
-          mouseInteraction
-          clickEffect="wave"
-        />
-      </div>
       <header
         aria-label="Khảo Cứu & Chuyên Đề"
         className="relative z-10 w-full"
@@ -104,7 +87,7 @@ export function BlogMasthead({
                 aria-label="Tìm nhanh chuyên đề"
                 className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-border bg-card/75 dark:bg-[rgb(8_8_8/0.78)] backdrop-blur-md shadow-[var(--btn-frosted-shadow)] px-3 max-sm:mb-[16px] py-[10px] sm:py-1.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-accent/80 dark:hover:bg-[rgb(20_20_20/0.88)] hover:border-border-strong transition-colors cursor-pointer shrink-0"
               >
-                <SearchIcon className="size-3.5 text-primary" />
+                <SearchIcon className="size-3.5 text-muted-foreground" />
                 <span>Tìm</span>
               </button>
             </div>
