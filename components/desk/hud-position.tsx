@@ -6,6 +6,63 @@ import { cn } from "@/lib/utils";
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+/**
+ * Coordinates smooth GPU enter/exit visibility via CSS individual properties
+ * (`opacity`, `scale`, `translate`) so it never clobbers Tailwind `-translate-x-1/2`
+ * centering or FLIP `transform` animations.
+ */
+export function useIndicatorPresence(visible: boolean, exitMs = 200) {
+  const [rendered, setRendered] = useState(visible);
+  const [shown, setShown] = useState(visible);
+  const prevRef = useRef(visible);
+
+  if (visible && !rendered) {
+    setRendered(true);
+  }
+
+  useEffect(() => {
+    const wasVisible = prevRef.current;
+    prevRef.current = visible;
+
+    const reduced =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+    if (visible) {
+      if (reduced || wasVisible) {
+        setShown(true);
+        return;
+      }
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setShown(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+
+    if (!wasVisible) {
+      setShown(false);
+      setRendered(false);
+      return;
+    }
+
+    if (reduced) {
+      setShown(false);
+      setRendered(false);
+      return;
+    }
+
+    setShown(false);
+    const timer = window.setTimeout(() => setRendered(false), exitMs);
+    return () => window.clearTimeout(timer);
+  }, [visible, exitMs]);
+
+  return { rendered, shown };
+}
+
 export type HudPosition =
   | "top-left"
   | "top-center"
@@ -60,6 +117,8 @@ export function getHudPositionClasses(
     bottomOffset?: boolean;
     /** Extra clearance above the flat bottom ChartDecisionStrip on desktop */
     decisionStripOffset?: boolean;
+    /** True when the bottom decision strip itself sits above the 24px timeline marks lane. */
+    decisionStripHasMarks?: boolean;
   } = {},
 ): string {
   const {
@@ -68,19 +127,28 @@ export function getHudPositionClasses(
     drawingRailOffset = false,
     bottomOffset = false,
     decisionStripOffset = false,
+    decisionStripHasMarks = false,
   } = opts;
   const leftInsetCls = drawingRailOffset
-    ? "left-1.5 sm:left-[50px] transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-    : "left-1.5 transition-[left] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+    ? "left-1.5 sm:left-[50px]"
+    : "left-1.5";
   const rightInsetCls = "right-[calc(var(--aurora-price-scale-width,64px)+4px)]";
-  const desktopBottomExpr = decisionStripOffset
+  const flushBottomCls = bottomOffset
+    ? "bottom-[80px] sm:bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]"
+    : "bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]";
+  const leftStripClearance = decisionStripHasMarks
+    ? "bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]"
+    : "bottom-[calc(var(--aurora-time-scale-height,22px)+36px)]";
+  const desktopLeftStripClearance = decisionStripHasMarks
     ? "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]"
-    : "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]";
-  const bottomCls = bottomOffset
-    ? `bottom-[80px] ${desktopBottomExpr}`
+    : "sm:bottom-[calc(var(--aurora-time-scale-height,22px)+36px)]";
+  const leftBottomCls = bottomOffset
+    ? decisionStripOffset
+      ? `bottom-[80px] ${desktopLeftStripClearance}`
+      : "bottom-[80px] sm:bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]"
     : decisionStripOffset
-      ? "bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]"
-      : "bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]";
+      ? leftStripClearance
+      : "bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]";
   switch (pos) {
     case "top-left":
       return cn(
@@ -101,11 +169,11 @@ export function getHudPositionClasses(
           : "top-[calc(var(--desk-chart-top-inset,0px)+1.875rem)] @[1040px]/chart:top-[calc(var(--desk-chart-top-inset,0px)+0.125rem)]",
       );
     case "bottom-left":
-      return cn(leftInsetCls, "right-auto top-auto", bottomCls);
+      return cn(leftInsetCls, "right-auto top-auto", leftBottomCls);
     case "bottom-center":
-      return cn("left-1/2 -translate-x-1/2 right-auto top-auto", bottomCls);
+      return cn("left-1/2 -translate-x-1/2 right-auto top-auto", flushBottomCls);
     case "bottom-right":
-      return cn("left-auto top-auto", rightInsetCls, bottomCls);
+      return cn("left-auto top-auto", rightInsetCls, flushBottomCls);
   }
 }
 

@@ -23,6 +23,7 @@ import {
   isHudPosition,
   HudPositionGrid,
   HudPositionMiniIcon,
+  useIndicatorPresence,
   type HudPosition,
 } from "@/components/desk/hud-position";
 
@@ -151,6 +152,8 @@ export type MtfHudProps = {
   bottomOffset?: boolean;
   /** Lift bottom-docked HUD clear of the flat bottom decision strip */
   decisionStripOffset?: boolean;
+  /** True when the bottom decision strip sits above the 24px timeline marks lane */
+  decisionStripHasMarks?: boolean;
   /** Dynamic mobile-only (<640px) top offset to clear top chart overlays */
   /** Dynamic mobile-only (<640px) top offset to clear top chart overlays */
   mobileTopOffsetPx?: number;
@@ -172,6 +175,7 @@ function MtfHudImpl({
   drawingRailOffset = false,
   bottomOffset = false,
   decisionStripOffset = false,
+  decisionStripHasMarks = false,
   mobileTopOffsetPx,
   mobileBottomOffsetPx,
   stackOffsetPx,
@@ -298,14 +302,22 @@ function MtfHudImpl({
     }, 135);
   };
 
-  if (!suite || !showMtfDash || !suite.mtfDashboard) {
+  const isVisible = Boolean(suite && showMtfDash && suite.mtfDashboard);
+  const lastSuiteRef = useRef<DeskIndicatorSuite | undefined>(isVisible ? suite : undefined);
+  if (isVisible && suite) {
+    lastSuiteRef.current = suite;
+  }
+  const { rendered, shown } = useIndicatorPresence(isVisible, 200);
+  const activeSuite = isVisible ? suite : lastSuiteRef.current;
+
+  if (!rendered || !activeSuite || !activeSuite.mtfDashboard) {
     return null;
   }
 
   const isOpen = forcedOpen;
-  const mtf = suite.mtfDashboard;
-  const currentKz = suite.killzones && suite.killzones.length > 0
-    ? suite.killzones[suite.killzones.length - 1]
+  const mtf = activeSuite.mtfDashboard;
+  const currentKz = activeSuite.killzones && activeSuite.killzones.length > 0
+    ? activeSuite.killzones[activeSuite.killzones.length - 1]
     : null;
 
   const totalTfs = mtf.timeframes.length || 10;
@@ -369,12 +381,16 @@ function MtfHudImpl({
       data-testid="mtf-hud"
       data-hud-position={position}
       data-chart-theme={chartTheme}
+      aria-hidden={!shown || undefined}
       style={{ ...mobileTopStyle, ...mobileBottomStyle, ...stackStyle }}
       className={cn(
-        "pointer-events-auto absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/78 overflow-hidden [contain:layout_style_paint] transition-[top,bottom,margin-top,margin-bottom,width,border-radius,background-color,border-color,box-shadow] duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        "absolute max-w-[calc(100vw-1.25rem)] hover:bg-card/85 dark:hover:bg-popover/78 overflow-hidden [contain:layout_style_paint] transition-[left,top,bottom,margin-top,margin-bottom,width,border-radius,background-color,border-color,box-shadow,opacity,scale,translate] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none select-none",
+        shown
+          ? "pointer-events-auto opacity-100 scale-100 translate-y-0"
+          : "pointer-events-none opacity-0 scale-[0.96] translate-y-1",
         isOpen ? "z-[22]" : "z-20",
         FROSTED_CHART_HUD_CARD,
-        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset, decisionStripOffset }),
+        getMtfHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset, decisionStripOffset, decisionStripHasMarks }),
         mobileTopStyle && "max-sm:top-[var(--hud-mobile-top)]",
         mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
         isOpen

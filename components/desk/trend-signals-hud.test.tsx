@@ -107,4 +107,34 @@ describe("TrendSignalsHud", () => {
       ),
     ).toBe("");
   });
+
+  it("renders a compact per-pane card with chart theme and independent storage key for split mode", () => {
+    const indicator = buildTrendSignalsChartIndicator({
+      candles: makeCandles(100),
+      params: { ...DEFAULT_INDICATOR_PARAMS.trend_signals, atrLen: 5, sensitivity: 1.5 },
+      symbol: "BTCUSD",
+      timeframe: "m5",
+      decimals: 2,
+      isDark: false,
+      isVi: false,
+    });
+    expect(indicator).not.toBeNull();
+
+    const html = renderToString(
+      <TrendSignalsHud
+        visible={true}
+        indicator={indicator}
+        params={{ ...DEFAULT_INDICATOR_PARAMS.trend_signals, atrLen: 5, sensitivity: 1.5 }}
+        chartTheme="light"
+        compact={true}
+        positionStorageKey="charterm:trend-signals-hud-position:pane-1"
+        isVi={false}
+      />,
+    );
+
+    expect(html).toContain('data-hud-compact="true"');
+    expect(html).toContain('data-chart-theme="light"');
+    expect(html).toContain("w-[min(278px,calc(100%-4.25rem))]");
+    expect(html).toContain("bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]");
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { TargetIcon } from "lucide-react";
 import type { OrbSignalRecord } from "@/lib/orb/orb-engine";
 import type { OrbIndicatorStats } from "@/lib/orb/orb-chart-indicator";
@@ -18,6 +18,7 @@ import {
   HudPositionGrid,
   HudPositionMiniIcon,
   useDockableHudPosition,
+  useIndicatorPresence,
 } from "@/components/desk/hud-position";
 
 function orbStatusBadgeVariant(
@@ -71,7 +72,7 @@ function shortStatusLabel(status: string, isVi: boolean): string {
 }
 
 export const OrbIndicatorHud = memo(function OrbIndicatorHud({
-  stats,
+  stats: statsProp,
   visible,
   isVi,
   onSelectTimeframe,
@@ -90,7 +91,15 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
     selectPosition,
   } = useDockableHudPosition(ORB_HUD_POSITION_KEY, "bottom-right");
 
-  if (!visible || !stats) return null;
+  const isVisible = Boolean(visible && statsProp);
+  const lastStatsRef = useRef<OrbIndicatorStats | null>(isVisible ? statsProp : null);
+  if (isVisible && statsProp) {
+    lastStatsRef.current = statsProp;
+  }
+  const { rendered, shown } = useIndicatorPresence(isVisible, 200);
+  const stats = isVisible ? statsProp : lastStatsRef.current;
+
+  if (!rendered || !stats) return null;
 
   const dec = stats.decimals;
   const fmtPx = (v: number | null) =>
@@ -123,10 +132,14 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
       ref={hudRef}
       data-testid="orb-indicator-hud"
       data-hud-position={position}
+      aria-hidden={!shown || undefined}
       aria-label={isVi ? "Thống kê chỉ báo NY ORB + FVG" : "NY ORB + FVG Indicator Stats"}
       style={stackStyle}
       className={cn(
-        "absolute z-20 pointer-events-auto select-none transition-[top,bottom,margin-top,margin-bottom] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "absolute z-20 select-none transition-[left,top,bottom,margin-top,margin-bottom,opacity,scale,translate] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        shown
+          ? "pointer-events-auto opacity-100 scale-100 translate-y-0"
+          : "pointer-events-none opacity-0 scale-[0.96] translate-y-1",
         getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset }),
         expanded ? "w-[min(21rem,calc(100%-5.25rem))]" : "w-auto max-w-[calc(100%-5.25rem)]",
         "rounded-xl",

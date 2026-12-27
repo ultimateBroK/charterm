@@ -155,13 +155,27 @@ describe("MTF HUD Helpers", () => {
     assert.equal(isMtfHudPosition("invalid"), false);
     assert.ok(
       getMtfHudPositionClasses("bottom-right").includes(
-        "bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]",
+        "bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]",
       ),
     );
     assert.ok(
       getMtfHudPositionClasses("bottom-right", { decisionStripOffset: true }).includes(
-        "bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]",
+        "bottom-[calc(var(--aurora-time-scale-height,22px)+6px)]",
       ),
+    );
+    assert.ok(
+      getMtfHudPositionClasses("bottom-left", { decisionStripOffset: true }).includes(
+        "bottom-[calc(var(--aurora-time-scale-height,22px)+36px)]",
+      ),
+    );
+    assert.ok(
+      getMtfHudPositionClasses("bottom-left", {
+        decisionStripOffset: true,
+        decisionStripHasMarks: true,
+      }).includes("bottom-[calc(var(--aurora-time-scale-height,22px)+58px)]"),
+    );
+    assert.ok(
+      !getMtfHudPositionClasses("bottom-left").includes("transition-[left]"),
     );
     assert.ok(
       getMtfHudPositionClasses("bottom-right").includes(

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, type CSSProperties } from "react";
+import { memo, useRef, useState, type CSSProperties } from "react";
 import { CompassIcon } from "lucide-react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { FROSTED_CHART_HUD_CARD } from "@/components/panelui/frosted-surface";
@@ -10,6 +10,7 @@ import {
   HudPositionGrid,
   HudPositionMiniIcon,
   useDockableHudPosition,
+  useIndicatorPresence,
 } from "@/components/desk/hud-position";
 import {
   TREND_ENGINE_LABELS,
@@ -25,15 +26,57 @@ export interface TrendSignalsHudProps {
   indicator: TrendSignalsChartResult | null;
   params: IndicatorParams["trend_signals"];
   isVi: boolean;
+  chartTheme?: "light" | "dark";
+  /** Smaller footprint tuned for split 2-chart panes. */
+  compact?: boolean;
+  /** Optional localStorage key so split panes dock independently. */
+  positionStorageKey?: string;
   topOffset?: boolean;
   leftOffset?: boolean;
   drawingRailOffset?: boolean;
   bottomOffset?: boolean;
   decisionStripOffset?: boolean;
+  decisionStripHasMarks?: boolean;
   mobileTopOffsetPx?: number;
   mobileBottomOffsetPx?: number;
   stackOffsetPx?: number;
   className?: string;
+}
+
+function getCredMeta(credibility: TrendSignalsChartResult["result"]["stats"]["credibility"], isVi: boolean) {
+  const label =
+    credibility === "excellent"
+      ? isVi
+        ? "XUẤT SẮC"
+        : "EXCELLENT"
+      : credibility === "profitable"
+        ? isVi
+          ? "HIỆU QUẢ"
+          : "PROFITABLE"
+        : isVi
+          ? "CẦN TỐI ƯU"
+          : "UNDERPERFORMING";
+
+  const pillClass =
+    credibility === "excellent"
+      ? "bg-bull/15 text-bull border-bull/45"
+      : credibility === "profitable"
+        ? "bg-info/15 text-info border-info/45"
+        : "bg-bear/15 text-bear border-bear/45";
+
+  const dotClass =
+    credibility === "excellent"
+      ? "bg-bull"
+      : credibility === "profitable"
+        ? "bg-info"
+        : "bg-bear";
+
+  return { label, pillClass, dotClass };
+}
+
+function formatSignedR(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return rounded >= 0 ? `+${rounded}R` : `${rounded}R`;
 }
 
 export const TrendSignalsHud = memo(function TrendSignalsHud({
@@ -41,11 +84,15 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
   indicator,
   params,
   isVi,
+  chartTheme,
+  compact = false,
+  positionStorageKey = TREND_SIGNALS_HUD_POS_KEY,
   topOffset = false,
   leftOffset = false,
   drawingRailOffset = false,
   bottomOffset = false,
   decisionStripOffset = false,
+  decisionStripHasMarks = false,
   mobileTopOffsetPx,
   mobileBottomOffsetPx,
   stackOffsetPx,
@@ -58,42 +105,24 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
     posMenuOpen,
     setPosMenuOpen,
     selectPosition,
-  } = useDockableHudPosition(TREND_SIGNALS_HUD_POS_KEY, "bottom-right");
+  } = useDockableHudPosition(positionStorageKey, "bottom-right");
 
-  if (!visible || !params.showPerfTable || !indicator) return null;
+  const isVisible = Boolean(visible && params.showPerfTable && indicator);
+  const lastIndicatorRef = useRef<TrendSignalsChartResult | null>(isVisible ? indicator : null);
+  if (isVisible && indicator) {
+    lastIndicatorRef.current = indicator;
+  }
+  const { rendered, shown } = useIndicatorPresence(isVisible, 200);
+  const activeIndicator = isVisible ? indicator : lastIndicatorRef.current;
 
-  const { result, decimals } = indicator;
+  if (!rendered || !activeIndicator) return null;
+
+  const { result, decimals } = activeIndicator;
   const { stats, currentTrade } = result;
   const fmtPx = (v: number | null | undefined) =>
     typeof v === "number" && Number.isFinite(v) ? v.toFixed(decimals) : "—";
 
-  const credLabel =
-    stats.credibility === "excellent"
-      ? isVi
-        ? "XUẤT SẮC"
-        : "EXCELLENT"
-      : stats.credibility === "profitable"
-        ? isVi
-          ? "HIỆU QUẢ"
-          : "PROFITABLE"
-        : isVi
-          ? "CẦN TỐI ƯU"
-          : "UNDERPERFORMING";
-
-  const credPillClass =
-    stats.credibility === "excellent"
-      ? "bg-bull/15 text-bull border-bull/45"
-      : stats.credibility === "profitable"
-        ? "bg-info/15 text-info border-info/45"
-        : "bg-bear/15 text-bear border-bear/45";
-
-  const statusDotClass =
-    stats.credibility === "excellent"
-      ? "bg-bull"
-      : stats.credibility === "profitable"
-        ? "bg-info"
-        : "bg-bear";
-
+  const cred = getCredMeta(stats.credibility, isVi);
   const netColor =
     stats.netR > 0 ? "text-bull" : stats.netR < 0 ? "text-bear" : "text-foreground";
   const splitColor =
@@ -107,8 +136,8 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
     stats.totalSignals > 0
       ? Math.min(100 - winBarPct, Math.max(0, (stats.slHits / stats.totalSignals) * 100))
       : 0;
-
   const engineMeta = TREND_ENGINE_LABELS[params.engine];
+
   const isTopDocked = position.startsWith("top-");
   const mobileTopStyle =
     isTopDocked && typeof mobileTopOffsetPx === "number" && mobileTopOffsetPx > 0
@@ -131,14 +160,31 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
       ref={hudRef}
       data-testid="trend-signals-hud"
       data-hud-position={position}
+      data-hud-compact={compact ? "true" : "false"}
+      data-chart-theme={chartTheme}
+      aria-hidden={!shown || undefined}
       aria-label={isVi ? "Độ uy tín tín hiệu Trend Signals Pro" : "Trend Signals Pro Credibility & Win Rate Stats"}
       style={{ ...mobileTopStyle, ...mobileBottomStyle, ...stackStyle }}
       className={cn(
-        "absolute z-20 pointer-events-auto select-none transition-[top,bottom,margin-top,margin-bottom] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-        getHudPositionClasses(position, { topOffset, leftOffset, drawingRailOffset, bottomOffset, decisionStripOffset }),
+        "absolute z-20 select-none transition-[left,top,bottom,margin-top,margin-bottom,width,opacity,scale,translate] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        shown
+          ? "pointer-events-auto opacity-100 scale-100 translate-y-0"
+          : "pointer-events-none opacity-0 scale-[0.96] translate-y-1",
+        getHudPositionClasses(position, {
+          topOffset,
+          leftOffset,
+          drawingRailOffset,
+          bottomOffset,
+          decisionStripOffset,
+          decisionStripHasMarks,
+        }),
         mobileTopStyle && "max-sm:top-[var(--hud-mobile-top)]",
         mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
-        expanded ? "w-[min(316px,calc(100%-4.5rem))]" : "w-auto max-w-[calc(100%-4.5rem)]",
+        expanded
+          ? compact
+            ? "w-[min(278px,calc(100%-4.25rem))]"
+            : "w-[min(308px,calc(100%-4.5rem))]"
+          : "w-auto max-w-[calc(100%-4.5rem)]",
         "rounded-xl overflow-hidden",
         FROSTED_CHART_HUD_CARD,
         className,
@@ -156,28 +202,31 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
           aria-expanded={expanded}
           className="flex items-center gap-1.5 min-w-0 text-left touch-manipulation cursor-pointer"
         >
-          <span className={cn("size-1.5 rounded-full shrink-0", statusDotClass)} aria-hidden="true" />
-          <CompassIcon className="size-3.5 text-info shrink-0" aria-hidden="true" />
-          <span className="font-mono text-[0.6875rem] font-bold tracking-tight text-foreground truncate">
+          <span className={cn("size-1.5 rounded-full shrink-0", cred.dotClass)} aria-hidden="true" />
+          <CompassIcon className={cn("text-info shrink-0", compact ? "size-3" : "size-3.5")} aria-hidden="true" />
+          <span
+            className={cn(
+              "font-mono font-bold tracking-tight text-foreground truncate",
+              compact ? "text-[0.65625rem]" : "text-[0.6875rem]",
+            )}
+          >
             {isVi ? "UY TÍN TÍN HIỆU" : "SIGNAL STATS"}
           </span>
           {!expanded ? (
-            <span className="flex items-center gap-1.5 font-mono text-[0.6875rem] tabular-nums whitespace-nowrap">
-              <span className={cn("font-bold", netColor)}>
-                {stats.netR >= 0 ? `+${stats.netR}R` : `${stats.netR}R`}
-              </span>
+            <span className="flex items-center gap-1 font-mono text-[0.625rem] tabular-nums whitespace-nowrap">
+              <span className={cn("font-bold", netColor)}>{formatSignedR(stats.netR)}</span>
               <span className="text-muted-foreground font-semibold">
-                WR {stats.winRatePct}% · PF {stats.splitProfitFactor} · {stats.totalSignals}
+                {stats.winRatePct}% · {stats.totalSignals}
               </span>
             </span>
           ) : (
             <span
               className={cn(
-                "inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[0.5625rem] font-bold leading-none tracking-wide shrink-0",
-                credPillClass,
+                "inline-flex items-center rounded border px-1 py-0.5 font-mono text-[0.5rem] font-bold leading-none tracking-wide shrink-0",
+                cred.pillClass,
               )}
             >
-              {credLabel}
+              {cred.label}
             </span>
           )}
         </button>
@@ -197,7 +246,8 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
             title={`${isVi ? "Vị trí" : "Position"}: ${getHudPositionLabel(position, isVi)}`}
             aria-label={isVi ? "Chọn vị trí bảng tín hiệu" : "Select Signal Stats HUD position"}
             className={cn(
-              "inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer touch-manipulation",
+              "inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer touch-manipulation",
+              compact ? "size-5" : "size-6",
               expanded && posMenuOpen && "bg-primary/15 text-primary hover:text-primary",
             )}
           >
@@ -219,9 +269,12 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                   ? "Mở rộng bảng tín hiệu"
                   : "Expand Signal Stats HUD"
             }
-            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+            className={cn(
+              "inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer",
+              compact ? "size-5" : "size-6",
+            )}
           >
-            <ToggleChevron open={expanded} className="size-3.5" />
+            <ToggleChevron open={expanded} className={compact ? "size-3" : "size-3.5"} />
           </button>
         </div>
       </div>
@@ -242,59 +295,59 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                 : "relative opacity-100 scale-100",
             )}
           >
-            {/* Band 1: 4-cell KPI strip (flat, hairline-divided) */}
+            {/* Band 1: 4-cell KPI strip */}
             <div className="grid grid-cols-4 divide-x divide-border/75 dark:divide-white/10 font-mono tabular-nums">
               <div className="px-2 py-1">
-                <div className="text-[0.5625rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
                   {isVi ? "Tổng R" : "Net R"}
                 </div>
-                <div className={cn("text-[0.75rem] font-bold leading-tight whitespace-nowrap", netColor)}>
-                  {stats.netR >= 0 ? `+${stats.netR}R` : `${stats.netR}R`}
+                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", netColor)}>
+                  {formatSignedR(stats.netR)}
                 </div>
-                <div className="text-[0.5625rem] font-medium text-muted-foreground truncate">
+                <div className="text-[0.53125rem] font-medium text-muted-foreground truncate leading-tight">
                   {stats.totalSignals} {isVi ? "lệnh" : "sig"}
                 </div>
               </div>
 
               <div className="px-2 py-1">
-                <div className="text-[0.5625rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
                   {isVi ? "Thắng" : "WR TP1+"}
                 </div>
-                <div className={cn("text-[0.75rem] font-bold leading-tight whitespace-nowrap", wrGood ? "text-bull" : "text-bear")}>
+                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", wrGood ? "text-bull" : "text-bear")}>
                   {stats.winRatePct}%
                 </div>
-                <div className="text-[0.5625rem] font-medium text-muted-foreground truncate">
+                <div className="text-[0.53125rem] font-medium text-muted-foreground truncate leading-tight">
                   {stats.tp1Hits}/{stats.totalSignals}
                 </div>
               </div>
 
               <div className="px-2 py-1">
-                <div className="text-[0.5625rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
                   Split
                 </div>
-                <div className={cn("text-[0.75rem] font-bold leading-tight whitespace-nowrap", splitColor)}>
-                  {stats.splitNetR >= 0 ? `+${stats.splitNetR}R` : `${stats.splitNetR}R`}
+                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", splitColor)}>
+                  {formatSignedR(stats.splitNetR)}
                 </div>
-                <div className="text-[0.5625rem] font-semibold text-foreground/85 truncate">
+                <div className="text-[0.53125rem] font-semibold text-foreground/85 truncate leading-tight">
                   PF {stats.splitProfitFactor}
                 </div>
               </div>
 
               <div className="px-2 py-1">
-                <div className="text-[0.5625rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
                   SL / BE
                 </div>
-                <div className="text-[0.75rem] font-bold leading-tight text-bear whitespace-nowrap">
+                <div className={cn("font-bold leading-tight text-bear whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]")}>
                   {stats.slRatePct}%
                 </div>
-                <div className="text-[0.5625rem] font-semibold text-info truncate">
+                <div className="text-[0.53125rem] font-semibold text-info truncate leading-tight">
                   BE {stats.beRatePct}%
                 </div>
               </div>
             </div>
 
-            {/* Band 2: Compact Outcome Ratio Bar + 2-column Breakdown */}
-            <div className="px-2.5 py-1 font-mono text-[0.625rem] tabular-nums">
+            {/* Band 2: Ratio bar + compact TP/SL breakdown */}
+            <div className={cn("px-2.5 py-1 font-mono tabular-nums", compact ? "text-[0.59375rem]" : "text-[0.625rem]")}>
               {stats.totalSignals > 0 ? (
                 <div
                   className="mb-1 flex h-1 w-full overflow-hidden rounded-full bg-muted"
@@ -329,26 +382,20 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
 
                 <div className="space-y-0.5 border-l border-border/75 dark:border-white/[0.06] pl-2 min-w-0">
                   <div className="flex items-center justify-between gap-1 whitespace-nowrap">
-                    <span className="text-muted-foreground font-medium">
-                      {isVi ? "Hòa (BE)" : "BE"}
-                    </span>
+                    <span className="text-muted-foreground font-medium">{isVi ? "Hòa (BE)" : "BE"}</span>
                     <span className="font-bold text-info">
                       {stats.beExits} ({stats.beRatePct}%)
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-1 whitespace-nowrap">
-                    <span className="text-muted-foreground font-medium">
-                      {isVi ? "Lỗ (SL)" : "SL"}
-                    </span>
+                    <span className="text-muted-foreground font-medium">{isVi ? "Lỗ (SL)" : "SL"}</span>
                     <span className="font-bold text-bear">
                       {stats.slHits} ({stats.slRatePct}%)
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-1 whitespace-nowrap">
-                    <span className="text-muted-foreground font-medium">
-                      {isVi ? "Lọc" : "Eng"}
-                    </span>
-                    <span className="font-semibold text-foreground">
+                    <span className="text-muted-foreground font-medium">{isVi ? "Lọc" : "Eng"}</span>
+                    <span className="font-semibold text-foreground truncate">
                       {engineMeta.short} · {params.sensitivity.toFixed(1)}x
                     </span>
                   </div>
@@ -356,14 +403,14 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
               </div>
             </div>
 
-            {/* Band 3: Compact Active / Latest TP-SL Plan */}
+            {/* Band 3: Active / Latest TP-SL Plan */}
             {currentTrade ? (
-              <div className="px-2.5 py-1 font-mono text-[0.625rem] tabular-nums">
+              <div className={cn("px-2.5 py-1 font-mono tabular-nums", compact ? "text-[0.59375rem]" : "text-[0.625rem]")}>
                 <div className="flex items-center justify-between gap-1.5 whitespace-nowrap">
                   <div className="flex items-center gap-1 shrink-0">
                     <span
                       className={cn(
-                        "inline-flex items-center rounded px-1.5 py-0.5 text-[0.5625rem] font-bold leading-none tracking-wide",
+                        "inline-flex items-center rounded px-1 py-0.5 text-[0.5rem] font-bold leading-none tracking-wide",
                         currentTrade.isLong
                           ? "bg-bull text-bull-foreground"
                           : "bg-bear text-bear-foreground",
@@ -373,7 +420,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                     </span>
                     <span
                       className={cn(
-                        "inline-flex items-center rounded border px-1.5 py-0.5 text-[0.5625rem] font-bold leading-none",
+                        "inline-flex items-center rounded border px-1 py-0.5 text-[0.5rem] font-bold leading-none",
                         currentTrade.isActive
                           ? "bg-info/15 text-info border-info/45"
                           : currentTrade.slHit
@@ -392,7 +439,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                             : currentTrade.exitReason.toUpperCase()}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[0.625rem] min-w-0">
+                  <div className="flex items-center gap-1 min-w-0">
                     <span className="text-foreground">
                       <span className="text-muted-foreground font-medium">E</span>{" "}
                       <strong className="font-bold">{fmtPx(currentTrade.entryPrice)}</strong>
@@ -403,14 +450,14 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                     </span>
                   </div>
                 </div>
-                <div className="mt-0.5 grid grid-cols-3 gap-1 text-[0.625rem] font-bold text-bull whitespace-nowrap">
+                <div className="mt-0.5 grid grid-cols-3 gap-1 font-bold text-bull whitespace-nowrap">
                   <span className="text-left">TP1 {fmtPx(currentTrade.tp1Price)}</span>
                   <span className="text-center">TP2 {fmtPx(currentTrade.tp2Price)}</span>
                   <span className="text-right">TP3 {fmtPx(currentTrade.tp3Price)}</span>
                 </div>
               </div>
             ) : (
-              <div className="px-2.5 py-1.5 text-[0.6875rem] font-mono text-muted-foreground">
+              <div className={cn("font-mono text-muted-foreground", compact ? "px-2 py-1 text-[0.5625rem]" : "px-2.5 py-1.5 text-[0.6875rem]")}>
                 {isVi
                   ? `Động cơ ${engineMeta.short}: chưa có tín hiệu đảo chiều trên khung này.`
                   : `${engineMeta.short} engine: no crossover signals on loaded bars.`}
