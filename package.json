@@ -15,6 +15,7 @@
     "dev:host": "rsbuild dev",
     "clean": "rm -rf .tanstack .cache tsconfig.tsbuildinfo dist",
     "clean:cache": "rm -rf .cache/forex",
+    "clean:target": "bun run scripts/clean-target.mts",
     "build": "rsbuild build",
     "check:bundle": "bun run scripts/check-bundle-budget.mts",
     "check:any": "bun run scripts/check-any-budget.mts",
