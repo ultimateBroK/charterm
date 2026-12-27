@@ -381,6 +381,59 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(xauKz!.label, "NY PM · Δ 62.56 (625.6 pts)");
     });
 
+    it("renders NY PM killzone box in purple distinct from Asia blue in light and dark themes", () => {
+      const pairSuite: DeskIndicatorSuite = {
+        ...mockSuiteData,
+        killzones: [
+          {
+            name: "Asia",
+            startTime: 1710000000,
+            endTime: 1710000180,
+            high: 2650,
+            low: 2640,
+            range: 10,
+          },
+          {
+            name: "NY PM",
+            startTime: 1710010000,
+            endTime: 1710010180,
+            high: 2660,
+            low: 2648,
+            range: 12,
+          },
+        ],
+      };
+      const lightBoxes = buildCleanBoxes({
+        suite: pairSuite,
+        indicators: KEY_LEVELS_VIS,
+        candles: sampleCandles,
+        symbol: "XAUUSD",
+        decimals: 2,
+        isDark: false,
+      });
+      const lightAsia = lightBoxes.find((b) => b.sessionTag === "Asia")!;
+      const lightNyPm = lightBoxes.find((b) => b.sessionTag === "NY PM")!;
+      assert.equal(lightNyPm.labelColor, "#7E22CE");
+      assert.equal(lightNyPm.borderColor, "rgba(126, 34, 206, 0.55)");
+      assert.equal(lightNyPm.color, "rgba(147, 51, 234, 0.11)");
+      assert.notEqual(lightNyPm.labelColor, lightAsia.labelColor);
+
+      const darkBoxes = buildCleanBoxes({
+        suite: pairSuite,
+        indicators: KEY_LEVELS_VIS,
+        candles: sampleCandles,
+        symbol: "XAUUSD",
+        decimals: 2,
+        isDark: true,
+      });
+      const darkAsia = darkBoxes.find((b) => b.sessionTag === "Asia")!;
+      const darkNyPm = darkBoxes.find((b) => b.sessionTag === "NY PM")!;
+      assert.equal(darkNyPm.labelColor, "#D8B4FE");
+      assert.equal(darkNyPm.borderColor, "rgba(192, 132, 252, 0.44)");
+      assert.equal(darkNyPm.color, "rgba(168, 85, 247, 0.04)");
+      assert.notEqual(darkNyPm.labelColor, darkAsia.labelColor);
+    });
+
     it("caps ICT Killzone boxes at max M30 timeframe and hides on H1+", () => {
       assert.equal(isKillzoneVisibleTimeframe("m1"), true);
       assert.equal(isKillzoneVisibleTimeframe("m15"), true);
