@@ -157,6 +157,7 @@ export class GestureKinematicsController {
       window.addEventListener("pointermove", this.onPointerMove, { passive: true });
       window.addEventListener("pointerup", this.onPointerUp);
       window.addEventListener("pointercancel", this.onPointerUp);
+      window.addEventListener("blur", this.onWindowBlur);
       window.addEventListener("resize", this.invalidateRect, { passive: true });
       window.addEventListener("scroll", this.invalidateRect, { passive: true, capture: true });
     }
@@ -179,6 +180,7 @@ export class GestureKinematicsController {
       window.removeEventListener("pointermove", this.onPointerMove);
       window.removeEventListener("pointerup", this.onPointerUp);
       window.removeEventListener("pointercancel", this.onPointerUp);
+      window.removeEventListener("blur", this.onWindowBlur);
       window.removeEventListener("resize", this.invalidateRect);
       window.removeEventListener("scroll", this.invalidateRect, { capture: true });
     }
@@ -474,8 +476,26 @@ export class GestureKinematicsController {
     }
   };
 
+  private onWindowBlur = (): void => {
+    this.clearTouchHoldTimer();
+    this.activePointers.clear();
+    this.isDragging = false;
+    this.isScalingPrice = false;
+    this.isScalingTime = false;
+    this.isTouchScrubbing = false;
+    this.hasTouchMoved = false;
+    this.velocityX = 0;
+    this.velocitySamples = [];
+  };
+
   private onPointerDown = (e: PointerEvent): void => {
     if (e.button !== 0 && e.pointerType === "mouse") return; // Left mouse button only
+
+    // Mouse only ever has one pointer; prune stale entries from missed pointerup/cancel
+    // so a chart pane can never get stuck in pinch-zoom mode.
+    if (e.pointerType === "mouse") {
+      this.activePointers.clear();
+    }
 
     this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -589,6 +609,14 @@ export class GestureKinematicsController {
   };
 
   private onPointerMove = (e: PointerEvent): void => {
+    if (
+      e.pointerType === "mouse" &&
+      e.buttons === 0 &&
+      (this.isDragging || this.isScalingPrice || this.isScalingTime)
+    ) {
+      this.onWindowBlur();
+    }
+
     if (this.activePointers.has(e.pointerId)) {
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }

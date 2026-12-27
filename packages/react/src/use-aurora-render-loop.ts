@@ -753,8 +753,8 @@ export function useAuroraRenderLoop(
 
   const overlayRevealSig = useMemo(
     () =>
-      `${effectiveBoxes.length}|${lines.map((l) => l.key).join(",")}|${effectiveSegments.length}|${effectivePolylines.length}|${userNotes.length}|${bands.length}|${effectiveBoxes[0]?.id ?? ""}|${effectiveSegments[0]?.id ?? ""}`,
-    [effectiveBoxes, lines, effectiveSegments, effectivePolylines, userNotes, bands],
+      `${effectiveBoxes.length}|${lines.map((l) => l.key).join(",")}|${effectiveSegments.length}|${effectivePolylines.length}|${userNotes.length}|${bands.length}|${effectiveLevels.length}|${markers.length}|${effectiveBoxes[0]?.id ?? ""}|${effectiveSegments[0]?.id ?? ""}|${effectiveLevels[0]?.title ?? ""}:${effectiveLevels[effectiveLevels.length - 1]?.title ?? ""}|${markers[0]?.time ?? ""}:${markers[markers.length - 1]?.time ?? ""}`,
+    [effectiveBoxes, lines, effectiveSegments, effectivePolylines, userNotes, bands, effectiveLevels, markers],
   );
 
   useEffect(() => {
@@ -779,13 +779,13 @@ export function useAuroraRenderLoop(
     }
 
     const startTime = performance.now();
-    const durationMs = 180;
-    indicatorFadeAlphaRef.current = 0.18;
+    const durationMs = 240;
+    indicatorFadeAlphaRef.current = 0.04;
 
     const step = (now: number) => {
       const t = Math.min(1, (now - startTime) / durationMs);
       const eased = 1 - (1 - t) * (1 - t) * (1 - t);
-      indicatorFadeAlphaRef.current = 0.18 + 0.82 * eased;
+      indicatorFadeAlphaRef.current = 0.04 + 0.96 * eased;
       drawFrameRef.current();
       if (t < 1) {
         indicatorFadeRafRef.current = requestAnimationFrame(step);
