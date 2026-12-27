@@ -90,9 +90,9 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
         accessorKey: "tradeStatus",
         sortable: true,
         cell: (pos) => (
-          <Badge size="sm" variant="outline" className="font-mono text-micro uppercase">
+          <span className="font-mono text-micro text-muted-foreground">
             {pos.tradeStatus.replaceAll("_", " ") || pos.exchange}
-          </Badge>
+          </span>
         ),
       },
       {
@@ -238,9 +238,9 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
         accessorKey: "statusDesc",
         sortable: true,
         cell: (ord) => (
-          <Badge size="sm" variant="secondary">
+          <span className="text-caption text-muted-foreground">
             {ord.statusDesc}
-          </Badge>
+          </span>
         ),
       },
       {
@@ -371,10 +371,10 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Badge size="sm" variant="secondary" className="font-mono">
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="font-mono text-caption text-muted-foreground tabular-nums">
             {isVi ? "Giá vốn:" : "Cost:"} {formatMoney(snapshot.metrics.stocksCostBasisUsdt, currency, fx)}
-          </Badge>
+          </span>
           <Badge
             size="sm"
             variant={snapshot.metrics.stocksRoiPct >= 0 ? "success" : "destructive"}

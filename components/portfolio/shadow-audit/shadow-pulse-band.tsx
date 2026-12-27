@@ -228,9 +228,9 @@ export function ShadowPulseBand({
                     {isVi ? "lệnh" : topBias.count === 1 ? "trade" : "trades"}
                   </Badge>
                 ) : (
-                  <Badge variant="success" size="sm" className="font-mono">
+                  <span className="font-mono text-caption text-muted-foreground tabular-nums">
                     0
-                  </Badge>
+                  </span>
                 )}
               </Kpi.Actions>
             </Kpi.Header>

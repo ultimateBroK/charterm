@@ -283,9 +283,9 @@ export function OverviewTacticalRail({
                   {formatCurrency(totalFloating, { showSign: true, currencySymbol: "$" })}
                 </Badge>
               ) : (
-                <Badge variant="secondary" size="sm" className="font-mono">
+                <span className="font-mono text-caption text-muted-foreground tabular-nums">
                   0
-                </Badge>
+                </span>
               )}
             </Frame.Actions>
           </Frame.Row>

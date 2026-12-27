@@ -383,13 +383,26 @@ export function TradingTable<T>({
                 return (
                   <TableRow
                     key={key}
-                    onClick={() => onRowClick?.(row)}
+                    onClick={isClickable ? () => onRowClick?.(row) : undefined}
+                    tabIndex={isClickable ? 0 : undefined}
+                    role={isClickable ? "button" : undefined}
+                    onKeyDown={
+                      isClickable
+                        ? (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onRowClick?.(row);
+                            }
+                          }
+                        : undefined
+                    }
                     className={cn(
                       "transition-colors",
                       isTerminal
-                        ? "border-b border-border/25 hover:bg-muted/30"
+                        ? "border-b border-border/25 hover:bg-muted/40"
                         : "border-b border-border/40 hover:bg-muted/40",
-                      isClickable && "cursor-pointer active:bg-muted/60",
+                      isClickable &&
+                        "cursor-pointer active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     )}
                   >
                     {columns.map((col) => (

@@ -28,16 +28,14 @@ type GateCryptoEarnPanelProps = {
 function ModuleBadge({ mod, isVi }: { mod?: GateModuleStatus; isVi: boolean }) {
   if (!mod) {
     return (
-      <Badge size="sm" variant="secondary">
-        —
-      </Badge>
+      <span className="text-caption text-muted-foreground">—</span>
     );
   }
   if (mod.state === "ok") {
     return (
-      <Badge size="sm" variant="success" dot>
+      <span className="text-caption font-medium text-bull">
         {isVi ? "Hoạt động" : "Active"}
-      </Badge>
+      </span>
     );
   }
   if (mod.state === "no_permission") {
@@ -114,9 +112,9 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
         header: isVi ? "Trạng Thái" : "Status",
         accessorKey: "interestStatus",
         cell: (l) => (
-          <Badge size="sm" variant="success">
+          <span className="text-caption text-muted-foreground">
             {l.interestStatus.replaceAll("_", " ")}
-          </Badge>
+          </span>
         ),
       },
     ],
@@ -276,9 +274,9 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
         header: isVi ? "Trạng Thái" : "Status",
         accessorKey: "status",
         cell: (tr) => (
-          <Badge size="sm" variant="outline">
+          <span className="text-caption text-muted-foreground">
             {tr.status}
-          </Badge>
+          </span>
         ),
       },
     ],

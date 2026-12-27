@@ -253,9 +253,9 @@ export function AccountPulseBand({
                     {summarizeVenueVolume(positions, isProprAccount(account, source), "L").formatted}
                   </Badge>
                 ) : (
-                  <Badge variant="secondary" size="sm">
+                  <span className="text-caption text-muted-foreground">
                     {isVi ? "Đứng ngoài" : "Flat"}
-                  </Badge>
+                  </span>
                 )}
               </Kpi.Actions>
             </Kpi.Header>
