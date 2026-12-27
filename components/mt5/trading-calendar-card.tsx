@@ -379,13 +379,13 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
 
           <div className="grid grid-cols-2 items-center divide-x divide-border/50">
             <div className="pr-2 flex flex-wrap items-baseline justify-between gap-1">
-              <span className="text-micro r text-muted-foreground font-semibold">{isVi ? "Lãi" : "Win"}</span>
+              <span className="text-micro text-muted-foreground font-semibold">{isVi ?"Lãi" :"Win"}</span>
               <span className="text-sm sm:text-lg font-semibold font-mono tracking-tight tabular-nums text-bull leading-tight whitespace-nowrap">
                 {globalStats.winStreak}d
               </span>
             </div>
             <div className="pl-2 flex flex-wrap items-baseline justify-between gap-1">
-              <span className="text-micro r text-muted-foreground font-semibold">{isVi ? "Lỗ" : "Loss"}</span>
+              <span className="text-micro text-muted-foreground font-semibold">{isVi ?"Lỗ" :"Loss"}</span>
               <span className="text-sm sm:text-lg font-semibold font-mono tracking-tight tabular-nums text-bear leading-tight whitespace-nowrap">
                 {globalStats.lossStreak}d
               </span>
@@ -535,7 +535,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                   className="relative overflow-hidden bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 pt-2 min-w-[104px] shrink-0 sm:min-w-0 transition-colors duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-1 sm:gap-0.5 group"
                 >
                   <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-[2px]", weekAccent)} />
-                  <span className="text-micro font-bold r text-muted-foreground select-none whitespace-nowrap">
+                  <span className="text-micro font-bold text-muted-foreground select-none whitespace-nowrap">
                     {isVi ? w.label.replace("Week", "Tuần") : w.label}
                   </span>
                   <div
@@ -564,7 +564,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             {/* Day of Week Headers (Monday First) */}
             <div className="grid grid-cols-7 gap-1.5 text-center select-none shrink-0">
               {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((dayName) => (
-                <div key={dayName} className="text-micro font-bold r text-muted-foreground/80">
+                <div key={dayName} className="text-micro font-bold text-muted-foreground/80">
                   {dayName}
                 </div>
               ))}
@@ -668,7 +668,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             <div className="flex items-center justify-between border-b border-border/75 pb-1.5 shrink-0">
               <div className="flex items-center gap-1.5">
                 <PieChartIcon className="size-3.5 text-primary" />
-                <span className="text-micro font-bold r text-muted-foreground">
+                <span className="text-micro font-bold text-muted-foreground">
                   Distribution
                 </span>
               </div>
@@ -777,25 +777,25 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             {/* Bottom: Compact 4-Column Inline Stat Bar */}
             <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted/25 border border-border/70 p-1.5 text-center shrink-0">
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-micro r text-muted-foreground font-semibold">Days</span>
+                <span className="text-micro text-muted-foreground font-semibold">Days</span>
                 <span className="text-sm font-black font-mono text-foreground tabular-nums leading-tight">
                   {monthData.tradingDays}
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-micro r text-muted-foreground font-semibold">Day WR</span>
+                <span className="text-micro text-muted-foreground font-semibold">Day WR</span>
                 <span className="text-sm font-black font-mono text-foreground tabular-nums leading-tight">
                   {monthData.dayWinRate.toFixed(0)}%
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-micro r text-bull font-semibold">Win</span>
+                <span className="text-micro text-bull font-semibold">Win</span>
                 <span className="text-sm font-black font-mono text-bull tabular-nums leading-tight">
                   {monthData.winningDays}
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-micro r text-bear font-semibold">Loss</span>
+                <span className="text-micro text-bear font-semibold">Loss</span>
                 <span className="text-sm font-black font-mono text-bear tabular-nums leading-tight">
                   {monthData.losingDays}
                 </span>
@@ -1052,7 +1052,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded text-micro font-semibold r shrink-0",
+"px-2 py-0.5 rounded text-micro font-semibold shrink-0",
                             trade.type === "BUY"
                               ? "bg-bull/20 text-bull border border-bull/30"
                               : "bg-bear/20 text-bear border border-bear/30"

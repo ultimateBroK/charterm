@@ -1108,7 +1108,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             {activeFlyoutGroup.sections.map((section, sIdx) => (
               <div key={section.titleEn} className="relative z-10 flex flex-col gap-0.5">
                 {sIdx > 0 && <div className="my-1 h-px bg-border/60" />}
-                <div className="px-2.5 pt-1 pb-0.5 text-micro font-semibold r text-muted-foreground">
+                <div className="px-2.5 pt-1 pb-0.5 text-micro font-semibold text-muted-foreground">
                   {isVi ? section.titleVi : section.titleEn}
                 </div>
                 {section.tools.map((tool) => {

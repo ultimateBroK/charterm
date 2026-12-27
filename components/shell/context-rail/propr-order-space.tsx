@@ -1461,7 +1461,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 variant="outline"
                 size="xs"
                 onClick={() => applyBuyingPowerPct(100)}
-                className="h-6 px-2 text-micro font-bold r shrink-0 backdrop-blur-none"
+                className="h-6 px-2 text-micro font-bold shrink-0 backdrop-blur-none"
               >
                 MAX
               </Button>

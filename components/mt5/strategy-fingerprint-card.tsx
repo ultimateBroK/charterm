@@ -64,7 +64,7 @@ function DimensionList({
 }) {
   return (
     <div className={cn("rounded-xl p-3 flex flex-col gap-2", FROSTED_CARD_SURFACE)}>
-      <div className="text-micro font-semibold r text-muted-foreground">
+      <div className="text-micro font-semibold text-muted-foreground">
         {title}
       </div>
       <div className="flex flex-col gap-1.5">
@@ -183,7 +183,7 @@ export function StrategyFingerprintCard({
             </div>
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
-                <span className="text-micro font-mono r text-primary font-semibold">
+                <span className="text-micro font-mono text-primary font-semibold">
                   {isVi ? "Chiến thuật nhận diện" : "Detected Strategy"}
                 </span>
                 <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-micro font-semibold">

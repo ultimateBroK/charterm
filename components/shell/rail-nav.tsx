@@ -832,7 +832,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                     </NavigationMenu.Trigger>
 
                     <NavigationMenu.Content className="min-w-[220px] p-1.5 gap-0.5">
-                      <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5 mb-0.5 border-b border-border/50 dark:border-white/[0.08] text-micro font-semibold r text-muted-foreground dark:text-foreground/65">
+                      <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5 mb-0.5 border-b border-border/50 dark:border-white/[0.08] text-micro font-semibold text-muted-foreground dark:text-foreground/65">
                         <span>{label}</span>
                         <span className="font-mono text-micro text-muted-foreground/75 dark:text-foreground/50">
                           {shortcutHint}

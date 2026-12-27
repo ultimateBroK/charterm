@@ -566,7 +566,7 @@ export function TradeJournalPage() {
             <PopoverContent align="end" className="w-72 max-w-[calc(100vw-1.5rem)] p-3 space-y-3 text-xs">
               <div className="grid gap-2 sm:hidden">{quickFilters}</div>
               <div className="space-y-1">
-                <span className="text-micro font-semibold r text-muted-foreground">
+                <span className="text-micro font-semibold text-muted-foreground">
                   {isVi ? "Chiều lệnh" : "Direction"}
                 </span>
                 <ButtonGroup aria-label={isVi ? "Chiều lệnh" : "Direction"} className="w-full *:flex-1">
@@ -587,7 +587,7 @@ export function TradeJournalPage() {
 
               {availableSymbols.length > 1 && (
                 <div className="space-y-1">
-                  <span className="text-micro font-semibold r text-muted-foreground">
+                  <span className="text-micro font-semibold text-muted-foreground">
                     Symbol
                   </span>
                   <Select
@@ -614,7 +614,7 @@ export function TradeJournalPage() {
               )}
 
               <div className="space-y-1">
-                <span className="text-micro font-semibold r text-muted-foreground">
+                <span className="text-micro font-semibold text-muted-foreground">
                   Setup Tag
                 </span>
                 <Select
@@ -641,7 +641,7 @@ export function TradeJournalPage() {
 
               {/* Saved Views */}
               <div className="pt-2 border-t border-border/50 space-y-2">
-                <div className="flex items-center gap-1.5 text-micro font-semibold r text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-micro font-semibold text-muted-foreground">
                   <BookmarkIcon className="size-3" />
                   <span>{isVi ? "Khung nhìn đã lưu" : "Saved views"}</span>
                 </div>

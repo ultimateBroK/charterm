@@ -626,7 +626,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           className="flex min-w-0 flex-col justify-between gap-3 bg-muted/15 p-2.5"
         >
           <div className="space-y-0.5">
-            <div className="px-2 pb-1 text-micro font-semibold r text-muted-foreground">
+            <div className="px-2 pb-1 text-micro font-semibold text-muted-foreground">
               {isVi ? "Thang giá" : "Price ladder"}
             </div>
             {ladderEntries.map((entry) => {
@@ -699,7 +699,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
 
           {resolvedReactions.length > 0 && (
             <div className="space-y-0.5 border-t border-border-subtle/70 pt-2">
-              <div className="px-2 pb-0.5 text-micro font-semibold r text-muted-foreground">
+              <div className="px-2 pb-0.5 text-micro font-semibold text-muted-foreground">
                 {isVi ? "Phản ứng" : "Reactions"}
               </div>
               {resolvedReactions.map((r, i) => {

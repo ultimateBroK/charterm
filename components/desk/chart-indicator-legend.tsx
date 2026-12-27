@@ -1375,7 +1375,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             {/* Inline Quick-Add Inactive Indicators */}
             {mobileAddExpanded && inactiveItems.length > 0 && (
               <div className="relative z-10 border-t border-border/60 bg-muted/25 px-3 py-2 space-y-1.5">
-                <div className="text-micro font-semibold r text-muted-foreground">
+                <div className="text-micro font-semibold text-muted-foreground">
                   {isVi ? "Bật thêm chỉ báo" : "Quick Add"}
                 </div>
                 <div className="flex flex-wrap gap-1.5">

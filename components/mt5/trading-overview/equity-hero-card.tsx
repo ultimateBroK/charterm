@@ -260,7 +260,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               className="w-72 p-4 rounded-xl space-y-3 text-xs select-none"
             >
               <div>
-                <div className="text-micro font-bold text-muted-foreground r mb-2">
+                <div className="text-micro font-bold text-muted-foreground mb-2">
                   Trend Lines
                 </div>
                 <div className="space-y-2">
@@ -280,7 +280,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
 
               <div className="pt-2 border-t border-border/40">
-                <div className="text-micro font-bold text-muted-foreground r mb-2">
+                <div className="text-micro font-bold text-muted-foreground mb-2">
                   Statistical &amp; Visual
                 </div>
                 <div className="space-y-2">
@@ -300,7 +300,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
 
               <div className="pt-2 border-t border-border/40">
-                <div className="text-micro font-bold text-muted-foreground r mb-1.5">
+                <div className="text-micro font-bold text-muted-foreground mb-1.5">
                   View Mode
                 </div>
                 <ButtonGroup aria-label="View Mode" className="w-full *:flex-1">
@@ -321,7 +321,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
 
               <div className="pt-2 border-t border-border/40">
-                <div className="text-micro font-bold text-muted-foreground r mb-1.5">
+                <div className="text-micro font-bold text-muted-foreground mb-1.5">
                   X-Axis Days
                 </div>
                 <ButtonGroup aria-label="X-Axis Days" className="w-full *:flex-1">

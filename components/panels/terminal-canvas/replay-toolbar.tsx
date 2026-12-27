@@ -98,7 +98,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
               isPlaying ? "text-primary" : "text-muted-foreground",
             )}
           />
-          <span className="hidden 2xl:inline font-mono text-micro font-semibold r text-foreground/85">
+          <span className="hidden 2xl:inline font-mono text-micro font-semibold text-foreground/85">
             Replay
           </span>
         </div>

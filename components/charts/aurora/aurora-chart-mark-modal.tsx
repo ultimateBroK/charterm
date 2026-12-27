@@ -93,7 +93,7 @@ export function AuroraChartMarkModal({
                       <div className="space-y-2 min-w-0">
                         {hasBothColumns && (
                           <div className="flex items-center justify-between px-0.5">
-                            <span className="text-micro font-bold r text-muted-foreground">
+                            <span className="text-micro font-bold text-muted-foreground">
                               Tin Tức ({newsList.length})
                             </span>
                             <span className="text-micro text-bear">Calendar</span>
@@ -163,7 +163,7 @@ export function AuroraChartMarkModal({
                       <div className="space-y-2 min-w-0">
                         {hasBothColumns && (
                           <div className="flex items-center justify-between px-0.5">
-                            <span className="text-micro font-bold r text-muted-foreground">
+                            <span className="text-micro font-bold text-muted-foreground">
                               Lịch Sử Lệnh ({tradeList.length})
                             </span>
                             <span className="text-micro text-bull">MT5 Execution</span>

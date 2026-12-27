@@ -600,7 +600,7 @@ export function TradingOverviewCard({
               className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin p-3 rounded-2xl text-xs select-none"
             >
               <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
-                <span className="text-micro font-bold r text-foreground">
+                <span className="text-micro font-bold text-foreground">
                   Daily P&amp;L Overlays
                 </span>
                 <span className="text-micro font-mono text-muted-foreground">
@@ -612,7 +612,7 @@ export function TradingOverviewCard({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Left Column: Averages, Statistical, Visual Aids */}
                 <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
-                  <div className="text-micro font-bold r text-muted-foreground mb-1.5">
+                  <div className="text-micro font-bold text-muted-foreground mb-1.5">
                     Averages &amp; Signals
                   </div>
                   <div className="flex items-center justify-between py-0.5">
@@ -661,7 +661,7 @@ export function TradingOverviewCard({
 
                 {/* Right Column: X-Axis Days */}
                 <div className="flex flex-col">
-                  <div className="text-micro font-bold r text-muted-foreground mb-1.5">
+                  <div className="text-micro font-bold text-muted-foreground mb-1.5">
                     X-Axis Days
                   </div>
                   <div className="space-y-1.5 flex-1">

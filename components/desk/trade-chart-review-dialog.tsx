@@ -548,7 +548,7 @@ export function TradeChartReviewDialog({
                     <Frame.Panel className="rounded-xl p-3 flex flex-col gap-2.5">
                       <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro r">
+                          <Kpi.Title className="text-micro">
                             {isVi ? "Giá Vào (Entry)" : "Entry Price"}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
@@ -556,7 +556,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro r">
+                          <Kpi.Title className="text-micro">
                             {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
@@ -564,7 +564,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro r">
+                          <Kpi.Title className="text-micro">
                             Stop Loss (SL)
                           </Kpi.Title>
                           <Kpi.Value className={cn("text-base sm:text-lg text-bear", trade.sl && trade.sl > 0 && "font-mono tabular-nums")}>
@@ -577,7 +577,7 @@ export function TradeChartReviewDialog({
 
                       <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro r">
+                          <Kpi.Title className="text-micro">
                             Take Profit (TP)
                           </Kpi.Title>
                           <Kpi.Value className={cn("text-base sm:text-lg text-bull", trade.tp && trade.tp > 0 && "font-mono tabular-nums")}>
@@ -585,7 +585,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro r">
+                          <Kpi.Title className="text-micro">
                             {isVi ? "Pips Đạt Được" : "Pips Captured"}
                           </Kpi.Title>
                           <Kpi.Value
@@ -598,7 +598,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro r">
+                          <Kpi.Title className="text-micro">
                             {isVi ? "Thời Lượng Giữ" : "Holding Duration"}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">

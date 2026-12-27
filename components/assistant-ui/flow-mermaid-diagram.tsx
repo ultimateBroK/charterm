@@ -377,7 +377,7 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
                 )}
               >
                 <div className="border-border bg-muted/40 flex items-center justify-between border-b px-4 py-2.5">
-                  <span className="text-xs font-semibold r text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     Sơ đồ tương tác (React Flow Canvas)
                   </span>
                   <Button

@@ -292,7 +292,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
       </div>
       <div className="flex flex-col min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-xs sm:text-sm font-semibold r text-foreground truncate">
+          <span className="font-mono text-xs sm:text-sm font-semibold text-foreground truncate">
             {deckTitle}
           </span>
           {versionTag && (
@@ -526,7 +526,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                     <Alert.Icon>
                       <MessageSquareIcon />
                     </Alert.Icon>
-                    <Alert.Title className="flex items-center justify-between gap-2 text-xs font-mono r">
+                    <Alert.Title className="flex items-center justify-between gap-2 text-xs font-mono">
                       <span>Ghi chú diễn giả (Speaker Notes)</span>
                       <span className="text-micro font-normal normal-case text-muted-foreground">
                         Ấn phím N để đóng

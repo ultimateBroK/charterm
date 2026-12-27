@@ -220,7 +220,7 @@ function FloatingCanvasHud({
             />
             <PopoverContent align="end" className="w-80 sm:w-96 max-w-[calc(100vw-1rem)] p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1.5">
-                <span className="text-xs font-semibold r text-bear">
+                <span className="text-xs font-semibold text-bear">
                   {nearbyNewsLabel}
                 </span>
                 <Badge variant="destructive" size="sm" className="rounded-full font-mono">

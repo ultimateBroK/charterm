@@ -330,7 +330,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
         >
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 flex-1 min-h-0">
             <div className="lg:col-span-5 flex flex-col min-h-0 gap-1">
-              <div className="text-micro font-medium r text-muted-foreground shrink-0">
+              <div className="text-micro font-medium text-muted-foreground shrink-0">
                 {isVi ? "Khoản Cho Vay Đang Chạy" : "Active Earn Lends"}
               </div>
               <TradingTable
@@ -346,7 +346,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
             </div>
 
             <div className="lg:col-span-7 flex flex-col min-h-0 gap-1">
-              <div className="text-micro font-medium r text-muted-foreground shrink-0">
+              <div className="text-micro font-medium text-muted-foreground shrink-0">
                 {isVi ? "Lịch Sử Trả Lãi Gần Nhất" : "Recent Interest Payouts"}
               </div>
               <TradingTable
@@ -380,7 +380,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
 
           {snapshot.smallBalances.length > 0 && (
             <div className="rounded-xl border border-border/70 bg-muted/20 p-2 shrink-0">
-              <div className="mb-1 text-micro font-medium r text-muted-foreground">
+              <div className="mb-1 text-micro font-medium text-muted-foreground">
                 {isVi
                   ? `Số Dư Bụi Có Thể Đổi Sang GT (${snapshot.smallBalances.length})`
                   : `Convertible Dust to GT (${snapshot.smallBalances.length})`}

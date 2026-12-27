@@ -397,7 +397,7 @@ export function HudPositionGrid({
   return (
     <div className={cn("flex flex-col justify-between", className)}>
       <div className="flex items-center justify-between px-0.5 text-micro font-mono leading-none">
-        <span className="r text-muted-foreground">
+        <span className=" text-muted-foreground">
           {isVi ? "Vị trí neo" : "Dock Anchor"}
         </span>
         <span className="font-semibold text-primary">

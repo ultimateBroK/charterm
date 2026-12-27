@@ -272,7 +272,7 @@ export function SvgReplayViewer({
           {barSource && (
             <span
               className={cn(
-                "text-micro px-1.5 py-0.5 rounded font-mono r shrink-0",
+"text-micro px-1.5 py-0.5 rounded font-mono shrink-0",
                 barSource === "mt5_native_history"
                   ? "bg-bull/15 text-bull border border-bull/30"
                   : "bg-primary/15 text-primary border border-primary/30",

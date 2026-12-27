@@ -364,7 +364,7 @@ function RadarCardPanel({
 
         <CollapsibleContent open={showStats} className="shrink-0" innerClassName="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
             <Card size="sm" className="p-2 rounded-xl text-center shadow-none gap-0.5">
-              <Badge variant="success" size="sm" className="mx-auto font-bold r">
+              <Badge variant="success" size="sm" className="mx-auto font-bold">
                 BEST
               </Badge>
               {bestLabel ? (
@@ -380,7 +380,7 @@ function RadarCardPanel({
               )}
             </Card>
             <Card size="sm" className="p-2 rounded-xl text-center shadow-none gap-0.5">
-              <Badge variant="destructive" size="sm" className="mx-auto font-bold r">
+              <Badge variant="destructive" size="sm" className="mx-auto font-bold">
                 WORST
               </Badge>
               {worstLabel ? (
@@ -546,7 +546,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
         {/* Lot Size Breakdown — stretches to fill middle space with visual share bars */}
         {deepDive.lotBuckets.length > 0 && (
           <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 bg-muted/30 border border-border/50 rounded-xl p-2.5">
-            <div className="text-micro font-bold r text-muted-foreground">
+            <div className="text-micro font-bold text-muted-foreground">
               {isVi ? "Phân Bổ Lot Size" : "Lot Size Breakdown"}
             </div>
             <div className="space-y-1.5">

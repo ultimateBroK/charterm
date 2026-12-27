@@ -368,7 +368,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
               {/* Recent 5 Signals Outcome Micro-Strip */}
               {stats.recentSignals.length > 0 ? (
                 <div className="flex items-center justify-between gap-1.5 pt-0.5 border-t border-border/50">
-                  <span className="text-micro font-medium r text-muted-foreground">
+                  <span className="text-micro font-medium text-muted-foreground">
                     {isVi ? "Gần nhất" : "Recent"}
                   </span>
                   <div className="flex items-center gap-1">

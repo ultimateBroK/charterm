@@ -368,7 +368,7 @@ export function MetricCell({
 
   return (
     <div className={cn("flex flex-col gap-0.5 select-none", alignClass, className)} {...props}>
-      <span className="font-sans text-micro font-medium r text-muted-foreground truncate max-w-full">
+      <span className="font-sans text-micro font-medium text-muted-foreground truncate max-w-full">
         {label}
       </span>
       <div className={cn("font-mono text-sm font-semibold tabular-nums tracking-tight truncate max-w-full", toneClass)}>

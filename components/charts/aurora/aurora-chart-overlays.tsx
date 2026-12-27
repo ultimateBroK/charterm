@@ -161,7 +161,7 @@ export function AuroraChartOverlays({
         >
           <span
             ref={legendTitleRef}
-            className="inline-flex items-center gap-1.5 text-micro r"
+            className="inline-flex items-center gap-1.5 text-micro"
             style={{ color: theme.textMuted }}
           >
             <span
@@ -372,7 +372,7 @@ export function AuroraChartOverlays({
               <div className={cn("flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl px-3 py-2.5 text-xs", FROSTED_CHART_HUD_CARD)}>
                 {newsItems.length > 0 && (
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-micro font-bold r text-muted-foreground">
+                    <div className="flex items-center justify-between text-micro font-bold text-muted-foreground">
                       <span>Tin tức ({newsItems.length})</span>
                       <span className="text-bear">News</span>
                     </div>
@@ -423,7 +423,7 @@ export function AuroraChartOverlays({
 
                 {tradeItems.length > 0 && (
                   <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border-subtle")}>
-                    <div className="flex items-center justify-between text-micro font-bold r text-muted-foreground">
+                    <div className="flex items-center justify-between text-micro font-bold text-muted-foreground">
                       <span>Lịch sử lệnh ({tradeItems.length})</span>
                       <span className="text-bull">MT5</span>
                     </div>

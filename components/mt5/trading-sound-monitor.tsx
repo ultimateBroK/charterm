@@ -318,7 +318,7 @@ export function TradeToastHeader({ spec }: { spec: TradeToastSpec }) {
           {spec.directionLabel}
         </span>
         {spec.orderTypeBadge ? (
-          <span className="rounded px-1 py-0.5 text-micro font-semibold r bg-muted/65 text-muted-foreground">
+          <span className="rounded px-1 py-0.5 text-micro font-semibold bg-muted/65 text-muted-foreground">
             {spec.orderTypeBadge}
           </span>
         ) : null}
@@ -355,7 +355,7 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
         <span aria-hidden="true" className="text-muted-foreground/45">
           ·
         </span>
-        <span className="text-micro font-semibold r text-muted-foreground">
+        <span className="text-micro font-semibold text-muted-foreground">
           {spec.venueLabel}
         </span>
       </span>

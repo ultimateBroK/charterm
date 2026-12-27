@@ -114,7 +114,7 @@ export function BlogArticleFooter({
                 params={{ slug: prev.slug }}
                 className="group flex flex-col justify-between h-full p-4 sm:p-5 gap-2.5"
               >
-                <div className="flex items-center justify-between gap-2 text-micro font-mono r text-muted-foreground">
+                <div className="flex items-center justify-between gap-2 text-micro font-mono text-muted-foreground">
                   <span className="inline-flex items-center gap-1 group-hover:text-primary transition-colors">
                     <ArrowLeftIcon className="size-3 transition-transform group-hover:-translate-x-0.5" />
                     <span>Bài trước</span>
@@ -143,7 +143,7 @@ export function BlogArticleFooter({
                 params={{ slug: next.slug }}
                 className="group flex flex-col justify-between h-full p-4 sm:p-5 gap-2.5 sm:text-right"
               >
-                <div className="flex items-center justify-between gap-2 text-micro font-mono r text-muted-foreground">
+                <div className="flex items-center justify-between gap-2 text-micro font-mono text-muted-foreground">
                   <span className="inline-flex items-center gap-1 tabular-nums">
                     <ClockIcon className="size-3" />
                     {next.readTime}
@@ -165,7 +165,7 @@ export function BlogArticleFooter({
       {otherPosts.length > 0 && (
         <Frame>
           <Frame.Header>
-            <Frame.Title className="font-mono text-xs r">
+            <Frame.Title className="font-mono text-xs">
               Gợi ý bài đọc cùng chuyên đề
             </Frame.Title>
             <Frame.Action className="font-mono text-micro tabular-nums">

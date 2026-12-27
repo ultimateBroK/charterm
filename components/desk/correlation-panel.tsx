@@ -1308,7 +1308,7 @@ export function CorrelationPanel({
         {/* Card 1: Top Positive Correlation */}
         <div className="flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="flex items-center gap-1 text-micro font-bold r text-bull min-w-0">
+            <span className="flex items-center gap-1 text-micro font-bold text-bull min-w-0">
               <ArrowUpRightIcon className="size-3 shrink-0" />
               <span className="truncate hidden sm:inline">{isVi ? "Thuận Mạnh Nhất (+r)" : "Strongest Positive (+r)"}</span>
               <span className="truncate sm:hidden">{isVi ? "Thuận (+r)" : "Top (+r)"}</span>
@@ -1342,7 +1342,7 @@ export function CorrelationPanel({
         {/* Card 2: Top Negative Correlation */}
         <div className="flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="flex items-center gap-1 text-micro font-bold r text-bear min-w-0">
+            <span className="flex items-center gap-1 text-micro font-bold text-bear min-w-0">
               <ArrowDownRightIcon className="size-3 shrink-0" />
               <span className="truncate hidden sm:inline">{isVi ? "Nghịch Mạnh Nhất (-r)" : "Strongest Inverse (-r)"}</span>
               <span className="truncate sm:hidden">{isVi ? "Nghịch (-r)" : "Top (-r)"}</span>
@@ -1376,7 +1376,7 @@ export function CorrelationPanel({
         {/* Card 3: Average Matrix Coupling */}
         <div className={cn("flex flex-col justify-between rounded-xl p-2 sm:p-2.5", isDesk ? FROSTED_CARD_SURFACE : FROSTED_PANEL_CARD)}>
           <div className="flex items-center justify-between gap-1">
-            <span className="text-micro font-bold r text-muted-foreground truncate">
+            <span className="text-micro font-bold text-muted-foreground truncate">
               {isVi ? "Ghép Nối (|r|)" : "Mean |r|"}
             </span>
             <span
@@ -1421,7 +1421,7 @@ export function CorrelationPanel({
         {/* Card 4: Matrix Dimension & TF */}
         <div className="flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-micro font-bold r text-primary truncate">
+            <span className="text-micro font-bold text-primary truncate">
               {isVi ? "Mẫu" : "Sample"}
             </span>
             <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-micro font-bold text-primary uppercase shrink-0">
@@ -1666,7 +1666,7 @@ export function CorrelationPanel({
         <div className={cn(isDesk ? "mt-2" : "mt-1.5")}>
           <p
             className={cn(
-              "mb-1 text-micro font-bold r text-muted-foreground",
+"mb-1 text-micro font-bold text-muted-foreground",
             )}
           >
             {isVi ? "Cặp Tương Quan Nổi Bật Nhất" : "Ranked Correlation Pairs"}

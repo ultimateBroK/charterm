@@ -61,7 +61,7 @@ export function TerminalChartPositionHud({
                           <Badge
                             variant={isBuy ? "success" : "destructive"}
                             size="sm"
-                            className="font-mono text-micro font-bold r"
+                            className="font-mono text-micro font-bold"
                           >
                             {pos.type} {formatTradeVolume(pos.volume, pos.symbol, isTrackingPropr, "L")}
                           </Badge>
@@ -134,7 +134,7 @@ export function TerminalChartPositionHud({
                             <Badge
                               variant="outline"
                               size="sm"
-                              className="font-mono text-micro font-bold r border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
+                              className="font-mono text-micro font-bold border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
                             >
                               <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
                               <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>

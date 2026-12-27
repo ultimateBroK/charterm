@@ -425,7 +425,7 @@ function MtfHudImpl({
           className="flex-1 min-w-0 h-full flex items-center gap-1 sm:gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <span aria-hidden className={cn("size-1.5 rounded-full shrink-0", accentBarClass)} />
-          <span className="text-muted-foreground font-semibold r shrink-0">MTF</span>
+          <span className="text-muted-foreground font-semibold shrink-0">MTF</span>
           <span
             className={cn(
               "font-bold tabular-nums shrink-0 transition-colors duration-200 motion-reduce:transition-none",

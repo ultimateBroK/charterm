@@ -368,7 +368,7 @@ function TimeframeBarImpl({
               const items = ALL_TIMEFRAMES.filter((t) => t.category === cat.key);
               return (
                 <div key={cat.key} className="flex flex-col gap-1.5">
-                  <span className="text-micro font-bold r text-muted-foreground/80">
+                  <span className="text-micro font-bold text-muted-foreground/80">
                     {cat.label}
                   </span>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">

@@ -1138,7 +1138,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
     const setRows = isTp ? state.setPartialTps : state.setPartialSls;
     const hasRows = rows.length > 0;
     const headCellClass =
-      "h-7 px-2 first:ps-3! last:pe-3! text-micro font-medium r text-foreground/70";
+"h-7 px-2 first:ps-3! last:pe-3! text-micro font-medium text-foreground/70";
     const dataCellClass = "py-1.5 px-2 first:ps-3! last:pe-3! tabular-nums whitespace-nowrap";
 
     const isDraftOpen = state.partialDraft?.kind === kind;

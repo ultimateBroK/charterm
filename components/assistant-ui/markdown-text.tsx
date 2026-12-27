@@ -433,7 +433,7 @@ export const defaultComponents: Components = {
     </h4>
   ),
   h5: ({ className, children, ...props }) => (
-    <h5 className={cn("aui-md-h5 text-xs font-semibold text-muted-foreground r mt-3 mb-1 first:mt-0 last:mb-0", className)} {...props}>
+    <h5 className={cn("aui-md-h5 text-xs font-semibold text-muted-foreground mt-3 mb-1 first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h5>
   ),

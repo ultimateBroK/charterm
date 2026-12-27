@@ -236,7 +236,7 @@ export function DirectionAndDurationPanel({
                 <PieChart.Slices />
               </PieChart>
               <div className="absolute inset-x-0 bottom-2 flex flex-col items-center justify-end pointer-events-none select-none">
-                <span className="text-micro text-muted-foreground font-medium r">
+                <span className="text-micro text-muted-foreground font-medium">
                   {computedLongShortStats.totalTrades} {isVi ? "lệnh" : "trades"}
                 </span>
                 <span className="text-lg font-black font-mono text-foreground leading-tight tabular-nums">

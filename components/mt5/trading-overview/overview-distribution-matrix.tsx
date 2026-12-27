@@ -754,7 +754,7 @@ export const OverviewDistributionMatrix: React.FC<
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-center font-mono tabular-nums">
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1 text-micro">
-                  <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold r truncate">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold truncate">
                     <ShieldCheckIcon className="size-3 text-primary shrink-0" />
                     <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
                   </span>
@@ -801,7 +801,7 @@ export const OverviewDistributionMatrix: React.FC<
               </div>
 
               <div className="min-w-0 sm:border-x sm:border-border/60 sm:px-3">
-                <div className="text-micro text-muted-foreground font-sans font-semibold r truncate">
+                <div className="text-micro text-muted-foreground font-sans font-semibold truncate">
                   {isVi ? "Nhịp độ lệnh" : "Daily Pace"}
                 </div>
                 <div className="text-caption mt-1 flex items-baseline gap-1.5 truncate">
@@ -822,7 +822,7 @@ export const OverviewDistributionMatrix: React.FC<
 
               <div className="min-w-0">
                 <div className="flex items-center sm:justify-end gap-1.5 text-micro">
-                  <span className="text-muted-foreground font-sans font-semibold r truncate">
+                  <span className="text-muted-foreground font-sans font-semibold truncate">
                     {isVi ? "Phong độ 6 lệnh" : "Recent Form"}
                   </span>
                   {quant &&

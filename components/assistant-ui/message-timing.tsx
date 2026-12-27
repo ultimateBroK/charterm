@@ -67,7 +67,7 @@ export function MessageTiming() {
         className="w-56 p-3 text-xs rounded-xl space-y-2"
       >
         <div className="flex items-center justify-between border-b border-border/40 pb-1.5 font-medium text-foreground">
-          <span className="flex items-center gap-1.5 text-micro r text-muted-foreground font-mono">
+          <span className="flex items-center gap-1.5 text-micro text-muted-foreground font-mono">
             <Activity className="size-3.5 text-primary" />
             {locale === "vi" ? "Chỉ số phản hồi" : "Performance Stats"}
           </span>

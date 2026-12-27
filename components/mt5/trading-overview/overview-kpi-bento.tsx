@@ -115,7 +115,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 1: Max Drawdown & Underwater Curve */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold r">
+              <Kpi.Title className="text-micro font-semibold">
                 {isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
               </Kpi.Title>
               <Kpi.Actions>
@@ -210,7 +210,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 2: Expectancy & Breakeven Edge */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold r">
+              <Kpi.Title className="text-micro font-semibold">
                 {isVi ? "Kỳ vọng" : "Expectancy"}
               </Kpi.Title>
               <Kpi.Actions>
@@ -291,7 +291,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 3: Win Rate & Outcome Distribution */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold r">
+              <Kpi.Title className="text-micro font-semibold">
                 {isVi ? "Tỷ lệ thắng" : "Win Rate"}
               </Kpi.Title>
               <Kpi.Actions>
@@ -367,7 +367,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 4: Profit Factor & Risk-Adjusted Ratio */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold r">
+              <Kpi.Title className="text-micro font-semibold">
                 Profit Factor
               </Kpi.Title>
               <Kpi.Actions>

@@ -776,7 +776,7 @@ export function RiskGuardCard({
                     <Select.Content className="max-h-60">
                       {(["propr", "goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => (
                         <Select.Group key={firmId}>
-                          <Select.GroupLabel className="text-micro font-bold r text-muted-foreground px-2 py-1">
+                          <Select.GroupLabel className="text-micro font-bold text-muted-foreground px-2 py-1">
                             {getFirmDisplayName(FIRM_BRAND_THEMES[firmId], localeKey)}
                           </Select.GroupLabel>
                           {getModelsForFirm(firmId).map((m) => (
@@ -1600,7 +1600,7 @@ export function RiskGuardCard({
               className="lg:col-span-7 flex flex-col min-w-0"
             >
               <Frame.Header className="py-2 px-3">
-                <Frame.Title className="text-xs font-semibold r">
+                <Frame.Title className="text-xs font-semibold">
                   {isVi ? "Hành lang sinh tồn & Ngân sách R" : "Survival Corridor & Risk Budget"}
                 </Frame.Title>
                 <Frame.Action>
@@ -1726,7 +1726,7 @@ export function RiskGuardCard({
           className={cn(isFullView ? "lg:col-span-5 flex flex-col min-w-0" : "lg:col-span-12 flex flex-col min-w-0")}
         >
           <Frame.Header className="py-2 px-3">
-            <Frame.Title className="text-xs font-semibold r">
+            <Frame.Title className="text-xs font-semibold">
               {isVi ? `Quy định ${displayFirmShort} & Cỡ lệnh` : `${displayFirmShort} Rules & Asset Sizing`}
             </Frame.Title>
             <Frame.Action>
@@ -1745,7 +1745,7 @@ export function RiskGuardCard({
                     <ShieldCheckIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-muted-foreground block text-micro font-bold r">
+                    <span className="text-muted-foreground block text-micro font-bold">
                       {isVi ? "Cơ chế Drawdown" : "Drawdown Rule"}
                     </span>
                     <div className="text-xs font-semibold text-foreground leading-snug">
@@ -1762,7 +1762,7 @@ export function RiskGuardCard({
                     <ClockIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-muted-foreground block text-micro font-bold r">
+                    <span className="text-muted-foreground block text-micro font-bold">
                       {isVi ? "Giờ Reset ngày" : "Daily Reset"}
                     </span>
                     <span
@@ -1805,7 +1805,7 @@ export function RiskGuardCard({
                     <ZapIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-muted-foreground block text-micro font-bold r">
+                    <span className="text-muted-foreground block text-micro font-bold">
                       {isVi ? "Luật Tin tức" : "News Rule"}
                     </span>
                     <span className="text-foreground font-semibold text-xs leading-snug block" title={getModelNewsRule(risk.selectedModel, localeKey)}>
@@ -1819,7 +1819,7 @@ export function RiskGuardCard({
                     <InfoIcon className="size-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-muted-foreground block text-micro font-bold r">
+                    <span className="text-muted-foreground block text-micro font-bold">
                       {isVi ? "Quy định giữ lệnh" : "Holding Rule"}
                     </span>
                     <span className="text-foreground font-semibold text-xs leading-snug block" title={getModelHoldingRule(risk.selectedModel, localeKey)}>

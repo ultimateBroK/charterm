@@ -536,7 +536,7 @@ export function BlogHubPage() {
               {viewMode === "index" && (
                 <Frame>
                   <Frame.Header>
-                    <Frame.Title className="font-mono text-xs r">
+                    <Frame.Title className="font-mono text-xs">
                       Danh mục khảo cứu
                     </Frame.Title>
                     <Frame.Action className="font-mono text-xs tabular-nums">
