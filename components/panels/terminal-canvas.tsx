@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useGroupRef, type Layout } from "react-resizable-panels";
@@ -736,9 +737,11 @@ export function TerminalCanvas({
     onOpenPositionsTab: handleOpenPositionsTabSetting,
   });
 
-  const [dataSource, setDataSource] = useState<ForexDataSource>(
+  const demo=useDemo();
+  const [savedSource, setDataSource] = useState<ForexDataSource>(
     DEFAULT_FOREX_DATA_SOURCE,
   );
+  const dataSource=demo ? "gate" : savedSource;
   const [trackingAccount, setTrackingAccount] = useState<TrackingAccountPreference>(
     DEFAULT_TRACKING_ACCOUNT,
   );
@@ -764,11 +767,12 @@ export function TerminalCanvas({
   }, []);
 
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
+    if(demo) return;
     setDataSource(nextSource);
     const current = loadLabSettings();
     saveLabSettings({ ...current, dataSource: nextSource });
     void persistDataSourceToServer(nextSource);
-  }, []);
+  }, [demo]);
 
   const [activePriceReport, setActivePriceReport] = useState<PanePriceReport>({
     symbol,
@@ -819,7 +823,7 @@ export function TerminalCanvas({
 
   const activeLockedTradeCount =
     activeBottomTab === "orders"
-      ? isTrackingPropr
+      ? demo ? demo.view.orders.length : isTrackingPropr
         ? (proprData?.openOrders?.length ?? 0)
         : 0
       : activeBottomTab === "positions"
@@ -828,9 +832,11 @@ export function TerminalCanvas({
   const isDockHeightLocked = !isChartMaximized && activeLockedTradeCount > 0;
 
   useEffect(() => {
-    const fitsWithoutScroll = syncDockHeightLock(isDockHeightLocked, dockLockedContentPx);
+    const fitsWithoutScroll =
+      syncDockHeightLock(isDockHeightLocked, dockLockedContentPx) &&
+      activeLockedTradeCount <= 1;
     setDockInnerScrollDisabled(fitsWithoutScroll);
-  }, [dockLockedContentPx, isDockHeightLocked, syncDockHeightLock]);
+  }, [activeLockedTradeCount, dockLockedContentPx, isDockHeightLocked, syncDockHeightLock]);
 
   const layoutControlSlot = useMemo(
     () => (
@@ -1159,7 +1165,7 @@ export function TerminalCanvas({
               locale={locale}
               positions={positions}
               proprPositions={isTrackingPropr ? (proprData?.openPositions ?? []) : undefined}
-              openOrders={isTrackingPropr ? (proprData?.openOrders ?? []) : undefined}
+              openOrders={demo ? demo.view.orders : isTrackingPropr ? (proprData?.openOrders ?? []) : undefined}
               proprMarks={proprMergedMarks}
               proprAccount={isTrackingPropr ? (proprData?.selectedAccount ?? null) : null}
               proprDailyMetrics={isTrackingPropr ? (proprData?.dailyMetrics ?? null) : null}

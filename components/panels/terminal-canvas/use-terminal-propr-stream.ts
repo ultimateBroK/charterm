@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -74,6 +75,7 @@ export function useTerminalProprStream({
     isAutoRefreshEnabled,
   } = useMt5AutoRefresh();
 
+  const demo = useDemo();
   const mt5Conn = useMt5Connection();
   // Only poll full /api/mt5/account when MT5 is confirmed live (and not pinned to Propr).
   const shouldPollMt5 =
@@ -204,7 +206,7 @@ export function useTerminalProprStream({
   }, [isTrackingPropr, refetchPropr, proprAccountUrl, queryClient]);
 
   useEffect(() => {
-    if (!isTrackingPropr && activeBottomTab === "orders") {
+    if (!demo && !isTrackingPropr && activeBottomTab === "orders") {
       setActiveBottomTab("positions");
     }
   }, [isTrackingPropr, activeBottomTab]);
@@ -219,12 +221,12 @@ export function useTerminalProprStream({
     [isTrackingPropr, proprData?.marks, proprLiveMarks],
   );
 
-  const positions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
-  const pendingOrders = adaptedPropr
+  const positions = demo ? demo.view.positions : adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
+  const pendingOrders = demo ? demo.view.pendingOrders : adaptedPropr
     ? adaptedPropr.pendingOrders
     : (mt5Data?.pendingOrders ?? EMPTY_PENDING_ORDERS);
-  const history = adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
-  const account = adaptedPropr ? adaptedPropr.account : mt5Data?.account;
+  const history = demo ? demo.view.history : adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
+  const account = demo ? demo.view.account ?? undefined : adaptedPropr ? adaptedPropr.account : mt5Data?.account;
 
   // Lọc vị thế khớp với mã symbol hiện tại trên biểu đồ (hỗ trợ các đuôi broker .x, .m, .raw, v.v.)
   const currentSymbolPositions = useMemo(() => {
@@ -245,7 +247,7 @@ export function useTerminalProprStream({
   );
 
   // Broker Basis Delta computation (Gate TradFi vs MT5 Broker Quotes)
-  const mt5LivePrice = currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
+  const mt5LivePrice = demo ? null : currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
   const chartLastPrice = liveCandle?.close ?? (candles.length ? candles[candles.length - 1]!.close : null);
 
   const brokerDelta = useMemo(() => {
@@ -264,7 +266,7 @@ export function useTerminalProprStream({
     }
     return `${sign}${abs.toFixed(4)}`;
   }, [brokerDelta, chartLastPrice]);
-  const serverOffsetHours = adaptedPropr ? 0 : mt5Data?.serverOffsetHours;
+  const serverOffsetHours = demo || adaptedPropr ? 0 : mt5Data?.serverOffsetHours;
 
   return {
     calendarData,

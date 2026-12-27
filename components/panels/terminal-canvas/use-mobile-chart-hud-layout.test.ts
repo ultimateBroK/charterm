@@ -113,9 +113,9 @@ describe("computeMobileChartHudOffsets", () => {
       drawingToolbarOpen: false,
       arrivalOrder: { trend: 1, mtf: 2 },
     });
-    // trend stays at base bottom (46..206); mtf stacks above it at 212
+    // trend stays at base bottom (28..188); mtf stacks above it after a 6px gap
     expect(out.trendBottomPx).toBeUndefined();
-    expect(out.mtfBottomPx).toBe(212);
+    expect(out.mtfBottomPx).toBe(28 + 160 + 6);
   });
 });
 

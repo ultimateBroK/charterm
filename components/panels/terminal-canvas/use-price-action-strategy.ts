@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useMemo, useState, useEffect, useCallback } from "react";
 import type {
   Candle,
@@ -184,12 +185,13 @@ export function usePriceActionStrategy({
     } catch {}
   }, []);
 
+  const feed = useDemo() ? "gate-tradfi" : dataSource;
   const htfTimeframe = useMemo(() => getHtfTimeframe(timeframe), [timeframe]);
   const decimals = useMemo(() => resolveDecimals(symbol, userDecimals), [symbol, userDecimals]);
 
   // 1. Fetch HTF candle series for multi-timeframe structure
   const { data: htfSeriesData, loading: htfLoading } = useDeskFetch<DeskSeriesResponse>(
-    isEnabled ? `/api/desk/series?symbol=${symbol}&timeframe=${htfTimeframe}&source=${dataSource}` : null,
+    isEnabled ? `/api/desk/series?symbol=${symbol}&timeframe=${htfTimeframe}&source=${feed}` : null,
     { refreshIntervalMs: 120_000 }
   );
 

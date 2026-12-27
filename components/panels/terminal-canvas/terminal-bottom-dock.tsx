@@ -1,5 +1,7 @@
 "use client";
 
+import { DemoOrders } from "@/components/gate/demo-orders";
+import { useDemo } from "@/lib/gate/use-demo";
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import {
   ActivityIcon,
@@ -150,6 +152,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   onLockedContentHeightChange,
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
+  const demo=useDemo();
   const isPropr = isProprAccount(account) || Boolean(proprAccountId);
   const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>("deck");
   const [historyOutcomeFilter, setHistoryOutcomeFilter] = useState<"all" | "win" | "loss">("all");
@@ -230,16 +233,29 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       const isPhone =
         typeof window !== "undefined" &&
         isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
-      const bucketKey = `${isPhone ? "phone" : "desk"}:${positions.length}`;
+      const bucketKey = `${isPhone ? "phone" : "desk"}:1`;
       const measureEl = bodyEl.querySelector<HTMLElement>('[data-dock-measure="true"]');
       let innerH = 0;
       if (measureEl) {
         const parent = measureEl.parentElement;
         const cs = parent && typeof window !== "undefined" ? window.getComputedStyle(parent) : null;
-        const padY = cs ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) : 0;
-        innerH = measureEl.getBoundingClientRect().height + padY;
+        const padTop = cs ? parseFloat(cs.paddingTop) || 0 : 0;
+        const measureCs = typeof window !== "undefined" ? window.getComputedStyle(measureEl) : null;
+        const gapY = measureCs ? parseFloat(measureCs.rowGap || measureCs.gap) || 0 : 0;
+        const firstCard = measureEl.firstElementChild as HTMLElement | null;
+        const singleCardH = firstCard
+          ? firstCard.getBoundingClientRect().height
+          : measureEl.getBoundingClientRect().height;
+        const hasMore = measureEl.children.length > 1;
+        // Keep a subtle bottom cushion without exposing the next card's border/content.
+        const padBottom = hasMore
+          ? Math.max(0, gapY - 1)
+          : cs
+            ? parseFloat(cs.paddingBottom) || 0
+            : 0;
+        innerH = padTop + singleCardH + padBottom;
         if (innerH > 0) {
-          const deckTotalH = Math.ceil(headerH + innerH + 8);
+          const deckTotalH = Math.floor(headerH + innerH + 1);
           lastDeckHeightByCountRef.current.set(bucketKey, deckTotalH);
           onLockedContentHeightChange(deckTotalH);
         }
@@ -248,7 +264,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
       const tableEl = bodyEl.querySelector<HTMLElement>("table");
       if (tableEl) {
-        innerH = tableEl.getBoundingClientRect().height + 2;
+        const theadH = tableEl.querySelector<HTMLElement>("thead")?.getBoundingClientRect().height ?? 0;
+        const firstRowH = tableEl.querySelector<HTMLElement>("tbody tr")?.getBoundingClientRect().height ?? 0;
+        innerH = firstRowH > 0 ? theadH + firstRowH + 2 : tableEl.getBoundingClientRect().height + 2;
       }
       const cachedDeckH =
         lastDeckHeightByCountRef.current.get(bucketKey) ??
@@ -582,7 +600,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               {
                 id: "orders" as const,
                 Icon: ListOrderedIcon,
-                labelFull: isVi ? "Lệnh chờ (Propr)" : "Open orders",
+                labelFull: demo ? (isVi ? "Lệnh chờ (Demo)" : "Demo orders") : isVi ? "Lệnh chờ (Propr)" : "Open orders",
                 labelShort: isVi ? "Lệnh chờ" : "Orders",
                 count: openOrders?.length ?? 0,
               },
@@ -904,7 +922,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     </span>
                     <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                     <span>
-                      TP/SL <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
+                      {demo?"Stop":"TP/SL"} <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
                     </span>
                   </span>
                 )}
@@ -1816,7 +1834,15 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           )}
 
           {activeTab === "orders" && (
-            <OrdersTab
+            demo ? (
+              <DemoOrders
+                vi={isVi}
+                select={onSelectSymbol}
+                deck={positionsViewMode === "deck"}
+                ids={filteredOpenOrders.map((o) => o.orderId)}
+                orderCardClassName={FROSTED_PANEL_CARD_INTERACTIVE}
+              />
+            ) : <OrdersTab
               isVi={isVi}
               positions={positions}
               filteredOpenOrders={filteredOpenOrders}

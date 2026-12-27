@@ -1,5 +1,7 @@
 "use client";
 
+import {useDemo} from "@/lib/gate/use-demo";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircleIcon,
@@ -66,6 +68,7 @@ export function SignalDetailDrawer({
   onSelectSymbol,
   onExecutionLinked,
 }: SignalDetailDrawerProps) {
+  const demo=useDemo();
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkSource, setLinkSource] = useState<"propr" | "mt5">("propr");
   const [linkOrderId, setLinkOrderId] = useState("");
@@ -305,7 +308,7 @@ export function SignalDetailDrawer({
                         {isVi ? "Simulated" : "Simulated"}
                       </Badge>
                     )}
-                    {!hasVenueLink && (
+                    {!demo && !hasVenueLink && (
                       <Button
                         type="button"
                         variant="outline"
@@ -333,7 +336,7 @@ export function SignalDetailDrawer({
                         <span>{isVi ? "Chuẩn bị lệnh" : "Prepare Order"}</span>
                       </Button>
                     )}
-                    {!hasVenueLink && (
+                    {!demo && !hasVenueLink && (
                       <Button
                         type="button"
                         variant="outline"

@@ -282,6 +282,37 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       ),
     },
     {
+      id: "status",
+      header: isVi ? "Trạng thái" : "Status",
+      headerClassName: "hidden xl:table-cell whitespace-nowrap",
+      className: "hidden xl:table-cell",
+      cell: (h) => {
+        const reason = String(h.comment || "").toLowerCase();
+        if (!reason) return <span className="text-micro text-muted-foreground">—</span>;
+        const label =
+          reason === "tp"
+            ? "TP"
+            : reason === "sl"
+              ? "SL"
+              : reason === "liquidation"
+                ? isVi ? "Thanh lý" : "Liq."
+                : reason === "manual"
+                  ? isVi ? "Đóng tay" : "Manual"
+                  : h.comment;
+        const variant =
+          reason === "tp"
+            ? "success"
+            : reason === "sl" || reason === "liquidation"
+              ? "destructive"
+              : "secondary";
+        return (
+          <Badge variant={variant} size="sm">
+            {label}
+          </Badge>
+        );
+      },
+    },
+    {
       id: "profit",
       header: m.totalRealizedPnl,
       accessorKey: "profit",

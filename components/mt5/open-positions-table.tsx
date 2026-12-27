@@ -1,5 +1,13 @@
 "use client";
 
+import { EditDemoOrder } from "@/components/gate/demo-orders";
+import { useDemo } from "@/lib/gate/use-demo";
+import {
+  contractCents,
+  digits as demoDigits,
+  estimateDemoLiqPrice,
+  leverage as resolveDemoLeverage,
+} from "@/lib/gate/demo";
 import { useState, useMemo, useEffect, memo } from "react";
 import { SearchIcon, LayersIcon, ArrowRightIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
@@ -95,6 +103,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   const locale = externalLocale ?? hookLocale;
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
+  const demo=useDemo();
+  const precision=(pos:Mt5Position,price:number)=>demo?.snapshot?.account.positions.find(p=>p.id===pos.ticket)?.digits??getPositionDecimals(pos.symbol,price);
   const isPropr = isProprAccount(account) || Boolean(proprAccountId && proprPositions);
   const canManageProprPositions = Boolean(
     isPropr && proprAccountId && proprPositions && proprPositions.length > 0,
@@ -327,7 +337,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         headerClassName: isTerminal ? undefined : "hidden sm:table-cell",
         className: isTerminal ? undefined : "hidden sm:table-cell",
         cell: (pos) => {
-          const dec = getPositionDecimals(pos.symbol, pos.openPrice);
+          const dec = precision(pos, pos.openPrice);
           return (
             <span className="font-mono text-muted-foreground text-micro tabular-nums">
               {pos.openPrice.toFixed(dec)}
@@ -340,7 +350,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         header: m.currentPrice,
         accessorKey: "currentPrice",
         cell: (pos) => {
-          const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
+          const dec = precision(pos, pos.currentPrice);
           return (
             <span className="font-mono font-semibold text-foreground text-micro tabular-nums">
               <RollingNumber
@@ -363,7 +373,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         headerClassName: isTerminal ? undefined : "hidden md:table-cell",
         className: isTerminal ? undefined : "hidden md:table-cell",
         cell: (pos) => {
-          const dec = getPositionDecimals(pos.symbol, pos.openPrice);
+          const dec = precision(pos, pos.openPrice);
           const { estSlPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estSlPnl: null };
           return (
             <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
@@ -386,7 +396,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         headerClassName: isTerminal ? undefined : "hidden md:table-cell",
         className: isTerminal ? undefined : "hidden md:table-cell",
         cell: (pos) => {
-          const dec = getPositionDecimals(pos.symbol, pos.openPrice);
+          const dec = precision(pos, pos.openPrice);
           const { estTpPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estTpPnl: null };
           return (
             <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
@@ -411,7 +421,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         headerClassName: "hidden lg:table-cell whitespace-nowrap",
         className: "hidden lg:table-cell",
         cell: (pos) => {
-          const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
+          const dec = precision(pos, pos.currentPrice);
           return (
             <PositionRangeCorridor
               position={pos}
@@ -457,6 +467,91 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
     );
 
+    if (demo) {
+      baseCols.push(
+        {
+          id: "margin",
+          header: isVi ? "Ký quỹ" : "Margin",
+          headerClassName: "hidden lg:table-cell whitespace-nowrap",
+          className: "hidden lg:table-cell",
+          cell: (pos) => {
+            const snap = demo.snapshot;
+            const rawPos = snap?.account.positions.find((p) => p.id === pos.ticket);
+            const spec = snap?.spec?.symbol === pos.symbol ? snap.spec : null;
+            if (!rawPos || !spec || !snap) return <span className="text-micro text-muted-foreground">—</span>;
+            const lev = resolveDemoLeverage(snap.account, spec);
+            const marginCents = contractCents(spec, rawPos.entry, rawPos.size, lev);
+            return (
+              <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
+                <span className="text-micro font-semibold text-foreground">
+                  ${(marginCents / 100).toFixed(2)}
+                </span>
+                <span className="text-micro text-muted-foreground">1:{lev}</span>
+              </div>
+            );
+          },
+        },
+        {
+          id: "liqPrice",
+          header: isVi ? "Giá thanh lý" : "Est. Liq. Price",
+          headerClassName: "hidden xl:table-cell whitespace-nowrap",
+          className: "hidden xl:table-cell",
+          cell: (pos) => {
+            const snap = demo.snapshot;
+            const rawPos = snap?.account.positions.find((p) => p.id === pos.ticket);
+            const spec = snap?.spec?.symbol === pos.symbol ? snap.spec : null;
+            const totals = snap?.totals;
+            if (!rawPos || !spec || !totals || totals.used <= 0) {
+              return <span className="text-micro text-muted-foreground">—</span>;
+            }
+            const d = rawPos.digits ?? demoDigits(rawPos.symbol);
+            const markTicks = snap.marks?.[pos.ticket]?.exit ?? Math.round(pos.currentPrice * 10 ** d);
+            const liq = estimateDemoLiqPrice(
+              spec,
+              rawPos.side === "buy",
+              rawPos.entry,
+              markTicks,
+              rawPos.size,
+              totals.equity,
+              totals.used,
+            );
+            return (
+              <span
+                className="font-mono text-micro tabular-nums text-bear"
+                title={isVi ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)" : "Estimated counterparty price at 50% Stop-Out"}
+              >
+                {liq !== null ? (liq / 10 ** d).toFixed(d) : "—"}
+              </span>
+            );
+          },
+        },
+        {
+          id: "swapFees",
+          header: isVi ? "Swap / Phí" : "Swap / Realized",
+          headerClassName: "hidden lg:table-cell whitespace-nowrap",
+          className: "hidden lg:table-cell",
+          cell: (pos) => {
+            const realizedPos = pos.swap + pos.commission;
+            return (
+              <div className="inline-flex flex-col font-mono tabular-nums leading-tight text-micro">
+                <span className="text-muted-foreground">
+                  {pos.swap >= 0 ? "+" : "-"}${Math.abs(pos.swap).toFixed(2)}
+                </span>
+                <span className={realizedPos < 0 ? "text-bear/85" : realizedPos > 0 ? "text-bull/85" : "text-muted-foreground"}>
+                  {realizedPos >= 0 ? "+" : "-"}${Math.abs(realizedPos).toFixed(2)}
+                </span>
+              </div>
+            );
+          },
+        },
+        {
+          id: "actions",
+          header: isVi ? "Thao tác" : "Actions",
+          align: "right",
+          cell: (pos) => <DemoClose id={pos.ticket} vi={isVi} />,
+        },
+      );
+    }
     if (canManageProprPositions && proprAccountId) {
       baseCols.push({
         id: "actions",
@@ -495,6 +590,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     equityBase,
     serverOffsetHours,
     isPropr,
+    demo,
     canManageProprPositions,
     proprAccountId,
     proprMatchByTicket,
@@ -585,7 +681,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               idx: number,
               keyPrefix: "m" | "d",
             ) => {
-              const dec = getPositionDecimals(pos.symbol, pos.currentPrice);
+              const dec = precision(pos, pos.currentPrice);
               const isBuy = pos.type.toUpperCase() === "BUY";
               const delta = getSignedPriceDelta(pos);
               const equityPct = equityBase ? (pos.profit / equityBase) * 100 : null;
@@ -774,7 +870,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         )}
                       </div>
 
-                      {canManageProprPositions && proprAccountId && matchedProprPos && (
+                      {demo && (
+                        <div className="hidden sm:block shrink-0">
+                          <DemoClose id={pos.ticket} vi={isVi} />
+                        </div>
+                      )}
+                  {canManageProprPositions && proprAccountId && matchedProprPos && (
                         <div className="hidden sm:block">
                           <ProprPositionActions
                             position={pos}
@@ -877,6 +978,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   </div>
 
                   {/* Mobile Action Footer (below metrics so symbol, PnL, and price ladder read first) */}
+                  {demo && (
+                    <div className="sm:hidden border-t border-border/40 px-2.5 py-1 pl-3">
+                      <DemoClose id={pos.ticket} vi={isVi} />
+                    </div>
+                  )}
                   {canManageProprPositions && proprAccountId && matchedProprPos && (
                     <div className="sm:hidden border-t border-border/40 px-2.5 py-1 pl-3">
                       <ProprPositionActions
@@ -1066,5 +1172,32 @@ function TerminalEmptyPositions({
         {hasFilter ? emptyText : isVi ? "Không có vị thế mở" : "No open positions"}
       </p>
     </div>
+  );
+}
+
+function DemoClose({ id, vi }: { id: number; vi: boolean }) {
+  const demo = useDemo();
+  if (!demo) return null;
+  const canClose =
+    !demo.pending &&
+    !demo.offline &&
+    Boolean(demo.snapshot?.marks?.[id]?.live ?? demo.snapshot?.live);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <EditDemoOrder vi={vi} id={id} />
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={!canClose}
+        className="h-6 px-2.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60"
+        onClick={(event) => {
+          event.stopPropagation();
+          void demo.send({ action: "close", id });
+        }}
+      >
+        {vi ? "Đóng" : "Close"}
+      </Button>
+    </span>
   );
 }
