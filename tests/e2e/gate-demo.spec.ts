@@ -1,0 +1,301 @@
+import { test, expect } from "@playwright/test";
+import { installMockApi } from "./fixtures/mock-api";
+
+test("demo reuses Terminal, routes orders to the simulator only and respects closed sessions", async ({
+  page,
+}) => {
+  await installMockApi(page);
+  await page.setViewportSize({ width: 1500, height: 920 });
+  await page.addInitScript(() => localStorage.setItem("charterm:locale", "vi"));
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && /\/api\/(mt5|gate|propr)\//.test(r.url()))
+      writes.push(new URL(r.url()).pathname);
+  });
+  const at = Date.now();
+  const account = {
+    initial: 1000000,
+    next: 1,
+    revision: 0,
+    leverage: 500,
+    positions: [] as object[],
+    pending: [] as object[],
+    history: [] as object[],
+  };
+  const commands: string[] = [];
+  let open = true;
+  await page.route("**/api/gate/demo?*", async (route) => {
+    const r = route.request();
+    expect(r.headers()["x-demo-id"]).toMatch(/^[a-f0-9]{32}$/);
+    if (r.method() === "POST") {
+      const body = r.postDataJSON();
+      expect(body.revision).toBe(account.revision++);
+      commands.push(body.action);
+      if (body.action === "place") {
+        const order = { ...body.ticket, id: account.next++, placed: at };
+        if (order.limit) account.pending.push(order);
+        else
+          account.positions.push({
+            ...order,
+            entry: 300010,
+            opened: at,
+            fee: 6,
+            swap: 0,
+          });
+      } else if (body.action === "close") {
+        account.history.push({
+          ...account.positions[0],
+          exit: 300000,
+          gross: -10,
+          closed: at,
+          reason: "manual",
+        });
+        account.positions = [];
+      } else if (body.action === "cancel") account.pending = [];
+    }
+    return route.fulfill({
+      json: {
+        account,
+        spec: {
+          symbol: "XAUUSD",
+          leverage: 500,
+          leverages: [100, 500],
+          min: 1,
+          max: 1000,
+          step: 1,
+          distance: 50,
+          fee: 6000000,
+          long: -61510000,
+          short: 27120000,
+          triple: 3,
+          offset: 2,
+          fetched: at,
+        },
+        quote: {
+          symbol: "XAUUSD",
+          bid: 300000,
+          ask: 300010,
+          open,
+          mode: "4",
+          at,
+        },
+        live: open,
+        now: at,
+        totals: {
+          balance: 1000000,
+          equity: 1000000,
+          used: 0,
+          free: 1000000,
+          floating: 0,
+          realized: 0,
+        },
+      },
+    });
+  });
+  await page.goto("/?symbol=XAUUSD&tf=m15");
+  await page.getByRole("link", { name: "Demo Trading" }).click();
+  await expect(page).toHaveURL(/\/demo\?.*tf=m15/);
+  const orderTab = page
+    .getByTestId("cockpit-tab-propr")
+    .filter({ visible: true });
+  await orderTab.click();
+  const button = (name: RegExp) =>
+    page.getByRole("button", { name }).filter({ visible: true }).first();
+  await expect(
+    page
+      .locator("span")
+      .filter({ hasText: /^Commission$/ })
+      .first(),
+  ).toBeVisible();
+  await button(/Mua XAUUSD · Demo/).click();
+  await expect(
+    page
+      .locator('[data-slot="toast"]')
+      .filter({ hasText: /Đã khớp #1/ })
+      .first(),
+  ).toBeVisible();
+  await page.reload();
+  await button(/^Đóng$/).click();
+  await expect.poll(() => commands).toEqual(["place", "close"]);
+  if ((await orderTab.getAttribute("aria-selected")) !== "true")
+    await orderTab.click();
+  await button(/^Giới hạn$/).click();
+  await page.getByLabel("Giá giới hạn").filter({ visible: true }).fill("2998");
+  await button(/Mua XAUUSD Limit · Demo/).click();
+  await page
+    .getByText("Lệnh chờ", { exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await button(/Hủy/).click();
+  await expect
+    .poll(() => commands)
+    .toEqual(["place", "close", "place", "cancel"]);
+  open = false;
+  await expect(button(/Mua XAUUSD Limit · Demo/)).toBeDisabled();
+  await expect(page.getByText(/FTMO/).filter({ visible: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Thoát Demo Trading" }).click();
+  await expect(page).toHaveURL(/\/?\?.*tf=m15/);
+  expect(writes).toEqual(Array(4).fill("/api/gate/demo"));
+});
+
+test("Gate demo picker uses the CFD catalog and allows editing stop orders", async ({
+  page,
+}) => {
+  await installMockApi(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("charterm:locale", "vi"));
+  const symbols = ["BTCUSD", "AAPL"].map((symbol, i) => ({
+    symbol,
+    providerSymbol: symbol,
+    source: "gate",
+    marketType: "tradfi",
+    assetClass: i ? "equity" : "crypto",
+    decimals: i + 1,
+    label: i ? "Apple" : "Bitcoin",
+  }));
+  await page.route("**/api/gate/market?catalog=true", (route) =>
+    route.fulfill({ json: { symbols } }),
+  );
+  const account = {
+    initial: 1000000,
+    next: 1,
+    revision: 0,
+    leverage: 0,
+    positions: [],
+    history: [],
+    pending: [] as Record<string, unknown>[],
+  };
+  const urls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/desk/series?")) urls.push(r.url());
+  });
+  await page.route("**/api/gate/demo?*", async (route) => {
+    const req = route.request(),
+      symbol = new URL(req.url()).searchParams.get("symbol")!;
+    const stock = symbol === "AAPL";
+    const at = Date.now();
+    if (req.method() === "POST") {
+      const c = req.postDataJSON();
+      expect(c.revision).toBe(account.revision++);
+      if (c.action === "place")
+        account.pending.push({
+          ...c.ticket,
+          id: account.next++,
+          digits: 1,
+          placed: at,
+        });
+      if (c.action === "modify")
+        Object.assign(account.pending[0], {
+          limit: c.limit,
+          sl: c.sl,
+          tp: c.tp,
+        });
+      if (c.action === "cancel") account.pending = [];
+    }
+    return route.fulfill({
+      json: {
+        account,
+        marks: {},
+        spec: {
+          symbol,
+          digits: stock ? 2 : 1,
+          contract: 1,
+          currency: "USD",
+          percentage: true,
+          fx: 1e8,
+          leverage: 5,
+          leverages: [5],
+          fee: stock ? 20000 : 6000000,
+          minimumFee: stock ? 20 : 0,
+          long: -5500000,
+          short: -1000000,
+          triple: 5,
+          offset: 2,
+          min: stock ? 10 : 1,
+          max: 1000,
+          step: stock ? 10 : 1,
+          distance: 50,
+          fetched: at,
+        },
+        quote: {
+          symbol,
+          at,
+          open: true,
+          mode: "4",
+          bid: stock ? 34564 : 501344,
+          ask: stock ? 34582 : 501445,
+        },
+        live: true,
+        now: at,
+        totals: {
+          balance: 1000000,
+          equity: 1000000,
+          used: 0,
+          free: 1000000,
+          realized: 0,
+          floating: 0,
+        },
+      },
+    });
+  });
+  await page.goto("/demo?symbol=BTCUSD&tf=m15");
+  const btn = (name: string) =>
+    page
+      .getByRole("button", { name, exact: true })
+      .filter({ visible: true })
+      .first();
+  await page.getByTestId("cockpit-tab-propr").filter({ visible: true }).click();
+  await btn("Stop").click();
+  await page
+    .getByLabel("Giá kích hoạt")
+    .filter({ visible: true })
+    .fill("80000");
+  await page
+    .getByPlaceholder("SL", { exact: true })
+    .filter({ visible: true })
+    .fill("78000");
+  await page
+    .getByPlaceholder("TP", { exact: true })
+    .filter({ visible: true })
+    .fill("82000");
+  await btn("Điểm").click();
+  await expect(
+    page.getByPlaceholder("SL", { exact: true }).filter({ visible: true }),
+  ).toHaveValue("20000");
+  await btn("Giá").click();
+  await expect(
+    page.getByPlaceholder("TP", { exact: true }).filter({ visible: true }),
+  ).toHaveValue("82000.0");
+  await btn("Mua BTCUSD Stop · Demo").click();
+  await expect.poll(() => account.pending.length).toBe(1);
+  expect(account.pending[0]).toMatchObject({
+    symbol: "BTCUSD",
+    stop: true,
+    limit: 800000,
+  });
+  await page
+    .getByText("Lệnh chờ", { exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await btn("Sửa").click();
+  const editor = page.getByRole("dialog", { name: "Sửa lệnh" });
+  await editor.getByRole("textbox", { name: /^SL/ }).fill("79000");
+  await editor.getByRole("textbox", { name: /^TP/ }).fill("81000");
+  await btn("Lưu thay đổi").click();
+  await expect.poll(() => account.pending[0].sl).toBe(790000);
+  await btn("Đổi cặp giao dịch").click();
+  await page.getByLabel("Tìm mã tài sản").fill("AAPL");
+  await btn("AAPL Apple").click();
+  await expect(page).toHaveURL(/symbol=AAPL/);
+  await expect(btn("Mua AAPL · Demo")).toBeVisible();
+  await expect(
+    page.locator("#demo-lots").filter({ visible: true }),
+  ).toHaveValue("0.10");
+  await expect(page.getByText("$0.20", { exact: true }).first()).toBeVisible();
+  await btn("Hủy lệnh").click();
+  await expect.poll(() => account.pending.length).toBe(0);
+  expect(urls.some((url) => url.includes("symbol=AAPL"))).toBe(true);
+  expect(urls.every((url) => url.includes("source=gate-tradfi"))).toBe(true);
+});
