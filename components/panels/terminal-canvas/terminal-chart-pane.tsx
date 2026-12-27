@@ -12,7 +12,10 @@ import { isMatchingSymbol, type TradeOverlayConfig } from "@/lib/desk/trade-over
 import type { ChartAppearanceConfig } from "@/lib/desk/chart-appearance";
 import { ChartStyleButton } from "@/components/desk/chart-style-button";
 import { ChartIndicatorLegend } from "@/components/desk/chart-indicator-legend";
-import { ChartDecisionStrip } from "@/components/desk/chart-decision-strip";
+import {
+  ChartDecisionStrip,
+  isChartDecisionStripVisible,
+} from "@/components/desk/chart-decision-strip";
 import type { ChartCalmMode } from "@/lib/desk/chart-calm-mode";
 import { TrendSignalsHud } from "@/components/desk/trend-signals-hud";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
@@ -844,11 +847,19 @@ export function TerminalChartPane({
     isLiveFeedActive,
   ]);
 
-  const showMtfInDecisionStrip =
-    seamlessSplitHeader &&
+  const hasVisibleDecisionStrip =
     calmMode.showDecisionStrip &&
     activeIndicatorCount > 0 &&
-    Boolean(decisionSummary?.mtfTotalCount);
+    !isSecondaryCompactSplit &&
+    isChartDecisionStripVisible(decisionSummary, {
+      hideEma: seamlessSplitHeader,
+      hideMtf: Boolean(effectiveIndicators.mtf_dash),
+    });
+  const avoidRightHudInDecisionStrip = Boolean(
+    isSplit &&
+      effectiveIndicators.trend_signals &&
+      indicatorParams.trend_signals.showPerfTable,
+  );
 
   return (
     <div
@@ -859,7 +870,7 @@ export function TerminalChartPane({
       onPointerDownCapture={isSplit && !isActive ? onActivate : undefined}
       onFocusCapture={isSplit && !isActive ? onActivate : undefined}
       className={cn(
-        "relative flex flex-col min-h-0 min-w-0 h-full w-full overflow-hidden bg-card",
+        "@container/pane relative flex flex-col min-h-0 min-w-0 h-full w-full overflow-hidden bg-card",
         isSplit &&
           isActive &&
           "after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:z-[35] after:h-[2px] after:bg-primary after:content-['']",
@@ -1214,16 +1225,17 @@ export function TerminalChartPane({
               hideBottomLegend={calmMode.hideBottomLegend}
               onOpenChartSettings={onOpenAppearanceSettings}
             />
-            {calmMode.showDecisionStrip && activeIndicatorCount > 0 && !isSecondaryCompactSplit && (
-              <ChartDecisionStrip
-                summary={decisionSummary}
-                isVi={isVi}
-                drawingRailOffset={chartDrawingToolbarOpen}
-                hasTimelineMarks={displayChart.overlays.marks.length > 0}
-                hideEma={seamlessSplitHeader}
-              />
-            )}
-            {!isSecondaryCompactSplit && !showMtfInDecisionStrip && (
+            <ChartDecisionStrip
+              visible={hasVisibleDecisionStrip}
+              summary={decisionSummary}
+              isVi={isVi}
+              drawingRailOffset={chartDrawingToolbarOpen}
+              hasTimelineMarks={displayChart.overlays.marks.length > 0}
+              hideEma={seamlessSplitHeader}
+              hideMtf={Boolean(effectiveIndicators.mtf_dash)}
+              avoidRightHud={avoidRightHudInDecisionStrip}
+            />
+            {!isSecondaryCompactSplit && (
               <PerformanceHud
                 suite={displayChart.suite}
                 showMtfDash={effectiveIndicators.mtf_dash}
@@ -1233,7 +1245,8 @@ export function TerminalChartPane({
                 topOffset={showChartPositionHud}
                 drawingRailOffset={chartDrawingToolbarOpen}
                 bottomOffset={chartDrawingToolbarOpen}
-                decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
+                decisionStripOffset={hasVisibleDecisionStrip}
+                decisionStripHasMarks={displayChart.overlays.marks.length > 0}
                 mobileTopOffsetPx={mobileHudOffsets.mtfTopPx}
                 mobileBottomOffsetPx={mobileHudOffsets.mtfBottomPx}
                 stackOffsetPx={mobileHudOffsets.mtfStackPx}
@@ -1246,10 +1259,18 @@ export function TerminalChartPane({
               indicator={displayChart.trendSignalsIndicator}
               params={indicatorParams.trend_signals}
               isVi={isVi}
+              chartTheme={resolvedAuroraTheme.isDark ? "dark" : "light"}
+              compact={isSplit}
+              positionStorageKey={
+                paneId === "pane-1"
+                  ? "charterm:trend-signals-hud-position:pane-1"
+                  : "charterm:trend-signals-hud-position"
+              }
               topOffset={showChartPositionHud}
               drawingRailOffset={chartDrawingToolbarOpen}
               bottomOffset={chartDrawingToolbarOpen}
-              decisionStripOffset={calmMode.showDecisionStrip && Boolean(decisionSummary)}
+              decisionStripOffset={hasVisibleDecisionStrip}
+              decisionStripHasMarks={displayChart.overlays.marks.length > 0}
               mobileTopOffsetPx={mobileHudOffsets.trendTopPx}
               mobileBottomOffsetPx={mobileHudOffsets.trendBottomPx}
               stackOffsetPx={mobileHudOffsets.trendStackPx}

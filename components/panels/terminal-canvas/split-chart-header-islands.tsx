@@ -172,7 +172,7 @@ export function SplitChartHeaderIslands({
       data-slot="split-seamless-header"
       data-chart-theme={chartTheme}
       style={wrapperStyle}
-      className="pointer-events-none absolute inset-x-0 top-0 z-[36] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-1.5 pt-1.5 pb-2 bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/82 via-[var(--chart-surface-bg,var(--background))]/32 to-transparent"
+      className="pointer-events-none absolute inset-x-0 top-0 z-[36] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-1.5 pt-1.5 pb-2 bg-gradient-to-b from-[var(--chart-surface-bg,var(--background))]/82 via-[var(--chart-surface-bg,var(--background))]/32 to-transparent animate-[charterm-panel-enter_240ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
     >
       {/* Island 1: Single Shared Symbol & Market Status */}
       <div

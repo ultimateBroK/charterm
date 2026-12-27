@@ -1416,6 +1416,50 @@ pre,
   }
 }
 
+@keyframes charterm-split-enter-right {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.986);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-split-enter-bottom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.986);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-split-settle-left {
+  0% {
+    opacity: 0.9;
+    transform: translate3d(12px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-split-settle-top {
+  0% {
+    opacity: 0.9;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 [data-dock-animating="true"] > [data-panel] {
   transition: flex-grow 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }

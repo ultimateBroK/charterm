@@ -293,6 +293,40 @@ export function TerminalCanvas({
   const effectiveLayoutModeRef = useRef(effectiveLayoutMode);
   effectiveLayoutModeRef.current = effectiveLayoutMode;
   const isApplyingSplitLayoutRef = useRef(false);
+  const prevLayoutModeRef = useRef<ChartLayoutMode | null>(null);
+  const [splitEnterPhase, setSplitEnterPhase] = useState<"vertical" | "horizontal" | null>(null);
+  const enteringSplitNow: "vertical" | "horizontal" | null =
+    prevLayoutModeRef.current !== null &&
+    prevLayoutModeRef.current !== effectiveLayoutMode &&
+    effectiveLayoutMode !== "single"
+      ? effectiveLayoutMode === "split-vertical"
+        ? "vertical"
+        : "horizontal"
+      : null;
+  const activeSplitEnter = splitEnterPhase ?? enteringSplitNow;
+
+  useEffect(() => {
+    const prev = prevLayoutModeRef.current;
+    prevLayoutModeRef.current = effectiveLayoutMode;
+    if (prev === null || prev === effectiveLayoutMode) return;
+    if (effectiveLayoutMode === "single") {
+      setSplitEnterPhase(null);
+      return;
+    }
+    const reduced =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (reduced) {
+      setSplitEnterPhase(null);
+      return;
+    }
+
+    setSplitEnterPhase(
+      effectiveLayoutMode === "split-vertical" ? "vertical" : "horizontal",
+    );
+    const timer = window.setTimeout(() => setSplitEnterPhase(null), 320);
+    return () => window.clearTimeout(timer);
+  }, [effectiveLayoutMode]);
 
   const getGlideScaleForPane = useCallback((paneId: ChartPaneId): number => {
     if (!isSplitRef.current || effectiveLayoutModeRef.current !== "split-vertical") {
@@ -811,6 +845,9 @@ export function TerminalCanvas({
     [chartLayoutPrefs, handleLayoutModeChange, handleLayoutSyncChange, isCompactMobileChart, isVi],
   );
 
+  const sameSplitSymbol =
+    symbol.trim().toUpperCase() === secondarySymbol.trim().toUpperCase();
+
   const sharedPaneProps = {
     isSplit,
     dataSource,
@@ -865,8 +902,6 @@ export function TerminalCanvas({
 
   const seamlessSplitHeader =
     isSplit && !isCompactMobileChart && effectiveLayoutMode === "split-vertical";
-  const sameSplitSymbol =
-    symbol.trim().toUpperCase() === secondarySymbol.trim().toUpperCase();
   const splitTargetPaneId: ChartPaneId = resolvedActivePaneId;
   const splitTargetSymbol = splitTargetPaneId === "pane-0" ? symbol : secondarySymbol;
   const splitTargetTimeframe = splitTargetPaneId === "pane-0" ? timeframe : secondaryTimeframe;
@@ -983,36 +1018,45 @@ export function TerminalCanvas({
                   id="pane-0"
                   defaultSize={isSplit ? `${chartLayoutPrefs.splitRatio}%` : "100%"}
                   minSize="25%"
-                  className="flex flex-col min-h-0 min-w-0"
                 >
-                  <TerminalChartPane
-                    {...sharedPaneProps}
-                    paneId="pane-0"
-                    isActive={!isSplit || resolvedActivePaneId === "pane-0"}
-                    layoutGlideScale={getPane0GlideScale}
-                    seamlessSplitHeader={seamlessSplitHeader}
-                    sameSplitSymbol={sameSplitSymbol}
-                    onRegisterPaneActions={handleRegisterPaneActions}
-                    onActivate={() => setActivePaneId("pane-0")}
-                    symbol={symbol}
-                    timeframe={timeframe}
-                    onSymbolChange={handlePrimarySymbolChange}
-                    onTimeframeChange={handlePrimaryTimeframeChange}
-                    indicators={indicatorsByPane["pane-0"]}
-                    effectiveIndicators={effectiveIndicators0}
-                    indicatorParams={paramsByPane["pane-0"]}
-                    mutedIndicators={mutedByPane["pane-0"]}
-                    activeIndicatorCount={activeCount0}
-                    indicatorLegendCollapsed={legendCollapsedByPane["pane-0"]}
-                    onIndicatorsChange={handlePane0IndicatorsChange}
-                    onIndicatorParamsChange={handlePane0ParamsChange}
-                    onMutedIndicatorsChange={handlePane0MutedChange}
-                    onIndicatorLegendCollapsedChange={handlePane0LegendCollapsedChange}
-                    onOpenIndicatorSettings={() => openSettingsFor("pane-0", "indicators")}
-                    onOpenAppearanceSettings={() => openSettingsFor("pane-0", "appearance")}
-                    onOpenFeedSettings={() => openSettingsFor("pane-0", "feed")}
-                    layoutControlSlot={layoutControlSlot}
-                  />
+                  <div
+                    className={cn(
+                      "flex flex-col min-h-0 min-w-0 h-full w-full",
+                      activeSplitEnter === "vertical" &&
+                        "animate-[charterm-split-settle-left_280ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+                      activeSplitEnter === "horizontal" &&
+                        "animate-[charterm-split-settle-top_280ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+                    )}
+                  >
+                    <TerminalChartPane
+                      {...sharedPaneProps}
+                      paneId="pane-0"
+                      isActive={!isSplit || resolvedActivePaneId === "pane-0"}
+                      layoutGlideScale={getPane0GlideScale}
+                      seamlessSplitHeader={seamlessSplitHeader}
+                      sameSplitSymbol={sameSplitSymbol}
+                      onRegisterPaneActions={handleRegisterPaneActions}
+                      onActivate={() => setActivePaneId("pane-0")}
+                      symbol={symbol}
+                      timeframe={timeframe}
+                      onSymbolChange={handlePrimarySymbolChange}
+                      onTimeframeChange={handlePrimaryTimeframeChange}
+                      indicators={indicatorsByPane["pane-0"]}
+                      effectiveIndicators={effectiveIndicators0}
+                      indicatorParams={paramsByPane["pane-0"]}
+                      mutedIndicators={mutedByPane["pane-0"]}
+                      activeIndicatorCount={activeCount0}
+                      indicatorLegendCollapsed={legendCollapsedByPane["pane-0"]}
+                      onIndicatorsChange={handlePane0IndicatorsChange}
+                      onIndicatorParamsChange={handlePane0ParamsChange}
+                      onMutedIndicatorsChange={handlePane0MutedChange}
+                      onIndicatorLegendCollapsedChange={handlePane0LegendCollapsedChange}
+                      onOpenIndicatorSettings={() => openSettingsFor("pane-0", "indicators")}
+                      onOpenAppearanceSettings={() => openSettingsFor("pane-0", "appearance")}
+                      onOpenFeedSettings={() => openSettingsFor("pane-0", "feed")}
+                      layoutControlSlot={layoutControlSlot}
+                    />
+                  </div>
                 </ResizablePanel>
 
                 {isSplit ? (
@@ -1022,7 +1066,9 @@ export function TerminalCanvas({
                         effectiveLayoutMode === "split-vertical"
                           ? "w-px aria-[orientation=vertical]:w-px after:absolute after:inset-y-0 after:-left-[3px] after:w-[7px]"
                           : "h-px aria-[orientation=horizontal]:h-px after:absolute after:inset-x-0 after:-top-[3px] after:h-[7px]",
-                        "relative bg-border/80 dark:bg-white/[0.10] before:hidden hover:bg-primary/80 data-[resize-handle-active]:bg-primary transition-colors",
+                        "relative z-[15] bg-border/80 dark:bg-white/[0.10] before:hidden hover:bg-primary/80 data-[resize-handle-active]:bg-primary transition-colors",
+                        activeSplitEnter &&
+                          "animate-[charterm-cockpit-reveal_260ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
                       )}
                     />
 
@@ -1030,35 +1076,44 @@ export function TerminalCanvas({
                       id="pane-1"
                       defaultSize={`${100 - chartLayoutPrefs.splitRatio}%`}
                       minSize="25%"
-                      className="flex flex-col min-h-0 min-w-0"
                     >
-                      <TerminalChartPane
-                        {...sharedPaneProps}
-                        paneId="pane-1"
-                        isActive={resolvedActivePaneId === "pane-1"}
-                        layoutGlideScale={getPane1GlideScale}
-                        seamlessSplitHeader={seamlessSplitHeader}
-                        sameSplitSymbol={sameSplitSymbol}
-                        onRegisterPaneActions={handleRegisterPaneActions}
-                        onActivate={() => setActivePaneId("pane-1")}
-                        symbol={secondarySymbol}
-                        timeframe={secondaryTimeframe}
-                        onSymbolChange={handleSecondarySymbolChange}
-                        onTimeframeChange={handleSecondaryTimeframeChange}
-                        indicators={indicatorsByPane["pane-1"]}
-                        effectiveIndicators={effectiveIndicators1}
-                        indicatorParams={paramsByPane["pane-1"]}
-                        mutedIndicators={mutedByPane["pane-1"]}
-                        activeIndicatorCount={activeCount1}
-                        indicatorLegendCollapsed={legendCollapsedByPane["pane-1"]}
-                        onIndicatorsChange={handlePane1IndicatorsChange}
-                        onIndicatorParamsChange={handlePane1ParamsChange}
-                        onMutedIndicatorsChange={handlePane1MutedChange}
-                        onIndicatorLegendCollapsedChange={handlePane1LegendCollapsedChange}
-                        onOpenIndicatorSettings={() => openSettingsFor("pane-1", "indicators")}
-                        onOpenAppearanceSettings={() => openSettingsFor("pane-1", "appearance")}
-                        onOpenFeedSettings={() => openSettingsFor("pane-1", "feed")}
-                      />
+                      <div
+                        className={cn(
+                          "flex flex-col min-h-0 min-w-0 h-full w-full",
+                          activeSplitEnter === "vertical" &&
+                            "animate-[charterm-split-enter-right_280ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+                          activeSplitEnter === "horizontal" &&
+                            "animate-[charterm-split-enter-bottom_280ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+                        )}
+                      >
+                        <TerminalChartPane
+                          {...sharedPaneProps}
+                          paneId="pane-1"
+                          isActive={resolvedActivePaneId === "pane-1"}
+                          layoutGlideScale={getPane1GlideScale}
+                          seamlessSplitHeader={seamlessSplitHeader}
+                          sameSplitSymbol={sameSplitSymbol}
+                          onRegisterPaneActions={handleRegisterPaneActions}
+                          onActivate={() => setActivePaneId("pane-1")}
+                          symbol={secondarySymbol}
+                          timeframe={secondaryTimeframe}
+                          onSymbolChange={handleSecondarySymbolChange}
+                          onTimeframeChange={handleSecondaryTimeframeChange}
+                          indicators={indicatorsByPane["pane-1"]}
+                          effectiveIndicators={effectiveIndicators1}
+                          indicatorParams={paramsByPane["pane-1"]}
+                          mutedIndicators={mutedByPane["pane-1"]}
+                          activeIndicatorCount={activeCount1}
+                          indicatorLegendCollapsed={legendCollapsedByPane["pane-1"]}
+                          onIndicatorsChange={handlePane1IndicatorsChange}
+                          onIndicatorParamsChange={handlePane1ParamsChange}
+                          onMutedIndicatorsChange={handlePane1MutedChange}
+                          onIndicatorLegendCollapsedChange={handlePane1LegendCollapsedChange}
+                          onOpenIndicatorSettings={() => openSettingsFor("pane-1", "indicators")}
+                          onOpenAppearanceSettings={() => openSettingsFor("pane-1", "appearance")}
+                          onOpenFeedSettings={() => openSettingsFor("pane-1", "feed")}
+                        />
+                      </div>
                     </ResizablePanel>
                   </>
                 ) : null}
