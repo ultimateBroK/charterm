@@ -55,11 +55,18 @@ describe("30-Rule UI Compliance Guardrails", () => {
     expect(hits).toEqual([]);
   });
 
-  it("#11/#21 no GradientASCII canvas or decorative color gradients", () => {
+  it("#11/#21 no decorative color gradients outside approved /blog GradientASCII masthead", () => {
     const hits = collectHits(files, (line, path) => {
       if (isCommentLine(line)) return false;
-      if (path.includes("gradient-ascii")) return true;
-      if (/\bGradientASCII\b|\bblog-spectrum\b|\bblog-cover-atmosphere\b|\bblog-cover-halo\b|\bblog-spotlight-atmosphere\b|\bcharterm-door-seam-glow\b/.test(line)) {
+      // Explicit user-approved decorative accent on /blog masthead only.
+      if (path.includes("gradient-ascii")) return false;
+      if (path === "components/blog/hub/blog-masthead.tsx" && /GradientASCII|blog-spectrum/.test(line)) {
+        return false;
+      }
+      if (path === "src/globals.css" && /blog-spectrum|radial-gradient\(ellipse at (?:12% 42%|76% 34%|right)/.test(line)) {
+        return false;
+      }
+      if (/\bblog-cover-atmosphere\b|\bblog-cover-halo\b|\bblog-spotlight-atmosphere\b|\bcharterm-door-seam-glow\b/.test(line)) {
         return true;
       }
       if (path.startsWith("components/panelui/")) return false;

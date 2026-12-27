@@ -696,7 +696,17 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
       padding: 24px 32px 24px 16px;
     }
   }
-  /* Flat editorial container */
+  /* Blog masthead GradientASCII backdrop (explicit user accent on /blog only) */
+  .blog-spectrum {
+    background: radial-gradient(ellipse at 12% 42%, #00c9da88, transparent 48%),
+      radial-gradient(ellipse at 76% 34%, #9b45fa88, transparent 58%),
+      radial-gradient(ellipse at right, #ff805699, transparent 45%);
+    mask-image: linear-gradient(transparent, #000 23%, #000 68%, transparent 98%);
+    opacity: 0.52;
+  }
+  .dark .blog-spectrum {
+    opacity: 0.88;
+  }
   .blog-reader-surface {
     background-color: var(--md-surface);
     transition:

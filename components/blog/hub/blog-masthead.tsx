@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import type { BlogPost, BlogPostCategory } from "@/lib/blog/posts-data";
 import { cn } from "@/lib/utils";
+import { GradientASCII } from "./gradient-ascii";
 import { useTheme } from "@/components/theme-provider";
 import { BLOG_CATEGORIES } from "./blog-categories";
 
@@ -26,7 +27,7 @@ export function BlogMasthead({
   onOpenCommand,
   children,
 }: BlogMastheadProps) {
-  const { resolvedTheme: _resolvedTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const hasSpotlight = Boolean(children);
 
   const activeCategories = useMemo(
@@ -44,6 +45,22 @@ export function BlogMasthead({
         !hasSpotlight && "border-b border-border",
       )}
     >
+      <div aria-hidden="true" className="blog-spectrum absolute inset-0">
+        <GradientASCII
+          shape="canopy"
+          colors={["#00e6be", "#00b6fa", "#575aff", "#ab49ef", "#ff5086", "#ff993e", "#ffcf68"]}
+          characters=" .:·+*×#"
+          lightMode={resolvedTheme === "light"}
+          cellSize={13}
+          colorCycleSpeed={0.16}
+          colorCycleSpan={2.3}
+          speed={0.45}
+          glow={0.24}
+          flicker={0.08}
+          mouseInteraction
+          clickEffect="wave"
+        />
+      </div>
       <header
         aria-label="Khảo Cứu & Chuyên Đề"
         className="relative z-10 w-full"
