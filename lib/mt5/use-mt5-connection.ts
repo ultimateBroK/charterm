@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { isMt5Enabled, mt5PreferenceLoaded, subscribeMt5Enabled } from "@/lib/mt5/enabled";
 import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useContext } from "react";
@@ -342,19 +343,23 @@ function handleVisibilityChange() {
  * Pauses polling while the tab is hidden.
  */
 export function useMt5Connection(): Mt5ConnectionStatus {
+  const demo = useDemo();
+  const isolated = !!demo;
   const client = useContext(QueryClientContext);
   const [status, setStatus] = useState<Mt5ConnectionStatus>(globalStatus);
   const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
   const desiredIntervalMs = isAutoRefreshEnabled ? refreshIntervalMs : MANUAL_HEARTBEAT_INTERVAL_MS;
 
   useEffect(() => {
+    if (isolated) return;
     activePollIntervalMs = desiredIntervalMs;
     if (subscriberCount > 0) {
       restartPollTimer();
     }
-  }, [desiredIntervalMs]);
+  }, [desiredIntervalMs, isolated]);
 
   useEffect(() => {
+    if (isolated) return;
     setStatus((prev) => (isSameConnectionStatus(prev, globalStatus) ? prev : globalStatus));
     listeners.add(setStatus);
     subscriberCount++;
@@ -387,7 +392,8 @@ export function useMt5Connection(): Mt5ConnectionStatus {
         unbindHub();
       }
     };
-  }, [client]);
+  }, [client, isolated]);
 
+  if(demo) return {account:demo.view.account,isConnected:!!demo.view.account && !demo.offline};
   return status;
 }
