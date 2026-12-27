@@ -64,7 +64,7 @@ export default defineConfig({
         cacheGroups: {
           libCharts: {
             name: "lib-charts",
-            test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+)[\\/]/,
+            test: /[\\/]node_modules[\\/](d3-[^\\/]+)[\\/]/,
             priority: 20,
             chunks: "async",
             enforce: true,

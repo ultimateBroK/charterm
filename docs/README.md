@@ -51,7 +51,7 @@ docs/
 │   ├── prompts.md                     # 4-part formula & scenario prompts for all 12 AI tools
 │   └── concepts.md                    # ICT/SMC, Market Schedule, Gate 6, 6 setups, 3 execution models
 ├── 2-architecture/                    # Engineering specifications
-│   ├── system-spec.md                 # Pure-Rust charterm_server (7 crates), @auroragl/*, 67 PanelUI entries
+│   ├── system-spec.md                 # Pure-Rust charterm_server (7 crates), @auroragl/*, 68 PanelUI entries
 │   ├── tools-api.md                   # 12 AI tools, MAX_TOOL_STEPS = 8, 48 REST & SSE APIs
 │   └── database.md                    # Dual SQLite (rusqlite WAL), 8 tables: 57-col trading_signals, signal_state_events, 13-col gate, 31-col orb_fvg_signals, 15-col execution_audit_log, 6-col execution_idempotency_keys
 ├── 3-operations/                      # Ops & release runbooks

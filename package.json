@@ -70,7 +70,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-resizable-panels": "^4.18.0",
-    "recharts": "^3.10.1",
     "streamdown": "^2.8.4",
     "sugar-high": "^2.6.4",
     "tailwind-variants": "^4.0.2",

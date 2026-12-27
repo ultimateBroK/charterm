@@ -32,7 +32,7 @@ CHECK: grep -rnE "computeClassicPack|computeVwapPack|computeDivergences|Bollinge
 EXPECT: 0 lines
 STATUS: VERIFIED PASS (0 lines)
 NOTE: Anti-indicator copy (`TRADER_PLAYBOOK`, system prompts warning against RSI/MACD) and `markdown-sanitizer` are allowed to mention indicator names.
-NOTE: `components/mt5/` is outside this gate — `components/mt5/trading-overview-card.tsx` draws MA/EMA/Bollinger on the **cumulative account equity curve** (performance analytics), not market price charts (user ruling 2026-10-18: keep as-is).
+NOTE: `components/mt5/` is outside this gate — `components/mt5/trading-overview-card.tsx` draws MA/EMA/Bollinger on the **cumulative account equity curve** (performance analytics), not market price charts (migrated from `recharts`/`evilcharts` to PanelUI `ComposedChart` on `@tanstack/charts`, 2026-12-27, superseding the 2026-10-18 ruling).
 NOTE: Optional visual chart overlays in `lib/forex/indicators/suite-engine.ts` (`computeEmaPack` → EMA 89 only, `computeAnchoredVwap`) toggled via `lib/desk/indicator-profiles.ts` are display-only overlays and excluded from factor scoring (enforced by Gate 1).
 
 ## Gate 7: Forecast Engine Removed
@@ -72,7 +72,7 @@ NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond R
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS
-NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 48 REST APIs, 12 AI tools, 67 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 57 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
+NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 48 REST APIs, 12 AI tools, 68 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 57 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
 
 ## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked --no-fail-fast

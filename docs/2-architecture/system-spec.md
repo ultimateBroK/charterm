@@ -3,7 +3,7 @@
 # Architecture: System Specification
 
 > [!TIP]
-> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **49 `/api/*` endpoints** (+ `/healthz`, `/readyz`, `/metrics`), **67 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
+> **TL;DR:** Charterm pairs a **TanStack Start + Rsbuild / React 19** frontend (`dist/client`) with extracted **`@auroragl/*`** charting packages, **7 Rust workspace crates** led by the pure-Rust Axum `0.8` server (`crates/charterm_server`), **49 `/api/*` endpoints** (+ `/healthz`, `/readyz`, `/metrics`), **68 PanelUI entries**, native Rust `charterm_core` SMC/ORB math, `charterm_tts` neural speech, and **Dual SQLite (WAL)** storage.
 
 ---
 
@@ -71,7 +71,7 @@ flowchart TB
 
 ## 3. PanelUI Web Design Language (`components/panelui/` — 67 Primitives)
 
-Charterm's interface is standardized on **67 PanelUI Web entries** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
+Charterm's interface is standardized on **68 PanelUI Web entries** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
 1. **Color Is a Role, Never a Value**: UI chrome uses semantic roles (`primary`, `info`, `success`, `warning`, `destructive`) rather than raw Tailwind palette overrides or hardcoded hex fills.
 2. **Concentric Tray & Panel Geometry**: `Frame` nests rounded inner panels concentrically inside outer trays (`default`, `band`, `inset`, `plain`), preventing double borders.
@@ -83,7 +83,7 @@ Charterm's interface is standardized on **67 PanelUI Web entries** built over `@
 8. **Accessibility Contracts**: Explicit `aria-label` on icon controls, semantic `role="alert"` / `role="status"` on `Alert`, and keyboard-only focus rings.
 
 <details>
-<summary><b>All 67 PanelUI entries in <code>components/panelui/</code></b></summary>
+<summary><b>All 68 PanelUI entries in <code>components/panelui/</code></b></summary>
 
 `alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `canvas` · `card` · `checkbox` · `chip` · `choice-cards` · `collapsible` · `collapsible-motion` · `combobox` · `command` · `day-grid` · `dialog` · `dot-matrix` · `field` · `frame` · `frosted-surface` · `funnel-chart` · `heatmap-chart` · `image-viewer` · `input` · `inspector` · `kpi` · `label` · `line-chart` · `menu` · `message` · `micro` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `popover` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `scroll-header` · `select` · `sheet` · `slider` · `spinner` · `stat` · `stat-band-card` · `switch` · `table` · `table-of-contents` · `tabs` · `textarea` · `tilt-card` · `toast` · `toolbar` · `tooltip` · `usage`
 

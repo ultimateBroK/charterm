@@ -166,7 +166,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(readme).toContain("docs/assets/theme-split.png");
     expect(readme).toContain("docs/assets/mobile-showcase.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
-    expect(readme).toContain("67 PanelUI Primitives");
+    expect(readme).toContain("68 PanelUI Primitives");
     expect(readme).toContain("48 APIs");
     expect(readme).not.toContain("50 /api/*");
     expect(readme).not.toContain("Desk/ORB (20)");
@@ -306,9 +306,9 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (67), 48 APIs, Rust comparison, and Mermaid diagrams", () => {
+  test("system-spec.md matches live PanelUI primitive count (68), 48 APIs, Rust comparison, and Mermaid diagrams", () => {
     const primitiveCount = countPanelUiPrimitives();
-    expect(primitiveCount).toBe(67);
+    expect(primitiveCount).toBe(68);
 
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
     const docsIndex = readRepoFile("docs/README.md");
