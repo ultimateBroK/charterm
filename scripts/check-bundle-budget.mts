@@ -10,10 +10,12 @@ export const FORBIDDEN_SHELL_PATTERNS = [
 
 export const MAX_SHELL_PRELOAD_COUNT = 32;
 export const MAX_SHELL_RAW_BYTES = 2_147_504;
+export const MAX_SHELL_CSS_BYTES = 983_040;
 
 export interface ShellPreloadReport {
   preloads: string[];
   stylesheets: string[];
+  stylesheetBytes: number;
   totalBytes: number;
   forbiddenHits: string[];
   missingFiles: string[];
@@ -45,6 +47,7 @@ export function analyzeShellPreloads(
   const preloads = Array.from(preloadSet);
   const stylesheets = Array.from(stylesheetSet);
   let totalBytes = 0;
+  let stylesheetBytes = 0;
   const missingFiles: string[] = [];
   for (const rel of preloads) {
     const full = path.join(clientDir, rel);
@@ -54,10 +57,18 @@ export function analyzeShellPreloads(
       missingFiles.push(rel);
     }
   }
+  for (const rel of stylesheets) {
+    const full = path.join(clientDir, rel);
+    if (fs.existsSync(full)) {
+      stylesheetBytes += fs.statSync(full).size;
+    } else {
+      missingFiles.push(rel);
+    }
+  }
   const forbiddenHits = [...preloads, ...stylesheets].filter((rel) =>
     FORBIDDEN_SHELL_PATTERNS.some((re) => re.test(rel)),
   );
-  return { preloads, stylesheets, totalBytes, forbiddenHits, missingFiles };
+  return { preloads, stylesheets, stylesheetBytes, totalBytes, forbiddenHits, missingFiles };
 }
 
 export function formatBudgetErrors(report: ShellPreloadReport): string[] {
@@ -82,6 +93,11 @@ export function formatBudgetErrors(report: ShellPreloadReport): string[] {
       `Shell preload bytes exceed budget: ${report.totalBytes} > ${MAX_SHELL_RAW_BYTES}`,
     );
   }
+  if (report.stylesheetBytes > MAX_SHELL_CSS_BYTES) {
+    errors.push(
+      `Shell stylesheet bytes exceed budget: ${report.stylesheetBytes} > ${MAX_SHELL_CSS_BYTES}`,
+    );
+  }
   return errors;
 }
 
@@ -95,7 +111,7 @@ if (import.meta.main) {
   const report = analyzeShellPreloads(fs.readFileSync(shellPath, "utf8"), clientDir);
   const errors = formatBudgetErrors(report);
   console.log(
-    `[check:bundle] preloads=${report.preloads.length} rawBytes=${report.totalBytes} css=${report.stylesheets.length}`,
+    `[check:bundle] preloads=${report.preloads.length} rawBytes=${report.totalBytes} css=${report.stylesheets.length} cssBytes=${report.stylesheetBytes}`,
   );
   if (errors.length > 0) {
     for (const e of errors) console.error(`[check:bundle] FAIL: ${e}`);

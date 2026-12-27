@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  MAX_SHELL_CSS_BYTES,
   MAX_SHELL_PRELOAD_COUNT,
   MAX_SHELL_RAW_BYTES,
   analyzeShellPreloads,
@@ -14,6 +15,8 @@ describe("check-bundle-budget", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "charterm-budget-"));
     try {
       fs.mkdirSync(path.join(dir, "assets/js/async"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "assets/css/async"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "assets/css/async/lib-blog-diagrams.111.css"), "w".repeat(40));
       fs.writeFileSync(path.join(dir, "assets/js/async/lib-blog-diagrams.abc.js"), "x".repeat(100));
       fs.writeFileSync(path.join(dir, "assets/js/async/lib-assistant.def.js"), "y".repeat(100));
       fs.writeFileSync(path.join(dir, "assets/js/async/lib-flow.ghi.js"), "z".repeat(50));
@@ -40,8 +43,10 @@ describe("check-bundle-budget", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "charterm-budget-attr-"));
     try {
       fs.mkdirSync(path.join(dir, "assets/js"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "assets/css"), { recursive: true });
       fs.writeFileSync(path.join(dir, "assets/js/vendor.1.js"), "a".repeat(128));
       fs.writeFileSync(path.join(dir, "assets/js/vendor.2.js"), "b".repeat(64));
+      fs.writeFileSync(path.join(dir, "assets/css/app.css"), "c".repeat(32));
       const html = [
         "<link href='/assets/js/vendor.1.js' rel='modulepreload' crossorigin />",
         '<link data-rel="ignored" href="/assets/js/vendor.2.js" rel="modulepreload">',
@@ -55,6 +60,7 @@ describe("check-bundle-budget", () => {
         "/cdn.example.com/skip.js",
       ]);
       expect(report.stylesheets).toEqual(["assets/css/app.css"]);
+      expect(report.stylesheetBytes).toBe(32);
       expect(report.totalBytes).toBe(192);
       // Leading slash is stripped only once, so //cdn... stays /cdn... and is flagged missing
       expect(report.missingFiles).toEqual(["/cdn.example.com/skip.js"]);
@@ -81,6 +87,7 @@ describe("check-bundle-budget", () => {
     const overCount = formatBudgetErrors({
       preloads: Array.from({ length: MAX_SHELL_PRELOAD_COUNT + 1 }, (_, i) => `assets/js/c${i}.js`),
       stylesheets: [],
+      stylesheetBytes: 0,
       totalBytes: 100,
       forbiddenHits: [],
       missingFiles: [],
@@ -92,12 +99,39 @@ describe("check-bundle-budget", () => {
     const overBytes = formatBudgetErrors({
       preloads: ["assets/js/big.js"],
       stylesheets: [],
+      stylesheetBytes: 0,
       totalBytes: MAX_SHELL_RAW_BYTES + 1,
       forbiddenHits: [],
       missingFiles: [],
     });
     expect(overBytes).toEqual([
       `Shell preload bytes exceed budget: ${MAX_SHELL_RAW_BYTES + 1} > ${MAX_SHELL_RAW_BYTES}`,
+    ]);
+  });
+
+  test("rejects stylesheet byte budget overflow and missing stylesheet files", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "charterm-budget-css-"));
+    try {
+      const report = analyzeShellPreloads('<link rel="stylesheet" href="/assets/css/missing.css"/>', dir);
+      expect(report.stylesheetBytes).toBe(0);
+      expect(report.missingFiles).toEqual(["assets/css/missing.css"]);
+      expect(formatBudgetErrors(report)).toEqual([
+        "Missing preload files referenced in _shell.html: assets/css/missing.css",
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+
+    const overCss = formatBudgetErrors({
+      preloads: [],
+      stylesheets: ["assets/css/huge.css"],
+      stylesheetBytes: MAX_SHELL_CSS_BYTES + 1,
+      totalBytes: 0,
+      forbiddenHits: [],
+      missingFiles: [],
+    });
+    expect(overCss).toEqual([
+      `Shell stylesheet bytes exceed budget: ${MAX_SHELL_CSS_BYTES + 1} > ${MAX_SHELL_CSS_BYTES}`,
     ]);
   });
 

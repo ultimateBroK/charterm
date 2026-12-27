@@ -1,12 +1,43 @@
 #!/usr/bin/env bun
 /**
  * Deterministic production build:
- *   UI pipeline: packages:build -> typecheck -> build (dist/client)
+ *   UI pipeline: packages:build -> typecheck -> build (dist/client) -> prune dist/server
  *   Rust pipeline: cargo build --release --workspace --locked (target/release)
  */
-export {};
+import fs from "node:fs";
+import path from "node:path";
 
 const ROOT = process.cwd();
+
+function dirSizeBytes(dir: string): number {
+  let total = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      total += dirSizeBytes(full);
+    } else if (entry.isFile()) {
+      total += fs.lstatSync(full).size;
+    }
+  }
+  return total;
+}
+
+export function pruneUnusedServerOutput(distDir: string): {
+  removed: boolean;
+  bytesFreed: number;
+} {
+  const serverDir = path.join(path.resolve(distDir), "server");
+  if (!fs.existsSync(serverDir)) {
+    return { removed: false, bytesFreed: 0 };
+  }
+  const stat = fs.lstatSync(serverDir);
+  if (!stat.isDirectory()) {
+    return { removed: false, bytesFreed: 0 };
+  }
+  const bytesFreed = dirSizeBytes(serverDir);
+  fs.rmSync(serverDir, { recursive: true, force: true });
+  return { removed: true, bytesFreed };
+}
 
 async function runStep(cmd: string[], label: string): Promise<number> {
   const proc = Bun.spawn(cmd, {
@@ -32,6 +63,12 @@ async function main() {
       const code = await runStep([...cmd], label);
       if (code !== 0) return code;
     }
+    const pruned = pruneUnusedServerOutput(path.join(ROOT, "dist"));
+    if (pruned.removed) {
+      console.log(
+        `[build-prod] pruned retired dist/server (${(pruned.bytesFreed / 1024 / 1024).toFixed(1)} MB freed)`,
+      );
+    }
     return 0;
   })();
 
@@ -42,4 +79,6 @@ async function main() {
   }
 }
 
-await main();
+if (import.meta.main) {
+  await main();
+}
