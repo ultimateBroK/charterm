@@ -165,7 +165,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(src).toContain('from "motion/react"');
     expect(src).toContain("useReducedMotion");
     expect(src).toContain("initial={false}");
-    expect(src).toContain("rounded-[24px]");
+    expect(src).toContain("rounded-2xl");
     expect(src).toContain("ring-1 ring-foreground/[0.14]");
     expect(src).not.toContain("border border-border-strong/80");
     expect(src).toContain("[dismissAfterNavigation, pathname, searchStr]");

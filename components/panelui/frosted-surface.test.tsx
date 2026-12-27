@@ -168,10 +168,8 @@ describe("Shared frosted-glass window surface framework", () => {
       expect(dockMatched).toContain("backdrop-blur-md");
       expect(dockMatched).toContain("backdrop-saturate-150");
     }
-    expect(FROSTED_COCKPIT_ISLAND).toContain("backdrop-blur-xl");
-    expect(FROSTED_COCKPIT_ISLAND).toContain("backdrop-saturate-150");
-    expect(FROSTED_CHART_HUD_CARD).toContain("backdrop-blur-xl");
-    expect(FROSTED_CHART_HUD_CARD).toContain("backdrop-saturate-150");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("backdrop-blur-md");
+    expect(FROSTED_CHART_HUD_CARD).toContain("backdrop-blur-md");
     expect(FROSTED_WINDOW_SURFACE).toContain("frosted-host");
     expect(FROSTED_WINDOW_SURFACE).toContain("backdrop-blur-2xl");
     expect(FROSTED_CARD_SURFACE).toContain("frosted-card");
@@ -387,8 +385,8 @@ describe("Shared frosted-glass window surface framework", () => {
       "utf8",
     );
     expect(commandBarSrc).toContain("dark:bg-[rgb(0_0_0/0.84)]");
-    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_8_8/0.78)]");
-    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_8_8/0.78)]");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_8_8/0.88)]");
+    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_8_8/0.88)]");
     expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-black/48");
   });
 });

@@ -98,7 +98,7 @@ describe("Charterm Settings Command Deck", () => {
     expect(html).toContain("Standard");
     expect(html).toContain("Large");
     for (const scale of ["100%", "108%", "115%"]) expect(html).toContain(scale);
-    expect(html).toContain("AI Copilot tools (12)");
+    expect(html).toContain("Assistant tools (12)");
   });
 
   it("renders AiCopilotDeck and AudioStudioDeck cleanly without raw range inputs", () => {

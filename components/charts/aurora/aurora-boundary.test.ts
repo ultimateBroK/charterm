@@ -15,6 +15,7 @@ const ALLOWED_UI_CHROME_IMPORTS = new Set<string>([
   "@/components/panelui/menu",
   "@/components/panelui/spinner",
   "@/components/panelui/toolbar",
+  "@/lib/time/display",
   "@/lib/utils",
 ]);
 

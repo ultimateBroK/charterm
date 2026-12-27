@@ -82,12 +82,12 @@ describe("PanelUI NotFound", () => {
     expect(viHtml).toContain('href="/"');
     expect(viHtml).toContain("Về bàn làm việc");
     expect(viHtml).toContain('href="/chat"');
-    expect(viHtml).toContain("Mở AI Copilot");
+    expect(viHtml).toContain("Mở Trợ lý");
 
     const enHtml = renderToString(<NotFoundPage locale="en" />);
     expect(enHtml).toContain('aria-label="Error 404"');
     expect(enHtml).toContain("Nothing lives at this address");
     expect(enHtml).toContain("Back to terminal");
-    expect(enHtml).toContain("Open AI Copilot");
+    expect(enHtml).toContain("Open Assistant");
   });
 });

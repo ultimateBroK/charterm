@@ -173,7 +173,7 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
       </DeskChartFrame>,
     );
 
-    expect(html).toContain("backdrop-blur-xl");
+    expect(html).toContain("backdrop-blur-md");
     expect(html).toContain("SOLUSDT");
     expect(html).toContain("57.82");
     expect(html).toContain("border-transparent bg-transparent");

@@ -367,7 +367,7 @@ describe("UI Language & Settings Synchronization", () => {
     const html = await renderCommandBarAt("/chat", "en");
     const anchors = html.match(/<a\b[^>]*>/g) ?? [];
     expect(html).toContain('aria-label="Breadcrumb"');
-    expect(html).toContain("AI Copilot");
+    expect(html).toContain("Assistant");
     expect(html).not.toContain('aria-label="Section views"');
     expect(anchors.filter((a) => a.includes('aria-current="page"'))).toHaveLength(0);
     expect(html).not.toContain("lucide-bot");

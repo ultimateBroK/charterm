@@ -55,7 +55,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
   it("renders BlogHubPage under Router SSR with Editorial Monograph layout and Serif typography", async () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
-    expect(html).toContain("Charterm Monographs");
+    expect(html).not.toContain("Charterm Monographs");
     expect(html).toContain("36 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");

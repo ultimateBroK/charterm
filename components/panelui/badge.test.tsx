@@ -51,8 +51,7 @@ describe("PanelUI Badge", () => {
       </Badge>
     );
     expect(pulseHtml).toContain('data-slot="badge-dot"');
-    expect(pulseHtml).toContain("animate-ping");
-    expect(pulseHtml).toContain("motion-reduce:hidden");
+    expect(pulseHtml).not.toContain("animate-ping");
   });
 
   it("supports polymorphic render prop", () => {

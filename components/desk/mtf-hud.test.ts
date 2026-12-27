@@ -135,7 +135,7 @@ describe("MTF HUD Helpers", () => {
     );
 
     assert.ok(html.includes('data-chart-theme="light"'));
-    assert.ok(html.includes("rounded-[14px]"));
+    assert.ok(html.includes("rounded-xl"));
     assert.ok(html.includes('aria-expanded="false"'));
     assert.ok(!html.includes("w-auto"));
     assert.ok(html.includes("MTF"));

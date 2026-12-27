@@ -133,7 +133,7 @@ describe("Trading Atoms", () => {
         />,
       );
       expect(html).toContain("Entry Price");
-      expect(html).toContain("uppercase");
+      expect(html).not.toContain("uppercase");
       expect(html).toContain("2640.50");
       expect(html).toContain("+15.2 pips");
       expect(html).toContain("text-bull");
