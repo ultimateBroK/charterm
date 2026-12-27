@@ -364,7 +364,7 @@ function HudPositionCellGlyph({
     <span
       aria-hidden="true"
       className={cn(
-        "flex w-full h-full p-1 rounded-[4px]",
+        "flex w-full h-full p-1 rounded-sm",
         alignRow,
         alignCol,
       )}
@@ -396,8 +396,8 @@ export function HudPositionGrid({
 }) {
   return (
     <div className={cn("flex flex-col justify-between", className)}>
-      <div className="flex items-center justify-between px-0.5 text-[9.5px] font-mono leading-none">
-        <span className="uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center justify-between px-0.5 text-micro font-mono leading-none">
+        <span className="r text-muted-foreground">
           {isVi ? "Vị trí neo" : "Dock Anchor"}
         </span>
         <span className="font-semibold text-primary">
@@ -423,7 +423,7 @@ export function HudPositionGrid({
               title={posLabel}
               onClick={() => onSelect(pos)}
               className={cn(
-                "min-h-[24px] rounded-[5px] border flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                "min-h-[24px] rounded-sm border flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                 active
                   ? "border-primary/50 bg-primary/14 text-primary shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
                   : "border-border/35 bg-background/55 text-muted-foreground hover:bg-background/85 hover:border-border/75 hover:text-foreground",

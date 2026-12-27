@@ -138,7 +138,7 @@ export function DrawingObjectManagerPopover({
         }
         transition={popoverTransition}
         className={cn(
-          "pointer-events-auto flex w-full max-h-full flex-col gap-1.5 rounded-2xl p-2.5 text-[11px] font-mono",
+          "pointer-events-auto flex w-full max-h-full flex-col gap-1.5 rounded-2xl p-2.5 text-micro font-mono",
           isDesktop ? "origin-top-left" : "origin-bottom",
           FROSTED_CHART_HUD_CARD,
         )}
@@ -208,10 +208,10 @@ export function DrawingObjectManagerPopover({
                 onChange={(e) => setImportDraft(e.target.value)}
                 placeholder={isVi ? "Dán mảng JSON hình vẽ..." : "Paste drawings JSON array..."}
                 rows={3}
-                className="w-full resize-none rounded border border-border/70 bg-background px-1.5 py-1 text-[10px] font-mono text-foreground outline-none focus:border-primary"
+                className="w-full resize-none rounded border border-border/70 bg-background px-1.5 py-1 text-micro font-mono text-foreground outline-none focus:border-primary"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-muted-foreground truncate">
+                <span className="text-micro text-muted-foreground truncate">
                   {importFeedback ?? ""}
                 </span>
                 <Button
@@ -228,7 +228,7 @@ export function DrawingObjectManagerPopover({
                       setImportFeedback(isVi ? "JSON không hợp lệ" : "Invalid JSON");
                     }
                   }}
-                  className="h-5 px-2 text-[10px]"
+                  className="h-5 px-2 text-micro"
                 >
                   <CheckIcon className="size-3 mr-1" aria-hidden="true" />
                   {isVi ? "Nhập" : "Import"}
@@ -240,7 +240,7 @@ export function DrawingObjectManagerPopover({
       </AnimatePresence>
 
       {reversed.length === 0 ? (
-        <div className="py-4 text-center text-[10px] text-muted-foreground">
+        <div className="py-4 text-center text-micro text-muted-foreground">
           {isVi ? "Chưa có hình vẽ nào trên biểu đồ" : "No drawings on current chart"}
         </div>
       ) : (
@@ -270,7 +270,7 @@ export function DrawingObjectManagerPopover({
                     className="size-2 shrink-0 rounded-full"
                     style={{ backgroundColor: swatch }}
                   />
-                  <span className="truncate text-[10px]">
+                  <span className="truncate text-micro">
                     {formatDrawingSummary(d, isVi, decimals)}
                   </span>
                 </button>
@@ -458,7 +458,7 @@ export function DrawingPropertiesPopover({
         exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
         transition={popoverTransition}
         className={cn(
-          "pointer-events-auto flex w-full origin-top flex-col gap-2 rounded-2xl p-2.5 text-[10px] font-mono",
+          "pointer-events-auto flex w-full origin-top flex-col gap-2 rounded-2xl p-2.5 text-micro font-mono",
           FROSTED_CHART_HUD_CARD,
         )}
       >
@@ -493,7 +493,7 @@ export function DrawingPropertiesPopover({
                 value={p1Str}
                 onChange={(e) => setP1Str(e.target.value)}
                 inputMode="decimal"
-                className="h-6 px-1.5 text-[10px] font-mono text-foreground"
+                className="h-6 px-1.5 text-micro font-mono text-foreground"
               />
             </label>
             {hasP2Price && (
@@ -503,7 +503,7 @@ export function DrawingPropertiesPopover({
                   value={p2Str}
                   onChange={(e) => setP2Str(e.target.value)}
                   inputMode="decimal"
-                  className="h-6 px-1.5 text-[10px] font-mono text-foreground"
+                  className="h-6 px-1.5 text-micro font-mono text-foreground"
                 />
               </label>
             )}
@@ -514,7 +514,7 @@ export function DrawingPropertiesPopover({
                   value={p3Str}
                   onChange={(e) => setP3Str(e.target.value)}
                   inputMode="decimal"
-                  className="h-6 px-1.5 text-[10px] font-mono text-foreground"
+                  className="h-6 px-1.5 text-micro font-mono text-foreground"
                 />
               </label>
             )}
@@ -526,7 +526,7 @@ export function DrawingPropertiesPopover({
                     value={slStr}
                     onChange={(e) => setSlStr(e.target.value)}
                     inputMode="decimal"
-                    className="h-6 px-1.5 text-[10px] font-mono text-foreground"
+                    className="h-6 px-1.5 text-micro font-mono text-foreground"
                   />
                 </label>
                 <label className="flex flex-col gap-0.5 text-bull">
@@ -535,7 +535,7 @@ export function DrawingPropertiesPopover({
                     value={tpStr}
                     onChange={(e) => setTpStr(e.target.value)}
                     inputMode="decimal"
-                    className="h-6 px-1.5 text-[10px] font-mono text-foreground"
+                    className="h-6 px-1.5 text-micro font-mono text-foreground"
                   />
                 </label>
               </>
@@ -551,7 +551,7 @@ export function DrawingPropertiesPopover({
                     variant="outline"
                     size="xs"
                     onClick={() => applyRrPreset(r)}
-                    className="h-5 px-1.5 text-[9.5px]"
+                    className="h-5 px-1.5 text-micro"
                   >
                     {`1:${r}`}
                   </Button>
@@ -560,7 +560,7 @@ export function DrawingPropertiesPopover({
             ) : (
               <span />
             )}
-            <Button type="submit" variant="secondary" size="xs" className="h-5 px-2 text-[10px]">
+            <Button type="submit" variant="secondary" size="xs" className="h-5 px-2 text-micro">
               <CheckIcon className="size-3 mr-1" aria-hidden="true" />
               {isVi ? "Áp dụng" : "Apply"}
             </Button>
@@ -581,7 +581,7 @@ export function DrawingPropertiesPopover({
                   variant={active ? "secondary" : "ghost"}
                   size="xs"
                   onClick={() => onUpdate({ fillOpacity: op })}
-                  className="h-5 px-1.5 text-[9.5px] tabular-nums"
+                  className="h-5 px-1.5 text-micro tabular-nums"
                 >
                   {Math.round(op * 100)}%
                 </Button>
@@ -602,7 +602,7 @@ export function DrawingPropertiesPopover({
                 variant={(drawing.fontSize ?? "md") === opt.id ? "secondary" : "ghost"}
                 size="xs"
                 onClick={() => onUpdate({ fontSize: opt.id })}
-                className="h-5 w-5 p-0 text-[10px]"
+                className="h-5 w-5 p-0 text-micro"
               >
                 {opt.label}
               </Button>
@@ -613,7 +613,7 @@ export function DrawingPropertiesPopover({
             variant={activeList.every((d) => d.showBg !== false) ? "secondary" : "ghost"}
             size="xs"
             onClick={() => onUpdate({ showBg: !activeList.every((d) => d.showBg !== false) })}
-            className="h-5 px-1.5 text-[10px]"
+            className="h-5 px-1.5 text-micro"
           >
             {isVi ? "Nền hộp" : "Box BG"}
           </Button>
@@ -629,7 +629,7 @@ export function DrawingPropertiesPopover({
               variant="ghost"
               size="xs"
               onClick={() => onReorder("front")}
-              className="h-5 gap-1 px-1.5 text-[9.5px]"
+              className="h-5 gap-1 px-1.5 text-micro"
             >
               <ArrowUpToLineIcon className="size-3" aria-hidden="true" />
               {isVi ? "Lên trên" : "Front"}
@@ -639,7 +639,7 @@ export function DrawingPropertiesPopover({
               variant="ghost"
               size="xs"
               onClick={() => onReorder("back")}
-              className="h-5 gap-1 px-1.5 text-[9.5px]"
+              className="h-5 gap-1 px-1.5 text-micro"
             >
               <ArrowDownToLineIcon className="size-3" aria-hidden="true" />
               {isVi ? "Xuống dưới" : "Back"}

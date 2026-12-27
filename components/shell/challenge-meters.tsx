@@ -215,7 +215,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {risk.overallStatus === "safe" ? (
-            <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+            <span className="text-micro font-medium text-muted-foreground whitespace-nowrap">
               {isVi ? "An toàn" : "Safe"}
             </span>
           ) : (
@@ -597,7 +597,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
               {/* Prop Firm Reset Countdown badge */}
               <div
-                className="flex items-center justify-center gap-1 text-[11px] w-full px-1.5 py-0.5 rounded-md bg-muted/30 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/45 transition-colors"
+                className="flex items-center justify-center gap-1 text-micro w-full px-1.5 py-0.5 rounded-md bg-muted/30 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/45 transition-colors"
                 title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", isVi ? " VN" : " ICT") || (isVi ? "05:00 VN" : "05:00 ICT")}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${(isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn) || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
                 <ClockIcon className="size-3 shrink-0 text-muted-foreground" />
@@ -619,7 +619,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
               {/* Soft Pause Badge if daily pause model reached breach */}
               {risk.daily.isSoftPause && (risk.daily.status === "breached" || risk.daily.bufferRemaining <= 0) && (
-                <Badge variant="warning" size="sm" className="mt-1 w-full justify-center text-[11px] font-semibold">
+                <Badge variant="warning" size="sm" className="mt-1 w-full justify-center text-micro font-semibold">
                   <ClockIcon className="w-2.5 h-2.5 shrink-0" />
                   <span className="truncate">{isVi ? "TẠM DỪNG (Mở lại sau reset)" : "PAUSED (Resumes after reset)"}</span>
                 </Badge>

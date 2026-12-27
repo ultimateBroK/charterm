@@ -288,7 +288,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
         <div className="flex items-baseline gap-2 min-w-0">
           <DottedMetricLabel
             label="Account Value"
-            className="text-[11px] leading-4 shrink-0"
+            className="text-micro leading-4 shrink-0"
             tooltip={
               isVi
                 ? "Tổng Equity tài khoản Propr hiện tại bao gồm lời/lỗ thả nổi."
@@ -300,7 +300,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
           </span>
         </div>
         <div className="flex items-baseline gap-1.5 shrink-0">
-          <span className="text-[10px] leading-4 text-muted-foreground">Today</span>
+          <span className="text-micro leading-4 text-muted-foreground">Today</span>
           <span
             className={cn(
               "font-sans text-xs leading-4 font-bold tabular-nums lining-nums",
@@ -344,7 +344,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
           />
         </div>
 
-        <div className="grid grid-cols-3 text-[10px] leading-tight">
+        <div className="grid grid-cols-3 text-micro leading-tight">
           <div className="flex items-center gap-1">
             <span className="text-muted-foreground">Max Loss</span>
             <span className="font-sans font-semibold tabular-nums text-foreground">
@@ -377,10 +377,10 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
           <div className="grid grid-cols-2 gap-1">
             {profitTargetUsd != null && (
               <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 min-w-0">
-                <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                <span className="text-micro leading-3 text-muted-foreground truncate">
                   Profit Target
                 </span>
-                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
+                <span className="font-sans text-micro leading-3.5 tabular-nums lining-nums truncate">
                   <span className={profitEarnedUsd >= 0 ? "text-bull font-semibold" : "text-bear font-semibold"}>
                     {profitEarnedUsd < 0 ? `-${formatUsd(profitEarnedUsd)}` : formatUsd(profitEarnedUsd)}
                   </span>
@@ -391,10 +391,10 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
 
             {dailyMaxLossUsd > 0 && (
               <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 min-w-0">
-                <span className="text-[10px] leading-3 text-muted-foreground truncate">
+                <span className="text-micro leading-3 text-muted-foreground truncate">
                   Daily Loss
                 </span>
-                <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
+                <span className="font-sans text-micro leading-3.5 tabular-nums lining-nums truncate">
                   <span
                     className={cn(
                       "font-semibold",
@@ -416,10 +416,10 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
 
         <div className="grid grid-cols-3 gap-1">
           <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
-            <span className="text-[10px] leading-3 text-muted-foreground truncate">
+            <span className="text-micro leading-3 text-muted-foreground truncate">
               Drawdown Used
             </span>
-            <span className="font-sans text-[11px] leading-3.5 tabular-nums lining-nums truncate">
+            <span className="font-sans text-micro leading-3.5 tabular-nums lining-nums truncate">
               <span
                 className={cn(
                   "font-semibold",
@@ -437,12 +437,12 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
           </div>
 
           <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
-            <span className="text-[10px] leading-3 text-muted-foreground truncate">
+            <span className="text-micro leading-3 text-muted-foreground truncate">
               Unrealized PnL
             </span>
             <span
               className={cn(
-                "font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums truncate",
+                "font-sans text-micro leading-3.5 font-semibold tabular-nums lining-nums truncate",
                 derivedRisk.totalUnrealizedPnl > 0
                   ? "text-bull"
                   : derivedRisk.totalUnrealizedPnl < 0
@@ -457,7 +457,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
           <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
             <DottedMetricLabel
               label="Margin Ratio"
-              className="text-[10px] leading-3 truncate"
+              className="text-micro leading-3 truncate"
               tooltip={
                 isVi
                   ? "Tỷ lệ ký quỹ sử dụng hiện tại so với vốn ròng."
@@ -466,7 +466,7 @@ const ProprAccountFooter = memo(function ProprAccountFooter({
             />
             <span
               className={cn(
-                "inline-flex items-center gap-1 font-sans text-[11px] leading-3.5 font-semibold tabular-nums lining-nums truncate",
+                "inline-flex items-center gap-1 font-sans text-micro leading-3.5 font-semibold tabular-nums lining-nums truncate",
                 derivedRisk.marginRatio >= 0.8
                   ? "text-bear"
                   : derivedRisk.marginRatio >= 0.5
@@ -1067,7 +1067,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           {attachedSignalId && !reduceOnly && (
             <div
               data-slot="propr-attached-signal"
-              className="flex items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-[10.5px] shrink-0"
+              className="flex items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-micro shrink-0"
             >
               <span className="font-mono text-foreground truncate">
                 {isVi ? "Gắn tín hiệu:" : "Signal:"} {attachedSignalId}
@@ -1086,7 +1086,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           )}
           {/* Optional compact Propr Account Selector when multiple Propr accounts exist */}
           {proprSnapshot && proprSnapshot.accounts.length > 1 && (
-            <div className="flex items-center justify-between gap-2 text-[11px] shrink-0">
+            <div className="flex items-center justify-between gap-2 text-micro shrink-0">
               <span className="text-muted-foreground truncate">
                 {isVi ? "Tài khoản:" : "Account:"}
               </span>
@@ -1098,7 +1098,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                       variant="outline"
                       size="xs"
                       data-slot="propr-account-switcher"
-                      className="h-6 px-2 gap-1 text-[11px] font-medium min-w-0 max-w-[215px]"
+                      className="h-6 px-2 gap-1 text-micro font-medium min-w-0 max-w-[215px]"
                     >
                       <span className="truncate">
                         {resolveProprLocalizedText(selectedProprAccount?.label, "Propr")}
@@ -1148,11 +1148,11 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
 
           {/* Unsupported symbol notice */}
           {!symbolSupported && (
-            <Alert variant="plain" tone="warning" className="text-[11px] shrink-0">
+            <Alert variant="plain" tone="warning" className="text-micro shrink-0">
               <Alert.Icon>
                 <AlertTriangleIcon className="size-3.5" />
               </Alert.Icon>
-              <Alert.Description className="text-[11px] leading-snug">
+              <Alert.Description className="text-micro leading-snug">
                 {isVi
                   ? `${symbol} chưa có trên Propr (hỗ trợ XAUUSD, XAGUSD, BTCUSD, ETHUSD, SOLUSD, NAS100...).`
                   : `${symbol} is not listed on Propr (supports XAUUSD, XAGUSD, BTCUSD, ETHUSD, SOLUSD, NAS100...).`}
@@ -1174,7 +1174,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <span className="capitalize">{orderKind}</span>
                       {orderKind === "chase" && (
-                        <Badge variant="warning" size="sm" className="h-4 px-1 text-[9px] font-bold">
+                        <Badge variant="warning" size="sm" className="h-4 px-1 text-micro font-bold">
                           BETA
                         </Badge>
                       )}
@@ -1202,7 +1202,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                     >
                       <span>{item.label}</span>
                       {"beta" in item && item.beta && (
-                        <Menu.Badge className="bg-warning/15 text-warning text-[10px] font-bold">
+                        <Menu.Badge className="bg-warning/15 text-warning text-micro font-bold">
                           BETA
                         </Menu.Badge>
                       )}
@@ -1227,7 +1227,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   <Badge
                     variant="outline"
                     size="sm"
-                    className="h-4 px-1 text-[9px] font-semibold tracking-tight text-muted-foreground shrink-0 whitespace-nowrap"
+                    className="h-4 px-1 text-micro font-semibold tracking-tight text-muted-foreground shrink-0 whitespace-nowrap"
                   >
                     AUTO MAX
                   </Badge>
@@ -1298,8 +1298,8 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
 
           {/* 2b. Chase Runtime Notice Banner */}
           <CollapsibleContent open={orderKind === "chase"} keepMountedAfterOpen fast className="shrink-0">
-            <Alert variant="plain" tone="warning" className="text-[11px] rounded-lg px-2.5 py-1.5">
-              <Alert.Description className="text-[11px] leading-snug font-medium">
+            <Alert variant="plain" tone="warning" className="text-micro rounded-lg px-2.5 py-1.5">
+              <Alert.Description className="text-micro leading-snug font-medium">
                 {isVi
                   ? "Chase chạy trên trình duyệt — giữ tab này mở ở đúng thị trường và tài khoản, nếu không lệnh sẽ ngừng tự đuổi giá."
                   : "Chase runs in your browser — keep this tab open on this market and account, or your orders will stop being chased."}
@@ -1345,13 +1345,13 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             ) : (
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2 leading-none">
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="text-micro font-medium text-muted-foreground">
                     {isVi ? "Khối lượng" : "Order Size"}
                   </span>
                   <button
                     type="button"
                     onClick={handleToggleDenomination}
-                    className="inline-flex items-center gap-1 rounded-sm text-[11px] font-sans font-semibold tabular-nums lining-nums text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex items-center gap-1 rounded-sm text-micro font-sans font-semibold tabular-nums lining-nums text-muted-foreground hover:text-foreground transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     title={
                       denomination === "quote"
                         ? `Switch to ${assetMeta.base}`
@@ -1451,7 +1451,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   aria-label={isVi ? "Phần trăm vị thế" : "Position percentage"}
                   className="ps-1.5! pe-0.5! text-right font-sans text-xs font-semibold tabular-nums lining-nums"
                 />
-                <Input.Addon align="end" className="ms-0! ps-0! pe-1.5! text-[10px] font-semibold">
+                <Input.Addon align="end" className="ms-0! ps-0! pe-1.5! text-micro font-semibold">
                   %
                 </Input.Addon>
               </Input.Group>
@@ -1461,7 +1461,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                 variant="outline"
                 size="xs"
                 onClick={() => applyBuyingPowerPct(100)}
-                className="h-6 px-2 text-[10px] font-bold tracking-wider uppercase shrink-0 backdrop-blur-none"
+                className="h-6 px-2 text-micro font-bold r shrink-0 backdrop-blur-none"
               >
                 MAX
               </Button>
@@ -1469,7 +1469,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           </div>
 
           {/* 4. Order Size (Chase) / Buying Power / Current Position */}
-          <div className="flex flex-col gap-0.5 px-0.5 text-[11px] leading-4 shrink-0">
+          <div className="flex flex-col gap-0.5 px-0.5 text-micro leading-4 shrink-0">
             {orderKind === "chase" && (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground">Order Size</span>
@@ -1573,7 +1573,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   setLimitPriceInput(sanitizeDecimalInput(e.target.value, assetMeta.priceDecimals + 2))
                 }
                 aria-label={isVi ? "Giá Limit (USDC)" : "Limit price (USDC)"}
-                className="px-2! text-right font-sans text-[13px] font-bold tabular-nums lining-nums text-foreground"
+                className="px-2! text-right font-sans text-body font-bold tabular-nums lining-nums text-foreground"
               />
               <Input.Addon align="end" className="ms-0! ps-0! pe-1.5!">
                 <Button
@@ -1592,7 +1592,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               </Input.Addon>
             </Input.Group>
             {showLimitCrossWarning && (
-              <p className="text-[11px] leading-snug text-warn px-0.5">
+              <p className="text-micro leading-snug text-warn px-0.5">
                 {isVi
                   ? `Giá đặt đang ${isBuy ? "cao hơn" : "thấp hơn"} giá thị trường, lệnh có thể khớp ngay quanh ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}.`
                   : `Your target is ${isBuy ? "above" : "below"} the last price, so this fills immediately at about ${formatPrice(liveMarkPrice, assetMeta.priceDecimals)}, not at your target.`}
@@ -1601,7 +1601,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
           </CollapsibleContent>
 
           <CollapsibleContent open={orderKind === "chase"} keepMountedAfterOpen fast className="shrink-0">
-            <div className="flex items-center justify-between px-0.5 text-[11px] leading-4">
+            <div className="flex items-center justify-between px-0.5 text-micro leading-4">
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 <ZapIcon className="size-3.5 text-warn" />
                 <span>Chase Price ({isBuy ? "Bid" : "Ask"})</span>
@@ -1641,7 +1641,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                     label="Reduce Only"
                     className="rounded-full shrink-0"
                   />
-                  <span className="text-[11px] font-semibold text-foreground truncate">
+                  <span className="text-micro font-semibold text-foreground truncate">
                     Reduce Only
                   </span>
                 </button>
@@ -1667,7 +1667,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                     label="Take Profit / Stop Loss"
                     className="rounded-full shrink-0"
                   />
-                  <span className="text-[11px] font-semibold text-foreground truncate">
+                  <span className="text-micro font-semibold text-foreground truncate">
                     TP / SL
                   </span>
                   <span className="sr-only">Take Profit / Stop Loss</span>
@@ -1716,16 +1716,16 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             <Alert
               variant="plain"
               tone={feedback.tone === "error" ? "destructive" : feedback.tone}
-              className="text-[11px] shrink-0"
+              className="text-micro shrink-0"
             >
-              <Alert.Description className="text-[11px] leading-snug">
+              <Alert.Description className="text-micro leading-snug">
                 {feedback.message}
               </Alert.Description>
             </Alert>
           )}
 
           {/* 7. Order Telemetry Summary (Compact 4-row grid) */}
-          <div className="flex flex-col gap-0.5 px-0.5 pt-0.5 text-[11px] leading-4 shrink-0">
+          <div className="flex flex-col gap-0.5 px-0.5 pt-0.5 text-micro leading-4 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <DottedMetricLabel
                 label="Estimated Breach Price"
@@ -1784,7 +1784,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                       : "Maximum price slippage tolerated when executing this market order."
                   }
                 />
-                <div className="flex items-center gap-1.5 font-sans font-semibold text-[11px] tabular-nums lining-nums">
+                <div className="flex items-center gap-1.5 font-sans font-semibold text-micro tabular-nums lining-nums">
                   {editingSlippage ? (
                     <Input.Group size="sm" className="w-20 h-5.5 rounded-md border-0! shadow-none! bg-muted/40">
                       <Input
@@ -1804,10 +1804,10 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                             setEditingSlippage(false);
                           }
                         }}
-                        className="ps-1.5! pe-0.5! text-right text-[11px] font-sans font-semibold tabular-nums"
+                        className="ps-1.5! pe-0.5! text-right text-micro font-sans font-semibold tabular-nums"
                         autoFocus
                       />
-                      <Input.Addon align="end" className="ms-0! ps-0! pe-1.5! text-[10px]">
+                      <Input.Addon align="end" className="ms-0! ps-0! pe-1.5! text-micro">
                         %
                       </Input.Addon>
                     </Input.Group>
@@ -1887,7 +1887,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                       aria-pressed={timeInForce === tif}
                       data-active={timeInForce === tif || undefined}
                       onClick={() => setTimeInForce(tif)}
-                      className="h-6 px-2 text-[11px] font-mono backdrop-blur-none"
+                      className="h-6 px-2 text-micro font-mono backdrop-blur-none"
                     >
                       {tif}
                     </Button>

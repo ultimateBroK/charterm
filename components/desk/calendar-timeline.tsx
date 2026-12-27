@@ -440,7 +440,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
               <span className="block text-micro text-muted-foreground @min-[680px]/agenda:sr-only">
                 {t.calendar.previous}
               </span>
-              <span className="block truncate font-mono text-[12.5px] @min-[680px]/agenda:text-[13px] tabular-nums text-muted-foreground">
+              <span className="block truncate font-mono text-body @min-[680px]/agenda:text-body tabular-nums text-muted-foreground">
                 {prevText}
               </span>
             </span>
@@ -449,7 +449,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
               <span className="block text-micro text-muted-foreground @min-[680px]/agenda:sr-only">
                 {t.calendar.forecast}
               </span>
-              <span className="block truncate font-mono text-[12.5px] @min-[680px]/agenda:text-[13px] tabular-nums text-foreground/85">
+              <span className="block truncate font-mono text-body @min-[680px]/agenda:text-body tabular-nums text-foreground/85">
                 {cell(e.forecast)}
               </span>
             </span>
@@ -461,7 +461,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
               <span className="flex flex-wrap items-center gap-1.5 @min-[680px]/agenda:justify-end">
                 <span
                   className={cn(
-                    "truncate font-mono text-[12.5px] @min-[680px]/agenda:text-[13px] tabular-nums",
+                    "truncate font-mono text-body @min-[680px]/agenda:text-body tabular-nums",
                     !e.actual?.trim() && "text-muted-foreground",
                     e.actual?.trim() && tone === "beat" && "font-semibold text-bull",
                     e.actual?.trim() && tone === "miss" && "font-semibold text-bear",
@@ -475,7 +475,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
                 {surprise ? (
                   <span
                     className={cn(
-                      "shrink-0 rounded border px-1.5 py-0 font-mono text-[11px] font-semibold tabular-nums leading-tight",
+                      "shrink-0 rounded border px-1.5 py-0 font-mono text-micro font-semibold tabular-nums leading-tight",
                       surprise.direction === "beat"
                         ? "border-bull/35 bg-bull/14 text-bull"
                         : surprise.direction === "miss"
@@ -514,38 +514,38 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
               {e.impact}
             </span>
           </div>
-          <p className="text-[13px] font-semibold leading-snug text-foreground">
+          <p className="text-body font-semibold leading-snug text-foreground">
             {e.title}
           </p>
           <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-2 font-mono tabular-nums">
             <div>
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="block text-micro text-muted-foreground">
                 {t.calendar.previous}
               </span>
               <span className="font-semibold text-foreground">{prevText}</span>
             </div>
             <div>
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="block text-micro text-muted-foreground">
                 {t.calendar.forecast}
               </span>
               <span className="font-semibold text-foreground">{cell(e.forecast)}</span>
             </div>
             <div>
-              <span className="block text-[11px] text-muted-foreground">
+              <span className="block text-micro text-muted-foreground">
                 {t.calendar.actual}
               </span>
               <span className="font-semibold text-foreground">{actualDisplay}</span>
             </div>
           </div>
           {isMissingActualStale ? (
-            <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[11px] leading-snug text-warn">
+            <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-micro leading-snug text-warn">
               {isVi
                 ? "Nguồn chưa cập nhật số thực tế (sự kiện có thể đã dời lịch nghỉ lễ — thử đổi nguồn FXEmpire trong Bộ lọc)."
                 : "No actual reported by source (event may have been rescheduled for a holiday — try FXEmpire in Filters)."}
             </p>
           ) : null}
           {sessionTag ? (
-            <div className="flex items-center justify-between border-t border-border/50 pt-1.5 text-[11px]">
+            <div className="flex items-center justify-between border-t border-border/50 pt-1.5 text-micro">
               <span className="text-muted-foreground">{t.sessions.timelineSessions}</span>
               <span className="font-mono font-semibold text-info">{sessionTag}</span>
             </div>
@@ -647,7 +647,7 @@ function TimeClusterBlock({
         <div className="flex items-baseline gap-2 font-mono tabular-nums">
           <span
             className={cn(
-              "text-[14px] @min-[680px]/agenda:text-[15px] font-semibold leading-none",
+              "text-heading @min-[680px]/agenda:text-[15px] font-semibold leading-none",
               cluster.hasLive
                 ? "text-warn"
                 : cluster.isNextSlot
@@ -666,7 +666,7 @@ function TimeClusterBlock({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+        <div className="flex items-center gap-1.5 font-mono text-micro tabular-nums">
           <span
             className={cn(
               "font-medium whitespace-nowrap",
@@ -890,7 +890,7 @@ export function CalendarTimeline({
       className="flex items-center gap-2.5 bg-primary/[0.06] border-y border-primary/25 px-4 py-1.5"
     >
       <span className="size-1.5 rounded-full bg-primary shrink-0" />
-      <span className="font-mono text-[11px] font-medium text-primary">
+      <span className="font-mono text-micro font-medium text-primary">
         {isVi ? "Bây giờ" : "Now"}
       </span>
       <span className="h-px flex-1 bg-primary/30" />

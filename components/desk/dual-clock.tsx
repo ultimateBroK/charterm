@@ -59,7 +59,7 @@ export function DualClock({
       return (
         <span
           className={cn(
-            "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground md:inline-flex lg:text-[11px]",
+            "hidden items-center gap-1.5 font-mono text-micro tabular-nums text-muted-foreground md:inline-flex lg:text-micro",
             className,
           )}
           aria-hidden
@@ -84,7 +84,7 @@ export function DualClock({
       return (
         <span
           className={cn(
-            "font-mono text-[11px] tabular-nums text-muted-foreground",
+            "font-mono text-micro tabular-nums text-muted-foreground",
             className,
           )}
           aria-hidden
@@ -109,7 +109,7 @@ export function DualClock({
       >
         {!localOnly ? (
           <div className="min-w-0">
-            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="text-micro font-medium text-muted-foreground">
               {LABEL_UTC}
             </p>
             <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
@@ -118,7 +118,7 @@ export function DualClock({
           </div>
         ) : null}
         <div className={cn("min-w-0", !localOnly && "text-right")}>
-          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="text-micro font-medium text-muted-foreground">
             {LABEL_UTC7}
           </p>
           <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-primary/95 leading-tight">
@@ -137,7 +137,7 @@ export function DualClock({
     return (
       <span
         className={cn(
-          "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground md:inline-flex lg:text-[11px]",
+          "hidden items-center gap-1.5 font-mono text-micro tabular-nums text-muted-foreground md:inline-flex lg:text-micro",
           className,
         )}
         title={
@@ -172,7 +172,7 @@ export function DualClock({
     return (
       <span
         className={cn(
-          "inline-flex items-baseline gap-1 font-mono text-[11px] tabular-nums text-muted-foreground",
+          "inline-flex items-baseline gap-1 font-mono text-micro tabular-nums text-muted-foreground",
           className,
         )}
       >
@@ -203,10 +203,10 @@ export function DualClock({
       {!localOnly ? (
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            <p className="text-micro font-medium text-muted-foreground">
               {LABEL_UTC}
             </p>
-            <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc}</span>
+            <span className="text-micro font-mono text-muted-foreground">{dateOnlyUtc}</span>
           </div>
           <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
             <TimeFlow time={timePair.utc} duration={280} className="font-mono" />
@@ -215,8 +215,8 @@ export function DualClock({
       ) : null}
       <div className={cn("min-w-0", !localOnly && "text-right")}>
         <div className={cn("flex items-center gap-1.5", !localOnly && "justify-end")}>
-          <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc7}</span>
-          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+          <span className="text-micro font-mono text-muted-foreground">{dateOnlyUtc7}</span>
+          <p className="text-micro font-medium text-muted-foreground">
             {LABEL_UTC7}
           </p>
         </div>

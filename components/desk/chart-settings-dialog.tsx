@@ -140,7 +140,7 @@ function OverlayOptions<T extends string>({
             aria-pressed={value === key}
             disabled={disabled}
             onClick={() => onChange(key)}
-            className={cn("h-auto min-h-9 whitespace-normal px-1 py-1 text-[12px]", SETTINGS_SEGMENT)}
+            className={cn("h-auto min-h-9 whitespace-normal px-1 py-1 text-caption", SETTINGS_SEGMENT)}
           >
             {title}
           </Button>
@@ -247,7 +247,7 @@ export function ChartSettingsDialog({
     <div className="flex items-center justify-between gap-3 py-3">
       <div className="min-w-0">
         <div className="text-xs font-medium">{label}</div>
-        {description && <p className="mt-0.5 text-[12px] text-muted-foreground">{description}</p>}
+        {description && <p className="mt-0.5 text-caption text-muted-foreground">{description}</p>}
       </div>
       <Switch
         label={label}
@@ -363,7 +363,7 @@ export function ChartSettingsDialog({
                   key={value}
                   value={value}
                   aria-label={label}
-                  className="px-1 text-[12px] sm:px-0 sm:text-xs data-active:text-primary"
+                  className="px-1 text-caption sm:px-0 sm:text-xs data-active:text-primary"
                 >
                   {short ? (
                     <>
@@ -399,7 +399,7 @@ export function ChartSettingsDialog({
                       >
                         <span>
                           <span className="block text-xs font-semibold">{name}</span>
-                          <span className="text-[12px] text-muted-foreground">{detail}</span>
+                          <span className="text-caption text-muted-foreground">{detail}</span>
                         </span>
                         {source === dataSource && <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />}
                       </button>
@@ -480,7 +480,7 @@ export function ChartSettingsDialog({
                       variant="ghost"
                       size="xs"
                       onClick={handleClearIndicators}
-                      className="h-8 px-2 text-[12px] gap-1 text-muted-foreground hover:text-foreground"
+                      className="h-8 px-2 text-caption gap-1 text-muted-foreground hover:text-foreground"
                     >
                       <RotateCcwIcon className="size-3" />
                       <span>{isVi ? "Tắt tất cả" : "Turn off all"}</span>
@@ -509,7 +509,7 @@ export function ChartSettingsDialog({
                               <div className="flex items-center gap-2 py-3 sm:gap-4">
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xs font-semibold leading-snug">{name}</div>
-                                  <p id={id} className="mt-1 text-[12px] leading-snug text-muted-foreground">
+                                  <p id={id} className="mt-1 text-caption leading-snug text-muted-foreground">
                                     {isVi ? item.descVi : item.descEn}
                                     {hidden && (
                                       <span className="block font-medium text-foreground/80 sm:ml-2 sm:inline sm:border-l sm:border-border-strong sm:pl-2">
@@ -559,7 +559,7 @@ export function ChartSettingsDialog({
                                             size="sm"
                                             aria-pressed={expandedIndicatorTab === tab}
                                             onClick={() => setExpandedIndicatorTab(tab)}
-                                            className={cn("h-8 px-2 text-[12px]", SETTINGS_SEGMENT)}
+                                            className={cn("h-8 px-2 text-caption", SETTINGS_SEGMENT)}
                                           >
                                             {tab === "inputs" ? (isVi ? "Thông số" : "Inputs") : (isVi ? "Hiển thị" : "Style")}
                                           </Button>
@@ -569,7 +569,7 @@ export function ChartSettingsDialog({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => onIndicatorParamsChange(resetIndicatorParam(indicatorParams, item.key))}
-                                        className="h-8 gap-1 px-1 text-[12px] text-muted-foreground"
+                                        className="h-8 gap-1 px-1 text-caption text-muted-foreground"
                                       >
                                         <RotateCcwIcon className="size-3.5" aria-hidden />
                                         {isVi ? "Đặt lại" : "Reset"}
@@ -718,7 +718,7 @@ export function ChartSettingsDialog({
                         variant="ghost"
                         size="xs"
                         onClick={() => onChartAppearanceChange({ ...DEFAULT_CHART_APPEARANCE })}
-                        className="h-8 px-2 text-[12px] gap-1 text-muted-foreground hover:text-foreground"
+                        className="h-8 px-2 text-caption gap-1 text-muted-foreground hover:text-foreground"
                       >
                         <RotateCcwIcon className="size-3" />
                         <span>{isVi ? "Đặt lại" : "Reset"}</span>
@@ -764,7 +764,7 @@ export function ChartSettingsDialog({
                               <div className="text-xs font-semibold text-foreground leading-snug">
                                 {isVi ? tpl.labelVi : tpl.labelEn}
                               </div>
-                              <p className="text-[12px] text-muted-foreground leading-snug mt-0.5">
+                              <p className="text-caption text-muted-foreground leading-snug mt-0.5">
                                 {isVi ? tpl.descVi : tpl.descEn}
                               </p>
                             </div>
@@ -903,7 +903,7 @@ export function ChartSettingsDialog({
                       <div className="text-xs font-semibold text-foreground leading-snug">
                         {isVi ? "Lưới biểu đồ" : "Chart grid"}
                       </div>
-                      <div className="text-[12px] text-muted-foreground leading-snug">
+                      <div className="text-caption text-muted-foreground leading-snug">
                         {isVi
                           ? "Bật hoặc tắt các đường kẻ ngang/dọc trên nền biểu đồ"
                           : "Toggle horizontal price and vertical time gridlines"}
@@ -926,7 +926,7 @@ export function ChartSettingsDialog({
                         <div className="text-xs font-semibold text-foreground leading-snug">
                           {isVi ? "Vạch nghỉ phiên" : "Session breaks"}
                         </div>
-                        <div className="text-[12px] text-muted-foreground leading-snug">
+                        <div className="text-caption text-muted-foreground leading-snug">
                           {isVi
                             ? "Hiển thị đường phân cách hết phiên, sang ngày, cuối tuần và nghỉ lễ"
                             : "Show vertical dividers for session breaks, weekends, and holidays"}
@@ -942,7 +942,7 @@ export function ChartSettingsDialog({
                   </div>
                   <CollapsibleContent open={chartAppearance.showMarketBreaks !== false} fast>
                     <div className="flex items-center justify-between gap-2.5 px-3 py-2">
-                      <span className="text-[12px] text-muted-foreground">
+                      <span className="text-caption text-muted-foreground">
                         {isVi ? "Hiện nhãn ngày trên vạch nghỉ" : "Show date label on break dividers"}
                       </span>
                       <Switch
@@ -964,7 +964,7 @@ export function ChartSettingsDialog({
                       <div className="text-xs font-semibold text-foreground leading-snug">
                         {isVi ? "Màu nền biểu đồ" : "Chart background"}
                       </div>
-                      <div className="text-[12px] text-muted-foreground leading-snug">
+                      <div className="text-caption text-muted-foreground leading-snug">
                         {chartAppearance.background
                           ? effectiveBg.toUpperCase()
                           : isVi
@@ -987,7 +987,7 @@ export function ChartSettingsDialog({
                         aria-pressed={chartAppearance.background === null}
                         onClick={() => updateAppearance({ background: null })}
                         className={cn(
-                          "h-7 px-2 rounded-md text-[12px]",
+                          "h-7 px-2 rounded-md text-caption",
                           SETTINGS_SEGMENT,
                         )}
                       >
@@ -996,7 +996,7 @@ export function ChartSettingsDialog({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[12px] text-muted-foreground">
+                    <span className="text-caption text-muted-foreground">
                       {isVi ? "Màu nền" : "Colors"}
                     </span>
                     {BG_SWATCHES.map((hex) => {
@@ -1076,11 +1076,11 @@ export function ChartSettingsDialog({
                       </div>
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] text-muted-foreground">
+                          <span className="text-caption text-muted-foreground">
                             {isVi ? "Thân nến" : "Body"}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[12px] text-foreground">
+                            <span className="font-mono text-caption text-foreground">
                               {candle.body}
                             </span>
                             <input
@@ -1096,7 +1096,7 @@ export function ChartSettingsDialog({
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] text-muted-foreground">
+                          <span className="text-caption text-muted-foreground">
                             {isVi ? "Viền nến" : "Border"}
                           </span>
                           <div className="flex items-center gap-2">
@@ -1125,11 +1125,11 @@ export function ChartSettingsDialog({
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] text-muted-foreground">
+                          <span className="text-caption text-muted-foreground">
                             {isVi ? "Râu nến" : "Wick"}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-[12px] text-foreground">
+                            <span className="font-mono text-caption text-foreground">
                               {candle.wick}
                             </span>
                             <input

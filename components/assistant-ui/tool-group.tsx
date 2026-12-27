@@ -255,7 +255,7 @@ function ToolGroupTrigger({
         {(resolvedStatus === "incomplete" || resolvedStatus === "requires-action") && (
           <span
             className={cn(
-              "font-mono text-[11px] font-medium tabular-nums",
+              "font-mono text-micro font-medium tabular-nums",
               resolvedStatus === "incomplete" ? "text-destructive" : "text-warn",
             )}
           >
@@ -263,7 +263,7 @@ function ToolGroupTrigger({
           </span>
         )}
         {resolvedStatus !== "running" && durationText && (
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span className="font-mono text-micro text-muted-foreground tabular-nums">
             {durationText}
           </span>
         )}

@@ -36,7 +36,7 @@ import {
 
 const DECK_LABEL: Record<SettingsDeckId, { vi: string; en: string }> = {
   desk: { vi: "Desk", en: "Desk" },
-  ai: { vi: "AI Copilot", en: "AI Copilot" },
+  ai: { vi: "Trợ lý", en: "Assistant" },
   audio: { vi: "Audio Studio", en: "Audio Studio" },
   mt5: { vi: "MT5 Bridge", en: "MT5 Bridge" },
   telegram: { vi: "Telegram", en: "Telegram" },
@@ -185,7 +185,7 @@ export function SettingsHeader({
                   <XIcon className="size-3.5" aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden sm:inline-flex items-center font-mono text-[11px] text-muted-foreground">
+                <kbd className="hidden sm:inline-flex items-center font-mono text-micro text-muted-foreground">
                   /
                 </kbd>
               )}
@@ -235,12 +235,12 @@ export function SettingsHeader({
                         <p className="text-xs font-medium leading-snug">
                           {isVi ? entry.titleVi : entry.titleEn}
                         </p>
-                        <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                        <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                           {isVi ? entry.hintVi : entry.hintEn}
                         </p>
                       </div>
                       <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-                        <span className={cn("rounded-md px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground", FROSTED_PANEL_CHIP)}>
+                        <span className={cn("rounded-md px-1.5 py-0.5 font-mono text-micro text-muted-foreground", FROSTED_PANEL_CHIP)}>
                           {DECK_LABEL[entry.deck][isVi ? "vi" : "en"]}
                         </span>
                         {selected && (
@@ -281,7 +281,7 @@ export function SettingsHeader({
               iconOn={<Volume2Icon className="size-3.5 shrink-0" aria-hidden="true" />}
               iconOff={<VolumeXIcon className="size-3.5 shrink-0" aria-hidden="true" />}
             />
-            <span className="hidden sm:inline tabular-nums text-[11px]">
+            <span className="hidden sm:inline tabular-nums text-micro">
               {soundOn ? `${Math.round(tradingSound.volume * 100)}%` : isVi ? "Tắt" : "Muted"}
             </span>
           </Button>

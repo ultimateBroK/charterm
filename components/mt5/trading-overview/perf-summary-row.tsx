@@ -37,10 +37,10 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
     >
       <Kpi className="gap-0.5">
         <Kpi.Header>
-          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+          <Kpi.Title className="text-micro font-semibold ">
             Payoff
           </Kpi.Title>
-          <Kpi.Actions className="text-[11px] font-mono text-muted-foreground">
+          <Kpi.Actions className="text-micro font-mono text-muted-foreground">
             {isVi ? "thắng / thua" : "win / loss"}
           </Kpi.Actions>
         </Kpi.Header>
@@ -61,10 +61,10 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
 
       <Kpi className="gap-0.5">
         <Kpi.Header>
-          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+          <Kpi.Title className="text-micro font-semibold ">
             Win rate
           </Kpi.Title>
-          <Kpi.Actions className="text-[11px] font-mono text-muted-foreground inline-flex items-baseline gap-0.5">
+          <Kpi.Actions className="text-micro font-mono text-muted-foreground inline-flex items-baseline gap-0.5">
             <RollingNumber value={data.winsCount} format={{ maximumFractionDigits: 0 }} duration={280} />W /{" "}
             <RollingNumber value={data.lossesCount} format={{ maximumFractionDigits: 0 }} duration={280} />L
           </Kpi.Actions>
@@ -80,10 +80,10 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
 
       <Kpi className="gap-0.5">
         <Kpi.Header>
-          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+          <Kpi.Title className="text-micro font-semibold ">
             Profit factor
           </Kpi.Title>
-          <Kpi.Actions className="text-[11px] font-mono text-muted-foreground inline-flex items-baseline gap-1">
+          <Kpi.Actions className="text-micro font-mono text-muted-foreground inline-flex items-baseline gap-1">
             <span>avg</span>
             <RollingNumber
               value={avgWin}
@@ -108,10 +108,10 @@ export function PerfSummaryRow({ data, history, isVi }: PerfSummaryRowProps) {
 
       <Kpi className="gap-0.5">
         <Kpi.Header>
-          <Kpi.Title className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+          <Kpi.Title className="text-micro font-semibold ">
             {isVi ? "Tổng Pips" : "Cumulative"}
           </Kpi.Title>
-          <Kpi.Actions className="text-[11px] font-mono text-muted-foreground">
+          <Kpi.Actions className="text-micro font-mono text-muted-foreground">
             pips
           </Kpi.Actions>
         </Kpi.Header>

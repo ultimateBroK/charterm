@@ -37,10 +37,10 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
   return (
     <Card as="section" className="overflow-hidden min-w-0">
       <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/75">
-        <h4 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+        <h4 className="text-micro font-semibold text-muted-foreground truncate">
           {isVi ? "Phiên · UTC+7" : "Sessions · UTC+7"}
         </h4>
-        <span className="text-[11px] text-muted-foreground/80 shrink-0">
+        <span className="text-micro text-muted-foreground/80 shrink-0">
           {isVi ? "tích luỹ" : "cumulative"}
         </span>
       </header>
@@ -53,7 +53,7 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
           return (
             <div
               key={sess.name}
-              className="grid grid-cols-[minmax(0,1fr)_auto_56px_74px] items-center gap-3 px-3.5 py-2 text-[11px]"
+              className="grid grid-cols-[minmax(0,1fr)_auto_56px_74px] items-center gap-3 px-3.5 py-2 text-micro"
             >
               <span className="font-semibold text-foreground truncate">{sess.name}</span>
               <span className="font-mono text-muted-foreground/80 text-right tabular-nums whitespace-nowrap">
@@ -76,7 +76,7 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
         })}
 
         {emptySessions.length > 0 && (
-          <div className="px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="px-3 py-2 text-micro text-muted-foreground">
             {isVi
               ? `Chưa có lệnh ở ${emptySessions.map((s) => s.name).join(" / ")} tuần này`
               : `No trades in ${emptySessions.map((s) => s.name).join(" / ")} this week`}

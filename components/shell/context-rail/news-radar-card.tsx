@@ -130,7 +130,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {redCount > 0 && (
-            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-[11px] font-sans font-medium">
+            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-micro font-sans font-medium">
               <RollingNumber value={redCount} className="font-mono" />
               <span>{isVi ? "Đỏ" : "High"}</span>
             </Badge>
@@ -183,7 +183,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
               {groupByDateAndTime(events, (ev) => ev.at).map((group) => (
                 <div key={group.date} className="flex flex-col gap-1">
                   <div className="flex items-center gap-1.5 px-0.5">
-                    <span className="font-mono tabular-nums text-[11px] font-semibold text-muted-foreground whitespace-nowrap">
+                    <span className="font-mono tabular-nums text-micro font-semibold text-muted-foreground whitespace-nowrap">
                       {group.date}
                     </span>
                     <span className="h-px flex-1 bg-border-subtle" aria-hidden="true" />
@@ -208,7 +208,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                             : FROSTED_PANEL_SUBCARD,
                         )}
                       >
-                        <div className={cn("flex items-center justify-between gap-1.5 px-2 py-1 border-b border-border-subtle/70 dark:border-white/[0.08] text-[11px] font-mono tabular-nums", FROSTED_PANEL_CHROME)}>
+                        <div className={cn("flex items-center justify-between gap-1.5 px-2 py-1 border-b border-border-subtle/70 dark:border-white/[0.08] text-micro font-mono tabular-nums", FROSTED_PANEL_CHROME)}>
                           <span className="font-semibold text-foreground whitespace-nowrap">
                             {slot.time}
                           </span>
@@ -269,7 +269,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                   />
                                   <span
                                     className={cn(
-                                      "text-[11px] font-mono tabular-nums shrink-0",
+                                      "text-micro font-mono tabular-nums shrink-0",
                                       isHigh
                                         ? "font-semibold text-bear"
                                         : isMedium
@@ -279,12 +279,12 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                   >
                                     {ev.currency}
                                   </span>
-                                  <span className="text-[11px] text-foreground font-medium leading-tight truncate">
+                                  <span className="text-micro text-foreground font-medium leading-tight truncate">
                                     {ev.title}
                                   </span>
                                 </div>
 
-                                <div className="pl-3 text-[11px] font-mono tabular-nums text-muted-foreground truncate">
+                                <div className="pl-3 text-micro font-mono tabular-nums text-muted-foreground truncate">
                                   {ev.actual ? (
                                     <span>
                                       <span className="text-foreground font-medium">
@@ -316,7 +316,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
               ))}
             </div>
           ) : (
-            <div className="py-2.5 px-2 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground font-mono">
+            <div className="py-2.5 px-2 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-center gap-1.5 text-center text-micro text-muted-foreground font-mono">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-bull" />
               <span>
                 {isVi
@@ -334,7 +334,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
           <Link
             to="/macro"
             search={{ tab: "calendar" }}
-            className="flex items-center justify-center gap-1 text-[11px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border-subtle transition-colors"
+            className="flex items-center justify-center gap-1 text-micro font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border-subtle transition-colors"
           >
             <span>
               {isVi

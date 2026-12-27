@@ -516,7 +516,7 @@ export function TradeJournalPage() {
                 size="xs"
                 aria-pressed={categoryTab === tab.id}
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
-                className="h-9 sm:h-7 px-1 sm:px-2.5 text-[11px] sm:text-xs font-medium shrink-0"
+                className="h-9 sm:h-7 px-1 sm:px-2.5 text-micro sm:text-xs font-medium shrink-0"
               >
                 {tab.label}
               </Button>
@@ -556,7 +556,7 @@ export function TradeJournalPage() {
                   <span className="sm:hidden">{isVi ? "Bộ lọc" : "Filters"}</span>
                   <span className="hidden sm:inline">{isVi ? "Lọc thêm" : "More"}</span>
                   {secondaryFilterCount > 0 && (
-                    <span className="px-1 rounded bg-primary/20 text-primary font-mono text-[11px]">
+                    <span className="px-1 rounded bg-primary/20 text-primary font-mono text-micro">
                       {secondaryFilterCount}
                     </span>
                   )}
@@ -566,7 +566,7 @@ export function TradeJournalPage() {
             <PopoverContent align="end" className="w-72 max-w-[calc(100vw-1.5rem)] p-3 space-y-3 text-xs">
               <div className="grid gap-2 sm:hidden">{quickFilters}</div>
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-micro font-semibold r text-muted-foreground">
                   {isVi ? "Chiều lệnh" : "Direction"}
                 </span>
                 <ButtonGroup aria-label={isVi ? "Chiều lệnh" : "Direction"} className="w-full *:flex-1">
@@ -587,7 +587,7 @@ export function TradeJournalPage() {
 
               {availableSymbols.length > 1 && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-micro font-semibold r text-muted-foreground">
                     Symbol
                   </span>
                   <Select
@@ -614,7 +614,7 @@ export function TradeJournalPage() {
               )}
 
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-micro font-semibold r text-muted-foreground">
                   Setup Tag
                 </span>
                 <Select
@@ -641,7 +641,7 @@ export function TradeJournalPage() {
 
               {/* Saved Views */}
               <div className="pt-2 border-t border-border/50 space-y-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-micro font-semibold r text-muted-foreground">
                   <BookmarkIcon className="size-3" />
                   <span>{isVi ? "Khung nhìn đã lưu" : "Saved views"}</span>
                 </div>
@@ -768,7 +768,7 @@ export function TradeJournalPage() {
 
         {/* Explicit Active Filter Chips (always visible when active) */}
         {(secondaryFilterCount > 0 || timeFilter !== "all" || outcomeFilter !== "all") && (
-          <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/40 text-[11px]">
+          <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/40 text-micro">
             <span className="text-muted-foreground font-medium">
               {isVi ? "Đang lọc:" : "Active:"}
             </span>
@@ -886,7 +886,7 @@ export function TradeJournalPage() {
             </div>
 
             {/* 4-state legend (accessible in grayscale too via icon + border style + text) */}
-            <div className="flex items-center gap-3 flex-wrap text-[11px]">
+            <div className="flex items-center gap-3 flex-wrap text-micro">
               <span className="inline-flex items-center gap-1 text-bull">
                 <CheckIcon className="size-3" />
                 {isVi ? "Lãi · đúng luật" : "Win · disciplined"}
@@ -906,12 +906,12 @@ export function TradeJournalPage() {
             </div>
           </div>
 
-          <p className="sm:hidden text-[11px] text-muted-foreground">
+          <p className="sm:hidden text-micro text-muted-foreground">
             {isVi ? "Số lệnh mỗi ngày. Chọn ngày để xem lãi lỗ." : "Trades per day. Select a day to view P&L."}
           </p>
           <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
             {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((d) => (
-              <div key={d} className="text-center text-[11px] font-semibold text-muted-foreground py-1">
+              <div key={d} className="text-center text-micro font-semibold text-muted-foreground py-1">
                 {d}
               </div>
             ))}
@@ -957,7 +957,7 @@ export function TradeJournalPage() {
                     cell.isToday && "ring-1 ring-primary"
                   )}
                 >
-                  <div className="flex items-center justify-between w-full text-[11px] font-mono">
+                  <div className="flex items-center justify-between w-full text-micro font-mono">
                     <span className={cn("font-semibold", cell.isToday ? "text-primary" : "text-muted-foreground")}>
                       {cell.dayNumber}
                     </span>
@@ -965,10 +965,10 @@ export function TradeJournalPage() {
                     {state === "win-violated" && <AlertTriangleIcon className="size-3 text-warn" />}
                   </div>
 
-                  <span className="sm:hidden w-full text-center font-mono text-[11px]">
+                  <span className="sm:hidden w-full text-center font-mono text-micro">
                     {hasTrades ? cell.tradesCount : "—"}
                   </span>
-                  <div className="hidden sm:block font-mono text-[11px] leading-tight break-words w-full">
+                  <div className="hidden sm:block font-mono text-micro leading-tight break-words w-full">
                     {state === "idle" ? (
                       <span className="text-muted-foreground">—</span>
                     ) : state === "win-violated" ? (
@@ -1003,7 +1003,7 @@ export function TradeJournalPage() {
         <div className="space-y-2 pb-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
           {dayGroups.map((group) => (
             <div key={group.dateKey} className="space-y-1.5">
-              <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-1 px-3 py-2 rounded-lg bg-muted border border-border text-[11px] font-mono">
+              <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-1 px-3 py-2 rounded-lg bg-muted border border-border text-micro font-mono">
                 <span className="font-sans text-muted-foreground">
                   <strong className="font-semibold text-foreground">{formatJournalDayGroupLabel(group.dateKey, isVi)}</strong>
                   {" · "}
@@ -1062,7 +1062,7 @@ export function TradeJournalPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-micro font-mono text-muted-foreground">
                       <span className="truncate">
                         {formatTradePrice(trade.openPrice, trade.symbol)} → {formatTradePrice(exitPrice, trade.symbol)}
                       </span>
@@ -1098,7 +1098,7 @@ export function TradeJournalPage() {
               role: "region",
               "aria-label": isVi ? "Nhật ký giao dịch" : "Trade journal",
             }}
-            className="text-[13px] border-separate border-spacing-0"
+            className="text-body border-separate border-spacing-0"
           >
             <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! text-xs font-medium text-foreground/75 dark:text-muted-foreground [&_tr]:shadow-none!">
               <TableRow className="border-0 hover:bg-transparent">
@@ -1206,7 +1206,7 @@ function DayGroupRows({
           colSpan={colSpan}
           className="sticky top-[35px] z-20 bg-card border-b border-border-subtle py-1.5 px-3"
         >
-          <div className="flex items-center justify-between gap-3 text-[11px]">
+          <div className="flex items-center justify-between gap-3 text-micro">
             <span className="font-sans text-muted-foreground">
               <strong className="font-semibold text-foreground">
                 {formatJournalDayGroupLabel(group.dateKey, isVi)}
@@ -1299,11 +1299,11 @@ function DayGroupRows({
             {hasAnyTagsInView && (
               <TableCell className="py-1.5 px-3 whitespace-nowrap">
                 {entry?.tags?.[0] ? (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-900/[0.04] dark:bg-white/[0.05] border border-border/60 dark:border-white/[0.10] text-[11px] text-muted-foreground">
+                  <span className="px-1.5 py-0.5 rounded bg-slate-900/[0.04] dark:bg-white/[0.05] border border-border/60 dark:border-white/[0.10] text-micro text-muted-foreground">
                     {entry.tags[0]}
                   </span>
                 ) : entry?.grade ? (
-                  <span className="px-1.5 py-0.5 rounded bg-bull/[0.08] border border-bull/40 text-[11px] text-bull">
+                  <span className="px-1.5 py-0.5 rounded bg-bull/[0.08] border border-bull/40 text-micro text-bull">
                     {entry.grade}
                   </span>
                 ) : (

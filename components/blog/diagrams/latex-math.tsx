@@ -81,7 +81,7 @@ export const LatexMath = memo(function LatexMath({
       <Frame.Panel className="px-2 py-4 sm:p-5">
         {html ? (
           <div
-            className="w-full overflow-x-auto py-2 text-center text-[14px] sm:text-[20px] font-serif text-foreground [&_.katex-display]:my-0 [&_.katex-display]:min-w-max"
+            className="w-full overflow-x-auto py-2 text-center text-heading sm:text-[20px] font-serif text-foreground [&_.katex-display]:my-0 [&_.katex-display]:min-w-max"
             role="region"
             aria-label={title || "Công thức toán học"}
             tabIndex={0}

@@ -268,13 +268,13 @@ export function CorrelationPage({
                 aria-label={t.common.timeframe}
                 value={timeframe}
                 onValueChange={(next) => setTimeframe(next)}
-                className="h-8 sm:h-7 font-mono [&>span]:rounded-[9px]"
+                className="h-8 sm:h-7 font-mono [&>span]:rounded-md"
               >
                 {TIMEFRAMES.map((tf) => (
                   <Micro.Segment
                     key={tf}
                     value={tf}
-                    className="px-1 min-[360px]:px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-semibold uppercase rounded-[9px] touch-manipulation cursor-pointer"
+                    className="px-1 min-[360px]:px-1.5 sm:px-2.5 text-micro sm:text-xs font-semibold uppercase rounded-md touch-manipulation cursor-pointer"
                   >
                     {tf}
                   </Micro.Segment>
@@ -376,7 +376,7 @@ export function CorrelationPage({
                         size="sm"
                         aria-pressed={active}
                         onClick={() => setAssetCategory(cat.id)}
-                        className="min-w-0 px-0.5 text-[11px] font-medium"
+                        className="min-w-0 px-0.5 text-micro font-medium"
                       >
                         {cat.label}
                       </Button>

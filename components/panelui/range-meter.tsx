@@ -86,7 +86,7 @@ const rangeMeterVariants = tv({
         ruler: 'h-7',
         tick: 'w-[2.5px]',
         marker: '-bottom-2',
-        tag: 'h-6 px-2 text-[11px]',
+        tag: 'h-6 px-2 text-micro',
       },
     },
     /*

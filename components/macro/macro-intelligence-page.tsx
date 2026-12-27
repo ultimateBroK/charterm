@@ -114,7 +114,7 @@ export function MacroIntelligencePage() {
   }, [activeTab]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-1.5">
+    <div className="desk-page-width flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-1.5 px-0!">
       <MacroPulseBar
         activeTab={activeTab}
         nowMs={nowMs}

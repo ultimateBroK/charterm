@@ -143,7 +143,7 @@ function CustomDailyPnlTooltip({
       <div className="flex items-center justify-between gap-3 pb-1 border-b border-border/75">
         <span className="font-bold text-foreground">{point.date}</span>
         {point.fullDate && (
-          <span className="text-[10px] font-mono text-muted-foreground">{point.fullDate}</span>
+          <span className="text-micro font-mono text-muted-foreground">{point.fullDate}</span>
         )}
       </div>
 
@@ -170,7 +170,7 @@ function CustomDailyPnlTooltip({
       </div>
 
       {(showMa7 || showMa30 || showLinearReg) && (
-        <div className="pt-1 border-t border-border/75 space-y-1 text-[11px]">
+        <div className="pt-1 border-t border-border/75 space-y-1 text-micro">
           {showMa7 && point.ma7 !== undefined && (
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-1.5">
@@ -565,7 +565,7 @@ export function TradingOverviewCard({
             {showMa30 && computedDailyPnlData.points.length < 30 && (
               <span
                 title={`Need 30 days for 30-Day MA (Have ${computedDailyPnlData.points.length} days)`}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-warn/30 bg-warn/10 text-[11px] font-mono text-warn"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-warn/30 bg-warn/10 text-micro font-mono text-warn"
               >
                 <span className="size-1.5 rounded-full bg-warn" />
                 <span>30D MA: {computedDailyPnlData.points.length}/30d</span>
@@ -600,10 +600,10 @@ export function TradingOverviewCard({
               className="w-[min(450px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-thin p-3 rounded-2xl text-xs select-none"
             >
               <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/75">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
+                <span className="text-micro font-bold r text-foreground">
                   Daily P&amp;L Overlays
                 </span>
-                <span className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-micro font-mono text-muted-foreground">
                   {[showMa7, showMa30, showLinearReg, showExpectedRange, showOutliers, showMonthlyDividers].filter(Boolean).length}{" "}
                   active
                 </span>
@@ -612,7 +612,7 @@ export function TradingOverviewCard({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Left Column: Averages, Statistical, Visual Aids */}
                 <div className="space-y-1.5 bg-muted/50 border border-border p-2.5 rounded-xl">
-                  <div className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-1.5">
+                  <div className="text-micro font-bold r text-muted-foreground mb-1.5">
                     Averages &amp; Signals
                   </div>
                   <div className="flex items-center justify-between py-0.5">
@@ -661,7 +661,7 @@ export function TradingOverviewCard({
 
                 {/* Right Column: X-Axis Days */}
                 <div className="flex flex-col">
-                  <div className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-1.5">
+                  <div className="text-micro font-bold r text-muted-foreground mb-1.5">
                     X-Axis Days
                   </div>
                   <div className="space-y-1.5 flex-1">
@@ -691,10 +691,10 @@ export function TradingOverviewCard({
                             )}
                           />
                           <div className="min-w-0">
-                            <div className={cn("font-semibold text-[11px]", active ? "text-warn" : "text-foreground")}>
+                            <div className={cn("font-semibold text-micro", active ? "text-warn" : "text-foreground")}>
                               {mode.label}
                             </div>
-                            <div className="text-[10px] text-muted-foreground leading-tight">{mode.desc}</div>
+                            <div className="text-micro text-muted-foreground leading-tight">{mode.desc}</div>
                           </div>
                         </Button>
                       );
@@ -873,7 +873,7 @@ export function TradingOverviewCard({
                     )}
                   >
                     {expectancy >= 0 ? "+" : ""}${expectancy.toFixed(2)}
-                    <span className="text-[10px] text-muted-foreground font-normal"> /trade</span>
+                    <span className="text-micro text-muted-foreground font-normal"> /trade</span>
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -901,7 +901,7 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-1 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1 border-t border-border flex items-center justify-between text-micro text-muted-foreground font-mono">
               <span>{isVi ? "Lãi tb mỗi lệnh:" : "Avg Trade P&L:"}</span>
               <span className={cn("font-bold tabular-nums", data.pnlStats.avgTradePnL >= 0 ? "text-bull" : "text-bear")}>
                 {data.pnlStats.avgTradePnL >= 0 ? "+" : ""}${data.pnlStats.avgTradePnL.toFixed(2)}
@@ -939,13 +939,13 @@ export function TradingOverviewCard({
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Ngày thắng tb / Ngày thua tb" : "Avg Win/Loss Day"}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-foreground">
+                  <span className="font-mono text-micro tabular-nums text-foreground">
                     <strong className="text-bull">+${data.pnlStats.avgWinningDay.toFixed(0)}</strong> / <strong className="text-bear">-${Math.abs(data.pnlStats.avgLosingDay).toFixed(0)}</strong>
                   </span>
                 </div>
               </div>
             </div>
-            <div className="pt-1 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1 border-t border-border flex items-center justify-between text-micro text-muted-foreground font-mono">
               <span>{isVi ? "Phân bổ lệnh:" : "Trade split:"}</span>
               <span><strong className="text-bull">{data.winsCount}W</strong> · <strong className="text-bear">{data.lossesCount}L</strong> · {data.beCount || 0}BE</span>
             </div>
@@ -981,13 +981,13 @@ export function TradingOverviewCard({
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">{isVi ? "Chuỗi ngày thắng/thua" : "Max Win/Loss Days"}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-foreground">
+                  <span className="font-mono text-micro tabular-nums text-foreground">
                     <strong className="text-bull">{data.streaksAndPatterns.maxWinningDays}d</strong> / <strong className="text-bear">{data.streaksAndPatterns.maxLosingDays}d</strong>
                   </span>
                 </div>
               </div>
             </div>
-            <div className="pt-1 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1 border-t border-border flex items-center justify-between text-micro text-muted-foreground font-mono">
               <span>{isVi ? "Tuần tốt/xấu nhất:" : "Best/Worst Week:"}</span>
               <span><strong className="text-bull">+${data.performanceOverview.weeklyBest.toFixed(0)}</strong> / <strong className="text-bear">-${Math.abs(data.performanceOverview.weeklyWorst).toFixed(0)}</strong></span>
             </div>
@@ -1013,7 +1013,7 @@ export function TradingOverviewCard({
                   <span className="text-muted-foreground">{isVi ? "Khối lượng tb/ngày" : "Avg Daily Volume"}</span>
                   <span className="font-bold font-mono text-xs text-foreground tabular-nums">
                     {isPropr ? formatProprQuantity(data.tradingActivity.avgDailyVolume) : data.tradingActivity.avgDailyVolume.toFixed(2)}{" "}
-                    <span className="text-[11px] font-normal text-muted-foreground">
+                    <span className="text-micro font-normal text-muted-foreground">
                       {isPropr ? "units" : "lots"}
                     </span>
                   </span>
@@ -1037,7 +1037,7 @@ export function TradingOverviewCard({
                 </div>
               </div>
             </div>
-            <div className="pt-1 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <div className="pt-1 border-t border-border flex items-center justify-between text-micro text-muted-foreground font-mono">
               <span>{isVi ? "Tuổi tài khoản:" : "Account Age:"}</span>
               <span className="font-bold text-foreground">
                 {accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays} ${isVi ? "ngày" : "days"}` : (isVi ? "Chưa vào lệnh" : "No trades")}
@@ -1102,7 +1102,7 @@ export function TradingOverviewCard({
                   variant="outline"
                   size="xs"
                   onClick={() => onNavigateTab("positions")}
-                  className="h-6 px-2 text-[11px] font-semibold gap-1"
+                  className="h-6 px-2 text-micro font-semibold gap-1"
                 >
                   <span>{isVi ? "Quản lý" : "Manage"}</span>
                   <ArrowRightIcon className="size-3 text-bull" />
@@ -1110,9 +1110,9 @@ export function TradingOverviewCard({
               )}
             </div>
           ) : (
-            <div className="relative z-10 shrink-0 grid grid-cols-2 gap-1.5 bg-muted/40 border border-border p-2 rounded-xl text-[11px] font-mono tabular-nums">
+            <div className="relative z-10 shrink-0 grid grid-cols-2 gap-1.5 bg-muted/40 border border-border p-2 rounded-xl text-micro font-mono tabular-nums">
               <div className="flex items-center justify-between px-1.5 py-1 rounded-md bg-background/40">
-                <span className="font-sans text-muted-foreground text-[10px]">
+                <span className="font-sans text-muted-foreground text-micro">
                   {isVi ? "Đệm ngày" : "Daily Buffer"}
                 </span>
                 <span className="font-bold text-bull">
@@ -1122,7 +1122,7 @@ export function TradingOverviewCard({
                 </span>
               </div>
               <div className="flex items-center justify-between px-1.5 py-1 rounded-md bg-background/40">
-                <span className="font-sans text-muted-foreground text-[10px]">
+                <span className="font-sans text-muted-foreground text-micro">
                   {isVi ? "Nhịp lệnh" : "Trades Today"}
                 </span>
                 <span className="font-bold text-foreground">
@@ -1130,7 +1130,7 @@ export function TradingOverviewCard({
                 </span>
               </div>
               <div className="flex items-center justify-between px-1.5 py-1 rounded-md bg-background/40">
-                <span className="font-sans text-muted-foreground text-[10px]">
+                <span className="font-sans text-muted-foreground text-micro">
                   {isVi ? "Kỷ luật" : "Discipline"}
                 </span>
                 <span className="font-bold text-foreground">
@@ -1142,7 +1142,7 @@ export function TradingOverviewCard({
                 </span>
               </div>
               <div className="flex items-center justify-between px-1.5 py-1 rounded-md bg-background/40">
-                <span className="font-sans text-muted-foreground text-[10px]">
+                <span className="font-sans text-muted-foreground text-micro">
                   {isVi ? "Tâm lý" : "Revenge"}
                 </span>
                 <span
@@ -1184,7 +1184,7 @@ export function TradingOverviewCard({
                     ))}
                   </div>
                 )}
-                <span className="text-[10px] text-muted-foreground font-mono">
+                <span className="text-micro text-muted-foreground font-mono">
                   {data.recentTrades.length}
                 </span>
               </div>
@@ -1204,7 +1204,7 @@ export function TradingOverviewCard({
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span
                         className={cn(
-                          "px-1 py-0.5 rounded text-[9px] font-bold shrink-0",
+                          "px-1 py-0.5 rounded text-micro font-bold shrink-0",
                           t.type === "BUY" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
                         )}
                       >
@@ -1212,16 +1212,16 @@ export function TradingOverviewCard({
                       </span>
                       <span className="font-semibold text-foreground">{t.symbol}</span>
                       {typeof t.volume === "number" && t.volume > 0 && (
-                        <span className="text-[10px] text-muted-foreground shrink-0">
+                        <span className="text-micro text-muted-foreground shrink-0">
                           {formatTradeVolume(t.volume, t.symbol, isPropr, "L")}
                         </span>
                       )}
                       {t.duration && t.duration !== "—" && (
-                        <span className="text-[10px] text-muted-foreground/80 hidden sm:inline shrink-0">
+                        <span className="text-micro text-muted-foreground/80 hidden sm:inline shrink-0">
                           {t.duration}
                         </span>
                       )}
-                      <span className="text-[11px] text-muted-foreground shrink-0 max-sm:basis-full">{t.closeDate}</span>
+                      <span className="text-micro text-muted-foreground shrink-0 max-sm:basis-full">{t.closeDate}</span>
                     </div>
                     <span
                       className={cn(

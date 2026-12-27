@@ -111,13 +111,13 @@ export function OrdersTab({
             <div className="whitespace-nowrap">
               <span
                 className={cn(
-                  "mr-1.5 font-mono text-[11px] font-semibold uppercase",
+                  "mr-1.5 font-mono text-micro font-semibold uppercase",
                   isBuyOrd ? "text-bull" : "text-bear",
                 )}
               >
                 {ord.side}
               </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-micro text-muted-foreground">
                 {ord.type}
               </span>
             </div>
@@ -152,7 +152,7 @@ export function OrdersTab({
         header: "TIF",
         cell: (ord) => (
           <div className="whitespace-nowrap">
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-micro text-muted-foreground">
               {ord.timeInForce}
             </span>
             {ord.reduceOnly && (
@@ -177,7 +177,7 @@ export function OrdersTab({
               e.stopPropagation();
               void onCancelOrder(ord.orderId);
             }}
-            className="h-6 px-2 gap-1 text-[11px] text-muted-foreground hover:text-bear"
+            className="h-6 px-2 gap-1 text-micro text-muted-foreground hover:text-bear"
           >
             <Trash2Icon className="size-3" />
             <span>{isVi ? "Hủy" : "Cancel"}</span>
@@ -340,12 +340,12 @@ export function OrdersTab({
                   className="font-semibold text-foreground"
                 />
                 {ord.reduceOnly && (
-                  <Badge variant="outline" size="sm" className="h-4.5 px-1.5 text-[10px] font-medium">
+                  <Badge variant="outline" size="sm" className="h-4.5 px-1.5 text-micro font-medium">
                     {isVi ? "Giảm VT" : "Reduce"}
                   </Badge>
                 )}
               </div>
-              <span className="text-[11px] font-semibold text-foreground/85 leading-none">
+              <span className="text-micro font-semibold text-foreground/85 leading-none">
                 {kindLabel}
               </span>
             </div>
@@ -363,7 +363,7 @@ export function OrdersTab({
               >
                 {estOutcomeUsd !== null ? formatEstimatedPnlUsd(estOutcomeUsd) : formattedTargetPx}
               </span>
-              <span className="text-[10.5px] font-mono text-muted-foreground leading-none tabular-nums">
+              <span className="text-micro font-mono text-muted-foreground leading-none tabular-nums">
                 {estOutcomeUsd !== null
                   ? isStopLoss
                     ? isVi ? "Lỗ dự kiến" : "Est. Loss"
@@ -377,7 +377,7 @@ export function OrdersTab({
 
           {/* Row 2: Distance Readout + Progress Track */}
           <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] leading-none min-w-0">
+            <div className="flex items-center justify-between gap-2 text-micro leading-none min-w-0">
               <span className="text-muted-foreground font-sans">
                 {hasPartial
                   ? `${isVi ? "Đã khớp" : "Filled"} ${formatProprQuantity(filledNum)}/${formatProprQuantity(qtyNum)}`
@@ -417,7 +417,7 @@ export function OrdersTab({
           </div>
 
           {/* Row 3: 2x2 Metrics Grid (matches Position card) */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-mono tabular-nums leading-tight">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-micro font-mono tabular-nums leading-tight">
             <div className="flex items-center justify-between gap-2 min-w-0">
               <span className="font-sans text-muted-foreground">
                 {isTriggerType ? (isVi ? "Kích hoạt" : "Trigger Price") : "Limit Price"}
@@ -452,7 +452,7 @@ export function OrdersTab({
 
           {/* Row 4: Timestamp + Balanced Action Button */}
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/40">
-            <span className="text-[10.5px] font-mono text-muted-foreground tabular-nums truncate">
+            <span className="text-micro font-mono text-muted-foreground tabular-nums truncate">
               {createdStr}
             </span>
             <Button
@@ -464,7 +464,7 @@ export function OrdersTab({
                 e.stopPropagation();
                 void onCancelOrder(ord.orderId);
               }}
-              className="h-7 min-w-[116px] px-3 gap-1.5 text-[11px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0"
+              className="h-7 min-w-[116px] px-3 gap-1.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0"
             >
               <Trash2Icon className="size-3" />
               <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
@@ -482,7 +482,7 @@ export function OrdersTab({
                   e.stopPropagation();
                   onSelectSymbol(displaySym);
                 }}
-                className="font-mono text-[13.5px] font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer"
+                className="font-mono text-heading font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer"
               >
                 {displaySym}
               </button>
@@ -491,7 +491,7 @@ export function OrdersTab({
                 size="xs"
               />
               {ord.reduceOnly && (
-                <Badge variant="outline" size="sm" className="h-5 px-1.5 text-[10px] font-medium">
+                <Badge variant="outline" size="sm" className="h-5 px-1.5 text-micro font-medium">
                   {isVi
                     ? closedPositionSide === "short"
                       ? "Chỉ giảm vị thế (Đóng Bán)"
@@ -503,7 +503,7 @@ export function OrdersTab({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono tabular-nums text-muted-foreground">
+            <div className="flex items-center gap-1.5 flex-wrap text-micro font-mono tabular-nums text-muted-foreground">
               <span className="font-sans">{isVi ? "Khối lượng:" : "Size:"}</span>
               <VolumeDisplay
                 volume={qtyNum}
@@ -519,7 +519,7 @@ export function OrdersTab({
             </div>
           </div>
 
-          <div className="rounded-lg border border-border/50 bg-muted/35 px-2.5 py-2 flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums leading-none">
+          <div className="rounded-lg border border-border/50 bg-muted/35 px-2.5 py-2 flex items-center justify-between gap-2 text-micro font-mono tabular-nums leading-none">
             <span className="font-sans text-muted-foreground">
               {isVi ? "Giá trị lệnh" : "Order Value"}
             </span>
@@ -544,7 +544,7 @@ export function OrdersTab({
 
         {/* Module 2 (Center): Trigger/Limit vs Live Market Distance Spectrum (Desktop xl+) */}
         <div className="hidden xl:flex min-w-0 lg:col-span-2 lg:order-3 xl:col-span-1 xl:order-2 rounded-lg border border-border/45 bg-muted/30 px-3.5 py-2.5 flex-col justify-between gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-micro">
             <span className="font-semibold text-foreground">{kindLabel}</span>
             <span className="font-mono tabular-nums text-muted-foreground">
               {hasDistance ? (
@@ -639,7 +639,7 @@ export function OrdersTab({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] tabular-nums text-muted-foreground leading-none">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-micro tabular-nums text-muted-foreground leading-none">
             <span>
               <span className="font-sans">
                 {isTriggerType
@@ -667,7 +667,7 @@ export function OrdersTab({
             <div className="flex flex-col gap-0.5 min-w-0">
               {estOutcomeUsd !== null ? (
                 <>
-                  <span className="text-[10.5px] text-muted-foreground leading-none">
+                  <span className="text-micro text-muted-foreground leading-none">
                     {isStopLoss
                       ? isVi
                         ? "Lỗ dự kiến nếu cắt lỗ"
@@ -684,7 +684,7 @@ export function OrdersTab({
                   >
                     {formatEstimatedPnlUsd(estOutcomeUsd)}
                   </span>
-                  <span className="text-[10.5px] text-muted-foreground leading-none">
+                  <span className="text-micro text-muted-foreground leading-none">
                     {isVi ? "Đang chờ kích hoạt" : "Waiting for trigger"}
                   </span>
                 </>
@@ -695,7 +695,7 @@ export function OrdersTab({
                   </span>
                   <span
                     className={cn(
-                      "text-[10.5px] leading-none",
+                      "text-micro leading-none",
                       hasPartial ? "text-primary font-medium" : "text-muted-foreground",
                     )}
                   >
@@ -718,7 +718,7 @@ export function OrdersTab({
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/45 flex-wrap">
-            <span className="text-[10.5px] text-muted-foreground truncate">
+            <span className="text-micro text-muted-foreground truncate">
               {tifLabel}
             </span>
             <Button
@@ -730,7 +730,7 @@ export function OrdersTab({
                 e.stopPropagation();
                 void onCancelOrder(ord.orderId);
               }}
-              className="h-6 px-2 gap-1 text-[10.5px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0 ml-auto"
+              className="h-6 px-2 gap-1 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0 ml-auto"
             >
               <Trash2Icon className="size-3" />
               <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
@@ -748,8 +748,8 @@ export function OrdersTab({
     >
       {orderCancelError && (
         <div className="shrink-0 px-2.5 pt-2">
-          <Alert variant="plain" tone="destructive" className="text-[11px]">
-            <Alert.Description className="text-[11px]">{orderCancelError}</Alert.Description>
+          <Alert variant="plain" tone="destructive" className="text-micro">
+            <Alert.Description className="text-micro">{orderCancelError}</Alert.Description>
           </Alert>
         </div>
       )}

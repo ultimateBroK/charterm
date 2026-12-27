@@ -72,7 +72,7 @@ export function AuroraChartMarkModal({
                       </Dialog.Title>
                     </div>
                     {anchorTimeParts && (
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums shrink-0">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-micro tabular-nums shrink-0">
                         <span className="text-muted-foreground">{anchorTimeParts.date}</span>
                         <span className="text-muted-foreground/45">·</span>
                         <span className="text-foreground font-semibold">{anchorTimeParts.time}</span>
@@ -93,10 +93,10 @@ export function AuroraChartMarkModal({
                       <div className="space-y-2 min-w-0">
                         {hasBothColumns && (
                           <div className="flex items-center justify-between px-0.5">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <span className="text-micro font-bold r text-muted-foreground">
                               Tin Tức ({newsList.length})
                             </span>
-                            <span className="text-[10px] text-bear">Calendar</span>
+                            <span className="text-micro text-bear">Calendar</span>
                           </div>
                         )}
                         <div className="space-y-2">
@@ -130,9 +130,9 @@ export function AuroraChartMarkModal({
                                   </Badge>
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/45 border border-border-subtle p-2 text-[11px]">
+                                <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/45 border border-border-subtle p-2 text-micro">
                                   <div className="flex flex-col">
-                                    <span className="text-[9px] uppercase text-muted-foreground">Thực tế</span>
+                                    <span className="text-micro uppercase text-muted-foreground">Thực tế</span>
                                     <span
                                       className={cn(
                                         "font-mono font-bold tabular-nums mt-0.5",
@@ -143,11 +143,11 @@ export function AuroraChartMarkModal({
                                     </span>
                                   </div>
                                   <div className="flex flex-col">
-                                    <span className="text-[9px] uppercase text-muted-foreground">Dự báo</span>
+                                    <span className="text-micro uppercase text-muted-foreground">Dự báo</span>
                                     <span className="font-mono font-semibold text-foreground/90 tabular-nums mt-0.5">{forecast}</span>
                                   </div>
                                   <div className="flex flex-col">
-                                    <span className="text-[9px] uppercase text-muted-foreground">Trước đó</span>
+                                    <span className="text-micro uppercase text-muted-foreground">Trước đó</span>
                                     <span className="font-mono text-muted-foreground tabular-nums mt-0.5">{previous}</span>
                                   </div>
                                 </div>
@@ -163,10 +163,10 @@ export function AuroraChartMarkModal({
                       <div className="space-y-2 min-w-0">
                         {hasBothColumns && (
                           <div className="flex items-center justify-between px-0.5">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                            <span className="text-micro font-bold r text-muted-foreground">
                               Lịch Sử Lệnh ({tradeList.length})
                             </span>
-                            <span className="text-[10px] text-bull">MT5 Execution</span>
+                            <span className="text-micro text-bull">MT5 Execution</span>
                           </div>
                         )}
                         <div className="space-y-2">
@@ -217,7 +217,7 @@ export function AuroraChartMarkModal({
                                 {openNum != null ? (
                                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-muted/45 border border-border-subtle px-2.5 py-2">
                                     <div className="flex flex-col">
-                                      <span className="text-[9px] uppercase text-muted-foreground">Giá vào</span>
+                                      <span className="text-micro uppercase text-muted-foreground">Giá vào</span>
                                       <span className="text-xs font-mono font-bold text-foreground tabular-nums">
                                         {openNum.toFixed(decimals)}
                                       </span>
@@ -225,7 +225,7 @@ export function AuroraChartMarkModal({
                                     <div className="flex flex-col items-center px-1">
                                       <span
                                         className={cn(
-                                          "text-[10px] font-mono font-bold tabular-nums",
+                                          "text-micro font-mono font-bold tabular-nums",
                                           ptsDiff != null && ptsDiff >= 0 ? "text-bull" : "text-bear",
                                         )}
                                       >
@@ -236,14 +236,14 @@ export function AuroraChartMarkModal({
                                       <div className="mt-0.5 h-px w-12 bg-border" />
                                     </div>
                                     <div className="flex flex-col items-end">
-                                      <span className="text-[9px] uppercase text-muted-foreground">Giá đóng</span>
+                                      <span className="text-micro uppercase text-muted-foreground">Giá đóng</span>
                                       <span className="text-xs font-mono font-bold text-foreground tabular-nums">
                                         {closeNum != null ? closeNum.toFixed(decimals) : "—"}
                                       </span>
                                     </div>
                                   </div>
                                 ) : m.detail ? (
-                                  <div className="rounded-lg bg-muted/45 border border-border-subtle px-2.5 py-2 text-[11px] text-muted-foreground whitespace-pre-wrap">
+                                  <div className="rounded-lg bg-muted/45 border border-border-subtle px-2.5 py-2 text-micro text-muted-foreground whitespace-pre-wrap">
                                     {m.detail}
                                   </div>
                                 ) : null}
@@ -267,7 +267,7 @@ export function AuroraChartMarkModal({
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-foreground">{m.title}</div>
                             {m.detail && (
-                              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                              <p className="text-micro text-muted-foreground mt-0.5 leading-relaxed">
                                 {m.detail}
                               </p>
                             )}

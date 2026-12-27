@@ -272,7 +272,7 @@ export function MacroPulseBar({
   const mobileHazard = calendarMessage ? (
     <span className="truncate" title={calendarMessage}>{calendarMessage}</span>
   ) : hazardState.event ? (
-    <span className="inline-flex min-w-0 items-center gap-1 text-[11px] min-[360px]:text-xs" title={hazardState.event.title}>
+    <span className="inline-flex min-w-0 items-center gap-1 text-micro min-[360px]:text-xs" title={hazardState.event.title}>
       <span className="font-mono shrink-0">{hazardState.event.currency}</span>
       <span className="sr-only sm:not-sr-only sm:truncate">{hazardState.event.title}</span>
       <span className="shrink-0 whitespace-nowrap font-mono tabular-nums">
@@ -303,7 +303,7 @@ export function MacroPulseBar({
             <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
               <TimeFlow time={clock.utc7} duration={280} />
             </span>
-            <span className="font-mono text-[11px] font-medium tracking-normal text-primary">
+            <span className="font-mono text-micro font-medium tracking-normal text-primary">
               {LABEL_UTC7}
             </span>
           </div>
@@ -411,7 +411,7 @@ export function MacroPulseBar({
           <span className="font-mono text-xs font-semibold tabular-nums text-foreground" title={LABEL_UTC7}>
             <TimeFlow time={clock.utc7} duration={280} />
           </span>
-          <span className="hidden min-[420px]:inline text-[11px] text-muted-foreground">{LABEL_UTC7}</span>
+          <span className="hidden min-[420px]:inline text-micro text-muted-foreground">{LABEL_UTC7}</span>
           <Badge
             variant={
               isClosed
@@ -456,7 +456,7 @@ export function MacroPulseBar({
                 aria-hidden
               />
               <RollingNumber value={highTodayCount} />
-              <span className="sr-only sm:not-sr-only font-sans text-[11px] font-medium">
+              <span className="sr-only sm:not-sr-only font-sans text-micro font-medium">
                 {isVi ? "tin mạnh" : "high"}
               </span>
             </Badge>

@@ -218,7 +218,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
     >
       {/* Header */}
       <Frame.Header className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-        <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground min-w-0">
+        <Frame.Title className="text-micro font-semibold text-muted-foreground min-w-0">
           {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
         </Frame.Title>
 
@@ -232,7 +232,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                 size="xs"
                 aria-pressed={timeframe === tf}
                 onClick={() => setTimeframe(tf)}
-                className="h-8 sm:h-6 px-1.5 sm:px-2 text-[11px] font-mono font-semibold"
+                className="h-8 sm:h-6 px-1.5 sm:px-2 text-micro font-mono font-semibold"
               >
                 {tf}
               </Button>
@@ -246,11 +246,11 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                   variant="outline"
                   size="xs"
                   className={cn(
-                    "text-[11px] font-semibold gap-1",
+                    "text-micro font-semibold gap-1",
                     (cumInsightsOpen || activeInsightsCount > 0) && "border-primary/40 text-primary hover:not-disabled:text-primary"
                   )}
                 >
-                  <span>Insights{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
+                  <span>Analysis{activeInsightsCount > 0 ? ` (${activeInsightsCount})` : ""}</span>
                   <ToggleChevron open={cumInsightsOpen} className="size-3" />
                 </Button>
               }
@@ -260,7 +260,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               className="w-72 p-4 rounded-xl space-y-3 text-xs select-none"
             >
               <div>
-                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
+                <div className="text-micro font-bold text-muted-foreground r mb-2">
                   Trend Lines
                 </div>
                 <div className="space-y-2">
@@ -280,7 +280,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
 
               <div className="pt-2 border-t border-border/40">
-                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
+                <div className="text-micro font-bold text-muted-foreground r mb-2">
                   Statistical &amp; Visual
                 </div>
                 <div className="space-y-2">
@@ -300,7 +300,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
 
               <div className="pt-2 border-t border-border/40">
-                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
+                <div className="text-micro font-bold text-muted-foreground r mb-1.5">
                   View Mode
                 </div>
                 <ButtonGroup aria-label="View Mode" className="w-full *:flex-1">
@@ -312,7 +312,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                       size="xs"
                       aria-pressed={cumViewMode === mode}
                       onClick={() => setCumViewMode(mode)}
-                      className="h-7 text-[11px] capitalize font-semibold"
+                      className="h-7 text-micro capitalize font-semibold"
                     >
                       {mode}
                     </Button>
@@ -321,7 +321,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
               </div>
 
               <div className="pt-2 border-t border-border/40">
-                <div className="text-[11px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">
+                <div className="text-micro font-bold text-muted-foreground r mb-1.5">
                   X-Axis Days
                 </div>
                 <ButtonGroup aria-label="X-Axis Days" className="w-full *:flex-1">
@@ -333,7 +333,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
                       size="xs"
                       aria-pressed={cumXAxisDays === days}
                       onClick={() => setCumXAxisDays(days)}
-                      className="h-7 text-[11px] capitalize font-semibold"
+                      className="h-7 text-micro capitalize font-semibold"
                     >
                       {days}
                     </Button>
@@ -580,7 +580,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
 
         {cumShowRollingSharpe && (
           <div className="mt-2 pt-2 border-t border-border/75">
-            <div className="flex items-center justify-between mb-1 text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between mb-1 text-micro text-muted-foreground">
               <span>Rolling Sharpe (30d)</span>
               <span className="font-mono font-semibold text-foreground">
                 <RollingNumber
@@ -619,7 +619,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
       </Frame.Panel>
 
       {/* Compact Inline Hero Footer */}
-      <Frame.Footer className="flex items-center gap-4 flex-wrap px-3 py-2 text-[11px] text-muted-foreground">
+      <Frame.Footer className="flex items-center gap-4 flex-wrap px-3 py-2 text-micro text-muted-foreground">
         <span className="inline-flex items-baseline gap-1">
           <span>Peak</span>
           <strong className="font-mono text-foreground font-semibold">

@@ -207,7 +207,7 @@ function ReasoningTrigger({
 
       <div className="flex shrink-0 items-center gap-1.5">
         {!active && durationText && (
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span className="font-mono text-micro text-muted-foreground tabular-nums">
             {durationText}
           </span>
         )}

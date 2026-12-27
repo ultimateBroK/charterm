@@ -471,7 +471,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
 
         {/* Middle Vertical Text Label */}
         <div className="flex flex-col items-center gap-2 my-auto">
-          <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-micro font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+          <span className="[writing-mode:vertical-rl] rotate-180 st text-micro font-bold text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
             {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
           </span>
           {risk?.config?.phase ? (

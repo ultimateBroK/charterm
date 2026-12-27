@@ -264,7 +264,7 @@ const CustomMermaidEdge: FC<EdgeProps> = memo(
                 transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
                 pointerEvents: "all",
               }}
-              className="nodrag nopan bg-card border-border text-card-foreground rounded-lg border px-2.5 py-1 text-[11px] font-medium shadow-sm text-center whitespace-pre-line leading-tight max-w-[220px]"
+              className="nodrag nopan bg-card border-border text-card-foreground rounded-lg border px-2.5 py-1 text-micro font-medium shadow-sm text-center whitespace-pre-line leading-tight max-w-[220px]"
             >
               {label}
             </div>
@@ -377,7 +377,7 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
                 )}
               >
                 <div className="border-border bg-muted/40 flex items-center justify-between border-b px-4 py-2.5">
-                  <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  <span className="text-xs font-semibold r text-muted-foreground">
                     Sơ đồ tương tác (React Flow Canvas)
                   </span>
                   <Button

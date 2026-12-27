@@ -113,7 +113,7 @@ export function CommandBar({
     }
     const label =
       found.key === "ai"
-        ? "AI Copilot"
+        ? "Assistant"
         : isVi
           ? found.labelVi
           : found.labelEn;
@@ -247,7 +247,7 @@ export function CommandBar({
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",
                       separateSubtabs && "max-md:h-9! max-md:rounded-lg max-md:px-2",
-                      pathname === "/portfolio" && "max-sm:px-1 max-[360px]:text-[11px]",
+                      pathname === "/portfolio" && "max-sm:px-1 max-[360px]:text-micro",
                     )}
                   >
                     {shortLabel && shortLabel !== fullLabel ? (

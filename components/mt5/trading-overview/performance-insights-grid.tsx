@@ -102,7 +102,7 @@ function SideCard({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-micro font-mono tabular-nums">
         <div className="flex justify-between">
           <span className="font-sans text-muted-foreground">Net P&amp;L</span>
           <strong className={side.netPnl >= 0 ? "text-bull" : "text-bear"}>
@@ -236,7 +236,7 @@ export function DirectionAndDurationPanel({
                 <PieChart.Slices />
               </PieChart>
               <div className="absolute inset-x-0 bottom-2 flex flex-col items-center justify-end pointer-events-none select-none">
-                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                <span className="text-micro text-muted-foreground font-medium r">
                   {computedLongShortStats.totalTrades} {isVi ? "lệnh" : "trades"}
                 </span>
                 <span className="text-lg font-black font-mono text-foreground leading-tight tabular-nums">
@@ -253,7 +253,7 @@ export function DirectionAndDurationPanel({
               <div className="flex items-center gap-2 font-bold text-bull">
                 <span>Win Statistics</span>
               </div>
-              <div className="space-y-1 text-[11px]">
+              <div className="space-y-1 text-micro">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total Winners</span>
                   <span className="font-bold font-mono text-foreground">{computedLongShortStats.win.totalWinners}</span>
@@ -285,7 +285,7 @@ export function DirectionAndDurationPanel({
               <div className="flex items-center gap-2 font-bold text-bear">
                 <span>Loss Statistics</span>
               </div>
-              <div className="space-y-1 text-[11px]">
+              <div className="space-y-1 text-micro">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total Losers</span>
                   <span className="font-bold font-mono text-foreground">{computedLongShortStats.loss.totalLosers}</span>
@@ -324,7 +324,7 @@ export function DirectionAndDurationPanel({
               <ClockIcon className="size-3.5 text-warn" />
               <span>{isVi ? "Lợi nhuận theo thời gian giữ lệnh" : "P&L by holding time"}</span>
             </div>
-            <span className="text-[10px] font-mono text-muted-foreground">
+            <span className="text-micro font-mono text-muted-foreground">
               {isVi
                 ? `Thắng TB ${computedLongShortStats.win.avgWinDuration} · Thua TB ${computedLongShortStats.loss.avgLossDuration}`
                 : `Avg Win ${computedLongShortStats.win.avgWinDuration} · Avg Loss ${computedLongShortStats.loss.avgLossDuration}`}
@@ -339,7 +339,7 @@ export function DirectionAndDurationPanel({
                 <div
                   key={b.key}
                   className={cn(
-                    "flex-1 min-h-[28px] grid grid-cols-12 items-center gap-2 px-2 py-1 rounded-lg text-[11px] font-mono tabular-nums",
+                    "flex-1 min-h-[28px] grid grid-cols-12 items-center gap-2 px-2 py-1 rounded-lg text-micro font-mono tabular-nums",
                     isBest ? "bg-bull/[0.06] border border-bull/30" : "bg-muted/25 border border-border/40",
                   )}
                 >

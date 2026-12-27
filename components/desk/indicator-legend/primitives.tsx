@@ -38,7 +38,7 @@ export function ConfigSection({
           {title}
         </span>
         {badge && (
-          <span className="font-mono text-[11px] text-muted-foreground/80">
+          <span className="font-mono text-micro text-muted-foreground/80">
             {badge}
           </span>
         )}
@@ -71,11 +71,11 @@ export function ConfigFieldRow({
     return (
       <div className="px-2.5 py-2.5 space-y-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-          <span className="text-[11.5px] font-medium text-foreground leading-snug">
+          <span className="text-caption font-medium text-foreground leading-snug">
             {label}
           </span>
           {hint && (
-            <span className="text-[11px] text-muted-foreground leading-snug">
+            <span className="text-micro text-muted-foreground leading-snug">
               {hint}
             </span>
           )}
@@ -87,11 +87,11 @@ export function ConfigFieldRow({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2">
       <div className="min-w-0">
-        <div className="text-[11.5px] font-medium text-foreground leading-snug">
+        <div className="text-caption font-medium text-foreground leading-snug">
           {label}
         </div>
         {hint && (
-          <div className="text-[11px] text-muted-foreground leading-snug">
+          <div className="text-micro text-muted-foreground leading-snug">
             {hint}
           </div>
         )}
@@ -141,7 +141,7 @@ export function SegmentedTray<T extends string | number>({
             aria-pressed={active}
             onClick={() => onChange(opt.id)}
             className={cn(
-              "min-h-8 px-1 rounded-md text-[11px] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "min-h-8 px-1 rounded-md text-micro transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               active
                 ? "bg-background dark:bg-white/[0.12] text-foreground font-semibold shadow-xs border border-border/70"
                 : "text-muted-foreground hover:text-foreground border border-transparent",
@@ -179,7 +179,7 @@ export function LineStyleSelector({
             aria-pressed={value === opt.value}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "h-7 rounded-lg text-[11px]",
+              "h-7 rounded-lg text-micro",
               value === opt.value ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
             )}
           >
@@ -209,7 +209,7 @@ export function ToggleRow({
       <div className="min-w-0">
         <div className="text-xs font-medium text-foreground leading-snug">{label}</div>
         {description && (
-          <div className="text-[11px] text-muted-foreground leading-snug">{description}</div>
+          <div className="text-micro text-muted-foreground leading-snug">{description}</div>
         )}
       </div>
       <Switch
@@ -252,7 +252,7 @@ export function AutoOrCustomSwingControl({
             aria-pressed={isAuto}
             onClick={() => onChange(0)}
             className={cn(
-              "h-6 px-2 text-[11px] rounded-md",
+              "h-6 px-2 text-micro rounded-md",
               isAuto ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
             )}
           >
@@ -265,7 +265,7 @@ export function AutoOrCustomSwingControl({
             aria-pressed={!isAuto}
             onClick={() => onChange(isAuto ? defaultCustom : value)}
             className={cn(
-              "h-6 px-2 text-[11px] rounded-md",
+              "h-6 px-2 text-micro rounded-md",
               !isAuto ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
             )}
           >

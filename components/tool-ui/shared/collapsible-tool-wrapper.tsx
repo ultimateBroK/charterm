@@ -63,9 +63,9 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
           icon ?? <CheckCircle2 className="size-4 shrink-0 text-bull" />
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 [overflow-wrap:anywhere] @[480px]/tool:flex-row @[480px]/tool:items-baseline @[480px]/tool:justify-between">
-          <span className="text-xs font-medium text-foreground @[440px]/tool:text-[13px]">{title}</span>
+          <span className="text-xs font-medium text-foreground @[440px]/tool:text-body">{title}</span>
           {badge && (
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums @[480px]/tool:text-right">
+            <span className="font-mono text-micro text-muted-foreground tabular-nums @[480px]/tool:text-right">
               {badge}
             </span>
           )}

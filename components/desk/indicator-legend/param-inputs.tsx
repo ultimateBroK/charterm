@@ -149,7 +149,7 @@ export function IndicatorParamInputs({
                       })
                     }
                     className={cn(
-                      "h-8 px-1 rounded-md text-[11px]",
+                      "h-8 px-1 rounded-md text-micro",
                       params.pp.anchor === a.value ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                     )}
                   >
@@ -172,7 +172,7 @@ export function IndicatorParamInputs({
                   variant="ghost"
                   size="xs"
                   onClick={() => applyLevelPreset("r1s1")}
-                  className="h-8 px-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground"
+                  className="h-8 px-1.5 text-micro font-mono text-muted-foreground hover:text-foreground"
                 >
                   P·1
                 </Button>
@@ -181,7 +181,7 @@ export function IndicatorParamInputs({
                   variant="ghost"
                   size="xs"
                   onClick={() => applyLevelPreset("core")}
-                  className="h-8 px-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground"
+                  className="h-8 px-1.5 text-micro font-mono text-muted-foreground hover:text-foreground"
                 >
                   P·1-3
                 </Button>
@@ -190,7 +190,7 @@ export function IndicatorParamInputs({
                   variant="ghost"
                   size="xs"
                   onClick={() => applyLevelPreset("all")}
-                  className="h-8 px-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground"
+                  className="h-8 px-1.5 text-micro font-mono text-muted-foreground hover:text-foreground"
                 >
                   {isVi ? "Tất cả" : "All"}
                 </Button>
@@ -208,7 +208,7 @@ export function IndicatorParamInputs({
                 data-testid="pivot-level-toggle-P"
                 onClick={() => setPivotLevel("P", !params.pp.levels.P)}
                 className={cn(
-                  "h-7 rounded-lg text-[11px] font-mono justify-between px-2.5",
+                  "h-7 rounded-lg text-micro font-mono justify-between px-2.5",
                   levelColorClass("P", params.pp.levels.P),
                 )}
               >
@@ -229,7 +229,7 @@ export function IndicatorParamInputs({
                       data-testid={`pivot-level-toggle-${k}`}
                       onClick={() => setPivotLevel(k, !active)}
                       className={cn(
-                        "h-7 rounded-md text-[11px] font-mono justify-center",
+                        "h-7 rounded-md text-micro font-mono justify-center",
                         levelColorClass(k, active),
                       )}
                     >
@@ -252,7 +252,7 @@ export function IndicatorParamInputs({
                       data-testid={`pivot-level-toggle-${k}`}
                       onClick={() => setPivotLevel(k, !active)}
                       className={cn(
-                        "h-7 rounded-md text-[11px] font-mono justify-center",
+                        "h-7 rounded-md text-micro font-mono justify-center",
                         levelColorClass(k, active),
                       )}
                     >
@@ -265,7 +265,7 @@ export function IndicatorParamInputs({
 
             <div className="pt-1 border-t border-border/50">
               <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-micro text-muted-foreground">
                   {isVi ? "Chỉ hiện R4–R5/S4–S5 khi giá chạm R3/S3" : "Auto-reveal R4–R5/S4–S5 near R3/S3"}
                 </span>
                 <Switch
@@ -352,7 +352,7 @@ export function IndicatorParamInputs({
                     onParamsChange({ ...params, sr: { ...params.sr, method: m.id } })
                   }
                   className={cn(
-                    "h-7 px-2 rounded-lg text-[11px] justify-center",
+                    "h-7 px-2 rounded-lg text-micro justify-center",
                     params.sr.method === m.id ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -452,7 +452,7 @@ export function IndicatorParamInputs({
                     onParamsChange({ ...params, ema: { ...params.ema, period: p } })
                   }
                   className={cn(
-                    "h-6 px-2 rounded-md text-[11px] font-mono",
+                    "h-6 px-2 rounded-md text-micro font-mono",
                     params.ema.period === p ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -481,7 +481,7 @@ export function IndicatorParamInputs({
                     })
                   }
                   className={cn(
-                    "h-7 rounded-lg text-[11px] font-mono",
+                    "h-7 rounded-lg text-micro font-mono",
                     params.ema.source === src.value ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -521,7 +521,7 @@ export function IndicatorParamInputs({
                     onParamsChange({ ...params, vwap: { ...params.vwap, anchor: a.id } })
                   }
                   className={cn(
-                    "h-7 rounded-lg text-[11px]",
+                    "h-7 rounded-lg text-micro",
                     params.vwap.anchor === a.id ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >

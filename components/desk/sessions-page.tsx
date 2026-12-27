@@ -570,7 +570,7 @@ export function SessionsPage({
                   </p>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <Micro size="compact" className="h-8 text-[11.5px]">
+                    <Micro size="compact" className="h-8 text-caption">
                       {overlapStatus.mins != null ? (
                         <>
                           <Micro.Ring
@@ -590,7 +590,7 @@ export function SessionsPage({
                       )}
                     </Micro>
                     {!isClosed ? (
-                      <span className="font-mono text-[11.5px] font-medium tabular-nums text-primary">
+                      <span className="font-mono text-caption font-medium tabular-nums text-primary">
                         20:00–23:00
                       </span>
                     ) : null}
@@ -679,7 +679,7 @@ export function SessionsPage({
                           title={cell.label}
                           aria-label={cell.label}
                           className={cn(
-                            "inline-flex items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none transition-colors",
+                            "inline-flex items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-micro font-semibold leading-none transition-colors",
                             cell.isToday
                               ? cell.isOpen
                                 ? "bg-primary text-primary-foreground"
@@ -713,7 +713,7 @@ export function SessionsPage({
                       variant="plain"
                       blur={true}
                       data-amoled-cards="true"
-                      className="w-[calc(100vw-1rem)] sm:w-[min(96vw,1120px)] max-w-[1120px] min-w-0 overflow-hidden rounded-[24px] dark:bg-[rgb(8_8_8/0.86)] dark:border-white/[0.10] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_28px_72px_-14px_rgb(0_0_0/0.92)]"
+                      className="w-[calc(100vw-1rem)] sm:w-[min(96vw,1120px)] max-w-[1120px] min-w-0 overflow-hidden rounded-2xl dark:bg-[rgb(8_8_8/0.86)] dark:border-white/[0.10] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_28px_72px_-14px_rgb(0_0_0/0.92)]"
                     >
                       <Dialog.Title className="sr-only">
                         {t.marketSchedule.cardTitle}

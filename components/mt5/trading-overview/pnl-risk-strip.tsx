@@ -63,7 +63,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
               {isVi ? "Sụt Giảm Vốn (Underwater Drawdown)" : "Underwater Drawdown & Recovery"}
             </Frame.Title>
           </div>
-          <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono text-[11px]">
+          <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono text-micro">
             <Badge variant="destructive" size="sm">
               Max {maxDdUsd < 0 ? `-$${Math.abs(maxDdUsd).toFixed(0)}` : "$0"} ({maxDdPct.toFixed(1)}%)
             </Badge>
@@ -105,25 +105,25 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
             className="grid grid-cols-2 sm:grid-cols-4 gap-y-2 pt-2 border-t border-border/60 divide-border/60 shrink-0 *:px-2 *:first:ps-0 *:last:pe-0"
           >
             <Kpi className="gap-0.5">
-              <Kpi.Title className="text-[11px]">Max DD</Kpi.Title>
+              <Kpi.Title className="text-micro">Max DD</Kpi.Title>
               <Kpi.Value className="text-xs font-mono font-bold text-bear">
                 {maxDdUsd < 0 ? `-$${Math.abs(maxDdUsd).toFixed(1)}` : "$0.0"}
               </Kpi.Value>
             </Kpi>
             <Kpi className="gap-0.5">
-              <Kpi.Title className="text-[11px]">Current DD</Kpi.Title>
+              <Kpi.Title className="text-micro">Current DD</Kpi.Title>
               <Kpi.Value className={cn("text-xs font-mono font-bold", currentDdUsd < -0.01 ? "text-warn" : "text-bull")}>
                 {currentDdUsd < 0 ? `-$${Math.abs(currentDdUsd).toFixed(1)}` : "$0.0"}
               </Kpi.Value>
             </Kpi>
             <Kpi className="gap-0.5">
-              <Kpi.Title className="text-[11px]">Sharpe</Kpi.Title>
+              <Kpi.Title className="text-micro">Sharpe</Kpi.Title>
               <Kpi.Value className={cn("text-xs font-mono font-bold", sharpe >= 1 ? "text-bull" : sharpe >= 0 ? "text-foreground" : "text-bear")}>
                 {sharpe.toFixed(2)}
               </Kpi.Value>
             </Kpi>
             <Kpi className="gap-0.5">
-              <Kpi.Title className="text-[11px]">Sortino</Kpi.Title>
+              <Kpi.Title className="text-micro">Sortino</Kpi.Title>
               <Kpi.Value className={cn("text-xs font-mono font-bold", sortino >= 1 ? "text-bull" : sortino >= 0 ? "text-foreground" : "text-bear")}>
                 {sortino.toFixed(2)}
               </Kpi.Value>
@@ -141,12 +141,12 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
               {isVi ? "Phân Phối R-Multiple" : "R-Multiple Distribution"}
             </Frame.Title>
             {rDistribution?.estimatedFromAvgLoss && (
-              <span className="text-[10px] font-mono text-muted-foreground px-1.5 py-0.5 rounded bg-muted/60">
+              <span className="text-micro font-mono text-muted-foreground px-1.5 py-0.5 rounded bg-muted/60">
                 {isVi ? "ước tính theo Avg Loss" : "vs Avg Loss"}
               </span>
             )}
           </div>
-          <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono text-[11px]">
+          <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono text-micro">
             <Badge variant="success" size="sm">
               ≥+2R: {rDistribution?.above2RCount ?? 0}
             </Badge>
@@ -175,7 +175,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
                   title={`${b.bucket}: ${b.count} ${isVi ? "lệnh" : "trades"} · Net ${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(1)}`}
                   className="h-full flex flex-col items-center justify-end gap-1"
                 >
-                  <span className="text-[10px] font-mono font-bold text-foreground/85 leading-none">
+                  <span className="text-micro font-mono font-bold text-foreground/85 leading-none">
                     {b.count}
                   </span>
                   <div className="w-full flex-1 flex items-end">
@@ -192,10 +192,10 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
           <div className="max-sm:min-w-[420px] grid grid-cols-7 gap-1.5 pt-1.5 border-t border-border/60 text-center font-mono shrink-0">
             {(rDistribution?.buckets ?? []).map((b) => (
               <div key={b.bucket} className="min-w-0">
-                <div className="text-[11px] font-medium text-foreground/90">{b.bucket}</div>
+                <div className="text-micro font-medium text-foreground/90">{b.bucket}</div>
                 <div
                   className={cn(
-                    "text-[11px]",
+                    "text-micro",
                     b.netPnl > 0.01 ? "text-bull" : b.netPnl < -0.01 ? "text-bear" : "text-muted-foreground",
                   )}
                 >

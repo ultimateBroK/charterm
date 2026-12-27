@@ -1017,7 +1017,7 @@ export function TerminalChartPane({
                 <span className="font-medium text-xs leading-none text-foreground">fx</span>
                 {activeIndicatorCount > 0 ? (
                   <>
-                    <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+                    <span className="font-mono text-micro font-medium text-muted-foreground tabular-nums">
                       {activeIndicatorCount}
                     </span>
                   </>
@@ -1062,7 +1062,7 @@ export function TerminalChartPane({
                   activeIndicatorCount > 0 && "text-primary",
                 )}
               >
-                <span className="font-medium text-[11px] leading-none">fx</span>
+                <span className="font-medium text-micro leading-none">fx</span>
               </Toolbar.Button>
             ) : null}
             {layoutControlSlot}
@@ -1114,7 +1114,7 @@ export function TerminalChartPane({
               <div
                 role="status"
                 className={cn(
-                  "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-[11px] font-mono min-w-0",
+                  "flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 border-t text-micro font-mono min-w-0",
                   showSlWarning
                     ? "border-bear/25 bg-bear/[0.08]"
                     : "border-info/20 bg-info/[0.04]",

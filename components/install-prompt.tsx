@@ -85,7 +85,7 @@ export function InstallAppSection() {
             {isVi ? "Cài ứng dụng (PWA)" : "Install App (PWA)"}
           </span>
         </div>
-        <p className="text-[11px] text-muted-foreground leading-tight">
+        <p className="text-micro text-muted-foreground leading-tight">
           {standalone
             ? isVi
               ? "Đang chạy ở chế độ ứng dụng độc lập."
@@ -116,7 +116,7 @@ export function InstallAppSection() {
       ) : deferred ? (
         <Button
           size="xs"
-          className="text-[11px] font-semibold"
+          className="text-micro font-semibold"
           onClick={async () => {
             await deferred.prompt();
             await deferred.userChoice;

@@ -224,7 +224,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         accessorKey: "ticket",
         sortable: true,
         cell: (pos) => (
-          <span className="font-mono text-muted-foreground text-[11px] tabular-nums">
+          <span className="font-mono text-muted-foreground text-micro tabular-nums">
             #{pos.ticket}
           </span>
         ),
@@ -516,7 +516,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       >
         {!hideToolbar && (
           <div className="h-8.5 shrink-0 px-3 border-b border-border/40 bg-card/25 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 sm:gap-3 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2 sm:gap-3 text-micro text-muted-foreground">
               <span className="font-semibold text-foreground inline-flex items-baseline gap-1">
                 <RollingNumber
                   value={filteredPositions.length}
@@ -560,7 +560,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 </>
               )}
               <span className="text-border/80">|</span>
-              <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
+              <div className="px-2 py-0.5 rounded-md text-micro font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
                 <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
               </div>
             </div>
@@ -572,7 +572,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 placeholder={m.searchPlaceholder}
                 value={effectiveSearchTerm}
                 onChange={(e) => setInternalSearchTerm(e.target.value)}
-                className="h-6 w-36 sm:w-48 text-[11px] rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
               />
             </div>
           </div>
@@ -869,7 +869,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         <div className="font-sans text-muted-foreground truncate">
                           {isVi ? "Mở lúc" : "Opened"}
                         </div>
-                        <div className="sm:mt-0.5 font-mono text-[11px] sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
+                        <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
                           {openedShort}
                         </div>
                       </div>

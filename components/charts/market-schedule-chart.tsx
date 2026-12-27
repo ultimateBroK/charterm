@@ -202,9 +202,9 @@ export function MarketScheduleChart({
               <ClockIcon className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="text-[14px] sm:text-[15px] font-semibold leading-snug tracking-tight text-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="text-heading sm:text-[15px] font-semibold leading-snug tracking-tight text-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="min-w-0">{t.marketSchedule.cardTitle}</span>
-                <span className="rounded-md border border-primary/30 bg-primary/12 px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-primary shrink-0">
+                <span className="rounded-md border border-primary/30 bg-primary/12 px-1.5 py-0.5 font-mono text-micro font-semibold leading-none text-primary shrink-0">
                   {profile.symbol}
                 </span>
               </h3>
@@ -222,7 +222,7 @@ export function MarketScheduleChart({
                 size="xs"
                 aria-pressed={timezoneMode === "utc7"}
                 onClick={() => setTimezoneMode("utc7")}
-                className="h-8 px-2 text-[11px] font-semibold whitespace-nowrap"
+                className="h-8 px-2 text-micro font-semibold whitespace-nowrap"
               >
                 <span className="sm:hidden">UTC+7</span><span className="hidden sm:inline">{t.marketSchedule.tzUtc7}</span>
               </Button>
@@ -231,7 +231,7 @@ export function MarketScheduleChart({
                 size="xs"
                 aria-pressed={timezoneMode === "utc"}
                 onClick={() => setTimezoneMode("utc")}
-                className="h-8 px-2 text-[11px] font-semibold whitespace-nowrap"
+                className="h-8 px-2 text-micro font-semibold whitespace-nowrap"
               >
                 <span className="sm:hidden">UTC</span><span className="hidden sm:inline">{t.marketSchedule.tzUtc}</span>
               </Button>
@@ -240,7 +240,7 @@ export function MarketScheduleChart({
                 size="xs"
                 aria-pressed={timezoneMode === "exchange"}
                 onClick={() => setTimezoneMode("exchange")}
-                className="h-8 px-2 text-[11px] font-semibold whitespace-nowrap"
+                className="h-8 px-2 text-micro font-semibold whitespace-nowrap"
                 title={profile.timezone}
               >
                 <span className="sm:hidden">{isVi ? "Giờ sàn" : "Exchange"}</span><span className="hidden sm:inline">{t.marketSchedule.tzExchange}</span>
@@ -288,7 +288,7 @@ export function MarketScheduleChart({
                     size="xs"
                     aria-pressed={isActive}
                     onClick={() => setActiveCategory(cat.id)}
-                    className="h-7 gap-1 px-2 text-[11px] font-medium whitespace-nowrap shrink-0 touch-manipulation"
+                    className="h-7 gap-1 px-2 text-micro font-medium whitespace-nowrap shrink-0 touch-manipulation"
                   >
                     <Icon className="size-3 shrink-0" />
                     {isVi ? cat.labelVi : cat.labelEn}
@@ -314,7 +314,7 @@ export function MarketScheduleChart({
                     aria-pressed={isSelected}
                     onClick={() => handleSelectSymbol(s)}
                     className={cn(
-                      "h-7 px-2 font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 touch-manipulation",
+                      "h-7 px-2 font-mono text-micro font-semibold whitespace-nowrap shrink-0 touch-manipulation",
                       isSelected && "text-primary!",
                     )}
                   >
@@ -340,11 +340,11 @@ export function MarketScheduleChart({
             <div className="space-y-2 min-w-0">
               {/* Time Axis Header */}
               <div className="grid grid-cols-[30px_1fr] sm:grid-cols-[48px_1fr] items-center gap-2.5 px-1.5">
-                <div className="font-mono text-[11px] font-semibold text-muted-foreground/75 uppercase">
+                <div className="font-mono text-micro font-semibold text-muted-foreground/75 uppercase">
                   {isVi ? "Ngày" : "Day"}
                 </div>
 
-                <div className="relative h-4 w-full text-[11px] font-mono text-muted-foreground/75 tabular-nums">
+                <div className="relative h-4 w-full text-micro font-mono text-muted-foreground/75 tabular-nums">
                   {HOUR_TICKS.map((h) => (
                     <span
                       key={h}
@@ -455,7 +455,7 @@ export function MarketScheduleChart({
                                   >
                                     <span
                                       className={cn(
-                                        "font-mono text-[11px] font-semibold tabular-nums truncate",
+                                        "font-mono text-micro font-semibold tabular-nums truncate",
                                         style.text,
                                       )}
                                     >
@@ -494,21 +494,21 @@ export function MarketScheduleChart({
           </div>
 
           {/* Legend */}
-          <div className="mt-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-3 border-t border-border/35 dark:border-white/[0.07] text-[11px] shrink-0">
+          <div className="mt-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-3 border-t border-border/35 dark:border-white/[0.07] text-micro shrink-0">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="size-2.5 rounded-[3px] bg-bull/25 border border-bull/55 shrink-0" />
+              <span className="size-2.5 rounded-sm bg-bull/25 border border-bull/55 shrink-0" />
               <span className="text-muted-foreground">{t.marketSchedule.legendTradingHours}</span>
             </div>
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="size-2.5 rounded-[3px] bg-warn/25 border border-warn/55 shrink-0" />
+              <span className="size-2.5 rounded-sm bg-warn/25 border border-warn/55 shrink-0" />
               <span className="text-muted-foreground">{t.marketSchedule.legendDailyBreak}</span>
             </div>
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="size-2.5 rounded-[3px] bg-bear/22 border border-bear/50 shrink-0" />
+              <span className="size-2.5 rounded-sm bg-bear/22 border border-bear/50 shrink-0" />
               <span className="text-muted-foreground">{t.marketSchedule.legendWeekendClose}</span>
             </div>
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="size-2.5 rounded-[3px] bg-info/25 border border-info/55 shrink-0" />
+              <span className="size-2.5 rounded-sm bg-info/25 border border-info/55 shrink-0" />
               <span className="text-muted-foreground">{t.marketSchedule.legendHoliday}</span>
             </div>
           </div>
@@ -526,18 +526,18 @@ export function MarketScheduleChart({
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
               <StatusBadge status={status.status} isVi={isVi} />
               <div className="flex flex-col items-start sm:items-end font-mono tabular-nums leading-tight">
-                <span className="text-[11px] font-semibold text-foreground/90 whitespace-nowrap">
+                <span className="text-micro font-semibold text-foreground/90 whitespace-nowrap">
                   {activeClockMeta.time} {activeClockMeta.tz}
                 </span>
                 {activeClockMeta.date && (
-                  <span className="text-[11px] text-muted-foreground/75 whitespace-nowrap">
+                  <span className="text-micro text-muted-foreground/75 whitespace-nowrap">
                     {activeClockMeta.date}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="text-[13px] font-semibold text-foreground leading-snug">
+            <div className="text-body font-semibold text-foreground leading-snug">
               {status.isClosed
                 ? isVi
                   ? status.localeReason.vi
@@ -553,7 +553,7 @@ export function MarketScheduleChart({
                   <ClockIcon className="size-3.5 shrink-0" />
                   {isVi ? status.countdown.formattedVi : status.countdown.formattedEn}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground whitespace-nowrap">
+                <span className="font-mono text-micro tabular-nums text-muted-foreground whitespace-nowrap">
                   {timezoneMode === "utc7"
                     ? status.countdown.timeVN
                     : status.countdown.timeExchange}
@@ -568,14 +568,14 @@ export function MarketScheduleChart({
               </div>
             )}
 
-            <div className="border-t border-border/35 dark:border-white/[0.07] pt-2.5 text-[11px] text-muted-foreground space-y-1">
+            <div className="border-t border-border/35 dark:border-white/[0.07] pt-2.5 text-micro text-muted-foreground space-y-1">
               <div className="flex items-start gap-2">
                 <InfoIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
                 <span className="leading-relaxed">
                   {isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}
                 </span>
               </div>
-              <div className="pl-5.5 font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+              <div className="pl-5.5 font-mono text-micro text-muted-foreground [overflow-wrap:anywhere]">
                 {profile.exchange} · {profile.timezone}
               </div>
             </div>
@@ -592,10 +592,10 @@ export function MarketScheduleChart({
               <div className="flex items-center gap-2 min-w-0">
                 <CalendarIcon className="size-3.5 text-info shrink-0" />
                 <div className="min-w-0">
-                  <h4 className="text-[11px] font-semibold text-foreground leading-tight">
+                  <h4 className="text-micro font-semibold text-foreground leading-tight">
                     {t.marketSchedule.upcomingHolidaysTitle}
                   </h4>
-                  <span className="block font-mono text-[11px] text-muted-foreground/75 mt-0.5">
+                  <span className="block font-mono text-micro text-muted-foreground/75 mt-0.5">
                     {exchangeShortName}
                   </span>
                 </div>
@@ -605,12 +605,12 @@ export function MarketScheduleChart({
             {profile.assetClass === "crypto" ? (
               <div className="flex items-start gap-2 rounded-xl border border-bull/30 bg-bull/[0.08] p-3">
                 <ActivityIcon className="size-4 text-bull shrink-0 mt-0.5" />
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-micro leading-relaxed text-muted-foreground">
                   {t.marketSchedule.cryptoContinuousDesc}
                 </p>
               </div>
             ) : holidays.length === 0 ? (
-              <div className="py-4 text-center text-[11px] text-muted-foreground">
+              <div className="py-4 text-center text-micro text-muted-foreground">
                 {t.marketSchedule.noUpcomingHolidays}
               </div>
             ) : (
@@ -627,7 +627,7 @@ export function MarketScheduleChart({
                     title={`${h.date} · ${isVi ? h.nameVi : h.nameEn}`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-[11px] font-semibold text-foreground/95 shrink-0 tabular-nums">
+                      <span className="font-mono text-micro font-semibold text-foreground/95 shrink-0 tabular-nums">
                         {h.date.slice(5)}
                       </span>
                       <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
@@ -637,11 +637,11 @@ export function MarketScheduleChart({
 
                     <div className="shrink-0">
                       {h.isToday ? (
-                        <span className="inline-flex items-center rounded bg-info px-1.5 py-0.5 text-[11px] font-semibold leading-none text-background whitespace-nowrap">
+                        <span className="inline-flex items-center rounded bg-info px-1.5 py-0.5 text-micro font-semibold leading-none text-background whitespace-nowrap">
                           {t.marketSchedule.today}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center rounded-md border border-border/50 dark:border-white/[0.08] bg-muted/40 dark:bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground tabular-nums whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-md border border-border/50 dark:border-white/[0.08] bg-muted/40 dark:bg-white/[0.04] px-1.5 py-0.5 font-mono text-micro leading-none text-muted-foreground tabular-nums whitespace-nowrap">
                           {h.daysAway > 0 ? `${h.daysAway}d` : t.marketSchedule.today}
                         </span>
                       )}
@@ -662,7 +662,7 @@ export function MarketScheduleChart({
 
 function StatusBadge({ status, isVi }: { status: MarketStatusKind; isVi: boolean }) {
   const base =
-    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold leading-none tracking-wide whitespace-nowrap shrink-0";
+    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-micro font-semibold leading-none tracking-wide whitespace-nowrap shrink-0";
   switch (status) {
     case "open":
       return (

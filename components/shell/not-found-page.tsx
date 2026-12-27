@@ -24,7 +24,7 @@ const COPY: Record<Locale, NotFoundCopy> = {
     description:
       "Đường dẫn có thể đã bị nhập sai hoặc trang đã được chuyển sang vị trí khác.",
     homeLabel: "Về bàn làm việc",
-    chatLabel: "Mở AI Copilot",
+    chatLabel: "Mở Trợ lý",
   },
   en: {
     codeLabel: (code) => `Error ${code}`,
@@ -32,7 +32,7 @@ const COPY: Record<Locale, NotFoundCopy> = {
     description:
       "The link may be mistyped, or the page has moved somewhere else.",
     homeLabel: "Back to terminal",
-    chatLabel: "Open AI Copilot",
+    chatLabel: "Open Assistant",
   },
 };
 

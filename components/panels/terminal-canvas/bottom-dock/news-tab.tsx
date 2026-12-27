@@ -58,7 +58,7 @@ export function NewsTab({
                   ? "Không có sự kiện tin tức khớp bộ lọc hiện tại"
                   : "No economic events matching current filter"}
               </p>
-              <p className="text-[11px] text-muted-foreground/85 leading-snug">
+              <p className="text-micro text-muted-foreground/85 leading-snug">
                 <span className="font-mono">{symbol} / USD</span> ·{" "}
                 {tradeOverlayConfig.newsPriorityFilter === "high"
                   ? isVi
@@ -82,7 +82,7 @@ export function NewsTab({
                   variant="outline"
                   size="xs"
                   onClick={() => onSearchTermChange("")}
-                  className="h-6 px-2.5 text-[11px]"
+                  className="h-6 px-2.5 text-micro"
                 >
                   {isVi ? "Xóa tìm kiếm" : "Clear filter"}
                 </Button>
@@ -98,7 +98,7 @@ export function NewsTab({
                       newsPriorityFilter: "medium_high",
                     })
                   }
-                  className="h-6 px-2.5 text-[11px] border-warn/35 text-warn hover:bg-warn/10"
+                  className="h-6 px-2.5 text-micro border-warn/35 text-warn hover:bg-warn/10"
                 >
                   {isVi ? "Mở Đỏ + Cam" : "Show Med+"}
                 </Button>
@@ -114,7 +114,7 @@ export function NewsTab({
                       newsPriorityFilter: "all",
                     })
                   }
-                  className="h-6 px-2.5 text-[11px]"
+                  className="h-6 px-2.5 text-micro"
                 >
                   {isVi ? "Xem tất cả tin" : "Show All"}
                 </Button>
@@ -132,7 +132,7 @@ export function NewsTab({
           {groupedNews.map((group) => (
             <div key={group.date} className="space-y-1.5">
               <div className="flex items-center gap-2 px-1 pt-0.5 first:pt-0">
-                <span className="font-mono tabular-nums text-[10.5px] font-semibold text-foreground/80 whitespace-nowrap">
+                <span className="font-mono tabular-nums text-micro font-semibold text-foreground/80 whitespace-nowrap">
                   {group.date}
                 </span>
                 <span className="h-px flex-1 bg-border/50" aria-hidden="true" />
@@ -159,7 +159,7 @@ export function NewsTab({
                       )}
                     >
                       <div className={cn("min-w-[84px] sm:min-w-[96px] shrink-0 border-r border-border/40 dark:border-white/[0.08] px-2 py-2 flex flex-col items-start justify-center gap-1", FROSTED_PANEL_CHROME)}>
-                        <span className="font-mono tabular-nums text-[11px] font-semibold text-foreground/90 leading-none whitespace-nowrap">
+                        <span className="font-mono tabular-nums text-micro font-semibold text-foreground/90 leading-none whitespace-nowrap">
                           {slot.time}
                         </span>
                         {isUpcoming && minutesUntil !== null && (
@@ -167,7 +167,7 @@ export function NewsTab({
                             totalMinutes={minutesUntil}
                             locale={locale}
                             prefix={isVi ? "Còn " : "in "}
-                            className="px-1 py-0.5 rounded-[4px] border border-primary/25 bg-primary/10 font-mono tabular-nums text-micro font-semibold text-primary leading-none"
+                            className="px-1 py-0.5 rounded-sm border border-primary/25 bg-primary/10 font-mono tabular-nums text-micro font-semibold text-primary leading-none"
                           />
                         )}
                       </div>
@@ -227,7 +227,7 @@ export function NewsTab({
                                 )}
                               </div>
 
-                              <div className="flex items-center gap-2.5 text-[10.5px] shrink-0">
+                              <div className="flex items-center gap-2.5 text-micro shrink-0">
                                 {ev.actual && (
                                   <span className="text-bull font-semibold">
                                     <span className="text-muted-foreground/60 font-normal mr-1">Act</span>

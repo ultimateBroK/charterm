@@ -183,7 +183,7 @@ export function GateFinanceDashboard() {
                   <Tabs.Trigger
                     key={tab.id}
                     value={tab.id}
-                    className="h-9 sm:h-7 px-1 sm:px-2 text-[11px] sm:text-caption gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
+                    className="h-9 sm:h-7 px-1 sm:px-2 text-micro sm:text-caption gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap"
                   >
                     <Icon className="hidden lg:block size-3.5 shrink-0" />
                     <span>{tab.label}</span>

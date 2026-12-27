@@ -97,7 +97,7 @@ const inspectorVariants = tv({
     thumb: 'relative flex-1 rounded-full bg-foreground/20',
     section: 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5',
     sectionTitle: [
-      'col-start-1 row-start-1 flex min-h-8 items-center text-left text-[13px] font-medium text-foreground',
+      'col-start-1 row-start-1 flex min-h-8 items-center text-left text-body font-medium text-foreground',
       // A section that folds: its title is the button, with a chevron that turns.
       'data-[slot=inspector-section-trigger]:-mx-1.5 data-[slot=inspector-section-trigger]:cursor-pointer data-[slot=inspector-section-trigger]:gap-1.5 data-[slot=inspector-section-trigger]:rounded-lg data-[slot=inspector-section-trigger]:px-1.5',
       'data-[slot=inspector-section-trigger]:outline-none data-[slot=inspector-section-trigger]:hover:bg-foreground/[0.04] data-[slot=inspector-section-trigger]:focus-visible:ring-2 data-[slot=inspector-section-trigger]:focus-visible:ring-ring',

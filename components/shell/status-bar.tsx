@@ -543,12 +543,12 @@ export const StatusBar = memo(function StatusBar({
               {showKillzone ? (
                 <span
                   data-slot="status-killzone-tag"
-                  className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-warn/14 text-warn font-mono text-micro font-semibold leading-none"
+                  className="hidden xl:inline-flex items-center px-1 py-px rounded-sm bg-warn/14 text-warn font-mono text-micro font-semibold leading-none"
                 >
                   KZ
                 </span>
               ) : showSilverBullet ? (
-                <span className="hidden xl:inline-flex items-center px-1 py-px rounded-[3px] bg-info/14 text-info font-mono text-micro font-semibold leading-none">
+                <span className="hidden xl:inline-flex items-center px-1 py-px rounded-sm bg-info/14 text-info font-mono text-micro font-semibold leading-none">
                   SB
                 </span>
               ) : isMarketClosed && reopenCountdown ? (
@@ -574,7 +574,7 @@ export const StatusBar = memo(function StatusBar({
             {secondaryClocks.map((c) => (
               <span key={c.id} className="inline-flex items-baseline gap-1">
                 <span className="font-sans text-micro font-medium">{c.label}</span>
-                <span className="font-mono tabular-nums text-[11px]">{c.value}</span>
+                <span className="font-mono tabular-nums text-micro">{c.value}</span>
               </span>
             ))}
           </span>
@@ -593,7 +593,7 @@ export const StatusBar = memo(function StatusBar({
               time={primaryClockValue}
               fallback="--:--:--"
               duration={260}
-              className="font-mono text-[11px] font-medium text-foreground/90"
+              className="font-mono text-micro font-medium text-foreground/90"
             />
           </span>
         </StatusSegment>

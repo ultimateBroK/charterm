@@ -117,7 +117,7 @@ export function DemocraticTransitionChart() {
                 </div>
                 <Alert tone={item.tone} variant="plain" className="p-2.5">
                   <Alert.Icon />
-                  <Alert.Description className="text-[11px] leading-relaxed">
+                  <Alert.Description className="text-micro leading-relaxed">
                     <strong>Rủi ro:</strong> {item.risk}
                   </Alert.Description>
                 </Alert>

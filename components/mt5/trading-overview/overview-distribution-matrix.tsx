@@ -754,7 +754,7 @@ export const OverviewDistributionMatrix: React.FC<
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 items-center font-mono tabular-nums">
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1 text-micro">
-                  <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
+                  <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold r truncate">
                     <ShieldCheckIcon className="size-3 text-primary shrink-0" />
                     <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
                   </span>
@@ -801,7 +801,7 @@ export const OverviewDistributionMatrix: React.FC<
               </div>
 
               <div className="min-w-0 sm:border-x sm:border-border/60 sm:px-3">
-                <div className="text-micro text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
+                <div className="text-micro text-muted-foreground font-sans font-semibold r truncate">
                   {isVi ? "Nhịp độ lệnh" : "Daily Pace"}
                 </div>
                 <div className="text-caption mt-1 flex items-baseline gap-1.5 truncate">
@@ -822,7 +822,7 @@ export const OverviewDistributionMatrix: React.FC<
 
               <div className="min-w-0">
                 <div className="flex items-center sm:justify-end gap-1.5 text-micro">
-                  <span className="text-muted-foreground font-sans font-semibold uppercase tracking-wider truncate">
+                  <span className="text-muted-foreground font-sans font-semibold r truncate">
                     {isVi ? "Phong độ 6 lệnh" : "Recent Form"}
                   </span>
                   {quant &&
@@ -849,7 +849,7 @@ export const OverviewDistributionMatrix: React.FC<
                       return (
                         <span
                           key={`empty-${idx}`}
-                          className="size-5 rounded-[5px] inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/40"
+                          className="size-5 rounded-sm inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/40"
                           title={isVi ? "Chưa có lệnh" : "No trade"}
                         >
                           ·
@@ -860,7 +860,7 @@ export const OverviewDistributionMatrix: React.FC<
                       <span
                         key={idx}
                         className={cn(
-                          "size-5 rounded-[5px] inline-flex items-center justify-center text-micro font-mono font-bold leading-none border",
+                          "size-5 rounded-sm inline-flex items-center justify-center text-micro font-mono font-bold leading-none border",
                           f === "W"
                             ? "bg-bull/15 text-bull border-bull/35"
                             : f === "L"

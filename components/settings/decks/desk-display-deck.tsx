@@ -267,7 +267,7 @@ export function DeskDisplayDeck({
                     <span className="text-xs font-semibold text-foreground">{opt.title}</span>
                     {active && <CheckIcon className="size-3.5 text-primary shrink-0" />}
                   </div>
-                  <p className="text-[12px] text-muted-foreground leading-snug">
+                  <p className="text-caption text-muted-foreground leading-snug">
                     {isVi ? opt.descVi : opt.descEn}
                   </p>
                 </button>
@@ -310,11 +310,11 @@ export function DeskDisplayDeck({
                     <span aria-hidden className="size-1.5 rounded-full bg-current" />
                     {FEED_STATUS_LABELS[dataQuality.status][isVi ? 0 : 1]}
                   </span>
-                  <span className="font-mono text-[12px] text-foreground">{shortSource} · {dataQuality.symbol}</span>
+                  <span className="font-mono text-caption text-foreground">{shortSource} · {dataQuality.symbol}</span>
                 </div>
-                <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 text-[12px] font-mono tabular-nums">
+                <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 text-caption font-mono tabular-nums">
                 <div>
-                  <div className="font-sans text-[11px] text-muted-foreground">
+                  <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Chênh broker (Δ)" : "Broker Δ (vs MT5)"}
                   </div>
                   <div className="font-semibold text-foreground">
@@ -322,18 +322,18 @@ export function DeskDisplayDeck({
                   </div>
                 </div>
                 <div>
-                  <div className="font-sans text-[11px] text-muted-foreground">
+                  <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Độ trễ tick" : "Tick age"}
                   </div>
                   <div className="text-foreground">
                     {ageText}{" "}
-                    <span className="font-sans text-[11px] text-muted-foreground">
+                    <span className="font-sans text-micro text-muted-foreground">
                       ({basisText})
                     </span>
                   </div>
                 </div>
                 <div>
-                  <div className="font-sans text-[11px] text-muted-foreground">
+                  <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Trễ UI" : "UI lag"}
                   </div>
                   <div className="text-foreground">
@@ -343,7 +343,7 @@ export function DeskDisplayDeck({
                   </div>
                 </div>
                 <div>
-                  <div className="font-sans text-[11px] text-muted-foreground">
+                  <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Lịch sử nến" : "Candles"}
                   </div>
                   <div className={isComplete ? "text-foreground" : "text-warn"}>
@@ -355,7 +355,7 @@ export function DeskDisplayDeck({
               </div>
             );
           })() : (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-micro text-muted-foreground">
               {isVi
                 ? "Mở trang Terminal để xem độ chênh giá (Δ) và độ trễ feed trực tiếp."
                 : "Open Terminal to inspect live broker price delta (Δ) and feed latency."}
@@ -421,7 +421,7 @@ export function DeskDisplayDeck({
                     {isVi ? "Tự động" : "Automatic"}
                   </span>
                 </div>
-                <p className="text-[12px] text-muted-foreground leading-snug">
+                <p className="text-caption text-muted-foreground leading-snug">
                   {isVi
                     ? "Dùng MT5 khi có kết nối, nếu mất kết nối thì dùng Propr."
                     : "Use MT5 when connected, otherwise use Propr."}
@@ -450,12 +450,12 @@ export function DeskDisplayDeck({
                     variant={discovered.mt5Connected ? "success" : "secondary"}
                     size="sm"
                     dot={discovered.mt5Connected}
-                    className="font-mono text-[11px]"
+                    className="font-mono text-micro"
                   >
                     {discovered.mt5Connected ? (isVi ? "Đã kết nối" : "Online") : (isVi ? "Ngoại tuyến" : "Offline")}
                   </Badge>
                 </div>
-                <p className="text-[12px] text-muted-foreground [overflow-wrap:anywhere]">
+                <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">
                   {discovered.mt5Account
                     ? `#${discovered.mt5Account.login} · $${discovered.mt5Account.balance.toFixed(2)} · ${discovered.mt5Account.broker}`
                     : isVi
@@ -506,12 +506,12 @@ export function DeskDisplayDeck({
                         variant={isFunded ? "success" : "info"}
                         size="sm"
                         dot
-                        className="font-mono text-[11px]"
+                        className="font-mono text-micro"
                       >
                         {isFunded ? "Funded" : "Challenge"}
                       </Badge>
                     </div>
-                    <p className="font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+                    <p className="font-mono text-micro text-muted-foreground [overflow-wrap:anywhere]">
                       ${acc.balance.toFixed(2)} {safeCurrency} · DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
                     </p>
                   </div>
@@ -583,7 +583,7 @@ export function DeskDisplayDeck({
                       })}
                     </svg>
                   </ChoiceCards.Media>
-                  <ChoiceCards.Label className="whitespace-normal text-[12px] leading-snug">
+                  <ChoiceCards.Label className="whitespace-normal text-caption leading-snug">
                     {theme === "dark" ? "AMOLED Obsidian" : isVi ? "Bone Paper sáng" : "Bone Paper Light"}
                   </ChoiceCards.Label>
                 </ChoiceCards.Item>
@@ -629,7 +629,7 @@ export function DeskDisplayDeck({
                 )}
               >
                 <span>{(isVi ? meta.labelVi : meta.labelEn).split(" (")[0]}</span>
-                <span className={cn("font-mono text-[11px]", selected ? "text-primary" : "text-muted-foreground")}>
+                <span className={cn("font-mono text-micro", selected ? "text-primary" : "text-muted-foreground")}>
                   {meta.badge}
                 </span>
               </Button>
@@ -686,7 +686,7 @@ export function DeskDisplayDeck({
                       <span className="block text-xs font-semibold">
                         {LOCALE_LABEL[loc]}
                       </span>
-                      <span className="font-mono text-[11px] uppercase opacity-70">
+                      <span className="font-mono text-micro uppercase opacity-70">
                         {loc}
                       </span>
                     </div>
@@ -749,7 +749,7 @@ export function DeskDisplayDeck({
               <span className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">
                 {isVi
                   ? `Công cụ AI (${ALL_TOOL_IDS.length})`
-                  : `AI Copilot tools (${ALL_TOOL_IDS.length})`}
+                  : `Assistant tools (${ALL_TOOL_IDS.length})`}
               </span>
             </div>
             <ToggleChevron
@@ -762,7 +762,7 @@ export function DeskDisplayDeck({
             {ALL_TOOL_IDS.map((toolId) => (
               <code
                 key={toolId}
-                className={cn("rounded-lg px-2 py-1 font-mono text-[11px] text-foreground/90", FROSTED_PANEL_CHIP)}
+                className={cn("rounded-lg px-2 py-1 font-mono text-micro text-foreground/90", FROSTED_PANEL_CHIP)}
               >
                 {toolId}
               </code>

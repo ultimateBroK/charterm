@@ -107,7 +107,7 @@ export function ChartMarketStatusBadge({
             variant={surface === "island" ? "ghost" : "outline"}
             size="xs"
             className={cn(
-              `gap-1 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-[11px] font-medium whitespace-nowrap touch-manipulation`,
+              `gap-1 h-7 pointer-coarse:h-11 ${PHONE_CHROME_H} px-2 rounded-lg text-micro font-medium whitespace-nowrap touch-manipulation`,
               surface === "island" && "border-transparent bg-transparent",
               tone,
               className,
@@ -144,17 +144,17 @@ export function ChartMarketStatusBadge({
             <div>
               <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <span>{profile.symbol}</span>
-                <Badge variant="secondary" size="sm" className="h-4 px-1.5 text-[11px] font-mono">
+                <Badge variant="secondary" size="sm" className="h-4 px-1.5 text-micro font-mono">
                   {profile.exchange}
                 </Badge>
               </div>
-              <div className="text-[11px] text-muted-foreground mt-0.5">
+              <div className="text-micro text-muted-foreground mt-0.5">
                 {profile.timezone}
               </div>
             </div>
           </div>
 
-          <Badge variant={variant} size="sm" className="text-[11px]">{label}</Badge>
+          <Badge variant={variant} size="sm" className="text-micro">{label}</Badge>
         </div>
 
         {/* Live Reason / Countdown Banner */}
@@ -163,13 +163,13 @@ export function ChartMarketStatusBadge({
             {reason}
           </div>
           {showHolidayFeed && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-micro text-muted-foreground">
               {isVi ? "Sàn vẫn gửi giá trong kỳ nghỉ" : "Price updates are still arriving during the holiday"}
             </p>
           )}
 
           {status.countdown ? (
-            <div className="text-[11px] font-mono font-semibold text-primary flex items-center gap-1">
+            <div className="text-micro font-mono font-semibold text-primary flex items-center gap-1">
               <ClockIcon className="size-3 shrink-0" />
               {(() => {
                 const mins = Math.max(
@@ -195,12 +195,12 @@ export function ChartMarketStatusBadge({
                   <span>{isVi ? status.countdown.formattedVi : status.countdown.formattedEn}</span>
                 );
               })()}
-              <span className="text-[11px] text-muted-foreground font-normal ml-auto">
+              <span className="text-micro text-muted-foreground font-normal ml-auto">
                 {status.countdown.timeVN}
               </span>
             </div>
           ) : (
-            <div className="text-[11px] text-bull font-semibold flex items-center gap-1">
+            <div className="text-micro text-bull font-semibold flex items-center gap-1">
               <ActivityIcon className="size-3 shrink-0" />
               <span>
                 {isPerp247
@@ -224,7 +224,7 @@ export function ChartMarketStatusBadge({
                 <div className="text-xs font-semibold text-foreground">
                   {isVi ? "Giờ nghỉ trên biểu đồ" : "Market breaks on chart"}
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-micro text-muted-foreground">
                   {isVi ? "Đánh dấu ranh giới phiên và thời gian đóng cửa" : "Mark session changes and market closures"}
                 </div>
               </div>
@@ -239,14 +239,14 @@ export function ChartMarketStatusBadge({
 
         {/* 7-Day Mini Schedule Preview */}
         <div className="space-y-1.5 pt-1">
-          <div className="text-[11px] font-medium text-foreground flex flex-col gap-1">
+          <div className="text-micro font-medium text-foreground flex flex-col gap-1">
             <span>{isVi ? "Lịch tuần (UTC+7)" : "Weekly schedule (UTC+7)"}</span>
-            <span className="text-muted-foreground text-[11px] font-normal">{isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}</span>
+            <span className="text-muted-foreground text-micro font-normal">{isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}</span>
           </div>
 
           <div className="space-y-1">
             {weekly.map((d) => (
-              <div key={d.dayOfWeek} className="flex items-center gap-1.5 text-[11px]">
+              <div key={d.dayOfWeek} className="flex items-center gap-1.5 text-micro">
                 <span className={cn("w-6 font-mono font-semibold shrink-0", d.isToday ? "text-primary" : "text-muted-foreground")}>
                   {isVi ? d.shortNameVi : d.shortNameEn}
                 </span>
@@ -284,19 +284,19 @@ export function ChartMarketStatusBadge({
         {/* Upcoming Holidays Mini Card */}
         {!profile.isContinuous247 && profile.assetClass !== "crypto" && holidays.length > 0 && (
           <div className="space-y-1.5 pt-1 border-t border-border/40">
-            <div className="text-[11px] font-medium text-foreground flex items-center gap-1.5">
+            <div className="text-micro font-medium text-foreground flex items-center gap-1.5">
               <CalendarIcon className="size-3 text-info" />
               <span>{isVi ? "Ngày nghỉ sắp tới" : "Upcoming holidays"}</span>
             </div>
 
             <div className="grid min-[400px]:grid-cols-2 gap-1.5">
               {holidays.slice(0, 2).map((h) => (
-                <div key={h.date} className="rounded border border-border/60 bg-muted/30 p-1.5 text-[11px]">
+                <div key={h.date} className="rounded border border-border/60 bg-muted/30 p-1.5 text-micro">
                   <div className="flex flex-wrap items-center justify-between gap-1 font-mono font-medium text-foreground">
                     <span>{h.date}</span>
                     <span
                       className={cn(
-                        "text-[11px] font-sans px-1 rounded",
+                        "text-micro font-sans px-1 rounded",
                         h.status === "early_close" ? "bg-warn/15 text-warn" : "bg-info/15 text-info",
                       )}
                     >
@@ -313,8 +313,8 @@ export function ChartMarketStatusBadge({
         )}
 
         {/* Footer Link to Macro Hub */}
-        <div className="pt-2 border-t border-border/40 flex flex-wrap gap-2 items-center justify-between text-[11px]">
-          <span className="text-[11px] text-muted-foreground">
+        <div className="pt-2 border-t border-border/40 flex flex-wrap gap-2 items-center justify-between text-micro">
+          <span className="text-micro text-muted-foreground">
             {isVi ? "Cập nhật tự động theo múi giờ sàn" : "Auto DST-adjusted"}
           </span>
 

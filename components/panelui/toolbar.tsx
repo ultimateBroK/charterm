@@ -115,7 +115,7 @@ const toolbarVariants = tv({
       'transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:opacity-0',
       'data-instant:duration-0 motion-reduce:transition-none',
     ],
-    kbd: 'rounded border border-border/70 bg-muted/70 px-1 font-sans text-[11px] tabular-nums text-muted-foreground',
+    kbd: 'rounded border border-border/70 bg-muted/70 px-1 font-sans text-micro tabular-nums text-muted-foreground',
   },
   variants: {
     variant: {

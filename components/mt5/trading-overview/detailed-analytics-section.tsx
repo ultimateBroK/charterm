@@ -145,7 +145,7 @@ export function DetailedAnalyticsSection({
           size="sm"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 dark:bg-black hover:not-disabled:bg-card dark:hover:not-disabled:bg-white/[0.03] text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground hover:not-disabled:text-foreground transition-[color,background-color] duration-150"
+          className="w-full h-auto justify-between gap-2 px-3 py-2 rounded-xl border-border bg-card/70 dark:bg-black hover:not-disabled:bg-card dark:hover:not-disabled:bg-white/[0.03] text-micro font-semibold text-muted-foreground hover:not-disabled:text-foreground transition-[color,background-color] duration-150"
         >
           <span>
             {isVi
@@ -163,10 +163,10 @@ export function DetailedAnalyticsSection({
           {/* Net Daily P&L */}
           <Frame variant="band" className="rounded-2xl">
             <Frame.Header className="px-3.5 py-2">
-              <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              <Frame.Title className="text-micro font-semibold text-muted-foreground">
                 Net Daily P&amp;L
               </Frame.Title>
-              <Frame.Action className="flex items-center gap-2 font-mono text-[11px]">
+              <Frame.Action className="flex items-center gap-2 font-mono text-micro">
                 {computedDailyPnlData.bestDayDate && (
                   <Badge variant="success" size="sm">
                     Best: +${computedDailyPnlData.bestDayVal.toFixed(0)}
@@ -221,18 +221,18 @@ export function DetailedAnalyticsSection({
           {/* Expectancy Matrix */}
           <Frame variant="band" className="rounded-2xl">
             <Frame.Header className="px-3.5 py-2">
-              <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              <Frame.Title className="text-micro font-semibold text-muted-foreground">
                 {isVi ? "Ma trận hiệu suất & kỳ vọng" : "Performance & Expectancy Matrix"}
               </Frame.Title>
-              <Frame.Action className="text-[11px] font-mono text-muted-foreground">
+              <Frame.Action className="text-micro font-mono text-muted-foreground">
                 {data.tradingActivity.totalTrades} {isVi ? "lệnh" : "trades"} · {data.tradingActivity.tradingDays} {isVi ? "ngày" : "days"}
               </Frame.Action>
             </Frame.Header>
 
             <Frame.Panel className="rounded-xl p-3">
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-[12px]", FROSTED_PANEL_CARD)}>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-bull uppercase">
+                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-caption", FROSTED_PANEL_CARD)}>
+                  <div className="flex items-center gap-1.5 text-micro font-bold text-bull uppercase">
                     <TrendingUpIcon className="size-3.5" />
                     <span>{isVi ? "Lợi nhuận & Expectancy" : "Profit & Expectancy"}</span>
                   </div>
@@ -242,8 +242,8 @@ export function DetailedAnalyticsSection({
                   <div className="flex justify-between"><span className="text-muted-foreground">Avg Daily PnL</span><strong className="font-mono">${data.pnlStats.avgDailyPnL.toFixed(2)}</strong></div>
                 </Card>
 
-                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-[12px]", FROSTED_PANEL_CARD)}>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-info uppercase">
+                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-caption", FROSTED_PANEL_CARD)}>
+                  <div className="flex items-center gap-1.5 text-micro font-bold text-info uppercase">
                     <Target className="size-3.5" />
                     <span>{isVi ? "Động học Thắng/Thua" : "Win / Loss Dynamics"}</span>
                   </div>
@@ -253,8 +253,8 @@ export function DetailedAnalyticsSection({
                   <div className="flex justify-between"><span className="text-muted-foreground">Payoff Ratio</span><strong className="font-mono">{payoffRatio.toFixed(2)}:1</strong></div>
                 </Card>
 
-                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-[12px]", FROSTED_PANEL_CARD)}>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary uppercase">
+                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-caption", FROSTED_PANEL_CARD)}>
+                  <div className="flex items-center gap-1.5 text-micro font-bold text-primary uppercase">
                     <FlameIcon className="size-3.5" />
                     <span>{isVi ? "Chuỗi & Kỷ lục" : "Streaks & Records"}</span>
                   </div>
@@ -264,8 +264,8 @@ export function DetailedAnalyticsSection({
                   <div className="flex justify-between"><span className="text-muted-foreground">Worst Trade</span><strong className="font-mono text-bear">-{formatCurrency(Math.abs(data.performanceOverview.worstTrade))}</strong></div>
                 </Card>
 
-                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-[12px]", FROSTED_PANEL_CARD)}>
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-warn uppercase">
+                <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5 text-caption", FROSTED_PANEL_CARD)}>
+                  <div className="flex items-center gap-1.5 text-micro font-bold text-warn uppercase">
                     <CoinsIcon className="size-3.5" />
                     <span>{isVi ? "Khối lượng & Phí" : "Volume & Fees"}</span>
                   </div>
@@ -288,7 +288,7 @@ export function DetailedAnalyticsSection({
           {/* Long/Short Trades */}
           <Frame variant="band" className="rounded-2xl">
             <Frame.Header className="px-3.5 py-2">
-              <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              <Frame.Title className="text-micro font-semibold text-muted-foreground">
                 Long / Short Trades
               </Frame.Title>
               <Frame.Action>
@@ -300,7 +300,7 @@ export function DetailedAnalyticsSection({
                       size="xs"
                       aria-pressed={directionFilter === dir}
                       onClick={() => setDirectionFilter(dir)}
-                      className="h-6 px-2.5 text-[11px] font-semibold"
+                      className="h-6 px-2.5 text-micro font-semibold"
                     >
                       {dir}
                     </Button>
@@ -325,11 +325,11 @@ export function DetailedAnalyticsSection({
                   </PieChart>
                 </div>
 
-                <div className="md:col-span-8 grid grid-cols-2 gap-3 text-[12px]">
+                <div className="md:col-span-8 grid grid-cols-2 gap-3 text-caption">
                   <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5", FROSTED_PANEL_CARD)}>
                     <Stat className="mb-1">
                       <Stat.Content>
-                        <Stat.Label className="text-[11px] font-bold text-bull uppercase">Win Stats</Stat.Label>
+                        <Stat.Label className="text-micro font-bold text-bull uppercase">Win Stats</Stat.Label>
                       </Stat.Content>
                     </Stat>
                     <div className="flex justify-between"><span className="text-muted-foreground">Winners</span><strong className="font-mono">{computedLongShortStats.win.totalWinners}</strong></div>
@@ -339,7 +339,7 @@ export function DetailedAnalyticsSection({
                   <Card size="sm" className={cn("p-3 rounded-xl space-y-1.5", FROSTED_PANEL_CARD)}>
                     <Stat className="mb-1">
                       <Stat.Content>
-                        <Stat.Label className="text-[11px] font-bold text-bear uppercase">Loss Stats</Stat.Label>
+                        <Stat.Label className="text-micro font-bold text-bear uppercase">Loss Stats</Stat.Label>
                       </Stat.Content>
                     </Stat>
                     <div className="flex justify-between"><span className="text-muted-foreground">Losers</span><strong className="font-mono">{computedLongShortStats.loss.totalLosers}</strong></div>

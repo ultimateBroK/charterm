@@ -494,7 +494,7 @@ function ContextRailImpl({
               transform: `translate3d(${activeSpaceIndex * 100}%, 0, 0)`,
             }}
             className={cn(
-              "pointer-events-none absolute inset-y-[2px] left-[2px] rounded-[6px] overflow-hidden",
+              "pointer-events-none absolute inset-y-[2px] left-[2px] rounded-md overflow-hidden",
               "transition-[transform,border-color] duration-150 ease-out motion-reduce:transition-none",
               "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16]",
             )}
@@ -516,7 +516,7 @@ function ContextRailImpl({
                 onClick={() => handleSpaceChange(spaceKey)}
                 title={meta.title}
                 className={cn(
-                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-[5px] text-micro leading-none whitespace-nowrap cursor-pointer outline-none min-w-0",
+                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-sm text-micro leading-none whitespace-nowrap cursor-pointer outline-none min-w-0",
                   "transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                   isSelected
                     ? "font-semibold text-foreground"

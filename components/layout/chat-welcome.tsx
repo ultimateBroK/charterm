@@ -42,7 +42,7 @@ export function ChatWelcome() {
           >
             <Icon aria-hidden className="hidden @[360px]/chat:block size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
             <span className="min-w-0 flex-1">{locale === "vi" ? vi : en}</span>
-            <span className="shrink-0 font-mono text-[11px] @[480px]/chat:text-xs text-muted-foreground group-hover:text-primary group-focus-visible:text-primary">
+            <span className="shrink-0 font-mono text-micro @[480px]/chat:text-xs text-muted-foreground group-hover:text-primary group-focus-visible:text-primary">
               {prompt}
             </span>
           </button>

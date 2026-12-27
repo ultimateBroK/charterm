@@ -194,7 +194,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] text-muted-foreground whitespace-nowrap inline-flex items-baseline gap-1">
+          <span className="text-micro text-muted-foreground whitespace-nowrap inline-flex items-baseline gap-1">
             <span>VN</span>
             <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium" />
           </span>
@@ -214,7 +214,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                   {isVi ? "Lễ" : "Holiday"}
                 </Badge>
               )}
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-bull whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 text-micro font-medium text-bull whitespace-nowrap">
                 <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
                 {isVi ? "Mở" : "Open"}
               </span>
@@ -266,7 +266,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                     ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
                     : "Reopens: 05:00 Monday (VN · UTC+7)"}
                 {(isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) && (
-                  <span className="text-[11px] text-muted-foreground ml-1.5 font-mono">
+                  <span className="text-micro text-muted-foreground ml-1.5 font-mono">
                     ({isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn})
                   </span>
                 )}
@@ -275,14 +275,14 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
           ) : (
             <>
               {holidayNotice && (
-                <div className="px-2 py-1 rounded-lg bg-warn/10 border border-warn/30 text-[11px] text-warn font-medium leading-snug">
+                <div className="px-2 py-1 rounded-lg bg-warn/10 border border-warn/30 text-micro text-warn font-medium leading-snug">
                   {holidayNotice}
                 </div>
               )}
 
               <div
                 data-slot="session-radar-24h"
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-muted-foreground"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-micro font-mono tabular-nums text-muted-foreground"
               >
                 <div className="col-start-2 relative h-4">
                   {[0, 6, 12, 18, 24].map((hour) => (
@@ -361,7 +361,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                 </div>
 
                 {/* Overlap & UTC Reference */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 text-micro">
                   <span className="text-muted-foreground flex items-center gap-1 whitespace-nowrap">
                     <FlameIcon className="size-3 text-muted-foreground shrink-0" />
                     <span>{isVi ? "LDN–NYC" : "LDN–NYC overlap"}</span>
@@ -373,7 +373,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
 
                 {/* Active Silver Bullet Window */}
                 {activeSb && (
-                  <div className="flex items-center justify-between px-2 py-1.5 text-[11px] text-primary">
+                  <div className="flex items-center justify-between px-2 py-1.5 text-micro text-primary">
                     <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
                       <RadioIcon className="w-3 h-3 shrink-0" />
                       <span>Silver Bullet:</span>

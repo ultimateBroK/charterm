@@ -290,7 +290,7 @@ export function TradeToastPnlBadge({
 }) {
   return (
     <span
-      className={`shrink-0 whitespace-nowrap font-mono text-[13px] font-semibold leading-5 tabular-nums ${
+      className={`shrink-0 whitespace-nowrap font-mono text-body font-semibold leading-5 tabular-nums ${
         profitPositive === true
           ? "text-bull"
           : profitPositive === false
@@ -311,14 +311,14 @@ export function TradeToastHeader({ spec }: { spec: TradeToastSpec }) {
           {spec.symbol}
         </span>
         <span
-          className={`text-[11px] font-semibold tracking-wide uppercase ${
+          className={`text-micro font-semibold ${
             spec.isLong ? "text-bull" : "text-bear"
           }`}
         >
           {spec.directionLabel}
         </span>
         {spec.orderTypeBadge ? (
-          <span className="rounded px-1 py-0.5 text-[9.5px] font-semibold tracking-wider uppercase bg-muted/65 text-muted-foreground">
+          <span className="rounded px-1 py-0.5 text-micro font-semibold r bg-muted/65 text-muted-foreground">
             {spec.orderTypeBadge}
           </span>
         ) : null}
@@ -349,13 +349,13 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
   const exitPrefix = spec.isVi ? "Chốt" : "Exit";
 
   return (
-    <span className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-[11.5px] leading-4 text-muted-foreground">
+    <span className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-caption leading-4 text-muted-foreground">
       <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
         <span className="font-medium text-foreground/75">{spec.actionLabel}</span>
         <span aria-hidden="true" className="text-muted-foreground/45">
           ·
         </span>
-        <span className="text-[10.5px] font-semibold tracking-wider uppercase text-muted-foreground">
+        <span className="text-micro font-semibold r text-muted-foreground">
           {spec.venueLabel}
         </span>
       </span>
@@ -370,9 +370,9 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
       ) : null}
 
       {hasTargetsOrCleared ? (
-        <span className="inline-flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono text-[11px] tabular-nums">
+        <span className="inline-flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono text-micro tabular-nums">
           {spec.isCloseEvent && spec.priceValueText ? (
-            <span className="inline-flex items-baseline gap-1 font-sans text-[11.5px] text-muted-foreground">
+            <span className="inline-flex items-baseline gap-1 font-sans text-caption text-muted-foreground">
               <span>{exitPrefix}</span>
               <span className="font-mono tabular-nums text-foreground/80">
                 {spec.priceValueText}
@@ -381,7 +381,7 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
           ) : null}
           {spec.tpValueText ? (
             <span className="inline-flex items-baseline gap-1 text-bull/90">
-              <span className="text-[10px] font-semibold uppercase opacity-75">
+              <span className="text-micro font-semibold uppercase opacity-75">
                 TP
               </span>
               <span>{spec.tpValueText}</span>
@@ -389,14 +389,14 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
           ) : null}
           {spec.slValueText ? (
             <span className="inline-flex items-baseline gap-1 text-bear/90">
-              <span className="text-[10px] font-semibold uppercase opacity-75">
+              <span className="text-micro font-semibold uppercase opacity-75">
                 SL
               </span>
               <span>{spec.slValueText}</span>
             </span>
           ) : null}
           {spec.showClearedFooter && spec.clearedText ? (
-            <span className="font-sans text-[11px] text-muted-foreground">
+            <span className="font-sans text-micro text-muted-foreground">
               {spec.clearedText}
             </span>
           ) : null}

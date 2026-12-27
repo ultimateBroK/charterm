@@ -453,7 +453,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               data-testid="indicator-legend-controls"
               data-compact="true"
               className={cn(
-                "pointer-events-auto relative overflow-hidden inline-flex h-[28px] items-center rounded-[14px] select-none",
+                "pointer-events-auto relative overflow-hidden inline-flex h-[28px] items-center rounded-xl select-none",
                 FROSTED_COCKPIT_ISLAND,
               )}
             >
@@ -475,7 +475,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     ? `Quản lý chỉ báo (${visibleCount}/${activeCount})`
                     : `Manage indicators (${visibleCount}/${activeCount})`
                 }
-                className="relative z-10 inline-flex h-full items-center gap-1 pl-1.5 pr-1 font-mono text-[10.5px] touch-manipulation cursor-pointer focus-visible:outline-none"
+                className="relative z-10 inline-flex h-full items-center gap-1 pl-1.5 pr-1 font-mono text-micro touch-manipulation cursor-pointer focus-visible:outline-none"
               >
                 <span className="inline-flex items-center gap-[2px]" aria-hidden="true">
                   {activeItems.slice(0, 3).map((item, idx) => {
@@ -607,13 +607,13 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   />
                   <span
                     className={cn(
-                      "truncate text-[11px] sm:text-[10.5px] font-medium text-foreground max-w-[10.5rem] sm:max-w-[13rem]",
+                      "truncate text-micro sm:text-micro font-medium text-foreground max-w-[10.5rem] sm:max-w-[13rem]",
                       isMuted && "line-through text-muted-foreground",
                     )}
                   >
                     {rowTitle}
                   </span>
-                  <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded bg-muted/65 dark:bg-white/[0.06] px-1 py-0.5 font-mono text-[9px] leading-none text-muted-foreground tabular-nums">
+                  <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded bg-muted/65 dark:bg-white/[0.06] px-1 py-0.5 font-mono text-micro leading-none text-muted-foreground tabular-nums">
                     {isItemAutoHidden(item.key)
                       ? isVi
                         ? `Tự ẩn (${timeframe?.toUpperCase()})`
@@ -965,17 +965,17 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 )}
               >
                 <div className="flex items-center justify-between pb-1.5 border-b border-border/60">
-                  <span className="text-[11px] font-semibold text-foreground">
+                  <span className="text-micro font-semibold text-foreground">
                     {isVi ? "Chế độ nhìn & Dịu mắt" : "Focus Lenses & Calm Mode"}
                   </span>
-                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                  <span className="font-mono text-micro tabular-nums text-muted-foreground">
                     {calmOptionCount}/7
                   </span>
                 </div>
 
                 {/* Focus Lenses */}
                 <div className="space-y-1">
-                  <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <span className="block text-micro font-medium text-muted-foreground">
                     {isVi ? "Lọc nhanh 1 chạm" : "Quick Lens"}
                   </span>
                   <div className="grid grid-cols-2 gap-1">
@@ -995,7 +995,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                           data-testid={`calm-lens-${lens.id}`}
                           onClick={() => handleApplyLens(lens.id)}
                           className={cn(
-                            "h-7 rounded-md border px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-0",
+                            "h-7 rounded-md border px-2 text-micro font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-0",
                             active
                               ? "border-primary/50 bg-primary/12 text-foreground"
                               : "border-border/60 bg-background/40 text-muted-foreground hover:text-foreground",
@@ -1010,7 +1010,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
 
                 {/* Individual toggle switches for A/B evaluation */}
                 <div className="space-y-1 pt-1 border-t border-border/60">
-                  <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <span className="block text-micro font-medium text-muted-foreground">
                     {isVi ? "Từng cải tiến (bật/tắt để đối chiếu)" : "Individual options"}
                   </span>
                   {(
@@ -1033,7 +1033,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         aria-checked={checked}
                         data-testid={`calm-toggle-${opt.key}`}
                         onClick={() => handleToggleCalmKey(opt.key)}
-                        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[11px] hover:bg-muted/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-0"
+                        className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-micro hover:bg-muted/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-0"
                       >
                         <span className={checked ? "text-foreground" : "text-muted-foreground"}>
                           {isVi ? opt.vi : opt.en}
@@ -1059,7 +1059,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       onCalmModeChange({ ...CLASSIC_CALM_MODE });
                       onCollapsedChange(false);
                     }}
-                    className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-0"
+                    className="text-micro text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-0"
                   >
                     {isVi ? "Về mặc định cũ" : "Classic baseline"}
                   </button>
@@ -1070,7 +1070,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       onCalmModeChange({ ...DEFAULT_CALM_MODE });
                       onCollapsedChange(true);
                     }}
-                    className="text-[11px] font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-0"
+                    className="text-micro font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-0"
                   >
                     {isVi ? "Bật hết (Dịu mắt)" : "Enable all"}
                   </button>
@@ -1154,7 +1154,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     className="w-[min(18rem,calc(100dvw-1rem))] p-2 rounded-xl z-[110] flex flex-col gap-1.5 pointer-events-auto"
                   >
                     <div className="flex items-center justify-between px-1 pb-1 border-b border-border/60">
-                      <span className="text-[11px] font-bold text-foreground">
+                      <span className="text-micro font-bold text-foreground">
                         {isVi ? "Bật nhanh chỉ báo" : "Quick Add Indicator"}
                       </span>
                       {onOpenFullSettings && (
@@ -1166,7 +1166,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                             setAddMenuOpen(false);
                             onOpenFullSettings();
                           }}
-                          className="h-5 px-1.5 text-[10px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                          className="h-5 px-1.5 text-micro text-muted-foreground hover:text-foreground focus-visible:ring-0"
                         >
                           {isVi ? "Quản lý" : "Manage"}
                         </Button>
@@ -1195,7 +1195,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                                 {getLegendRowLabel(item.key, params, isVi)}
                               </span>
                             </span>
-                            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                            <span className="text-micro font-mono text-muted-foreground shrink-0">
                               {isActive
                                 ? isVi
                                   ? "Cài đặt"
@@ -1255,7 +1255,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 <span className="text-xs font-bold text-foreground">
                   {isVi ? "Chỉ báo" : "Indicators"}
                 </span>
-                <span className="rounded bg-muted/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                <span className="rounded bg-muted/70 px-1.5 py-0.5 font-mono text-micro font-semibold tabular-nums text-muted-foreground">
                   {visibleCount}/{activeCount}
                 </span>
               </div>
@@ -1267,7 +1267,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     variant={mobileAddExpanded ? "secondary" : "outline"}
                     size="xs"
                     onClick={() => setMobileAddExpanded((v) => !v)}
-                    className="h-6 px-2 gap-1 text-[10.5px] font-semibold rounded-md focus-visible:ring-0"
+                    className="h-6 px-2 gap-1 text-micro font-semibold rounded-md focus-visible:ring-0"
                   >
                     <PlusIcon className="size-3" />
                     <span>{isVi ? "Thêm" : "Add"}</span>
@@ -1282,7 +1282,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       setMobileTrayOpen(false);
                       onOpenFullSettings();
                     }}
-                    className="h-6 px-2 gap-1 text-[10.5px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                    className="h-6 px-2 gap-1 text-micro text-muted-foreground hover:text-foreground focus-visible:ring-0"
                   >
                     <SlidersHorizontalIcon className="size-3" />
                     <span>{isVi ? "Preset" : "Presets"}</span>
@@ -1325,7 +1325,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       >
                         {rowTitle}
                       </span>
-                      <span className="shrink-0 rounded bg-muted/65 dark:bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] leading-none text-muted-foreground tabular-nums">
+                      <span className="shrink-0 rounded bg-muted/65 dark:bg-white/[0.06] px-1.5 py-0.5 font-mono text-micro leading-none text-muted-foreground tabular-nums">
                         {summary}
                       </span>
                     </button>
@@ -1375,7 +1375,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             {/* Inline Quick-Add Inactive Indicators */}
             {mobileAddExpanded && inactiveItems.length > 0 && (
               <div className="relative z-10 border-t border-border/60 bg-muted/25 px-3 py-2 space-y-1.5">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="text-micro font-semibold r text-muted-foreground">
                   {isVi ? "Bật thêm chỉ báo" : "Quick Add"}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -1384,7 +1384,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                       key={item.key}
                       type="button"
                       onClick={() => handleEnableIndicator(item.key)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-background/70 px-2 py-1 text-[11px] font-medium text-foreground hover:bg-accent/70 cursor-pointer touch-manipulation"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-background/70 px-2 py-1 text-micro font-medium text-foreground hover:bg-accent/70 cursor-pointer touch-manipulation"
                     >
                       <span
                         className="size-1.5 rounded-full shrink-0"
@@ -1404,7 +1404,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 <button
                   type="button"
                   onClick={handleToggleMuteAll}
-                  className="text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
+                  className="text-micro font-medium text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
                 >
                   {allMuted
                     ? isVi
@@ -1420,7 +1420,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     setMobileTrayOpen(false);
                     onIndicatorsChange({ ...PRESETS.clean });
                   }}
-                  className="text-[11px] font-medium text-destructive hover:underline cursor-pointer touch-manipulation"
+                  className="text-micro font-medium text-destructive hover:underline cursor-pointer touch-manipulation"
                 >
                   {isVi ? "Nến trơn" : "Clear all"}
                 </button>
@@ -1488,11 +1488,11 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 <div className="min-w-0 flex-1">
                   <div
                     data-testid="indicator-config-title"
-                    className="truncate text-[11.5px] font-bold text-foreground leading-tight"
+                    className="truncate text-caption font-bold text-foreground leading-tight"
                   >
                     {selectedTitle}
                   </div>
-                  <div className="truncate text-[9.5px] font-mono text-muted-foreground leading-tight mt-0.5">
+                  <div className="truncate text-micro font-mono text-muted-foreground leading-tight mt-0.5">
                     {formatIndicatorParamSummary(configKey, params, isVi)}
                   </div>
                 </div>
@@ -1500,7 +1500,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
 
               <div className="flex items-center gap-0.5 shrink-0">
                 {isSelectedModified && (
-                  <Badge variant="outline" size="sm" className="h-4.5 px-1 text-[9px] font-mono border-border-strong text-foreground/80">
+                  <Badge variant="outline" size="sm" className="h-4.5 px-1 text-micro font-mono border-border-strong text-foreground/80">
                     {isVi ? "Tùy biến" : "Custom"}
                   </Badge>
                 )}
@@ -1530,19 +1530,19 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   <Tabs.List className="h-7 gap-2.5 p-0 border-b-0">
                     <Tabs.Trigger
                       value="inputs"
-                      className="h-7 px-1.5 text-[10.5px] font-semibold focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
+                      className="h-7 px-1.5 text-micro font-semibold focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
                     >
                       {isVi ? "Thông số" : "Inputs"}
                     </Tabs.Trigger>
                     <Tabs.Trigger
                       value="style"
-                      className="h-7 px-1.5 text-[10.5px] font-semibold focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
+                      className="h-7 px-1.5 text-micro font-semibold focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
                     >
                       {isVi ? "Hiển thị & Kiểu" : "Style & Visibility"}
                     </Tabs.Trigger>
                     <Tabs.Trigger
                       value="source"
-                      className="h-7 px-1.5 text-[10.5px] font-semibold gap-1 focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
+                      className="h-7 px-1.5 text-micro font-semibold gap-1 focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
                     >
                       <BracesIcon className="size-2.5" />
                       <span>JSON</span>
@@ -1554,7 +1554,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   <AnimatedHeightSwitch switchKey={`${configKey}:${configTab}`}>
                     {configTab === "inputs" && (
                       <div className="space-y-3">
-                        <p className="text-[11px] text-muted-foreground leading-relaxed px-0.5">
+                        <p className="text-micro text-muted-foreground leading-relaxed px-0.5">
                           {isVi ? selectedMeta.descVi : selectedMeta.descEn}
                         </p>
 
@@ -1586,7 +1586,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     {configTab === "source" && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-mono text-muted-foreground">
+                          <span className="text-micro font-mono text-muted-foreground">
                             {`config.${configKey}`}
                           </span>
                           <Button
@@ -1594,7 +1594,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                             variant="outline"
                             size="xs"
                             onClick={handleCopyJson}
-                            className="h-6 px-2 gap-1 text-[10px] font-mono focus-visible:ring-0"
+                            className="h-6 px-2 gap-1 text-micro font-mono focus-visible:ring-0"
                           >
                             {copiedJson ? (
                               <>
@@ -1611,7 +1611,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         </div>
                         <pre
                           className={cn(
-                            "rounded-xl p-2.5 font-mono text-[10.5px] leading-relaxed overflow-x-auto text-foreground",
+                            "rounded-xl p-2.5 font-mono text-micro leading-relaxed overflow-x-auto text-foreground",
                             FROSTED_PANEL_SUBCARD,
                           )}
                         >
@@ -1645,7 +1645,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   size="xs"
                   disabled={!isSelectedModified}
                   onClick={() => handleResetKey(configKey)}
-                  className="h-6 px-2 gap-1 text-[10.5px] text-muted-foreground hover:text-foreground focus-visible:ring-0"
+                  className="h-6 px-2 gap-1 text-micro text-muted-foreground hover:text-foreground focus-visible:ring-0"
                 >
                   <RotateCcwIcon className="size-2.5" />
                   <span>{isVi ? "Mặc định" : "Defaults"}</span>
@@ -1656,7 +1656,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   variant="secondary"
                   size="xs"
                   onClick={() => setConfigOpen(false)}
-                  className="h-6 px-2.5 text-[10.5px] font-semibold focus-visible:ring-0"
+                  className="h-6 px-2.5 text-micro font-semibold focus-visible:ring-0"
                 >
                   {isVi ? "Xong" : "Done"}
                 </Button>

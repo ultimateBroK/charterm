@@ -71,7 +71,7 @@ const choiceCardsVariants = tv({
       'group-data-checked/choice:scale-100 group-data-checked/choice:opacity-100 motion-reduce:transition-none',
     ],
     text: 'flex flex-col gap-0.5 px-1.5 pb-1',
-    label: 'truncate text-[13px] font-medium text-foreground/80 group-data-checked/choice:text-foreground',
+    label: 'truncate text-body font-medium text-foreground/80 group-data-checked/choice:text-foreground',
     description: 'text-xs leading-4 text-muted-foreground',
   },
   variants: {

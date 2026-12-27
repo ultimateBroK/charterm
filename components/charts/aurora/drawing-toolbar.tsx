@@ -1090,7 +1090,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               style={{ backgroundImage: "var(--hud-glass-sheen)" }}
             />
             <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border/60 px-2 pb-1 pt-0.5">
-              <span className="truncate text-[10.5px] font-semibold text-foreground/90">
+              <span className="truncate text-micro font-semibold text-foreground/90">
                 {isVi ? activeFlyoutGroup.groupLabelVi : activeFlyoutGroup.groupLabelEn}
               </span>
               <motion.button
@@ -1108,7 +1108,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             {activeFlyoutGroup.sections.map((section, sIdx) => (
               <div key={section.titleEn} className="relative z-10 flex flex-col gap-0.5">
                 {sIdx > 0 && <div className="my-1 h-px bg-border/60" />}
-                <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="px-2.5 pt-1 pb-0.5 text-micro font-semibold r text-muted-foreground">
                   {isVi ? section.titleVi : section.titleEn}
                 </div>
                 {section.tools.map((tool) => {
@@ -1146,7 +1146,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
                         {tool.shortcut && (
-                          <kbd className="font-mono text-[10px] text-muted-foreground">
+                          <kbd className="font-mono text-micro text-muted-foreground">
                             {tool.shortcut}
                           </kbd>
                         )}
@@ -1195,7 +1195,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               }
               transition={flyoutTransition}
               className={cn(
-                "pointer-events-auto relative flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-[11px] font-mono",
+                "pointer-events-auto relative flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-micro font-mono",
                 isDesktop ? "origin-left" : "origin-bottom",
                 FROSTED_COCKPIT_ISLAND,
               )}
@@ -1214,7 +1214,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                 }}
                 aria-pressed={defaultColor == null}
                 className={cn(
-                  "relative z-10 rounded-md px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer",
+                  "relative z-10 rounded-md px-1.5 py-0.5 text-micro transition-colors cursor-pointer",
                   defaultColor == null
                     ? "bg-foreground text-background font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
@@ -1301,7 +1301,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
               transition={flyoutTransition}
               className={cn(
-                "pointer-events-auto relative flex max-w-full origin-top flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-[11px] font-mono",
+                "pointer-events-auto relative flex max-w-full origin-top flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-micro font-mono",
                 FROSTED_COCKPIT_ISLAND,
               )}
             >
@@ -1320,7 +1320,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             <>
               <span
                 data-testid="drawing-multi-count"
-                className="px-1.5 text-[10.5px] font-semibold text-primary whitespace-nowrap tabular-nums"
+                className="px-1.5 text-micro font-semibold text-primary whitespace-nowrap tabular-nums"
               >
                 {isVi ? `${resolvedSelectedDrawings.length} đã chọn` : `${resolvedSelectedDrawings.length} selected`}
               </span>
@@ -1375,7 +1375,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     onClick={cycleStrokeWidth}
                     title={isVi ? "Độ dày nét" : "Stroke width"}
                     aria-label={isVi ? "Đổi độ dày nét" : "Cycle stroke width"}
-                    className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-[10.5px] tabular-nums text-foreground"
+                    className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-micro tabular-nums text-foreground"
                   >
                     {hasUniformWidth ? `${Math.round(currentWidth)}px` : "~px"}
                   </Button>
@@ -1387,7 +1387,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     onClick={cycleLineStyle}
                     title={isVi ? `Kiểu nét: ${currentLineStyle}` : `Line style: ${currentLineStyle}`}
                     aria-label={isVi ? "Đổi kiểu nét" : "Cycle line style"}
-                    className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-[10.5px] text-foreground"
+                    className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-micro text-foreground"
                   >
                     {currentLineStyle === "solid" ? "—" : currentLineStyle === "dashed" ? "- -" : "···"}
                   </Button>
@@ -1440,7 +1440,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   }
                   aria-pressed={allMidline}
                   title={isVi ? "Bật/tắt đường trung bình 50%" : "Toggle 50% midline"}
-                  className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-[10.5px] whitespace-nowrap"
+                  className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-micro whitespace-nowrap"
                 >
                   {resolvedSelectedDrawings.every((d) => d.type === "fvg_box") ? "CE 50%" : "50%"}
                 </Button>
@@ -1458,7 +1458,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                   }
                   aria-pressed={allArrowEnd}
                   title={isVi ? "Đầu mũi tên" : "Arrowhead"}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0 text-[10.5px]"
+                  className="h-6 w-6 shrink-0 rounded-lg p-0 text-micro"
                 >
                   →
                 </Button>
@@ -1500,7 +1500,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                       }}
                       placeholder={isVi ? "Nhãn..." : "Label..."}
                       autoFocus
-                      className="h-6 w-24 rounded-lg px-1.5 py-0 text-[10.5px] font-mono"
+                      className="h-6 w-24 rounded-lg px-1.5 py-0 text-micro font-mono"
                     />
                     <Button
                       type="submit"
@@ -1588,7 +1588,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
             onClick={onDeleteSelected}
             aria-label={isVi ? "Xóa hình vẽ đã chọn (Delete)" : "Delete selected drawing (Delete)"}
             title={isVi ? "Xóa hình vẽ đã chọn (Delete / Backspace)" : "Delete selected drawing (Delete / Backspace)"}
-            className="h-6 shrink-0 gap-1 rounded-lg px-1.5 sm:px-2 text-[10.5px]"
+            className="h-6 shrink-0 gap-1 rounded-lg px-1.5 sm:px-2 text-micro"
           >
             <Trash2Icon className="size-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">{isVi ? "Xóa" : "Delete"}</span>
@@ -1767,7 +1767,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                       <Badge
                         variant="default"
                         size="sm"
-                        className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-[9px] font-mono"
+                        className="absolute -right-1 -top-1 size-3.5 p-0 justify-center rounded-full text-micro font-mono"
                       >
                         {drawingCount}
                       </Badge>
@@ -1827,7 +1827,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     aria-hidden="true"
                   />
                   {drawingCount > 0 && (
-                    <span className="relative z-10 font-mono text-[8.5px] font-semibold leading-none tabular-nums text-foreground/80">
+                    <span className="relative z-10 font-mono text-micro font-semibold leading-none tabular-nums text-foreground/80">
                       {drawingCount}
                     </span>
                   )}

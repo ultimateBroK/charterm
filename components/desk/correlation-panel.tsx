@@ -331,7 +331,7 @@ function PhaseArcGauge({
         </span>
         <span
           className={cn(
-            "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+            "rounded-full border px-2.5 py-0.5 font-mono text-micro font-medium",
             regimeCls,
           )}
         >
@@ -595,7 +595,7 @@ export function CorrelationPanel({
                 key={`h-${s}`}
                 className={cn(
                   "flex items-end justify-center pb-1 min-w-0 text-center font-mono font-semibold leading-tight transition-colors",
-                  responsiveFit ? (n >= 6 ? "text-[11px]" : "text-[13px]") : "text-[11px]",
+                  responsiveFit ? (n >= 6 ? "text-micro" : "text-body") : "text-micro",
                   axisHot ? "text-primary" : "text-foreground/90",
                 )}
               >
@@ -616,7 +616,7 @@ export function CorrelationPanel({
                 <div
                   className={cn(
                     "sticky left-0 z-20 bg-card flex items-center justify-end font-mono font-semibold transition-colors snap-start",
-                    responsiveFit ? (n >= 6 ? "pr-1 text-[11px]" : "pr-2 text-[13px]") : "pr-1.5 text-[11px]",
+                    responsiveFit ? (n >= 6 ? "pr-1 text-micro" : "pr-2 text-body") : "pr-1.5 text-micro",
                     rowHot ? "text-primary" : "text-foreground/90",
                   )}
                 >
@@ -697,9 +697,9 @@ export function CorrelationPanel({
                           diagonal
                             ? cn(
                                 "text-muted-foreground font-medium",
-                                !responsiveFit && "text-[11px]",
+                                !responsiveFit && "text-micro",
                               )
-                            : !responsiveFit && (n >= 5 ? "text-[11px]" : "text-xs"),
+                            : !responsiveFit && (n >= 5 ? "text-micro" : "text-xs"),
                         )}
                       >
                         {diagonal
@@ -852,7 +852,7 @@ export function CorrelationPanel({
                           : "hover:bg-muted/35",
                       )}
                     >
-                      <span className="min-w-0 text-left text-[13px] [overflow-wrap:anywhere] font-semibold text-foreground">
+                      <span className="min-w-0 text-left text-body [overflow-wrap:anywhere] font-semibold text-foreground">
                         {p.a}/{p.b}
                       </span>
                       <div className="relative flex-1 h-2 rounded-full bg-muted/40 overflow-hidden">
@@ -871,7 +871,7 @@ export function CorrelationPanel({
                       </div>
                       <span
                         className={cn(
-                          "w-14 text-right text-[13px] font-semibold shrink-0",
+                          "w-14 text-right text-body font-semibold shrink-0",
                           pos ? "text-bull" : "text-bear",
                         )}
                       >
@@ -1210,7 +1210,7 @@ export function CorrelationPanel({
                       <span className="text-xs font-medium text-muted-foreground">
                         {isVi ? "Phổ tương quan |r|" : "Correlation spectrum"}
                       </span>
-                      <span className="font-mono text-[11px] text-muted-foreground">
+                      <span className="font-mono text-micro text-muted-foreground">
                         {formatPairCount(pairs.length, isVi)}
                       </span>
                     </div>
@@ -1308,12 +1308,12 @@ export function CorrelationPanel({
         {/* Card 1: Top Positive Correlation */}
         <div className="flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bull uppercase min-w-0">
+            <span className="flex items-center gap-1 text-micro font-bold r text-bull min-w-0">
               <ArrowUpRightIcon className="size-3 shrink-0" />
               <span className="truncate hidden sm:inline">{isVi ? "Thuận Mạnh Nhất (+r)" : "Strongest Positive (+r)"}</span>
               <span className="truncate sm:hidden">{isVi ? "Thuận (+r)" : "Top (+r)"}</span>
             </span>
-            <span className="rounded border border-bull/30 bg-bull/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-bull shrink-0">
+            <span className="rounded border border-bull/30 bg-bull/15 px-1.5 py-0.5 font-mono text-micro font-bold text-bull shrink-0">
               +r
             </span>
           </div>
@@ -1328,11 +1328,11 @@ export function CorrelationPanel({
                 "—"
               )}
             </span>
-            <span className="truncate text-[11px] sm:text-xs font-bold text-foreground">
+            <span className="truncate text-micro sm:text-xs font-bold text-foreground">
               {topPos ? `${topPos.a} / ${topPos.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-micro text-muted-foreground truncate">
             {isVi
               ? "Biến động cùng chiều: mua cả 2 tăng gấp đôi rủi ro"
               : "Strong co-movement: doubles directional risk"}
@@ -1342,12 +1342,12 @@ export function CorrelationPanel({
         {/* Card 2: Top Negative Correlation */}
         <div className="flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="flex items-center gap-1 text-[11px] font-bold tracking-wider text-bear uppercase min-w-0">
+            <span className="flex items-center gap-1 text-micro font-bold r text-bear min-w-0">
               <ArrowDownRightIcon className="size-3 shrink-0" />
               <span className="truncate hidden sm:inline">{isVi ? "Nghịch Mạnh Nhất (-r)" : "Strongest Inverse (-r)"}</span>
               <span className="truncate sm:hidden">{isVi ? "Nghịch (-r)" : "Top (-r)"}</span>
             </span>
-            <span className="rounded border border-bear/30 bg-bear/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-bear shrink-0">
+            <span className="rounded border border-bear/30 bg-bear/15 px-1.5 py-0.5 font-mono text-micro font-bold text-bear shrink-0">
               -r
             </span>
           </div>
@@ -1362,11 +1362,11 @@ export function CorrelationPanel({
                 "—"
               )}
             </span>
-            <span className="truncate text-[11px] sm:text-xs font-bold text-foreground">
+            <span className="truncate text-micro sm:text-xs font-bold text-foreground">
               {topNeg ? `${topNeg.a} / ${topNeg.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-micro text-muted-foreground truncate">
             {isVi
               ? "Phòng hộ tự nhiên: Mua A và Bán B là vị thế đồng pha"
               : "Natural hedge: Long A and Short B aligns risk"}
@@ -1376,12 +1376,12 @@ export function CorrelationPanel({
         {/* Card 3: Average Matrix Coupling */}
         <div className={cn("flex flex-col justify-between rounded-xl p-2 sm:p-2.5", isDesk ? FROSTED_CARD_SURFACE : FROSTED_PANEL_CARD)}>
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase truncate">
+            <span className="text-micro font-bold r text-muted-foreground truncate">
               {isVi ? "Ghép Nối (|r|)" : "Mean |r|"}
             </span>
             <span
               className={cn(
-                "rounded border px-1 sm:px-1.5 py-0.5 text-[11px] font-bold uppercase shrink-0",
+                "rounded border px-1 sm:px-1.5 py-0.5 text-micro font-bold uppercase shrink-0",
                 avgAbsR >= 0.6
                   ? "border-warn/40 bg-warn/15 text-warn"
                   : "border-bull/40 bg-bull/15 text-bull",
@@ -1403,7 +1403,7 @@ export function CorrelationPanel({
                 format={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}
               />
             </span>
-            <span className="text-[11px] sm:text-xs text-muted-foreground truncate">
+            <span className="text-micro sm:text-xs text-muted-foreground truncate">
               {avgAbsR >= 0.6
                 ? isVi
                   ? "Rủi ro tập trung"
@@ -1413,7 +1413,7 @@ export function CorrelationPanel({
                   : "Diversified"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground">
+          <div className="hidden sm:block mt-0.5 text-micro text-muted-foreground">
             {isVi ? "Tương quan tuyệt đối bình quân" : "Average absolute correlation"}
           </div>
         </div>
@@ -1421,10 +1421,10 @@ export function CorrelationPanel({
         {/* Card 4: Matrix Dimension & TF */}
         <div className="flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2 sm:p-2.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[11px] font-bold tracking-wider text-primary uppercase truncate">
+            <span className="text-micro font-bold r text-primary truncate">
               {isVi ? "Mẫu" : "Sample"}
             </span>
-            <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-primary uppercase shrink-0">
+            <span className="rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 font-mono text-micro font-bold text-primary uppercase shrink-0">
               {timeframe}
             </span>
           </div>
@@ -1432,11 +1432,11 @@ export function CorrelationPanel({
             <span className="font-sans text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums shrink-0">
               <RollingNumber value={n} />×<RollingNumber value={n} />
             </span>
-            <span className="text-[11px] sm:text-xs font-semibold text-muted-foreground truncate">
+            <span className="text-micro sm:text-xs font-semibold text-muted-foreground truncate">
               {pairs.length} {isVi ? "Cặp" : "Pairs"}
             </span>
           </div>
-          <div className="hidden sm:block mt-0.5 text-[11px] text-muted-foreground truncate">
+          <div className="hidden sm:block mt-0.5 text-micro text-muted-foreground truncate">
             {rangeLabel ? (
               <span className="font-mono tabular-nums">{rangeLabel}</span>
             ) : isVi ? (
@@ -1452,7 +1452,7 @@ export function CorrelationPanel({
       <div
         className={cn(
           "flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2 text-muted-foreground",
-          isDesk ? "text-xs" : "text-[11px]",
+          isDesk ? "text-xs" : "text-micro",
         )}
       >
         <div className="flex items-center gap-2">
@@ -1460,17 +1460,17 @@ export function CorrelationPanel({
             {t.correlation.matrixTitle}
           </span>
           <span className="opacity-40">·</span>
-          <span className="rounded border border-border/40 bg-muted/30 px-1.5 py-0.2 font-mono text-[11px] uppercase text-foreground/80">
+          <span className="rounded border border-border/40 bg-muted/30 px-1.5 py-0.2 font-mono text-micro uppercase text-foreground/80">
             {timeframe}
           </span>
           {rangeLabel ? (
             <>
               <span className="opacity-40">·</span>
-              <span className="font-mono text-[11px] tabular-nums">{rangeLabel}</span>
+              <span className="font-mono text-micro tabular-nums">{rangeLabel}</span>
             </>
           ) : null}
         </div>
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-micro text-muted-foreground">
           {isVi
             ? "Nhấp vào ô bất kỳ để tra cứu khuyến nghị rủi ro"
             : "Click any cell to inspect detailed pair risk"}
@@ -1499,7 +1499,7 @@ export function CorrelationPanel({
               key={`h-${s}`}
               className={cn(
                 "flex items-end justify-center pb-1 text-center font-mono font-bold tracking-tight text-foreground",
-                isDesk ? "text-xs sm:text-sm" : "text-[11px]",
+                isDesk ? "text-xs sm:text-sm" : "text-micro",
               )}
             >
               {s}
@@ -1514,7 +1514,7 @@ export function CorrelationPanel({
                   "flex items-center font-mono font-bold tracking-tight text-foreground",
                   isDesk
                     ? "pr-2 text-xs sm:text-sm"
-                    : "pr-1 text-[11px]",
+                    : "pr-1 text-micro",
                 )}
               >
                 {row}
@@ -1578,7 +1578,7 @@ export function CorrelationPanel({
                   <Badge
                     variant="outline"
                     className={cn(
-                      "font-mono text-[11px] font-bold",
+                      "font-mono text-micro font-bold",
                       selectedPair.r != null && selectedPair.r >= 0.7
                         ? "border-bull/40 bg-bull/15 text-bull"
                         : selectedPair.r != null && selectedPair.r <= -0.7
@@ -1589,7 +1589,7 @@ export function CorrelationPanel({
                     r = {selectedPair.r != null ? selectedPair.r.toFixed(3) : "N/A"}
                   </Badge>
                 </div>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-micro text-muted-foreground">
                   {selectedPair.r != null && selectedPair.r >= 0.7
                     ? isVi
                       ? "Tương quan thuận mạnh (r ≥ 0.7): Hai cặp cùng chiều. Mua cả hai sẽ làm tăng gấp đôi rủi ro vị thế."
@@ -1611,7 +1611,7 @@ export function CorrelationPanel({
 
             <div className="flex items-center gap-2 border-t border-border/30 pt-1.5 sm:border-0 sm:pt-0 shrink-0">
               {selectedPair.samples ? (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-micro text-muted-foreground">
                   <span className="font-mono tabular-nums">{selectedPair.samples}</span>{" "}
                   {isVi ? "mẫu" : "samples"}
                 </span>
@@ -1639,7 +1639,7 @@ export function CorrelationPanel({
         )}
       >
         <div className="flex min-w-[12rem] flex-1 items-center gap-2 sm:min-w-[16rem] sm:max-w-sm">
-          <span className="shrink-0 text-[11px] font-semibold text-bear">
+          <span className="shrink-0 text-micro font-semibold text-bear">
             <span className="font-mono tabular-nums">-1.00</span> ({isVi ? "Nghịch mạnh" : "Inverse"})
           </span>
           <div
@@ -1652,11 +1652,11 @@ export function CorrelationPanel({
             <span className="bg-bull/30" />
             <span className="bg-bull/65" />
           </div>
-          <span className="shrink-0 text-[11px] font-semibold text-bull">
+          <span className="shrink-0 text-micro font-semibold text-bull">
             <span className="font-mono tabular-nums">+1.00</span> ({isVi ? "Thuận mạnh" : "Positive"})
           </span>
         </div>
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="font-mono text-micro text-muted-foreground">
           −1.00 · 0.00 · +1.00
         </span>
       </div>
@@ -1666,7 +1666,7 @@ export function CorrelationPanel({
         <div className={cn(isDesk ? "mt-2" : "mt-1.5")}>
           <p
             className={cn(
-              "mb-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase",
+              "mb-1 text-micro font-bold r text-muted-foreground",
             )}
           >
             {isVi ? "Cặp Tương Quan Nổi Bật Nhất" : "Ranked Correlation Pairs"}
@@ -1689,7 +1689,7 @@ export function CorrelationPanel({
                     })
                   }
                   className={cn(
-                    "h-auto gap-1.5 rounded-lg px-2 py-0.5 font-mono text-[11px] tabular-nums",
+                    "h-auto gap-1.5 rounded-lg px-2 py-0.5 font-mono text-micro tabular-nums",
                     pos
                       ? "border-bull/30 bg-bull/10 text-bull hover:not-disabled:bg-bull/20 hover:not-disabled:text-bull shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_30%,transparent)]"
                       : "border-bear/30 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:text-bear shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bear)_30%,transparent)]",
@@ -1709,7 +1709,7 @@ export function CorrelationPanel({
         </div>
       ) : null}
 
-      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground/80">
+      <p className="mt-1.5 text-micro leading-relaxed text-muted-foreground/80">
         {t.correlation.footnote}
       </p>
     </div>

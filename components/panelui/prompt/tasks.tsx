@@ -319,7 +319,7 @@ function TaskMark({ status }: { status: PromptTaskStatus }) {
     );
   if (status === 'error')
     return (
-      <span className={slots.tlMark({ className: 'bg-destructive text-[0.625rem] font-bold leading-none text-white' })}>
+      <span className={slots.tlMark({ className: 'bg-destructive text-micro font-bold leading-none text-white' })}>
         !
       </span>
     );

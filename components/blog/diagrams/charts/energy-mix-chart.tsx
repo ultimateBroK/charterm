@@ -46,7 +46,7 @@ export function EnergyMixChart() {
               <FlameIcon className="size-3.5 shrink-0" />
               <span>Điện Than: 56.5% (40.8 tỷ kWh)</span>
             </div>
-            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+            <p className="text-caption text-muted-foreground leading-relaxed">
               Trụ cột chịu tải nền của cả nền kinh tế. Phát thải carbon cao nhất nhưng bắt buộc phải duy trì để tránh mất điện miền Bắc.
             </p>
           </Card>
@@ -56,7 +56,7 @@ export function EnergyMixChart() {
               <DropletsIcon className="size-3.5 shrink-0" />
               <span>Thủy Điện: 19.1% (13.8 tỷ kWh)</span>
             </div>
-            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+            <p className="text-caption text-muted-foreground leading-relaxed">
               Phụ thuộc chặt chẽ vào thời tiết và hiện tượng El Nino / La Nina.
             </p>
           </Card>
@@ -66,7 +66,7 @@ export function EnergyMixChart() {
               <SunIcon className="size-3.5 shrink-0" />
               <span>Gió &amp; Mặt Trời: 16.0% (11.5 tỷ kWh)</span>
             </div>
-            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+            <p className="text-caption text-muted-foreground leading-relaxed">
               Tắc nghẽn truyền tải và thiếu hệ thống pin lưu trữ BESS.
             </p>
           </Card>

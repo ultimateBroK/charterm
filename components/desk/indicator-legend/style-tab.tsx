@@ -104,7 +104,7 @@ export function IndicatorStyleTab({
                     onParamsChange({ ...params, pp: { ...params.pp, lineWidth: w } })
                   }
                   className={cn(
-                    "h-7 rounded-lg text-[11px] font-mono",
+                    "h-7 rounded-lg text-micro font-mono",
                     params.pp.lineWidth === w ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -153,7 +153,7 @@ export function IndicatorStyleTab({
                     onParamsChange({ ...params, ema: { ...params.ema, lineWidth: w } })
                   }
                   className={cn(
-                    "h-7 rounded-lg text-[11px] font-mono",
+                    "h-7 rounded-lg text-micro font-mono",
                     params.ema.lineWidth === w ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -194,7 +194,7 @@ export function IndicatorStyleTab({
                     onParamsChange({ ...params, vwap: { ...params.vwap, lineWidth: w } })
                   }
                   className={cn(
-                    "h-7 rounded-lg text-[11px] font-mono",
+                    "h-7 rounded-lg text-micro font-mono",
                     params.vwap.lineWidth === w ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                   )}
                 >
@@ -285,7 +285,7 @@ export function IndicatorStyleTab({
                   onParamsChange({ ...params, kz: { ...params.kz, displayMode: m.id } })
                 }
                 className={cn(
-                  "h-7 rounded-lg text-[11px]",
+                  "h-7 rounded-lg text-micro",
                   params.kz.displayMode === m.id ? CHIP_ACTIVE_NEUTRAL : CHIP_IDLE_NEUTRAL,
                 )}
               >
@@ -320,7 +320,7 @@ export function IndicatorStyleTab({
 
       {(indicatorKey === "ema" || indicatorKey === "vwap") && (
         <div className={cn("rounded-lg p-2.5 space-y-2", FROSTED_PANEL_CARD)}>
-          <div className="text-[11px] font-semibold text-foreground">
+          <div className="text-micro font-semibold text-foreground">
             {isVi ? "Màu đường chỉ báo" : "Line Color"}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -348,7 +348,7 @@ export function IndicatorStyleTab({
                     }
                   }}
                   className={cn(
-                    "h-6 rounded-md px-2 text-[11px] font-mono border transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-ring",
+                    "h-6 rounded-md px-2 text-micro font-mono border transition-colors cursor-pointer flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-ring",
                     active
                       ? "border-border-strong bg-foreground text-background font-semibold"
                       : "border-border bg-muted/50 text-muted-foreground hover:text-foreground",

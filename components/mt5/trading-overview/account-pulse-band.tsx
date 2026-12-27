@@ -151,7 +151,7 @@ export function AccountPulseBand({
 
   const propProgressNode = (
     <div className="w-full space-y-1">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-mono tabular-nums text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-micro font-mono tabular-nums text-muted-foreground">
         <span className="whitespace-normal">{propProgressLabel}</span>
         <span className="shrink-0 font-medium text-foreground">
           {Math.round(Math.min(100, Math.max(0, propProgressPct)))}%
@@ -207,7 +207,7 @@ export function AccountPulseBand({
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-1.5">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-1.5">
               <span className="whitespace-normal">
                 {isBalanceSameAsEquity
                   ? isVi
@@ -285,7 +285,7 @@ export function AccountPulseBand({
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
               {hasPositions ? (
                 <>
                   <span className="whitespace-normal">
@@ -371,7 +371,7 @@ export function AccountPulseBand({
                     duration={420}
                   />
                 </Kpi.Value>
-                <span className="hidden sm:inline text-[11px] text-muted-foreground whitespace-normal">
+                <span className="hidden sm:inline text-micro text-muted-foreground whitespace-normal">
                   {propBindingLabel}
                 </span>
               </Kpi.Content>
@@ -392,7 +392,7 @@ export function AccountPulseBand({
               )}
             </div>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
               <span className="whitespace-normal font-mono">
                 {isVi ? "Sàn" : "Floor"} {fmtUsd(vm.bindingMetric.breachThresholdLevel)}
               </span>
@@ -429,7 +429,7 @@ export function AccountPulseBand({
                 >
                   <RollingNumber value={expectancyUsd} format={USD_SIGNED} duration={350} />
                 </Kpi.Value>
-                <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                <span className="text-micro font-mono text-muted-foreground shrink-0">
                   {isVi ? "/lệnh" : "/trade"}
                 </span>
               </Kpi.Content>
@@ -461,7 +461,7 @@ export function AccountPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 dark:border-white/[0.07] tabular-nums gap-x-2 gap-y-1">
               <span className="font-mono whitespace-normal">
                 {winRate.toFixed(1)}% WR ({wins}W/{losses}L)
               </span>

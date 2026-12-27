@@ -388,15 +388,15 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
 
       <Tabs defaultValue="positions" variant="underline" className="flex-1 min-h-0 gap-2">
         <Tabs.List className="shrink-0 max-md:w-full max-md:justify-between max-md:gap-0">
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="positions">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="positions">
             {isVi ? "Vị thế" : "Positions"}
             <Tabs.Badge className="max-md:hidden">{snapshot.stockPositions.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="orders">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="orders">
             {isVi ? "Lịch sử lệnh" : "Orders"}
             <Tabs.Badge className="max-md:hidden">{allOrders.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="transactions">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="transactions">
             {isVi ? "Dòng tiền" : "Cashflow"}<span className="hidden md:inline">{isVi ? " & cổ tức" : " & Dividends"}</span>
             <Tabs.Badge className="max-md:hidden">{snapshot.stockTransactions.length}</Tabs.Badge>
           </Tabs.Trigger>

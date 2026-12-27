@@ -296,7 +296,7 @@ export function BlogHubPage() {
               {post.title}
             </h3>
 
-            <p className="text-[13px] text-muted-foreground leading-[1.56] md:min-h-[3.12em] line-clamp-2">
+            <p className="text-body text-muted-foreground leading-[1.56] md:min-h-[3.12em] line-clamp-2">
               {post.excerpt}
             </p>
           </div>
@@ -483,7 +483,7 @@ export function BlogHubPage() {
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
               >
                 <RotateCcwIcon className="size-3" />
-                <span>Đặt lại</span>
+                <span>Xóa bộ lọc</span>
               </button>
             )}
           </div>
@@ -505,7 +505,7 @@ export function BlogHubPage() {
                       setPage(1);
                     }}
                     className={cn(
-                      "shrink-0 rounded-full border px-3 py-1 sm:px-2.5 sm:py-0.5 font-mono text-[11px] shadow-[var(--btn-frosted-shadow)] transition-colors cursor-pointer",
+                      "shrink-0 rounded-full border px-3 py-1 sm:px-2.5 sm:py-0.5 font-mono text-micro shadow-[var(--btn-frosted-shadow)] transition-colors cursor-pointer",
                       isSelected
                         ? "border-primary/60 text-primary bg-primary/12"
                         : "border-border bg-card/75 dark:bg-[rgb(8_8_8/0.86)] text-muted-foreground hover:text-foreground hover:bg-accent/75 dark:hover:bg-[rgb(20_20_20/0.92)] hover:border-border-strong",
@@ -536,7 +536,7 @@ export function BlogHubPage() {
               {viewMode === "index" && (
                 <Frame>
                   <Frame.Header>
-                    <Frame.Title className="font-mono text-xs uppercase tracking-wider">
+                    <Frame.Title className="font-mono text-xs r">
                       Danh mục khảo cứu
                     </Frame.Title>
                     <Frame.Action className="font-mono text-xs tabular-nums">

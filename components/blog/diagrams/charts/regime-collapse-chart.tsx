@@ -141,7 +141,7 @@ export function RegimeCollapseChart() {
                 onValueChange={(v) => setEconomicPain(v)}
                 format={(v) => `${v}%`}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-micro text-muted-foreground">
                 → Mức độ Dân Ngừng Sợ: <strong className="text-foreground">{peopleFearLoss}%</strong>
               </p>
             </Card>
@@ -158,7 +158,7 @@ export function RegimeCollapseChart() {
                 onValueChange={(v) => setTreasuryHealth(v)}
                 format={(v) => `${v}%`}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-micro text-muted-foreground">
                 → Mức độ Súng Ngừng Tin: <strong className="text-foreground">{gunDisloyalty}%</strong>
               </p>
             </Card>
@@ -175,7 +175,7 @@ export function RegimeCollapseChart() {
                 onValueChange={(v) => setSponsorSupport(v)}
                 format={(v) => `${v}%`}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-micro text-muted-foreground">
                 → Cường Quốc Buông Tay: <strong className="text-foreground">{abandonFactor}%</strong>
               </p>
             </Card>

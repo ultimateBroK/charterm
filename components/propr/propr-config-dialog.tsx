@@ -171,7 +171,7 @@ function ProprConfigForm({
                 )}
               >
                 <span className="block font-mono uppercase">{item}</span>
-                <span className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
+                <span className="text-micro text-muted-foreground [overflow-wrap:anywhere]">
                   {item === "live" ? "api.propr.xyz" : "api.beta.propr.xyz"}
                 </span>
               </button>

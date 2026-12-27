@@ -173,7 +173,6 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
     <ThreadPrimitive.Root
       className="aui-root aui-thread-root @container/chat flex h-full min-h-0 flex-1 flex-col bg-transparent"
       style={{
-        ["--thread-max-width" as string]: "52rem",
         ["--composer-radius" as string]: "1rem",
       }}
     >
@@ -968,7 +967,7 @@ const MessageMetadataHeader: FC = () => {
   const formatted = formatDateTimeSeparated(createdAt);
 
   return (
-    <div className="px-2.5 py-1 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between gap-2">
+    <div className="px-2.5 py-1 text-micro font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between gap-2">
       <span className="shrink-0 font-sans">{t.chat.sent}</span>
       <span className="font-mono text-foreground/80 truncate">{formatted}</span>
     </div>

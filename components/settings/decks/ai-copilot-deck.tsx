@@ -220,7 +220,7 @@ export function AiCopilotDeck({
                   <span className="min-w-0">
                     <span className="block text-xs font-semibold">{p.label}</span>
                     {hasKey && (
-                      <span className="text-[11px] text-muted-foreground">{isVi ? "Đã lưu khóa" : "Key saved"}</span>
+                      <span className="text-micro text-muted-foreground">{isVi ? "Đã lưu khóa" : "Key saved"}</span>
                     )}
                   </span>
                   {active && <CheckIcon className="size-4 shrink-0 text-primary" aria-hidden />}
@@ -242,7 +242,7 @@ export function AiCopilotDeck({
                   size="xs"
                   disabled={fetching}
                   onClick={handleRefreshModels}
-                  className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
+                  className="h-8 sm:h-7 px-2.5 text-micro gap-1.5"
                 >
                   {fetching ? (
                     <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="size-3" />
@@ -277,7 +277,7 @@ export function AiCopilotDeck({
                           : "Select model...")}
                   </p>
                   {settings.modelId && (
-                    <p className="font-mono text-[11px] text-muted-foreground truncate mt-0.5">
+                    <p className="font-mono text-micro text-muted-foreground truncate mt-0.5">
                       {settings.modelId}
                     </p>
                   )}
@@ -338,11 +338,11 @@ export function AiCopilotDeck({
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-medium [overflow-wrap:anywhere]">{m.name}</p>
-                            <p className="font-mono text-[11px] text-muted-foreground [overflow-wrap:anywhere]">{m.id}</p>
+                            <p className="font-mono text-micro text-muted-foreground [overflow-wrap:anywhere]">{m.id}</p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {m.vision && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-info/15 px-1.5 py-0.5 text-[11px] font-semibold text-info">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-info/15 px-1.5 py-0.5 text-micro font-semibold text-info">
                                 Vision
                               </span>
                             )}
@@ -356,7 +356,7 @@ export function AiCopilotDeck({
                         <p className="font-medium text-foreground">
                           {isVi ? "Không tìm thấy model phù hợp" : "No matching models"}
                         </p>
-                        <p className="text-[11px] leading-relaxed">
+                        <p className="text-micro leading-relaxed">
                           {isVi
                             ? "Nhập API key và bấm Quét model."
                             : "Enter your API key and click Refresh."}
@@ -383,7 +383,7 @@ export function AiCopilotDeck({
             <Label htmlFor="settings-thinking-toggle" className="text-xs font-semibold block">
               {t.settings.thinking}
             </Label>
-            <p className="text-[11px] text-muted-foreground leading-snug">
+            <p className="text-micro text-muted-foreground leading-snug">
               {t.settings.thinkingHint}
             </p>
           </div>
@@ -477,7 +477,7 @@ export function AiCopilotDeck({
           </Input.Addon>
         </Input.Group>
 
-        <p className="text-[11px] text-muted-foreground leading-snug">
+        <p className="text-micro text-muted-foreground leading-snug">
           {settings.provider === "google"
             ? isVi
               ? "Lấy API Key từ Google AI Studio (aistudio.google.com/docs). Key chỉ lưu trong trình duyệt, không lưu trên server."

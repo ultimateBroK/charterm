@@ -491,7 +491,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           {activeBar && (
             <span
               data-slot="inline-chart-ohlc"
-              className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-[11px] tabular-nums text-muted-foreground"
+              className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-micro tabular-nums text-muted-foreground"
             >
               <span>{formatCompactAxisLabel(activeBar.t, allVisibleTimes)}</span>
               {hoveredCandleIdx >= 0 ? (
@@ -519,7 +519,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <div className="inline-flex items-center rounded-md border border-border/60 bg-background/60 p-0.5 text-[11px]">
+          <div className="inline-flex items-center rounded-md border border-border/60 bg-background/60 p-0.5 text-micro">
             {BAR_WINDOWS.map((w) => (
               <button
                 key={w}
@@ -537,7 +537,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
             ))}
           </div>
 
-          <div className="inline-flex items-center rounded-md border border-border/60 bg-background/60 p-0.5 text-[11px]">
+          <div className="inline-flex items-center rounded-md border border-border/60 bg-background/60 p-0.5 text-micro">
             <button
               type="button"
               onClick={() => setScaleMode("fit")}
@@ -626,7 +626,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           className="flex min-w-0 flex-col justify-between gap-3 bg-muted/15 p-2.5"
         >
           <div className="space-y-0.5">
-            <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="px-2 pb-1 text-micro font-semibold r text-muted-foreground">
               {isVi ? "Thang giá" : "Price ladder"}
             </div>
             {ladderEntries.map((entry) => {
@@ -668,11 +668,11 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                     {entry.label}
                   </span>
                   <span className="shrink-0 text-right font-mono tabular-nums">
-                    <span className="block text-[11px] font-semibold leading-tight text-foreground">
+                    <span className="block text-micro font-semibold leading-tight text-foreground">
                       {entry.price.toFixed(dec)}
                     </span>
                     {delta !== null && entry.kind !== "current" && (
-                      <span className="block text-[10px] leading-tight text-muted-foreground">
+                      <span className="block text-micro leading-tight text-muted-foreground">
                         {formatDelta(delta, dec)}
                       </span>
                     )}
@@ -685,7 +685,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                 {spec.bands.map((b, i) => (
                   <div
                     key={`band-info-${i}`}
-                    className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[10.5px] tabular-nums"
+                    className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-micro tabular-nums"
                   >
                     <span className="min-w-0 text-info [overflow-wrap:anywhere]">{b.label ?? "Zone"}</span>
                     <span className="shrink-0 font-mono text-muted-foreground">
@@ -699,7 +699,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
 
           {resolvedReactions.length > 0 && (
             <div className="space-y-0.5 border-t border-border-subtle/70 pt-2">
-              <div className="px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="px-2 pb-0.5 text-micro font-semibold r text-muted-foreground">
                 {isVi ? "Phản ứng" : "Reactions"}
               </div>
               {resolvedReactions.map((r, i) => {
@@ -714,7 +714,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                       setFocusedLevelPrice(r.price);
                     }}
                     className={cn(
-                      "flex w-full cursor-pointer items-baseline gap-1.5 rounded-lg px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex w-full cursor-pointer items-baseline gap-1.5 rounded-lg px-2 py-1.5 text-left text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isSelected ? "bg-accent/70 text-foreground" : "hover:bg-background/50",
                     )}
                   >
@@ -753,7 +753,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
               type="button"
               onClick={handleTogglePlay}
               className={cn(
-                "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isPlaying
                   ? "border-primary/50 bg-primary/15 text-primary"
                   : "border-border/70 bg-background/60 text-foreground hover:border-primary/40",
@@ -770,7 +770,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                 setActiveStepIdx(null);
               }}
               className={cn(
-                "shrink-0 cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "shrink-0 cursor-pointer rounded-md px-2 py-1 text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 activeStepIdx === null
                   ? "bg-foreground/10 font-semibold text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -788,7 +788,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                   setActiveStepIdx(idx);
                 }}
                 className={cn(
-                  "shrink-0 cursor-pointer rounded-md border px-2.5 py-1 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "shrink-0 cursor-pointer rounded-md border px-2.5 py-1 text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   activeStepIdx === idx
                     ? "border-primary/45 bg-primary/15 font-semibold text-primary"
                     : "border-transparent bg-muted/40 text-muted-foreground hover:text-foreground",
@@ -802,7 +802,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
 
           {activeStep && (
             <div className="flex items-baseline gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs">
-              <span className="shrink-0 font-mono text-[11px] font-semibold text-primary tabular-nums">
+              <span className="shrink-0 font-mono text-micro font-semibold text-primary tabular-nums">
                 {isVi ? "Bước" : "Step"} {activeStep.step}/{steps.length}
               </span>
               <span className="text-foreground/90">{activeStep.desc || activeStep.title}</span>

@@ -115,7 +115,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 1: Max Drawdown & Underwater Curve */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+              <Kpi.Title className="text-micro font-semibold r">
                 {isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
               </Kpi.Title>
               <Kpi.Actions>
@@ -179,7 +179,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               </LineChart>
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+            <Kpi.Footer className="justify-between text-micro pt-1 border-t border-border/50 tabular-nums gap-1">
               <span className="inline-flex items-baseline gap-1">
                 <span>{isVi ? "Đỉnh" : "Peak"}</span>
                 <strong className="text-bull font-semibold font-mono">
@@ -210,7 +210,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 2: Expectancy & Breakeven Edge */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+              <Kpi.Title className="text-micro font-semibold r">
                 {isVi ? "Kỳ vọng" : "Expectancy"}
               </Kpi.Title>
               <Kpi.Actions>
@@ -256,7 +256,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                     }}
                   />
                 </Kpi.Value>
-                <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                <span className="text-micro font-mono text-muted-foreground shrink-0">
                   {isVi ? "/lệnh" : "/trade"}
                 </span>
               </div>
@@ -272,7 +272,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               ) : null}
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+            <Kpi.Footer className="justify-between text-micro pt-1 border-t border-border/50 tabular-nums gap-1">
               <span>
                 Payoff{" "}
                 <strong className="font-mono text-foreground">
@@ -291,7 +291,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 3: Win Rate & Outcome Distribution */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+              <Kpi.Title className="text-micro font-semibold r">
                 {isVi ? "Tỷ lệ thắng" : "Win Rate"}
               </Kpi.Title>
               <Kpi.Actions>
@@ -311,7 +311,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                     format={{ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }}
                   />
                 </Kpi.Value>
-                <div className="flex items-center gap-1 font-mono text-[11px] shrink-0">
+                <div className="flex items-center gap-1 font-mono text-micro shrink-0">
                   <span className="text-bull font-semibold">{wins}W</span>
                   <span className="text-muted-foreground">/</span>
                   <span className="text-bear font-semibold">{losses}L</span>
@@ -339,7 +339,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               />
             </div>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+            <Kpi.Footer className="justify-between text-micro pt-1 border-t border-border/50 tabular-nums gap-1">
               <span>
                 {isVi ? "Chuỗi thắng:" : "Best streak:"}{" "}
                 <strong className="font-mono text-foreground">{maxWinStreak}W</strong>
@@ -367,7 +367,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
           {/* Cell 4: Profit Factor & Risk-Adjusted Ratio */}
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="gap-1.5">
-              <Kpi.Title className="text-micro font-semibold uppercase tracking-wider">
+              <Kpi.Title className="text-micro font-semibold r">
                 Profit Factor
               </Kpi.Title>
               <Kpi.Actions>
@@ -399,13 +399,13 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                   Sharpe {sharpeVal.toFixed(2)}
                 </Badge>
               ) : (
-                <span className="text-[11px] font-mono text-muted-foreground">
+                <span className="text-micro font-mono text-muted-foreground">
                   {totalTrades} {isVi ? "lệnh" : totalTrades === 1 ? "trade" : "trades"}
                 </span>
               )}
             </Kpi.Content>
 
-            <Kpi.Footer className="justify-between text-[11px] pt-1 border-t border-border/50 tabular-nums gap-1">
+            <Kpi.Footer className="justify-between text-micro pt-1 border-t border-border/50 tabular-nums gap-1">
               <span className="inline-flex items-baseline gap-1">
                 <span>{isVi ? "TB thắng" : "Avg Win"}</span>
                 <strong className="text-bull font-semibold font-mono">

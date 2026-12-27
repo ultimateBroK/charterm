@@ -148,7 +148,7 @@ export function BlogChartStatCard({
     >
       <Stat>
         <Stat.Content>
-          <Stat.Label className="text-[13px] font-sans font-medium">{label}</Stat.Label>
+          <Stat.Label className="text-body font-sans font-medium">{label}</Stat.Label>
           <Stat.Value
             size="sm"
             className={cn("font-sans tabular-nums", meta ? meta.textClass : "text-foreground")}
@@ -157,7 +157,7 @@ export function BlogChartStatCard({
             {unit && <Stat.Unit>{unit}</Stat.Unit>}
           </Stat.Value>
           {hint && (
-            <p className="text-[13px] text-muted-foreground leading-snug pt-0.5">
+            <p className="text-body text-muted-foreground leading-snug pt-0.5">
               {hint}
             </p>
           )}

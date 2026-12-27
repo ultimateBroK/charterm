@@ -201,7 +201,7 @@ export const CandlestickChart = memo(function CandlestickChart({
           }
           caption={
             activeOpen !== null && activeHigh !== null && activeLow !== null && activeClose !== null ? (
-              <span className="inline-flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] tabular-nums">
+              <span className="inline-flex flex-wrap items-baseline gap-x-2 font-mono text-micro tabular-nums">
                 <span>O {formatTick(activeOpen, decimals)}</span>
                 <span>H {formatTick(activeHigh, decimals)}</span>
                 <span>L {formatTick(activeLow, decimals)}</span>

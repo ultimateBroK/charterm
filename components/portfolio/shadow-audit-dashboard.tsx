@@ -502,7 +502,7 @@ export function ShadowAuditDashboard({
     const lines: string[] = [
       `# Behavioral Bias & Shadow Audit Report`,
       `Date: ${new Date().toISOString()}`,
-      `Dataset: ${isDemo ? "HKUDS Vibe-Trading Demo Fixture" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
+      `Dataset: ${isDemo ? "Sample Trade Dataset (Not Live)" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
       ``,
       `## Summary`,
       `- Delta-PnL: ${formatSignedUsd(report.summary.deltaTotalPnl)}`,

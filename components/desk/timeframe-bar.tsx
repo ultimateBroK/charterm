@@ -272,7 +272,7 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={buttonTitle}
                 className={cn(
-                  `h-6 min-h-0 min-w-0 px-1.5 max-[359px]:px-1 text-[11px] font-mono font-medium uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-colors`,
+                  `h-6 min-h-0 min-w-0 px-1.5 max-[359px]:px-1 text-micro font-mono font-medium uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-colors`,
                   isActive
                     ? "bg-foreground/10 text-foreground ring-1 ring-inset ring-border font-semibold hover:not-disabled:bg-foreground/15"
                     : "text-muted-foreground hover:text-foreground"
@@ -313,14 +313,14 @@ function TimeframeBarImpl({
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">
             <div className="flex items-center gap-1.5 text-muted-foreground font-semibold">
               <ClockIcon className="size-3.5 text-primary" />
-              <span className="text-[11px] font-bold text-foreground">{isVi ? "Đã ghim" : "Pinned"}</span>
+              <span className="text-micro font-bold text-foreground">{isVi ? "Đã ghim" : "Pinned"}</span>
             </div>
             <Button
               variant={isEditing ? "default" : "outline"}
               size="xs"
               onClick={() => setIsEditing((v) => !v)}
               className={cn(
-                "h-6 px-2 text-[10px]",
+                "h-6 px-2 text-micro",
                 !isEditing && "text-muted-foreground"
               )}
             >
@@ -368,7 +368,7 @@ function TimeframeBarImpl({
               const items = ALL_TIMEFRAMES.filter((t) => t.category === cat.key);
               return (
                 <div key={cat.key} className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                  <span className="text-micro font-bold r text-muted-foreground/80">
                     {cat.label}
                   </span>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">

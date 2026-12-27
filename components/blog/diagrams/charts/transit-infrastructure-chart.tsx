@@ -48,7 +48,7 @@ export function TransitInfrastructureChart() {
             <Badge variant="destructive" dot size="sm" className="font-mono">
               Hà Nội: &apos;Chặt Chân Trước&apos;
             </Badge>
-            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+            <p className="text-caption text-muted-foreground leading-relaxed">
               Cấm xe máy đột ngột khi tàu điện mới có 1 tuyến rìa ngoài, xe buýt không phủ được ngõ 36 phố phường, ép người dân vào xe máy điện.
             </p>
           </Card>
@@ -57,7 +57,7 @@ export function TransitInfrastructureChart() {
             <Badge variant="success" dot size="sm" className="font-mono">
               Bắc Kinh: 29 Tuyến Metro 880km
             </Badge>
-            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+            <p className="text-caption text-muted-foreground leading-relaxed">
               Xây dựng 523 nhà ga, 30.000 xe buýt điện, quy hoạch TOD xoay quanh ga tàu và mất hàng thập kỷ phân bổ biển số trước khi siết xe xăng.
             </p>
           </Card>

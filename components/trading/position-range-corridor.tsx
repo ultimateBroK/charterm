@@ -368,7 +368,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
   const rMetricNode = rLabel ? (
     <span
       className={cn(
-        "px-1.5 py-0.5 rounded-[4px] font-semibold border",
+        "px-1.5 py-0.5 rounded-sm font-semibold border",
         (m.rMultiple ?? 0) >= 0
           ? "bg-bull/10 text-bull border-bull/25"
           : "bg-bear/10 text-bear border-bear/25",
@@ -377,7 +377,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       {rLabel}
     </span>
   ) : (
-    <span className="px-1.5 py-0.5 rounded-[4px] border border-border/50 bg-muted/20 text-micro text-muted-foreground">
+    <span className="px-1.5 py-0.5 rounded-sm border border-border/50 bg-muted/20 text-micro text-muted-foreground">
       {noSlText}
     </span>
   );

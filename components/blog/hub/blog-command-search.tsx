@@ -138,7 +138,7 @@ export function BlogCommandSearch({ open, onOpenChange }: BlogCommandSearchProps
         <Command.Footer lead="Di chuyển bằng mũi tên để xem trước">
           <Command.FooterAction keys={["↵"]}>Đọc bài</Command.FooterAction>
           <Command.FooterDivider />
-          <Command.FooterAction keys={["Esc"]}>Đóng</Command.FooterAction>
+          <Command.FooterAction keys={["Esc"]}>Đóng tìm kiếm</Command.FooterAction>
         </Command.Footer>
       </Command>
     </Command.Dialog>

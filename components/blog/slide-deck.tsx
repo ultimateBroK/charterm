@@ -292,7 +292,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
       </div>
       <div className="flex flex-col min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono text-xs sm:text-sm font-semibold uppercase tracking-wider text-foreground truncate">
+          <span className="font-mono text-xs sm:text-sm font-semibold r text-foreground truncate">
             {deckTitle}
           </span>
           {versionTag && (
@@ -302,7 +302,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
           )}
         </div>
         {deckSubtitle && (
-          <span className="text-[11px] text-muted-foreground font-mono hidden lg:inline-block truncate max-w-[280px]">
+          <span className="text-micro text-muted-foreground font-mono hidden lg:inline-block truncate max-w-[280px]">
             {deckSubtitle}
           </span>
         )}
@@ -526,9 +526,9 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                     <Alert.Icon>
                       <MessageSquareIcon />
                     </Alert.Icon>
-                    <Alert.Title className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wider">
+                    <Alert.Title className="flex items-center justify-between gap-2 text-xs font-mono r">
                       <span>Ghi chú diễn giả (Speaker Notes)</span>
-                      <span className="text-[11px] font-normal normal-case text-muted-foreground">
+                      <span className="text-micro font-normal normal-case text-muted-foreground">
                         Ấn phím N để đóng
                       </span>
                     </Alert.Title>
@@ -596,7 +596,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                             <Badge variant={roleToBadgeVariant(slideRole)} size="sm" className="font-mono">
                               {slide.badge}
                             </Badge>
-                            <span className="text-[11px] font-mono text-muted-foreground truncate">
+                            <span className="text-micro font-mono text-muted-foreground truncate">
                               {slide.category}
                             </span>
                           </div>
@@ -605,7 +605,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                           </h4>
                         </div>
                       </div>
-                      <div className="text-[11px] font-mono text-muted-foreground flex items-center justify-between pt-2 border-t border-border-subtle">
+                      <div className="text-micro font-mono text-muted-foreground flex items-center justify-between pt-2 border-t border-border-subtle">
                         <span>{slide.points.length} ý cốt lõi</span>
                         <span className="text-primary font-semibold">Xem slide →</span>
                       </div>
@@ -659,24 +659,24 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
     <div className="flex items-center justify-between gap-2 w-full">
       <div className="hidden md:flex items-center gap-3 font-mono text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
-          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-muted-foreground">
+          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
             ←
           </kbd>
-          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-muted-foreground">
+          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
             →
           </kbd>
           <span>Di chuyển</span>
         </span>
         <span>·</span>
         <span className="flex items-center gap-1">
-          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-muted-foreground">
+          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
             Space
           </kbd>
           <span>Tiếp</span>
         </span>
         <span>·</span>
         <span className="flex items-center gap-1">
-          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-muted-foreground">
+          <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
             F
           </kbd>
           <span>{isFs ? "Thu nhỏ" : "Full màn"}</span>
@@ -685,7 +685,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
           <>
             <span>·</span>
             <span className="flex items-center gap-1">
-              <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-[11px] text-muted-foreground">
+              <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
                 N
               </kbd>
               <span>Ghi chú</span>

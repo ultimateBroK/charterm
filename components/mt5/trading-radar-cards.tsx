@@ -130,7 +130,7 @@ function HighlightMenu({
             variant="outline"
             size="xs"
             className={cn(
-              "text-[11px] font-semibold gap-1.5",
+              "text-micro font-semibold gap-1.5",
               mode !== "none"
                 ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                 : "text-muted-foreground",
@@ -178,7 +178,7 @@ function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
         return (
           <div
             key={r.axis}
-            className="grid grid-cols-12 items-center gap-1.5 text-[11px] font-mono tabular-nums py-0.5"
+            className="grid grid-cols-12 items-center gap-1.5 text-micro font-mono tabular-nums py-0.5"
           >
             <span className="col-span-3 font-semibold text-foreground truncate">{r.axis}</span>
             <div className="col-span-3 h-1.5 rounded-full bg-muted/60 overflow-hidden">
@@ -189,7 +189,7 @@ function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
                 />
               )}
             </div>
-            <span className="col-span-3 text-right text-muted-foreground text-[11px]">
+            <span className="col-span-3 text-right text-muted-foreground text-micro">
               {r.trades}T{typeof r.winRate === "number" && r.trades > 0 ? `·${r.winRate.toFixed(0)}%` : ""}
             </span>
             <span
@@ -290,7 +290,7 @@ function RadarCardPanel({
                 aria-expanded={showStats}
                 onClick={onToggleStats}
                 className={cn(
-                  "text-[11px] font-semibold gap-1 transition-[color,background-color,border-color] duration-150",
+                  "text-micro font-semibold gap-1 transition-[color,background-color,border-color] duration-150",
                   showStats
                     ? "bg-warn/15 border-warn/30 text-warn hover:not-disabled:bg-warn/20 hover:not-disabled:text-warn"
                     : "text-muted-foreground",
@@ -364,34 +364,34 @@ function RadarCardPanel({
 
         <CollapsibleContent open={showStats} className="shrink-0" innerClassName="grid grid-cols-2 gap-2 pt-2 border-t border-border/60">
             <Card size="sm" className="p-2 rounded-xl text-center shadow-none gap-0.5">
-              <Badge variant="success" size="sm" className="mx-auto uppercase font-bold tracking-wider">
+              <Badge variant="success" size="sm" className="mx-auto font-bold r">
                 BEST
               </Badge>
               {bestLabel ? (
                 <div className="mt-1">
-                  <div className="font-extrabold font-mono text-[12px] text-bull">
+                  <div className="font-extrabold font-mono text-caption text-bull">
                     {bestLabel} {(bestPercent ?? 0) >= 0 ? "+" : ""}
                     {(bestPercent ?? 0).toFixed(2)}%
                   </div>
-                  <div className="text-[11px] text-muted-foreground">{bestTrades ?? 0} trades</div>
+                  <div className="text-micro text-muted-foreground">{bestTrades ?? 0} trades</div>
                 </div>
               ) : (
-                <div className="font-bold text-[11px] text-bull mt-1">{bestFallback ?? "—"}</div>
+                <div className="font-bold text-micro text-bull mt-1">{bestFallback ?? "—"}</div>
               )}
             </Card>
             <Card size="sm" className="p-2 rounded-xl text-center shadow-none gap-0.5">
-              <Badge variant="destructive" size="sm" className="mx-auto uppercase font-bold tracking-wider">
+              <Badge variant="destructive" size="sm" className="mx-auto font-bold r">
                 WORST
               </Badge>
               {worstLabel ? (
                 <div className="mt-1">
-                  <div className="font-extrabold font-mono text-[12px] text-bear">
+                  <div className="font-extrabold font-mono text-caption text-bear">
                     {worstLabel} {(worstPercent ?? 0).toFixed(2)}%
                   </div>
-                  <div className="text-[11px] text-muted-foreground">{worstTrades ?? 0} trades</div>
+                  <div className="text-micro text-muted-foreground">{worstTrades ?? 0} trades</div>
                 </div>
               ) : (
-                <div className="font-bold text-[11px] text-bear mt-1">{worstFallback ?? "—"}</div>
+                <div className="font-bold text-micro text-bear mt-1">{worstFallback ?? "—"}</div>
               )}
             </Card>
         </CollapsibleContent>
@@ -511,7 +511,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
               <div className="text-xs font-bold font-mono text-foreground truncate">
                 {deepDive.primarySymbol}
               </div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-micro text-muted-foreground">
                 {isVi
                   ? `Tập trung ${deepDive.sharePct.toFixed(0)}% khối lượng`
                   : `${deepDive.sharePct.toFixed(0)}% concentration · Single-Symbol Deep Dive`}
@@ -525,7 +525,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
 
         {/* Long vs Short Split */}
         <div className="space-y-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5 shrink-0">
-          <div className="flex items-center justify-between text-[11px] font-mono">
+          <div className="flex items-center justify-between text-micro font-mono">
             <span className="text-bull font-bold">
               BUY {deepDive.longCount} ({deepDive.longPnl >= 0 ? "+" : "-"}${Math.abs(deepDive.longPnl).toFixed(0)})
             </span>
@@ -546,14 +546,14 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
         {/* Lot Size Breakdown — stretches to fill middle space with visual share bars */}
         {deepDive.lotBuckets.length > 0 && (
           <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 bg-muted/30 border border-border/50 rounded-xl p-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="text-micro font-bold r text-muted-foreground">
               {isVi ? "Phân Bổ Lot Size" : "Lot Size Breakdown"}
             </div>
             <div className="space-y-1.5">
               {deepDive.lotBuckets.map((lb) => {
                 const sharePct = Math.max(8, Math.round((lb.trades / maxLotTrades) * 100));
                 return (
-                  <div key={lb.label} className="grid grid-cols-12 items-center gap-1.5 text-[11px] font-mono tabular-nums">
+                  <div key={lb.label} className="grid grid-cols-12 items-center gap-1.5 text-micro font-mono tabular-nums">
                     <span className="col-span-3 font-semibold text-foreground truncate">{lb.label}</span>
                     <div className="col-span-3 h-1.5 rounded-full bg-muted/60 overflow-hidden">
                       <div
@@ -561,7 +561,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
                         style={{ width: `${sharePct}%` }}
                       />
                     </div>
-                    <span className="col-span-3 text-right text-muted-foreground text-[11px]">
+                    <span className="col-span-3 text-right text-muted-foreground text-micro">
                       {lb.trades}T·{lb.winRate.toFixed(0)}%
                     </span>
                     <span className={cn("col-span-3 text-right font-bold", lb.netPnl >= 0 ? "text-bull" : "text-bear")}>
@@ -580,11 +580,11 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
             {deepDive.exitMix.map((em) => (
               <div
                 key={em.label}
-                className="px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 flex items-center justify-between gap-1 text-[11px] font-mono text-foreground/90"
+                className="px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 flex items-center justify-between gap-1 text-micro font-mono text-foreground/90"
               >
                 <span className="truncate text-muted-foreground">{em.label}</span>
                 <span className="shrink-0 font-bold">
-                  {em.count} <span className="text-[10px] font-normal text-muted-foreground">({em.pct.toFixed(0)}%)</span>
+                  {em.count} <span className="text-micro font-normal text-muted-foreground">({em.pct.toFixed(0)}%)</span>
                 </span>
               </div>
             ))}
@@ -661,7 +661,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
                   size="xs"
                   aria-pressed={thirdTab === opt.id}
                   onClick={() => setThirdTab(opt.id)}
-                  className="h-6 px-1.5 text-[10px] font-semibold"
+                  className="h-6 px-1.5 text-micro font-semibold"
                 >
                   {opt.label}
                 </Button>

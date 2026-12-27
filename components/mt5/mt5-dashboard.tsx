@@ -452,7 +452,7 @@ export function Mt5Dashboard({
                 </span>
                 <span
                   className={cn(
-                    "shrink-0 rounded px-1 py-0.5 text-micro font-semibold leading-none tracking-wide uppercase",
+                    "shrink-0 rounded px-1 py-0.5 text-micro font-semibold leading-none ",
                     isLiveConnected
                       ? "bg-bull/15 text-bull"
                       : source === "disconnected"

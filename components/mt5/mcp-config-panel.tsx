@@ -224,7 +224,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
     <ConfigCard
       title={isVi ? "Kết nối MT5 Native MCP" : "MT5 Native MCP"}
       badge={keyConfigured && (
-        <Badge variant="success" size="sm" dot className="text-[11px]">
+        <Badge variant="success" size="sm" dot className="text-micro">
           {isVi ? "Đã cấu hình" : "Configured"}
         </Badge>
       )}
@@ -254,7 +254,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
               onChange={(e) => updateConfig("endpoint", e.target.value)}
               className="font-mono text-xs"
             />
-            <p className="text-[11px] text-muted-foreground leading-snug">
+            <p className="text-micro text-muted-foreground leading-snug">
               {m.mcpEndpointHint}
             </p>
           </div>
@@ -266,7 +266,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 <span>{m.mcpApiKeyLabel}</span>
               </Label>
               {serverHasApiKey && !config.apiKey && (
-                <Badge variant="success" size="sm" className="font-mono text-[11px] shrink-0 whitespace-nowrap">
+                <Badge variant="success" size="sm" className="font-mono text-micro shrink-0 whitespace-nowrap">
                   {isVi ? "Đã lưu trên server" : "Saved on server"}
                 </Badge>
               )}
@@ -303,7 +303,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 />
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground leading-snug">
+            <p className="text-micro text-muted-foreground leading-snug">
               {m.mcpApiKeyHint}
             </p>
           </div>
@@ -316,7 +316,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
               <RadioIcon className="size-3.5 text-primary" />
               {isVi ? "Chọn nhanh cổng MCP" : "MCP ports"}
             </span>
-            <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap">
+            <span className="text-micro text-muted-foreground font-mono whitespace-nowrap">
               {detectedEndpoints.length > 0
                 ? `${detectedEndpoints.filter((e) => e.online).length}/${CANDIDATE_PORTS.length} online`
                 : "127.0.0.1"}
@@ -340,7 +340,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                   size="xs"
                   disabled={isOffline}
                   onClick={() => updateConfig("endpoint", targetUrl)}
-                  className={cn("h-9 justify-between px-2 font-mono text-[12px]", SETTINGS_SEGMENT)}
+                  className={cn("h-9 justify-between px-2 font-mono text-caption", SETTINGS_SEGMENT)}
                 >
                   <span className="flex items-center gap-1.5">
                     <span
@@ -373,7 +373,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
               <TimerIcon className="size-3.5 text-primary" />
               <span>{m.autoRefresh || (locale === "vi" ? "Tự động làm mới MT5" : "MT5 Auto-Refresh")}</span>
             </span>
-            <Badge variant="secondary" size="sm" className="font-mono text-[11px]">
+            <Badge variant="secondary" size="sm" className="font-mono text-micro">
               {autoRefreshSec === 0 ? (locale === "vi" ? "Thủ công" : "Manual") : `${autoRefreshSec}s`}
             </Badge>
           </div>
@@ -385,7 +385,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 aria-pressed={autoRefreshSec === sec}
                 size="xs"
                 onClick={() => updateRefreshSec(sec)}
-                className={cn("h-9 px-1 font-mono text-[12px]", SETTINGS_SEGMENT)}
+                className={cn("h-9 px-1 font-mono text-caption", SETTINGS_SEGMENT)}
               >
                 {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
               </Button>
@@ -395,7 +395,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
 
         {/* Bridge Spec & Test CTA */}
         <div className="mt-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-border">
-          <div className="text-[11px] text-muted-foreground flex items-start sm:items-center gap-1.5 min-w-0 leading-snug">
+          <div className="text-micro text-muted-foreground flex items-start sm:items-center gap-1.5 min-w-0 leading-snug">
             <ShieldCheckIcon className="size-3.5 text-bull shrink-0 mt-0.5 sm:mt-0" />
             <span>{m.mcpSafetyNotice}</span>
           </div>

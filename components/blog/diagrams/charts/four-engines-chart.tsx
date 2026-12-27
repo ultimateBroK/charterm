@@ -168,7 +168,7 @@ export function FourEnginesChart() {
                 </div>
                 <Alert tone="warning" variant="plain" className="p-2.5">
                   <Alert.Icon />
-                  <Alert.Description className="text-[11px] leading-relaxed">
+                  <Alert.Description className="text-micro leading-relaxed">
                     <strong>Bản chất:</strong> {item.essence}
                   </Alert.Description>
                 </Alert>

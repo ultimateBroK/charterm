@@ -73,7 +73,7 @@ export function AuroraCornerScaleMenu({
     <div
       ref={cornerScaleRef}
       data-aurora-corner-scale="true"
-      className="absolute right-0 bottom-0 z-[7] flex h-[21px] w-[59px] sm:w-[65px] items-center justify-center p-[2px] font-mono text-[10px] leading-none select-none"
+      className="absolute right-0 bottom-0 z-[7] flex h-[21px] w-[59px] sm:w-[65px] items-center justify-center p-[2px] font-mono text-micro leading-none select-none"
       style={{
         backgroundColor: theme.scaleBackground,
         color: theme.scaleText,
@@ -86,7 +86,7 @@ export function AuroraCornerScaleMenu({
           aria-label={isVi ? "Tùy chọn trục giá" : "Price scale settings"}
           style={hasScaleOverride ? undefined : { color: theme.scaleText }}
           className={cn(
-            "flex size-full items-center justify-center rounded-[4px] transition-colors touch-manipulation",
+            "flex size-full items-center justify-center rounded-sm transition-colors touch-manipulation",
             theme.isDark
               ? "hover:bg-white/[0.08] data-popup-open:bg-white/[0.12]"
               : "hover:bg-black/[0.06] data-popup-open:bg-black/[0.09]",
@@ -114,7 +114,7 @@ export function AuroraCornerScaleMenu({
                 handleResetAutoYOnly();
               }
             }}
-            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-[12.5px] font-normal"
+            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
           >
             <span className="inline-flex size-4 shrink-0 items-center justify-center">
               {isAutoScale ? <CheckIcon className="size-3.5 text-foreground" /> : null}
@@ -128,13 +128,13 @@ export function AuroraCornerScaleMenu({
             role="menuitemcheckbox"
             aria-checked={isInvertedScale}
             onClick={() => updatePriceScale({ invertScale: !isInvertedScale })}
-            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-[12.5px] font-normal"
+            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
           >
             <span className="inline-flex size-4 shrink-0 items-center justify-center">
               {isInvertedScale ? <CheckIcon className="size-3.5 text-foreground" /> : null}
             </span>
             <span>{isVi ? "Đảo ngược trục giá" : "Invert scale"}</span>
-            <Menu.Shortcut className="font-sans text-[11px] text-muted-foreground/85">
+            <Menu.Shortcut className="font-sans text-micro text-muted-foreground/85">
               Alt + I
             </Menu.Shortcut>
           </Menu.Item>
@@ -151,14 +151,14 @@ export function AuroraCornerScaleMenu({
                   role="menuitemradio"
                   aria-checked={selected}
                   onClick={() => updatePriceScale({ mode: option.mode })}
-                  className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-[12.5px] font-normal"
+                  className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
                 >
                   <span className="inline-flex size-4 shrink-0 items-center justify-center">
                     {selected ? <CheckIcon className="size-3.5 text-foreground" /> : null}
                   </span>
                   <span>{option.label}</span>
                   {option.shortcut ? (
-                    <Menu.Shortcut className="font-sans text-[11px] text-muted-foreground/85">
+                    <Menu.Shortcut className="font-sans text-micro text-muted-foreground/85">
                       {option.shortcut}
                     </Menu.Shortcut>
                   ) : null}
@@ -171,26 +171,26 @@ export function AuroraCornerScaleMenu({
 
           <Menu.Item
             onClick={handleResetScale}
-            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-[12.5px] font-normal"
+            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
           >
             <span className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground">
               <RotateCcwIcon className="size-3.5" />
             </span>
             <span>{isVi ? "Đặt lại góc nhìn" : "Reset chart view"}</span>
-            <Menu.Shortcut className="font-sans text-[11px] text-muted-foreground/85">
+            <Menu.Shortcut className="font-sans text-micro text-muted-foreground/85">
               R
             </Menu.Shortcut>
           </Menu.Item>
           {isAwayFromLive ? (
             <Menu.Item
               onClick={handleJumpToLive}
-              className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-[12.5px] font-normal"
+              className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
             >
               <span className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground">
                 <ChevronsRightIcon className="size-3.5" />
               </span>
               <span>{isVi ? "Về nến mới nhất" : "Jump to latest"}</span>
-              <Menu.Shortcut className="font-sans text-[11px] text-muted-foreground/85">
+              <Menu.Shortcut className="font-sans text-micro text-muted-foreground/85">
                 G
               </Menu.Shortcut>
             </Menu.Item>
@@ -201,7 +201,7 @@ export function AuroraCornerScaleMenu({
               <Menu.Separator className="my-1" />
               <Menu.Item
                 onClick={onOpenChartSettings}
-                className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-[12.5px] font-normal"
+                className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
               >
                 <span className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground">
                   <AxisSettingsHexIcon className="size-3.5" />

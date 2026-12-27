@@ -543,7 +543,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 : { type: "spring", stiffness: 480, damping: 32, mass: 0.7 }
           }
           className={cn(
-            "group relative inline-flex items-center gap-2 rounded-full text-[11px] font-medium text-muted-foreground cursor-pointer select-none",
+            "group relative inline-flex items-center gap-2 rounded-full text-micro font-medium text-muted-foreground cursor-pointer select-none",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             "transition-[border-color,background-color,color] duration-150",
             embedded
@@ -607,7 +607,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
               "flex items-center select-none whitespace-nowrap",
               isPinning
                 ? cn(
-                    "h-[52px] gap-1 rounded-[24px] p-1.5",
+                    "h-[52px] gap-1 rounded-2xl p-1.5",
                     FROSTED_DOCK_SURFACE,
                     "bg-card/72 dark:bg-[rgb(4_4_4/0.80)] backdrop-blur-lg backdrop-saturate-150 ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_8px_24px_-6px_rgb(15_23_42/0.14),0_2px_6px_-1px_rgb(15_23_42/0.07)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_14px_36px_-10px_rgb(0_0_0/0.86)]",
                   )
@@ -629,13 +629,13 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       "inline-flex items-center justify-center",
                       isPinning
                         ? cn(
-                            "h-[40px] min-w-[44px] rounded-[16px] px-3 [&_svg]:size-[18px]",
+                            "h-[40px] min-w-[44px] rounded-xl px-3 [&_svg]:size-[18px]",
                             isHubMatch
                               ? "bg-primary/14 text-primary ring-1 ring-primary/35"
                               : "text-muted-foreground",
                           )
                         : cn(
-                            "h-[26px] rounded-full px-2.5 gap-1.5 text-[11.5px] leading-none tracking-[-0.01em] [&_svg]:size-3.5",
+                            "h-[26px] rounded-full px-2.5 gap-1.5 text-caption leading-none tracking-[-0.01em] [&_svg]:size-3.5",
                             isHubMatch
                               ? "bg-card dark:bg-white/[0.11] text-foreground font-semibold ring-1 ring-border/80 dark:ring-white/[0.14] [&_svg]:text-primary"
                               : "px-2 lg:px-2.5 text-muted-foreground",
@@ -662,7 +662,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 className={cn(
                   "inline-flex items-center justify-center text-muted-foreground",
                   isPinning
-                    ? "size-8 rounded-[14px]"
+                    ? "size-8 rounded-xl"
                     : "size-[26px] rounded-full opacity-80",
                 )}
               >
@@ -748,7 +748,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
               isDockedVisual
                 ? "h-[30px] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]"
                 : cn(
-                    "h-[52px] gap-1 rounded-[24px] p-1.5",
+                    "h-[52px] gap-1 rounded-2xl p-1.5",
                     FROSTED_DOCK_SURFACE,
                     "bg-card/72 dark:bg-[rgb(4_4_4/0.80)] backdrop-blur-lg backdrop-saturate-150 ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_8px_24px_-6px_rgb(15_23_42/0.14),0_2px_6px_-1px_rgb(15_23_42/0.07)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_14px_36px_-10px_rgb(0_0_0/0.86)]",
                   ),
@@ -763,7 +763,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                     "bg-card/72 dark:bg-[rgb(4_4_4/0.84)] backdrop-blur-lg backdrop-saturate-150 shadow-[inset_0_1px_0_oklch(1_0_0/0.75),0_12px_32px_-10px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_16px_40px_-10px_rgb(0_0_0/0.88)]",
                   )
                 : cn(
-                    "rounded-[24px] ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset",
+                    "rounded-2xl ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset",
                     FROSTED_GLASS_FILL,
                     "bg-card/74 dark:bg-[rgb(4_4_4/0.82)] backdrop-blur-lg backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_12px_30px_-8px_rgb(15_23_42/0.18),0_3px_8px_-2px_rgb(15_23_42/0.08)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_18px_44px_-10px_rgb(0_0_0/0.88)]",
                   ),
@@ -775,7 +775,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 "m-0 p-0 gap-0.5",
                 isDockedVisual
                   ? "[&_[data-slot=navigation-menu-highlight]]:rounded-full [&_[data-slot=navigation-menu-highlight]]:bg-foreground/[0.06] [&_[data-slot=navigation-menu-highlight]]:top-0 [&_[data-slot=navigation-menu-highlight]]:h-full"
-                  : "[&_[data-slot=navigation-menu-highlight]]:rounded-[16px] dark:[&_[data-slot=navigation-menu-highlight]]:bg-white/[0.08] dark:[&_[data-slot=navigation-menu-highlight]]:ring-1 dark:[&_[data-slot=navigation-menu-highlight]]:ring-white/[0.09]",
+                  : "[&_[data-slot=navigation-menu-highlight]]:rounded-xl dark:[&_[data-slot=navigation-menu-highlight]]:bg-white/[0.08] dark:[&_[data-slot=navigation-menu-highlight]]:ring-1 dark:[&_[data-slot=navigation-menu-highlight]]:ring-white/[0.09]",
               )}
             >
               {SHELL_HUBS.map((hub, idx) => {
@@ -796,12 +796,12 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       "data-active:bg-card data-active:text-foreground data-active:font-semibold data-active:ring-border/80 data-active:shadow-[0_1px_2px_oklch(0.2_0.02_240/0.07),inset_0_1px_0_oklch(1_0_0/0.85)]",
                       "dark:data-active:bg-white/[0.11] dark:data-active:text-foreground dark:data-active:ring-white/[0.14] dark:data-active:shadow-[0_1px_3px_oklch(0_0_0/0.4),inset_0_1px_0_oklch(1_0_0/0.12)]",
                       "data-active:[&_svg]:text-primary data-active:after:hidden",
-                      "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100! group-data-open/navigation-menu:[&_[data-slot=navigation-menu-label]]:opacity-100! [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-[11.5px] [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:tracking-[-0.01em]",
+                      "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100! group-data-open/navigation-menu:[&_[data-slot=navigation-menu-label]]:opacity-100! [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:text-caption [&_[data-slot=navigation-menu-label]]:leading-none [&_[data-slot=navigation-menu-label]]:tracking-[-0.01em]",
                       !isHubMatch &&
                         "px-2 lg:px-2.5 [&_[data-slot=navigation-menu-label]]:hidden lg:[&_[data-slot=navigation-menu-label]]:inline",
                     )
                   : cn(
-                      "h-[40px] min-w-[44px] rounded-[16px] px-3 [&_svg]:size-[18px]",
+                      "h-[40px] min-w-[44px] rounded-xl px-3 [&_svg]:size-[18px]",
                       "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
                       "data-active:bg-primary/14 data-active:text-primary data-active:ring-primary/35 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] data-active:after:hidden",
                       "dark:[&_[data-slot=navigation-menu-label]]:bg-[rgb(6_6_6/0.88)] dark:[&_[data-slot=navigation-menu-label]]:text-foreground dark:[&_[data-slot=navigation-menu-label]]:backdrop-blur-lg dark:[&_[data-slot=navigation-menu-label]]:backdrop-saturate-150 dark:[&_[data-slot=navigation-menu-label]]:ring-1 dark:[&_[data-slot=navigation-menu-label]]:ring-white/[0.12] dark:[&_[data-slot=navigation-menu-label]]:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_8px_24px_-6px_rgb(0_0_0/0.82)]",
@@ -832,9 +832,9 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                     </NavigationMenu.Trigger>
 
                     <NavigationMenu.Content className="min-w-[220px] p-1.5 gap-0.5">
-                      <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5 mb-0.5 border-b border-border/50 dark:border-white/[0.08] text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-foreground/65">
+                      <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5 mb-0.5 border-b border-border/50 dark:border-white/[0.08] text-micro font-semibold r text-muted-foreground dark:text-foreground/65">
                         <span>{label}</span>
-                        <span className="font-mono text-[10px] text-muted-foreground/75 dark:text-foreground/50">
+                        <span className="font-mono text-micro text-muted-foreground/75 dark:text-foreground/50">
                           {shortcutHint}
                         </span>
                       </div>
@@ -915,7 +915,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 isDockedVisual
                   ? "size-[26px] rounded-full text-muted-foreground/80 hover:bg-foreground/[0.07] hover:text-foreground"
                   : cn(
-                      "size-8 rounded-[14px]",
+                      "size-8 rounded-xl",
                       pinned
                         ? "bg-primary/15 text-primary hover:bg-primary/20"
                         : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
@@ -1001,7 +1001,7 @@ export function MobileBottomNav({ className }: RailNavProps) {
                 className={cn(
                   "relative flex-col w-full min-w-0 h-11 gap-[2px] rounded-[15px] px-0.5 text-muted-foreground ring-1 ring-transparent touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150 [&_svg]:size-[15px]!",
                   "hover:text-foreground hover:bg-foreground/[0.05] data-active:bg-primary/12 data-active:text-primary data-active:ring-primary/25 data-active:shadow-[inset_0_1px_0_oklch(1_0_0/0.12)] data-active:font-semibold data-active:after:hidden",
-                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:max-w-full [&_[data-slot=navigation-menu-label]]:text-[10.5px] [&_[data-slot=navigation-menu-label]]:tracking-[-0.015em] [&_[data-slot=navigation-menu-label]]:leading-[1.1] [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
+                  "[&_[data-slot=navigation-menu-label]]:static [&_[data-slot=navigation-menu-label]]:left-auto [&_[data-slot=navigation-menu-label]]:bottom-auto [&_[data-slot=navigation-menu-label]]:translate-x-0 [&_[data-slot=navigation-menu-label]]:translate-y-0 [&_[data-slot=navigation-menu-label]]:opacity-100 [&_[data-slot=navigation-menu-label]]:bg-transparent [&_[data-slot=navigation-menu-label]]:text-inherit [&_[data-slot=navigation-menu-label]]:shadow-none [&_[data-slot=navigation-menu-label]]:p-0 [&_[data-slot=navigation-menu-label]]:max-w-full [&_[data-slot=navigation-menu-label]]:text-micro [&_[data-slot=navigation-menu-label]]:tracking-[-0.015em] [&_[data-slot=navigation-menu-label]]:leading-[1.1] [&_[data-slot=navigation-menu-label]]:whitespace-nowrap",
                 )}
               >
                 {mobileLabel}

@@ -123,7 +123,7 @@ export function StatBandCard({
         <RangeMeter.Scale
           start={meter.scaleStart ?? ""}
           end={meter.scaleEnd ?? ""}
-          className={cn("font-mono tabular-nums", compact ? "text-[11px]" : "text-xs")}
+          className={cn("font-mono tabular-nums", compact ? "text-micro" : "text-xs")}
         />
       ) : null}
     </div>
@@ -136,7 +136,7 @@ export function StatBandCard({
           {title}
         </Frame.Title>
         {action !== undefined && action !== null ? (
-          <Frame.Action className={cn("shrink-0 truncate", compact ? "text-[11px]" : "text-sm")}>
+          <Frame.Action className={cn("shrink-0 truncate", compact ? "text-micro" : "text-sm")}>
             {action}
           </Frame.Action>
         ) : null}
@@ -171,7 +171,7 @@ export function StatBandCard({
                 </Stat.Value>
               ) : null}
               {description ? (
-                <div className="text-[11px] text-muted-foreground leading-snug truncate pt-0.5">
+                <div className="text-micro text-muted-foreground leading-snug truncate pt-0.5">
                   {description}
                 </div>
               ) : null}
@@ -181,7 +181,7 @@ export function StatBandCard({
               <Stat.Badge
                 className={cn(
                   "shrink-0 max-w-full truncate",
-                  compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs",
+                  compact ? "px-2 py-0.5 text-micro" : "px-2.5 py-1 text-xs",
                   badgeClassName,
                 )}
               >
@@ -196,7 +196,7 @@ export function StatBandCard({
         {children}
 
         {footer ? (
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border/50 pt-1 text-[11px] text-muted-foreground tabular-nums">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border/50 pt-1 text-micro text-muted-foreground tabular-nums">
             {footer}
           </div>
         ) : null}

@@ -257,7 +257,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                           <CopyIcon className="size-3.5 text-muted-foreground" />
                           <span>{isVi ? `Nhân bản ${count} hình vẽ` : `Clone ${count} drawings`}</span>
                         </span>
-                        <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">⌘D</kbd>
+                        <kbd className="rounded bg-muted px-1 font-mono text-micro text-muted-foreground">⌘D</kbd>
                       </Button>
                       {handleUpdateDrawings && (
                         <Button
@@ -375,7 +375,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                       <CopyIcon className="size-3.5 text-muted-foreground" />
                       <span>{isVi ? "Nhân bản hình vẽ" : "Clone drawing"}</span>
                     </span>
-                    <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">⌘D</kbd>
+                    <kbd className="rounded bg-muted px-1 font-mono text-micro text-muted-foreground">⌘D</kbd>
                   </Button>
                   <Button
                     variant="ghost"
@@ -568,7 +568,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                 <ChevronsRightIcon className="size-3.5 text-muted-foreground" />
                 <span>{isVi ? "Về nến mới nhất" : "Jump to Latest"}</span>
               </span>
-              <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">G</kbd>
+              <kbd className="rounded bg-muted px-1 font-mono text-micro text-muted-foreground">G</kbd>
             </Button>
             <Button
               variant="ghost"
@@ -583,7 +583,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                 <RotateCcwIcon className="size-3.5 text-muted-foreground" />
                 <span>{isVi ? "Đặt lại góc nhìn" : "Reset View"}</span>
               </span>
-              <kbd className="rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground">R</kbd>
+              <kbd className="rounded bg-muted px-1 font-mono text-micro text-muted-foreground">R</kbd>
             </Button>
             <div className="mx-1 my-1 h-px bg-border" role="separator" />
             <Button

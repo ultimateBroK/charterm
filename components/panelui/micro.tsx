@@ -129,7 +129,7 @@ const microVariants = tv({
     face: [
       // Opaque, so where two overlap one sits in front and nothing shows
       // through; the muted token is translucent and cannot be used here.
-      'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.625rem] font-semibold text-muted-foreground ring-2 ring-card',
+      'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full text-micro font-semibold text-muted-foreground ring-2 ring-card',
       'bg-[color-mix(in_oklab,var(--muted-foreground)_16%,var(--card))] dark:bg-[color-mix(in_oklab,var(--muted-foreground)_24%,var(--card))]',
       'dark:ring-[color-mix(in_oklab,var(--card),white_3%)] [&_img]:size-full [&_img]:object-cover',
     ],
@@ -143,7 +143,7 @@ const microVariants = tv({
         root: 'h-11 gap-1.5 px-2.5 text-xs [--micro-inset:2px] pointer-fine:h-8',
         button: 'size-10 pointer-fine:size-7 touch-manipulation',
         segments: 'h-10 pointer-fine:h-7',
-        segment: 'px-2.5 text-xs pointer-fine:px-2 pointer-fine:text-[11px] touch-manipulation',
+        segment: 'px-2.5 text-xs pointer-fine:px-2 pointer-fine:text-micro touch-manipulation',
       },
       sm: { root: 'h-10 gap-2.5 px-3.5 [--micro-inset:0.25rem]', button: 'size-8', segments: 'h-8' },
       md: { root: 'h-12 gap-3 px-4 [--micro-inset:0.375rem]', button: 'size-9', segments: 'h-9' },

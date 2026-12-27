@@ -334,7 +334,7 @@ export function BlogPostView({ slug }: { slug: string }) {
 
   if (!post || !ArticleComponent) {
     return (
-      <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 py-12">
+      <div className="desk-page-width py-12">
         <NotFound backdrop className="py-12">
           <NotFound.Code code="404" color="primary" effect="scatter" />
           <NotFound.Title as="h2">Không tìm thấy bài viết</NotFound.Title>
@@ -510,7 +510,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       <Link
                         to="/blog"
                         search={{ category: post.category } as never}
-                        className="inline-flex items-center gap-2 font-medium text-[13px] text-foreground/80 hover:text-foreground"
+                        className="inline-flex items-center gap-2 font-medium text-body text-foreground/80 hover:text-foreground"
                       >
                         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[var(--cover-accent)]" />
                         {post.categoryName}
@@ -521,7 +521,7 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         {post.title}
                       </ScrollHeader.Title>
-                      <div className="mt-[10px] sm:mt-[14px] flex flex-wrap items-center gap-x-2 text-[14px] text-muted-foreground">
+                      <div className="mt-[10px] sm:mt-[14px] flex flex-wrap items-center gap-x-2 text-heading text-muted-foreground">
                         <span>{post.date}</span>
                         <span aria-hidden="true">·</span>
                         <span>{post.readTime}</span>
@@ -539,11 +539,11 @@ export function BlogPostView({ slug }: { slug: string }) {
                       <Avatar size="md" name={post.author.name} />
                       <div className="min-w-0 text-[15px] leading-[1.5]">
                         <div className="font-medium">{post.author.name}</div>
-                        <div className="text-muted-foreground text-[14px]">{post.author.role}</div>
+                        <div className="text-muted-foreground text-heading">{post.author.role}</div>
                       </div>
                     </div>
                     {post.stats && post.stats.length > 0 && (
-                      <details className="text-[14px] text-muted-foreground">
+                      <details className="text-heading text-muted-foreground">
                         <summary className="cursor-pointer hover:text-foreground">Số liệu chính</summary>
                         <dl className="mt-4 grid gap-4 sm:grid-cols-3">
                           {post.stats.map(({ label, value }) => (

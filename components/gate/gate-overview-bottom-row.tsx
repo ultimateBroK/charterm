@@ -336,7 +336,7 @@ export function GateOverviewBottomRow({
         <div className="mb-2 grid sm:grid-cols-3 gap-1.5 shrink-0 max-sm:*:flex max-sm:*:flex-wrap max-sm:*:justify-between max-sm:*:gap-1">
           <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-1.5 py-1.5">
             <div className="text-micro text-muted-foreground">Simple Earn</div>
-            <div className="font-mono text-[11px] font-semibold tabular-nums">
+            <div className="font-mono text-micro font-semibold tabular-nums">
               {formatMoney(snapshot.metrics.earnTotalUsdt, currency, fx)}
             </div>
             <div className="text-micro text-muted-foreground font-mono">
@@ -345,7 +345,7 @@ export function GateOverviewBottomRow({
           </div>
           <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-1.5 py-1.5">
             <div className="text-micro text-muted-foreground">Spot &amp; Dust</div>
-            <div className="font-mono text-[11px] font-semibold tabular-nums">
+            <div className="font-mono text-micro font-semibold tabular-nums">
               {formatMoney(snapshot.metrics.spotTotalUsdt, currency, fx)}
             </div>
             <div className="text-micro text-muted-foreground font-mono">
@@ -354,7 +354,7 @@ export function GateOverviewBottomRow({
           </div>
           <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-1.5 py-1.5">
             <div className="text-micro text-muted-foreground">Maker / Taker</div>
-            <div className="font-mono text-[11px] font-semibold tabular-nums">
+            <div className="font-mono text-micro font-semibold tabular-nums">
               {snapshot.feeInfo
                 ? `${(snapshot.feeInfo.makerFee * 100).toFixed(2)}% / ${(snapshot.feeInfo.takerFee * 100).toFixed(2)}%`
                 : "—"}

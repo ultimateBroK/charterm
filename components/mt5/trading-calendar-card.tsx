@@ -266,7 +266,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                 {isVi ? "Theo tháng" : "Monthly Range"}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+            <span className="text-micro font-mono text-muted-foreground shrink-0">
               {globalStats.bestMonth?.dateLabel || "—"}
             </span>
           </div>
@@ -286,14 +286,14 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             >
               {globalStats.bestMonth ? formatMoney(globalStats.bestMonth.pnl) : `${currencySymbol}0.00`}
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
+            <span className="text-micro font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.bestMonth
                 ? `${globalStats.bestMonth.tradesCount}T · ${globalStats.bestMonth.winRate.toFixed(0)}% W`
                 : "0T · 0% W"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-micro border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span className="whitespace-normal">
               {isVi ? "Thấp nhất" : "Worst"} · {globalStats.worstMonth?.dateLabel || "—"}
             </span>
@@ -319,7 +319,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                 {isVi ? "Theo tuần" : "Weekly Range"}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-normal " title={globalStats.bestWeek?.dateLabel}>
+            <span className="text-micro font-mono text-muted-foreground shrink-0 whitespace-normal " title={globalStats.bestWeek?.dateLabel}>
               {formatShortWeekRange(globalStats.bestWeek?.dateLabel)}
             </span>
           </div>
@@ -339,14 +339,14 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             >
               {globalStats.bestWeek ? formatMoney(globalStats.bestWeek.pnl) : `${currencySymbol}0.00`}
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
+            <span className="text-micro font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.bestWeek
                 ? `${globalStats.bestWeek.tradesCount}T · ${globalStats.bestWeek.winRate.toFixed(0)}% W`
                 : "0T · 0% W"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-micro border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span className="whitespace-normal" title={globalStats.worstWeek?.dateLabel}>
               {isVi ? "Thấp nhất" : "Worst"} · {formatShortWeekRange(globalStats.worstWeek?.dateLabel)}
             </span>
@@ -372,27 +372,27 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                 {isVi ? "Chuỗi ngày" : "Streak Record"}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+            <span className="text-micro font-mono text-muted-foreground shrink-0">
               {isVi ? "Liên tiếp" : "Consecutive days"}
             </span>
           </div>
 
           <div className="grid grid-cols-2 items-center divide-x divide-border/50">
             <div className="pr-2 flex flex-wrap items-baseline justify-between gap-1">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">{isVi ? "Lãi" : "Win"}</span>
+              <span className="text-micro r text-muted-foreground font-semibold">{isVi ? "Lãi" : "Win"}</span>
               <span className="text-sm sm:text-lg font-semibold font-mono tracking-tight tabular-nums text-bull leading-tight whitespace-nowrap">
                 {globalStats.winStreak}d
               </span>
             </div>
             <div className="pl-2 flex flex-wrap items-baseline justify-between gap-1">
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">{isVi ? "Lỗ" : "Loss"}</span>
+              <span className="text-micro r text-muted-foreground font-semibold">{isVi ? "Lỗ" : "Loss"}</span>
               <span className="text-sm sm:text-lg font-semibold font-mono tracking-tight tabular-nums text-bear leading-tight whitespace-nowrap">
                 {globalStats.lossStreak}d
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex flex-wrap items-center justify-between text-micro border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>{isVi ? "Dài nhất" : "Max run"}</span>
             <span className="font-semibold text-foreground/80 whitespace-nowrap">
               {globalStats.winStreak}W / {globalStats.lossStreak}L
@@ -411,7 +411,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                 {isVi ? "Tần suất" : "Consistency"}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+            <span className="text-micro font-mono text-muted-foreground shrink-0">
               {globalStats.totalTradingDays} {isVi ? "ngày" : "days"}
             </span>
           </div>
@@ -420,12 +420,12 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             <span className="text-sm sm:text-lg font-semibold font-mono tracking-tight tabular-nums text-foreground leading-tight whitespace-nowrap">
               {globalStats.profitableDaysPercent.toFixed(1)}%
             </span>
-            <span className="text-[11px] font-mono text-muted-foreground shrink-0 whitespace-nowrap">
+            <span className="text-micro font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.winningDaysCount}/{globalStats.totalTradingDays}d win
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between text-[11px] border-t border-border/40 pt-1 text-muted-foreground font-mono">
+          <div className="flex flex-wrap items-center justify-between text-micro border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span>{isVi ? "Trung bình" : "Daily average"}</span>
             <span className="font-semibold text-foreground/80 whitespace-nowrap">
               {globalStats.avgTradesPerDay.toFixed(1)} {isVi ? "lệnh/ngày" : "trades/d"}
@@ -479,7 +479,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
 
             <div className="flex items-center gap-2">
               {/* Inline Monthly Net P&L Summary */}
-              <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-border-subtle bg-muted/25 px-2.5 py-1 text-[11px] font-mono tabular-nums">
+              <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-border-subtle bg-muted/25 px-2.5 py-1 text-micro font-mono tabular-nums">
                 <span
                   className={cn(
                     "font-bold",
@@ -535,7 +535,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                   className="relative overflow-hidden bg-muted/20 border border-border-subtle rounded-lg px-2 py-1.5 pt-2 min-w-[104px] shrink-0 sm:min-w-0 transition-colors duration-200 hover:border-primary/40 text-center flex items-center justify-between sm:flex-col sm:justify-center gap-1 sm:gap-0.5 group"
                 >
                   <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-[2px]", weekAccent)} />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap">
+                  <span className="text-micro font-bold r text-muted-foreground select-none whitespace-nowrap">
                     {isVi ? w.label.replace("Week", "Tuần") : w.label}
                   </span>
                   <div
@@ -551,7 +551,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                     <span className="hidden min-[380px]:inline sm:hidden">{formatCompactCellPnl(w.netPnl, w.pnlPercent)}</span>
                     <span className="hidden sm:inline">{formatPnl(w.netPnl, w.pnlPercent)}</span>
                   </div>
-                  <span className="text-[11px] font-mono text-muted-foreground/80 select-none whitespace-nowrap">
+                  <span className="text-micro font-mono text-muted-foreground/80 select-none whitespace-nowrap">
                     {w.tradesCount}T
                   </span>
                 </div>
@@ -564,7 +564,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             {/* Day of Week Headers (Monday First) */}
             <div className="grid grid-cols-7 gap-1.5 text-center select-none shrink-0">
               {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((dayName) => (
-                <div key={dayName} className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
+                <div key={dayName} className="text-micro font-bold r text-muted-foreground/80">
                   {dayName}
                 </div>
               ))}
@@ -619,11 +619,11 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                     {/* Top indicator: Day Number or Today Badge */}
                     <div className="flex items-center justify-between">
                       {day.isToday ? (
-                        <span className="size-4.5 sm:size-5 rounded-full bg-primary text-primary-foreground font-black text-[11px] flex items-center justify-center shadow-xs">
+                        <span className="size-4.5 sm:size-5 rounded-full bg-primary text-primary-foreground font-black text-micro flex items-center justify-center shadow-xs">
                           {day.dayNumber}
                         </span>
                       ) : (
-                        <span className="text-[11px] font-bold text-muted-foreground/80 font-mono leading-none">
+                        <span className="text-micro font-bold text-muted-foreground/80 font-mono leading-none">
                           {String(day.dayNumber).padStart(2, "0")}
                         </span>
                       )}
@@ -634,7 +634,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       <div className="text-center my-auto self-center">
                         <div
                           className={cn(
-                            "text-[11px] sm:text-sm font-black font-mono tracking-tight tabular-nums leading-tight whitespace-nowrap",
+                            "text-micro sm:text-sm font-black font-mono tracking-tight tabular-nums leading-tight whitespace-nowrap",
                             isLoss ? "text-bear" : isWin ? "text-bull" : "text-foreground"
                           )}
                         >
@@ -642,7 +642,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                           <span className="hidden sm:inline">{formatPnl(day.netPnl, day.pnlPercent)}</span>
                         </div>
                         <div className={cn(
-                          "text-[11px] font-mono font-medium leading-tight whitespace-nowrap",
+                          "text-micro font-mono font-medium leading-tight whitespace-nowrap",
                           isLoss ? "text-bear/80" : isWin ? "text-bull/80" : "text-muted-foreground"
                         )}>
                           <span className="sm:hidden">{day.tradesCount}T</span>
@@ -668,11 +668,11 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             <div className="flex items-center justify-between border-b border-border/75 pb-1.5 shrink-0">
               <div className="flex items-center gap-1.5">
                 <PieChartIcon className="size-3.5 text-primary" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-micro font-bold r text-muted-foreground">
                   Distribution
                 </span>
               </div>
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/25">
+              <span className="text-micro font-mono font-bold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/25">
                 Day Win {monthData.dayWinRate.toFixed(1)}%
               </span>
             </div>
@@ -748,14 +748,14 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                   >
                     {formatPnl(monthData.monthNetPnl, monthPnlPercent)}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground mt-1">
+                  <span className="text-micro font-mono text-muted-foreground mt-1">
                     {monthData.totalTrades} trades · {monthData.monthWinRate.toFixed(1)}% WR
                   </span>
                 </div>
               </div>
 
               {/* Full-width 3-column Wins / Loss / BE Legend */}
-              <div className="grid grid-cols-3 gap-1.5 w-full text-[11px] font-mono select-none shrink-0">
+              <div className="grid grid-cols-3 gap-1.5 w-full text-micro font-mono select-none shrink-0">
                 <div className="flex items-center justify-center gap-1 px-1.5 py-1 rounded-lg bg-bull/10 border border-bull/20 text-bull">
                   <span className="size-1.5 rounded-full bg-bull shrink-0" />
                   <span>Wins</span>
@@ -777,25 +777,25 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             {/* Bottom: Compact 4-Column Inline Stat Bar */}
             <div className="grid grid-cols-4 gap-1 rounded-xl bg-muted/25 border border-border/70 p-1.5 text-center shrink-0">
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground font-semibold">Days</span>
+                <span className="text-micro r text-muted-foreground font-semibold">Days</span>
                 <span className="text-sm font-black font-mono text-foreground tabular-nums leading-tight">
                   {monthData.tradingDays}
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-[9.5px] uppercase tracking-wider text-muted-foreground font-semibold">Day WR</span>
+                <span className="text-micro r text-muted-foreground font-semibold">Day WR</span>
                 <span className="text-sm font-black font-mono text-foreground tabular-nums leading-tight">
                   {monthData.dayWinRate.toFixed(0)}%
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-[9.5px] uppercase tracking-wider text-bull font-semibold">Win</span>
+                <span className="text-micro r text-bull font-semibold">Win</span>
                 <span className="text-sm font-black font-mono text-bull tabular-nums leading-tight">
                   {monthData.winningDays}
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">
-                <span className="text-[9.5px] uppercase tracking-wider text-bear font-semibold">Loss</span>
+                <span className="text-micro r text-bear font-semibold">Loss</span>
                 <span className="text-sm font-black font-mono text-bear tabular-nums leading-tight">
                   {monthData.losingDays}
                 </span>
@@ -806,7 +806,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
           {/* Trading Activity HeatmapChart nested cleanly under Distribution */}
           <Frame variant="band" className="rounded-2xl shrink-0 overflow-visible">
             <Frame.Header className="px-3 py-1.5 flex flex-wrap gap-2 justify-between items-center">
-              <Frame.Title className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground min-w-0">
+              <Frame.Title className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground min-w-0">
                 <span>Cadence</span>
                 <ButtonGroup aria-label="Cadence metric" className="h-5 p-0.5 ml-1">
                   {(
@@ -822,7 +822,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       size="xs"
                       aria-pressed={cadenceMode === mode.id}
                       onClick={() => setCadenceMode(mode.id)}
-                      className="h-4 px-1.5 text-[9.5px] font-mono"
+                      className="h-4 px-1.5 text-micro font-mono"
                     >
                       {mode.label}
                     </Button>
@@ -842,7 +842,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                         setCadenceWeeks(w);
                         setActiveHeatmapCell(null);
                       }}
-                      className="h-4 px-1.5 text-[9.5px] font-mono"
+                      className="h-4 px-1.5 text-micro font-mono"
                     >
                       {`${w}W`}
                     </Button>
@@ -940,7 +940,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                         setInspectedDay(activePayload);
                         setDayDialogOpen(true);
                       }}
-                      className="h-6 px-2 text-[10.5px] font-mono shrink-0"
+                      className="h-6 px-2 text-micro font-mono shrink-0"
                     >
                       Inspect
                     </Button>
@@ -950,13 +950,13 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                   width={24}
                   tickFilter="even"
                   labelFormat="full"
-                  className="text-[9.5px] font-mono"
+                  className="text-micro font-mono"
                 />
-                <HeatmapChart.XAxis className="h-4 text-[9.5px] font-mono" />
+                <HeatmapChart.XAxis className="h-4 text-micro font-mono" />
                 <HeatmapChart.Separator every={4} dashArray="2,3" />
                 <HeatmapChart.Cells cornerRadius={3} />
                 <HeatmapChart.Tooltip
-                  className="z-20 font-mono text-[11px]"
+                  className="z-20 font-mono text-micro"
                   formatLabel={(cell) => {
                     if (!cell.date) return "";
                     const payload = activityGrid.dayPayloadsByKey.get(formatLocalDateKey(cell.date));
@@ -995,7 +995,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
               {/* Institutional 3-metric KPI Banner */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-muted/30 border border-border/40">
                 <div className="flex flex-col max-sm:col-span-2">
-                  <span className="text-[11px] font-medium text-muted-foreground">Net P&L</span>
+                  <span className="text-micro font-medium text-muted-foreground">Net P&L</span>
                   <span
                     className={cn(
                       "text-sm sm:text-base font-semibold font-mono tabular-nums",
@@ -1010,13 +1010,13 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                   </span>
                 </div>
                 <div className="flex flex-col sm:border-x border-border-subtle sm:px-2.5">
-                  <span className="text-[11px] font-medium text-muted-foreground">{isVi ? "Số lệnh" : "Trades"}</span>
+                  <span className="text-micro font-medium text-muted-foreground">{isVi ? "Số lệnh" : "Trades"}</span>
                   <span className="text-sm sm:text-base font-semibold font-mono text-foreground tabular-nums">
                     {inspectedDay.tradesCount}
                   </span>
                 </div>
                 <div className="flex flex-col pl-1">
-                  <span className="text-[11px] font-medium text-muted-foreground">{isVi ? "Kết quả" : "Result"}</span>
+                  <span className="text-micro font-medium text-muted-foreground">{isVi ? "Kết quả" : "Result"}</span>
                   <span className={cn(
                     "text-sm sm:text-base font-semibold font-mono tabular-nums",
                     inspectedDay.winsCount > inspectedDay.lossesCount ? "text-bull" : inspectedDay.lossesCount > 0 ? "text-bear" : "text-foreground"
@@ -1052,7 +1052,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider shrink-0",
+                            "px-2 py-0.5 rounded text-micro font-semibold r shrink-0",
                             trade.type === "BUY"
                               ? "bg-bull/20 text-bull border border-bull/30"
                               : "bg-bear/20 text-bear border border-bear/30"
@@ -1078,19 +1078,19 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                     {/* Row 2: Price Execution Grid & Ticket (Never wraps awkwardly) */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-lg bg-muted/30 border border-border/30 text-xs font-mono">
                       <div className="min-w-0">
-                        <span className="text-[11px] text-muted-foreground block">{isVi ? "Giá mở" : "Open"}</span>
+                        <span className="text-micro text-muted-foreground block">{isVi ? "Giá mở" : "Open"}</span>
                         <span className="font-semibold text-foreground/90 tabular-nums block">
                           {fmtPrice(trade.openPrice)}
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[11px] text-muted-foreground block">{isVi ? "Giá đóng" : "Close"}</span>
+                        <span className="text-micro text-muted-foreground block">{isVi ? "Giá đóng" : "Close"}</span>
                         <span className="font-semibold text-foreground/90 tabular-nums block">
                           {fmtPrice(trade.closePrice)}
                         </span>
                       </div>
                       <div className="col-span-2 sm:col-span-1 text-left sm:text-right min-w-0">
-                        <span className="text-[11px] text-muted-foreground block">Ticket</span>
+                        <span className="text-micro text-muted-foreground block">Ticket</span>
                         <span className="text-muted-foreground/90 font-semibold tabular-nums">
                           #{trade.ticket}
                         </span>
@@ -1099,7 +1099,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
 
                     {/* Row 3: Timestamps & Fees (if present) */}
                     {(trade.openTime || trade.closeTime || trade.commission !== undefined || trade.swap !== undefined) && (
-                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground font-mono px-0.5">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-micro text-muted-foreground font-mono px-0.5">
                         <div className="flex items-center gap-1.5 text-muted-foreground">
                           {trade.closeTime ? (
                             <span>Closed: {formatDateTimeSeparated(trade.closeTime, { withSeconds: true })}</span>
@@ -1114,7 +1114,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                     )}
 
                     {trade.comment && (
-                      <div className="text-[11px] text-muted-foreground/80 italic bg-muted/25 px-2.5 py-1 rounded border border-border-subtle">
+                      <div className="text-micro text-muted-foreground/80 italic bg-muted/25 px-2.5 py-1 rounded border border-border-subtle">
                         "{trade.comment}"
                       </div>
                     )}

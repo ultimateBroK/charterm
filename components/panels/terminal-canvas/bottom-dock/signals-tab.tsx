@@ -114,7 +114,7 @@ export function SignalsTab({
       >
         <div
           data-slot="signal-stats"
-          className="flex items-center gap-3 min-w-0 max-w-full overflow-x-auto scrollbar-thin whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
+          className="flex items-center gap-3 min-w-0 max-w-full overflow-x-auto scrollbar-thin whitespace-nowrap text-micro tabular-nums text-muted-foreground"
         >
           <span>
             Live <strong className="font-mono font-medium text-foreground">{executionSplit.liveLinkedCount}</strong>
@@ -148,7 +148,7 @@ export function SignalsTab({
                   aria-pressed={active}
                   onClick={() => setFilterMode(opt.id)}
                   className={cn(
-                    "px-1.5 max-[359px]:px-1 sm:px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60",
+                    "px-1.5 max-[359px]:px-1 sm:px-2 py-1 rounded-md text-micro font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60",
                     active
                       ? "bg-foreground/10 text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
@@ -235,7 +235,7 @@ export function SignalsTab({
               variant="outline"
               size="xs"
               onClick={() => setFilterMode("all")}
-              className="mt-0.5 h-6 px-2.5 text-[11px]"
+              className="mt-0.5 h-6 px-2.5 text-micro"
             >
               {isVi ? "Hiện tất cả" : "Show all"}
             </Button>
@@ -252,8 +252,8 @@ export function SignalsTab({
               FROSTED_PANEL_CARD,
             )}
           >
-            <table className="w-full max-sm:block sm:min-w-[680px] border-separate border-spacing-0 text-left text-[11px]">
-              <thead className="max-sm:sr-only sm:sticky top-0 z-10 bg-card text-[11px] text-muted-foreground">
+            <table className="w-full max-sm:block sm:min-w-[680px] border-separate border-spacing-0 text-left text-micro">
+              <thead className="max-sm:sr-only sm:sticky top-0 z-10 bg-card text-micro text-muted-foreground">
                 <tr>
                   <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">{isVi ? "Mã" : "Symbol"}</th>
                   <th className="px-2.5 py-1.5 font-medium border-b border-border/60 dark:border-white/[0.08]">Setup</th>
@@ -313,7 +313,7 @@ export function SignalsTab({
                           }
                           className="inline-flex max-w-full items-center gap-1.5 text-left hover:text-primary transition-colors focus-visible:outline-none focus-visible:underline"
                         >
-                          <span className={cn("font-mono text-[11px] font-semibold", dirClass)}>
+                          <span className={cn("font-mono text-micro font-semibold", dirClass)}>
                             {sig.direction}
                           </span>
                           <span className="text-foreground/90 sm:max-w-[180px] truncate">
@@ -330,7 +330,7 @@ export function SignalsTab({
                       <td className="max-sm:col-start-3 max-sm:row-start-1 max-sm:text-left px-2.5 py-1.5 font-mono tabular-nums text-right text-foreground/90 whitespace-nowrap">
                         <span className="sm:hidden text-muted-foreground">R:R </span>{sig.rr.toFixed(1)}
                       </td>
-                      <td className="max-sm:row-start-3 px-2.5 py-1.5 whitespace-nowrap font-mono text-[11px] text-muted-foreground lowercase">
+                      <td className="max-sm:row-start-3 px-2.5 py-1.5 whitespace-nowrap font-mono text-micro text-muted-foreground lowercase">
                         {sig.signalSource}
                       </td>
                       <td className="max-sm:row-start-3 max-sm:col-span-2 px-2.5 py-1.5 whitespace-nowrap">
@@ -338,13 +338,13 @@ export function SignalsTab({
                           <Badge
                             variant={execBadgeVariant(isLive, sig.executionSource)}
                             size="sm"
-                            className="font-mono text-[11px] lowercase"
+                            className="font-mono text-micro lowercase"
                           >
                             {sig.executionSource}
                           </Badge>
                           <span
                             className={cn(
-                              "text-[11px]",
+                              "text-micro",
                               isLive ? "text-bull font-medium" : "text-muted-foreground",
                             )}
                           >
@@ -364,7 +364,7 @@ export function SignalsTab({
                         <Badge
                           variant={statusBadgeVariant(sig.status)}
                           size="sm"
-                          className="font-mono text-[11px]"
+                          className="font-mono text-micro"
                         >
                           {sig.status}
                         </Badge>

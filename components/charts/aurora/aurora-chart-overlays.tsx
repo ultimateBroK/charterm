@@ -149,7 +149,7 @@ export function AuroraChartOverlays({
       <div
         data-slot="aurora-ohlc-bar"
         className={cn(
-          "pointer-events-none absolute left-1.5 top-[calc(var(--desk-chart-top-inset,0px)+2px)] right-[calc(var(--aurora-price-scale-width,64px)+4px)] z-[6] flex h-6 items-center justify-between gap-2 font-mono text-[11px] leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "pointer-events-none absolute left-1.5 top-[calc(var(--desk-chart-top-inset,0px)+2px)] right-[calc(var(--aurora-price-scale-width,64px)+4px)] z-[6] flex h-6 items-center justify-between gap-2 font-mono text-micro leading-none transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           enableDrawingTools && drawingToolbarOpen && "sm:left-[50px]",
         )}
         style={{ color: theme.text }}
@@ -161,7 +161,7 @@ export function AuroraChartOverlays({
         >
           <span
             ref={legendTitleRef}
-            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wider"
+            className="inline-flex items-center gap-1.5 text-micro r"
             style={{ color: theme.textMuted }}
           >
             <span
@@ -230,7 +230,7 @@ export function AuroraChartOverlays({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {isLoadingOlder ? (
-            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-warn">
+            <span className="inline-flex items-center gap-1 text-micro font-medium text-warn">
               <Spinner size="sm" variant="dither" className="size-2.5" />
               <span>{isVi ? "Đang tải…" : "Loading…"}</span>
             </span>
@@ -322,7 +322,7 @@ export function AuroraChartOverlays({
                 fontSize: `${Math.round(10.5 * chartTextScale)}px`,
                 height: `${Math.round(18 * Math.max(1, chartTextScale))}px`,
               }}
-              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-[3px] px-1 font-mono font-bold leading-none text-white select-none"
+              className="absolute left-[2px] right-[2px] top-0 items-center justify-center overflow-hidden rounded-sm px-1 font-mono font-bold leading-none text-white select-none"
             >
               <span ref={livePriceTextRef} className="overflow-hidden whitespace-nowrap" />
             </div>
@@ -372,7 +372,7 @@ export function AuroraChartOverlays({
               <div className={cn("flex flex-col gap-2 min-w-[230px] max-w-[290px] rounded-xl px-3 py-2.5 text-xs", FROSTED_CHART_HUD_CARD)}>
                 {newsItems.length > 0 && (
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <div className="flex items-center justify-between text-micro font-bold r text-muted-foreground">
                       <span>Tin tức ({newsItems.length})</span>
                       <span className="text-bear">News</span>
                     </div>
@@ -380,7 +380,7 @@ export function AuroraChartOverlays({
                       g.slots.map((s) => (
                         <div key={`${g.date}-${s.time}`} className="flex flex-col gap-1">
                           {g.date !== "—" && (
-                            <div className="flex items-center gap-1.5 font-mono tabular-nums text-[9.5px] text-muted-foreground/85 px-0.5">
+                            <div className="flex items-center gap-1.5 font-mono tabular-nums text-micro text-muted-foreground/85 px-0.5">
                               <span>{g.date}</span>
                               <span className="opacity-45">·</span>
                               <span className="text-foreground/90 font-semibold">{s.time}</span>
@@ -398,15 +398,15 @@ export function AuroraChartOverlays({
                                       className="inline-block size-2 rounded-full shrink-0"
                                       style={{ background: accent }}
                                     />
-                                    <span className="font-semibold text-[11px] text-foreground truncate flex-1">{m.title}</span>
+                                    <span className="font-semibold text-micro text-foreground truncate flex-1">{m.title}</span>
                                     {imp && (
-                                      <Badge variant={impVariant} size="sm" className="h-4 px-1 text-[9.5px] uppercase font-bold">
+                                      <Badge variant={impVariant} size="sm" className="h-4 px-1 text-micro uppercase font-bold">
                                         {imp}
                                       </Badge>
                                     )}
                                   </div>
                                   {m.tooltip && (
-                                    <p className="text-[10px] text-muted-foreground truncate">{m.tooltip}</p>
+                                    <p className="text-micro text-muted-foreground truncate">{m.tooltip}</p>
                                   )}
                                 </div>
                               );
@@ -416,14 +416,14 @@ export function AuroraChartOverlays({
                       )),
                     )}
                     {newsItems.length > 3 && (
-                      <span className="text-[10px] text-muted-foreground">+{newsItems.length - 3} tin khác…</span>
+                      <span className="text-micro text-muted-foreground">+{newsItems.length - 3} tin khác…</span>
                     )}
                   </div>
                 )}
 
                 {tradeItems.length > 0 && (
                   <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border-subtle")}>
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <div className="flex items-center justify-between text-micro font-bold r text-muted-foreground">
                       <span>Lịch sử lệnh ({tradeItems.length})</span>
                       <span className="text-bull">MT5</span>
                     </div>
@@ -431,7 +431,7 @@ export function AuroraChartOverlays({
                       const pnlStr = m.data?.profit ? String(m.data.profit) : "";
                       const isLoss = pnlStr.startsWith("-");
                       return (
-                        <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/45 px-2 py-1 border border-border-subtle text-[11px]">
+                        <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/45 px-2 py-1 border border-border-subtle text-micro">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
                               className="inline-block size-1.5 rounded-full shrink-0"
@@ -448,19 +448,19 @@ export function AuroraChartOverlays({
                       );
                     })}
                     {tradeItems.length > 3 && (
-                      <span className="text-[10px] text-muted-foreground">+{tradeItems.length - 3} lệnh khác…</span>
+                      <span className="text-micro text-muted-foreground">+{tradeItems.length - 3} lệnh khác…</span>
                     )}
                   </div>
                 )}
 
                 {otherItems.map((m) => (
-                  <div key={m.id} className="flex items-center gap-1.5 text-[11px] text-muted-foreground pt-1 border-t border-border-subtle">
+                  <div key={m.id} className="flex items-center gap-1.5 text-micro text-muted-foreground pt-1 border-t border-border-subtle">
                     <span className="inline-block size-1.5 rounded-full shrink-0 bg-info" />
                     <span className="truncate text-foreground/90">{m.title}</span>
                   </div>
                 ))}
 
-                <div className="flex items-center justify-between text-[9px] text-primary/85 pt-0.5">
+                <div className="flex items-center justify-between text-micro text-primary/85 pt-0.5">
                   <span>Nhấn để mở chi tiết</span>
                   <span className="opacity-70">{sortedMarks.length} mục</span>
                 </div>
@@ -621,7 +621,7 @@ export function AuroraChartOverlays({
                         onClick={handleResetAutoYOnly}
                         title={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
                         aria-label={isVi ? "Khôi phục Auto-Scale trục giá" : "Restore Auto price scale"}
-                        className="h-4 px-1 font-mono text-[10px] font-semibold text-primary touch-manipulation"
+                        className="h-4 px-1 font-mono text-micro font-semibold text-primary touch-manipulation"
                       >
                         Auto
                       </Button>

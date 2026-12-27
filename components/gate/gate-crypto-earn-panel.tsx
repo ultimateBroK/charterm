@@ -311,19 +311,19 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
 
       <Tabs defaultValue="earn" variant="underline" className="flex-1 min-h-0 gap-2">
         <Tabs.List className="shrink-0 max-md:w-full max-md:justify-between max-md:gap-0">
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="earn">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="earn">
             <span className="hidden md:inline">Simple </span>Earn
             <Tabs.Badge className="max-md:hidden">{snapshot.earnLends.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="spot">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="spot">
             Spot<span className="hidden md:inline"> &amp; Dust</span>
             <Tabs.Badge className="max-md:hidden">{snapshot.spotBalances.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="fees">
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="fees">
             {isVi ? "Nạp/Rút" : "Transfers"}<span className="hidden md:inline">{isVi ? " & phí" : " & Fees"}</span>
             <Tabs.Badge className="max-md:hidden">{transfers.length}</Tabs.Badge>
           </Tabs.Trigger>
-          <Tabs.Trigger className="max-md:px-1 max-md:text-[11px] max-md:h-10" value="derivatives">Futures<span className="hidden md:inline"> / Unified / CFD</span></Tabs.Trigger>
+          <Tabs.Trigger className="max-md:px-1 max-md:text-micro max-md:h-10" value="derivatives">Futures<span className="hidden md:inline"> / Unified / CFD</span></Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content
@@ -332,7 +332,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
         >
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 flex-1 min-h-0">
             <div className="lg:col-span-5 flex flex-col min-h-0 gap-1">
-              <div className="text-micro font-medium uppercase tracking-wider text-muted-foreground shrink-0">
+              <div className="text-micro font-medium r text-muted-foreground shrink-0">
                 {isVi ? "Khoản Cho Vay Đang Chạy" : "Active Earn Lends"}
               </div>
               <TradingTable
@@ -348,7 +348,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
             </div>
 
             <div className="lg:col-span-7 flex flex-col min-h-0 gap-1">
-              <div className="text-micro font-medium uppercase tracking-wider text-muted-foreground shrink-0">
+              <div className="text-micro font-medium r text-muted-foreground shrink-0">
                 {isVi ? "Lịch Sử Trả Lãi Gần Nhất" : "Recent Interest Payouts"}
               </div>
               <TradingTable
@@ -382,7 +382,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
 
           {snapshot.smallBalances.length > 0 && (
             <div className="rounded-xl border border-border/70 bg-muted/20 p-2 shrink-0">
-              <div className="mb-1 text-micro font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="mb-1 text-micro font-medium r text-muted-foreground">
                 {isVi
                   ? `Số Dư Bụi Có Thể Đổi Sang GT (${snapshot.smallBalances.length})`
                   : `Convertible Dust to GT (${snapshot.smallBalances.length})`}

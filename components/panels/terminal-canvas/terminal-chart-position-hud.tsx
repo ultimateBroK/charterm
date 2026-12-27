@@ -61,17 +61,17 @@ export function TerminalChartPositionHud({
                           <Badge
                             variant={isBuy ? "success" : "destructive"}
                             size="sm"
-                            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+                            className="font-mono text-micro font-bold r"
                           >
                             {pos.type} {formatTradeVolume(pos.volume, pos.symbol, isTrackingPropr, "L")}
                           </Badge>
-                          <span className="text-muted-foreground text-[11px] tabular-nums">
+                          <span className="text-muted-foreground text-micro tabular-nums">
                             @{pos.openPrice.toFixed(decimals)}
                           </span>
-                          <span className="text-muted-foreground/40 text-[10px]">•</span>
+                          <span className="text-muted-foreground/40 text-micro">•</span>
                           <span
                             className={cn(
-                              "font-bold text-[11px] tabular-nums inline-flex items-baseline",
+                              "font-bold text-micro tabular-nums inline-flex items-baseline",
                               isProfit ? "text-bull" : "text-bear"
                             )}
                           >
@@ -134,7 +134,7 @@ export function TerminalChartPositionHud({
                             <Badge
                               variant="outline"
                               size="sm"
-                              className="font-mono text-[10px] font-bold uppercase tracking-wider border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
+                              className="font-mono text-micro font-bold r border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
                             >
                               <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
                               <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
@@ -153,13 +153,13 @@ export function TerminalChartPositionHud({
                                   : "L"}
                               </span>
                             </Badge>
-                            <span className="text-muted-foreground text-[11px] tabular-nums">
+                            <span className="text-muted-foreground text-micro tabular-nums">
                               @{avgPrice.toFixed(decimals)}
                             </span>
-                            <span className="text-muted-foreground/40 text-[10px]">•</span>
+                            <span className="text-muted-foreground/40 text-micro">•</span>
                             <span
                               className={cn(
-                                "font-bold text-[11px] tabular-nums inline-flex items-baseline gap-1",
+                                "font-bold text-micro tabular-nums inline-flex items-baseline gap-1",
                                 isProfit ? "text-bull" : "text-bear"
                               )}
                             >
@@ -220,23 +220,23 @@ export function TerminalChartPositionHud({
                                 <div
                                   key={`chart-pos-hud-${pos.ticket}`}
                                   className={cn(
-                                    "inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg hover:bg-card/85 dark:hover:bg-white/[0.08] text-[11px] font-mono select-none",
+                                    "inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 h-6 rounded-lg hover:bg-card/85 dark:hover:bg-white/[0.08] text-micro font-mono select-none",
                                     FROSTED_COCKPIT_ISLAND,
                                   )}
                                 >
                                   <Badge
                                     variant={isBuy ? "success" : "destructive"}
                                     size="sm"
-                                    className="h-4 px-1 text-[10px] font-bold uppercase"
+                                    className="h-4 px-1 text-micro font-bold uppercase"
                                   >
                                     {pos.type} {formatTradeVolume(pos.volume, pos.symbol, isTrackingPropr, "L")}
                                   </Badge>
-                                  <span className="text-muted-foreground text-[10px] tabular-nums">
+                                  <span className="text-muted-foreground text-micro tabular-nums">
                                     #{pos.ticket} @{pos.openPrice.toFixed(decimals)}
                                   </span>
                                   <span
                                     className={cn(
-                                      "font-semibold text-[11px] tabular-nums ml-auto inline-flex items-baseline",
+                                      "font-semibold text-micro tabular-nums ml-auto inline-flex items-baseline",
                                       isPosProfit ? "text-bull" : "text-bear"
                                     )}
                                   >
@@ -252,7 +252,7 @@ export function TerminalChartPositionHud({
                                       duration={320}
                                     />
                                     {ptsDiff !== null && (
-                                      <span className="ml-1 font-normal opacity-80 text-[10px] inline-flex items-baseline">
+                                      <span className="ml-1 font-normal opacity-80 text-micro inline-flex items-baseline">
                                         (
                                         <RollingNumber
                                           value={ptsDiff}

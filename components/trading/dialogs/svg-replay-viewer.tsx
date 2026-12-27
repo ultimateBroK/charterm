@@ -262,17 +262,17 @@ export function SvgReplayViewer({
       <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border/40 bg-muted/40 shrink-0 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <BarChart3 className="size-4 text-primary shrink-0" />
-          <span className="text-xs font-semibold text-foreground uppercase tracking-wide truncate">
+          <span className="text-xs font-semibold text-foreground truncate">
             <span className="sm:hidden">{isVi ? "Nến M30" : "M30 Review"}</span>
             <span className="hidden sm:inline">{resolvedTitle}</span>
           </span>
-          <span className="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
+          <span className="hidden sm:inline text-micro px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
             M30
           </span>
           {barSource && (
             <span
               className={cn(
-                "text-[11px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider shrink-0",
+                "text-micro px-1.5 py-0.5 rounded font-mono r shrink-0",
                 barSource === "mt5_native_history"
                   ? "bg-bull/15 text-bull border border-bull/30"
                   : "bg-primary/15 text-primary border border-primary/30",
@@ -290,7 +290,7 @@ export function SvgReplayViewer({
               variant="outline"
               size="xs"
               onClick={onToggleFullscreen}
-              className="gap-1 px-2 text-[11px] font-sans"
+              className="gap-1 px-2 text-micro font-sans"
               title={
                 isFullscreen
                   ? (isVi ? "Thu gọn" : "Exit fullscreen")
@@ -316,7 +316,7 @@ export function SvgReplayViewer({
               size="xs"
               onClick={onReload}
               disabled={loading}
-              className="gap-1 px-2 text-[11px] font-sans"
+              className="gap-1 px-2 text-micro font-sans"
               title={isVi ? "Tải lại biểu đồ" : "Reload chart"}
             >
               {loading ? (
@@ -332,7 +332,7 @@ export function SvgReplayViewer({
               variant="outline"
               size="xs"
               onClick={handleCopySvg}
-              className="gap-1 px-2 text-[11px] font-mono"
+              className="gap-1 px-2 text-micro font-mono"
               title={isVi ? "Sao chép mã SVG" : "Copy SVG markup"}
             >
               {copied ? (
@@ -352,7 +352,7 @@ export function SvgReplayViewer({
               size="xs"
               onClick={defaultDownloadPng}
               disabled={downloading}
-              className="gap-1 px-2 text-[11px] font-mono text-primary hover:not-disabled:text-primary"
+              className="gap-1 px-2 text-micro font-mono text-primary hover:not-disabled:text-primary"
               title={isVi ? "Tải ảnh PNG" : "Download PNG"}
             >
               <Download className="size-3.5" />
@@ -405,7 +405,7 @@ export function SvgReplayViewer({
                       <span className="tabular-nums">{activeClose.toFixed(decimals)}</span>
                       <span
                         className={cn(
-                          "text-[11px] font-medium",
+                          "text-micro font-medium",
                           activeChange >= 0 ? "text-bull" : "text-bear",
                         )}
                       >
@@ -417,7 +417,7 @@ export function SvgReplayViewer({
                 }
                 caption={
                   activeOpen !== null && activeHigh !== null && activeLow !== null && activeClose !== null ? (
-                    <span className="inline-flex flex-wrap items-baseline gap-x-2 font-mono text-[10px] tabular-nums">
+                    <span className="inline-flex flex-wrap items-baseline gap-x-2 font-mono text-micro tabular-nums">
                       <span>O {activeOpen.toFixed(decimals)}</span>
                       <span>H {activeHigh.toFixed(decimals)}</span>
                       <span>L {activeLow.toFixed(decimals)}</span>

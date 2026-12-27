@@ -79,7 +79,7 @@ const ThreadTitle: FC<{ embedded?: boolean }> = ({ embedded }) => {
       aria-current="page"
       title={title ?? t.chat.newChat}
       className={cn(
-        "min-w-0 truncate text-[13px] font-medium text-foreground",
+        "min-w-0 truncate text-body font-medium text-foreground",
         !embedded && "hidden sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]",
       )}
     >

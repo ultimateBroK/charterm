@@ -269,7 +269,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
           {account?.isLive ? (
             <span
               title={isProprAccount ? "Propr Live (Hyperliquid)" : "MT5 WebSocket/Polling Active"}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-bull"
+              className="inline-flex items-center gap-1 text-micro font-medium text-bull"
             >
               <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
               Live
@@ -277,7 +277,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
           ) : account ? (
             <span
               title={isProprAccount ? "Propr Read-Only Feed" : "MT5 Demo / Evaluation Feed"}
-              className="text-[11px] font-mono text-muted-foreground"
+              className="text-micro font-mono text-muted-foreground"
             >
               Demo
             </span>
@@ -379,7 +379,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             >
               {firmName}
             </span>
-            <span className="text-[11px] text-muted-foreground shrink-0">
+            <span className="text-micro text-muted-foreground shrink-0">
               {phaseMeta.label}
             </span>
           </div>

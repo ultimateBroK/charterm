@@ -42,7 +42,7 @@ export function ConfigStatusBanner({
       <Alert.Icon />
       <Alert.Title className="text-xs font-semibold">{mainText}</Alert.Title>
       {status.details ? (
-        <Alert.Description className="text-[11px] font-mono">
+        <Alert.Description className="text-micro font-mono">
           {status.details}
         </Alert.Description>
       ) : null}

@@ -96,7 +96,7 @@ export function ShadowDivergencePanel({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={isVi ? "Mã / #ticket" : "Symbol / #ticket"}
               aria-label={isVi ? "Tìm theo mã hoặc ticket" : "Filter by symbol or ticket"}
-              className="h-7 w-full sm:w-44 rounded-lg border border-border/70 bg-background pl-7 pr-6 text-[11px] font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-7 w-full sm:w-44 rounded-lg border border-border/70 bg-background pl-7 pr-6 text-micro font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
             />
             {searchQuery && (
               <Button
@@ -173,7 +173,7 @@ export function ShadowDivergencePanel({
                   variant="outline"
                   size="sm"
                   onClick={onSwitchToDemo}
-                  className="h-7 px-3 text-[11px] gap-1.5 border-warn/35 bg-warn/10 text-warn hover:not-disabled:bg-warn/15"
+                  className="h-7 px-3 text-micro gap-1.5 border-warn/35 bg-warn/10 text-warn hover:not-disabled:bg-warn/15"
                 >
                   <FlaskConical className="size-3" />
                   <span>{isVi ? "Xem dữ liệu mẫu đối soát" : "View Sample Audit"}</span>

@@ -95,7 +95,7 @@ export function TerminalChartToolbarOverflow({
             <span className="truncate">{isVi ? "Chỉ báo" : "Indicators"}</span>
           </span>
           {activeIndicatorCount > 0 ? (
-            <span className="text-[11px] text-muted-foreground tabular-nums">
+            <span className="text-micro text-muted-foreground tabular-nums">
               {activeIndicatorCount}
             </span>
           ) : null}

@@ -339,7 +339,7 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
           <Icon className={cn("size-3.5 shrink-0", config.textCls)} />
           <span
             className={cn(
-              "px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold uppercase tracking-[0.1em]",
+              "px-1.5 py-0.5 rounded font-mono text-micro font-semibold ",
               config.badgeCls,
             )}
           >
@@ -433,7 +433,7 @@ export const defaultComponents: Components = {
     </h4>
   ),
   h5: ({ className, children, ...props }) => (
-    <h5 className={cn("aui-md-h5 text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-3 mb-1 first:mt-0 last:mb-0", className)} {...props}>
+    <h5 className={cn("aui-md-h5 text-xs font-semibold text-muted-foreground r mt-3 mb-1 first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h5>
   ),
@@ -631,7 +631,7 @@ export const defaultComponents: Components = {
   pre: ({ className, ...props }) => (
     <pre
       className={cn(
-        "aui-md-pre rounded-xl border border-border/50 bg-muted/30 dark:bg-black/60 overflow-x-auto p-3.5 text-[13px] font-mono font-medium shadow-2xs my-3 leading-relaxed",
+        "aui-md-pre rounded-xl border border-border/50 bg-muted/30 dark:bg-black/60 overflow-x-auto p-3.5 text-body font-mono font-medium shadow-2xs my-3 leading-relaxed",
         className,
       )}
       {...props}

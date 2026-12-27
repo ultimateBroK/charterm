@@ -89,14 +89,14 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
 
           <div className="flex items-center gap-1.5">
             {article.symbol ? (
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-micro font-semibold text-primary">
                 {article.symbol}
               </span>
             ) : null}
             {article.category ? (
               <span
                 className={cn(
-                  "rounded px-1.5 py-0.5 text-[10px] font-medium",
+                  "rounded px-1.5 py-0.5 text-micro font-medium",
                   isTechnical
                     ? "bg-warn/10 text-warn border border-warn/20"
                     : "bg-info/10 text-info border border-info/20",
@@ -134,7 +134,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
       </div>
 
       {/* Footer */}
-      <div className="mt-3 flex items-center justify-between border-t border-border/30 pt-2 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex items-center justify-between border-t border-border/30 pt-2 text-micro text-muted-foreground">
         <span>
           {article.publishedAt
             ? formatDateDDMMYYYY(article.publishedAt)
@@ -146,7 +146,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
           variant="ghost"
           size="xs"
           onClick={handleCopy}
-          className="h-6 gap-1 px-1.5 text-[11px]"
+          className="h-6 gap-1 px-1.5 text-micro"
           title={locale === "vi" ? "Sao chép liên kết" : "Copy link"}
         >
           {copied ? (
@@ -195,7 +195,7 @@ export function LinkPreviewList({ data, className, embedded }: LinkPreviewListPr
                 ? "Tin tức & Phân tích Forex từ Web"
                 : "Forex News & Web Analysis")}
           </span>
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-micro text-muted-foreground">
             {data.articles.length} {locale === "vi" ? "bài báo" : data.articles.length === 1 ? "article" : "articles"}
           </span>
         </div>

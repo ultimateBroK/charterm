@@ -52,7 +52,7 @@ export function MessageTiming() {
             variant="ghost"
             size="sm"
             className={cn(
-              "group h-auto gap-1.5 px-2 py-0.5 text-[11px] font-medium font-mono text-muted-foreground/80 hover:not-disabled:text-foreground hover:not-disabled:bg-accent/60 border border-transparent hover:not-disabled:border-border/40 select-none",
+              "group h-auto gap-1.5 px-2 py-0.5 text-micro font-medium font-mono text-muted-foreground/80 hover:not-disabled:text-foreground hover:not-disabled:bg-accent/60 border border-transparent hover:not-disabled:border-border/40 select-none",
             )}
             title={locale === "vi" ? "Chi tiết thời gian phản hồi" : "Message timing details"}
           >
@@ -67,16 +67,16 @@ export function MessageTiming() {
         className="w-56 p-3 text-xs rounded-xl space-y-2"
       >
         <div className="flex items-center justify-between border-b border-border/40 pb-1.5 font-medium text-foreground">
-          <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground font-mono">
+          <span className="flex items-center gap-1.5 text-micro r text-muted-foreground font-mono">
             <Activity className="size-3.5 text-primary" />
             {locale === "vi" ? "Chỉ số phản hồi" : "Performance Stats"}
           </span>
-          <span className="text-[10px] font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
+          <span className="text-micro font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
             {durationNode}
           </span>
         </div>
 
-        <div className="space-y-1.5 text-muted-foreground text-[11px]">
+        <div className="space-y-1.5 text-muted-foreground text-micro">
           {firstTokenTime !== undefined && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">

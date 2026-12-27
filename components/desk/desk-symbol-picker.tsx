@@ -145,11 +145,11 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
           size="md"
           ringClassName="ring-popover"
         />
-        <span className="font-mono text-[12px] font-semibold tracking-tight shrink-0">
+        <span className="font-mono text-caption font-semibold tracking-tight shrink-0">
           {displaySymbol}
         </span>
         {item.providerSymbol && item.providerSymbol !== displaySymbol && effectiveSource === "propr" ? (
-          <span className="inline-flex items-center gap-1 rounded bg-foreground/[0.06] px-1 py-0.5 font-mono text-[9.5px] text-muted-foreground shrink-0">
+          <span className="inline-flex items-center gap-1 rounded bg-foreground/[0.06] px-1 py-0.5 font-mono text-micro text-muted-foreground shrink-0">
             {item.hasLiveWs ? (
               <span className="size-1.5 rounded-full bg-bull" aria-hidden="true" />
             ) : null}
@@ -160,7 +160,7 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
         ) : null}
         <span
           className={cn(
-            "ml-auto text-right text-[11px] truncate",
+            "ml-auto text-right text-micro truncate",
             isSelected
               ? "text-primary/80"
               : isHighlighted
@@ -402,13 +402,13 @@ export function DeskSymbolPickerPanel({
             )}
             aria-hidden="true"
           />
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+          <span className="text-micro font-semibold text-muted-foreground truncate">
             {isVi ? "Nguồn:" : "Feed:"}{" "}
             <span className="text-foreground">{dataSourceLabel(effectiveSource)}</span>
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+          <span className="font-mono text-micro tabular-nums text-muted-foreground">
             {allSymbols.length} {isVi ? "mã" : "syms"}
           </span>
           {!symbolsOverride ? (
@@ -470,7 +470,7 @@ export function DeskSymbolPickerPanel({
             <XIcon className="size-3.5" aria-hidden="true" />
           </button>
         ) : (
-          <kbd className="hidden sm:inline-flex shrink-0 items-center rounded border border-border/60 bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] font-medium leading-none text-muted-foreground/80">
+          <kbd className="hidden sm:inline-flex shrink-0 items-center rounded border border-border/60 bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-micro font-medium leading-none text-muted-foreground/80">
             ESC
           </kbd>
         )}
@@ -487,14 +487,14 @@ export function DeskSymbolPickerPanel({
           aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
           className="w-full justify-between"
         >
-          <Tabs.Trigger value="all" className="h-6 px-2 text-[11px]">
+          <Tabs.Trigger value="all" className="h-6 px-2 text-micro">
             {isVi ? "Tất cả" : "All"}
           </Tabs.Trigger>
           {availableCategories.map((cat) => (
             <Tabs.Trigger
               key={cat}
               value={cat}
-              className="h-6 px-2 text-[11px]"
+              className="h-6 px-2 text-micro"
             >
               {isVi ? ASSET_LABELS[cat].vi : ASSET_LABELS[cat].en}
             </Tabs.Trigger>
@@ -521,7 +521,7 @@ export function DeskSymbolPickerPanel({
                     : "No matching symbols in this category."}
               </p>
               {activeFilterLabel ? (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-micro text-muted-foreground">
                   {isVi
                     ? `Đang lọc theo: ${activeFilterLabel}`
                     : `Filtered by: ${activeFilterLabel}`}
@@ -536,7 +536,7 @@ export function DeskSymbolPickerPanel({
                 setHighlightedIndex(0);
                 inputRef.current?.focus({ preventScroll: true });
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-accent cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-micro font-medium text-foreground transition-colors hover:bg-accent cursor-pointer"
             >
               <RotateCcwIcon className="size-3" aria-hidden="true" />
               <span>{isVi ? "Đặt lại bộ lọc" : "Reset filter"}</span>
@@ -547,11 +547,11 @@ export function DeskSymbolPickerPanel({
             {grouped.map((group) => (
               <div key={group.assetClass} className="space-y-1">
                 <div className="flex items-center gap-2 px-2 pt-0.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/75">
+                  <span className="text-micro font-semibold text-muted-foreground/75">
                     {isVi ? ASSET_LABELS[group.assetClass].vi : ASSET_LABELS[group.assetClass].en}
                   </span>
                   <span className="h-px flex-1 bg-border/45" aria-hidden="true" />
-                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground/60">
+                  <span className="font-mono text-micro tabular-nums text-muted-foreground/60">
                     {group.totalCount}
                   </span>
                 </div>
@@ -586,14 +586,14 @@ export function DeskSymbolPickerPanel({
                     <button
                       type="button"
                       onClick={() => handleFilterChange(group.assetClass)}
-                      className="w-full rounded-lg border border-border/50 bg-foreground/[0.025] px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground cursor-pointer"
+                      className="w-full rounded-lg border border-border/50 bg-foreground/[0.025] px-2.5 py-1.5 text-micro font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground cursor-pointer"
                     >
                       {isVi
                         ? `Xem tất cả ${group.totalCount} ${ASSET_LABELS[group.assetClass].vi} (+${group.truncatedCount})`
                         : `Show all ${group.totalCount} ${ASSET_LABELS[group.assetClass].en} (+${group.truncatedCount})`}
                     </button>
                   ) : (
-                    <p className="px-2 py-1 text-center text-[10.5px] text-muted-foreground/75">
+                    <p className="px-2 py-1 text-center text-micro text-muted-foreground/75">
                       {isVi
                         ? `Đang hiển thị ${group.items.length}/${group.totalCount} — nhập từ khóa để lọc thêm`
                         : `Showing ${group.items.length}/${group.totalCount} — type to filter more`}
@@ -690,7 +690,7 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
                       : "outline"
                 }
                 size="sm"
-                className="h-5 px-1.5 rounded-md font-mono text-[11px] font-semibold tabular-nums @max-[28rem]/toolbar:hidden"
+                className="h-5 px-1.5 rounded-md font-mono text-micro font-semibold tabular-nums @max-[28rem]/toolbar:hidden"
               >
                 <RollingNumber
                   value={livePrice}

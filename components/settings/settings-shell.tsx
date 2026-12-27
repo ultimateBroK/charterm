@@ -277,7 +277,7 @@ export function SettingsShell({
         detached={true}
         showClose={false}
         showGrabber={false}
-        className="h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-[28px] p-0 overflow-hidden"
+        className="h-[92dvh] max-h-[92dvh] w-full max-w-none rounded-2xl p-0 overflow-hidden"
       >
         <Sheet.Title className="sr-only">{t.settings.title}</Sheet.Title>
         <Sheet.Description className="sr-only">{t.settings.description}</Sheet.Description>

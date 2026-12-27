@@ -127,7 +127,7 @@ export function ViolenceCostChart() {
                 <ShieldAlertIcon className="size-3.5" />
                 <span>GĐ 1: Dùng Bạo Lực</span>
               </div>
-              <p className="text-[11.5px] text-muted-foreground leading-relaxed font-sans">
+              <p className="text-caption text-muted-foreground leading-relaxed font-sans">
                 Tốn kém nhất, rủi ro cao nhất. Bầy cừu căm thù, chỉ chực chờ cơ hội lật đổ.
               </p>
             </Card>
@@ -136,7 +136,7 @@ export function ViolenceCostChart() {
                 <FileTextIcon className="size-3.5" />
                 <span>GĐ 2: Dùng Luật Pháp</span>
               </div>
-              <p className="text-[11.5px] text-muted-foreground leading-relaxed font-sans">
+              <p className="text-caption text-muted-foreground leading-relaxed font-sans">
                 Hợp thức hóa quyền lực. Thuê Heo tiến sĩ viết luật, chuyển bạo lực thành nghĩa vụ.
               </p>
             </Card>
@@ -145,7 +145,7 @@ export function ViolenceCostChart() {
                 <CheckCircle2Icon className="size-3.5" />
                 <span>GĐ 3: Tự Kiểm Duyệt</span>
               </div>
-              <p className="text-[11.5px] text-muted-foreground leading-relaxed font-sans">
+              <p className="text-caption text-muted-foreground leading-relaxed font-sans">
                 Hoàn hảo nhất. Cừu tự nguyện ca tụng xiềng xích và tự tố cáo lẫn nhau.
               </p>
             </Card>
@@ -174,7 +174,7 @@ export function ViolenceCostChart() {
                   )}
                 >
                   <div className="font-semibold text-xs text-foreground">{stg.stage}</div>
-                  <div className="text-[11px] text-muted-foreground mt-1.5 flex justify-between gap-2">
+                  <div className="text-micro text-muted-foreground mt-1.5 flex justify-between gap-2">
                     <span>
                       Tự kiểm duyệt:{" "}
                       <strong className="text-success">{stg.selfCensorshipRate}%</strong>
@@ -205,7 +205,7 @@ export function ViolenceCostChart() {
                   </Stat.Value>
                 </Stat.Content>
               </Stat>
-              <p className="text-muted-foreground text-[11.5px] leading-relaxed font-sans">
+              <p className="text-muted-foreground text-caption leading-relaxed font-sans">
                 Ở giai đoạn 3, kẻ cai trị không cần đưa lính đến tận cửa để đòi thuế. Bầy cừu tự kê khai, tự tranh đua nộp phạt vì nghĩ rằng đó là &quot;lòng yêu nước&quot;.
               </p>
             </Card>
@@ -226,7 +226,7 @@ export function ViolenceCostChart() {
                   </Stat.Value>
                 </Stat.Content>
               </Stat>
-              <p className="text-muted-foreground text-[11.5px] leading-relaxed font-sans">
+              <p className="text-muted-foreground text-caption leading-relaxed font-sans">
                 Chi phí thực thi giảm từ 100% (giai đoạn cầm roi) xuống chỉ còn 12% (giai đoạn thuật toán và dư luận viên). Lợi nhuận cai trị đạt mức cực đại.
               </p>
             </Card>

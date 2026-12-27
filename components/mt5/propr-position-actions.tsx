@@ -298,9 +298,9 @@ export function ProprPositionActions({
           onClick={() => setTpSlOpen(true)}
           title={isVi ? "Chỉnh sửa Chốt lời / Cắt lỗ lệnh Propr" : "Edit Take Profit / Stop Loss for Propr position"}
           className={cn(
-            "h-6 px-2 gap-1 text-[10.5px] font-medium border-border/70 bg-card/70 hover:bg-card whitespace-nowrap",
-            compact && "h-6 px-1.5 text-[10px]",
-            stretch && "flex-1 h-7 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
+            "h-6 px-2 gap-1 text-micro font-medium border-border/70 bg-card/70 hover:bg-card whitespace-nowrap",
+            compact && "h-6 px-1.5 text-micro",
+            stretch && "flex-1 h-7 text-micro sm:flex-none sm:h-7 sm:text-xs",
             short && "bg-background hover:bg-muted/60",
           )}
         >
@@ -325,9 +325,9 @@ export function ProprPositionActions({
                 : `Market close ${formatProprQuantity(qty)} ${assetMeta.base}`
           }
           className={cn(
-            "h-6 px-2 text-[10.5px] font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 whitespace-nowrap",
-            compact && "h-6 px-1.5 text-[10px]",
-            stretch && "flex-1 h-7 text-[11px] sm:flex-none sm:h-7 sm:text-xs",
+            "h-6 px-2 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 whitespace-nowrap",
+            compact && "h-6 px-1.5 text-micro",
+            stretch && "flex-1 h-7 text-micro sm:flex-none sm:h-7 sm:text-xs",
             short && "bg-transparent",
           )}
         >
@@ -369,7 +369,7 @@ export function ProprPositionActions({
                     <span>
                       {qty.toFixed(4)} {assetMeta.base}
                     </span>
-                    <span className={cn("text-[11px] font-bold uppercase shrink-0", isLong ? "text-bull" : "text-bear")}>
+                    <span className={cn("text-micro font-bold uppercase shrink-0", isLong ? "text-bull" : "text-bear")}>
                       {isLong ? "LONG" : "SHORT"}
                     </span>
                   </span>
@@ -435,8 +435,8 @@ export function ProprPositionActions({
               </div>
 
               {actionError && (
-                <Alert variant="plain" tone="destructive" className="text-[11px] w-full">
-                  <Alert.Description className="text-[11px]">{actionError}</Alert.Description>
+                <Alert variant="plain" tone="destructive" className="text-micro w-full">
+                  <Alert.Description className="text-micro">{actionError}</Alert.Description>
                 </Alert>
               )}
 

@@ -209,7 +209,7 @@ export function GateChartsRow({
                         <span className="max-w-[84px] truncate text-micro text-muted-foreground">
                           {matched ? matched.label : isVi ? "Tổng NAV" : "Total NAV"}
                         </span>
-                        <span className="mt-0.5 font-mono text-[12px] font-semibold tabular-nums text-foreground">
+                        <span className="mt-0.5 font-mono text-caption font-semibold tabular-nums text-foreground">
                           {matched
                             ? formatCompactCenter(matched.valueUsdt)
                             : formatCompactCenter(snapshot.metrics.totalNavUsdt)}
@@ -341,25 +341,25 @@ export function GateChartsRow({
             <>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Cao nhất" : "High"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(navStats.highUsdt, currency, fx)}
                 </span>
               </div>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Thấp nhất" : "Low"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(navStats.lowUsdt, currency, fx)}
                 </span>
               </div>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Giá vốn" : "Cost Basis"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.stocksCostBasisUsdt, currency, fx)}
                 </span>
               </div>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tiền mặt" : "Cash"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)}
                 </span>
               </div>
@@ -376,13 +376,13 @@ export function GateChartsRow({
               </div>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Số lần nhận" : "Payouts"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {snapshot.metrics.dividendCurve.length}
                 </span>
               </div>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Gần nhất" : "Latest"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {snapshot.metrics.dividendCurve.length > 0
                     ? formatDate(snapshot.metrics.dividendCurve.at(-1)!.timeMs)
                     : "—"}
@@ -390,7 +390,7 @@ export function GateChartsRow({
               </div>
               <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tổng phí" : "Total Fees"}</span>
-                <span className="font-mono text-[11px] xl:text-xs font-semibold tabular-nums">
+                <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.totalStockFeesUsdt, currency, fx)}
                 </span>
               </div>

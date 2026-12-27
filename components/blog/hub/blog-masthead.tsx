@@ -52,24 +52,18 @@ export function BlogMasthead({
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3 py-[8px] sm:py-4">
           {/* Left: Compact Eyebrow Metadata + Serif Title */}
           <div className="sm:space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-[5px] sm:gap-x-2 sm:gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
-              <span className="max-sm:basis-full uppercase tracking-[0.16em] font-medium text-foreground/90">
-                Charterm Monographs
-              </span>
-              <span aria-hidden="true" className="text-border-strong">
-                /
-              </span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-caption tabular-nums text-muted-foreground">
               <span>{totalPosts} bài</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">/</span>
               <span>{activeCategories.length} chuyên mục</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">/</span>
               <span>
                 {totalReadMinutes} phút
                 <span className="hidden sm:inline"> (~{approxHours}h đọc)</span>
               </span>
               {filteredCount !== totalPosts && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true">/</span>
                   <span className="text-primary">Đang lọc {filteredCount}</span>
                 </>
               )}
@@ -107,7 +101,7 @@ export function BlogMasthead({
             >
               <SearchIcon className="size-3 text-primary" />
               <span>Tìm nhanh</span>
-              <kbd className="hidden sm:inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/60 dark:bg-black/70 px-1 text-[10px] leading-none text-muted-foreground">
+              <kbd className="hidden sm:inline-flex h-4 min-w-4 items-center justify-center rounded-sm border border-border-subtle bg-muted/60 dark:bg-black/70 px-1 text-micro leading-none text-muted-foreground">
                 /
               </kbd>
             </button>

@@ -64,7 +64,7 @@ function DimensionList({
 }) {
   return (
     <div className={cn("rounded-xl p-3 flex flex-col gap-2", FROSTED_CARD_SURFACE)}>
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="text-micro font-semibold r text-muted-foreground">
         {title}
       </div>
       <div className="flex flex-col gap-1.5">
@@ -76,7 +76,7 @@ function DimensionList({
             <div className="min-w-0 text-foreground/90">
               {isVi ? b.labelVi : b.labelEn}
             </div>
-            <div className="flex items-center gap-2.5 shrink-0 font-mono text-[11px] tabular-nums">
+            <div className="flex items-center gap-2.5 shrink-0 font-mono text-micro tabular-nums">
               <span className="text-muted-foreground">{b.trades}T</span>
               <span className="text-muted-foreground">{b.winRate}%</span>
               <span
@@ -183,16 +183,16 @@ export function StrategyFingerprintCard({
             </div>
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-primary font-semibold">
+                <span className="text-micro font-mono r text-primary font-semibold">
                   {isVi ? "Chiến thuật nhận diện" : "Detected Strategy"}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-[10px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary font-mono text-micro font-semibold">
                   {dominantStrategy.styleCode}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono text-[10px]">
+                <span className="px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono text-micro">
                   {isVi ? "Độ khớp" : "Confidence"} {dominantStrategy.confidence}% · UTC+{report.brokerOffsetHours}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono text-[10px]">
+                <span className="px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono text-micro">
                   {report.candlesMatchedCount}/{report.totalTrades} {isVi ? "khớp nến" : "bars matched"}
                 </span>
               </div>
@@ -224,37 +224,37 @@ export function StrategyFingerprintCard({
         {/* Sizing & Risk DNA Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-border/40">
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
-            <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Cặp chính" : "Focus"}</div>
+            <div className="text-micro text-muted-foreground uppercase">{isVi ? "Cặp chính" : "Focus"}</div>
             <div className="text-xs font-mono font-bold text-foreground">
               {sizingDna.dominantSymbol} ({sizingDna.singleSymbolPct}%)
             </div>
           </div>
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
-            <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Lot chuẩn" : "Base Lot"}</div>
+            <div className="text-micro text-muted-foreground uppercase">{isVi ? "Lot chuẩn" : "Base Lot"}</div>
             <div className="text-xs font-mono font-bold text-foreground">
               {sizingDna.dominantLot}L ({sizingDna.fixedLotPct}%)
             </div>
           </div>
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
-            <div className="text-[10px] text-muted-foreground uppercase">SL / TP / R:R</div>
+            <div className="text-micro text-muted-foreground uppercase">SL / TP / R:R</div>
             <div className="text-xs font-mono font-bold text-foreground">
               ${sizingDna.medianSlDistance} / ${sizingDna.medianTpDistance} (1:{sizingDna.medianPlannedRR})
             </div>
           </div>
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
-            <div className="text-[10px] text-muted-foreground uppercase">Win Rate / PF</div>
+            <div className="text-micro text-muted-foreground uppercase">Win Rate / PF</div>
             <div className="text-xs font-mono font-bold text-foreground">
               {report.winRate}% · PF {report.profitFactor}
             </div>
           </div>
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
-            <div className="text-[10px] text-muted-foreground uppercase">Net PnL</div>
+            <div className="text-micro text-muted-foreground uppercase">Net PnL</div>
             <div className={cn("text-xs font-mono font-bold", report.netPnl >= 0 ? "text-bull" : "text-bear")}>
               {formatMoney(report.netPnl)}
             </div>
           </div>
           <div className="rounded-lg bg-background/50 border border-border/40 px-2.5 py-1.5">
-            <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Lỗ từng +1R" : "Hit +1R -> Loss"}</div>
+            <div className="text-micro text-muted-foreground uppercase">{isVi ? "Lỗ từng +1R" : "Hit +1R -> Loss"}</div>
             <div className="text-xs font-mono font-bold text-warn">
               {sizingDna.losersReachedOneRCount} {isVi ? "lệnh" : "trades"}
             </div>
@@ -269,7 +269,7 @@ export function StrategyFingerprintCard({
             <LayersIcon className="size-3.5 text-primary" />
             <span>{isVi ? "Phân bố Mẫu hình Chiến thuật trên Biểu đồ" : "Chart Setup Archetype Breakdown"}</span>
           </div>
-          <span className="text-[11px] font-mono text-muted-foreground">
+          <span className="text-micro font-mono text-muted-foreground">
             {report.totalTrades} {isVi ? "lệnh đã phân tích" : "trades analyzed"}
           </span>
         </div>
@@ -292,11 +292,11 @@ export function StrategyFingerprintCard({
                 <span className="text-xs font-semibold text-foreground whitespace-normal">
                   {isVi ? c.labelVi : c.labelEn}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-muted/70 font-mono text-[10px] text-foreground shrink-0">
+                <span className="px-1.5 py-0.5 rounded bg-muted/70 font-mono text-micro text-foreground shrink-0">
                   {c.count} ({c.sharePct}%)
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 w-full mt-0.5 font-mono text-[11px] tabular-nums">
+              <div className="flex items-center justify-between gap-2 w-full mt-0.5 font-mono text-micro tabular-nums">
                 <span className="text-muted-foreground">
                   WR {c.winRate}% · PF {c.profitFactor}
                 </span>
@@ -304,7 +304,7 @@ export function StrategyFingerprintCard({
                   {formatMoney(c.netPnl)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 w-full font-mono text-[10px] text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 w-full font-mono text-micro text-muted-foreground">
                 <span>MAE ${c.avgMae} · MFE ${c.avgMfe}</span>
                 <span>{c.avgDurationMin}m avg</span>
               </div>
@@ -396,7 +396,7 @@ export function StrategyFingerprintCard({
                     SL {p.sl} (-${p.slDistance}) · TP {p.tp} (+${p.tpDistance}) · 1:{p.plannedRR}
                   </span>
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-micro text-muted-foreground">
                   {isVi ? p.archetypeLabelVi : p.archetypeLabelEn} · Bias[H4:{p.h4Bias}, H1:{p.h1Bias}, M15:{p.m15Bias}] ·{" "}
                   <span className={p.alignedH1 ? "text-bull" : "text-warn"}>
                     {p.alignedH1 ? (isVi ? "Thuận H1" : "H1 Aligned") : (isVi ? "Ngược H1" : "Counter H1")}
@@ -405,7 +405,7 @@ export function StrategyFingerprintCard({
               </div>
               <div className="flex flex-wrap gap-1">
                 {p.matchedZones.slice(0, 4).map((z) => (
-                  <span key={z} className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-[10px] text-muted-foreground">
+                  <span key={z} className="px-1.5 py-0.5 rounded bg-muted/60 font-mono text-micro text-muted-foreground">
                     {z}
                   </span>
                 ))}
@@ -429,7 +429,7 @@ export function StrategyFingerprintCard({
               variant="outline"
               size="sm"
               onClick={() => setArchFilter("all")}
-              className="h-6 px-2 text-[11px]"
+              className="h-6 px-2 text-micro"
             >
               {isVi ? "Xem tất cả" : "Show all"}
             </Button>
@@ -442,7 +442,7 @@ export function StrategyFingerprintCard({
           framed
           maxHeight="380px"
           containerClassName="scrollbar-thin"
-          className="text-[11px] font-mono"
+          className="text-micro font-mono"
         >
           <TableHeader className="in-data-[sticky]:bg-card">
             <TableRow className="hover:bg-transparent">
@@ -473,7 +473,7 @@ export function StrategyFingerprintCard({
                 <TableCell className="py-1.5 pr-2">
                   <span
                     className={cn(
-                      "px-1 py-0.5 rounded text-[10px]",
+                      "px-1 py-0.5 rounded text-micro",
                       t.alignedH1 ? "bg-bull/15 text-bull" : "bg-warn/15 text-warn",
                     )}
                   >

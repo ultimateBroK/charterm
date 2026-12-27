@@ -274,7 +274,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         className="sticky top-0 z-10 bg-sidebar/90 dark:bg-black/82 backdrop-blur-md text-foreground/65 px-2 py-1.5 text-xs font-medium flex items-center gap-1.5 border-b border-border/25 dark:border-white/[0.06] mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
-        <span className="text-[11px] font-medium text-muted-foreground">
+        <span className="text-micro font-medium text-muted-foreground">
           ({group.indices.length})
         </span>
       </div>
@@ -338,7 +338,7 @@ const ThreadListSkeleton: FC = () => {
     <div className="flex flex-col gap-1.5 p-1 animate-in fade-in-0 duration-200">
       <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground/70">
         <DotMatrixLoader pattern="stream" size={14} className="text-primary shrink-0" />
-        <span className="font-mono text-[11px]">{t.chat.loadingChats}</span>
+        <span className="font-mono text-micro">{t.chat.loadingChats}</span>
       </div>
       {Array.from({ length: 4 }, (_, i) => (
         <div
@@ -399,7 +399,7 @@ export const ThreadListItem: FC = () => {
             {cleanTitle ?? <ThreadListItemPrimitive.Title fallback={t.chat.newChat} />}
           </span>
           {formattedDate && (
-            <span className="mt-1 block font-mono text-[11px] tabular-nums text-muted-foreground">
+            <span className="mt-1 block font-mono text-micro tabular-nums text-muted-foreground">
               {formattedDate}
             </span>
           )}
@@ -438,7 +438,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         )}
       >
         {formattedDate ? (
-          <div className="px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground border-b border-border/15 mb-1 flex items-center justify-between">
+          <div className="px-2.5 py-1.5 text-micro font-medium text-muted-foreground border-b border-border/15 mb-1 flex items-center justify-between">
             <span>{t.chat.created}</span>
             <span className="font-mono text-foreground/80">{formattedDate}</span>
           </div>

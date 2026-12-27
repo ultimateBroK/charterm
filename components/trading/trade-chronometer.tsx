@@ -273,12 +273,12 @@ export const TradeChronometer = React.memo(function TradeChronometer({
         className={cn("inline-flex flex-col leading-tight", className)}
       >
         {showOpenTime && (
-          <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
+          <span className="font-mono tabular-nums text-micro text-muted-foreground">
             {openTimeStr || "—"}
           </span>
         )}
         {!showOpenTime && (
-          <span className="font-mono tabular-nums text-[11px] text-muted-foreground/60">
+          <span className="font-mono tabular-nums text-micro text-muted-foreground/60">
             —
           </span>
         )}
@@ -309,15 +309,15 @@ export const TradeChronometer = React.memo(function TradeChronometer({
       )}
     >
       {showOpenTime && openTimeStr && (
-        <span className="font-mono tabular-nums text-[10px] leading-none text-muted-foreground/80">
+        <span className="font-mono tabular-nums text-micro leading-none text-muted-foreground/80">
           {openTimeStr}
         </span>
       )}
 
       <div
         className={cn(
-          "inline-flex items-center w-fit rounded-[6px] border font-mono tabular-nums leading-none",
-          compact ? "gap-1 px-1.5 py-0.5 text-[10.5px]" : "gap-1.5 px-2 py-1 text-[11px]",
+          "inline-flex items-center w-fit rounded-md border font-mono tabular-nums leading-none",
+          compact ? "gap-1 px-1.5 py-0.5 text-micro" : "gap-1.5 px-2 py-1 text-micro",
           mode === "live"
             ? meta.capsuleBorder
             : "border-border/50 bg-muted/20 text-muted-foreground",
@@ -326,7 +326,7 @@ export const TradeChronometer = React.memo(function TradeChronometer({
         <ChronometerDial seconds={parts.seconds} phase={parts.phase} mode={mode} />
 
         {parts.days > 0 && (
-          <span className="px-1 py-px rounded-[3px] bg-foreground/10 text-[9.5px] font-semibold tracking-tight text-foreground">
+          <span className="px-1 py-px rounded-sm bg-foreground/10 text-micro font-semibold tracking-tight text-foreground">
             {parts.days}D
           </span>
         )}
@@ -350,7 +350,7 @@ export const TradeChronometer = React.memo(function TradeChronometer({
             <span className="h-2.5 w-px bg-border-strong/70" aria-hidden="true" />
             <span
               className={cn(
-                "text-[9px] font-semibold tracking-[0.06em]",
+                "text-micro font-semibold tracking-[0.06em]",
                 meta.phaseBadge,
               )}
             >

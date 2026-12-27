@@ -87,7 +87,7 @@ export function DataQualityHud({
       {status === "LIVE" || status === "MARKET_CLOSED" || status === "REPLAY" ? (
         <span
           className={cn(
-            "inline-flex items-center gap-1 font-mono text-[10px] font-medium",
+            "inline-flex items-center gap-1 font-mono text-micro font-medium",
             status === "LIVE" ? "text-bull" : "text-muted-foreground",
           )}
         >
@@ -97,28 +97,28 @@ export function DataQualityHud({
           {status}
         </span>
       ) : (
-        <Badge variant={variant} size="sm" className="h-4 px-1.5 font-mono text-[10px]">
+        <Badge variant={variant} size="sm" className="h-4 px-1.5 font-mono text-micro">
           {status}
         </Badge>
       )}
 
-      <Micro.Label className="text-[10px]">
+      <Micro.Label className="text-micro">
         {feedSource}
       </Micro.Label>
 
       <Micro.Separator className="h-3" />
 
-      <Micro.Mono className="text-[11px] text-foreground">
+      <Micro.Mono className="text-micro text-foreground">
         {ageText}
       </Micro.Mono>
-      <Micro.Label className="text-[10px]">
+      <Micro.Label className="text-micro">
         {basisText}
       </Micro.Label>
 
       {uiRxLagMs !== null && Number.isFinite(uiRxLagMs) ? (
         <>
           <Micro.Separator className="hidden h-3 sm:inline-block" />
-          <Micro.Mono muted className="hidden text-[10px] sm:inline">
+          <Micro.Mono muted className="hidden text-micro sm:inline">
             ui {Math.max(0, Math.round(uiRxLagMs))}ms
           </Micro.Mono>
         </>
@@ -127,8 +127,8 @@ export function DataQualityHud({
       {deltaText !== null ? (
         <>
           <Micro.Separator className="h-3" />
-          <Micro.Label className="text-[10px]">Δ</Micro.Label>
-          <Micro.Mono className="text-[11px] text-foreground">
+          <Micro.Label className="text-micro">Δ</Micro.Label>
+          <Micro.Mono className="text-micro text-foreground">
             {deltaText}
           </Micro.Mono>
         </>
@@ -138,13 +138,13 @@ export function DataQualityHud({
 
       <Micro.Label
         className={cn(
-          "text-[10px]",
+          "text-micro",
           isComplete ? "text-muted-foreground" : "text-warn",
         )}
       >
         {completenessLabel}
       </Micro.Label>
-      <Micro.Mono muted className="text-[10px]">
+      <Micro.Mono muted className="text-micro">
         {barCount}
       </Micro.Mono>
     </Micro>

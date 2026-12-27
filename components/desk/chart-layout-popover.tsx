@@ -119,7 +119,7 @@ export function ChartLayoutPanelContent({
     <div className="flex flex-col text-xs select-none">
       {/* Row 1: Single chart */}
       <div className="flex items-center gap-3 px-3 py-2 border-b border-border/60 dark:border-white/[0.08]">
-        <span className="w-3 font-mono text-[11px] text-muted-foreground tabular-nums">1</span>
+        <span className="w-3 font-mono text-micro text-muted-foreground tabular-nums">1</span>
         <button
           type="button"
           data-testid="layout-mode-single"
@@ -135,7 +135,7 @@ export function ChartLayoutPanelContent({
 
       {/* Row 2: 2 charts (side-by-side or stacked) */}
       <div className="flex items-center gap-3 px-3 py-2 border-b border-border/60 dark:border-white/[0.08]">
-        <span className="w-3 font-mono text-[11px] text-muted-foreground tabular-nums">2</span>
+        <span className="w-3 font-mono text-micro text-muted-foreground tabular-nums">2</span>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -183,7 +183,7 @@ export function ChartLayoutPanelContent({
       </div>
 
       {isCompactMobile && prefs.mode === "split-vertical" ? (
-        <p className="px-3 pt-2 text-[11px] leading-snug text-muted-foreground">
+        <p className="px-3 pt-2 text-micro leading-snug text-muted-foreground">
           {isVi
             ? "Màn hình hẹp sẽ tự xếp dọc 2 biểu đồ để dễ đọc nến."
             : "Narrow screens auto-stack the 2 charts vertically."}
@@ -192,7 +192,7 @@ export function ChartLayoutPanelContent({
 
       {/* Sync in layout section */}
       <div className="px-3 pt-2.5 pb-1">
-        <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+        <p className="text-micro font-medium text-muted-foreground">
           {isVi ? "ĐỒNG BỘ TRONG BỐ CỤC" : "SYNC IN LAYOUT"}
         </p>
       </div>
@@ -208,7 +208,7 @@ export function ChartLayoutPanelContent({
               className="flex items-center justify-between gap-3 px-3 py-1.5 hover:bg-foreground/[0.03] dark:hover:bg-white/[0.04]"
             >
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[13px] leading-tight text-foreground/90 truncate">
+                <span className="text-body leading-tight text-foreground/90 truncate">
                   {label}
                 </span>
                 <span

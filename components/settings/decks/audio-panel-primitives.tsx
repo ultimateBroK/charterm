@@ -50,7 +50,7 @@ export function AudioMasterCard({
           <Label htmlFor={id} className="text-sm font-semibold block [&_span]:whitespace-normal">
             {title}
           </Label>
-          <p className="text-[11px] text-muted-foreground leading-snug">
+          <p className="text-micro text-muted-foreground leading-snug">
             {description}
           </p>
         </div>
@@ -136,7 +136,7 @@ export function AudioEventRow({
         <Label htmlFor={switchId} className="text-xs font-medium leading-tight block">
           {title}
         </Label>
-        <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+        <p className="text-micro text-muted-foreground leading-snug mt-0.5">
           {hint}
         </p>
       </div>
@@ -197,7 +197,7 @@ export function AudioEventRow({
           ) : (
             <PlayIcon className="size-3" aria-hidden="true" />
           )}
-          <span className="text-[11px] tabular-nums opacity-80">
+          <span className="text-micro tabular-nums opacity-80">
             {durationSec.toFixed(1)}s
           </span>
         </Button>

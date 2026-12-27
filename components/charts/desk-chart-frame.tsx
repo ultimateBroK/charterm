@@ -293,7 +293,7 @@ export function DeskChartFrame({
                       <Badge
                         variant="default"
                         size="sm"
-                        className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-[9px] font-mono leading-none ring-1 ring-card"
+                        className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-micro font-mono leading-none ring-1 ring-card"
                       >
                         {drawingCount}
                       </Badge>

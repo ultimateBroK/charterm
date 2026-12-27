@@ -113,7 +113,7 @@ const AttachmentPreviewDialog: FC<PropsWithChildren> = ({ children }) => {
           Image Attachment Preview
         </Dialog.Title>
         <Dialog.Body className="p-2">
-          <div className="aui-attachment-preview bg-background relative mx-auto flex max-h-[80dvh] w-full items-center justify-center overflow-hidden rounded-[20px]">
+          <div className="aui-attachment-preview bg-background relative mx-auto flex max-h-[80dvh] w-full items-center justify-center overflow-hidden rounded-2xl">
             <AttachmentPreview src={src} />
           </div>
         </Dialog.Body>

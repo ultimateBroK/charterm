@@ -261,10 +261,10 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       params={{ slug: activePost.slug }}
                       className="group relative flex size-full flex-col items-center justify-center gap-2 p-6 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-foreground/85">
+                      <span className="font-mono text-xs font-semibold text-foreground/85">
                         PLATE {folioNumber}
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      <span className="font-mono text-micro tabular-nums text-muted-foreground">
                         {activePost.categoryName} · {activePost.readTime}
                       </span>
                     </Link>
@@ -291,7 +291,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     <div className="flex flex-nowrap items-center gap-x-[5px] sm:gap-x-2 font-mono text-micro tabular-nums text-muted-foreground min-w-0">
                       <span
                         className={cn(
-                          "uppercase tracking-[0.12em] font-medium truncate min-w-0",
+                          "font-medium truncate min-w-0",
                           getBlogCategoryTextClass(activePost.category),
                         )}
                       >
@@ -311,13 +311,13 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       </h2>
                     </Link>
 
-                    <p className="text-[13.5px] sm:text-[14.5px] text-muted-foreground leading-[1.52] line-clamp-2 max-w-[58ch] text-pretty">
+                    <p className="text-heading sm:text-[14.5px] text-muted-foreground leading-[1.52] line-clamp-2 max-w-[58ch] text-pretty">
                       {activePost.excerpt}
                     </p>
                   </div>
 
                   {activePost.stats && activePost.stats.length > 0 && (
-                    <dl className="ms-(--copy-inset) divide-y divide-border-subtle text-[11px] sm:text-xs leading-relaxed tabular-nums shrink-0">
+                    <dl className="ms-(--copy-inset) divide-y divide-border-subtle text-micro sm:text-xs leading-relaxed tabular-nums shrink-0">
                       {activePost.stats.slice(0, 3).map((stat) => (
                         <div
                           key={stat.label}
@@ -340,7 +340,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             {/* Bottom Colophon Row */}
             <div className="relative z-10 flex items-center justify-between gap-3 ms-(--copy-inset) pt-[8px] sm:pt-3 border-t border-border-subtle shrink-0">
             <div className="min-w-0 flex-1 truncate text-micro font-mono tabular-nums text-muted-foreground">
-              <span className="font-sans font-medium text-[13px] text-foreground">
+              <span className="font-sans font-medium text-body text-foreground">
                 {activePost.author.name}
               </span>
               <span className="hidden sm:inline"> · {activePost.date}</span>
@@ -350,7 +350,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
               to="/blog/$slug"
               params={{ slug: activePost.slug }}
               data-slot="blog-spotlight-inner-pill"
-              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-[rgb(8_8_8/0.82)] shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-[13px] sm:text-[13.5px] font-medium text-foreground hover:bg-accent/85 dark:hover:bg-[rgb(22_22_22/0.92)] hover:border-foreground/35 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border-strong/80 bg-card/82 dark:bg-[rgb(8_8_8/0.82)] shadow-[var(--btn-frosted-shadow)] px-4 py-1.5 sm:px-5 sm:py-2 text-body sm:text-heading font-medium text-foreground hover:bg-accent/85 dark:hover:bg-[rgb(22_22_22/0.92)] hover:border-foreground/35 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Đọc chuyên đề</span>
               <ArrowRightIcon className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />

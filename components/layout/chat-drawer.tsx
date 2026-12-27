@@ -25,7 +25,7 @@ function ChatWorkspaceDynamic(props: React.ComponentProps<typeof LazyChatWorkspa
     <Suspense
       fallback={
         <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-          {locale === "vi" ? "Đang mở AI Copilot…" : "Opening AI Copilot…"}
+          {locale === "vi" ? "Đang mở Assistant…" : "Opening Assistant…"}
         </div>
       }
     >
@@ -40,7 +40,7 @@ export type ChatDrawerProps = {
 };
 
 /**
- * Global trigger to open AI Copilot drawer from anywhere in the terminal.
+ * Global trigger to open Assistant drawer from anywhere in the terminal.
  * Optionally accepts a query string to prefill.
  */
 export function openCopilotDrawer(query?: string) {
@@ -58,7 +58,7 @@ function CopilotDrawerHeader({ onClose }: { onClose: () => void }) {
   const close = locale === "vi" ? "Đóng" : "Close";
   return (
     <div className="flex h-11 shrink-0 items-center justify-between border-b border-border px-3">
-      <span className="text-sm font-semibold text-foreground">AI Copilot</span>
+      <span className="text-sm font-semibold text-foreground">Assistant</span>
       <div className="flex items-center gap-1">
         <Tooltip>
           <Tooltip.Trigger
@@ -148,7 +148,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="AI Copilot Drawer (Ctrl+J)"
+                  aria-label="Assistant Drawer (Ctrl+J)"
                   className={cn(
                     "relative",
                     open
@@ -163,7 +163,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
         >
           <BotIcon className={cn("size-4 shrink-0", iconClassName)} />
         </Tooltip.Trigger>
-        <Tooltip.Content side="bottom">AI Copilot Drawer (Ctrl+J)</Tooltip.Content>
+        <Tooltip.Content side="bottom">Assistant Drawer (Ctrl+J)</Tooltip.Content>
       </Tooltip>
 
       <Sheet.Content
@@ -172,7 +172,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
         blur={false}
         className="w-full sm:w-[480px] md:w-[540px] lg:w-[600px] sm:max-w-[85vw] p-0 flex flex-col rounded-l-[22px] rounded-r-none gap-0 overflow-hidden"
       >
-        <Sheet.Title className="sr-only">AI Copilot Workspace</Sheet.Title>
+        <Sheet.Title className="sr-only">Assistant Workspace</Sheet.Title>
         <CopilotDrawerHeader
           onClose={() => setOpen(false)}
         />

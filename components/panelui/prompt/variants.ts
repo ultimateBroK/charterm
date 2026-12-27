@@ -151,7 +151,7 @@ export const promptVariants = tv({
       'size-4 transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] starting:scale-50 starting:opacity-0 motion-reduce:transition-none',
     taskPending: 'size-3.5 rounded-full border-[1.5px] border-dashed border-muted-foreground/50',
     taskError:
-      'flex size-4 items-center justify-center rounded-full bg-destructive text-[0.625rem] font-bold leading-none text-white',
+      'flex size-4 items-center justify-center rounded-full bg-destructive text-micro font-bold leading-none text-white',
     commandsLabel: 'px-4 pb-1 pt-2.5 text-xs font-medium text-muted-foreground',
     commandsList:
       'flex flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-1.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
@@ -160,7 +160,7 @@ export const promptVariants = tv({
     commandName: 'shrink-0 font-mono text-[0.8125rem] font-semibold group-aria-selected/cmd:text-primary',
     commandDescription: 'min-w-0 flex-1 text-xs leading-snug whitespace-normal text-muted-foreground group-aria-selected/cmd:text-foreground/95',
     commandKeyHint:
-      'ms-auto shrink-0 font-mono text-[11px] text-primary opacity-0 group-aria-selected/cmd:opacity-100 @max-[380px]/chat:hidden',
+      'ms-auto shrink-0 font-mono text-micro text-primary opacity-0 group-aria-selected/cmd:opacity-100 @max-[380px]/chat:hidden',
     recorder: 'flex flex-col',
     recorderTranscript: 'min-h-[3.25rem] px-4 pb-1 pt-3.5 text-[0.9375rem] leading-6 text-foreground',
     recorderListening:
@@ -174,7 +174,7 @@ export const promptVariants = tv({
     recorderTime: 'flex shrink-0 items-center gap-1.5 ps-1.5 text-xs font-medium tabular-nums text-muted-foreground',
     recorderDot: 'size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none',
     recorderDone: 'size-10 p-0 [&_svg]:size-[18px]',
-    hint: 'px-3.5 pt-2 text-[11px] sm:px-4 sm:text-xs text-muted-foreground [&_kbd]:rounded-[0.3rem] [&_kbd]:border [&_kbd]:border-border/75 [&_kbd]:bg-muted/75 [&_kbd]:px-1 [&_kbd]:py-px [&_kbd]:font-sans [&_kbd]:text-[0.6875rem] [&_kbd]:text-foreground dark:[&_kbd]:border-white/[0.10] dark:[&_kbd]:bg-white/[0.05]',
+    hint: 'px-3.5 pt-2 text-micro sm:px-4 sm:text-xs text-muted-foreground [&_kbd]:rounded-[0.3rem] [&_kbd]:border [&_kbd]:border-border/75 [&_kbd]:bg-muted/75 [&_kbd]:px-1 [&_kbd]:py-px [&_kbd]:font-sans [&_kbd]:text-[0.6875rem] [&_kbd]:text-foreground dark:[&_kbd]:border-white/[0.10] dark:[&_kbd]:bg-white/[0.05]',
   },
   variants: {
     /** Where a band sits against the card. */

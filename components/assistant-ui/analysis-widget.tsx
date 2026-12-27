@@ -127,7 +127,7 @@ function Timeframes({ headers, rows }: Analysis) {
           {levels !== signal && (
             <span className="tabular-nums text-muted-foreground @[500px]/widget:text-right">
               <span className="sr-only">{headers[2]} </span>
-              {/^[0-9]/.test(levels) && <span aria-hidden className="mr-2 text-[11px]">S/R</span>}
+              {/^[0-9]/.test(levels) && <span aria-hidden className="mr-2 text-micro">S/R</span>}
               {levels}
             </span>
           )}

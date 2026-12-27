@@ -222,7 +222,7 @@ export function SplitChartHeaderIslands({
               : "Left pane timeframe (click to focus)"
           }
           className={cn(
-            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-[11px] font-semibold uppercase leading-none transition-colors cursor-pointer select-none",
+            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-micro font-semibold uppercase leading-none transition-colors cursor-pointer select-none",
             isLeft
               ? "bg-primary text-primary-foreground shadow-sm"
               : "bg-muted/60 text-muted-foreground hover:text-foreground",
@@ -253,7 +253,7 @@ export function SplitChartHeaderIslands({
               : "Right pane timeframe (click to focus)"
           }
           className={cn(
-            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-[11px] font-semibold uppercase leading-none transition-colors cursor-pointer select-none",
+            "inline-flex h-6 shrink-0 items-center rounded-lg px-1.5 font-mono text-micro font-semibold uppercase leading-none transition-colors cursor-pointer select-none",
             !isLeft
               ? "bg-primary text-primary-foreground shadow-sm"
               : "bg-muted/60 text-muted-foreground hover:text-foreground",
@@ -293,7 +293,7 @@ export function SplitChartHeaderIslands({
                 className="gap-1 px-2 h-7 rounded-lg border border-transparent bg-transparent font-mono text-xs text-foreground/90 hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.08]"
               >
                 <span className="font-medium text-xs leading-none text-foreground">fx</span>
-                <span className="font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+                <span className="font-mono text-micro font-medium text-muted-foreground tabular-nums">
                   {activeIndicatorCount > 0 ? `${visibleCount}/${activeIndicatorCount}` : "0"}
                 </span>
                 {calmActiveCount > 0 ? (
@@ -321,14 +321,14 @@ export function SplitChartHeaderIslands({
                   ? `Chỉ báo · ${isLeft ? "Trái" : "Phải"} (${timeframe.toUpperCase()})`
                   : `Indicators · ${isLeft ? "Left" : "Right"} (${timeframe.toUpperCase()})`}
               </span>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              <span className="font-mono text-micro text-muted-foreground tabular-nums">
                 Calm {calmActiveCount}/7
               </span>
             </div>
 
             {/* Focus Lens Pills */}
             <div className="space-y-1">
-              <div className="text-[11px] font-medium text-muted-foreground">
+              <div className="text-micro font-medium text-muted-foreground">
                 {isVi ? "Góc nhìn nhanh" : "Focus lens"}
               </div>
               <div className="grid grid-cols-4 gap-1">
@@ -340,7 +340,7 @@ export function SplitChartHeaderIslands({
                       type="button"
                       onClick={() => handleApplyLens(opt.id)}
                       className={cn(
-                        "rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap",
+                        "rounded-md px-1.5 py-1 text-micro font-medium transition-colors cursor-pointer whitespace-nowrap",
                         selected
                           ? "bg-primary text-primary-foreground"
                           : "border border-border/60 bg-background/60 text-muted-foreground hover:text-foreground",
@@ -389,12 +389,12 @@ export function SplitChartHeaderIslands({
                 })}
               </div>
             ) : (
-              <div className="text-[11px] text-muted-foreground px-1">
+              <div className="text-micro text-muted-foreground px-1">
                 {isVi ? "Đang ở chế độ nến trơn." : "Naked chart mode."}
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60 text-[11px]">
+            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/60 text-micro">
               <button
                 type="button"
                 onClick={handleToggleMuteAll}
@@ -460,7 +460,7 @@ export function SplitChartHeaderIslands({
               <Badge
                 variant="default"
                 size="sm"
-                className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-[9px] font-mono leading-none ring-1 ring-card"
+                className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-micro font-mono leading-none ring-1 ring-card"
               >
                 {drawingCount}
               </Badge>

@@ -653,13 +653,13 @@ export function OverviewPrimaryStage({
               aria-label={isVi ? "Biểu đồ chính" : "Primary analytics stage"}
               className="max-w-full overflow-x-auto scrollbar-none"
             >
-              <Tabs.Trigger value="equity" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap">
+              <Tabs.Trigger value="equity" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
                 {isVi ? <><span className="sm:hidden">Vốn & DD</span><span className="hidden sm:inline">Đường Vốn & DD</span></> : "Equity & DD"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="distribution" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap">
+              <Tabs.Trigger value="distribution" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Tuần & Giờ" : "Weekly & Hourly"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="activity" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap">
+              <Tabs.Trigger value="activity" className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
                 {isVi ? "Hoạt động" : "Activity"}
               </Tabs.Trigger>
             </Tabs.List>
@@ -1055,11 +1055,11 @@ export function OverviewPrimaryStage({
 
               <div className="flex items-center gap-1.5 text-micro text-muted-foreground font-mono">
                 <span>{isVi ? "Lỗ" : "Loss"}</span>
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_34%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_58%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_32%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border border-border/50 dark:border-white/[0.07] bg-muted/25 dark:bg-white/[0.025]" />
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_15%,var(--background))] border-[color-mix(in_oklab,var(--success)_32%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_34%,var(--background))] border-[color-mix(in_oklab,var(--success)_58%,var(--border))]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--destructive)_34%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_58%,var(--border))]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_32%,var(--border))]" />
+                <span className="size-3 rounded-sm border border-border/50 dark:border-white/[0.07] bg-muted/25 dark:bg-white/[0.025]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--success)_15%,var(--background))] border-[color-mix(in_oklab,var(--success)_32%,var(--border))]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--success)_34%,var(--background))] border-[color-mix(in_oklab,var(--success)_58%,var(--border))]" />
                 <span>{isVi ? "Lãi" : "Profit"}</span>
               </div>
             </div>
@@ -1310,11 +1310,11 @@ export function OverviewPrimaryStage({
 
               <div className="flex items-center gap-1.5 text-micro text-muted-foreground font-mono">
                 <span>{isVi ? "Lỗ" : "Loss"}</span>
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_34%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_58%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_32%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border border-border/50 dark:border-white/[0.07] bg-muted/25 dark:bg-white/[0.025]" />
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_15%,var(--background))] border-[color-mix(in_oklab,var(--success)_32%,var(--border))]" />
-                <span className="size-3 rounded-[4px] border bg-[color-mix(in_oklab,var(--success)_34%,var(--background))] border-[color-mix(in_oklab,var(--success)_58%,var(--border))]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--destructive)_34%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_58%,var(--border))]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--destructive)_15%,var(--background))] border-[color-mix(in_oklab,var(--destructive)_32%,var(--border))]" />
+                <span className="size-3 rounded-sm border border-border/50 dark:border-white/[0.07] bg-muted/25 dark:bg-white/[0.025]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--success)_15%,var(--background))] border-[color-mix(in_oklab,var(--success)_32%,var(--border))]" />
+                <span className="size-3 rounded-sm border bg-[color-mix(in_oklab,var(--success)_34%,var(--background))] border-[color-mix(in_oklab,var(--success)_58%,var(--border))]" />
                 <span>{isVi ? "Lãi" : "Profit"}</span>
               </div>
             </div>

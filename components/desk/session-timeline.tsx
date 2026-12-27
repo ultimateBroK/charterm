@@ -132,7 +132,7 @@ function FloatingCanvasHud({
             )}
           />
           <span className="text-primary font-semibold">{snapshot.utc7Label}</span>
-          <span className="text-muted-foreground/75 text-[11px] font-medium">
+          <span className="text-muted-foreground/75 text-micro font-medium">
             {LABEL_UTC7}
           </span>
         </span>
@@ -220,7 +220,7 @@ function FloatingCanvasHud({
             />
             <PopoverContent align="end" className="w-80 sm:w-96 max-w-[calc(100vw-1rem)] p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-bear">
+                <span className="text-xs font-semibold r text-bear">
                   {nearbyNewsLabel}
                 </span>
                 <Badge variant="destructive" size="sm" className="rounded-full font-mono">
@@ -258,12 +258,12 @@ function FloatingCanvasHud({
                             {n.title}
                           </span>
                         </div>
-                        <span className="font-mono text-[11px] tabular-nums text-primary shrink-0">
+                        <span className="font-mono text-micro tabular-nums text-primary shrink-0">
                           {pair.utc7.replace(/^.*?,\s*/, "")}
                         </span>
                       </div>
                       {hasMetrics ? (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/40 pt-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/40 pt-1 font-mono text-micro tabular-nums text-muted-foreground">
                           <span>
                             Prev{" "}
                             <strong className="font-semibold text-foreground/85">
@@ -293,7 +293,7 @@ function FloatingCanvasHud({
                             {surprise ? (
                               <span
                                 className={cn(
-                                  "ml-1 rounded px-1 py-0 text-[11px] font-semibold",
+                                  "ml-1 rounded px-1 py-0 text-micro font-semibold",
                                   surprise.direction === "beat"
                                     ? "bg-bull/15 text-bull"
                                     : surprise.direction === "miss"
@@ -457,7 +457,7 @@ function LiquidityCurveCanvas({
         className="pointer-events-none absolute top-1 hidden sm:flex -translate-x-1/2 justify-center whitespace-nowrap"
         style={{ left: `${(14.5 / 24) * 100}%` }}
       >
-        <span className="rounded-md border border-primary/30 bg-primary/[0.1] px-2 py-0.5 font-mono text-[11px] font-medium text-primary">
+        <span className="rounded-md border border-primary/30 bg-primary/[0.1] px-2 py-0.5 font-mono text-micro font-medium text-primary">
           <span className="sm:hidden">{isVi ? "Đỉnh" : "Peak"}</span>
           <span className="hidden sm:inline">
             {isVi ? "Đỉnh " : "Peak "}
@@ -570,7 +570,7 @@ function RibbonLane({
       <div
         className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
-        <span className="font-mono text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+        <span className="font-mono text-micro font-medium text-muted-foreground whitespace-nowrap">
           {shortLabel ? (
             <>
               <span className="sm:hidden">{shortLabel}</span>
@@ -586,7 +586,7 @@ function RibbonLane({
 
       {packedSegments.map(({ key, seg, cleanName, shortName, tooltip, lane, isActive }) => {
         const label = (
-          <span className="whitespace-nowrap font-mono text-[11px] select-none leading-none">
+          <span className="whitespace-nowrap font-mono text-micro select-none leading-none">
             <span className="hidden @min-[16px]/lane:inline @min-[32px]/lane:hidden">{shortName.slice(0, 2)}</span>
             <span className="hidden @min-[32px]/lane:inline @min-[96px]/lane:hidden">{shortName}</span>
             <span className="hidden @min-[96px]/lane:inline">{cleanName}</span>
@@ -703,7 +703,7 @@ function MacroTicksLane({
       <div
         className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
-        <span className="font-mono text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+        <span className="font-mono text-micro font-medium text-muted-foreground whitespace-nowrap">
           <span className="sm:hidden">Mac</span>
           <span className="hidden sm:inline">Macros</span>
         </span>
@@ -739,7 +739,7 @@ function MacroTicksLane({
               type="button"
               aria-label={tooltip}
               className={cn(
-                "inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-mono text-[11px] font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
+                "inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-mono text-micro font-medium leading-none transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-info",
                 isActive
                   ? "text-info"
                   : "text-info/85 hover:text-info",
@@ -761,7 +761,7 @@ function MacroTicksLane({
             {hoveredMacroKey === key ? (
               <div
                 className={cn(
-                  "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-mono",
+                  "pointer-events-none absolute bottom-6 z-40 whitespace-nowrap rounded-md px-2 py-1 text-micro font-mono",
                   FROSTED_TOOLTIP_SURFACE,
                   alignRight
                     ? "right-0"
@@ -839,7 +839,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
       <div
         className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-center px-1.5 sm:px-3 select-none"
       >
-        <span className="font-mono text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+        <span className="font-mono text-micro font-medium text-muted-foreground whitespace-nowrap">
           {locale === "vi" ? "Tin" : "News"}
         </span>
       </div>
@@ -863,7 +863,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                     data-timeline-news-pill="true"
                     aria-label={`${pin.events[0]?.currency ?? ""} ${pin.events[0]?.title ?? "News"}`}
                     className={cn(
-                      "h-[24px] min-w-0 max-w-full gap-1 px-1 py-0 text-[11px] font-mono font-medium leading-none whitespace-nowrap",
+                      "h-[24px] min-w-0 max-w-full gap-1 px-1 py-0 text-micro font-mono font-medium leading-none whitespace-nowrap",
                       isHigh
                         ? "border-bear/65 bg-bear/20 text-bear hover:not-disabled:bg-bear/30 hover:not-disabled:text-bear"
                         : "border-warn/65 bg-warn/20 text-warn hover:not-disabled:bg-warn/30 hover:not-disabled:text-warn",
@@ -881,7 +881,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                       : formatPinBadgeLabel(pin)}
                   </Button>
                 } />
-                <PopoverContent side="top" className="w-80 max-w-[calc(100vw-1rem)] p-3 text-[11px]">
+                <PopoverContent side="top" className="w-80 max-w-[calc(100vw-1rem)] p-3 text-micro">
                   <div className="space-y-2">
                     {groupByDateAndTime(pin.events, (ev) => ev.at).map((g) =>
                       g.slots.map((slot) => (
@@ -889,7 +889,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                           key={`${g.date}-${slot.time}`}
                           className="space-y-1.5 border-b border-border/40 pb-2 last:border-b-0 last:pb-0"
                         >
-                          <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                          <div className="flex items-center justify-between gap-2 font-mono text-micro">
                             <span className="text-muted-foreground">{g.date}</span>
                             <span className="font-semibold text-primary">
                               {slot.time} {LABEL_UTC7}
@@ -919,7 +919,7 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                                   <div className="flex items-start gap-1.5">
                                     <span
                                       className={cn(
-                                        "mt-0.5 rounded px-1 py-0 text-[11px] font-mono font-semibold uppercase shrink-0",
+                                        "mt-0.5 rounded px-1 py-0 text-micro font-mono font-semibold uppercase shrink-0",
                                         ev.impact === "high"
                                           ? "bg-bear/20 text-bear"
                                           : "bg-warn/20 text-warn",
@@ -927,12 +927,12 @@ function NewsAxisStrip({ pins }: { pins: TimelineNewsPin[] }) {
                                     >
                                       {ev.currency}
                                     </span>
-                                    <span className="text-[12px] font-medium leading-snug text-foreground">
+                                    <span className="text-caption font-medium leading-snug text-foreground">
                                       {ev.title}
                                     </span>
                                   </div>
                                   {hasMetrics ? (
-                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
                                       <span>
                                         P:{" "}
                                         <strong className="font-semibold text-foreground/80">
@@ -1016,7 +1016,7 @@ function HourAxis({
   return (
     <div className={cn("relative flex select-none shrink-0 border-t border-border/50 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
       <div
-        className="w-(--tl-left) shrink-0 border-r border-border/50 flex items-center px-1.5 sm:px-3 font-mono text-[11px] leading-tight"
+        className="w-(--tl-left) shrink-0 border-r border-border/50 flex items-center px-1.5 sm:px-3 font-mono text-micro leading-tight"
       >
         <span className="font-medium text-primary">{LABEL_UTC7}</span>
       </div>
@@ -1026,7 +1026,7 @@ function HourAxis({
         {isInspecting ? (
           <div
             className={cn(
-              "pointer-events-none absolute top-2.5 z-30 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums",
+              "pointer-events-none absolute top-2.5 z-30 rounded-md px-1.5 py-0.5 font-mono text-micro font-semibold leading-none tabular-nums",
               isPinned
                 ? "border border-info/60 bg-info text-info-foreground"
                 : FROSTED_TOOLTIP_SURFACE,
@@ -1038,7 +1038,7 @@ function HourAxis({
         ) : hasLiveClock ? (
           <div
             className={cn(
-              "pointer-events-none absolute top-2.5 z-30 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums",
+              "pointer-events-none absolute top-2.5 z-30 rounded-md px-1.5 py-0.5 font-mono text-micro font-semibold leading-none tabular-nums",
               isClosed
                 ? "border border-border bg-muted text-muted-foreground"
                 : "bg-primary text-primary-foreground",
@@ -1083,7 +1083,7 @@ function HourAxis({
               <span
                 key={`v-${h}`}
                 className={cn(
-                  "absolute font-mono text-[11px] sm:text-xs font-medium tabular-nums leading-none text-muted-foreground",
+                  "absolute font-mono text-micro sm:text-xs font-medium tabular-nums leading-none text-muted-foreground",
                   badgeMin >= 0 && dist < 260 && "max-sm:hidden",
                 )}
                 style={{
@@ -1137,7 +1137,7 @@ function RightLiquidityScale({
         return (
           <span
             key={lvl}
-            className="pointer-events-none absolute right-2 translate-y-1/2 font-mono text-[11px] tabular-nums text-muted-foreground/75"
+            className="pointer-events-none absolute right-2 translate-y-1/2 font-mono text-micro tabular-nums text-muted-foreground/75"
             style={{ bottom: `${6 + (lvl / 100) * 82}%` }}
           >
             {lvl}%
@@ -1148,7 +1148,7 @@ function RightLiquidityScale({
       {hasLiveClock ? (
         <span
           className={cn(
-            "pointer-events-none absolute inset-x-1 translate-y-1/2 rounded-md px-1 py-0.5 text-center font-mono text-[11px] font-semibold tabular-nums leading-none",
+            "pointer-events-none absolute inset-x-1 translate-y-1/2 rounded-md px-1 py-0.5 text-center font-mono text-micro font-semibold tabular-nums leading-none",
             isInspecting
               ? isPinned
                 ? "bg-info text-info-foreground"
@@ -1354,7 +1354,7 @@ export function SessionTimeline({
             <div
               className="w-(--tl-left) shrink-0 border-r border-border/50 dark:border-white/[0.08] bg-transparent flex items-end px-1.5 sm:px-3 pb-2 select-none"
             >
-              <span className="font-mono text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+              <span className="font-mono text-micro font-medium text-muted-foreground whitespace-nowrap">
                 <span className="sm:hidden">Liq</span>
                 <span className="hidden sm:inline">{isVi ? "Liq 24H" : "24H liq"}</span>
               </span>

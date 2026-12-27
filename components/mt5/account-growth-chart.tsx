@@ -243,12 +243,12 @@ export function AccountGrowthChart({
             className={cn("size-3.5 shrink-0", isPositive ? "text-bull" : "text-bear")}
             aria-hidden="true"
           />
-          <Frame.Title className="text-xs font-bold uppercase tracking-[0.06em] text-foreground">
+          <Frame.Title className="text-xs font-bold text-foreground">
             {isVi ? "Đường Tăng Trưởng" : "Growth Curve"}
           </Frame.Title>
           <span
             className={cn(
-              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold tabular-nums",
+              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-micro font-mono font-semibold tabular-nums",
               isPositive ? "bg-bull/12 text-bull" : "bg-bear/12 text-bear",
             )}
           >
@@ -268,7 +268,7 @@ export function AccountGrowthChart({
               size="xs"
               aria-pressed={mode === "pnl"}
               onClick={() => setMode("pnl")}
-              className="h-6 px-2.5 text-[11px] font-medium"
+              className="h-6 px-2.5 text-micro font-medium"
             >
               PnL
             </Button>
@@ -278,7 +278,7 @@ export function AccountGrowthChart({
               size="xs"
               aria-pressed={mode === "equity"}
               onClick={() => setMode("equity")}
-              className="h-6 px-2.5 text-[11px] font-medium"
+              className="h-6 px-2.5 text-micro font-medium"
             >
               Equity
             </Button>
@@ -337,7 +337,7 @@ export function AccountGrowthChart({
           )}
         >
           <div>
-            <div className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Lợi nhuận ròng" : "Net PnL"}
             </div>
             <div
@@ -351,7 +351,7 @@ export function AccountGrowthChart({
           </div>
 
           <div>
-            <div className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Tỷ lệ thắng" : "Win Rate"}
             </div>
             <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bull mt-0.5 flex items-baseline gap-1 min-w-0">
@@ -367,7 +367,7 @@ export function AccountGrowthChart({
           </div>
 
           <div>
-            <div className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Tổng lệnh" : "Trades"}
             </div>
             <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-foreground mt-0.5 truncate">
@@ -380,7 +380,7 @@ export function AccountGrowthChart({
           </div>
 
           <div>
-            <div className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Đỉnh lãi" : "Peak"}
             </div>
             <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bull mt-0.5 truncate">
@@ -389,7 +389,7 @@ export function AccountGrowthChart({
           </div>
 
           <div>
-            <div className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Đáy thấp" : "Lowest"}
             </div>
             <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bear mt-0.5 truncate">
@@ -402,7 +402,7 @@ export function AccountGrowthChart({
           </div>
 
           <div>
-            <div className="text-micro font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+            <div className="text-micro font-semibold text-muted-foreground truncate">
               Max DD
             </div>
             <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-warn mt-0.5 truncate">

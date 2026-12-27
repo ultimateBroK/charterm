@@ -338,7 +338,7 @@ export function TelegramConfigPanel({
           <span className="whitespace-normal">{m.tgBotTokenLabel}</span>
         </Label>
         {config.botToken && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-bull whitespace-nowrap shrink-0">
+          <span className="inline-flex items-center gap-1 text-micro font-mono text-bull whitespace-nowrap shrink-0">
             <CheckIcon className="size-3" aria-hidden="true" />
             {isVi ? "Đã nạp" : "Loaded"}
           </span>
@@ -371,7 +371,7 @@ export function TelegramConfigPanel({
           />
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="text-micro text-muted-foreground leading-relaxed">
         {isVi
           ? "Token từ @BotFather — chỉ đọc số dư & gửi thông báo, không tự vào lệnh."
           : "Token from @BotFather — read-only alerts & chart snapshots, never executes orders."}
@@ -386,7 +386,7 @@ export function TelegramConfigPanel({
           <SendIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span className="whitespace-normal">{m.tgChatIdsLabel}</span>
         </Label>
-        <span className="text-[11px] text-muted-foreground font-mono whitespace-nowrap shrink-0">
+        <span className="text-micro text-muted-foreground font-mono whitespace-nowrap shrink-0">
           {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh bật" : "active"}
         </span>
       </div>
@@ -472,7 +472,7 @@ export function TelegramConfigPanel({
             {m.tgManualPushSectionTitle}
           </span>
         </div>
-        <Badge variant="info" size="sm" dot className="font-mono text-[11px] shrink-0">
+        <Badge variant="info" size="sm" dot className="font-mono text-micro shrink-0">
           MT5 Live
         </Badge>
       </div>
@@ -508,7 +508,7 @@ export function TelegramConfigPanel({
             size="sm"
             onClick={() => handleRunRealDispatch("positions")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
+            className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
           >
             <SendIcon className="size-3.5 text-info shrink-0" />
             <span>{isVi ? "Tóm tắt" : "Summary"}</span>
@@ -519,7 +519,7 @@ export function TelegramConfigPanel({
             size="sm"
             onClick={() => handleRunRealDispatch("growth")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
+            className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
           >
             <TrendingUpIcon className="size-3.5 text-bull shrink-0" />
             <span>{isVi ? "Tăng trưởng" : "Growth"}</span>
@@ -538,7 +538,7 @@ export function TelegramConfigPanel({
         </>
       }
       headerRight={
-        <Badge variant="secondary" size="sm" className="font-mono text-[11px] shrink-0">
+        <Badge variant="secondary" size="sm" className="font-mono text-micro shrink-0">
           Test
         </Badge>
       }
@@ -551,7 +551,7 @@ export function TelegramConfigPanel({
           size="sm"
           onClick={() => handleRunTestAlert("ping")}
           disabled={testLoading || !config.botToken || !hasValidChatId}
-          className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
+          className="h-9 gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
         >
           {testLoading ? (
             <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="shrink-0 text-primary" />
@@ -566,7 +566,7 @@ export function TelegramConfigPanel({
           size="sm"
           onClick={handleTestChart}
           disabled={chartLoading || !config.botToken || !hasValidChatId}
-          className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
+          className="h-9 gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
         >
           <ImageIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span>{chartLoading ? "..." : "Chart"}</span>
@@ -577,14 +577,14 @@ export function TelegramConfigPanel({
           size="sm"
           onClick={() => handleSendPositionCharts(true)}
           disabled={demoPosLoading || !config.botToken || !hasValidChatId}
-          className="h-9 gap-1 px-1 text-[12px] font-medium shadow-none max-sm:[&>svg]:hidden"
+          className="h-9 gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
         >
           <FlaskConicalIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span>{demoPosLoading ? "..." : "Demo"}</span>
         </Button>
       </div>
 
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="text-micro text-muted-foreground leading-relaxed">
         {isVi
           ? "Kiểm tra kết nối Bot, gửi ảnh nến mẫu hoặc đẩy kịch bản lệnh demo vào các kênh đang bật."
           : "Verify bot delivery with a quick ping, sample chart render, or simulated demo position alert."}
@@ -612,7 +612,7 @@ export function TelegramConfigPanel({
             { value: "en", label: "English" },
           ]}
         >
-          <Select.Trigger size="sm" className="h-8 w-[132px] text-[11px] px-2 shadow-none">
+          <Select.Trigger size="sm" className="h-8 w-[132px] text-micro px-2 shadow-none">
             <GlobeIcon className="size-3 text-muted-foreground mr-1 shrink-0" />
             <Select.Value />
           </Select.Trigger>
@@ -734,7 +734,7 @@ export function TelegramConfigPanel({
       badge={
         <div className="flex items-center gap-1.5 flex-wrap">
           {isConfigured ? (
-            <Badge variant="success" size="sm" dot className="font-mono text-[11px]">
+            <Badge variant="success" size="sm" dot className="font-mono text-micro">
               {configSource === "server"
                 ? isVi
                   ? `Đã đồng bộ · ${selectedChannels.length} kênh`
@@ -744,7 +744,7 @@ export function TelegramConfigPanel({
                   : `Configured · ${selectedChannels.length} ch`}
             </Badge>
           ) : (
-            <Badge variant="warning" size="sm" className="font-mono text-[11px]">
+            <Badge variant="warning" size="sm" className="font-mono text-micro">
               {isVi ? "Chưa cấu hình" : "Not configured"}
             </Badge>
           )}

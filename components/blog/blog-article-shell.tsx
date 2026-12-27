@@ -152,7 +152,7 @@ export function ArticleSection({
         className="space-y-3"
       >
         {(displayCategoryBadge || (displaySectionBadge && !isNumericBadge)) && (
-          <div className="flex flex-wrap items-center gap-2 text-[13px] font-sans font-medium tracking-[0.02em] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-body font-sans font-medium tracking-[0.02em] text-muted-foreground">
             {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
             {displaySectionBadge && !isNumericBadge && (
               <span className={cn("font-semibold", theme.text)}>{displaySectionBadge}</span>
@@ -522,7 +522,7 @@ export function ArticlePillarCard({
     >
       <Card.Header className="px-[12px] sm:px-[16px] pt-0 pb-[10px] border-b border-border-subtle">
         <div className="space-y-1.5">
-          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono uppercase tracking-[0.04em]">
+          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono ">
             {badgeText}
           </Badge>
           <Card.Title as="h3" className="font-serif text-[1.14em] sm:text-[1.22em] font-semibold tabular-nums tracking-[-0.014em] leading-snug">
@@ -574,7 +574,7 @@ export function ArticleEpigraph({
       transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
       className={cn("editorial-epigraph py-1 ps-[16px] space-y-2", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-sans font-medium tracking-[0.02em] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-body font-sans font-medium tracking-[0.02em] text-muted-foreground">
         <span className="inline-flex items-center gap-2 min-w-0">
           {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
           <span>{kicker}</span>
@@ -584,7 +584,7 @@ export function ArticleEpigraph({
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] font-mono normal-case tracking-normal text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline shrink-0"
+            className="inline-flex items-center gap-1 text-micro font-mono normal-case tracking-normal text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline shrink-0"
           >
             <ExternalLinkIcon className="size-3" />
             <span>{sourceLabel}</span>
@@ -660,7 +660,7 @@ export function ArticleQuote({
         </div>
 
         <figcaption className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-2 text-[13px] font-sans text-muted-foreground">
+          <span className="inline-flex items-center gap-2 text-body font-sans text-muted-foreground">
             <span aria-hidden="true" className="w-4 h-px bg-border-strong" />
             <QuoteIcon className="size-3.5 text-muted-foreground/75 shrink-0" />
             <span>{context || "Trích dẫn"}</span>
@@ -754,8 +754,8 @@ export function ArticleImage({
       )}
 
       {caption && (
-        <figcaption className="flex items-baseline gap-2.5 font-sans text-[13px] leading-relaxed text-muted-foreground pt-1">
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground/75 shrink-0">
+        <figcaption className="flex items-baseline gap-2.5 font-sans text-body leading-relaxed text-muted-foreground pt-1">
+          <span className="font-mono text-micro text-muted-foreground/75 shrink-0">
             Hình
           </span>
           <span className="text-pretty">{caption}</span>
@@ -796,7 +796,7 @@ export function ArticleCodeBlock({
       )}
     >
       <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border-subtle bg-muted/40">
-        <span className="font-sans text-[13px] font-medium text-muted-foreground leading-snug">
+        <span className="font-sans text-body font-medium text-muted-foreground leading-snug">
           {title || language || "CODE"}
         </span>
         <Button variant="ghost" size="xs" onClick={handleCopy} className="shrink-0">
@@ -813,7 +813,7 @@ export function ArticleCodeBlock({
           )}
         </Button>
       </div>
-      <pre className="overflow-x-auto whitespace-pre-wrap sm:whitespace-pre p-[12px] text-[13px] sm:text-[15px] leading-[1.65] font-mono text-foreground/90">
+      <pre className="overflow-x-auto whitespace-pre-wrap sm:whitespace-pre p-[12px] text-body sm:text-[15px] leading-[1.65] font-mono text-foreground/90">
         <code>{code}</code>
       </pre>
     </div>
@@ -1467,7 +1467,7 @@ export function BlogArticleShell({
           >
             <TableOfContents.Link
               href={`#${item.id}`}
-              className="block py-[5px] font-sans text-[13.5px] leading-[1.35] min-w-0"
+              className="block py-[5px] font-sans text-heading leading-[1.35] min-w-0"
               title={item.rawLabel}
             >
               {renderTocItemContent(item)}
@@ -1607,7 +1607,7 @@ export function BlogArticleShell({
       )}
     >
       <div className="shrink-0">
-        <div className="flex items-center gap-2 text-[13px] font-normal text-muted-foreground">
+        <div className="flex items-center gap-2 text-body font-normal text-muted-foreground">
           <AlignLeftIcon className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
           <span>Mục lục</span>
         </div>

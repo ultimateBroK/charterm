@@ -108,7 +108,7 @@ export function ProprMarginDialog({
                       variant={draftMode === mode ? "secondary" : "ghost"}
                       data-active={draftMode === mode || undefined}
                       onClick={() => setDraftMode(mode)}
-                      className="h-6 px-2.5 text-[11px] capitalize backdrop-blur-none"
+                      className="h-6 px-2.5 text-micro capitalize backdrop-blur-none"
                     >
                       {mode === "isolated" ? "Isolated" : "Cross"}
                     </Button>
@@ -117,7 +117,7 @@ export function ProprMarginDialog({
               )}
             </div>
             {isHip3OnlyIsolated && (
-              <p className="text-[11px] text-muted-foreground leading-snug">
+              <p className="text-micro text-muted-foreground leading-snug">
                 {isVi
                   ? "Thị trường HIP-3 này chỉ hỗ trợ ký quỹ Isolated."
                   : "This market only supports isolated margin."}
@@ -174,7 +174,7 @@ export function ProprMarginDialog({
               }}
             />
 
-            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground px-0.5">
+            <div className="flex items-center justify-between text-micro font-mono text-muted-foreground px-0.5">
               {ticks.map((t) => (
                 <button
                   key={t}
@@ -199,7 +199,7 @@ export function ProprMarginDialog({
                   ? `Dùng đòn bẩy tối đa cho ${assetBase}`
                   : `Use max leverage for ${assetBase}`}
               </span>
-              <Badge variant="warning" size="sm" className="text-[9px] font-bold px-1 h-4">
+              <Badge variant="warning" size="sm" className="text-micro font-bold px-1 h-4">
                 BETA
               </Badge>
             </div>
@@ -220,7 +220,7 @@ export function ProprMarginDialog({
           </div>
 
           {/* Warning notice */}
-          <div className="flex items-start gap-2 rounded-lg border border-border-subtle bg-muted/25 p-2.5 text-[11px] text-muted-foreground leading-relaxed">
+          <div className="flex items-start gap-2 rounded-lg border border-border-subtle bg-muted/25 p-2.5 text-micro text-muted-foreground leading-relaxed">
             <AlertTriangleIcon className="size-3.5 text-warn shrink-0 mt-0.5" />
             <span>
               {isVi

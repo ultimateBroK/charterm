@@ -123,7 +123,7 @@ export function ShadowPulseBand({
                   )}
                 </Kpi.Value>
                 {totalTrades > 0 && (
-                  <span className="text-[11px] font-mono text-muted-foreground">/100</span>
+                  <span className="text-micro font-mono text-muted-foreground">/100</span>
                 )}
               </Kpi.Content>
 
@@ -141,7 +141,7 @@ export function ShadowPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="font-mono whitespace-normal">
                 {cleanCount} {isVi ? "đúng chuẩn" : "clean"}
               </span>
@@ -185,7 +185,7 @@ export function ShadowPulseBand({
               </Kpi.Value>
             </Kpi.Content>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-x-2 gap-y-0.5">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 tabular-nums gap-x-2 gap-y-0.5">
               <span className="font-mono whitespace-nowrap">
                 {isVi ? "Thực" : "Actual"}{" "}
                 <Micro.Mono
@@ -259,7 +259,7 @@ export function ShadowPulseBand({
               )}
             </Kpi.Content>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="whitespace-normal">
                 {topBias
                   ? isVi
@@ -309,7 +309,7 @@ export function ShadowPulseBand({
                   </Kpi.Value>
                   <span className="text-xs font-mono text-muted-foreground">/{totalTrades}</span>
                 </div>
-                <span className="text-[11px] font-mono text-muted-foreground">M30</span>
+                <span className="text-micro font-mono text-muted-foreground">M30</span>
               </Kpi.Content>
 
               <Progress
@@ -320,7 +320,7 @@ export function ShadowPulseBand({
               />
             </div>
 
-            <Kpi.Footer className="flex-wrap justify-between text-[11px] pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
+            <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 tabular-nums gap-1.5">
               <span className="whitespace-normal font-mono">
                 {isAllVerified
                   ? isVi

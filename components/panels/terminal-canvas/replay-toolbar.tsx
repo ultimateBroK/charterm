@@ -98,7 +98,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
               isPlaying ? "text-primary" : "text-muted-foreground",
             )}
           />
-          <span className="hidden 2xl:inline font-mono text-[11px] font-semibold tracking-wider uppercase text-foreground/85">
+          <span className="hidden 2xl:inline font-mono text-micro font-semibold r text-foreground/85">
             Replay
           </span>
         </div>
@@ -181,7 +181,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
                 aria-checked={active}
                 onClick={() => setSpeedMs(speed.ms)}
                 className={cn(
-                  "h-7 sm:h-6 px-1.5 sm:px-2 rounded-[6px] font-mono text-[11px] tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation whitespace-nowrap cursor-pointer",
+                  "h-7 sm:h-6 px-1.5 sm:px-2 rounded-md font-mono text-micro tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation whitespace-nowrap cursor-pointer",
                   active
                     ? "bg-card dark:bg-foreground/[0.15] text-foreground font-semibold shadow-xs ring-1 ring-foreground/10 dark:ring-foreground/[0.18]"
                     : "text-muted-foreground hover:text-foreground",
@@ -218,7 +218,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 font-mono text-[11px] leading-none tabular-nums whitespace-nowrap shrink-0">
+        <div className="flex items-center gap-1.5 font-mono text-micro leading-none tabular-nums whitespace-nowrap shrink-0">
           {timeParts && (
             <span
               className="inline-flex items-center gap-1 text-foreground"

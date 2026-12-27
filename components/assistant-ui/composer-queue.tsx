@@ -59,7 +59,7 @@ export const ComposerQueue: FC<ComposerQueueProps> = ({
               "text-muted-foreground hover:bg-muted/50",
             )}
           >
-            <span className="py-2 font-mono text-[11px] tabular-nums">{index + 1}</span>
+            <span className="py-2 font-mono text-micro tabular-nums">{index + 1}</span>
             <span className="min-w-0 flex-1 py-2 text-foreground [overflow-wrap:anywhere]">{item.text}</span>
             <TooltipIconButton
               tooltip={t.chat.queueRemove}

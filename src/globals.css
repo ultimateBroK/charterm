@@ -167,7 +167,9 @@
   --hud-glass-sheen: none;
   --hud-tile-sheen: none;
 
-  /* Chat column + embedded tool panels (thread can override) */
+  /* Shared outer container width across hubs (Macro, Portfolio, Chat, Blog) */
+  --page-max-width: 1440px;
+  /* Chat column + embedded tool panels */
   --thread-max-width: 56rem;
 
   --background: oklch(0.964 0.005 240);
@@ -666,11 +668,12 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
       flex-direction: column;
     }
   }
-  /* Shared edges for the masthead, spotlight, filters, article grid and reader banner. */
+  /* Shared outer container edges across Macro, Portfolio, Chat, and Blog. */
+  .desk-page-width,
   .blog-page-width {
     --blog-edge: clamp(16px, 2.8vw, 40px);
     width: 100%;
-    max-width: 1440px;
+    max-width: var(--page-max-width, 1440px);
     margin-inline: auto;
     padding-inline: var(--blog-edge);
   }

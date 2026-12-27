@@ -298,7 +298,7 @@ export function TradingTable<T>({
                   }
                   className={cn(
                     "select-none font-sans font-medium text-muted-foreground",
-                    isTerminal ? "h-6 text-[11px]" : "h-7.5 text-[11px]",
+                    isTerminal ? "h-6 text-micro" : "h-7.5 text-micro",
                     col.sortable ? "p-0" : isTerminal ? "px-2 py-0" : "px-3 py-1",
                     col.headerClassName,
                   )}
@@ -450,7 +450,7 @@ function CompactRows<T>({
   return (
     <div role={scrollLabel ? "region" : undefined} aria-label={scrollLabel}
       style={{ maxHeight }} className="min-h-0 overflow-y-auto scrollbar-thin text-xs tabular-nums">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-card px-2 py-1 text-[11px] text-muted-foreground">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-card px-2 py-1 text-micro text-muted-foreground">
         <span>{title(first)}</span>
         {sortable.length > 0 && (
           <select

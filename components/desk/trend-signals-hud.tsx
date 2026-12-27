@@ -213,7 +213,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
             {isVi ? "UY TÍN TÍN HIỆU" : "SIGNAL STATS"}
           </span>
           {!expanded ? (
-            <span className="flex items-center gap-1 font-mono text-[0.625rem] tabular-nums whitespace-nowrap">
+            <span className="flex items-center gap-1 font-mono text-micro tabular-nums whitespace-nowrap">
               <span className={cn("font-bold", netColor)}>{formatSignedR(stats.netR)}</span>
               <span className="text-muted-foreground font-semibold">
                 {stats.winRatePct}% · {stats.totalSignals}
@@ -222,7 +222,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
           ) : (
             <span
               className={cn(
-                "inline-flex items-center rounded border px-1 py-0.5 font-mono text-[0.5rem] font-bold leading-none tracking-wide shrink-0",
+                "inline-flex items-center rounded border px-1 py-0.5 font-mono text-micro font-bold leading-none tracking-wide shrink-0",
                 cred.pillClass,
               )}
             >
@@ -298,56 +298,56 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
             {/* Band 1: 4-cell KPI strip */}
             <div className="grid grid-cols-4 divide-x divide-border/75 dark:divide-white/10 font-mono tabular-nums">
               <div className="px-2 py-1">
-                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
+                <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   {isVi ? "Tổng R" : "Net R"}
                 </div>
                 <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", netColor)}>
                   {formatSignedR(stats.netR)}
                 </div>
-                <div className="text-[0.53125rem] font-medium text-muted-foreground truncate leading-tight">
+                <div className="text-micro font-medium text-muted-foreground truncate leading-tight">
                   {stats.totalSignals} {isVi ? "lệnh" : "sig"}
                 </div>
               </div>
 
               <div className="px-2 py-1">
-                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
+                <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   {isVi ? "Thắng" : "WR TP1+"}
                 </div>
                 <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", wrGood ? "text-bull" : "text-bear")}>
                   {stats.winRatePct}%
                 </div>
-                <div className="text-[0.53125rem] font-medium text-muted-foreground truncate leading-tight">
+                <div className="text-micro font-medium text-muted-foreground truncate leading-tight">
                   {stats.tp1Hits}/{stats.totalSignals}
                 </div>
               </div>
 
               <div className="px-2 py-1">
-                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
+                <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   Split
                 </div>
                 <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", splitColor)}>
                   {formatSignedR(stats.splitNetR)}
                 </div>
-                <div className="text-[0.53125rem] font-semibold text-foreground/85 truncate leading-tight">
+                <div className="text-micro font-semibold text-foreground/85 truncate leading-tight">
                   PF {stats.splitProfitFactor}
                 </div>
               </div>
 
               <div className="px-2 py-1">
-                <div className="text-[0.53125rem] font-semibold uppercase tracking-wide text-muted-foreground leading-tight">
+                <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   SL / BE
                 </div>
                 <div className={cn("font-bold leading-tight text-bear whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]")}>
                   {stats.slRatePct}%
                 </div>
-                <div className="text-[0.53125rem] font-semibold text-info truncate leading-tight">
+                <div className="text-micro font-semibold text-info truncate leading-tight">
                   BE {stats.beRatePct}%
                 </div>
               </div>
             </div>
 
             {/* Band 2: Ratio bar + compact TP/SL breakdown */}
-            <div className={cn("px-2.5 py-1 font-mono tabular-nums", compact ? "text-[0.59375rem]" : "text-[0.625rem]")}>
+            <div className={cn("px-2.5 py-1 font-mono tabular-nums", compact ? "text-micro" : "text-micro")}>
               {stats.totalSignals > 0 ? (
                 <div
                   className="mb-1 flex h-1 w-full overflow-hidden rounded-full bg-muted"
@@ -405,12 +405,12 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
 
             {/* Band 3: Active / Latest TP-SL Plan */}
             {currentTrade ? (
-              <div className={cn("px-2.5 py-1 font-mono tabular-nums", compact ? "text-[0.59375rem]" : "text-[0.625rem]")}>
+              <div className={cn("px-2.5 py-1 font-mono tabular-nums", compact ? "text-micro" : "text-micro")}>
                 <div className="flex items-center justify-between gap-1.5 whitespace-nowrap">
                   <div className="flex items-center gap-1 shrink-0">
                     <span
                       className={cn(
-                        "inline-flex items-center rounded px-1 py-0.5 text-[0.5rem] font-bold leading-none tracking-wide",
+                        "inline-flex items-center rounded px-1 py-0.5 text-micro font-bold leading-none tracking-wide",
                         currentTrade.isLong
                           ? "bg-bull text-bull-foreground"
                           : "bg-bear text-bear-foreground",
@@ -420,7 +420,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                     </span>
                     <span
                       className={cn(
-                        "inline-flex items-center rounded border px-1 py-0.5 text-[0.5rem] font-bold leading-none",
+                        "inline-flex items-center rounded border px-1 py-0.5 text-micro font-bold leading-none",
                         currentTrade.isActive
                           ? "bg-info/15 text-info border-info/45"
                           : currentTrade.slHit

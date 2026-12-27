@@ -282,7 +282,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
               />
             </Kpi.Value>
           </Kpi.Stat>
-          <Stat.Badge className="px-2 py-0.5 text-[11px] font-mono shrink-0">
+          <Stat.Badge className="px-2 py-0.5 text-micro font-mono shrink-0">
             {remainingRText}
           </Stat.Badge>
         </Kpi.Content>

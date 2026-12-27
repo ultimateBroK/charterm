@@ -428,7 +428,7 @@ export function TradingSoundSection({
             </Label>
             <div className="flex items-center gap-2">
               {voiceStatus !== "idle" && (
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-mono text-primary">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-micro font-mono text-primary">
                   {voiceStatus === "loading" ? (
                     <Spinner variant="dither" size="sm" className="size-3" aria-hidden="true" role={undefined} />
                   ) : (
@@ -451,7 +451,7 @@ export function TradingSoundSection({
                 size="xs"
                 disabled={!sound.enabled}
                 onClick={() => void handleDemoSequence()}
-                className="h-8 sm:h-7 px-2.5 text-[11px] gap-1.5"
+                className="h-8 sm:h-7 px-2.5 text-micro gap-1.5"
               >
                 {demoPlaying ? (
                   <>
@@ -491,7 +491,7 @@ export function TradingSoundSection({
                   <span className="text-xs font-medium">
                     {packMeta.name}
                   </span>
-                  <span className="text-[11px] text-muted-foreground shrink-0">
+                  <span className="text-micro text-muted-foreground shrink-0">
                     {packMeta.tag}
                   </span>
                 </button>
@@ -499,7 +499,7 @@ export function TradingSoundSection({
             })}
           </div>
 
-          <p className="text-[11px] text-muted-foreground leading-snug">
+          <p className="text-micro text-muted-foreground leading-snug">
             {isVi ? activePackMeta.descVi : activePackMeta.descEn}
           </p>
         </div>
@@ -533,7 +533,7 @@ export function TradingSoundSection({
                 >
                   {isVi ? "Đọc giọng nói sau âm thanh" : "Voice callout after sound"}
                 </Label>
-                <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                   {isVi
                     ? "Hết tiếng chuông mới đọc sự kiện + cặp tiền MT5"
                     : "Speaks the MT5 event and symbol cleanly after the chime ends"}
@@ -567,7 +567,7 @@ export function TradingSoundSection({
                     >
                       {isVi ? "Đọc kèm giá khớp & TP/SL" : "Speak price & TP/SL levels"}
                     </Label>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                    <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                       {isVi
                         ? `VD: giá ${previewPrice}, TP ${previewTp}, SL ${previewSl}`
                         : `e.g. at ${previewPrice}, TP ${previewTp}, SL ${previewSl}`}
@@ -594,7 +594,7 @@ export function TradingSoundSection({
                     >
                       {isVi ? "Đọc kèm Lãi/Lỗ khi đóng lệnh" : "Speak realized P/L on close"}
                     </Label>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                    <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                       {isVi ? 'VD: "lãi 125 đô" / "lỗ 48 đô"' : 'e.g. "plus 125 dollars" / "minus 48"'}
                     </p>
                   </div>
@@ -619,7 +619,7 @@ export function TradingSoundSection({
                     >
                       {isVi ? "Đọc riêng từng loại lệnh" : "Speak distinct order types"}
                     </Label>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                    <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                       Market · Limit · Stop · Stop Limit · Chase
                     </p>
                   </div>
@@ -652,7 +652,7 @@ export function TradingSoundSection({
                     >
                       {isVi ? "Báo đặt & huỷ lệnh chờ" : "Pending & cancel alerts"}
                     </Label>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                    <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                       {isVi
                         ? "Limit / Stop / Stop Limit / Chase đặt & huỷ"
                         : "Open / Cancelled Limit · Stop · Chase"}
@@ -681,7 +681,7 @@ export function TradingSoundSection({
               <div className="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3 gap-2.5">
                 {/* TTS Engine */}
                 <div className="space-y-1.5 min-w-0">
-                  <Label className="text-[11px] font-medium text-muted-foreground block">
+                  <Label className="text-micro font-medium text-muted-foreground block">
                     {isVi ? "Model đọc" : "TTS Engine"}
                   </Label>
                   <ButtonGroup className="w-full *:flex-1">
@@ -705,7 +705,7 @@ export function TradingSoundSection({
                             ignoreCustomClip: true,
                           });
                         }}
-                        className="h-8 sm:h-7 px-2 text-[11px] font-medium touch-manipulation"
+                        className="h-8 sm:h-7 px-2 text-micro font-medium touch-manipulation"
                       >
                         {eng.label}
                       </Button>
@@ -715,7 +715,7 @@ export function TradingSoundSection({
 
                 {/* Voice Language */}
                 <div className="space-y-1.5 min-w-0">
-                  <Label className="text-[11px] font-medium text-muted-foreground block">
+                  <Label className="text-micro font-medium text-muted-foreground block">
                     {isVi ? "Ngôn ngữ giọng" : "Voice Language"}
                   </Label>
                   <ButtonGroup className="w-full *:flex-1">
@@ -734,7 +734,7 @@ export function TradingSoundSection({
                             ignoreCustomClip: true,
                           });
                         }}
-                        className="h-8 sm:h-7 px-2 text-[11px] font-mono uppercase touch-manipulation"
+                        className="h-8 sm:h-7 px-2 text-micro font-mono uppercase touch-manipulation"
                       >
                         {lang === "en" ? "EN" : "VI"}
                       </Button>
@@ -744,7 +744,7 @@ export function TradingSoundSection({
 
                 {/* Speech Speed */}
                 <div className="space-y-1.5 min-w-0 @sm:col-span-2 @lg:col-span-1">
-                  <Label className="text-[11px] font-medium text-muted-foreground block">
+                  <Label className="text-micro font-medium text-muted-foreground block">
                     {isVi ? "Tốc độ đọc" : "Speech speed"}
                   </Label>
                   <ButtonGroup className="w-full *:flex-1">
@@ -765,7 +765,7 @@ export function TradingSoundSection({
                               ignoreCustomClip: true,
                             });
                           }}
-                          className="h-8 sm:h-7 px-1.5 text-[11px] font-mono tabular-nums touch-manipulation"
+                          className="h-8 sm:h-7 px-1.5 text-micro font-mono tabular-nums touch-manipulation"
                         >
                           {spd.toFixed(1)}x
                         </Button>
@@ -778,11 +778,11 @@ export function TradingSoundSection({
               {/* Local Neural Voice Picker */}
               {voiceOptions.length > 0 && (
                 <div className="space-y-1.5">
-                  <Label className="text-[11px] font-medium text-muted-foreground block">
+                  <Label className="text-micro font-medium text-muted-foreground block">
                     {sound.voiceLang === "vi"
                       ? isVi
-                        ? "Giọng tiếng Việt (Piper Neural · Offline 100%)"
-                        : "Vietnamese Voice (Piper Neural · Offline)"
+                        ? "Giọng tiếng Việt (Piper · Offline 100%)"
+                        : "Vietnamese Voice (Piper · Offline)"
                       : isVi
                         ? "Giọng Kokoro-82M FP32 (Offline 100%)"
                         : "Kokoro-82M FP32 Voice (Offline)"}
@@ -808,7 +808,7 @@ export function TradingSoundSection({
                             });
                           }}
                           className={cn(
-                            "min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1.5 text-[11px] font-medium text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1.5 text-micro font-medium text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             SETTINGS_OPTION,
                           )}
                         >
@@ -854,7 +854,7 @@ export function TradingSoundSection({
                       <Label className="w-auto text-xs font-medium">
                         {isVi ? "Nghe thử theo loại lệnh" : "Voice previews by order type"}
                       </Label>
-                      <span className="text-[11px] font-mono text-muted-foreground/80">
+                      <span className="text-micro font-mono text-muted-foreground/80">
                         {isVi ? "Chọn lệnh để nghe và xem thông báo" : "Select an order to hear and preview the alert"}
                       </span>
                     </div>
@@ -869,13 +869,13 @@ export function TradingSoundSection({
                             disabled={!sound.enabled}
                             onClick={() => previewOrderPreset(preset)}
                             className={cn(
-                              "inline-flex items-center gap-1.5 min-h-[30px] rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45",
+                              "inline-flex items-center gap-1.5 min-h-[30px] rounded-lg border px-2 py-1 text-micro font-medium transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-45",
                               SETTINGS_SEGMENT,
                             )}
                           >
                             <PlayIcon className="size-2.5 shrink-0 opacity-75" />
                             <span>{isVi ? preset.labelVi : preset.labelEn}</span>
-                            <span className="text-[11px] font-mono uppercase opacity-65">
+                            <span className="text-micro font-mono uppercase opacity-65">
                               {preset.badge}
                             </span>
                           </button>
@@ -883,7 +883,7 @@ export function TradingSoundSection({
                       })}
                     </div>
                     {samplePhrase && (
-                      <p className={cn("rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-foreground/85 leading-snug", FROSTED_PANEL_SUBCARD)}>
+                      <p className={cn("rounded-lg px-2.5 py-1.5 text-micro font-mono text-foreground/85 leading-snug", FROSTED_PANEL_SUBCARD)}>
                         “{samplePhrase}”
                       </p>
                     )}
@@ -905,7 +905,7 @@ export function TradingSoundSection({
             <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
               {isVi ? "Tùy chỉnh 8 sự kiện chi tiết" : "Customize 8 trade events"}
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground shrink-0">
+            <span className="flex items-center gap-1.5 text-micro font-mono text-muted-foreground shrink-0">
               <span>{enabledEventsCount}/8</span>
               <ToggleChevron open={eventsExpanded} className="size-4" />
             </span>
@@ -963,7 +963,7 @@ export function TradingSoundSection({
             <span className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
               {isVi ? "Import file .wav gốc (MT4/MT5 / NinjaTrader)" : "Import native .wav (MT4/MT5 / NinjaTrader)"}
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground shrink-0">
+            <span className="flex items-center gap-1.5 text-micro font-mono text-muted-foreground shrink-0">
               {customCount > 0 && <span className="text-primary">{customCount} file</span>}
               <ToggleChevron open={importExpanded} className="size-4" />
             </span>
@@ -971,7 +971,7 @@ export function TradingSoundSection({
 
           <CollapsibleContent open={importExpanded} innerClassName={cn("rounded-lg border-dashed p-3 space-y-2", FROSTED_PANEL_SUBCARD)}>
               <div className="flex flex-col @sm:flex-row @sm:items-center justify-between gap-2.5">
-                <p className="text-[11px] text-muted-foreground leading-snug">
+                <p className="text-micro text-muted-foreground leading-snug">
                   {isVi
                     ? "Chọn nhiều file trong MetaTrader 5/Sounds/ hoặc NinjaTrader 8/sounds/ để tự động gán."
                     : "Pick multiple files from MetaTrader 5/Sounds/ or NinjaTrader 8/sounds/ to auto-map."}
@@ -1009,7 +1009,7 @@ export function TradingSoundSection({
                     size="xs"
                     disabled={!sound.enabled}
                     onClick={() => bulkInputRef.current?.click()}
-                    className="h-8 sm:h-7 px-3 text-[11px] gap-1.5"
+                    className="h-8 sm:h-7 px-3 text-micro gap-1.5"
                   >
                     <FolderUpIcon className="size-3.5" aria-hidden="true" />
                     <span>{isVi ? "Import .wav" : "Import .wav"}</span>
@@ -1017,7 +1017,7 @@ export function TradingSoundSection({
                 </div>
               </div>
               {importNotice && (
-                <p className="text-[11px] text-primary leading-snug">{importNotice}</p>
+                <p className="text-micro text-primary leading-snug">{importNotice}</p>
               )}
           </CollapsibleContent>
         </div>

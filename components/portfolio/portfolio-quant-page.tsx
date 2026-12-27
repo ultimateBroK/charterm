@@ -92,7 +92,7 @@ function PortfolioContent() {
   return (
     <div
       data-amoled-cards="true"
-      className="flex flex-col space-y-1.5 pb-0 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
+      className="desk-page-width flex flex-col space-y-1.5 pb-0 min-w-0 px-0! lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
       {shared && mainTab !== "gate" && !isLiveOverview && (
         <AccountSpine

@@ -459,7 +459,7 @@ export function TradeChartReviewDialog({
                 </Badge>
               )}
               <div>
-                <div className="text-[11px] uppercase text-muted-foreground">
+                <div className="text-micro uppercase text-muted-foreground">
                   {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
                 </div>
                 <PnlDisplay value={trade.profit} size="md" />
@@ -493,7 +493,7 @@ export function TradeChartReviewDialog({
                   <FileTextIcon className="size-3.5" />
                   <span>{isVi ? "Nhật Ký & Phản Tư" : "Journal & Reflection"}</span>
                   {completedCount > 0 && (
-                    <Badge variant="info" size="sm" className="h-4 px-1 text-[10px]">
+                    <Badge variant="info" size="sm" className="h-4 px-1 text-micro">
                       {completedCount}
                     </Badge>
                   )}
@@ -548,7 +548,7 @@ export function TradeChartReviewDialog({
                     <Frame.Panel className="rounded-xl p-3 flex flex-col gap-2.5">
                       <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
+                          <Kpi.Title className="text-micro r">
                             {isVi ? "Giá Vào (Entry)" : "Entry Price"}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
@@ -556,7 +556,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
+                          <Kpi.Title className="text-micro r">
                             {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
@@ -564,7 +564,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
+                          <Kpi.Title className="text-micro r">
                             Stop Loss (SL)
                           </Kpi.Title>
                           <Kpi.Value className={cn("text-base sm:text-lg text-bear", trade.sl && trade.sl > 0 && "font-mono tabular-nums")}>
@@ -577,7 +577,7 @@ export function TradeChartReviewDialog({
 
                       <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
+                          <Kpi.Title className="text-micro r">
                             Take Profit (TP)
                           </Kpi.Title>
                           <Kpi.Value className={cn("text-base sm:text-lg text-bull", trade.tp && trade.tp > 0 && "font-mono tabular-nums")}>
@@ -585,7 +585,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
+                          <Kpi.Title className="text-micro r">
                             {isVi ? "Pips Đạt Được" : "Pips Captured"}
                           </Kpi.Title>
                           <Kpi.Value
@@ -598,7 +598,7 @@ export function TradeChartReviewDialog({
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-[11px] uppercase tracking-wider">
+                          <Kpi.Title className="text-micro r">
                             {isVi ? "Thời Lượng Giữ" : "Holding Duration"}
                           </Kpi.Title>
                           <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
@@ -619,7 +619,7 @@ export function TradeChartReviewDialog({
                 >
                   <Frame className={cn("flex-1 min-h-0 rounded-2xl", FROSTED_PANEL_CARD)}>
                     <Frame.Header className={cn("px-4 py-2.5 border-b border-border/60", FROSTED_PANEL_CHROME)}>
-                      <Frame.Title className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
+                      <Frame.Title className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                         <FileTextIcon className="size-3.5 text-info" />
                         <span>{isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}</span>
                       </Frame.Title>
@@ -716,7 +716,7 @@ export function TradeChartReviewDialog({
 
                         {/* 1-click quick chips that wrap naturally without ever clipping labels */}
                         <div className="space-y-1">
-                          <span className="text-[11px] font-medium text-muted-foreground">
+                          <span className="text-micro font-medium text-muted-foreground">
                             {isVi ? "Chọn nhanh setup phổ biến" : "Quick setup picks"}
                           </span>
                           <Chip.Group
@@ -886,7 +886,7 @@ export function TradeChartReviewDialog({
                             <Label.Text className="text-xs font-semibold">
                               {isVi ? "Ghi Chú Phản Tư & Bài Học" : "Reflections & Lessons"}
                             </Label.Text>
-                            <Label.Action className="text-[11px]">
+                            <Label.Action className="text-micro">
                               <span className="font-mono tabular-nums">{notes.length}</span> {isVi ? "ký tự" : "chars"}
                             </Label.Action>
                           </Field.Label>
@@ -904,7 +904,7 @@ export function TradeChartReviewDialog({
                             className="flex-1 min-h-[120px] text-xs leading-relaxed"
                           />
 
-                          <Field.Description className="text-[11px]">
+                          <Field.Description className="text-micro">
                             {isVi ? "Tự động lưu theo ticket" : "Auto-saved by ticket"}
                           </Field.Description>
                         </Field>
@@ -913,7 +913,7 @@ export function TradeChartReviewDialog({
 
                     <Frame.Footer className={cn("justify-between gap-3 px-4 py-2.5 border-t border-border/60", FROSTED_PANEL_CHROME)}>
                       <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                        <span className="text-[11px] text-muted-foreground shrink-0">
+                        <span className="text-micro text-muted-foreground shrink-0">
                           {isVi ? "Hoàn thiện" : "Review"} <span className="font-mono tabular-nums">{completedCount}/4</span>
                         </span>
                         <Progress
@@ -930,7 +930,7 @@ export function TradeChartReviewDialog({
                           variant="ghost"
                           size="xs"
                           onClick={handleResetJournal}
-                          className="gap-1 text-[11px] text-muted-foreground hover:text-foreground shrink-0"
+                          className="gap-1 text-micro text-muted-foreground hover:text-foreground shrink-0"
                         >
                           <RotateCcwIcon className="size-3" />
                           <span>{isVi ? "Xóa nháp" : "Clear"}</span>

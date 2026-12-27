@@ -203,7 +203,7 @@ const navRailVariants = tv({
     // fades in, so a group keeps its height folded and open.
     groupLabel: 'relative flex h-7 shrink-0 items-center overflow-hidden px-2.5',
     groupLabelText: [
-      'min-w-0 flex-1 truncate text-[10px] font-semibold tracking-[0.09em] text-muted-foreground/70 uppercase',
+      'min-w-0 flex-1 truncate text-micro font-semibold tracking-[0.09em] text-muted-foreground/70 uppercase',
       'transition-opacity duration-200 motion-reduce:transition-none',
       'group-data-[collapsed]/nav-rail:pointer-events-none group-data-[collapsed]/nav-rail:opacity-0',
     ],
@@ -230,7 +230,7 @@ const navRailVariants = tv({
       'data-disabled:pointer-events-none data-disabled:opacity-40',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
       'data-[icons-only]:justify-center data-[icons-only]:gap-0 data-[icons-only]:px-0',
-      'data-[nested]:h-9 data-[nested]:text-[13px]',
+      'data-[nested]:h-9 data-[nested]:text-body',
       // A child in a flyout has no pill behind it, so it carries its own
       // active weight: the same tint, ring and solid fill the rail gives the
       // row it draws the pill over.
@@ -259,13 +259,13 @@ const navRailVariants = tv({
     ],
     badge: [
       'inline-flex h-5 min-w-5 shrink-0 items-center justify-center overflow-hidden rounded-full px-1.5',
-      'bg-foreground/[0.07] text-[11px] font-medium text-muted-foreground tabular-nums',
+      'bg-foreground/[0.07] text-micro font-medium text-muted-foreground tabular-nums',
       'transition-colors duration-150 group-data-[active]/item:bg-primary/15 group-data-[active]/item:text-foreground',
       'group-data-[solid-active]/item:bg-primary-foreground/20! group-data-[solid-active]/item:text-primary-foreground!',
       'group-data-[icons-only]/item:group-data-[solid-active]/item:bg-primary-foreground!',
       // Folded, the count is a dot: the label is gone and a number would have
       // nowhere to sit, but the fact that something is waiting still reads.
-      'group-data-[icons-only]/item:size-2 group-data-[icons-only]/item:min-w-0 group-data-[icons-only]/item:bg-primary group-data-[icons-only]/item:p-0 group-data-[icons-only]/item:text-[0px] group-data-[icons-only]/item:text-transparent',
+      'group-data-[icons-only]/item:size-2 group-data-[icons-only]/item:min-w-0 group-data-[icons-only]/item:bg-primary group-data-[icons-only]/item:p-0 group-data-[icons-only]/item:text-micro group-data-[icons-only]/item:text-transparent',
     ],
     tooltip: [
       'pointer-events-none fixed z-50 origin-left -translate-y-1/2',
@@ -308,7 +308,7 @@ const navRailVariants = tv({
     ],
     subHeaderIcon: 'flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5',
     subHeaderLabel:
-      'min-w-0 truncate text-[10px] font-semibold tracking-[0.09em] text-muted-foreground uppercase',
+      'min-w-0 truncate text-micro font-semibold tracking-[0.09em] text-muted-foreground uppercase',
     subList: [
       'flex flex-col gap-0.5',
       // The indent and the rule are what make a child read as subordinate

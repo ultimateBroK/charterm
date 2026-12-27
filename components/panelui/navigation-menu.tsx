@@ -152,7 +152,7 @@ const navigationMenuVariants = tv({
     ],
     cardMedia: 'flex size-12 shrink-0 items-center justify-center rounded-[14px] [&_svg]:size-5.5',
     cardBody: 'flex min-w-0 flex-1 flex-col gap-0.5',
-    cardEyebrow: 'truncate text-[13px] leading-4 text-muted-foreground',
+    cardEyebrow: 'truncate text-body leading-4 text-muted-foreground',
     cardTitle: 'truncate text-[15px] leading-5 font-semibold text-foreground',
     cardArrow: [
       'size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/card:translate-x-0.5',
@@ -177,7 +177,7 @@ const navigationMenuVariants = tv({
     separator: 'mx-1 my-1 h-px shrink-0 bg-foreground/[0.07]',
     footer: [
       'flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-foreground/[0.07] px-1 pt-3 pb-0.5',
-      'text-[13px] text-muted-foreground',
+      'text-body text-muted-foreground',
     ],
     hint: 'inline-flex items-center gap-1.5',
     // A strip hanging from the bar's underside, in the bar's own colour, joined
@@ -185,7 +185,7 @@ const navigationMenuVariants = tv({
     // It overlaps the bar's lower edge by a pixel, over the bar's border, so the two
     // read as one surface; tucking it away clips it from the bottom up into that edge.
     status: [
-      `absolute top-[calc(var(--navigation-menu-bar-h)-1px)] left-1/2 z-20 flex h-9 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-b-2xl px-3.5 text-[13px] whitespace-nowrap text-foreground ${FROSTED_GLASS_FILL}`,
+      `absolute top-[calc(var(--navigation-menu-bar-h)-1px)] left-1/2 z-20 flex h-9 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-b-2xl px-3.5 text-body whitespace-nowrap text-foreground ${FROSTED_GLASS_FILL}`,
       'border-x border-b border-foreground/[0.07] dark:border-foreground/10',
       "before:pointer-events-none before:absolute before:top-0 before:right-full before:size-3 before:bg-[radial-gradient(circle_at_0_100%,transparent_0.7rem,var(--popover)_calc(0.7rem+0.5px))] before:content-['']",
       "after:pointer-events-none after:absolute after:top-0 after:left-full after:size-3 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.7rem,var(--popover)_calc(0.7rem+0.5px))] after:content-['']",

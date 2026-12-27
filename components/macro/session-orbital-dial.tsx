@@ -466,7 +466,7 @@ export function SessionOrbitalDial({
 
       {/* Center Readout */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-10">
-        <span className="text-[11px] font-medium text-muted-foreground">
+        <span className="text-micro font-medium text-muted-foreground">
           {isVi ? "Thanh khoản" : "Liquidity"}
         </span>
         <span
@@ -485,14 +485,14 @@ export function SessionOrbitalDial({
             : activeLabel}
         </span>
         {inspectedMinute != null ? (
-          <span className="mt-1 font-mono text-[11px] font-semibold text-info tabular-nums">
+          <span className="mt-1 font-mono text-micro font-semibold text-info tabular-nums">
             {inspectUtc7}
           </span>
         ) : remainingMins != null && !isClosed ? (
           <DurationFlow
             totalMinutes={remainingMins}
             locale={isVi ? "vi" : "en"}
-            className="mt-1 text-[11px] font-medium text-muted-foreground"
+            className="mt-1 text-micro font-medium text-muted-foreground"
           />
         ) : null}
       </div>

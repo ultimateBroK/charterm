@@ -267,7 +267,7 @@ export function AccountSpine({
       "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 px-2 py-2 sm:px-3";
 
     return (
-      <Card className="grid grid-cols-2 lg:grid-cols-4 text-[11px] sm:text-caption tabular-nums min-w-0 overflow-hidden">
+      <Card className="grid grid-cols-2 lg:grid-cols-4 text-micro sm:text-caption tabular-nums min-w-0 overflow-hidden">
           {/* 1. Balance & Equity */}
           <div
             className={cn(
@@ -293,7 +293,7 @@ export function AccountSpine({
             {!isLiveConnected ? (
               <span
                 className={cn(
-                  "px-1 sm:px-1.5 py-0.5 rounded text-[11px] sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
+                  "px-1 sm:px-1.5 py-0.5 rounded text-micro sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
                   source === "disconnected"
                     ? "bg-bear/10 text-bear border-bear/30"
                     : "bg-muted text-muted-foreground border-border/50"
@@ -688,7 +688,7 @@ export function AccountSpine({
         {/* Card 3: Prop Fund Buffer — RangeMeter equity runway vs floor & target */}
         <PropBufferCell risk={risk} isVi={isVi} onOpenRules={onOpenRules} />
 
-        {/* Card 4: Discipline & Behavioral Edge Insights — Segmented clean vs violated progress */}
+        {/* Card 4: Discipline & Behavioral Edge Analysis */}
         <StatBandCard
           compact
           title={isVi ? "Kỷ luật & Hành vi" : "Discipline & Habits"}

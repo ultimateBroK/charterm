@@ -395,7 +395,7 @@ function MtfHudImpl({
         mobileBottomStyle && "max-sm:bottom-[var(--hud-mobile-bottom)]",
         isOpen
           ? "w-[196px] sm:w-[244px] rounded-xl"
-          : cn("rounded-[14px]", hasConflict ? "w-[154px] sm:w-[198px]" : "w-[144px] sm:w-[184px]"),
+          : cn("rounded-xl", hasConflict ? "w-[154px] sm:w-[198px]" : "w-[144px] sm:w-[184px]"),
         className
       )}
     >
@@ -425,7 +425,7 @@ function MtfHudImpl({
           className="flex-1 min-w-0 h-full flex items-center gap-1 sm:gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <span aria-hidden className={cn("size-1.5 rounded-full shrink-0", accentBarClass)} />
-          <span className="text-muted-foreground font-semibold tracking-wider uppercase shrink-0">MTF</span>
+          <span className="text-muted-foreground font-semibold r shrink-0">MTF</span>
           <span
             className={cn(
               "font-bold tabular-nums shrink-0 transition-colors duration-200 motion-reduce:transition-none",
@@ -472,7 +472,7 @@ function MtfHudImpl({
               {htfSummary && (
                 <span
                   className={cn(
-                    "px-1 py-0.5 rounded font-mono text-[0.625rem] font-bold uppercase leading-none shrink-0",
+                    "px-1 py-0.5 rounded font-mono text-micro font-bold uppercase leading-none shrink-0",
                     mtf.htfBias === "bull"
                       ? "text-bull bg-bull/12"
                       : mtf.htfBias === "bear"
@@ -557,7 +557,7 @@ function MtfHudImpl({
                     onClick={() => onSelectTimeframe?.(targetTf)}
                     title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
-                      "h-5.5 px-0.5 sm:px-1 rounded flex items-center justify-center gap-0.5 font-mono text-[10px] sm:text-[0.6875rem] font-medium leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                      "h-5.5 px-0.5 sm:px-1 rounded flex items-center justify-center gap-0.5 font-mono text-micro sm:text-[0.6875rem] font-medium leading-none tabular-nums shadow-[var(--hud-tile-sheen)] transition-[background-color,color] duration-150 touch-manipulation cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                       t.isBull
                         ? "bg-bull/10 text-bull hover:not-disabled:bg-bull/20"
                         : "bg-bear/10 text-bear hover:not-disabled:bg-bear/20",
@@ -577,7 +577,7 @@ function MtfHudImpl({
 
             {/* Row 3: Optional Slim Conflict & Session Footer */}
             {hasConflict && (
-              <div className="mx-1.5 mb-1.5 flex items-center justify-between gap-1.5 rounded bg-warn/12 px-1.5 py-0.5 text-[10px] text-warn">
+              <div className="mx-1.5 mb-1.5 flex items-center justify-between gap-1.5 rounded bg-warn/12 px-1.5 py-0.5 text-micro text-warn">
                 <div className="flex items-center gap-1 min-w-0">
                   <AlertTriangleIcon className="size-2.5 text-warn shrink-0" />
                   <span className="font-medium truncate">{conflictMessage}</span>
@@ -587,7 +587,7 @@ function MtfHudImpl({
                     type="button"
                     tabIndex={posMenuOpen ? -1 : 0}
                     onClick={() => onSelectTimeframe(suggestedTf)}
-                    className="inline-flex items-center gap-0.5 h-4 px-1 rounded bg-warn/20 hover:bg-warn/30 text-warn font-mono font-bold text-[9px] shrink-0 cursor-pointer touch-manipulation"
+                    className="inline-flex items-center gap-0.5 h-4 px-1 rounded bg-warn/20 hover:bg-warn/30 text-warn font-mono font-bold text-micro shrink-0 cursor-pointer touch-manipulation"
                     title={isVi ? `Chuyển sang ${suggestedTf.toUpperCase()}` : `Switch to ${suggestedTf.toUpperCase()}`}
                   >
                     <ZapIcon className="size-2.5 shrink-0" />
@@ -598,7 +598,7 @@ function MtfHudImpl({
             )}
 
             {currentKz && (
-              <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-[0.625rem] font-mono text-muted-foreground">
+              <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-micro font-mono text-muted-foreground">
                 <span>{isVi ? "Phiên" : "ICT"}</span>
                 <span className="font-semibold text-info tabular-nums">
                   {currentKz.name} · Δ {currentKz.range}

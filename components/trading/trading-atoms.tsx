@@ -28,7 +28,7 @@ export function DirectionBadge({
   const isBear = normalized === "SELL" || normalized === "SHORT";
 
   const sizeClasses = {
-    xs: "text-[10px] px-1.5 py-0.5 gap-1 rounded tracking-wider",
+    xs: "text-micro px-1.5 py-0.5 gap-1 rounded tracking-wider",
     sm: "text-xs px-2 py-0.5 gap-1.5 rounded-md tracking-wide",
     md: "text-sm px-2.5 py-1 gap-2 rounded-md tracking-wide",
   }[size];
@@ -210,7 +210,7 @@ export function VolumeDisplay({
 }: VolumeDisplayProps) {
   const num = volume ?? 0;
   const sizeClass = {
-    xs: "text-[11px]",
+    xs: "text-micro",
     sm: "text-xs",
     md: "text-sm font-medium",
   }[size];
@@ -368,14 +368,14 @@ export function MetricCell({
 
   return (
     <div className={cn("flex flex-col gap-0.5 select-none", alignClass, className)} {...props}>
-      <span className="font-sans text-[10px] uppercase font-medium tracking-wider text-muted-foreground truncate max-w-full">
+      <span className="font-sans text-micro font-medium r text-muted-foreground truncate max-w-full">
         {label}
       </span>
       <div className={cn("font-mono text-sm font-semibold tabular-nums tracking-tight truncate max-w-full", toneClass)}>
         {value}
       </div>
       {subValue && (
-        <div className="text-[11px] font-mono text-muted-foreground/80 tabular-nums truncate max-w-full">
+        <div className="text-micro font-mono text-muted-foreground/80 tabular-nums truncate max-w-full">
           {subValue}
         </div>
       )}

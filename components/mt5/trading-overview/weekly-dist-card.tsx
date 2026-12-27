@@ -28,7 +28,7 @@ export function WeeklyDistCard({ data, isVi }: WeeklyDistCardProps) {
   return (
     <Frame variant="band" className="rounded-2xl min-w-0">
       <Frame.Header className="px-3 py-1.5">
-        <Frame.Title className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground truncate">
+        <Frame.Title className="text-micro font-semibold text-muted-foreground truncate">
           {isVi ? "Phân bổ tuần" : "Weekly distribution"}
         </Frame.Title>
         <Frame.Action className="flex items-center gap-1 font-mono">
