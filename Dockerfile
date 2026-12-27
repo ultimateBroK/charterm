@@ -35,22 +35,33 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     ca-certificates \
   && rm -rf /var/lib/apt/lists/*
+ARG WITH_LOCAL_AI=1
 ARG ORT_VERSION=1.20.1
-RUN arch="$(uname -m)" \
-  && case "$arch" in \
-       x86_64) ort_arch="linux-x64" ;; \
-       aarch64|arm64) ort_arch="linux-aarch64" ;; \
-       *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
-     esac \
-  && curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-${ort_arch}-${ORT_VERSION}.tgz" \
-     -o /tmp/ort.tgz \
-  && tar -xzf /tmp/ort.tgz -C /tmp \
-  && mkdir -p /opt/ort \
-  && cp -a "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}/lib"/libonnxruntime.so* /opt/ort/ \
-  && rm -rf /tmp/ort.tgz "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}"
+RUN if [ "$WITH_LOCAL_AI" = "1" ]; then \
+      arch="$(uname -m)" \
+      && case "$arch" in \
+           x86_64) ort_arch="linux-x64" ;; \
+           aarch64|arm64) ort_arch="linux-aarch64" ;; \
+           *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
+         esac \
+      && curl -fsSL "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-${ort_arch}-${ORT_VERSION}.tgz" \
+         -o /tmp/ort.tgz \
+      && tar -xzf /tmp/ort.tgz -C /tmp \
+      && mkdir -p /opt/ort \
+      && cp -a "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}/lib"/libonnxruntime.so* /opt/ort/ \
+      && rm -rf /tmp/ort.tgz "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}"; \
+    else \
+      mkdir -p /opt/ort; \
+    fi
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-RUN cargo build --release --workspace --locked
+RUN mkdir -p /opt/local-ai \
+  && if [ "$WITH_LOCAL_AI" = "1" ]; then \
+       cargo build --release --workspace --locked \
+       && cp /app/target/release/charterm_tts /app/target/release/charterm_julia /opt/local-ai/; \
+     else \
+       cargo build --release -p charterm_server -p charterm_ws_bridge --locked; \
+     fi
 
 FROM debian:bookworm-slim AS runner
 WORKDIR /app
@@ -62,12 +73,14 @@ ENV PATH="/app/target/release:${PATH}"
 ENV DEEPSEEK_MODEL=deepseek-flash
 ENV DEEPSEEK_REASONING_EFFORT=max
 
+ARG WITH_LOCAL_AI=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     libcurl4 \
-    libespeak-ng1 \
-    espeak-ng-data \
+  && if [ "$WITH_LOCAL_AI" = "1" ]; then \
+       apt-get install -y --no-install-recommends libespeak-ng1 espeak-ng-data; \
+     fi \
   && rm -rf /var/lib/apt/lists/* \
   && groupadd --system --gid 1001 charterm \
   && useradd --system --uid 1001 --gid charterm charterm
@@ -77,10 +90,9 @@ COPY --from=ui-builder /app/public ./public
 COPY --from=ui-builder /app/drizzle ./drizzle
 COPY --from=rust-builder /app/target/release/charterm_server ./charterm_server
 COPY --from=rust-builder /app/target/release/charterm_ws_bridge ./target/release/charterm_ws_bridge
-COPY --from=rust-builder /app/target/release/charterm_tts ./target/release/charterm_tts
-COPY --from=rust-builder /app/target/release/charterm_julia ./target/release/charterm_julia
-COPY --from=rust-builder /opt/ort/libonnxruntime.so* /usr/local/lib/
-RUN ldconfig
+COPY --from=rust-builder /opt/local-ai/ ./target/release/
+COPY --from=rust-builder /opt/ort/ /usr/local/lib/
+RUN if ls /usr/local/lib/libonnxruntime.so* >/dev/null 2>&1; then ldconfig; fi
 
 # Runtime dirs for SQLite + OHLC + TTS cache
 RUN mkdir -p data .cache/forex .cache/tts \

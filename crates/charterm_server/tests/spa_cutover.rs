@@ -102,3 +102,34 @@ fn dockerfile_runner_copies_charterm_server_once_and_omits_unused_shared_libs() 
     }
 }
 
+#[test]
+fn dockerfile_supports_optional_with_local_ai_slim_profile() {
+    let dockerfile =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../Dockerfile")).unwrap();
+    assert!(
+        dockerfile.contains("ARG WITH_LOCAL_AI=1"),
+        "Dockerfile must declare ARG WITH_LOCAL_AI=1 for default full build"
+    );
+    let rust_builder_idx = dockerfile.find("AS rust-builder").unwrap();
+    let runner_idx = dockerfile.find("AS runner").unwrap();
+    let rust_builder = &dockerfile[rust_builder_idx..runner_idx];
+    let runner = &dockerfile[runner_idx..];
+
+    assert!(
+        rust_builder.contains("WITH_LOCAL_AI"),
+        "rust-builder must gate onnxruntime/tts/julia on WITH_LOCAL_AI"
+    );
+    assert!(
+        runner.contains("WITH_LOCAL_AI") && runner.contains("libespeak-ng1"),
+        "runner must gate libespeak-ng1/espeak-ng-data on WITH_LOCAL_AI"
+    );
+    assert!(
+        runner.contains("COPY --from=rust-builder /app/target/release/charterm_server ./charterm_server"),
+        "charterm_server must remain copied unconditionally"
+    );
+    assert!(
+        runner.contains("COPY --from=rust-builder /app/target/release/charterm_ws_bridge ./target/release/charterm_ws_bridge"),
+        "charterm_ws_bridge must remain copied unconditionally"
+    );
+}
+
