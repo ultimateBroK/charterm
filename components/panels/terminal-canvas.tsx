@@ -96,6 +96,7 @@ import {
 import { useDeskChartFullscreen } from "@/components/shell/desk-shell";
 import {
   DEFAULT_TERMINAL_LAYOUT,
+  MOBILE_DOCK_CHROME_PX,
   MOBILE_DOCK_GRIP_PX,
   resolveDefaultSingleOrderDockPx,
   useTerminalLayout,
@@ -163,8 +164,6 @@ export function TerminalCanvas({
 
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("positions");
   const [dockSearchTerm, setDockSearchTerm] = useState("");
-  const [dockLockedContentPx, setDockLockedContentPx] = useState<number | null>(null);
-  const [dockInnerScrollDisabled, setDockInnerScrollDisabled] = useState(false);
   const [isCompactMobileChart, setIsCompactMobileChart] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -732,7 +731,6 @@ export function TerminalCanvas({
     toggleChartFullscreen,
     handleOpenPositionsTab,
     toggleMaximizeChart,
-    syncDockHeightLock,
     syncMeasuredDefaultDockPx,
   } = useTerminalLayout({
     deskFullscreen,
@@ -829,7 +827,6 @@ export function TerminalCanvas({
     : isTrackingPropr
       ? (proprData?.openOrders?.length ?? 0)
       : 0;
-  const hasAnyOpenTrades = positions.length > 0 || openOrdersCount > 0;
   const activeLockedTradeCount =
     activeBottomTab === "orders"
       ? openOrdersCount
@@ -841,10 +838,6 @@ export function TerminalCanvas({
   const phoneGripH = MOBILE_DOCK_GRIP_PX;
   const effectiveCollapsedDockPx = isCompactMobileChart ? dockStrip + phoneGripH : dockStrip;
   const lastMeasuredPhoneContentPxRef = useRef<number | null>(null);
-  if (dockLockedContentPx !== null && Number.isFinite(dockLockedContentPx)) {
-    lastMeasuredPhoneContentPxRef.current = dockLockedContentPx;
-  }
-
   const phoneSheetDragRef = useRef<{
     pointerId: number;
     startY: number;
@@ -927,7 +920,10 @@ export function TerminalCanvas({
 
   const handleMeasuredDefaultDockPx = useCallback(
     (measuredPx: number) => {
-      if (isCompactMobileChart && phoneUserSizedRef.current) return;
+      if (isCompactMobileChart) {
+        lastMeasuredPhoneContentPxRef.current = measuredPx;
+        if (phoneUserSizedRef.current) return;
+      }
       syncMeasuredDefaultDockPx(measuredPx);
     },
     [isCompactMobileChart, syncMeasuredDefaultDockPx],
@@ -1005,11 +1001,10 @@ export function TerminalCanvas({
       const curH = panel.getSize().inPixels;
       const collapsedPx = dockStripRef.current + phoneGripH;
       const contentPx =
-        dockLockedContentPx ??
         lastMeasuredPhoneContentPxRef.current ??
         resolveDefaultSingleOrderDockPx(true);
       const peekPx = Math.min(
-        Math.max(Math.round(contentPx) + phoneGripH + 6, collapsedPx + 140),
+        Math.max(Math.round(contentPx) + MOBILE_DOCK_CHROME_PX, collapsedPx + 140),
         Math.round(groupH * 0.56),
       );
       const expandedPx = Math.round(groupH * 0.68);
@@ -1050,33 +1045,8 @@ export function TerminalCanvas({
         snapPhoneDockHeight(peekPx, false);
       }
     },
-    [bottomPanelRef, dockStripRef, dockLockedContentPx, snapPhoneDockHeight],
+    [bottomPanelRef, dockStripRef, snapPhoneDockHeight],
   );
-
-  useEffect(() => {
-    const effectiveLock =
-      isCompactMobileChart && phoneUserSizedRef.current ? false : isDockHeightLocked;
-    const fitsWithoutScroll =
-      syncDockHeightLock(effectiveLock, dockLockedContentPx, {
-        preserveHeightOnUnlock:
-          (isCompactMobileChart && phoneUserSizedRef.current) ||
-          activeBottomTab !== "positions" ||
-          hasAnyOpenTrades,
-        useCachedLockHeight: activeBottomTab === "orders" && (positions.length > 0 || openOrdersCount > 0),
-      }) &&
-      activeLockedTradeCount <= 1;
-    setDockInnerScrollDisabled(fitsWithoutScroll);
-  }, [
-    activeBottomTab,
-    activeLockedTradeCount,
-    dockLockedContentPx,
-    hasAnyOpenTrades,
-    isCompactMobileChart,
-    isDockHeightLocked,
-    openOrdersCount,
-    positions.length,
-    syncDockHeightLock,
-  ]);
 
   const layoutControlSlot = useMemo(
     () => (
@@ -1454,8 +1424,6 @@ export function TerminalCanvas({
                   : handlePrimarySymbolChange
               }
               isHeightLocked={isCompactMobileChart ? false : isDockHeightLocked}
-              disableInnerScroll={isCompactMobileChart ? false : dockInnerScrollDisabled}
-              onLockedContentHeightChange={setDockLockedContentPx}
               onMeasuredDefaultHeightChange={handleMeasuredDefaultDockPx}
             />
           </div>

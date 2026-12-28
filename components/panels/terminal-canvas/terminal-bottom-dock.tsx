@@ -55,13 +55,11 @@ import {
 import { cn } from "@/lib/utils";
 import { IconMorph } from "@/components/ui/icon-morph";
 import {
-  isPhoneLayoutViewport,
   PHONE_CHROME_H,
   PHONE_CHROME_H_SM,
   PHONE_CHROME_MIN0,
   PHONE_CHROME_SIZE_SM,
 } from "@/lib/desk/chart-viewport";
-import { resolveDefaultSingleOrderDockPx } from "./use-terminal-layout";
 import { PositionsTab } from "./bottom-dock/positions-tab";
 import { OrdersTab } from "./bottom-dock/orders-tab";
 import { HistoryTab } from "./bottom-dock/history-tab";
@@ -107,8 +105,6 @@ export interface TerminalBottomDockProps {
   onOpenOverlaySettings: () => void;
   onSelectSymbol: (symbol: string) => void;
   isHeightLocked?: boolean;
-  disableInnerScroll?: boolean;
-  onLockedContentHeightChange?: (heightPx: number | null) => void;
   onMeasuredDefaultHeightChange?: (heightPx: number) => void;
 }
 
@@ -149,8 +145,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   onOpenOverlaySettings,
   onSelectSymbol,
   isHeightLocked = false,
-  disableInnerScroll = false,
-  onLockedContentHeightChange,
   onMeasuredDefaultHeightChange,
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
@@ -195,7 +189,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const dockHeaderRef = useRef<HTMLDivElement>(null);
   const dockBodyRef = useRef<HTMLDivElement>(null);
-  const lastDeckHeightByCountRef = useRef<Map<string, number>>(new Map());
   const showMobileSearch = mobileSearchOpen || searchTerm.trim().length > 0;
   const showDesktopSearch = desktopSearchOpen || searchTerm.trim().length > 0;
   const searchLabel = activeTab === "signals"
@@ -232,142 +225,28 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     }
   }, [desktopSearchOpen]);
 
+  // Only the persistent reference card sets the default size. Live positions,
+  // table rows and the empty state must never drive the panel or its animation.
   useEffect(() => {
-    if (!onLockedContentHeightChange && !onMeasuredDefaultHeightChange) return;
-    const isLockEligible = !isChartMaximized && activeTab === "positions" && positions.length > 0;
-    if (!isLockEligible) {
-      onLockedContentHeightChange?.(null);
-    }
-    if (isChartMaximized) return;
+    if (!onMeasuredDefaultHeightChange || isChartMaximized || activeTab !== "positions") return;
+    const header = dockHeaderRef.current;
+    const dock = header?.parentElement;
+    const probe = dockBodyRef.current?.querySelector<HTMLElement>('[data-dock-probe="true"]');
+    if (!header || !dock || !probe) return;
 
-    let rafId: number | null = null;
-    const measureCardHeight = (el: HTMLElement): number => {
-      const parent = el.parentElement;
-      const cs = parent && typeof window !== "undefined" ? window.getComputedStyle(parent) : null;
-      const padTop = cs ? parseFloat(cs.paddingTop) || 0 : 0;
-      const padBottom = cs ? parseFloat(cs.paddingBottom) || 0 : 0;
-      const firstCard = el.firstElementChild as HTMLElement | null;
-      const singleCardH = firstCard
-        ? firstCard.getBoundingClientRect().height
-        : el.getBoundingClientRect().height;
-      return padTop + singleCardH + padBottom;
-    };
-
-    const reportHeight = () => {
-      const headerEl = dockHeaderRef.current;
-      const bodyEl = dockBodyRef.current;
-      if (!headerEl || !bodyEl) return;
-
-      const dockEl = headerEl.parentElement;
-      const dockBorderY = dockEl ? Math.max(0, dockEl.offsetHeight - dockEl.clientHeight) : 2;
-      const headerH = headerEl.getBoundingClientRect().height;
-      const isPhone =
-        typeof window !== "undefined" &&
-        isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
-      const bucketKey = `${isPhone ? "phone" : "desk"}:1`;
-      const measureEl = bodyEl.querySelector<HTMLElement>('[data-dock-measure="true"]');
-      const probeEl = bodyEl.querySelector<HTMLElement>('[data-dock-probe="true"]');
-
-      // Always keep default empty dock height synced to the live card probe when empty.
-      if (!measureEl && probeEl && onMeasuredDefaultHeightChange) {
-        const innerProbeH = measureCardHeight(probeEl);
-        if (innerProbeH > 0) {
-          const probeTotalH = Math.ceil(dockBorderY + headerH + innerProbeH);
-          const cachedDeckH = lastDeckHeightByCountRef.current.get(bucketKey);
-          const stableH =
-            cachedDeckH && Math.abs(cachedDeckH - probeTotalH) <= 2
-              ? cachedDeckH
-              : probeTotalH;
-          lastDeckHeightByCountRef.current.set(bucketKey, stableH);
-          onMeasuredDefaultHeightChange(stableH);
-        }
-        return;
-      }
-
-      if (!isLockEligible || !onLockedContentHeightChange) return;
-
-      let innerH = 0;
-      if (measureEl) {
-        const cachedDeckH = lastDeckHeightByCountRef.current.get(bucketKey);
-        // Keep dock height strictly stationary once locked for this viewport bucket
-        // so adding/updating multiple orders never shifts the dock.
-        if (measureEl.children.length > 1 && cachedDeckH) {
-          onLockedContentHeightChange(cachedDeckH);
-          return;
-        }
-        innerH = measureCardHeight(measureEl);
-        if (innerH > 0) {
-          const deckTotalH = Math.ceil(dockBorderY + headerH + innerH);
-          const stableH =
-            cachedDeckH && Math.abs(cachedDeckH - deckTotalH) <= 2
-              ? cachedDeckH
-              : deckTotalH;
-          lastDeckHeightByCountRef.current.set(bucketKey, stableH);
-          onMeasuredDefaultHeightChange?.(stableH);
-          onLockedContentHeightChange(stableH);
-        }
-        return;
-      }
-
-      const tableEl = bodyEl.querySelector<HTMLElement>("table");
-      if (tableEl) {
-        const theadH = tableEl.querySelector<HTMLElement>("thead")?.getBoundingClientRect().height ?? 0;
-        const firstRowH = tableEl.querySelector<HTMLElement>("tbody tr")?.getBoundingClientRect().height ?? 0;
-        innerH = firstRowH > 0 ? theadH + firstRowH + 2 : tableEl.getBoundingClientRect().height + 2;
-      }
-      const cachedDeckH =
-        lastDeckHeightByCountRef.current.get(bucketKey) ??
-        resolveDefaultSingleOrderDockPx(isPhone);
-      const tableTotalH = innerH > 0 ? Math.ceil(dockBorderY + headerH + innerH + 6) : 0;
-      const targetH = Math.max(tableTotalH, cachedDeckH);
-      if (targetH > 0) {
-        onLockedContentHeightChange(targetH);
+    const measure = () => {
+      const border = dock.offsetHeight - dock.clientHeight;
+      if (probe.offsetHeight > 0) {
+        onMeasuredDefaultHeightChange(border + header.offsetHeight + probe.offsetHeight);
       }
     };
-
-    const scheduleReport = () => {
-      if (typeof window === "undefined") return;
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(() => {
-        rafId = null;
-        reportHeight();
-      });
-    };
-
-    reportHeight();
-    if (typeof ResizeObserver === "undefined") {
-      return () => {
-        if (rafId !== null && typeof window !== "undefined") window.cancelAnimationFrame(rafId);
-      };
-    }
-
-    const ro = new ResizeObserver(scheduleReport);
-    if (dockHeaderRef.current) ro.observe(dockHeaderRef.current);
-    if (dockBodyRef.current) {
-      ro.observe(dockBodyRef.current);
-      const measureEl = dockBodyRef.current.querySelector<HTMLElement>('[data-dock-measure="true"]');
-      const probeEl = dockBodyRef.current.querySelector<HTMLElement>('[data-dock-probe="true"]');
-      const tableEl = dockBodyRef.current.querySelector<HTMLElement>("table");
-      if (measureEl) ro.observe(measureEl);
-      else if (probeEl) ro.observe(probeEl);
-      else if (tableEl) ro.observe(tableEl);
-    }
-
-    return () => {
-      ro.disconnect();
-      if (rafId !== null && typeof window !== "undefined") window.cancelAnimationFrame(rafId);
-    };
-  }, [
-    activeTab,
-    isChartMaximized,
-    isDemoMode,
-    onLockedContentHeightChange,
-    onMeasuredDefaultHeightChange,
-    openOrders?.length,
-    positions.length,
-    positionsViewMode,
-    searchTerm,
-  ]);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    observer.observe(probe);
+    return () => observer.disconnect();
+  }, [activeTab, hasMountedBody, isChartMaximized, onMeasuredDefaultHeightChange]);
 
   // Refresh news countdown every 30s while on News tab
   useEffect(() => {
@@ -952,7 +831,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     data-slot="dock-height-lock-indicator"
                     title={
                       isVi
-                        ? "Khoá chiều cao theo lệnh đang mở để không cần cuộn dọc"
+                        ? "Khoá chiều cao khi có vị thế mở"
                         : "Dock height locked to open trades"
                     }
                     className="hidden sm:inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-primary/85 bg-primary/10 border border-primary/25 shrink-0"
@@ -982,7 +861,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     data-slot="dock-height-lock-indicator"
                     title={
                       isVi
-                        ? "Khoá chiều cao theo lệnh chờ để không cần cuộn dọc"
+                        ? "Khoá chiều cao khi có lệnh chờ"
                         : "Dock height locked to open orders"
                     }
                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-primary/85 bg-primary/10 border border-primary/25 shrink-0"
@@ -1443,7 +1322,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           open={!isChartMaximized}
           className="sm:hidden"
           innerClassName={cn(
-            "flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[32px] border-t border-border-subtle dark:border-white/[0.08] text-micro text-muted-foreground",
+            "flex items-center justify-between gap-2 px-2.5 h-9 border-t border-border-subtle dark:border-white/[0.08] text-micro text-muted-foreground",
             FROSTED_PANEL_CHROME,
           )}
         >
@@ -1869,7 +1748,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               proprDailyMetrics={proprDailyMetrics}
               onRefreshPropr={onRefreshPropr}
               onSelectSymbol={onSelectSymbol}
-              disableInnerScroll={disableInnerScroll}
             />
           )}
 
@@ -1881,7 +1759,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 deck={positionsViewMode === "deck"}
                 ids={filteredOpenOrders.map((o) => o.orderId)}
                 orderCardClassName={FROSTED_PANEL_CARD_INTERACTIVE}
-                disableInnerScroll={disableInnerScroll}
               />
             ) : <OrdersTab
               isVi={isVi}
@@ -1896,7 +1773,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               onCancelOrder={handleCancelProprOrder}
               onSelectSymbol={onSelectSymbol}
               orderCardClassName={FROSTED_PANEL_CARD_INTERACTIVE}
-              disableInnerScroll={disableInnerScroll}
             />
           )}
 

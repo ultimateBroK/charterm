@@ -253,8 +253,7 @@ describe("App Shell PanelUI compliance", () => {
     expect(terminalLayoutSrc).toContain('mode: "live-resize"');
     expect(terminalLayoutSrc).toContain('mode: "snap-crisp"');
     expect(terminalLayoutSrc).toContain("{ chart: 81, bottom: 19 }");
-    expect(terminalLayoutSrc).toContain("DEFAULT_DECK_DOCK_PX = 215");
-    expect(terminalLayoutSrc).toContain("syncDockHeightLock");
+    expect(terminalLayoutSrc).toContain("syncMeasuredDefaultDockPx");
     expect(terminalLayoutSrc).toContain("runSmoothPanelGlide");
     expect(terminalCanvasSrc).toContain('data-slot="terminal-chart-fullscreen-host"');
     expect(terminalCanvasSrc).toContain("useDeskChartFullscreen");
@@ -269,15 +268,14 @@ describe("App Shell PanelUI compliance", () => {
       "utf8",
     );
     expect(bottomDockSrc).toContain('data-slot="dock-height-lock-indicator"');
-    expect(bottomDockSrc).toContain("onLockedContentHeightChange");
-    expect(bottomDockSrc).toContain("disableInnerScroll");
+    expect(bottomDockSrc).toContain("onMeasuredDefaultHeightChange");
 
     const openPosSrc = readFileSync(
       join(process.cwd(), "components/mt5/open-positions-table.tsx"),
       "utf8",
     );
-    expect(openPosSrc).toContain('data-dock-measure="true"');
-    expect(openPosSrc).toContain("disableInnerScroll");
+    expect(openPosSrc).toContain('data-dock-probe="true"');
+    expect(openPosSrc).toContain("overflow-y-auto");
 
     const auroraResizeGlideSrc = readFileSync(
       join(process.cwd(), "packages/react/src/use-aurora-resize-glide.ts"),

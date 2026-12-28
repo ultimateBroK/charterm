@@ -23,7 +23,6 @@ export interface PositionsTabProps {
   proprDailyMetrics?: ProprDailyMetrics | null;
   onRefreshPropr?: () => void;
   onSelectSymbol: (symbol: string) => void;
-  disableInnerScroll: boolean;
 }
 
 export function PositionsTab({
@@ -40,7 +39,6 @@ export function PositionsTab({
   proprDailyMetrics,
   onRefreshPropr,
   onSelectSymbol,
-  disableInnerScroll,
 }: PositionsTabProps) {
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -60,7 +58,6 @@ export function PositionsTab({
         proprDailyMetrics={proprDailyMetrics}
         onRefreshPropr={onRefreshPropr}
         onSelectSymbol={onSelectSymbol}
-        disableInnerScroll={disableInnerScroll}
       />
     </div>
   );

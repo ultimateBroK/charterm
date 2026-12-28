@@ -62,7 +62,6 @@ type OpenPositionsTableProps = {
   proprDailyMetrics?: ProprDailyMetrics | null;
   onRefreshPropr?: () => void;
   locale?: "vi" | "en";
-  disableInnerScroll?: boolean;
 };
 
 function getPositionDecimals(symbol: string, fallbackPrice: number): number {
@@ -94,7 +93,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   proprDailyMetrics,
   onRefreshPropr,
   locale: externalLocale,
-  disableInnerScroll = false,
 }: OpenPositionsTableProps) {
   const { locale: hookLocale, t } = useI18n();
   const locale = externalLocale ?? hookLocale;
@@ -979,7 +977,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                   {/* Tier 2: R-Multiple Ruler Corridor (left, 2/3) | Exposure Matrix (right, 1/3) */}
                   <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/60">
-                    <div className="md:col-span-8 min-w-0 flex items-center px-2.5 py-1.5 sm:px-4 sm:py-3">
+                    <div data-slot="position-corridor" className="md:col-span-8 min-w-0 flex items-center px-2.5 py-1.5 sm:px-4 sm:py-3">
                       <PositionRangeCorridor
                         position={pos}
                         decimals={dec}
@@ -1186,64 +1184,60 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             };
 
             return (
-              <DockViewTransition viewKey={effectiveViewMode}>
-                {effectiveViewMode === "deck" ? (
-                  <div
-                    data-slot="positions-execution-deck"
-                    className="relative flex flex-1 min-h-0 flex-col overflow-hidden"
-                  >
-                    {sortedPositions.length === 0 ? (
-                      <>
+              <div className="relative flex flex-1 min-h-0 flex-col overflow-hidden">
+                <div
+                  data-dock-probe="true"
+                  aria-hidden="true"
+                  inert={true}
+                  className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 p-1.5"
+                >
+                  {renderPositionSpectrumCard(probePosition, 0, "p")}
+                </div>
+                <DockViewTransition viewKey={effectiveViewMode}>
+                  {effectiveViewMode === "deck" ? (
+                    <div
+                      data-slot="positions-execution-deck"
+                      className="relative flex flex-1 min-h-0 flex-col overflow-hidden md:[container:positions/size]"
+                    >
+                      {sortedPositions.length === 0 ? (
                         <TerminalEmptyPositions
                           hasFilter={effectiveSearchTerm.trim().length > 0}
                           emptyText={m.noPositions}
                           isVi={isVi}
                         />
+                      ) : (
                         <div
-                          aria-hidden="true"
-                          inert={true}
-                          className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 p-1 sm:p-1.5"
+                          role="region"
+                          aria-label={m.openPositionsTitle}
+                          tabIndex={0}
+                          className="flex-1 min-h-0 overscroll-contain scrollbar-thin sm:[scrollbar-gutter:stable] p-1.5 overflow-y-auto"
                         >
-                          <div data-dock-probe="true" className="flex flex-col gap-1">
-                            {renderPositionSpectrumCard(probePosition, 0, "p")}
+                          <div className="flex flex-col gap-1">
+                            {sortedPositions.map((pos, idx) =>
+                              renderPositionSpectrumCard(pos, idx, "d"),
+                            )}
                           </div>
                         </div>
-                      </>
-                    ) : (
-                      <div
-                        role="region"
-                        aria-label={m.openPositionsTitle}
-                        tabIndex={0}
-                        className={cn(
-                          "flex-1 min-h-0 overscroll-contain scrollbar-thin sm:[scrollbar-gutter:stable] p-1.5",
-                          disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
-                        )}
-                      >
-                        <div data-dock-measure="true" className="flex flex-col gap-1">
-                          {sortedPositions.map((pos, idx) =>
-                            renderPositionSpectrumCard(pos, idx, "d"),
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  /* Compact Table Mode (responsive scroll on narrow viewports) */
-                  <TradingTable
-                    variant="terminal"
-                    stickyHeader
-                    maxHeight="100%"
-                    scrollLabel={m.openPositionsTitle}
-          compact={{ fields: ["symbol", "profit"], below: 760, isVi }}
-                    data={sortedPositions}
-                    columns={columns}
-                    rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
-                    onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
-                    emptyText={m.noPositions}
-                    containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
-                  />
-                )}
-              </DockViewTransition>
+                      )}
+                    </div>
+                  ) : (
+                    /* Compact Table Mode (responsive scroll on narrow viewports) */
+                    <TradingTable
+                      variant="terminal"
+                      stickyHeader
+                      maxHeight="100%"
+                      scrollLabel={m.openPositionsTitle}
+                      compact={{ fields: ["symbol", "profit"], below: 760, isVi }}
+                      data={sortedPositions}
+                      columns={columns}
+                      rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
+                      onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
+                      emptyText={m.noPositions}
+                      containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                    />
+                  )}
+                </DockViewTransition>
+              </div>
             );
           })()}
         </div>
