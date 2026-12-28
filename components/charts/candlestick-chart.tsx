@@ -79,6 +79,10 @@ export type CandlestickChartProps = {
   maxDisplayBars?: number;
   /** Optional callback fired when the hovered/active candle index changes (-1 when cleared) */
   onActiveIndexChange?: (index: number) => void;
+  /** Placement of the price axis (`right` matches trading terminals and clears left X ticks) */
+  yAxisSide?: "left" | "right";
+  /** Approximate number of price-axis ticks (default 4) */
+  yAxisTicks?: number;
 };
 
 function tickDecimals(v: number, explicitDecimals?: number) {
@@ -117,6 +121,8 @@ export const CandlestickChart = memo(function CandlestickChart({
   showLegend = true,
   maxDisplayBars = 90,
   onActiveIndexChange,
+  yAxisSide = "left",
+  yAxisTicks = 4,
 }: CandlestickChartProps) {
   const { t } = useI18n();
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -255,7 +261,7 @@ export const CandlestickChart = memo(function CandlestickChart({
       ))}
 
       <PanelCandlestickChart.XAxis format={formatXAxis} />
-      <PanelCandlestickChart.YAxis ticks={4} format={formatPrice} />
+      <PanelCandlestickChart.YAxis ticks={yAxisTicks} format={formatPrice} side={yAxisSide} />
       <PanelCandlestickChart.Tooltip
         formatValue={formatTooltipPrice}
         formatX={formatTooltipX}

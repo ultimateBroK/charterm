@@ -6,6 +6,7 @@ import { type FC, memo, useCallback, useEffect, useMemo, useRef, useState } from
 import { CandlestickChart, type CandleDatum } from "@/components/charts/candlestick-chart";
 import { formatCompactAxisLabel } from "@/components/panelui/candlestick-chart/candles";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import { Tabs } from "@/components/panelui/tabs";
 import {
   computeSmartYDomain,
   mapSpecToChartOverlays,
@@ -34,9 +35,13 @@ type LadderEntry = {
   isFromSpec: boolean;
 };
 
+type NarrowTab = "levels" | "reactions" | "steps";
+
 const SERIES_CACHE_TTL_MS = 30_000;
 const SERIES_CACHE = new Map<string, CachedSeriesEntry>();
-const BAR_WINDOWS = [36, 60, 90] as const;
+const WIDE_BAR_WINDOWS = [36, 60, 90] as const;
+const NARROW_BAR_WINDOWS = [24, 36, 60] as const;
+const NARROW_BREAKPOINT = 620;
 
 function classifyLevelTone(kind?: string): "bear" | "bull" | "neutral" {
   if (kind === "sell" || kind === "sl" || kind === "resistance" || kind === "bear" || kind === "reject") {
@@ -46,6 +51,13 @@ function classifyLevelTone(kind?: string): "bear" | "bull" | "neutral" {
     return "bull";
   }
   return "neutral";
+}
+
+function classifyBandTone(kind?: string): "bear" | "bull" | "warn" | "info" {
+  if (kind === "sell" || kind === "bear" || kind === "supply") return "bear";
+  if (kind === "buy" || kind === "bull" || kind === "demand") return "bull";
+  if (kind === "warn" || kind === "warning") return "warn";
+  return "info";
 }
 
 function isSamePrice(a: number, b: number, dec: number): boolean {
@@ -121,15 +133,18 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const spec = useMemo(() => parseInlineChartSpec(code), [code]);
-  const [barWindow, setBarWindow] = useState<(typeof BAR_WINDOWS)[number]>(36);
+  const [barWindow, setBarWindow] = useState<number>(36);
   const [scaleMode, setScaleMode] = useState<"fit" | "candles">("fit");
   const [activeStepIdx, setActiveStepIdx] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [hoveredCandleIdx, setHoveredCandleIdx] = useState(-1);
   const [focusedLevelPrice, setFocusedLevelPrice] = useState<number | null>(null);
   const [selectedReactionIdx, setSelectedReactionIdx] = useState<number | null>(null);
+  const [narrowTab, setNarrowTab] = useState<NarrowTab>("levels");
   const rootRef = useRef<HTMLDivElement>(null);
+  const ladderRef = useRef<HTMLElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [ladderHeight, setLadderHeight] = useState(0);
 
   const cacheKey = spec ? `${spec.symbol}:${spec.tf}` : "";
   const [seriesState, setSeriesState] = useState<{
@@ -162,6 +177,25 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     ro.observe(el);
     return () => ro.disconnect();
   }, [seriesState.data]);
+
+  const isNarrow = containerWidth > 0 && containerWidth < NARROW_BREAKPOINT;
+
+  // Keep candle bodies legible on narrow mobile/cockpit containers by clamping 90 -> 36.
+  useEffect(() => {
+    if (isNarrow && barWindow > 60) {
+      setBarWindow(36);
+    }
+  }, [isNarrow, barWindow]);
+
+  useEffect(() => {
+    const el = ladderRef.current;
+    if (!el || isNarrow || typeof ResizeObserver === "undefined") return;
+    const update = () => setLadderHeight(Math.round(el.getBoundingClientRect().height));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isNarrow, seriesState.data]);
 
   useEffect(() => {
     if (!spec || !cacheKey) return;
@@ -228,6 +262,8 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     setHoveredCandleIdx(idx);
   }, []);
 
+  const windowOptions = isNarrow ? NARROW_BAR_WINDOWS : WIDE_BAR_WINDOWS;
+
   const visibleCandles = useMemo(() => {
     const all = seriesState.data;
     if (!all || all.length === 0) return [];
@@ -245,12 +281,14 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       ? visibleCandles[hoveredCandleIdx]!
       : lastBar;
 
-  const { resolved: resolvedReactions } = useMemo(
-    () => (spec ? resolveReactionMarkers(visibleCandles, spec) : { markers: [], resolved: [] }),
-    [visibleCandles, spec],
-  );
+  // Sort resolved reactions chronologically left-to-right before numbering 1, 2, 3...
+  const resolvedReactions = useMemo(() => {
+    if (!spec) return [];
+    const { resolved } = resolveReactionMarkers(visibleCandles, spec);
+    return [...resolved].sort((a, b) => a.barIndex - b.barIndex);
+  }, [visibleCandles, spec]);
 
-  // Numbered pins ("1", "2") keep the plot sky clean instead of wide floating boxes.
+  // Numbered pins ("1", "2") keep the plot clean and match the Reactions list 1:1.
   const compactMarkers = useMemo(
     () =>
       resolvedReactions.map((r, i) => ({
@@ -335,8 +373,8 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     [visibleCandles, stepLevels, stepBands, scaleMode],
   );
 
-  // Suppress all inline level tags by default (they live cleanly in the right-side ladder);
-  // only show + thicken the exact horizontal line the user hovers/focuses in the ladder.
+  // Keep the plot clean: show a quiet live-price line + tag by default, and thicken/label
+  // any spec level the user hovers or focuses in the ladder.
   const overlays = useMemo(() => {
     const base = mapSpecToChartOverlays(
       { levels: stepLevels, bands: stepBands },
@@ -353,28 +391,25 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       };
     });
 
-    // If user hovers the "current close" ladder row and it isn't already a spec level, draw it subtly
-    if (
-      lastClose !== null &&
-      hasFocus &&
-      isSamePrice(lastClose, focusedLevelPrice, dec) &&
-      !levels.some((l) => isSamePrice(l.price, lastClose, dec))
-    ) {
-      levels.push({
-        price: lastClose,
-        label: `${isVi ? "Hiện tại" : "Current"} · ${lastClose.toFixed(dec)}`,
-        color: "primary",
-        dashed: false,
-        strokeWidth: 1.8,
-        showLabel: true,
-      });
+    if (lastClose !== null) {
+      const matchesSpec = levels.some((l) => isSamePrice(l.price, lastClose, dec));
+      if (!matchesSpec) {
+        const isCurrentFocused = hasFocus && isSamePrice(lastClose, focusedLevelPrice, dec);
+        levels.push({
+          price: lastClose,
+          label: lastClose.toFixed(dec),
+          color: "primary",
+          dashed: !isCurrentFocused,
+          strokeWidth: isCurrentFocused ? 1.8 : 1,
+          showLabel: true,
+        });
+      }
     }
 
     return { levels, bands: base.bands };
-  }, [stepLevels, stepBands, yDomain, focusedLevelPrice, lastClose, dec, isVi]);
+  }, [stepLevels, stepBands, yDomain, focusedLevelPrice, lastClose, dec]);
 
-  // Unified price ladder sorted high -> low, inserting current close in its true price position
-  // (deduplicating when a spec level already equals the current close).
+  // Unified price ladder sorted high -> low, inserting current close in its true price position.
   const ladderEntries = useMemo<LadderEntry[]>(() => {
     if (!spec) return [];
     const items: LadderEntry[] = spec.levels.map((l, idx) => ({
@@ -416,21 +451,20 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       ? resolvedReactions[selectedReactionIdx]!
       : null;
 
-  const isNarrow = containerWidth > 0 && containerWidth < 620;
+  // Match the SVG plot height to the desktop right rail so there is no dead band above/below the candles.
   const chartHeight = useMemo(() => {
-    if (isNarrow) {
-      return Math.round(Math.max(185, Math.min(220, (containerWidth - 24) * 0.68)));
-    }
-    const estRows =
-      ladderEntries.length * 36 +
-      (spec?.bands.length ?? 0) * 18 +
-      resolvedReactions.length * 30 +
-      68;
+    if (isNarrow) return 216;
     const bannerOffset = selectedReaction ? 42 : 0;
-    return Math.min(410, Math.max(300, estRows - bannerOffset));
+    const fallbackRail =
+      ladderEntries.length * 36 +
+      (spec?.bands.length ?? 0) * 22 +
+      resolvedReactions.length * 32 +
+      76;
+    const targetRail = ladderHeight > 0 ? ladderHeight - 16 : fallbackRail;
+    return Math.min(500, Math.max(360, targetRail - bannerOffset));
   }, [
     isNarrow,
-    containerWidth,
+    ladderHeight,
     ladderEntries.length,
     spec?.bands.length,
     resolvedReactions.length,
@@ -476,25 +510,200 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     setIsPlaying(true);
   };
 
+  const toggleLevelFocus = (price: number) => {
+    setFocusedLevelPrice((prev) => (prev !== null && isSamePrice(prev, price, dec) ? null : price));
+  };
+
+  const bandsList = spec.bands.length > 0 && (
+    <div className={cn("border-t border-border-subtle/60 pt-2", isNarrow ? "space-y-1" : "space-y-1.5")}>
+      {spec.bands.map((b, i) => {
+        const tone = classifyBandTone(b.kind);
+        const dotCls = cn(
+          "size-1.5 shrink-0 rounded-full",
+          tone === "bear" && "bg-bear",
+          tone === "bull" && "bg-bull",
+          tone === "warn" && "bg-warn",
+          tone === "info" && "bg-info",
+        );
+        const labelCls = cn(
+          "min-w-0 font-medium leading-tight",
+          tone === "bear" && "text-bear",
+          tone === "bull" && "text-bull",
+          tone === "warn" && "text-warn",
+          tone === "info" && "text-info",
+        );
+
+        if (!isNarrow) {
+          return (
+            <div key={`band-info-${i}`} className="flex flex-col gap-0.5 text-micro tabular-nums">
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span aria-hidden="true" className={dotCls} />
+                <span className={cn(labelCls, "truncate")}>{b.label ?? "Zone"}</span>
+              </span>
+              <span className="pl-3 font-mono text-muted-foreground">
+                {b.bottom.toFixed(dec)}–{b.top.toFixed(dec)}
+              </span>
+            </div>
+          );
+        }
+
+        return (
+          <div
+            key={`band-info-${i}`}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-micro tabular-nums"
+          >
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span aria-hidden="true" className={dotCls} />
+              <span className={cn(labelCls, "truncate")}>{b.label ?? "Zone"}</span>
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-muted-foreground">
+              {b.bottom.toFixed(dec)}–{b.top.toFixed(dec)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const stepsControls = steps.length > 0 && (
+    <div
+      data-slot="inline-chart-steps"
+      className={cn(
+        "space-y-2",
+        !isNarrow && "border-t border-border-subtle/70 bg-muted/10 px-3.5 py-2.5",
+      )}
+    >
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button
+          type="button"
+          onClick={handleTogglePlay}
+          className={cn(
+            "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isPlaying
+              ? "border-primary/50 bg-primary/15 text-primary"
+              : "border-border/70 bg-background/60 text-foreground hover:border-primary/40",
+          )}
+        >
+          {isPlaying ? <PauseIcon className="size-3" /> : <PlayIcon className="size-3" />}
+          <span>{isPlaying ? (isVi ? "Dừng" : "Stop") : isVi ? "Phát" : "Play"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setIsPlaying(false);
+            setActiveStepIdx(null);
+          }}
+          className={cn(
+            "h-7 shrink-0 cursor-pointer rounded-lg px-2.5 text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            activeStepIdx === null
+              ? "bg-foreground/10 font-semibold text-foreground"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {isVi ? "Tất cả" : "All"}
+        </button>
+
+        {steps.map((s, idx) => (
+          <button
+            key={`step-${s.step}-${idx}`}
+            type="button"
+            onClick={() => {
+              setIsPlaying(false);
+              setActiveStepIdx(idx);
+            }}
+            className={cn(
+              "h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-2.5 text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              activeStepIdx === idx
+                ? "border-primary/45 bg-primary/15 font-semibold text-primary"
+                : "border-transparent bg-muted/40 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span className="mr-1 font-mono">{s.step}.</span>
+            {s.title}
+          </button>
+        ))}
+      </div>
+
+      {activeStep && (
+        <div className="flex items-baseline gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs leading-snug">
+          <span className="shrink-0 font-mono text-micro font-semibold text-primary tabular-nums">
+            {isVi ? "Bước" : "Step"} {activeStep.step}/{steps.length}
+          </span>
+          <span className="text-foreground/90">{activeStep.desc || activeStep.title}</span>
+        </div>
+      )}
+    </div>
+  );
+
+  const reactionsList = resolvedReactions.length > 0 && (
+    <div className="space-y-0.5">
+      {resolvedReactions.map((r, i) => {
+        const isSelected = selectedReactionIdx === i;
+        const shortTime = formatCompactAxisLabel(r.timeLabel, allVisibleTimes);
+        return (
+          <button
+            key={`rx-row-${i}`}
+            type="button"
+            onClick={() => {
+              setSelectedReactionIdx((prev) => (prev === i ? null : i));
+              setFocusedLevelPrice(r.price);
+            }}
+            className={cn(
+              "flex w-full cursor-pointer items-baseline gap-1.5 rounded-lg px-2 py-1.5 text-left text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              isSelected ? "bg-accent/70 text-foreground" : "hover:bg-background/50",
+            )}
+          >
+            <span
+              className={cn(
+                "shrink-0 font-mono font-semibold",
+                r.color === "destructive"
+                  ? "text-bear"
+                  : r.color === "success"
+                    ? "text-bull"
+                    : "text-warn",
+              )}
+            >
+              {i + 1}.
+            </span>
+            <span className="min-w-0 leading-snug text-foreground/90 [overflow-wrap:anywhere]">
+              <span className="mr-1 font-mono text-muted-foreground">{shortTime}</span>
+              {r.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const showReactionsTab = resolvedReactions.length > 0;
+  const showStepsTab = steps.length > 0;
+  const resolvedNarrowTab: NarrowTab =
+    narrowTab === "reactions" && !showReactionsTab
+      ? "levels"
+      : narrowTab === "steps" && !showStepsTab
+        ? "levels"
+        : narrowTab;
+
   return (
     <div
       ref={rootRef}
       data-slot="inline-candle-chart"
       className={cn("@container/chart my-2 overflow-hidden rounded-xl", FROSTED_CARD_SURFACE)}
     >
-      {/* Single Compact Header Bar: Symbol + Live OHLC + Window & Scale */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle/70 bg-muted/20 px-3.5 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <span className="shrink-0 text-sm font-semibold tracking-tight text-foreground">
+      {/* Compact Header: 1 row on wide desktop, clean 2 rows on mobile/cockpit */}
+      <div className="flex flex-col gap-2 border-b border-border-subtle/70 bg-muted/20 px-3 py-2.5 @[620px]/chart:flex-row @[620px]/chart:items-center @[620px]/chart:justify-between @[620px]/chart:px-3.5">
+        <div className="flex min-w-0 items-baseline justify-between gap-2 @[620px]/chart:justify-start @[620px]/chart:gap-2.5">
+          <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">
             {spec.title ?? `${spec.symbol} · ${spec.tf.toUpperCase()}`}
           </span>
           {activeBar && (
             <span
               data-slot="inline-chart-ohlc"
-              className="flex flex-wrap items-baseline gap-x-1.5 font-mono text-micro tabular-nums text-muted-foreground"
+              className="flex shrink-0 items-baseline gap-x-1.5 font-mono text-micro tabular-nums text-muted-foreground"
             >
-              <span>{formatCompactAxisLabel(activeBar.t, allVisibleTimes)}</span>
-              {hoveredCandleIdx >= 0 ? (
+              {!isNarrow && <span>{formatCompactAxisLabel(activeBar.t, allVisibleTimes)}</span>}
+              {hoveredCandleIdx >= 0 && !isNarrow ? (
                 <>
                   <span>O {activeBar.open.toFixed(dec)}</span>
                   <span>H {activeBar.high.toFixed(dec)}</span>
@@ -518,58 +727,54 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div className="inline-flex items-center rounded-md border border-border/60 bg-background/60 p-0.5 text-micro">
-            {BAR_WINDOWS.map((w) => (
-              <button
-                key={w}
-                type="button"
-                onClick={() => setBarWindow(w)}
-                className={cn(
-                  "cursor-pointer rounded px-2 py-0.5 font-mono tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  barWindow === w
-                    ? "bg-primary/15 font-semibold text-primary"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {w}
-              </button>
-            ))}
-          </div>
+        <div className="flex shrink-0 items-center justify-between gap-1.5 @[620px]/chart:justify-end">
+          <Tabs
+            variant="segmented"
+            value={String(barWindow)}
+            onValueChange={(v) => setBarWindow(Number(v))}
+            className="gap-0"
+          >
+            <Tabs.List className="p-0.5 rounded-lg">
+              {windowOptions.map((w) => (
+                <Tabs.Trigger
+                  key={w}
+                  value={String(w)}
+                  className="h-7 min-w-8 rounded-md px-2 font-mono text-micro tabular-nums data-active:text-primary @[620px]/chart:h-6.5"
+                >
+                  {w}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </Tabs>
 
-          <div className="inline-flex items-center rounded-md border border-border/60 bg-background/60 p-0.5 text-micro">
-            <button
-              type="button"
-              onClick={() => setScaleMode("fit")}
-              className={cn(
-                "cursor-pointer rounded px-2 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                scaleMode === "fit"
-                  ? "bg-primary/15 font-semibold text-primary"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {isVi ? "Khớp kèo" : "Fit"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setScaleMode("candles")}
-              className={cn(
-                "cursor-pointer rounded px-2 py-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                scaleMode === "candles"
-                  ? "bg-primary/15 font-semibold text-primary"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {isVi ? "Zoom nến" : "Candles"}
-            </button>
-          </div>
+          <Tabs
+            variant="segmented"
+            value={scaleMode}
+            onValueChange={(v) => setScaleMode(v === "candles" ? "candles" : "fit")}
+            className="gap-0"
+          >
+            <Tabs.List className="p-0.5 rounded-lg">
+              <Tabs.Trigger
+                value="fit"
+                className="h-7 rounded-md px-2.5 text-micro data-active:text-primary @[620px]/chart:h-6.5"
+              >
+                {isVi ? "Khớp kèo" : "Fit"}
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="candles"
+                className="h-7 rounded-md px-2.5 text-micro data-active:text-primary @[620px]/chart:h-6.5"
+              >
+                {isVi ? "Zoom nến" : "Candles"}
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Tabs>
         </div>
       </div>
 
-      {/* Split Body: Clean Chart Left + Price Ladder & Reactions Right */}
-      <div className="grid grid-cols-1 divide-y divide-border-subtle/70 @[620px]/chart:grid-cols-[minmax(0,1fr)_224px] @[620px]/chart:divide-x @[620px]/chart:divide-y-0">
-        {/* Main Candlestick Plot (zero duplicate header/legend, numbered reaction pins) */}
-        <div className="flex min-w-0 flex-col justify-center overflow-hidden px-3 pt-2.5 pb-2">
+      {/* Main Split Body: Desktop side-by-side / Narrow compact plot + tabbed drawer */}
+      <div className="grid grid-cols-1 divide-y divide-border-subtle/70 @[620px]/chart:grid-cols-[minmax(0,1fr)_240px] @[620px]/chart:divide-x @[620px]/chart:divide-y-0">
+        {/* Candlestick Plot (right-side price axis clears left X labels completely) */}
+        <div className="flex min-w-0 flex-col justify-center overflow-hidden px-2.5 pt-2 pb-1.5 @[620px]/chart:px-3 @[620px]/chart:pt-2.5 @[620px]/chart:pb-2">
           <CandlestickChart
             id={`inline-${spec.symbol}-${spec.tf}`}
             variant="bare"
@@ -580,6 +785,8 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
             markers={stepMarkers}
             yDomain={yDomain}
             decimals={dec}
+            yAxisSide="right"
+            yAxisTicks={isNarrow ? 4 : 5}
             fitOverlays={scaleMode === "fit"}
             height={chartHeight}
             maxDisplayBars={barWindow}
@@ -604,7 +811,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                 </span>
                 <span className="mx-1.5 text-muted-foreground">·</span>
                 <span className="text-foreground">{selectedReaction.label}</span>
-                <span className="ml-1.5 font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                <span className="ml-1.5 whitespace-nowrap font-mono tabular-nums text-muted-foreground">
                   ({selectedReaction.price.toFixed(dec)})
                 </span>
               </div>
@@ -620,196 +827,182 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
           )}
         </div>
 
-        {/* Right Rail: Vertical Price Ladder + Compact Reactions */}
-        <aside
-          data-slot="inline-chart-ladder"
-          className="flex min-w-0 flex-col justify-between gap-3 bg-muted/15 p-2.5"
-        >
-          <div className="space-y-0.5">
-            <div className="px-2 pb-1 text-micro font-semibold text-muted-foreground">
-              {isVi ? "Thang giá" : "Price ladder"}
-            </div>
-            {ladderEntries.map((entry) => {
-              const isFocused =
-                focusedLevelPrice !== null && isSamePrice(focusedLevelPrice, entry.price, dec);
-              const delta = lastClose !== null ? entry.price - lastClose : null;
-              return (
-                <button
-                  key={entry.key}
-                  type="button"
-                  onMouseEnter={() => setFocusedLevelPrice(entry.price)}
-                  onMouseLeave={() => setFocusedLevelPrice(null)}
-                  onFocus={() => setFocusedLevelPrice(entry.price)}
-                  onBlur={() => setFocusedLevelPrice(null)}
-                  onClick={() =>
-                    setFocusedLevelPrice((prev) =>
-                      prev !== null && isSamePrice(prev, entry.price, dec) ? null : entry.price,
-                    )
-                  }
-                  className={cn(
-                    "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isFocused
-                      ? "border-primary/45 bg-primary/10"
-                      : entry.kind === "current"
-                        ? "border-border/70 bg-background/70"
-                        : "border-transparent hover:bg-background/50",
-                    !entry.isActiveInStep && "opacity-45",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "min-w-0 truncate font-medium",
-                      entry.kind === "bear" && "text-bear",
-                      entry.kind === "bull" && "text-bull",
-                      entry.kind === "neutral" && "text-foreground/85",
-                      entry.kind === "current" && "text-primary font-semibold",
-                    )}
-                  >
-                    {entry.label}
-                  </span>
-                  <span className="shrink-0 text-right font-mono tabular-nums">
-                    <span className="block text-micro font-semibold leading-tight text-foreground">
-                      {entry.price.toFixed(dec)}
-                    </span>
-                    {delta !== null && entry.kind !== "current" && (
-                      <span className="block text-micro leading-tight text-muted-foreground">
-                        {formatDelta(delta, dec)}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-            {spec.bands.length > 0 && (
-              <div className="mt-1.5 space-y-0.5 border-t border-border-subtle/60 px-2 pt-1.5">
-                {spec.bands.map((b, i) => (
-                  <div
-                    key={`band-info-${i}`}
-                    className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-micro tabular-nums"
-                  >
-                    <span className="min-w-0 text-info [overflow-wrap:anywhere]">{b.label ?? "Zone"}</span>
-                    <span className="shrink-0 font-mono text-muted-foreground">
-                      {b.bottom.toFixed(dec)}–{b.top.toFixed(dec)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {resolvedReactions.length > 0 && (
-            <div className="space-y-0.5 border-t border-border-subtle/70 pt-2">
-              <div className="px-2 pb-0.5 text-micro font-semibold text-muted-foreground">
-                {isVi ? "Phản ứng" : "Reactions"}
-              </div>
-              {resolvedReactions.map((r, i) => {
-                const isSelected = selectedReactionIdx === i;
-                const shortTime = formatCompactAxisLabel(r.timeLabel, allVisibleTimes);
-                return (
-                  <button
-                    key={`rx-row-${i}`}
-                    type="button"
-                    onClick={() => {
-                      setSelectedReactionIdx((prev) => (prev === i ? null : i));
-                      setFocusedLevelPrice(r.price);
-                    }}
-                    className={cn(
-                      "flex w-full cursor-pointer items-baseline gap-1.5 rounded-lg px-2 py-1.5 text-left text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isSelected ? "bg-accent/70 text-foreground" : "hover:bg-background/50",
-                    )}
-                  >
-                    <span
+        {/* Desktop Right Rail: Vertical Price Ladder + Symmetric Bands + Chronological Reactions */}
+        {!isNarrow ? (
+          <aside
+            ref={ladderRef}
+            data-slot="inline-chart-ladder"
+            className="flex min-w-0 flex-col justify-between gap-3 bg-muted/15 p-2.5"
+          >
+            <div className="space-y-2">
+              <div className="space-y-0.5">
+                <div className="px-2 pb-1 text-micro font-semibold text-muted-foreground">
+                  {isVi ? "Thang giá" : "Price ladder"}
+                </div>
+                {ladderEntries.map((entry) => {
+                  const isFocused =
+                    focusedLevelPrice !== null && isSamePrice(focusedLevelPrice, entry.price, dec);
+                  const delta = lastClose !== null ? entry.price - lastClose : null;
+                  return (
+                    <button
+                      key={entry.key}
+                      type="button"
+                      onMouseEnter={() => setFocusedLevelPrice(entry.price)}
+                      onMouseLeave={() => setFocusedLevelPrice(null)}
+                      onFocus={() => setFocusedLevelPrice(entry.price)}
+                      onBlur={() => setFocusedLevelPrice(null)}
+                      onClick={() => toggleLevelFocus(entry.price)}
                       className={cn(
-                        "shrink-0 font-mono font-semibold",
-                        r.color === "destructive"
-                          ? "text-bear"
-                          : r.color === "success"
-                            ? "text-bull"
-                            : "text-warn",
+                        "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isFocused
+                          ? "border-primary/45 bg-primary/10"
+                          : entry.kind === "current"
+                            ? "border-border/70 bg-background/70"
+                            : "border-transparent hover:bg-background/50",
+                        !entry.isActiveInStep && "opacity-45",
                       )}
                     >
-                      {i + 1}.
-                    </span>
-                    <span className="min-w-0 leading-snug text-foreground/90 [overflow-wrap:anywhere]">
-                      <span className="mr-1 font-mono text-muted-foreground">{shortTime}</span>
-                      {r.label}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span
+                        className={cn(
+                          "min-w-0 truncate font-medium",
+                          entry.kind === "bear" && "text-bear",
+                          entry.kind === "bull" && "text-bull",
+                          entry.kind === "neutral" && "text-foreground/85",
+                          entry.kind === "current" && "font-semibold text-primary",
+                        )}
+                      >
+                        {entry.label}
+                      </span>
+                      <span className="shrink-0 text-right font-mono tabular-nums">
+                        <span className="block text-micro font-semibold leading-tight text-foreground">
+                          {entry.price.toFixed(dec)}
+                        </span>
+                        {delta !== null && entry.kind !== "current" && (
+                          <span className="block text-micro leading-tight text-muted-foreground">
+                            {formatDelta(delta, dec)}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {spec.bands.length > 0 && <div className="px-2">{bandsList}</div>}
             </div>
-          )}
-        </aside>
+
+            {resolvedReactions.length > 0 && (
+              <div className="space-y-0.5 border-t border-border-subtle/70 pt-2">
+                <div className="px-2 pb-0.5 text-micro font-semibold text-muted-foreground">
+                  {isVi ? "Phản ứng" : "Reactions"}
+                </div>
+                {reactionsList}
+              </div>
+            )}
+          </aside>
+        ) : (
+          /* Mobile & Cockpit Compact Tabbed Drawer (keeps total card height ~470px instead of 888px) */
+          <div className="bg-muted/15 px-2.5 py-2">
+            <Tabs
+              variant="segmented"
+              value={resolvedNarrowTab}
+              onValueChange={(v) => setNarrowTab(v as NarrowTab)}
+              className="gap-2"
+            >
+              <Tabs.List className="w-full p-0.5 rounded-lg">
+                <Tabs.Trigger
+                  value="levels"
+                  className="h-7.5 flex-1 rounded-md px-2 text-micro font-medium"
+                >
+                  {isVi ? "Mức giá" : "Levels"}
+                  <span className="font-mono text-muted-foreground">{ladderEntries.length}</span>
+                </Tabs.Trigger>
+                {showReactionsTab && (
+                  <Tabs.Trigger
+                    value="reactions"
+                    className="h-7.5 flex-1 rounded-md px-2 text-micro font-medium"
+                  >
+                    {isVi ? "Phản ứng" : "Events"}
+                    <span className="font-mono text-muted-foreground">{resolvedReactions.length}</span>
+                  </Tabs.Trigger>
+                )}
+                {showStepsTab && (
+                  <Tabs.Trigger
+                    value="steps"
+                    className="h-7.5 flex-1 rounded-md px-2 text-micro font-medium"
+                  >
+                    {isVi ? "Các bước" : "Steps"}
+                    <span className="font-mono text-muted-foreground">{steps.length}</span>
+                  </Tabs.Trigger>
+                )}
+              </Tabs.List>
+
+              <Tabs.Content value="levels" className="space-y-2">
+                <div
+                  data-slot="inline-chart-ladder"
+                  className="grid grid-cols-2 gap-1.5"
+                >
+                  {ladderEntries.map((entry) => {
+                    const isFocused =
+                      focusedLevelPrice !== null && isSamePrice(focusedLevelPrice, entry.price, dec);
+                    const delta = lastClose !== null ? entry.price - lastClose : null;
+                    return (
+                      <button
+                        key={entry.key}
+                        type="button"
+                        onClick={() => toggleLevelFocus(entry.price)}
+                        className={cn(
+                          "flex min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          isFocused
+                            ? "border-primary/45 bg-primary/10"
+                            : entry.kind === "current"
+                              ? "border-border/70 bg-background/70"
+                              : "border-border/45 bg-background/35",
+                          !entry.isActiveInStep && "opacity-45",
+                        )}
+                      >
+                        <span className="min-w-0">
+                          <span
+                            className={cn(
+                              "block truncate text-micro font-medium leading-tight",
+                              entry.kind === "bear" && "text-bear",
+                              entry.kind === "bull" && "text-bull",
+                              entry.kind === "neutral" && "text-foreground/85",
+                              entry.kind === "current" && "font-semibold text-primary",
+                            )}
+                          >
+                            {entry.label}
+                          </span>
+                          {delta !== null && entry.kind !== "current" && (
+                            <span className="block font-mono text-micro leading-tight text-muted-foreground tabular-nums">
+                              {formatDelta(delta, dec)}
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0 font-mono text-micro font-semibold text-foreground tabular-nums">
+                          {entry.price.toFixed(dec)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {spec.bands.length > 0 && bandsList}
+              </Tabs.Content>
+
+              {showReactionsTab && (
+                <Tabs.Content value="reactions">{reactionsList}</Tabs.Content>
+              )}
+
+              {showStepsTab && (
+                <Tabs.Content value="steps">{stepsControls}</Tabs.Content>
+              )}
+            </Tabs>
+          </div>
+        )}
       </div>
 
-      {/* Concept A's Compact Playbook Step Strip */}
-      {steps.length > 0 && (
-        <div
-          data-slot="inline-chart-steps"
-          className="space-y-2 border-t border-border-subtle/70 bg-muted/10 px-3.5 py-2.5"
-        >
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              className={cn(
-                "inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isPlaying
-                  ? "border-primary/50 bg-primary/15 text-primary"
-                  : "border-border/70 bg-background/60 text-foreground hover:border-primary/40",
-              )}
-            >
-              {isPlaying ? <PauseIcon className="size-3" /> : <PlayIcon className="size-3" />}
-              <span>{isPlaying ? (isVi ? "Dừng" : "Stop") : isVi ? "Phát" : "Play"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsPlaying(false);
-                setActiveStepIdx(null);
-              }}
-              className={cn(
-                "shrink-0 cursor-pointer rounded-md px-2 py-1 text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                activeStepIdx === null
-                  ? "bg-foreground/10 font-semibold text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {isVi ? "Tất cả" : "All"}
-            </button>
-
-            {steps.map((s, idx) => (
-              <button
-                key={`step-${s.step}-${idx}`}
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setActiveStepIdx(idx);
-                }}
-                className={cn(
-                  "shrink-0 cursor-pointer rounded-md border px-2.5 py-1 text-micro transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  activeStepIdx === idx
-                    ? "border-primary/45 bg-primary/15 font-semibold text-primary"
-                    : "border-transparent bg-muted/40 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <span className="mr-1 font-mono">{s.step}.</span>
-                {s.title}
-              </button>
-            ))}
-          </div>
-
-          {activeStep && (
-            <div className="flex items-baseline gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-xs">
-              <span className="shrink-0 font-mono text-micro font-semibold text-primary tabular-nums">
-                {isVi ? "Bước" : "Step"} {activeStep.step}/{steps.length}
-              </span>
-              <span className="text-foreground/90">{activeStep.desc || activeStep.title}</span>
-            </div>
-          )}
-        </div>
-      )}
+      {/* Desktop Playbook Step Strip */}
+      {!isNarrow && stepsControls}
     </div>
   );
 });

@@ -166,6 +166,8 @@ export function ChartFromResult({ result }: { result: unknown }) {
         decimals={snap?.decimals}
         levels={chartLevels.length > 0 ? chartLevels : undefined}
         variant="bare"
+        yAxisSide="right"
+        maxDisplayBars={56}
         height={240}
       />
     );
