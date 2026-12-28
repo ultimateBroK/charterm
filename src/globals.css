@@ -1461,6 +1461,33 @@ main[data-chart-fullscreen="true"],
   }
 }
 
+/* Smooth Live <-> Demo mode transition (pure GPU transform + opacity, zero layout shift on chart) */
+@keyframes charterm-mode-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-mode-sweep {
+  0% {
+    opacity: 0.95;
+    transform: scaleX(0);
+  }
+  58% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
 @keyframes charterm-route-progress-sweep {
   0% {
     transform: translate3d(-35%, 0, 0) scaleX(0.32);

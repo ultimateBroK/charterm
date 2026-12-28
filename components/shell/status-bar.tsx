@@ -235,7 +235,8 @@ export const StatusBar = memo(function StatusBar({
             ? "warning"
             : "destructive";
 
-  const providerLabel = account?.server === "gate-demo" ? "Gate Demo" : isConnected
+  const isDemoProvider = account?.server === "gate-demo";
+  const providerLabel = isDemoProvider ? "Gate Demo" : isConnected
     ? isProprProvider
       ? "Propr"
       : provider === "mt5"
@@ -325,7 +326,12 @@ export const StatusBar = memo(function StatusBar({
             {isConnected ? (
               <span className="inline-flex items-baseline gap-1.5">
                 {providerLabel ? (
-                  <span className="hidden xl:inline font-sans font-semibold text-foreground/85 group-has-[[data-pinned=true]]/status:hidden 2xl:group-has-[[data-pinned=true]]/status:inline">
+                  <span
+                    className={cn(
+                      "hidden xl:inline font-sans font-semibold group-has-[[data-pinned=true]]/status:hidden 2xl:group-has-[[data-pinned=true]]/status:inline",
+                      isDemoProvider ? "text-warn" : "text-foreground/85",
+                    )}
+                  >
                     {providerLabel}
                   </span>
                 ) : null}

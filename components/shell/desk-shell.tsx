@@ -556,9 +556,6 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           isChatExpanded
             ? "w-[26.625rem] 2xl:w-[28.625rem]"
             : "w-[21.125rem] 2xl:w-[22.625rem]",
-          hasToggledSidebar &&
-            cockpitPhase === "open" &&
-            "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
@@ -613,6 +610,19 @@ export function DeskShell({
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const isDemo = pathname === "/demo";
   const isTerminal = pathname === "/" || isDemo;
+  const prevIsDemoRef = useRef(isDemo);
+  const [modeSweepTick, setModeSweepTick] = useState(0);
+  useEffect(() => {
+    if (prevIsDemoRef.current !== isDemo) {
+      prevIsDemoRef.current = isDemo;
+      const reduced =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      if (!reduced) {
+        setModeSweepTick((n) => n + 1);
+      }
+    }
+  }, [isDemo]);
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
@@ -808,12 +818,25 @@ export function DeskShell({
     <DeskFullscreenContext.Provider value={fullscreenCtx}>
       <div
         ref={shellRootRef}
+        data-demo-mode={isDemo ? "true" : undefined}
         className={cn(
           "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
           className
         )}
       >
       <RouteProgressBar />
+      {modeSweepTick > 0 && (
+        <div
+          key={`mode-sweep-${modeSweepTick}`}
+          aria-hidden="true"
+          data-slot="mode-transition-sweep"
+          onAnimationEnd={() => setModeSweepTick(0)}
+          className={cn(
+            "pointer-events-none fixed inset-x-0 top-0 z-[72] h-[2px] origin-left animate-[charterm-mode-sweep_380ms_cubic-bezier(0.22,1,0.36,1)_both] will-change-[transform,opacity] motion-reduce:hidden",
+            isDemo ? "bg-warn" : "bg-primary",
+          )}
+        />
+      )}
       <CommandBar
         commandPaletteOpen={commandPaletteOpen}
         onOpenCommandPalette={handleOpenCommandPalette}

@@ -129,9 +129,6 @@ export function DeskProviders({
     const scaleKey = normalizeUiTextScale(settings.textScale);
     const rootPx = UI_TEXT_SCALE_CONFIG[scaleKey].rootFontPx;
     document.documentElement.style.fontSize = `${rootPx}px`;
-    return () => {
-      document.documentElement.style.fontSize = "";
-    };
   }, [settings.textScale]);
 
 

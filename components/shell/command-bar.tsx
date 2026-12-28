@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
-  FlaskConicalIcon,
   SearchIcon,
   Settings2Icon,
   ShieldCheckIcon,
@@ -31,6 +30,7 @@ import { Button } from "@/components/panelui/button";
 import { FROSTED_GLASS_FILL } from "@/components/panelui/frosted-surface";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Switch } from "@/components/panelui/switch";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import {
@@ -79,6 +79,7 @@ export function CommandBar({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const location = useLocation();
+  const navigate = useNavigate();
   const demo = location.pathname === "/demo";
   const pathname = demo ? "/" : location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
@@ -132,7 +133,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
+        "relative h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -219,13 +220,61 @@ export function CommandBar({
         </Breadcrumb>
 
         {pathname === "/" && (
-          <NavAnchor to={demo ? "/" : "/demo"} transition preserveSearch
-            data-gate-demo={demo ? "" : undefined}
-            aria-label={demo ? (isVi ? "Thoát Demo Trading" : "Exit Demo Trading") : "Demo Trading"}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-warn/30 bg-warn/10 px-2.5 text-caption font-semibold text-warn hover:bg-warn/20 focus-visible:ring-2 focus-visible:ring-ring">
-            <FlaskConicalIcon className="hidden size-3.5 sm:block" aria-hidden />
-            Demo{demo && <span className="sm:hidden" aria-hidden>↩</span>}<span className="hidden sm:inline">{demo ? (isVi ? "· Thoát" : "· Exit") : "Trading"}</span>
-          </NavAnchor>
+          <label
+            data-slot="terminal-mode-switch"
+            className={cn(
+              "inline-flex h-7 md:h-6 pointer-fine:h-[22px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-1.5 text-micro leading-none select-none touch-manipulation transition-colors duration-200",
+              demo
+                ? "border-warn/35 bg-warn/8"
+                : "border-border/75 bg-muted/40 dark:bg-white/[0.03]",
+            )}
+            title={
+              demo
+                ? isVi
+                  ? "Đang ở chế độ Demo — nhấn để chuyển về Prop Firm"
+                  : "Demo mode — click to switch to Prop Firm"
+                : isVi
+                  ? "Đang ở chế độ Prop Firm — nhấn để chuyển sang Demo"
+                  : "Prop Firm mode — click to switch to Demo"
+            }
+          >
+            <span
+              className={cn(
+                "hidden sm:inline-flex items-center gap-1 ps-0.5 font-medium transition-colors duration-200",
+                !demo ? "text-primary font-semibold" : "text-muted-foreground/75",
+              )}
+            >
+              <ShieldCheckIcon className="size-3 shrink-0" />
+              <span>Prop Firm</span>
+            </span>
+            <Switch
+              size="xs"
+              color="warning"
+              checked={demo}
+              data-gate-demo={demo ? "" : undefined}
+              label={
+                demo
+                  ? isVi
+                    ? "Thoát Demo Trading"
+                    : "Exit Demo Trading"
+                  : "Demo Trading"
+              }
+              onCheckedChange={(checked) => {
+                void navigate({
+                  to: checked ? "/demo" : "/",
+                  search: true,
+                });
+              }}
+            />
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 pe-0.5 font-medium transition-colors duration-200",
+                demo ? "text-warn font-semibold" : "text-muted-foreground/75",
+              )}
+            >
+              <span>Demo</span>
+            </span>
+          </label>
         )}
 
         {/* Subtabs fallback inline on narrow viewports (< lg) */}
