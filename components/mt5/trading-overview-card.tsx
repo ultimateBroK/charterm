@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   InfoIcon,
   ChevronDownIcon,
@@ -48,6 +48,7 @@ import {
   QuantEdgeStrip,
   DirectionAndDurationPanel,
 } from "./trading-overview";
+import { useContainerHeight } from "./trading-overview/use-container-height";
 
 export type OverviewLens = "summary" | "charts" | "calendar" | "performance" | "radars";
 
@@ -74,7 +75,7 @@ const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 // Shared card surface — reuses the frosted overview card pattern
 const CARD = SHARED_CARD;
 
-const DAILY_CHART_MARGIN = { top: 24, right: 20, left: 4, bottom: 24 };
+const DAILY_CHART_MARGIN = { top: 18, right: 18, left: 54, bottom: 24 };
 
 function formatDailyPnlTooltip(
   datum: Record<string, unknown>,
@@ -319,6 +320,8 @@ export function TradingOverviewCard({
   );
 
   // Overlay dropdown states for Section 5 (Net Daily P&L)
+  const dailyChartWrapRef = useRef<HTMLDivElement>(null);
+  const dailyChartHeight = useContainerHeight(dailyChartWrapRef, 220, 180);
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
   const [showMa7, setShowMa7] = useState(true);
   const [showMa30, setShowMa30] = useState(true);
@@ -707,11 +710,11 @@ export function TradingOverviewCard({
           </div>
         </div>
 
-        <div className="h-56 lg:h-auto lg:flex-1 lg:min-h-[150px] w-full">
+        <div ref={dailyChartWrapRef} className="h-[220px] lg:h-auto lg:flex-1 lg:min-h-[210px] w-full flex items-center">
           <ComposedChart
             data={computedDailyPnlData.points.map((pt) => ({ ...pt }))}
             xDataKey="axisKey"
-            height={224}
+            height={dailyChartHeight}
             className="w-full"
             margin={DAILY_CHART_MARGIN}
             yDomain={dailyYDomain}
@@ -774,9 +777,7 @@ export function TradingOverviewCard({
             <ComposedChart.ReferenceLine
               y={0}
               strokeDasharray="3 3"
-              stroke="#9ca3af"
-              label="Breakeven"
-              labelColor="#6b7280"
+              stroke="rgba(156, 163, 175, 0.5)"
             />
             {showMonthlyDividers &&
               computedDailyPnlData.monthDividers.map((div) => (
@@ -838,8 +839,8 @@ export function TradingOverviewCard({
 
       {overviewLens === "performance" && (
       <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
-      <div className={cn(CARD, "shrink-0 p-3")}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+      <div className={cn(CARD, "shrink-0 p-2.5")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
           <h3 className="text-sm font-semibold">{isVi ? "Kết quả giao dịch" : "Trading results"}</h3>
           <span className="text-xs font-mono tabular-nums text-muted-foreground">
             {data.tradingActivity.totalTrades} {isVi ? "lệnh đã đóng" : data.tradingActivity.totalTrades === 1 ? "closed trade" : "closed trades"}
@@ -1052,7 +1053,7 @@ export function TradingOverviewCard({
       </div>
 
       {/* Section 6: Long/short & hold-time edge + Execution & Positions Hub */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-auto lg:shrink-0 lg:min-h-[24rem]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-1 lg:min-h-0">
         <div className="lg:col-span-7 min-w-0 lg:h-full">
           <DirectionAndDurationPanel
             directionFilter={directionFilter}
@@ -1155,7 +1156,7 @@ export function TradingOverviewCard({
                 >
                   {sharedPortfolio?.biasReport
                     ? sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount > 0
-                      ? `${sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount} alerts`
+                      ? `${sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount} ${sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount === 1 ? "alert" : "alerts"}`
                       : "Clean"
                     : "100% Cash"}
                 </span>
@@ -1258,7 +1259,7 @@ export function TradingOverviewCard({
 
       {overviewLens === "radars" && (
       /* SECTION 8: 3 RADAR CHART CARDS ROW (tách sang trading-radar-cards.tsx) */
-      <TradingRadarCards radars={stableRadars} overviewData={data} isVi={isVi} className="lg:flex-1 lg:min-h-0" />
+      <TradingRadarCards radars={stableRadars} overviewData={data} isPropr={isPropr} isVi={isVi} className="lg:flex-1 lg:min-h-0" />
       )}
       </div>
     </div>

@@ -68,7 +68,7 @@ export function QuantEdgeStrip({
         <div
           key={item.label}
           title={item.hint}
-          className="flex flex-col gap-0.5 font-mono tabular-nums xl:flex-row xl:items-baseline xl:justify-between xl:pr-2"
+          className="flex flex-col gap-0.5 font-mono tabular-nums xl:flex-row xl:items-baseline xl:gap-2"
         >
           <span className="text-micro font-sans text-muted-foreground truncate">{item.label}</span>
           <span className={cn("text-xs font-bold shrink-0", item.tone)}>{item.value}</span>
@@ -317,8 +317,17 @@ export function DirectionAndDurationPanel({
       )}
 
       {/* Bottom Block: Holding Duration vs P&L Buckets */}
-      {durationBuckets.length > 0 && (
-        <div className="pt-2 border-t border-border/70 flex-auto shrink-0 flex flex-col justify-between gap-1.5 relative z-10">
+      {durationBuckets.length > 0 && (() => {
+        const activeDur = durationBuckets.filter((b) => b.trades > 0);
+        const bestDur = activeDur.length >= 2
+          ? activeDur.reduce((best, b) => (b.netPnl > best.netPnl ? b : best), activeDur[0]!)
+          : null;
+        const worstDur = activeDur.length >= 2
+          ? activeDur.reduce((worst, b) => (b.netPnl < worst.netPnl ? b : worst), activeDur[0]!)
+          : null;
+        const showDurInsight = Boolean(bestDur && worstDur && bestDur.key !== worstDur.key && (bestDur.netPnl > 0 || worstDur.netPnl < 0));
+        return (
+        <div className="pt-1.5 border-t border-border/70 flex-1 min-h-0 flex flex-col gap-1.5 relative z-10">
           <div className="flex items-center justify-between text-xs shrink-0">
             <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
               <ClockIcon className="size-3.5 text-warn" />
@@ -331,7 +340,7 @@ export function DirectionAndDurationPanel({
             </span>
           </div>
 
-          <div className="flex-1 flex flex-col gap-1">
+          <div className="flex-1 min-h-0 flex flex-col gap-1.5">
             {durationBuckets.map((b) => {
               const widthPct = b.trades > 0 ? Math.max(8, Math.round((Math.abs(b.netPnl) / maxAbsDurPnl) * 100)) : 0;
               const isBest = b.key === bestDurBucketKey;
@@ -339,7 +348,7 @@ export function DirectionAndDurationPanel({
                 <div
                   key={b.key}
                   className={cn(
-                    "flex-1 min-h-[28px] grid grid-cols-12 items-center gap-2 px-2 py-1 rounded-lg text-micro font-mono tabular-nums",
+                    "flex-1 min-h-[28px] grid grid-cols-12 items-center gap-2 px-2.5 py-1 rounded-lg text-micro font-mono tabular-nums",
                     isBest ? "bg-bull/[0.06] border border-bull/30" : "bg-muted/25 border border-border/40",
                   )}
                 >
@@ -349,7 +358,7 @@ export function DirectionAndDurationPanel({
                   <span className="col-span-2 text-muted-foreground">
                     {b.trades}T · {b.trades > 0 ? `${b.winRate.toFixed(0)}%` : "—"}
                   </span>
-                  <div className="col-span-4 sm:col-span-5 h-2 rounded-full bg-muted/60 overflow-hidden">
+                  <div className="col-span-4 sm:col-span-5 h-1.5 rounded-full bg-muted/60 overflow-hidden">
                     {b.trades > 0 && (
                       <div
                         className={cn("h-full rounded-full", b.netPnl >= 0 ? "bg-bull" : "bg-bear")}
@@ -371,8 +380,22 @@ export function DirectionAndDurationPanel({
               );
             })}
           </div>
+
+          {showDurInsight && bestDur && worstDur && (
+            <div className="mt-auto pt-1 flex flex-wrap items-center justify-between gap-2 text-micro font-mono text-muted-foreground border-t border-border/40">
+              <span>
+                {isVi ? "Khung hiệu quả nhất:" : "Best window:"}{" "}
+                <strong className="text-bull">{bestDur.label}</strong> ({bestDur.netPnl >= 0 ? "+" : "-"}${Math.abs(bestDur.netPnl).toFixed(0)} · {bestDur.winRate.toFixed(0)}% WR)
+              </span>
+              <span>
+                {isVi ? "Rò rỉ nhất:" : "Weakest:"}{" "}
+                <strong className="text-bear">{worstDur.label}</strong> ({worstDur.netPnl >= 0 ? "+" : "-"}${Math.abs(worstDur.netPnl).toFixed(0)} · {worstDur.winRate.toFixed(0)}% WR)
+              </span>
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
     </div>
   );

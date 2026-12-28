@@ -1313,7 +1313,7 @@ export function calculateTradingOverview(
       r = p > 0.01 ? 1 : p < -0.01 ? -1 : 0;
     }
     if (r >= 2.0) above2RCount++;
-    if (r < -1.1) belowMinus1RCount++;
+    if (r < -1.0) belowMinus1RCount++;
     const idx = rDefs.findIndex((d) => d.match(r));
     if (idx >= 0) {
       rCounts[idx]!.count++;

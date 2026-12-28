@@ -662,7 +662,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
         </div>
 
         {/* Right: Cohesive Distribution + Compact Stat Strip + Trading Cadence */}
-        <div className="lg:col-span-4 flex flex-col gap-2.5">
+        <div className="lg:col-span-4 flex flex-col gap-2 min-h-0">
           <div className={cn("rounded-2xl p-2.5 sm:p-3 grow shrink-0 flex flex-col justify-between gap-2", FROSTED_CARD_SURFACE)}>
             {/* Top: Section Header */}
             <div className="flex items-center justify-between border-b border-border/75 pb-1.5 shrink-0">
@@ -677,21 +677,21 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
               </span>
             </div>
 
-            {/* Half-circle Arc Gauge — proportional fit */}
-            <div className="flex-1 w-full flex flex-col items-center justify-center gap-2">
-              <div className="w-full min-h-[96px] max-w-[300px] mx-auto relative flex items-center justify-center">
+            {/* Half-circle Arc Gauge — scales fluidly to fill Distribution frame */}
+            <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-2.5">
+              <div className="flex-1 min-h-[120px] max-h-[250px] w-full max-w-[420px] mx-auto relative flex items-center justify-center">
                 <svg
                   viewBox="0 0 240 132"
                   preserveAspectRatio="xMidYMid meet"
-                  className="w-full h-full max-h-[148px] overflow-visible"
+                  className="w-full h-full overflow-visible"
                 >
-                  {/* Background Arc (Gray track) */}
+                  {/* Background Arc (flat butt cap so zero stub peeks past active segments) */}
                   <path
                     d="M 24 114 A 96 96 0 0 1 216 114"
                     fill="none"
                     stroke="color-mix(in oklab, var(--foreground) 10%, transparent)"
-                    strokeWidth="18"
-                    strokeLinecap="round"
+                    strokeWidth="20"
+                    strokeLinecap="butt"
                   />
 
                   {/* Red Arc for Losses */}
@@ -700,10 +700,10 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       d="M 24 114 A 96 96 0 0 1 216 114"
                       fill="none"
                       stroke="var(--bear)"
-                      strokeWidth="18"
-                      strokeDasharray={`${lossStroke} ${arcCircumference}`}
+                      strokeWidth="20"
+                      strokeDasharray={`${Math.max(0, lossStroke - (winsRatio > 0 || beRatio > 0 ? 1.5 : 0))} ${arcCircumference}`}
                       strokeDashoffset="0"
-                      strokeLinecap="round"
+                      strokeLinecap="butt"
                     />
                   )}
 
@@ -713,10 +713,10 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       d="M 24 114 A 96 96 0 0 1 216 114"
                       fill="none"
                       stroke="var(--bull)"
-                      strokeWidth="18"
-                      strokeDasharray={`${winStroke} ${arcCircumference}`}
+                      strokeWidth="20"
+                      strokeDasharray={`${Math.max(0, winStroke - (beRatio > 0 ? 1.5 : 0))} ${arcCircumference}`}
                       strokeDashoffset={`-${lossStroke}`}
-                      strokeLinecap={lossesRatio === 0 ? "round" : "butt"}
+                      strokeLinecap="butt"
                     />
                   )}
 
@@ -726,16 +726,16 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       d="M 24 114 A 96 96 0 0 1 216 114"
                       fill="none"
                       stroke="var(--info)"
-                      strokeWidth="18"
+                      strokeWidth="20"
                       strokeDasharray={`${beStroke} ${arcCircumference}`}
                       strokeDashoffset={`-${lossStroke + winStroke}`}
-                      strokeLinecap="round"
+                      strokeLinecap="butt"
                     />
                   )}
                 </svg>
 
                 {/* Centered Monthly Net Readout inside arch */}
-                <div className="absolute inset-x-0 bottom-1.5 flex flex-col items-center justify-end pointer-events-none select-none">
+                <div className="absolute inset-x-0 bottom-[14%] flex flex-col items-center justify-end pointer-events-none select-none">
                   <span
                     className={cn(
                       "text-lg sm:text-xl font-black font-mono tracking-tight tabular-nums leading-none",
@@ -785,7 +785,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
               <div className="flex flex-col items-center justify-center py-0.5">
                 <span className="text-micro text-muted-foreground font-semibold">Day WR</span>
                 <span className="text-sm font-black font-mono text-foreground tabular-nums leading-tight">
-                  {monthData.dayWinRate.toFixed(0)}%
+                  {monthData.dayWinRate.toFixed(1)}%
                 </span>
               </div>
               <div className="flex flex-col items-center justify-center py-0.5">

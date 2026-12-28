@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useMemo, useRef } from "react";
 import { ShieldAlertIcon, BarChart3Icon } from "lucide-react";
 import { AreaChart } from "@/components/panelui/area-chart";
 import type { QuantEdgeMetrics, RDistributionBucket } from "@/lib/mt5/analytics-types";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
 import { cn } from "@/lib/utils";
+import { useContainerHeight } from "./use-container-height";
 
 export interface PnlRiskStripProps {
   cumulativePoints: EnrichedCumulativePoint[];
@@ -30,6 +31,9 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
   isVi,
   className,
 }: PnlRiskStripProps) {
+  const drawdownWrapRef = useRef<HTMLDivElement>(null);
+  const drawdownHeight = useContainerHeight(drawdownWrapRef, 120, 96);
+
   const formatDrawdownTick = useCallback(
     (val: number) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : "$0"),
     [],
@@ -74,12 +78,12 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
         </Frame.Header>
 
         <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
-          <div className="min-h-28 lg:flex-1 lg:min-h-[96px] w-full">
+          <div ref={drawdownWrapRef} className="min-h-28 lg:flex-1 lg:min-h-[112px] w-full flex items-center">
             {drawdownData.length > 0 ? (
               <AreaChart
                 data={drawdownData}
                 xDataKey="date"
-                height={112}
+                height={drawdownHeight}
                 className="w-full"
                 label="Underwater Drawdown"
               >

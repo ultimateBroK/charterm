@@ -28,6 +28,7 @@ type ThirdCardMode = "pairs" | "hold" | "hours";
 export interface TradingRadarCardsProps {
   radars: TradingOverviewData["radars"];
   overviewData?: TradingOverviewData;
+  isPropr?: boolean;
   isVi?: boolean;
   className?: string;
 }
@@ -260,8 +261,8 @@ function RadarCardPanel({
       const w = node.clientWidth;
       const h = node.clientHeight;
       if (w <= 0 || h <= 0) return;
-      const raw = Math.floor(Math.min(w - 128, h - 56));
-      const next = Math.max(148, Math.min(300, raw));
+      const raw = Math.floor(Math.min(w - 96, h - 24));
+      const next = Math.max(140, Math.min(310, raw));
       setRadarSize((prev) => (Math.abs(prev - next) >= 6 ? next : prev));
     };
     measure();
@@ -314,7 +315,7 @@ function RadarCardPanel({
           <>
             <div
               ref={radarWrapRef}
-              className="my-0.5 flex-1 min-h-[155px] w-full flex items-center justify-center overflow-hidden"
+              className="my-0.5 flex-1 min-h-[140px] w-full flex items-center justify-center overflow-hidden"
             >
               {rows.length >= 3 ? (
                 <RadarChart
@@ -403,6 +404,7 @@ function RadarCardPanel({
 export const TradingRadarCards = React.memo(function TradingRadarCards({
   radars,
   overviewData,
+  isPropr = false,
   isVi = false,
   className,
 }: TradingRadarCardsProps) {
@@ -502,9 +504,19 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
     const longShare = (deepDive.longCount / dirTotal) * 100;
     const shortShare = (deepDive.shortCount / dirTotal) * 100;
     const maxLotTrades = Math.max(1, ...deepDive.lotBuckets.map((lb) => lb.trades));
+    const bestLot = deepDive.lotBuckets.length >= 2
+      ? deepDive.lotBuckets.reduce((best, lb) => (lb.netPnl > best.netPnl ? lb : best), deepDive.lotBuckets[0]!)
+      : null;
+    const worstLot = deepDive.lotBuckets.length >= 2
+      ? deepDive.lotBuckets.reduce((worst, lb) => (lb.netPnl < worst.netPnl ? lb : worst), deepDive.lotBuckets[0]!)
+      : null;
+    const formatSizeLabel = (raw: string) =>
+      isPropr ? raw.replace(/L$/i, "") : raw;
+    const totalFees = Math.abs(overviewData?.costsAndFees?.totalCommissions ?? 0);
     return (
-      <div className="py-1 flex-1 min-h-0 flex flex-col justify-between gap-2">
-        <div className="rounded-xl bg-primary/[0.06] border border-primary/25 p-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div className="py-0.5 flex-1 min-h-0 flex flex-col justify-between gap-2">
+        <div className="flex-1 min-h-0 flex flex-col gap-2">
+        <div className="rounded-xl bg-primary/[0.06] border border-primary/25 p-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <CrosshairIcon className="size-4 text-primary shrink-0" />
             <div className="min-w-0">
@@ -524,7 +536,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
         </div>
 
         {/* Long vs Short Split */}
-        <div className="space-y-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5 shrink-0">
+        <div className="space-y-1 bg-muted/30 border border-border/50 rounded-xl p-2 shrink-0">
           <div className="flex items-center justify-between text-micro font-mono">
             <span className="text-bull font-bold">
               BUY {deepDive.longCount} ({deepDive.longPnl >= 0 ? "+" : "-"}${Math.abs(deepDive.longPnl).toFixed(0)})
@@ -543,18 +555,29 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
           />
         </div>
 
-        {/* Lot Size Breakdown — stretches to fill middle space with visual share bars */}
+        {/* Sizing Breakdown — stretches evenly to fill card height with zero void */}
         {deepDive.lotBuckets.length > 0 && (
-          <div className="flex-1 min-h-0 flex flex-col justify-center gap-2 bg-muted/30 border border-border/50 rounded-xl p-2.5">
-            <div className="text-micro font-bold text-muted-foreground">
-              {isVi ? "Phân Bổ Lot Size" : "Lot Size Breakdown"}
+          <div className="flex-1 min-h-0 flex flex-col gap-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5">
+            <div className="flex items-center justify-between text-micro shrink-0">
+              <span className="font-bold text-muted-foreground">
+                {isPropr
+                  ? (isVi ? "Phân Bổ Khối Lượng" : "Size Breakdown")
+                  : (isVi ? "Phân Bổ Lot Size" : "Lot Size Breakdown")}
+              </span>
+              {totalFees > 0 && (
+                <span className="font-mono text-muted-foreground">
+                  {isVi ? "Phí" : "Fees"} <strong className="text-bear">-${totalFees.toFixed(2)}</strong>
+                </span>
+              )}
             </div>
-            <div className="space-y-1.5">
+            <div className="flex-1 min-h-0 flex flex-col justify-evenly gap-1">
               {deepDive.lotBuckets.map((lb) => {
                 const sharePct = Math.max(8, Math.round((lb.trades / maxLotTrades) * 100));
                 return (
-                  <div key={lb.label} className="grid grid-cols-12 items-center gap-1.5 text-micro font-mono tabular-nums">
-                    <span className="col-span-3 font-semibold text-foreground truncate">{lb.label}</span>
+                  <div key={lb.label} className="grid grid-cols-12 items-center gap-1.5 text-micro font-mono tabular-nums py-0.5">
+                    <span className="col-span-3 font-semibold text-foreground truncate">
+                      {formatSizeLabel(lb.label)}
+                    </span>
                     <div className="col-span-3 h-1.5 rounded-full bg-muted/60 overflow-hidden">
                       <div
                         className={cn("h-full rounded-full", lb.netPnl >= 0 ? "bg-bull" : "bg-bear")}
@@ -573,6 +596,25 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
             </div>
           </div>
         )}
+
+        {/* Sizing Edge Summary (real best vs worst bucket only) */}
+        {bestLot && worstLot && bestLot.label !== worstLot.label && (
+          <div className="grid grid-cols-2 gap-1.5 text-micro font-mono">
+            <div className="rounded-lg bg-bull/[0.06] border border-bull/25 px-2 py-1.5 flex items-center justify-between gap-1">
+              <span className="text-muted-foreground font-sans">{isVi ? "Size hiệu quả" : "Best size"}</span>
+              <span className="font-bold text-bull truncate">
+                {formatSizeLabel(bestLot.label)} ({bestLot.netPnl >= 0 ? "+" : "-"}${Math.abs(bestLot.netPnl).toFixed(0)})
+              </span>
+            </div>
+            <div className="rounded-lg bg-bear/[0.06] border border-bear/25 px-2 py-1.5 flex items-center justify-between gap-1">
+              <span className="text-muted-foreground font-sans">{isVi ? "Size yếu nhất" : "Weak size"}</span>
+              <span className="font-bold text-bear truncate">
+                {formatSizeLabel(worstLot.label)} ({worstLot.netPnl >= 0 ? "+" : "-"}${Math.abs(worstLot.netPnl).toFixed(0)})
+              </span>
+            </div>
+          </div>
+        )}
+        </div>
 
         {/* Exit Mix — structured 2-column telemetry grid */}
         {deepDive.exitMix.length > 0 && (

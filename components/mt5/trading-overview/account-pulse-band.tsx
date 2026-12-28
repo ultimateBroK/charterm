@@ -187,7 +187,15 @@ export function AccountPulseBand({
                 {isVi ? "Vốn (Equity)" : "Equity"}
               </Kpi.Title>
               <Kpi.Actions className="ms-0 sm:ms-auto">
-                {!isLiveConnected ? (
+                {source === "gate-demo" ? (
+                  <Badge
+                    variant={isLiveConnected ? "warning" : "destructive"}
+                    size="sm"
+                    className="font-mono"
+                  >
+                    {isLiveConnected ? "DEMO" : "OFFLINE"}
+                  </Badge>
+                ) : !isLiveConnected ? (
                   <Badge
                     variant={source === "disconnected" ? "destructive" : "secondary"}
                     size="sm"
