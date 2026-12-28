@@ -1,6 +1,8 @@
 import * as React from "react";
-import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { buttonVariants } from "@/components/panelui/button";
+import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
+import { Menu } from "@/components/panelui/menu";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -28,6 +30,8 @@ export interface ColumnDef<T> {
   align?: "left" | "center" | "right";
   className?: string;
   headerClassName?: string;
+  /** Optional layout hint when rendered in narrow compact accordion rows. */
+  compactLayout?: "full" | "actions";
 }
 
 export interface TradingTableProps<T> {
@@ -450,63 +454,313 @@ function CompactRows<T>({
   emptyAction, isVi, sortField, sortDirection, onSort,
 }: CompactRowsProps<T>) {
   const [limit, setLimit] = React.useState(50);
+  const [openKeys, setOpenKeys] = React.useState<ReadonlySet<string>>(() => new Set());
   const remaining = columns.filter((col) => col !== first && col !== second);
+  const gridCols = remaining.filter((col) => !col.compactLayout);
+  const fullCols = remaining.filter((col) => col.compactLayout === "full");
+  const actionCols = remaining.filter((col) => col.compactLayout === "actions");
   const sortable = columns.filter((col) => col.sortable && col.accessorKey);
   const title = (col: ColumnDef<T>) => typeof col.header === "function"
     ? col.header({ isSorted: col.id === sortField, sortDirection })
     : col.header;
 
+  const toggleRow = (key: string) => {
+    setOpenKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleHeaderSort = (col: ColumnDef<T>) => {
+    if (!col.sortable || !col.accessorKey) return;
+    if (sortField !== col.id) {
+      onSort(col.id, col.align === "right" ? "desc" : "asc");
+    } else if (sortDirection === "asc") {
+      onSort(col.id, "desc");
+    } else if (sortDirection === "desc") {
+      onSort(null, null);
+    } else {
+      onSort(col.id, "asc");
+    }
+  };
+
+  const activeSortCol = sortField ? sortable.find((col) => col.id === sortField) : undefined;
+  const sortOutsideHeader = Boolean(
+    activeSortCol && activeSortCol.id !== first.id && activeSortCol.id !== second.id,
+  );
+
+  const renderSortIcon = (col: ColumnDef<T>) => {
+    if (!col.sortable || !col.accessorKey) return null;
+    if (sortField === col.id && sortDirection === "asc") {
+      return <ArrowUp aria-hidden="true" className="size-3 shrink-0 text-primary" />;
+    }
+    if (sortField === col.id && sortDirection === "desc") {
+      return <ArrowDown aria-hidden="true" className="size-3 shrink-0 text-primary" />;
+    }
+    return <ArrowUpDown aria-hidden="true" className="size-2.5 shrink-0 text-muted-foreground/50" />;
+  };
+
+  const renderHeaderLabel = (col: ColumnDef<T>, align: "start" | "end") => {
+    const label = title(col);
+    const isSorted = sortField === col.id && Boolean(sortDirection);
+    if (!col.sortable || !col.accessorKey) {
+      return (
+        <span className={cn("truncate text-micro font-medium text-muted-foreground", align === "end" && "text-right")}>
+          {label}
+        </span>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => toggleHeaderSort(col)}
+        className={cn(
+          "inline-flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 text-micro font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isSorted ? "text-foreground" : "text-muted-foreground",
+          align === "end" && "justify-end",
+        )}
+      >
+        <span className="truncate">{label}</span>
+        {renderSortIcon(col)}
+      </button>
+    );
+  };
+
   if (!data.length) return (
-    <div className="p-4 text-center text-xs text-muted-foreground">{emptyText}{emptyAction}</div>
+    <div className="p-4 text-center text-xs text-muted-foreground">
+      <div className="flex flex-col items-center gap-2">
+        <span>{emptyText}</span>
+        {emptyAction}
+      </div>
+    </div>
   );
 
   return (
-    <div role={scrollLabel ? "region" : undefined} aria-label={scrollLabel}
-      style={{ maxHeight }} className="min-h-0 overflow-y-auto scrollbar-thin text-xs tabular-nums">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-card px-2 py-1 text-micro text-muted-foreground">
-        <span>{title(first)}</span>
-        {sortable.length > 0 && (
-          <select
-            aria-label={isVi ? "Sắp xếp" : "Sort by"}
-            className="h-8 min-w-0 max-w-full flex-1 rounded border border-border bg-background px-1 text-foreground"
-            value={sortField ? `${sortField}:${sortDirection}` : ""}
-            onChange={(event) => {
-              const [field, direction] = event.target.value.split(":");
-              onSort(field || null, field ? direction === "asc" ? "asc" : "desc" : null);
-            }}
-          >
-            <option value="">{isVi ? "Sắp xếp" : "Sort by"}</option>
-            {sortable.map((col) => (
-              <React.Fragment key={col.id}>
-                <option value={`${col.id}:asc`}>{title(col)} ↑</option>
-                <option value={`${col.id}:desc`}>{title(col)} ↓</option>
-              </React.Fragment>
-            ))}
-          </select>
-        )}
-        <span className="max-w-[45%] text-right">{title(second)}</span>
+    <div
+      data-slot="compact-table"
+      role={scrollLabel ? "region" : undefined}
+      aria-label={scrollLabel}
+      style={{ maxHeight }}
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin text-xs tabular-nums"
+    >
+      <div className="sticky top-0 z-10 flex h-8.5 items-center justify-between gap-2 border-b border-border/60 bg-card px-2.5">
+        <div className="flex min-w-0 items-center ps-5">
+          {renderHeaderLabel(first, "start")}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {renderHeaderLabel(second, "end")}
+
+          {sortable.length > 0 && (
+            <Menu>
+              <Menu.Trigger
+                data-slot="compact-sort-trigger"
+                aria-label={isVi ? "Sắp xếp bảng" : "Sort table"}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "xs" }),
+                  "h-6.5 gap-1 rounded-md px-1.5 text-micro font-medium shadow-none",
+                  sortOutsideHeader
+                    ? "border-primary/45 bg-primary/10 text-foreground hover:not-disabled:bg-primary/15"
+                    : "border-border/60 bg-background text-muted-foreground hover:not-disabled:bg-accent hover:not-disabled:text-foreground",
+                )}
+              >
+                {activeSortCol && sortDirection === "asc" ? (
+                  <ArrowUp aria-hidden="true" className="size-3 text-primary" />
+                ) : activeSortCol && sortDirection === "desc" ? (
+                  <ArrowDown aria-hidden="true" className="size-3 text-primary" />
+                ) : (
+                  <ArrowUpDown aria-hidden="true" className="size-3" />
+                )}
+                {sortOutsideHeader && (
+                  <span className="max-w-18 truncate">{title(activeSortCol!)}</span>
+                )}
+              </Menu.Trigger>
+
+              <Menu.Content align="end" sideOffset={6} className="min-w-44">
+                <Menu.Group>
+                  <Menu.GroupLabel className="px-2 pb-0.5 pt-1 text-micro font-medium">
+                    {isVi ? "Sắp xếp theo" : "Sort by"}
+                  </Menu.GroupLabel>
+                  {sortable.map((col) => {
+                    const isSelected = sortField === col.id;
+                    return (
+                      <Menu.Item
+                        key={col.id}
+                        closeOnClick={false}
+                        onClick={() => {
+                          if (isSelected) {
+                            onSort(col.id, sortDirection === "asc" ? "desc" : "asc");
+                          } else {
+                            onSort(col.id, col.align === "right" ? "desc" : "asc");
+                          }
+                        }}
+                        className={cn(
+                          "min-h-7 justify-between rounded-lg px-2 py-1 text-xs",
+                          isSelected && "bg-accent/70 font-medium text-foreground",
+                        )}
+                      >
+                        <span className="truncate">{title(col)}</span>
+                        <span className="ms-3 inline-flex shrink-0 items-center gap-1 text-micro">
+                          {isSelected ? (
+                            <>
+                              {sortDirection === "asc" ? (
+                                <ArrowUp aria-hidden="true" className="size-3.5 text-primary" />
+                              ) : (
+                                <ArrowDown aria-hidden="true" className="size-3.5 text-primary" />
+                              )}
+                              <Check aria-hidden="true" className="size-3.5 text-primary" />
+                            </>
+                          ) : null}
+                        </span>
+                      </Menu.Item>
+                    );
+                  })}
+                </Menu.Group>
+
+                {sortField && (
+                  <>
+                    <Menu.Separator />
+                    <div className="grid grid-cols-2 gap-1 p-1">
+                      <button
+                        type="button"
+                        onClick={() => onSort(sortField, "asc")}
+                        className={cn(
+                          "inline-flex h-7 items-center justify-center gap-1 rounded-md border text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          sortDirection === "asc"
+                            ? "border-primary/40 bg-primary/10 text-foreground"
+                            : "border-border/50 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+                        )}
+                      >
+                        <ArrowUp aria-hidden="true" className="size-3" />
+                        <span>{isVi ? "Tăng dần" : "Asc"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSort(sortField, "desc")}
+                        className={cn(
+                          "inline-flex h-7 items-center justify-center gap-1 rounded-md border text-micro font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          sortDirection === "desc"
+                            ? "border-primary/40 bg-primary/10 text-foreground"
+                            : "border-border/50 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+                        )}
+                      >
+                        <ArrowDown aria-hidden="true" className="size-3" />
+                        <span>{isVi ? "Giảm dần" : "Desc"}</span>
+                      </button>
+                    </div>
+                    <Menu.Item
+                      onClick={() => onSort(null, null)}
+                      className="min-h-7.5 justify-center gap-1.5 rounded-lg px-2 py-1 text-micro text-muted-foreground hover:text-foreground"
+                    >
+                      <RotateCcw aria-hidden="true" className="size-3" />
+                      <span>{isVi ? "Đặt lại mặc định" : "Reset sort"}</span>
+                    </Menu.Item>
+                  </>
+                )}
+              </Menu.Content>
+            </Menu>
+          )}
+        </div>
       </div>
-      {data.slice(0, limit).map((row, index) => (
-        <details key={rowKey(row, index)} className="group/row border-t border-border/60">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-2 hover:bg-muted/40 focus-visible:outline-primary focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-            <ChevronDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground group-open/row:rotate-180" />
-            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:max-w-full">
-              {first.cell(row, index)}
-              <div className="ml-auto text-right">{second.cell(row, index)}</div>
-            </div>
-          </summary>
-          <dl className="space-y-2 bg-muted/20 px-3 py-2">
-            {remaining.map((col) => (
-              <div key={col.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <dt className="text-muted-foreground">{title(col)}</dt>
-                <dd className="min-w-0 max-w-full [overflow-wrap:anywhere]">{col.cell(row, index)}</dd>
+
+      <div className="divide-y divide-border/50">
+        {data.slice(0, limit).map((row, index) => {
+          const key = rowKey(row, index);
+          const isOpen = openKeys.has(key);
+          const panelId = `compact-row-${key}`;
+          return (
+            <div key={key} data-slot="compact-row" data-open={isOpen ? "true" : "false"}>
+              <div
+                onClick={(event) => {
+                  const target = event.target as HTMLElement | null;
+                  if (target?.closest("button, a, input, select, textarea")) return;
+                  toggleRow(key);
+                }}
+                className={cn(
+                  "flex min-h-10.5 w-full cursor-pointer items-center gap-1.5 px-2.5 py-1.5 transition-colors hover:bg-muted/35",
+                  isOpen && "bg-muted/20",
+                )}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  aria-label={isOpen ? (isVi ? "Thu gọn chi tiết" : "Collapse row details") : (isVi ? "Mở rộng chi tiết" : "Expand row details")}
+                  onClick={() => toggleRow(key)}
+                  className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ToggleChevron
+                    open={isOpen}
+                    direction="right"
+                    className="size-3.5"
+                  />
+                </button>
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:max-w-full">
+                  <div className="min-w-0 truncate">{first.cell(row, index)}</div>
+                  <div className="shrink-0 text-right">{second.cell(row, index)}</div>
+                </div>
               </div>
-            ))}
-          </dl>
-        </details>
-      ))}
+
+              <CollapsibleContent open={isOpen} fast keepMountedAfterOpen>
+                <div
+                  id={panelId}
+                  className="space-y-2 border-t border-border/40 bg-muted/15 px-3 py-2"
+                >
+                  {gridCols.length > 0 && (
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                      {gridCols.map((col) => (
+                        <div key={col.id} className="min-w-0 flex flex-col gap-px">
+                          <dt className="truncate text-micro font-medium leading-tight text-muted-foreground">
+                            {title(col)}
+                          </dt>
+                          <dd className="min-w-0 max-w-full text-xs text-foreground [overflow-wrap:anywhere]">
+                            {col.cell(row, index)}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+
+                  {fullCols.map((col) => (
+                    <div
+                      key={col.id}
+                      className="flex flex-col gap-1 border-t border-border/40 pt-1.5"
+                    >
+                      <span className="text-micro font-medium leading-tight text-muted-foreground">
+                        {title(col)}
+                      </span>
+                      <div className="min-w-0 w-full [&>[data-slot=position-corridor]]:w-full [&>[data-slot=position-corridor]]:max-w-none [&_[data-slot=trade-chronometer]]:w-full [&_[data-slot=trade-chronometer]]:flex-row [&_[data-slot=trade-chronometer]]:items-center [&_[data-slot=trade-chronometer]]:justify-between [&_[data-slot=trade-chronometer]]:gap-2">
+                        {col.cell(row, index)}
+                      </div>
+                    </div>
+                  ))}
+
+                  {actionCols.map((col) => (
+                    <div
+                      key={col.id}
+                      className="flex w-full items-center gap-2 border-t border-border/40 pt-2"
+                    >
+                      {col.cell(row, index)}
+                    </div>
+                  ))}
+                </div>
+              </CollapsibleContent>
+            </div>
+          );
+        })}
+      </div>
+
       {data.length > limit && (
-        <button type="button" className="w-full py-3 text-primary" onClick={() => setLimit(limit + 50)}>
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "sm" }),
+            "w-full rounded-none border-t border-border/50 py-2.5 text-xs font-medium text-primary",
+          )}
+          onClick={() => setLimit(limit + 50)}
+        >
           {isVi ? "Xem thêm" : "Show more"} ({data.length - limit})
         </button>
       )}

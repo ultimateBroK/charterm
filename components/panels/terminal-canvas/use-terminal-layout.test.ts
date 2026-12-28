@@ -87,7 +87,8 @@ describe("single-order dock default height parity", () => {
     expect(layoutSrc).toContain("useCachedLockHeight?: boolean");
     expect(layoutSrc).toContain("!options?.preserveHeightOnUnlock");
     expect(layoutSrc).toContain('action === "expand" && lockedTargetPxRef.current');
-    expect(canvasSrc).toContain("preserveHeightOnUnlock: activeBottomTab !== \"positions\" || hasAnyOpenTrades");
+    expect(canvasSrc).toContain('activeBottomTab !== "positions" ||');
+    expect(canvasSrc).toContain("hasAnyOpenTrades,");
     expect(canvasSrc).toContain("useCachedLockHeight: activeBottomTab === \"orders\" && (positions.length > 0 || openOrdersCount > 0)");
   });
 });

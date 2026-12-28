@@ -22,6 +22,7 @@ const useIsomorphicLayoutEffect =
 export type ChartFullscreenPhase = "inline" | "entering" | "fullscreen" | "exiting";
 
 export const PANEL_IDS = ["chart", "bottom"];
+export const MOBILE_DOCK_GRIP_PX = 14;
 export const TERMINAL_LAYOUT_STORAGE_KEY = `react-resizable-panels:desk-terminal-layout:v7:${PANEL_IDS.join(":")}`;
 const SINGLE_ORDER_DOCK_HEIGHT_STORAGE_KEY = "charterm:dock-single-order-px:v1";
 const SINGLE_ORDER_DOCK_HEIGHT_PHONE_STORAGE_KEY = "charterm:dock-single-order-px:phone:v1";
@@ -104,7 +105,7 @@ export function useTerminalLayout({
   const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toggleCleanupRef = useRef<(() => void) | null>(null);
   const [dockStrip, setDockStrip] = useState(34);
-  const [chartMin, setChartMin] = useState<"55%" | "40%">("40%");
+  const [chartMin, setChartMin] = useState<"28%" | "40%">("40%");
   const [chartVisibleBars, setChartVisibleBars] = useState(140);
   const [rightMarginPreset, setRightMarginPreset] = useState<RightMarginPreset>(
     DEFAULT_RIGHT_MARGIN_PRESET,
@@ -679,10 +680,17 @@ export function useTerminalLayout({
         (isPhone || !hasUserResizedRef.current) && groupH > defaultDockPx * 2
           ? defaultDockPx
           : null;
+      const collapsedTargetPx = isPhone
+        ? dockStripRef.current + MOBILE_DOCK_GRIP_PX
+        : dockStripRef.current;
       const targetBottomH =
         action === "expand"
-          ? lockedPx ?? unlockedPx ?? Math.max(groupH * (expandPct / 100), dockStripRef.current)
-          : dockStripRef.current;
+          ? lockedPx
+            ? lockedPx + (isPhone ? MOBILE_DOCK_GRIP_PX : 0)
+            : unlockedPx
+              ? unlockedPx + (isPhone ? MOBILE_DOCK_GRIP_PX : 0)
+              : Math.max(groupH * (expandPct / 100), collapsedTargetPx)
+          : collapsedTargetPx;
 
       runSmoothPanelGlide(
         targetBottomH,
@@ -691,9 +699,9 @@ export function useTerminalLayout({
             const wasCollapsed = panel.isCollapsed() || panel.getSize().asPercentage <= 6;
             panel.expand();
             if (lockedPx) {
-              panel.resize(`${lockedPx}px`);
+              panel.resize(`${lockedPx + (isPhone ? MOBILE_DOCK_GRIP_PX : 0)}px`);
             } else if (unlockedPx) {
-              panel.resize(`${unlockedPx}px`);
+              panel.resize(`${unlockedPx + (isPhone ? MOBILE_DOCK_GRIP_PX : 0)}px`);
             } else if (wasCollapsed || (isPhone && panel.getSize().asPercentage < 40)) {
               panelGroupRef.current?.setLayout({
                 chart: 100 - expandPct,
@@ -705,7 +713,7 @@ export function useTerminalLayout({
           } else {
             panel.collapse();
             if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
-              panel.resize(`${dockStripRef.current}px`);
+              panel.resize(`${collapsedTargetPx}px`);
             }
             isChartMaximizedRef.current = true;
             setIsChartMaximized(true);
@@ -751,7 +759,7 @@ export function useTerminalLayout({
             ? document.getElementById("desk-terminal-layout")
             : null;
         const groupH = groupEl ? groupEl.getBoundingClientRect().height : 0;
-        const maxPct = isPhone ? 0.5 : 0.44;
+        const maxPct = isPhone ? 0.56 : 0.44;
         const maxAllowedPx =
           groupH > 0
             ? Math.max(dockStripRef.current + 80, Math.floor(groupH * maxPct))
@@ -764,7 +772,7 @@ export function useTerminalLayout({
           saveSingleOrderDockPx(targetPx, isPhone);
         }
 
-        if (!isTogglingMaximizeRef.current && !isChartMaximizedRef.current) {
+        if (!isTogglingMaximizeRef.current && !isChartMaximizedRef.current && !(isPhone && hasUserResizedRef.current)) {
           const currentPx = panel.getSize().inPixels;
           if (Math.abs(currentPx - targetPx) > 1) {
             runSmoothPanelGlide(
@@ -892,7 +900,13 @@ export function useTerminalLayout({
       return;
     }
     const size = panel.getSize();
-    const isCurrentlyCollapsed = isChartMaximizedRef.current || panel.isCollapsed() || size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 6;
+    const isPhone =
+      typeof window !== "undefined" &&
+      isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
+    const collapsedPx = isPhone
+      ? dockStripRef.current + MOBILE_DOCK_GRIP_PX
+      : dockStripRef.current;
+    const isCurrentlyCollapsed = isChartMaximizedRef.current || panel.isCollapsed() || size.inPixels <= collapsedPx + 6 || size.asPercentage <= 6;
     animateDockPanel(isCurrentlyCollapsed ? "expand" : "collapse");
   }, [animateDockPanel, bottomPanelRef]);
 

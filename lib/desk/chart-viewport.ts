@@ -127,7 +127,7 @@ export const PHONE_CHROME_PAD = "desk-phone-pad";
 export const PHONE_CHROME_MIN0 = "desk-phone-min0";
 export const PHONE_CHROME_TOOLBAR = "desk-phone-toolbar";
 
-/** The plot keeps the majority of a short or narrow group while fitting a single position card. */
-export function chartPanelMinSize(width: number, height: number): "55%" | "40%" {
-  return isPhoneLayoutViewport(width, height) ? "55%" : "40%";
+/** Phone lets the bottom dock expand up to 72% (like a trade sheet) while desktop keeps a 40% chart floor. */
+export function chartPanelMinSize(width: number, height: number): "28%" | "40%" {
+  return isPhoneLayoutViewport(width, height) ? "28%" : "40%";
 }

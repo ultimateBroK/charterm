@@ -257,11 +257,11 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       <div
         data-slot="position-corridor"
         data-layout="pro"
-        className={cn("flex flex-col gap-2 min-w-0 w-full select-none", className)}
+        className={cn("flex flex-col gap-1 sm:gap-2 min-w-0 w-full select-none", className)}
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-mono tabular-nums leading-none">
-          <div className="min-w-0">{headerLead}</div>
-          <div className="flex items-center gap-2.5 shrink-0 ml-auto">
+        <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-1 text-micro sm:text-xs font-mono tabular-nums leading-none">
+          <div className="min-w-0 w-full sm:w-auto">{headerLead}</div>
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 sm:ml-auto">
             {rLabel ? (
               <span
                 className={cn(
@@ -282,21 +282,26 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 {noSlText}
               </span>
             )}
-            {proTpLabel ? (
-              <span
-                className={cn(
-                  "font-medium",
-                  (m.tpProgressPct ?? 0) < 0 ? "text-bear/90" : "text-foreground/90",
-                )}
-              >
-                {proTpLabel}
-              </span>
-            ) : (
-              <span className="text-muted-foreground/70">{openTpText}</span>
-            )}
-            {m.plannedRr !== null && (
-              <span className="text-muted-foreground">1:{m.plannedRr.toFixed(1)}</span>
-            )}
+            <div className="inline-flex items-center gap-2">
+              {proTpLabel ? (
+                <span
+                  className={cn(
+                    "font-medium",
+                    (m.tpProgressPct ?? 0) < 0 ? "text-bear/90" : "text-foreground/90",
+                  )}
+                >
+                  {proTpLabel}
+                </span>
+              ) : (
+                <span className="text-muted-foreground/70">{openTpText}</span>
+              )}
+              {m.plannedRr !== null && (
+                <span className="text-muted-foreground">
+                  <span className="sm:hidden text-muted-foreground/50 mr-1.5" aria-hidden="true">·</span>
+                  1:{m.plannedRr.toFixed(1)}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -318,7 +323,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-mono tabular-nums leading-none">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-3 gap-y-0.5 text-micro sm:text-xs font-mono tabular-nums leading-none">
           <span
             className="inline-flex items-baseline gap-1.5 min-w-0"
             title={
@@ -561,7 +566,7 @@ function CorridorBar({
     <div
       className={cn(
         "relative w-full flex items-center",
-        pro ? "h-5" : compact ? "h-2" : "h-2.5",
+        pro ? "h-4 sm:h-5" : compact ? "h-2" : "h-2.5",
       )}
       aria-hidden="true"
     >

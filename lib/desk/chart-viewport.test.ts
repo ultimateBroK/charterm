@@ -30,8 +30,8 @@ describe("chart viewport", () => {
   });
 
   it("gives the plot the majority on a short viewport and a thin phone dock strip", () => {
-    assert.equal(chartPanelMinSize(390, 844), "55%");
-    assert.equal(chartPanelMinSize(852, 390), "55%");
+    assert.equal(chartPanelMinSize(390, 844), "28%");
+    assert.equal(chartPanelMinSize(852, 390), "28%");
     assert.equal(chartPanelMinSize(1440, 900), "40%");
     assert.equal(dockStripPx(1440, 900, false), 34);
     assert.equal(dockStripPx(1440, 900, true), 44);

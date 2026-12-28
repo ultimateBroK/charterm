@@ -261,7 +261,8 @@ describe("App Shell PanelUI compliance", () => {
     expect(terminalCanvasSrc).toContain("toggleChartFullscreen");
     expect(terminalCanvasSrc).toContain('defaultSize="81%"');
     expect(terminalCanvasSrc).toContain('defaultSize="19%"');
-    expect(terminalCanvasSrc).toContain("disabled={isDockHeightLocked}");
+    expect(terminalCanvasSrc).toContain("disabled={isHandleLocked}");
+    expect(terminalCanvasSrc).toContain('data-slot="mobile-dock-grip"');
 
     const bottomDockSrc = readFileSync(
       join(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
