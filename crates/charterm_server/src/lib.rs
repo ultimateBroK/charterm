@@ -128,7 +128,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route(
             "/api/mt5/strategy-fingerprint",
-            get(routes::mt5_fingerprint::get_mt5_strategy_fingerprint),
+            get(routes::mt5_fingerprint::get_mt5_strategy_fingerprint)
+                .post(routes::mt5_fingerprint::post_mt5_strategy_fingerprint),
         )
         .route(
             "/api/mt5/trade-chart",

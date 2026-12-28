@@ -111,7 +111,7 @@ sequenceDiagram
 | `/api/mt5/risk-guard` | `GET`, `POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Prop Firm Reset Guard config and live DD status |
 | `/api/mt5/shadow-counterfactuals` | `GET`, `POST` | `{ trades?, journal?, serverOffsetHours?, forceRefresh? }` | Shadow Audit 6 behavioral biases, counterfactual equity delta & `signalComparison` (live vs shadow R delta) |
 | `/api/mt5/trade-chart` | `GET`, `POST` | `ticket`, `symbol`, `format? ('json'\|'png'\|'svg')`, `language?` | Renders `m30` trade review payload (`json` default) or pure-Rust PNG / SVG chart |
-| `/api/mt5/strategy-fingerprint` | `GET` | `symbol?` | Multi-TF (`m1`–`d1`) historical candle & execution strategy fingerprint |
+| `/api/mt5/strategy-fingerprint` | `GET`, `POST` | `symbol?`, `source?`, `provider?`, `{ trades?, positions?, account?, serverOffsetHours? }` | Multi-TF (`m1`–`d1`) strategy fingerprint for MT5, Propr, or Gate Demo accounts |
 
 ### 3.4 Telegram Suite APIs (6 Endpoints)
 

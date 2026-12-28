@@ -104,13 +104,19 @@ pub(super) fn mode_number(values: &[f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
+    let max_abs = values.iter().fold(0.0_f64, |acc, &v| acc.max(v.abs()));
+    let (decimals, scale) = if max_abs > 0.0 && max_abs < 0.1 {
+        (4u32, 10_000.0)
+    } else {
+        (2u32, 100.0)
+    };
     // Preserve first-appearance tie-break semantics
     let mut counts: HashMap<i64, usize> = HashMap::new();
-    let mut best = round_dec(values[0], 2);
+    let mut best = round_dec(values[0], decimals);
     let mut best_count = 0usize;
     for &v in values {
-        let rounded = round_dec(v, 2);
-        let key = (rounded * 100.0).round() as i64;
+        let rounded = round_dec(v, decimals);
+        let key = (rounded * scale).round() as i64;
         let c = *counts.get(&key).unwrap_or(&0) + 1;
         counts.insert(key, c);
         if c > best_count {
