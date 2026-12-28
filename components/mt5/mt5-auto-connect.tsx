@@ -2,6 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import {
+  DEFAULT_TRACKING_ACCOUNT,
+  loadLabSettings,
+  sanitizeTrackingAccountPreference,
+} from "@/lib/lab-settings";
 
 /**
  * Global MT5 Auto-Connect Component.
@@ -17,6 +22,10 @@ export function Mt5AutoConnect() {
     initializedRef.current = true;
 
     try {
+      const tracking = sanitizeTrackingAccountPreference(
+        loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+      );
+      if (tracking.mode === "propr") return;
       let mcpEndpoint = "http://127.0.0.1:22346/mcp";
       let apiKey = "";
 

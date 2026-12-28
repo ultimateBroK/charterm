@@ -15,6 +15,7 @@ import {
   HUB_SUBTABS,
   SHELL_HUBS,
   isSubtabActive,
+  resolveDemoAwareHref,
   type SubtabItem,
 } from "@/lib/shell/nav";
 import { useI18n } from "@/lib/i18n";
@@ -80,9 +81,11 @@ export function CommandBar({
   const isVi = locale === "vi";
   const location = useLocation();
   const navigate = useNavigate();
-  const demo = location.pathname === "/demo";
-  const pathname = demo ? "/" : location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
+  const isDemoRoute = location.pathname === "/demo";
+  const isPortfolioRoute = location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/");
+  const demo = isDemoRoute || (isPortfolioRoute && searchParams.get("mode") === "demo");
+  const pathname = isDemoRoute ? "/" : location.pathname || "/";
   const isMacroRoute = pathname === "/macro";
   const separateSubtabs = isMacroRoute || pathname === "/portfolio";
   // Fetch calendar events to detect high-impact news window (30m before/after) outside /macro
@@ -219,7 +222,7 @@ export function CommandBar({
           </Breadcrumb.List>
         </Breadcrumb>
 
-        {pathname === "/" && (
+        {(pathname === "/" || (isPortfolioRoute && currentTab !== "gate")) && (
           <label
             data-slot="terminal-mode-switch"
             className={cn(
@@ -260,10 +263,23 @@ export function CommandBar({
                   : "Demo Trading"
               }
               onCheckedChange={(checked) => {
-                void navigate({
-                  to: checked ? "/demo" : "/",
-                  search: true,
-                });
+                if (isPortfolioRoute) {
+                  void navigate({
+                    to: "/portfolio",
+                    search: (prev) => {
+                      const next: Record<string, unknown> = { ...prev };
+                      if (checked) next.mode = "demo";
+                      else delete next.mode;
+                      return next;
+                    },
+                    replace: true,
+                  });
+                } else {
+                  void navigate({
+                    to: checked ? "/demo" : "/",
+                    search: true,
+                  });
+                }
               }}
             />
             <span
@@ -301,7 +317,7 @@ export function CommandBar({
                 <NavigationMenu.Item key={tab.id} className="shrink-0 h-full flex items-center">
                   <NavigationMenu.Link
                     active={active}
-                    render={<NavAnchor to={tab.href} />}
+                    render={<NavAnchor to={resolveDemoAwareHref(tab.href, demo)} />}
                     className={cn(
                       "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",

@@ -93,6 +93,18 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   ],
 };
 
+export function resolveDemoAwareHref(href: string, isDemo: boolean): string {
+  if (!isDemo) return href;
+  if (href === "/") return "/demo";
+  if (href === "/portfolio" || href.startsWith("/portfolio?")) {
+    const [path, query = ""] = href.split("?");
+    const params = new URLSearchParams(query);
+    params.set("mode", "demo");
+    return `${path}?${params.toString()}`;
+  }
+  return href;
+}
+
 export function isSubtabActive(
   pathname: string,
   currentTab: string | null,

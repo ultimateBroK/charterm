@@ -13,7 +13,7 @@ import {
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronUpIcon, PinIcon, PinOffIcon } from "lucide-react";
-import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive } from "@/lib/shell/nav";
+import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive, resolveDemoAwareHref } from "@/lib/shell/nav";
 import { preloadHubRoute } from "@/lib/shell/preload-hub";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -60,11 +60,14 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const navigate = useNavigate();
-  const { pathname = "/", searchStr = "" } = useLocation();
-  const currentTab = useMemo(
-    () => new URLSearchParams(searchStr).get("tab"),
-    [searchStr],
-  );
+  const { pathname: rawPathname = "/", searchStr = "" } = useLocation();
+  const searchParams = useMemo(() => new URLSearchParams(searchStr), [searchStr]);
+  const isDemo =
+    rawPathname === "/demo" ||
+    ((rawPathname === "/portfolio" || rawPathname.startsWith("/portfolio/")) &&
+      searchParams.get("mode") === "demo");
+  const pathname = rawPathname === "/demo" ? "/" : rawPathname;
+  const currentTab = searchParams.get("tab");
 
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -782,6 +785,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 const Icon = hub.icon;
                 const label = isVi ? hub.labelVi : hub.labelEn;
                 const shortcutHint = `⌘${idx + 1}`;
+                const hubHref = resolveDemoAwareHref(hub.href, isDemo);
                 const isHubMatch =
                   hub.href === "/"
                     ? pathname === "/"
@@ -823,7 +827,11 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       onFocus={() => preloadHubRoute(hub.href)}
                       onClick={(event) => {
                         event.preventBaseUIHandler?.();
-                        navigate({ to: hub.href });
+                        if (isDemo && hub.href === "/portfolio") {
+                          navigate({ to: "/portfolio", search: { mode: "demo" } });
+                        } else {
+                          navigate({ to: hub.href });
+                        }
                         dismissAfterNavigation();
                       }}
                       className={dockButtonClass}
@@ -839,22 +847,25 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                         </span>
                       </div>
                       <NavigationMenu.Group>
-                        {subtabs.map((tab) => (
-                          <NavigationMenu.Link
-                            key={tab.id}
-                            href={tab.href}
-                            active={
-                              isHubMatch && isSubtabActive(pathname, currentTab, tab)
-                            }
-                            render={<NavAnchor to={tab.href} />}
-                            onClick={() => {
-                              dismissAfterNavigation();
-                            }}
-                            className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-foreground/[0.07] dark:hover:bg-white/[0.09] data-active:bg-primary/16 data-active:text-primary"
-                          >
-                            {isVi ? tab.labelVi : tab.labelEn}
-                          </NavigationMenu.Link>
-                        ))}
+                        {subtabs.map((tab) => {
+                          const tabHref = resolveDemoAwareHref(tab.href, isDemo);
+                          return (
+                            <NavigationMenu.Link
+                              key={tab.id}
+                              href={tabHref}
+                              active={
+                                isHubMatch && isSubtabActive(pathname, currentTab, tab)
+                              }
+                              render={<NavAnchor to={tabHref} />}
+                              onClick={() => {
+                                dismissAfterNavigation();
+                              }}
+                              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground/80 hover:text-foreground hover:bg-foreground/[0.07] dark:hover:bg-white/[0.09] data-active:bg-primary/16 data-active:text-primary"
+                            >
+                              {isVi ? tab.labelVi : tab.labelEn}
+                            </NavigationMenu.Link>
+                          );
+                        })}
                       </NavigationMenu.Group>
                     </NavigationMenu.Content>
                   </NavigationMenu.Item>
@@ -864,9 +875,9 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
               return (
                 <NavigationMenu.Item key={hub.key}>
                   <NavigationMenu.Link
-                    href={hub.href}
+                    href={hubHref}
                     active={isHubMatch}
-                    render={<NavAnchor to={hub.href} />}
+                    render={<NavAnchor to={hubHref} />}
                     title={isDockedVisual ? `${label} (${shortcutHint})` : undefined}
                     onClick={() => {
                       dismissAfterNavigation();
@@ -965,7 +976,12 @@ export { RailNav as FloatingNavDock };
 export function MobileBottomNav({ className }: RailNavProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const { pathname = "/" } = useLocation();
+  const { pathname: rawPathname = "/", searchStr = "" } = useLocation();
+  const isDemo =
+    rawPathname === "/demo" ||
+    ((rawPathname === "/portfolio" || rawPathname.startsWith("/portfolio/")) &&
+      new URLSearchParams(searchStr).get("mode") === "demo");
+  const pathname = rawPathname === "/demo" ? "/" : rawPathname;
 
   return (
     <NavigationMenu
@@ -996,7 +1012,7 @@ export function MobileBottomNav({ className }: RailNavProps) {
               <NavigationMenu.Link
                 active={isActive}
                 aria-label={fullLabel}
-                render={<NavAnchor to={hub.href} />}
+                render={<NavAnchor to={resolveDemoAwareHref(hub.href, isDemo)} />}
                 icon={<Icon className="size-4 relative z-10 shrink-0" aria-hidden="true" />}
                 className={cn(
                   "relative flex-col w-full min-w-0 h-11 gap-[2px] rounded-[15px] px-0.5 text-muted-foreground ring-1 ring-transparent touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150 [&_svg]:size-[15px]!",

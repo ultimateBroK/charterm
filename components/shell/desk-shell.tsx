@@ -608,8 +608,10 @@ export function DeskShell({
   const navigate = useNavigate();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-  const isDemo = pathname === "/demo";
-  const isTerminal = pathname === "/" || isDemo;
+  const isDemoRoute = pathname === "/demo";
+  const isPortfolioRoute = pathname === "/portfolio" || pathname.startsWith("/portfolio/");
+  const isDemo = isDemoRoute || (isPortfolioRoute && searchParams?.get("mode") === "demo");
+  const isTerminal = pathname === "/" || isDemoRoute;
   const prevIsDemoRef = useRef(isDemo);
   const [modeSweepTick, setModeSweepTick] = useState(0);
   useEffect(() => {
@@ -666,7 +668,13 @@ export function DeskShell({
   const handleOpenCommandPalette = useCallback(() => setCommandPaletteOpen(true), []);
   const handleCloseCommandPalette = useCallback(() => setCommandPaletteOpen(false), []);
   const handleOpenMobileCockpit = useCallback(() => setMobileCockpitOpen(true), []);
-  const handleOpenPortfolio = useCallback(() => navigate({ to: "/portfolio" }), [navigate]);
+  const handleOpenPortfolio = useCallback(() => {
+    if (isDemo) {
+      navigate({ to: "/portfolio", search: { mode: "demo" } });
+    } else {
+      navigate({ to: "/portfolio" });
+    }
+  }, [navigate, isDemo]);
   const handleOpenMacro = useCallback(() => navigate({ to: "/macro" }), [navigate]);
   const embeddedRailNav = useMemo(() => <RailNav embedded />, []);
 
@@ -706,7 +714,7 @@ export function DeskShell({
     refreshPropr,
   } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery(
-    isTerminal ? { symbol: currentSymbol, source: isDemo ? "gate" : settings.dataSource } : undefined,
+    isTerminal ? { symbol: currentSymbol, source: isDemoRoute ? "gate" : settings.dataSource } : undefined,
   );
   const demoSnapshot = useDemo()?.snapshot;
   const quote = demoSnapshot?.quote;
@@ -749,12 +757,18 @@ export function DeskShell({
       const hub = SHELL_HUBS[idx];
       if (hub) {
         e.preventDefault();
-        navigate({ to: hub.href });
+        if (isDemo && hub.href === "/") {
+          navigate({ to: "/demo" });
+        } else if (isDemo && hub.href === "/portfolio") {
+          navigate({ to: "/portfolio", search: { mode: "demo" } });
+        } else {
+          navigate({ to: hub.href });
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  }, [navigate, isDemo]);
 
   // A finger tap is not a keyboard focus. Rings clear when the press lands off a control.
   useEffect(() => {
@@ -891,7 +905,7 @@ export function DeskShell({
             onRefreshPropr={refreshPropr}
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
-            dataSource={isDemo ? "gate" : settings.dataSource}
+            dataSource={isDemoRoute ? "gate" : settings.dataSource}
             middleRowRef={middleRowRef}
           />
         )}
@@ -940,7 +954,7 @@ export function DeskShell({
                 onRefreshPropr={refreshPropr}
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
-                dataSource={isDemo ? "gate" : settings.dataSource}
+                dataSource={isDemoRoute ? "gate" : settings.dataSource}
                 onCollapse={() => setMobileCockpitOpen(false)}
                 onSpaceChange={setMobileCockpitSpace}
                 className="rounded-none border-0 bg-transparent"

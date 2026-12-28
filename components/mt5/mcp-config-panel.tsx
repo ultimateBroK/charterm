@@ -1,6 +1,6 @@
 "use client";
 
-import { setMt5Enabled } from "@/lib/mt5/enabled";
+import { clearMt5PausedForPropr, isMt5Enabled, setMt5Enabled, subscribeMt5Enabled } from "@/lib/mt5/enabled";
 import { useState, useEffect, useMemo } from "react";
 import {
   CheckIcon,
@@ -114,6 +114,22 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    return subscribeMt5Enabled(() => {
+      const enabled = isMt5Enabled();
+      setConfig((prev) => {
+        if (prev.enabled === enabled) return prev;
+        const next = { ...prev, enabled };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    });
+  }, []);
+
   const updateRefreshSec = (sec: number) => {
     setAutoRefreshSec(sec);
   };
@@ -144,6 +160,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         body: JSON.stringify({ enabled }),
       });
       if (!res.ok || (await res.json()).enabled !== enabled) throw new Error(m.mcpConnectionError);
+      clearMt5PausedForPropr();
       setMt5Enabled(enabled);
       const next = { ...config, enabled };
       setConfig(next);

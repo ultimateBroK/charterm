@@ -1,6 +1,6 @@
 "use client";
 
-import { isMt5Enabled } from "@/lib/mt5/enabled";
+import { isMt5Enabled, syncMt5ForTrackingMode } from "@/lib/mt5/enabled";
 import { PROPR_CONFIG_CHANGED } from "@/lib/propr/account-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -172,10 +172,12 @@ export function DeskDisplayDeck({
   };
 
   const handleSelectTrackingAccount = (next: TrackingAccountPreference) => {
+    const sanitized = sanitizeTrackingAccountPreference(next);
     onChange({
       ...settings,
-      trackingAccount: sanitizeTrackingAccountPreference(next),
+      trackingAccount: sanitized,
     });
+    void syncMt5ForTrackingMode(sanitized.mode);
   };
 
   const handleSaveProprConfig = async (input: {

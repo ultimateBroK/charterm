@@ -132,6 +132,7 @@ export function ShadowAuditDashboard({
   }, [shared, mt5Enabled, fetchStandaloneData]);
 
   const isProprActive = shared?.activeProvider === "propr";
+  const isGateDemoActive = shared?.activeProvider === "demo";
   const liveHistory = shared
     ? shared.isLiveConnected
       ? shared.history
@@ -502,7 +503,7 @@ export function ShadowAuditDashboard({
     const lines: string[] = [
       `# Behavioral Bias & Shadow Audit Report`,
       `Date: ${new Date().toISOString()}`,
-      `Dataset: ${isDemo ? "Sample Trade Dataset (Not Live)" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
+      `Dataset: ${isDemo ? "Sample Trade Dataset (Not Live)" : isGateDemoActive ? "Gate Demo & Journal" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
       ``,
       `## Summary`,
       `- Delta-PnL: ${formatSignedUsd(report.summary.deltaTotalPnl)}`,
@@ -551,13 +552,15 @@ export function ShadowAuditDashboard({
               }}
               className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium"
             >
-              {isProprActive
-                ? isVi
-                  ? "Propr thực tế"
-                  : "Live Propr"
-                : isVi
-                  ? "MT5 thực tế"
-                  : "Live MT5"}
+              {isGateDemoActive
+                ? "Gate Demo"
+                : isProprActive
+                  ? isVi
+                    ? "Propr thực tế"
+                    : "Live Propr"
+                  : isVi
+                    ? "MT5 thực tế"
+                    : "Live MT5"}
             </Button>
             <Button
               type="button"

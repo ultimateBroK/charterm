@@ -29,6 +29,7 @@ import { TooltipProvider } from "@/components/panelui/tooltip";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { loadLabSettings, saveLabSettings } from "@/lib/lab-settings";
+import { syncMt5ForTrackingMode } from "@/lib/mt5/enabled";
 import {
   buildOrderIntentSignature,
   resolveOrderIntentKey,
@@ -1122,6 +1123,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                           proprAccountId: accountId,
                         },
                       });
+                      void syncMt5ForTrackingMode("propr");
                       onRefreshPropr?.();
                     }}
                   >

@@ -384,11 +384,13 @@ export function Mt5Dashboard({
     proprAccounts[0] ??
     null;
   const activeSwitcherLabel =
-    activeProvider === "propr" && selectedProprAccount
-      ? `PROPR · ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
-      : mt5LiveConnected
-        ? `MT5 · #${shared?.mt5Account?.login ?? account.login}`
-        : "MT5";
+    activeProvider === "demo"
+      ? "GATE DEMO"
+      : activeProvider === "propr" && selectedProprAccount
+        ? `PROPR · ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
+        : mt5LiveConnected
+          ? `MT5 · #${shared?.mt5Account?.login ?? account.login}`
+          : "MT5";
 
   const handleConfirmPropr = async (accountId?: string) => {
     if (!shared) return;
@@ -401,12 +403,36 @@ export function Mt5Dashboard({
   };
 
   const activeAccountRadioValue =
-    activeProvider === "propr" && selectedProprAccount
-      ? `propr:${selectedProprAccount.accountId}`
-      : "mt5";
+    activeProvider === "demo"
+      ? "demo"
+      : activeProvider === "propr" && selectedProprAccount
+        ? `propr:${selectedProprAccount.accountId}`
+        : "mt5";
+
+  const clearDemoModeSearch = () => {
+    if (searchParams.get("mode") !== "demo") return;
+    navigate({
+      to: ".",
+      search: (prev) => {
+        const next: Record<string, unknown> = { ...prev };
+        delete next.mode;
+        return next;
+      },
+      replace: true,
+    });
+  };
 
   const handleSelectAccountRadio = (value: string) => {
     if (!shared) return;
+    if (value === "demo") {
+      navigate({
+        to: ".",
+        search: (prev) => ({ ...prev, mode: "demo" }),
+        replace: true,
+      });
+      return;
+    }
+    clearDemoModeSearch();
     if (value === "mt5") {
       shared.switchToMt5();
       return;
@@ -417,15 +443,19 @@ export function Mt5Dashboard({
   };
 
   const compactFeedTag =
-    activeProvider === "propr"
-      ? shared?.proprWsConnected
-        ? "WS"
-        : "LIVE"
-      : isLiveConnected
-        ? "LIVE"
-        : source === "disconnected"
-          ? "OFF"
-          : "DEMO";
+    activeProvider === "demo"
+      ? isLiveConnected
+        ? "DEMO"
+        : "OFF"
+      : activeProvider === "propr"
+        ? shared?.proprWsConnected
+          ? "WS"
+          : "LIVE"
+        : isLiveConnected
+          ? "LIVE"
+          : source === "disconnected"
+            ? "OFF"
+            : "DEMO";
 
   return (
     <div
@@ -445,9 +475,11 @@ export function Mt5Dashboard({
                     size="xs"
                     className={cn(
                       "h-9 sm:h-7 min-w-0! max-sm:w-full! max-sm:max-w-full! max-sm:px-1.5 max-sm:gap-1 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
-                      activeProvider === "propr"
-                        ? "border-primary/30 text-foreground"
-                        : "text-foreground",
+                      activeProvider === "demo"
+                        ? "border-warn/35 text-foreground"
+                        : activeProvider === "propr"
+                          ? "border-primary/30 text-foreground"
+                          : "text-foreground",
                     )}
                     title={
                       isVi
@@ -460,11 +492,15 @@ export function Mt5Dashboard({
                 <span
                   className={cn(
                     "size-1.5 rounded-full shrink-0",
-                    isLiveConnected
-                      ? "bg-bull"
-                      : source === "disconnected"
-                        ? "bg-destructive"
-                        : "bg-muted-foreground/60",
+                    activeProvider === "demo"
+                      ? isLiveConnected
+                        ? "bg-warn"
+                        : "bg-destructive"
+                      : isLiveConnected
+                        ? "bg-bull"
+                        : source === "disconnected"
+                          ? "bg-destructive"
+                          : "bg-muted-foreground/60",
                   )}
                 />
                 <span className="min-w-0 truncate font-semibold tracking-tight">
@@ -473,11 +509,15 @@ export function Mt5Dashboard({
                 <span
                   className={cn(
                     "shrink-0 rounded px-1 py-0.5 text-micro font-semibold leading-none ",
-                    isLiveConnected
-                      ? "bg-bull/15 text-bull"
-                      : source === "disconnected"
-                        ? "bg-destructive/15 text-destructive"
-                        : "bg-muted text-muted-foreground",
+                    activeProvider === "demo"
+                      ? isLiveConnected
+                        ? "bg-warn/15 text-warn"
+                        : "bg-destructive/15 text-destructive"
+                      : isLiveConnected
+                        ? "bg-bull/15 text-bull"
+                        : source === "disconnected"
+                          ? "bg-destructive/15 text-destructive"
+                          : "bg-muted text-muted-foreground",
                   )}
                 >
                   {compactFeedTag}
@@ -489,6 +529,36 @@ export function Mt5Dashboard({
                   value={activeAccountRadioValue}
                   onValueChange={handleSelectAccountRadio}
                 >
+                  <Menu.Group>
+                    <Menu.GroupLabel>
+                      {isVi ? "Gate Demo (Mô phỏng)" : "Gate Demo (Paper)"}
+                    </Menu.GroupLabel>
+                    <Menu.RadioItem value="demo" closeOnClick>
+                      <span
+                        className={cn(
+                          "size-2 rounded-full shrink-0",
+                          activeProvider === "demo" && isLiveConnected
+                            ? "bg-warn"
+                            : "bg-warn/60",
+                        )}
+                      />
+                      <div className="min-w-0 flex-1 flex flex-col">
+                        <span className="truncate font-medium">
+                          {isVi ? "Gate TradFi Demo" : "Gate TradFi Demo"}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground tabular-nums">
+                          {activeProvider === "demo" && isLiveConnected
+                            ? `$${account.equity.toFixed(2)} · 1:${account.leverage}`
+                            : isVi
+                              ? "Xem số dư, lệnh & thống kê Demo"
+                              : "View demo equity, trades & stats"}
+                        </span>
+                      </div>
+                    </Menu.RadioItem>
+                  </Menu.Group>
+
+                  <Menu.Separator />
+
                   <Menu.Group>
                     <Menu.GroupLabel>
                       {isVi ? "MetaTrader 5 (Ưu tiên)" : "MetaTrader 5 (Priority)"}
@@ -766,7 +836,7 @@ export function Mt5Dashboard({
                 <RefreshCwIcon className="size-3.5" />
               )}
             </Button>
-            {activeProvider !== "propr" && (
+            {activeProvider !== "propr" && activeProvider !== "demo" && (
               <>
                 <span aria-hidden="true" className="h-3.5 w-px bg-border/70" />
                 <Menu>
@@ -951,7 +1021,14 @@ export function Mt5Dashboard({
 
           {analyticsLens === "strategy" ? (
             <div className="min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
-              <StrategyFingerprintCard historyCount={history.length} />
+              <StrategyFingerprintCard
+                historyCount={history.length}
+                history={history}
+                positions={positions}
+                account={account}
+                provider={activeProvider}
+                serverOffsetHours={activeProvider === "mt5" ? serverOffsetHours : 0}
+              />
             </div>
           ) : (
             <TradingOverviewCard
@@ -1077,7 +1154,10 @@ export function Mt5Dashboard({
                       <Button
                         type="button"
                         size="xs"
-                        onClick={() => void handleConfirmPropr(proprAccounts[0]?.accountId)}
+                        onClick={() => {
+                          clearDemoModeSearch();
+                          void handleConfirmPropr(proprAccounts[0]?.accountId);
+                        }}
                       >
                         {isVi ? "Xem Propr" : "View Propr"}
                       </Button>

@@ -290,7 +290,11 @@ export function AccountSpine({
                 </span>
               )}
             </div>
-            {!isLiveConnected ? (
+            {source === "gate-demo" ? (
+              <span className="px-1 sm:px-1.5 py-0.5 rounded text-micro leading-none font-sans font-semibold uppercase border shrink-0 bg-warn/15 text-warn border-warn/35">
+                {isLiveConnected ? "DEMO" : "OFFLINE"}
+              </span>
+            ) : !isLiveConnected ? (
               <span
                 className={cn(
                   "px-1 sm:px-1.5 py-0.5 rounded text-micro sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
@@ -401,7 +405,11 @@ export function AccountSpine({
   };
 
   const renderExpandedGrid = () => {
-    const balanceAction = !isLiveConnected ? (
+    const balanceAction = source === "gate-demo" ? (
+      <span className="px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase border bg-warn/15 text-warn border-warn/35">
+        {isLiveConnected ? "DEMO" : "OFFLINE"}
+      </span>
+    ) : !isLiveConnected ? (
       <span
         className={cn(
           "px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase border",

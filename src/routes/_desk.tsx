@@ -31,11 +31,12 @@ function DeskLayoutComponent() {
   const { serverLocale } = Route.useLoaderData();
   const pathname = useLocation({ select: (location) => location.pathname });
   const search = useLocation({ select: (location) => location.searchStr });
-  const isDemo = pathname === "/demo";
-  const isTerminal = pathname === "/" || isDemo;
-  const symbol = (
-    new URLSearchParams(search).get("symbol") || "XAUUSD"
-  ).toUpperCase();
+  const searchParams = new URLSearchParams(search);
+  const isDemoRoute = pathname === "/demo";
+  const isPortfolioRoute = pathname === "/portfolio" || pathname.startsWith("/portfolio/");
+  const isDemo = isDemoRoute || (isPortfolioRoute && searchParams.get("mode") === "demo");
+  const isTerminal = pathname === "/" || isDemoRoute;
+  const symbol = (searchParams.get("symbol") || "XAUUSD").toUpperCase();
   const demoSession = useDemoSession(symbol, isDemo);
 
   return (

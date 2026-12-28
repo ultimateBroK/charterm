@@ -82,11 +82,25 @@ function PortfolioContent() {
     !["positions", "history", "analytics", "strategy", "calendar", "rules", "integrations"].includes(subtabParam);
 
   const handleOpenRules = useCallback(() => {
-    navigate({ to: "/portfolio", search: { subtab: "rules" } });
+    navigate({
+      to: "/portfolio",
+      search: (prev) => {
+        const next: Record<string, unknown> = { subtab: "rules" };
+        if (prev?.mode === "demo") next.mode = "demo";
+        return next;
+      },
+    });
   }, [navigate]);
 
   const handleOpenShadow = useCallback(() => {
-    navigate({ to: "/portfolio", search: { tab: "shadow" } });
+    navigate({
+      to: "/portfolio",
+      search: (prev) => {
+        const next: Record<string, unknown> = { tab: "shadow" };
+        if (prev?.mode === "demo") next.mode = "demo";
+        return next;
+      },
+    });
   }, [navigate]);
 
   return (

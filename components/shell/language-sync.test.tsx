@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { SHELL_HUBS } from "@/lib/shell/nav";
+import { SHELL_HUBS, resolveDemoAwareHref } from "@/lib/shell/nav";
 import { CommandBar, HUB_SUBTABS } from "@/components/shell/command-bar";
 import { RailNav, MobileBottomNav } from "@/components/shell/rail-nav";
 import {
@@ -453,5 +453,14 @@ describe("UI Language & Settings Synchronization", () => {
     expect(HUB_SUBTABS["/algo"]).toBeUndefined();
     expect(HUB_SUBTABS["/orb"]).toBeUndefined();
     expect(HUB_SUBTABS["/playbook"]).toBeUndefined();
+  });
+
+  it("resolveDemoAwareHref preserves demo mode across Terminal and Portfolio routes", () => {
+    expect(resolveDemoAwareHref("/", false)).toBe("/");
+    expect(resolveDemoAwareHref("/portfolio", false)).toBe("/portfolio");
+    expect(resolveDemoAwareHref("/", true)).toBe("/demo");
+    expect(resolveDemoAwareHref("/portfolio", true)).toBe("/portfolio?mode=demo");
+    expect(resolveDemoAwareHref("/portfolio?tab=shadow", true)).toBe("/portfolio?tab=shadow&mode=demo");
+    expect(resolveDemoAwareHref("/macro", true)).toBe("/macro");
   });
 });
