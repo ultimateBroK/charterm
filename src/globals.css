@@ -1348,6 +1348,19 @@ pre,
   }
 }
 
+/* Keep a single card readable in a short saved dock. The sizing probe is
+   outside this container so the compact spacing cannot feed back into sizing. */
+@container positions (height < 10rem) {
+  [data-slot="position-tier-header"] {
+    padding-block: 0.25rem;
+  }
+
+  [data-slot="position-corridor"],
+  [data-slot="position-exposure-matrix"] {
+    padding-block: 0.375rem;
+  }
+}
+
 [data-dock-animating="true"] > [data-panel] {
   transition: flex-grow 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
