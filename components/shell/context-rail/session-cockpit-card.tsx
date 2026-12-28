@@ -132,6 +132,17 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
   };
 
   const isOverlapActive = london && newYork && isActive(london) && isActive(newYork);
+  const overlapStartMin = newYork ? vnMinute(newYork.session.startMin) : null;
+  const overlapEndMin = london ? vnMinute(london.session.endMin) : null;
+  const overlapSegments =
+    overlapStartMin !== null && overlapEndMin !== null
+      ? overlapStartMin < overlapEndMin
+        ? [{ startMin: overlapStartMin, endMin: overlapEndMin }]
+        : [
+            { startMin: overlapStartMin, endMin: 1440 },
+            { startMin: 0, endMin: overlapEndMin },
+          ]
+      : [];
   const vnMinuteOfDay = vnMinute(utcMinuteOfDay(now));
   const vnNowPct = ((vnMinuteOfDay / 1440) * 100).toFixed(2);
 
@@ -186,17 +197,17 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
   }, [now, isClosed, activeKillzones, isVi]);
 
   return (
-    <section className="flex flex-col gap-2 p-3 text-card-foreground">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-6">
+    <section className="flex flex-col gap-3 px-3.5 py-3 text-card-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-foreground/90 whitespace-nowrap">
+          <span className="text-foreground font-semibold tracking-tight whitespace-nowrap">
             {isVi ? "Phiên giao dịch" : "Sessions"}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-micro text-muted-foreground whitespace-nowrap inline-flex items-baseline gap-1">
             <span>VN</span>
-            <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium" />
+            <TimeFlow time={clockPair.vn} duration={300} className="font-mono text-foreground font-medium tabular-nums" />
           </span>
           {isClosed ? (
             <Badge variant="warning" size="sm" className="font-medium whitespace-nowrap">
@@ -282,49 +293,94 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
 
               <div
                 data-slot="session-radar-24h"
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-micro font-mono tabular-nums text-muted-foreground"
+                className="flex flex-col gap-1.5 text-micro font-mono tabular-nums text-muted-foreground"
               >
-                <div className="col-start-2 relative h-4">
-                  {[0, 6, 12, 18, 24].map((hour) => (
-                    <span key={hour} className="absolute -translate-x-1/2" style={{ left: `${hour / 24 * 100}%` }}>
-                      {String(hour).padStart(2, "0")}
-                    </span>
-                  ))}
+                <div className="grid grid-cols-[2rem_minmax(0,1fr)_2.75rem] items-center gap-x-2.5 h-3.5">
+                  <div className="col-start-2 relative h-full text-micro text-muted-foreground/75">
+                    {[0, 6, 12, 18, 24].map((hour) => (
+                      <span
+                        key={hour}
+                        className={cn(
+                          "absolute leading-none",
+                          hour === 0 ? "translate-x-0" : hour === 24 ? "-translate-x-full" : "-translate-x-1/2",
+                        )}
+                        style={{ left: `${hour / 24 * 100}%` }}
+                      >
+                        {String(hour).padStart(2, "0")}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="text-right font-sans text-micro text-muted-foreground/75 whitespace-nowrap">
+                    {isVi ? "Mở" : "Open"}
+                  </span>
                 </div>
-                <span className="text-right font-sans">{isVi ? "Giờ mở" : "Opens"}</span>
-                {SESSION_ROWS.map((row) => {
-                  const active = isActive(row);
-                  return (
-                    <div key={row.session.id} className="col-span-full grid grid-cols-subgrid items-center h-5" title={`${row.session.label} (${row.vnOpen}–${row.vnClose} VN)`}>
-                      <span className={active ? "font-semibold text-foreground" : undefined}>{row.code}</span>
-                      <div className="relative h-1.5 rounded-sm bg-muted/60">
-                        {row.segments.map(({ startMin, endMin }) => (
+
+                <div className="relative flex flex-col gap-1">
+                  {/* Subtle LDN–NYC overlap liquidity zone highlight behind tracks */}
+                  {overlapSegments.length > 0 && (
+                    <div className="pointer-events-none absolute inset-y-0 left-0 right-0 grid grid-cols-[2rem_minmax(0,1fr)_2.75rem] gap-x-2.5" aria-hidden="true">
+                      <div className="col-start-2 relative h-full">
+                        {overlapSegments.map(({ startMin, endMin }) => (
                           <span
                             key={startMin}
-                            className={cn("absolute inset-y-0 rounded-sm", active ? "bg-primary/80" : "bg-muted-foreground/30")}
+                            className="absolute inset-y-0 rounded-xs bg-primary/[0.065] border-x border-primary/15"
                             style={{ left: `${startMin / 1440 * 100}%`, width: `${(endMin - startMin) / 1440 * 100}%` }}
                           />
                         ))}
-                        <span
-                          className="absolute top-1/2 -translate-y-1/2 h-6 w-px bg-foreground/80"
-                          style={{ left: `${vnNowPct}%` }}
-                          suppressHydrationWarning
-                          aria-hidden="true"
-                        />
                       </div>
-                      <span className={cn("text-right", active && "text-bull font-sans font-medium")}>
-                        {active ? (isVi ? "Mở" : "Open") : row.vnOpen}
+                    </div>
+                  )}
+
+                  {SESSION_ROWS.map((row) => {
+                    const active = isActive(row);
+                    return (
+                      <div
+                        key={row.session.id}
+                        className="relative z-10 grid grid-cols-[2rem_minmax(0,1fr)_2.75rem] items-center gap-x-2.5 h-5"
+                        title={`${row.session.label} (${row.vnOpen}–${row.vnClose} VN)`}
+                      >
+                        <span className={cn("text-micro tracking-tight", active ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                          {row.code}
+                        </span>
+                        <div className="relative h-1.5 rounded-full bg-muted/80 dark:bg-white/[0.06] overflow-hidden">
+                          {row.segments.map(({ startMin, endMin }) => (
+                            <span
+                              key={startMin}
+                              className={cn(
+                                "absolute inset-y-0 rounded-full",
+                                active ? "bg-primary" : "bg-foreground/18 dark:bg-white/[0.16]",
+                              )}
+                              style={{ left: `${startMin / 1440 * 100}%`, width: `${(endMin - startMin) / 1440 * 100}%` }}
+                            />
+                          ))}
+                        </div>
+                        <span className={cn("text-right whitespace-nowrap", active ? "text-bull font-sans font-semibold" : "text-muted-foreground")}>
+                          {active ? (isVi ? "Mở" : "Open") : row.vnOpen}
+                        </span>
+                      </div>
+                    );
+                  })}
+
+                  {/* Single continuous current-time hairline + pinned top beacon cap */}
+                  <div className="pointer-events-none absolute z-20 inset-y-0 left-0 right-0 grid grid-cols-[2rem_minmax(0,1fr)_2.75rem] gap-x-2.5" aria-hidden="true">
+                    <div className="col-start-2 relative h-full">
+                      <span
+                        className="absolute inset-y-0 w-px bg-foreground/80"
+                        style={{ left: `${vnNowPct}%` }}
+                        suppressHydrationWarning
+                      >
+                        <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 size-1.5 rounded-full bg-foreground" />
                       </span>
                     </div>
-                  );
-                })}
+                  </div>
+                </div>
               </div>
 
-              {/* ICT Killzone & Overlap Transponder Ledger */}
-              <div className={cn("flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] rounded-xl overflow-hidden text-xs", FROSTED_PANEL_SUBCARD)}>
-                <div className="flex items-center justify-between gap-2 px-2 py-1.5">
-                  <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap shrink-0">
-                    <ZapIcon className="size-3 text-muted-foreground shrink-0" />
+              {/* Clean open hairline Killzone & Overlap Ledger (no nested box slab) */}
+              <div className="flex flex-col gap-1.5 pt-2.5 border-t border-border/60 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground text-micro font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                    <ZapIcon className="size-3 text-muted-foreground/80 shrink-0" />
                     <span>Killzone</span>
                   </span>
 
@@ -334,7 +390,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                     </Badge>
                   ) : nextKz ? (
                     <span
-                      className="text-foreground font-medium text-right inline-flex items-baseline gap-1 min-w-0"
+                      className="text-foreground text-xs font-medium text-right inline-flex items-baseline gap-1 min-w-0"
                       title={
                         isVi
                           ? `Chờ ${nextKz.label} (${nextKz.vnTime} VN)`
@@ -344,7 +400,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                       <span className="truncate">
                         {nextKz.label}
                       </span>
-                      <span className="shrink-0 font-mono tabular-nums text-muted-foreground inline-flex items-baseline">
+                      <span className="shrink-0 font-mono text-micro tabular-nums text-muted-foreground inline-flex items-baseline">
                         (<DurationFlow
                           totalMinutes={nextKz.minWait}
                           locale={isVi ? "vi" : "en"}
@@ -354,29 +410,29 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                       </span>
                     </span>
                   ) : (
-                    <span className="text-muted-foreground whitespace-nowrap">
+                    <span className="text-muted-foreground text-micro whitespace-nowrap">
                       {isVi ? "Chờ mở phiên" : "Awaiting open"}
                     </span>
                   )}
                 </div>
 
                 {/* Overlap & UTC Reference */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 text-micro">
-                  <span className="text-muted-foreground flex items-center gap-1 whitespace-nowrap">
-                    <FlameIcon className="size-3 text-muted-foreground shrink-0" />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-micro">
+                  <span className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
+                    <FlameIcon className="size-3 text-muted-foreground/80 shrink-0" />
                     <span>{isVi ? "LDN–NYC" : "LDN–NYC overlap"}</span>
                   </span>
-                  <span className={cn("font-mono font-medium", isOverlapActive ? "text-bull" : "text-foreground")}>
+                  <span className={cn("font-mono tabular-nums font-medium", isOverlapActive ? "text-bull" : "text-foreground")}>
                     {london && newYork ? `${newYork.vnOpen}–${london.vnClose} VN` : "—"}
                   </span>
                 </div>
 
                 {/* Active Silver Bullet Window */}
                 {activeSb && (
-                  <div className="flex items-center justify-between px-2 py-1.5 text-micro text-primary">
-                    <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
+                  <div className="flex items-center justify-between text-micro text-primary">
+                    <span className="flex items-center gap-1.5 font-semibold whitespace-nowrap">
                       <RadioIcon className="w-3 h-3 shrink-0" />
-                      <span>Silver Bullet:</span>
+                      <span>Silver Bullet</span>
                     </span>
                     <span className="font-medium">
                       {activeSb.label}

@@ -9,12 +9,10 @@ import {
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
-import { FROSTED_PANEL_CHROME, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { groupByDateAndTime } from "@/lib/time/display";
 import type { DeskCalendarEvent } from "@/lib/desk";
@@ -120,18 +118,18 @@ export const NewsRadarCard = memo(function NewsRadarCard({
     highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <section className="flex flex-col gap-2 p-3 text-card-foreground">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-6">
+    <section className="flex flex-col gap-2.5 px-3.5 py-3 text-card-foreground">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-5">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="truncate text-foreground/90">
+          <span className="truncate text-foreground font-semibold tracking-tight">
             {headerTitle}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           {redCount > 0 && (
-            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-micro font-sans font-medium">
-              <RollingNumber value={redCount} className="font-mono" />
+            <Badge variant="destructive" size="sm" className="h-5 px-1.5 text-micro font-sans font-medium gap-1 leading-none">
+              <span className="font-mono tabular-nums">{redCount}</span>
               <span>{isVi ? "Đỏ" : "High"}</span>
             </Badge>
           )}
@@ -202,27 +200,27 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                       <div
                         key={`${group.date}-${slot.time}`}
                         className={cn(
-                          "rounded-lg border overflow-hidden transition-colors",
+                          "flex flex-col overflow-hidden transition-colors",
                           slotHasLockout
-                            ? "bg-destructive/10 border-destructive/50"
-                            : FROSTED_PANEL_SUBCARD,
+                            ? "rounded-lg border bg-destructive/10 border-destructive/45"
+                            : "border-b border-border/50 last:border-b-0 pb-1 last:pb-0",
                         )}
                       >
-                        <div className={cn("flex items-center justify-between gap-1.5 px-2 py-1 border-b border-border-subtle/70 dark:border-white/[0.08] text-micro font-mono tabular-nums", FROSTED_PANEL_CHROME)}>
+                        <div className="flex items-center justify-between gap-1.5 px-0.5 py-1 text-micro font-mono tabular-nums">
                           <span className="font-semibold text-foreground whitespace-nowrap">
                             {slot.time}
                           </span>
                           <span
                             className={cn(
-                              "tabular-nums shrink-0 font-medium whitespace-nowrap",
+                              "tabular-nums shrink-0 font-sans font-medium whitespace-nowrap",
                               countdown === "đang ra tin" ||
                                 countdown === "releasing now"
-                                ? "text-destructive font-bold"
+                                ? "text-destructive font-semibold"
                                 : isImminent
-                                  ? "px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-semibold leading-none"
+                                  ? "text-warn font-semibold"
                                   : diffMins > 0
                                     ? "text-muted-foreground"
-                                    : "text-muted-foreground/70",
+                                    : "text-muted-foreground/75",
                             )}
                           >
                             {diffMins > 0 ? (
@@ -239,34 +237,41 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                           </span>
                         </div>
 
-                        <div className="divide-y divide-border-subtle/60">
+                        <div className="relative flex flex-col">
+                          {slot.items.length > 1 && (
+                            <span
+                              className="pointer-events-none absolute left-[0.3125rem] top-3 bottom-3 w-px -translate-x-1/2 bg-border/70"
+                              aria-hidden="true"
+                            />
+                          )}
                           {slot.items.map((ev, idx) => {
                             const isHigh = ev.impact === "high";
                             const isMedium = ev.impact === "medium";
+                            const hasNumbers = Boolean(ev.actual || ev.forecast);
                             return (
                               <Link
                                 key={`${ev.at}-${ev.currency}-${idx}`}
                                 to="/macro"
                                 search={{ tab: "calendar" }}
-                                className="flex flex-col gap-0.5 px-2.5 py-1.5 hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 transition-colors"
+                                className="relative flex flex-col gap-0.5 pl-4 pr-1.5 py-1.5 -mx-0.5 rounded-md hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 transition-colors"
                                 title={
                                   isVi
                                     ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`
                                     : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
                                 }
                               >
+                                <span
+                                  className={cn(
+                                    "absolute left-[0.4375rem] top-[0.6875rem] -translate-x-1/2 size-1.5 rounded-full shrink-0",
+                                    isHigh
+                                      ? "bg-bear ring-2 ring-background/70"
+                                      : isMedium
+                                        ? "bg-warn ring-2 ring-background/70"
+                                        : "bg-muted-foreground/45 ring-2 ring-background/70",
+                                  )}
+                                  aria-hidden="true"
+                                />
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <span
-                                    className={cn(
-                                      "size-1.5 rounded-full shrink-0",
-                                      isHigh
-                                        ? "bg-bear"
-                                        : isMedium
-                                          ? "bg-warn"
-                                          : "bg-muted-foreground/35",
-                                    )}
-                                    aria-hidden="true"
-                                  />
                                   <span
                                     className={cn(
                                       "text-micro font-mono tabular-nums shrink-0",
@@ -279,32 +284,42 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                   >
                                     {ev.currency}
                                   </span>
-                                  <span className="text-micro text-foreground font-medium leading-tight truncate">
+                                  <span
+                                    className={cn(
+                                      "text-micro leading-tight truncate",
+                                      isHigh
+                                        ? "font-semibold text-foreground"
+                                        : "font-medium text-foreground/90",
+                                    )}
+                                  >
                                     {ev.title}
                                   </span>
                                 </div>
 
-                                <div className="pl-3 text-micro font-mono tabular-nums text-muted-foreground truncate">
-                                  {ev.actual ? (
-                                    <span>
-                                      <span className="text-foreground font-medium">
-                                        {isVi ? `TT: ${ev.actual}` : `Act: ${ev.actual}`}
+                                {hasNumbers && (
+                                  <div className="text-micro font-sans text-muted-foreground truncate">
+                                    {ev.actual ? (
+                                      <span>
+                                        <span className="text-foreground font-medium">
+                                          {isVi ? "TT: " : "Act: "}
+                                          <span className="font-mono tabular-nums font-semibold">{ev.actual}</span>
+                                        </span>
+                                        {ev.forecast && (
+                                          <span className="opacity-85">
+                                            {" · "}
+                                            {isVi ? "DB: " : "Fcst: "}
+                                            <span className="font-mono tabular-nums">{ev.forecast}</span>
+                                          </span>
+                                        )}
                                       </span>
-                                      <span className="opacity-80">
-                                        {` · `}
-                                        {isVi
-                                          ? `DB: ${ev.forecast || "--"}`
-                                          : `Fcst: ${ev.forecast || "--"}`}
+                                    ) : (
+                                      <span>
+                                        {isVi ? "Dự báo: " : "Forecast: "}
+                                        <span className="font-mono tabular-nums text-foreground/85">{ev.forecast}</span>
                                       </span>
-                                    </span>
-                                  ) : (
-                                    <span>
-                                      {isVi
-                                        ? `Dự báo: ${ev.forecast || "--"}`
-                                        : `Forecast: ${ev.forecast || "--"}`}
-                                    </span>
-                                  )}
-                                </div>
+                                    )}
+                                  </div>
+                                )}
                               </Link>
                             );
                           })}
@@ -334,14 +349,14 @@ export const NewsRadarCard = memo(function NewsRadarCard({
           <Link
             to="/macro"
             search={{ tab: "calendar" }}
-            className="flex items-center justify-center gap-1 text-micro font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border-subtle transition-colors"
+            className="flex items-center justify-center gap-1.5 text-micro font-sans font-medium text-primary/90 hover:text-primary pt-2 border-t border-border/60 transition-colors"
           >
             <span>
               {isVi
                 ? "Xem lịch kinh tế đầy đủ"
                 : "View full economic calendar"}
             </span>
-            <ExternalLinkIcon className="w-2.5 h-2.5 shrink-0" />
+            <ExternalLinkIcon className="size-3 shrink-0" />
           </Link>
       </CollapsibleContent>
     </section>

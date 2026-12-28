@@ -203,13 +203,13 @@ export const ChallengeMeters = memo(function ChallengeMeters({
   return (
     <section
       className={cn(
-        "flex flex-col gap-1.5 p-2 text-card-foreground",
+        "flex flex-col gap-2.5 px-3.5 py-3 text-card-foreground",
         className
       )}
     >
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-5">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
-          <span className="truncate text-foreground/90" title={isVi ? "Thách thức quỹ" : "Prop Firm Challenge"}>
+          <span className="truncate text-foreground font-semibold tracking-tight" title={isVi ? "Thách thức quỹ" : "Prop Firm Challenge"}>
             {isVi ? "Thách thức quỹ" : "Prop Firm Challenge"}
           </span>
         </div>
@@ -281,7 +281,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
             return (
-              <div className={cn("p-2 rounded-xl grid grid-cols-[minmax(7.5rem,42%)_minmax(0,1fr)] items-center gap-2 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
+              <div className="py-1.5 grid grid-cols-[minmax(7.5rem,42%)_minmax(0,1fr)] items-center gap-3">
                 {/* Left: 230° Calibrated Precision Dial */}
                 <div className="w-full max-w-[8rem] h-[5.75rem] relative flex items-center justify-center shrink-0">
                   <Gauge
@@ -427,7 +427,17 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     {progressRatioLabel}
                   </div>
 
-                  <div className="flex flex-col gap-1 pt-1.5 border-t border-border-subtle text-xs">
+                  {!isFunded && (
+                    <div className="relative h-1 w-full rounded-full bg-muted/80 dark:bg-white/[0.07] overflow-hidden" aria-hidden="true">
+                      <span
+                        className="block h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+                        style={{ width: `${Math.max(targetPct > 0 ? 2 : 0, targetPct).toFixed(1)}%` }}
+                      />
+                      <span className="absolute inset-y-0 left-1/2 w-px bg-background/80" />
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-1 pt-1.5 border-t border-border/50 text-xs">
                     <div className="flex items-center justify-between gap-1 min-w-0">
                       <span className="text-micro text-muted-foreground truncate">
                         {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
@@ -482,10 +492,10 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             );
           })()}
 
-          {/* 2. Twin Risk Shield Avionics Pods: Khiên Ngày & Khiên Tổng */}
-          <div className="grid grid-cols-2 gap-1.5">
+          {/* 2. Unified Open Twin Risk Shield Strip (eliminates hollow card gap) */}
+          <div className="grid grid-cols-2 divide-x divide-border/60 border-t border-border/60 pt-3">
             {/* Dial 3A: Khiên Ngày */}
-            <div className={cn("p-2 rounded-xl flex flex-col items-center min-w-0 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
+            <div className="pr-3 flex flex-col items-center min-w-0">
               <div className="w-full max-w-[6.75rem] h-[4.875rem] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
@@ -595,12 +605,12 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 </span>
               </div>
 
-              {/* Prop Firm Reset Countdown badge */}
+              {/* Quiet inline Reset Countdown tag */}
               <div
-                className="flex items-center justify-center gap-1 text-micro w-full px-1.5 py-0.5 rounded-md bg-muted/30 border border-border-subtle text-muted-foreground mt-1 cursor-default hover:bg-muted/45 transition-colors"
+                className="flex items-center justify-center gap-1 text-micro w-full py-0.5 text-muted-foreground mt-1 cursor-default hover:text-foreground transition-colors"
                 title={`${isVi ? "Giờ reset hạn mức ngày:" : "Daily limit reset at:"} ${risk.resetInfo?.resetTimeLocalFormatted?.replace(" GMT+7", isVi ? " VN" : " ICT") || (isVi ? "05:00 VN" : "05:00 ICT")}${liveCountdown ? ` (${isVi ? `còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}\n${(isVi ? risk.resetInfo?.ruleExplanationVi : risk.resetInfo?.ruleExplanationEn) || ""}\n${isVi ? "Vốn đầu ngày:" : "Day start:"} ${fmtMoney(risk.daily.startingCapital)}\n${isVi ? "Sàn vi phạm:" : "Breach floor:"} ${fmtMoney(risk.daily.breachThresholdLevel)}`}
               >
-                <ClockIcon className="size-3 shrink-0 text-muted-foreground" />
+                <ClockIcon className="size-3 shrink-0 text-muted-foreground/80" />
                 <span className="text-muted-foreground font-medium whitespace-nowrap">
                   {isVi ? "Reset" : "Reset"}
                 </span>
@@ -667,7 +677,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div className={cn("p-2 rounded-xl flex flex-col items-center min-w-0 shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]", FROSTED_PANEL_SUBCARD)}>
+            <div className="pl-3 flex flex-col items-center min-w-0">
               <div className="w-full max-w-[6.75rem] h-[4.875rem] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}
@@ -776,7 +786,21 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   />
                 </span>
               </div>
-              <div className="text-micro w-full flex flex-col gap-1 pt-1.5 mt-auto border-t border-border-subtle">
+              <div className="flex items-center justify-center gap-1 text-micro w-full py-0.5 text-muted-foreground mt-1 whitespace-nowrap">
+                <span className="font-medium">{isVi ? "Loại:" : "Type:"}</span>
+                <span className="font-semibold text-foreground">
+                  {risk.config.drawdownType === "trailing_eod"
+                    ? (isVi ? "Trailing EOD" : "Trailing EOD")
+                    : risk.config.drawdownType === "trailing_equity"
+                      ? (isVi ? "Trailing vốn" : "Trailing Equity")
+                      : risk.config.drawdownType === "trailing_closed_balance"
+                        ? (isVi ? "Trailing số dư" : "Trailing Balance")
+                        : risk.config.drawdownType === "daily_pause"
+                          ? (isVi ? "Tạm dừng ngày" : "Daily Pause")
+                          : (isVi ? "Cố định" : "Static")}
+                </span>
+              </div>
+              <div className="text-micro w-full flex flex-col gap-1 pt-1.5 mt-1.5 border-t border-border-subtle">
                 <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
                   <span className="truncate">Max DD:</span>
                   <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
@@ -789,13 +813,27 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}
                   </span>
                 </div>
+                <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
+                  <span className="truncate">{isVi ? "Khoảng cách:" : "Cushion:"}</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums whitespace-nowrap shrink-0">
+                    {risk.currentEquity > 0
+                      ? `${((Math.max(0, risk.maxDrawdown.bufferRemaining) / risk.currentEquity) * 100).toFixed(1)}%`
+                      : "--"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-1 min-w-0 text-muted-foreground">
+                  <span className="truncate">1R:</span>
+                  <span className="font-mono font-medium text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
+                    {fmtMoney(risk.config.oneRAmount)}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* 3. Unified Compact Flight Recorder Footer (Account Age + Discipline) */}
-          <div className={cn("rounded-xl divide-y divide-border-subtle dark:divide-white/[0.08] overflow-hidden text-caption font-sans", FROSTED_PANEL_SUBCARD)}>
-            <div className="px-2 py-1 flex items-center justify-between gap-2">
+          {/* 3. Open Hairline Flight Recorder Footer (Account Age + Discipline) */}
+          <div className="border-t border-border/60 pt-2 divide-y divide-border/50 text-caption font-sans">
+            <div className="pb-1 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-muted-foreground shrink-0">
                 <CalendarDaysIcon className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="whitespace-nowrap">{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>

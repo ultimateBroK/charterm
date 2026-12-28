@@ -530,16 +530,15 @@ function ContextRailImpl({
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Smart Segmented Flight Deck Header Bezel */}
-      <div className={cn("flex items-center justify-between gap-2 h-10 px-2.5 border-b border-border/70 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+      <div className={cn("flex items-center justify-between gap-2 h-11 px-3 border-b border-border/75 shrink-0", FROSTED_PANEL_CHROME)}>
         <div
           role="tablist"
           aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
           data-slot="cockpit-space-toggle"
           onKeyDown={handleSpaceTabKeyDown}
           className={cn(
-            "relative flex-1 min-w-0 grid items-center h-7 p-[2px] rounded-lg select-none overflow-hidden",
+            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-lg select-none overflow-hidden border border-border/65 bg-muted/45 dark:bg-white/[0.03]",
             isProprAccount ? "grid-cols-3" : "grid-cols-2",
-            FROSTED_PANEL_SUBCARD,
           )}
         >
           {/* GPU-composited sliding selector pill */}
@@ -550,9 +549,9 @@ function ContextRailImpl({
               transform: `translate3d(${activeSpaceIndex * 100}%, 0, 0)`,
             }}
             className={cn(
-              "pointer-events-none absolute inset-y-[2px] left-[2px] rounded-md overflow-hidden",
+              "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md overflow-hidden",
               "transition-[transform,border-color] duration-150 ease-out motion-reduce:transition-none",
-              "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16]",
+              "bg-card dark:bg-white/[0.10] border border-border/80 shadow-xs",
             )}
           />
           {availableSpaces.map((spaceKey) => {
@@ -639,7 +638,7 @@ function ContextRailImpl({
             }
           }}
           className={cn(
-            "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] [contain:layout_style_paint]",
+            "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-3 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border/70 [contain:layout_style_paint]",
             "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isCockpitSpace
@@ -733,14 +732,14 @@ function ContextRailImpl({
       {/* 3. Subtle scroll indicator hairline (cockpit mode only) */}
       <div
         className={cn(
-          "absolute bottom-0 inset-x-0 h-5 pointer-events-none bg-card/90 border-t border-border-subtle transition-opacity duration-200 z-10 flex items-center justify-center",
+          "absolute bottom-0 inset-x-0 h-4 pointer-events-none bg-card/85 border-t border-border/60 transition-opacity duration-200 z-10 flex items-center justify-center",
           hasMoreBelow && isCockpitSpace
             ? "opacity-100"
             : "opacity-0",
         )}
         aria-hidden="true"
       >
-        <span className="w-8 h-0.5 rounded-full bg-border-strong" />
+        <span className="w-7 h-0.5 rounded-full bg-border-strong/80" />
       </div>
     </div>
   );

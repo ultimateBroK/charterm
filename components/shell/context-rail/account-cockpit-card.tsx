@@ -3,13 +3,10 @@
 import React, { memo, useState, useCallback, useEffect } from "react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
-import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
 import { Badge, type BadgeVariant } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { GaugeTickFill, LinearGauge } from "@/components/gauge";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
@@ -252,17 +249,18 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
     ];
 
   return (
-    <section className="flex flex-col gap-2 p-3 text-card-foreground">
+    <section className="flex flex-col gap-3 px-3.5 py-3 text-card-foreground">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground font-medium min-h-5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-foreground/90 whitespace-nowrap">
+          <span className="text-foreground font-semibold tracking-tight whitespace-nowrap">
             {isVi ? "Tài khoản" : "Account"}
           </span>
+          <span className="text-muted-foreground/50 text-micro" aria-hidden="true">·</span>
           <span
-            className="font-normal text-micro text-muted-foreground truncate"
+            className="font-normal text-micro text-muted-foreground/85 truncate"
             title={brokerName}
           >
-            · {brokerName}
+            {brokerName}
           </span>
         </div>
 
@@ -287,7 +285,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               variant="outline"
               size="sm"
               title={isVi ? "Chưa kết nối tài khoản giao dịch" : "No trading account connected"}
-              className="font-mono font-medium text-muted-foreground"
+              className="h-5 px-1.5 border-border/75 bg-transparent font-sans text-micro font-medium text-muted-foreground"
             >
               {isVi ? "Chưa kết nối" : "Offline"}
             </Badge>
@@ -322,18 +320,23 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-1">
-          <span className="text-micro font-medium text-muted-foreground">
-            {isVi ? (isDemo ? "Vốn demo" : "Vốn thực") : "Equity"}
-          </span>
-          <span data-slot="account-equity" className="text-kpi-hero leading-none font-semibold font-mono tabular-nums">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-micro font-medium text-muted-foreground">
+              {isVi ? (isDemo ? "Vốn demo" : "Vốn thực") : "Equity"}
+            </span>
+            <span className="text-micro text-muted-foreground truncate">
+              {isDemo ? "Stop-out 50%" : phaseMeta.label}
+            </span>
+          </div>
+          <span data-slot="account-equity" className="text-[1.625rem] leading-[1.08] tracking-[-0.03em] font-semibold font-mono tabular-nums text-foreground">
             <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
           </span>
           <div
             data-slot="account-floating-pnl"
             className={cn(
-              "flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-mono font-medium tabular-nums",
+              "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-mono font-medium tabular-nums pt-0.5",
               floating > 0 ? "text-bull" : floating < 0 ? "text-bear" : "text-muted-foreground",
             )}
             title={
@@ -342,14 +345,14 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 : "Floating PnL of open positions"
             }
           >
-            <span className="text-micro font-sans text-muted-foreground">
+            <span className="text-micro font-sans font-normal text-muted-foreground">
               {isVi ? "Lãi/lỗ tạm tính" : "Floating P&L"}
             </span>
             <RollingNumber
               value={floating}
               format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
             />
-            <span className="text-micro">
+            <span className="text-micro opacity-85">
               {Math.abs(floatingPct) < 0.05 ? (
                 "(0.0%)"
               ) : (
@@ -372,67 +375,67 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         </div>
 
         {/* Integrated Prop Firm & Phase Console */}
-        <div className="flex flex-col gap-1 pt-1.5 border-t border-border-subtle">
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border/60">
+          <div className="flex flex-col min-w-0">
             <span
-              className="font-medium text-foreground text-xs leading-tight truncate"
+              className="font-semibold text-foreground text-xs leading-tight tracking-tight truncate"
               title={`${firmName} · ${modelDisplayName}`}
             >
               {firmName}
             </span>
-            <span className="text-micro text-muted-foreground shrink-0">
-              {isDemo ? "Stop-out 50%" : phaseMeta.label}
-            </span>
+            {!isDemo && !isProprAccount && (
+              <span className="text-micro text-muted-foreground leading-tight truncate mt-0.5">
+                {isVi ? "Giai đoạn" : "Phase"}
+              </span>
+            )}
           </div>
 
           {!isDemo && !isProprAccount && (
-            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
-              <span className="text-micro font-semibold text-muted-foreground shrink-0">
-                {isVi ? "Giai đoạn" : "Phase"}
-              </span>
-              <ButtonGroup aria-label={isVi ? "Chuyển giai đoạn" : "Switch Phase"}>
-                {availablePhases.map((p) => {
-                  const isActive = currentPhase === p.id;
-                  return (
-                    <Button
-                      key={p.id}
-                      variant={isActive ? "secondary" : "ghost"}
-                      size="xs"
-                      aria-pressed={isActive}
-                      data-active={isActive || undefined}
-                      onClick={() => handleSwitchPhase(p.id)}
-                      title={p.tooltip}
-                      className={cn(
-                        "h-6 px-2 text-micro font-medium whitespace-nowrap",
-                        isActive
-                          ? "text-foreground"
-                          : "text-muted-foreground hover:not-disabled:text-foreground",
-                      )}
-                    >
-                      {p.label}
-                    </Button>
-                  );
-                })}
-              </ButtonGroup>
+            <div
+              role="group"
+              aria-label={isVi ? "Chuyển giai đoạn" : "Switch Phase"}
+              className="inline-flex items-center p-0.5 rounded-lg border border-border/65 bg-muted/45 dark:bg-white/[0.03] shrink-0"
+            >
+              {availablePhases.map((p) => {
+                const isActive = currentPhase === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    data-active={isActive || undefined}
+                    onClick={() => handleSwitchPhase(p.id)}
+                    title={p.tooltip}
+                    className={cn(
+                      "h-6 px-2 rounded-md text-micro font-medium whitespace-nowrap cursor-pointer transition-[background-color,color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      isActive
+                        ? "bg-card dark:bg-white/[0.11] text-foreground font-semibold shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
 
-      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-1.5">
-          {/* Compact Recessed 2x2 Hairline Ledger — stacked label/value so VN labels + 6-figure balances never clip */}
-          <div className={cn("grid grid-cols-2 rounded-xl divide-x divide-border-subtle dark:divide-white/[0.08] text-xs overflow-hidden", FROSTED_PANEL_SUBCARD)}>
-            <div className="flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] min-w-0">
-              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
+      <CollapsibleContent open={!isCollapsed} keepMountedAfterOpen innerClassName="flex flex-col gap-3">
+          {/* Open Hairline 2x2 Capital Ledger — zero nested box slab */}
+          <div className="grid grid-cols-2 border-y border-border/60 divide-x divide-border/60 text-xs">
+            <div className="flex flex-col divide-y divide-border/50 min-w-0">
+              <div className="flex flex-col gap-0.5 py-2 pr-3 min-w-0">
+                <span className="text-muted-foreground text-micro leading-none whitespace-nowrap">
                   {isVi ? "Số dư" : "Balance"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
                   <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
+              <div className="flex flex-col gap-0.5 py-2 pr-3 min-w-0">
+                <span className="text-muted-foreground text-micro leading-none whitespace-nowrap">
                   {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
@@ -441,17 +444,17 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               </div>
             </div>
 
-            <div className="flex flex-col divide-y divide-border-subtle min-w-0">
-              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
+            <div className="flex flex-col divide-y divide-border/50 min-w-0">
+              <div className="flex flex-col gap-0.5 py-2 pl-3 min-w-0">
+                <span className="text-muted-foreground text-micro leading-none whitespace-nowrap">
                   {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
                   <RollingNumber value={margin} format={{ style: "currency", currency: "USD" }} />
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2 py-1.5 min-w-0">
-                <span className="text-muted-foreground text-micro leading-tight whitespace-nowrap">
+              <div className="flex flex-col gap-0.5 py-2 pl-3 min-w-0">
+                <span className="text-muted-foreground text-micro leading-none whitespace-nowrap">
                   {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
                 </span>
                 <span
@@ -482,7 +485,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                   {isDemo && margin === 0 ? "—" : margin === 0 ? (
                     <>
                       <span className="font-mono tabular-nums">100%</span>{" "}
-                      {isVi ? "An toàn" : "Safe"}
+                      <span className="font-sans font-medium text-muted-foreground">{isVi ? "An toàn" : "Safe"}</span>
                     </>
                   ) : (
                     <RollingNumber
@@ -496,14 +499,14 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             </div>
           </div>
 
-          {/* Margin Load Gauge — shown only when margin is actively used */}
+          {/* Equity & Margin Composition Ribbon — shown only when margin is actively used */}
           {margin > 0 && (
-          <div className="flex flex-col gap-1 px-2 py-1.5 rounded-lg bg-muted/20 border border-border-subtle">
+          <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-micro">
               <span className="text-muted-foreground font-medium whitespace-nowrap">
-                {isVi ? "Sử dụng ký quỹ:" : "Margin Util:"}
+                {isVi ? "Sử dụng ký quỹ" : "Margin utilization"}
               </span>
-              <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
+              <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
                 <span className="font-mono tabular-nums font-semibold text-foreground">
                   <RollingNumber
                     value={marginUtilPct / 100}
@@ -513,58 +516,56 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                 <span
                   className={cn(
                     "text-micro font-medium",
-                    marginUtilPct <= 0
-                      ? "text-muted-foreground"
-                      : marginUtilPct < 30
-                        ? "text-foreground/85"
-                        : marginUtilPct < 70
-                          ? "text-warn"
-                          : "text-bear",
+                    marginUtilPct < 30
+                      ? "text-bull"
+                      : marginUtilPct < 70
+                        ? "text-warn"
+                        : "text-bear",
                   )}
                 >
                   {marginUtilPct < 30
-                    ? isVi
-                      ? "· An toàn"
-                      : "· Safe"
+                    ? isVi ? "An toàn" : "Safe"
                     : marginUtilPct < 70
-                      ? isVi
-                        ? "· Cảnh báo"
-                        : "· Warning"
-                      : isVi
-                        ? "· Nguy hiểm"
-                        : "· Danger"}
+                      ? isVi ? "Cảnh báo" : "Warn"
+                      : isVi ? "Nguy hiểm" : "Risk"}
                 </span>
               </div>
             </div>
 
-            <LinearGauge
-              value={marginUtilPct}
-              min={0}
-              max={100}
-              orientation="horizontal"
-              length={280}
-              padding={{ top: 7, right: 4, bottom: 7, left: 4 }}
-              className="w-full h-3.5"
+            <div
+              role="meter"
               aria-label={isVi ? "Mức sử dụng ký quỹ" : "Margin utilization"}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(marginUtilPct * 10) / 10}
+              className="relative h-2 w-full rounded-full bg-muted/75 dark:bg-white/[0.06] overflow-hidden"
             >
-              <GaugeTickFill
-                count={28}
-                length={9}
-                litLength={12}
-                width={4.5}
-                cap="round"
-                color={(v) =>
-                  marginUtilPct <= 0
-                    ? "color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
-                    : v < 30
-                      ? "var(--bull)"
-                      : v < 70
-                        ? "var(--warn)"
-                        : "var(--bear)"
-                }
-                dimColor="color-mix(in oklab, var(--muted-foreground) 18%, transparent)"
+              <span
+                className={cn(
+                  "block h-full rounded-full transition-[width] duration-300 ease-out",
+                  marginUtilPct < 30
+                    ? "bg-bull"
+                    : marginUtilPct < 70
+                      ? "bg-warn"
+                      : "bg-bear",
+                )}
+                style={{ width: `${Math.max(2, marginUtilPct).toFixed(1)}%` }}
               />
-            </LinearGauge>
+              {/* 30% & 70% threshold hairline ticks */}
+              <span className="pointer-events-none absolute inset-y-0 left-[30%] w-px bg-background/80" aria-hidden="true" />
+              <span className="pointer-events-none absolute inset-y-0 left-[70%] w-px bg-background/80" aria-hidden="true" />
+            </div>
+
+            <div className="flex items-center justify-between text-micro font-mono tabular-nums text-muted-foreground/80">
+              <span>
+                <span className="font-sans">{isVi ? "Đang dùng " : "Used "}</span>
+                {`${marginUtilPct.toFixed(1)}%`}
+              </span>
+              <span>
+                <span className="font-sans">{isVi ? "Trống " : "Free "}</span>
+                {`${(100 - marginUtilPct).toFixed(1)}%`}
+              </span>
+            </div>
           </div>
           )}
       </CollapsibleContent>
