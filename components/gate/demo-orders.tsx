@@ -8,17 +8,14 @@ import {
   XIcon,
 } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Tabs } from "@/components/panelui/tabs";
 import { TooltipProvider } from "@/components/panelui/tooltip";
-import {
-  DottedMetricLabel,
-  StackedInputBox,
-} from "@/components/trading/propr-tpsl-editor";
 import {
   DirectionBadge,
   VolumeDisplay,
@@ -30,6 +27,7 @@ import {
 import { DockViewTransition } from "@/components/panels/terminal-canvas/dock-view-transition";
 import {
   contractCents,
+  demoSpecFor,
   digits,
   estimateDemoLiqPrice,
   leverage as resolveDemoLeverage,
@@ -81,8 +79,7 @@ export function EditDemoOrder({
   const d = order.digits ?? digits(order.symbol);
   const isBuy = order.side === "buy";
   const dir = isBuy ? 1 : -1;
-  const spec =
-    snapshot?.spec?.symbol === order.symbol ? snapshot.spec : null;
+  const spec = demoSpecFor(snapshot, order.symbol);
   const quote =
     snapshot?.quote?.symbol === order.symbol ? snapshot.quote : null;
   const lev = spec && account ? resolveDemoLeverage(account, spec) : 0;
@@ -206,10 +203,56 @@ export function EditDemoOrder({
       ? estTpCents / -estSlCents
       : null;
 
-  const invalid =
-    (pending && (!limitTicks || limitTicks <= 0)) ||
-    (!!draft.sl && (slTicks === null || !Number.isFinite(slTicks))) ||
-    (!!draft.tp && (tpTicks === null || !Number.isFinite(tpTicks)));
+  const minDist = Math.max(1, spec?.distance ?? 1);
+  const marketEntry = quote ? (isBuy ? quote.ask : quote.bid) : 0;
+  const baseTicks = pending ? (limitTicks ?? 0) : markTicks;
+  const limitHintMax =
+    pending && marketEntry > 0
+      ? order.stop
+        ? isBuy
+          ? `≥ ${formatTicks(d, marketEntry + minDist)}`
+          : `≤ ${formatTicks(d, marketEntry - minDist)}`
+        : isBuy
+          ? `≤ ${formatTicks(d, marketEntry - minDist)}`
+          : `≥ ${formatTicks(d, marketEntry + minDist)}`
+      : null;
+  const slBoundHint =
+    baseTicks > 0
+      ? isBuy
+        ? `≤ ${formatTicks(d, baseTicks - minDist)}`
+        : `≥ ${formatTicks(d, baseTicks + minDist)}`
+      : null;
+  const tpBoundHint =
+    baseTicks > 0
+      ? isBuy
+        ? `≥ ${formatTicks(d, baseTicks + minDist)}`
+        : `≤ ${formatTicks(d, baseTicks - minDist)}`
+      : null;
+
+  const limitIssue =
+    pending &&
+    (!limitTicks ||
+      limitTicks < 1 ||
+      limitTicks > 100_000_000 ||
+      (marketEntry > 0 &&
+        (marketEntry - limitTicks) * dir * (order.stop ? -1 : 1) < minDist));
+  const slIssue =
+    !!draft.sl &&
+    (slTicks === null ||
+      !Number.isFinite(slTicks) ||
+      slTicks < 1 ||
+      slTicks > 100_000_000 ||
+      (baseTicks > 0 && (baseTicks - slTicks) * dir < minDist));
+  const tpIssue =
+    !!draft.tp &&
+    (tpTicks === null ||
+      !Number.isFinite(tpTicks) ||
+      tpTicks < 1 ||
+      tpTicks > 100_000_000 ||
+      (baseTicks > 0 && (tpTicks - baseTicks) * dir < minDist));
+
+  const marketClosed = Boolean(quote && !quote.open);
+  const invalid = Boolean(marketClosed || limitIssue || slIssue || tpIssue);
 
   const switchMode = (nextMode: TpSlInputMode) => {
     if (nextMode === mode) return;
@@ -221,6 +264,19 @@ export function EditDemoOrder({
         vi
           ? "Kiểm tra giá SL/TP trước khi đổi đơn vị."
           : "Check SL/TP values before switching units.",
+      );
+      return;
+    }
+    if (
+      nextMode !== "price" &&
+      entryTicks > 0 &&
+      ((slTicks !== null && (slTicks - entryTicks) * dir > 0) ||
+        (tpTicks !== null && (tpTicks - entryTicks) * dir < 0))
+    ) {
+      setError(
+        vi
+          ? "SL/TP đang ở phía có lãi (trailing). Giữ chế độ Giá để không bị đảo chiều."
+          : "SL/TP is on the profit side (trailing). Stay in Price mode to keep it exact.",
       );
       return;
     }
@@ -239,8 +295,135 @@ export function EditDemoOrder({
       : mode === "points"
         ? "pts"
         : mode === "pnl"
-          ? "USD"
+          ? "$"
           : "%";
+
+  const applyTargetTicks = (kind: "sl" | "tp", targetTicks: number) => {
+    if (!Number.isFinite(targetTicks) || targetTicks <= 0) return;
+    const clamped = Math.round(targetTicks);
+    if (clamped < 1) return;
+    // Stay honest: if break-even or trailing moves SL to profit side while in non-price mode, switch to Price mode
+    const movesToProfitSide =
+      entryTicks > 0 &&
+      ((kind === "sl" && (clamped - entryTicks) * dir >= 0) ||
+        (kind === "tp" && (clamped - entryTicks) * dir <= 0));
+    if (movesToProfitSide && mode !== "price") {
+      setMode("price");
+      setDraft((prev) => ({
+        ...prev,
+        sl:
+          kind === "sl"
+            ? formatTicks(d, clamped)
+            : ticksToDraft(slTicks, "price", "sl"),
+        tp:
+          kind === "tp"
+            ? formatTicks(d, clamped)
+            : ticksToDraft(tpTicks, "price", "tp"),
+      }));
+      setError("");
+      return;
+    }
+    setDraft((prev) => ({
+      ...prev,
+      [kind]: ticksToDraft(clamped, mode, kind),
+    }));
+    setError("");
+  };
+
+  const applyRiskPctPreset = (kind: "sl" | "tp", equityPct: number) => {
+    if (!entryTicks || valuePerTickCents <= 0 || equityCents <= 0) return;
+    const budgetCents = (equityCents * equityPct) / 100;
+    const sign = kind === "tp" ? dir : -dir;
+    const targetTicks = Math.round(
+      entryTicks + (sign * budgetCents) / valuePerTickCents,
+    );
+    applyTargetTicks(kind, targetTicks);
+  };
+
+  const applyRMultipleTp = (multiple: number) => {
+    if (
+      !entryTicks ||
+      slTicks === null ||
+      !Number.isFinite(slTicks) ||
+      slTicks <= 0
+    ) {
+      return;
+    }
+    const riskDist = (entryTicks - slTicks) * dir;
+    if (riskDist <= 0) return;
+    applyTargetTicks("tp", entryTicks + dir * riskDist * multiple);
+  };
+
+  const canBreakEven =
+    !pending &&
+    entryTicks > 0 &&
+    baseTicks > 0 &&
+    (baseTicks - entryTicks) * dir >= minDist;
+
+  const hasValidSlRisk =
+    entryTicks > 0 &&
+    slTicks !== null &&
+    Number.isFinite(slTicks) &&
+    (entryTicks - slTicks) * dir > 0;
+
+  const slPastLiq =
+    !pending &&
+    liqTicks !== null &&
+    slTicks !== null &&
+    Number.isFinite(slTicks) &&
+    !slIssue &&
+    (isBuy ? slTicks <= liqTicks : slTicks >= liqTicks);
+
+  // Normalized ladder coordinates [0..100] when at least one protective level is set
+  const ladder = (() => {
+    const validSl =
+      slTicks !== null && Number.isFinite(slTicks) && slTicks > 0
+        ? slTicks
+        : null;
+    const validTp =
+      tpTicks !== null && Number.isFinite(tpTicks) && tpTicks > 0
+        ? tpTicks
+        : null;
+    if (!entryTicks || (validSl === null && validTp === null)) return null;
+    const points = [entryTicks];
+    if (markTicks > 0) points.push(markTicks);
+    if (validSl !== null) points.push(validSl);
+    if (validTp !== null) points.push(validTp);
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    const span = Math.max(max - min, minDist * 2);
+    const pad = span * 0.08;
+    const lo = min - pad;
+    const hi = max + pad;
+    const pct = (v: number) => Math.max(2, Math.min(98, ((v - lo) / (hi - lo)) * 100));
+    return {
+      entryPct: pct(entryTicks),
+      markPct: markTicks > 0 ? pct(markTicks) : null,
+      slPct: validSl !== null ? pct(validSl) : null,
+      tpPct: validTp !== null ? pct(validTp) : null,
+    };
+  })();
+
+  const errorTextMap: Record<string, string> = {
+    unavailable: vi ? "Thị trường đang đóng hoặc giá cũ." : "Market closed or quote stale.",
+    limit: vi
+      ? `Giá chờ sai chiều hoặc quá gần (tối thiểu ${minDist} pts).`
+      : `Trigger price invalid or too close (min ${minDist} pts).`,
+    levels: vi
+      ? `SL/TP quá gần hoặc sai phía (tối thiểu ${minDist} pts).`
+      : `SL/TP too close or wrong side (min ${minDist} pts).`,
+    changed: vi
+      ? "Lệnh đã thay đổi. Đóng và mở lại cửa sổ."
+      : "Order changed. Reopen dialog and retry.",
+  };
+
+  const titleText = pending
+    ? vi
+      ? "Sửa lệnh chờ"
+      : "Edit pending order"
+    : vi
+      ? "Quản trị TP / SL"
+      : "TP / SL";
 
   return (
     <Dialog
@@ -280,123 +463,121 @@ export function EditDemoOrder({
         <span>{pending ? (vi ? "Sửa" : "Edit") : "TP/SL"}</span>
       </Dialog.Trigger>
       <Dialog.Content
-        variant="plain"
-        size="sm"
+        variant="inset"
+        size="md"
         aria-label={vi ? "Sửa lệnh" : "Edit order"}
         onClick={(e) => e.stopPropagation()}
-        className="sm:max-w-[430px]"
+        className="sm:max-w-[440px]"
       >
         <TooltipProvider>
           <Dialog.Header
-            title={vi ? "Sửa lệnh" : "Edit order"}
-            description={`${order.symbol} · ${isBuy ? "Long" : "Short"} · #${id}`}
-            className="px-5 pt-5 pb-3.5 bg-muted/15 border-b border-border/80 [&>[data-slot=dialog-title]]:text-base [&>[data-slot=dialog-title]]:font-semibold"
+            title={
+              <span className="inline-flex items-center gap-2 font-sans text-kpi-sm font-semibold tracking-tight text-foreground">
+                <span>{titleText}</span>
+                <span className="font-mono text-caption font-medium text-muted-foreground tabular-nums">
+                  #{id}
+                </span>
+              </span>
+            }
+            description={
+              <span className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-caption">
+                <span className="font-mono font-semibold text-foreground">
+                  {order.symbol}
+                </span>
+                <DirectionBadge
+                  type={isBuy ? "LONG" : "SHORT"}
+                  size="xs"
+                />
+                <VolumeDisplay
+                  volume={order.size / 100}
+                  unit="lot"
+                  size="xs"
+                  className="font-mono font-medium text-muted-foreground"
+                />
+                {!pending && lev > 0 && (
+                  <Badge variant="outline" size="sm" className="font-mono tabular-nums text-micro h-4.5 px-1.5">
+                    1:{lev}
+                  </Badge>
+                )}
+              </span>
+            }
           />
 
-          <Dialog.Body className="px-5! py-4! gap-3.5! w-full min-w-0!">
-            {/* Position / Order Telemetry Rows (mirrors ProprPositionActions) */}
-            <div className="flex flex-col gap-1.5 text-xs w-full min-w-0">
-              <div className="flex items-center justify-between gap-3 min-w-0">
-                <span className="text-foreground/70 shrink-0">
-                  {vi ? "Khối lượng" : "Size"}
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-foreground">
-                  <span>{(order.size / 100).toFixed(2)} lot</span>
-                  <span
-                    className={cn(
-                      "text-micro font-bold uppercase",
-                      isBuy ? "text-bull" : "text-bear",
-                    )}
-                  >
-                    {isBuy ? "LONG" : "SHORT"}
-                  </span>
-                </span>
-              </div>
-
-              {positionValueCents > 0 && (
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <span className="text-foreground/70 shrink-0">
-                    {vi ? "Giá trị vị thế" : "Position Value"}
-                  </span>
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    $
-                    {(positionValueCents / 100).toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                </div>
-              )}
-
-              {marginCents > 0 && (
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <span className="text-foreground/70 shrink-0">
-                    {vi ? "Ký quỹ" : "Margin"}
-                  </span>
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    $
-                    {(marginCents / 100).toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                    {lev > 0 ? ` · 1:${lev}` : ""}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-3 min-w-0">
-                <span className="text-foreground/70 shrink-0">
+          <Dialog.Body>
+            {/* Compact 4-Column Telemetry Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl border border-border/65 bg-muted/35 dark:bg-white/[0.025] overflow-hidden">
+              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-r border-b sm:border-b-0 border-border/55">
+                <span className="font-sans text-micro text-muted-foreground truncate">
                   {pending
                     ? order.stop
                       ? vi
-                        ? "Giá kích hoạt"
-                        : "Trigger Price"
-                      : "Limit Price"
-                    : "Entry Price"}
+                        ? "Kích hoạt"
+                        : "Trigger"
+                      : "Limit"
+                    : vi
+                      ? "Giá vào"
+                      : "Entry"}
                 </span>
-                <span className="font-mono font-semibold tabular-nums text-foreground">
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
                   {entryTicks > 0 ? formatTicks(d, entryTicks) : "—"}
                 </span>
               </div>
-
-              {markTicks > 0 && (
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <DottedMetricLabel
-                    label={vi ? "Giá đối ứng" : "Counterparty Price"}
-                    className="text-foreground/70"
-                    tooltip={
-                      vi
-                        ? "Giá Bid (cho lệnh Buy) hoặc Ask (cho lệnh Sell) để đóng vị thế trên Gate CFD."
-                        : "Live Bid (for Long) or Ask (for Short) used to close the position on Gate CFD."
-                    }
-                  />
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    {formatTicks(d, markTicks)}
-                  </span>
-                </div>
-              )}
-
-              {!pending && (
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <DottedMetricLabel
-                    label={vi ? "Giá thanh lý dự kiến" : "Est. Liq. Price"}
-                    className="text-foreground/70"
-                    tooltip={
-                      vi
-                        ? "Mức giá ước tính khi mức ký quỹ giảm về 50% (Stop-Out Level của Gate CFD)."
-                        : "Estimated counterparty price at which margin level reaches 50.00% (Gate CFD Stop-Out)."
-                    }
-                  />
-                  <span className="font-mono font-semibold tabular-nums text-bear">
-                    {liqTicks !== null ? formatTicks(d, liqTicks) : "—"}
-                  </span>
-                </div>
-              )}
+              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-b sm:border-b-0 sm:border-r border-border/55">
+                <span className="font-sans text-micro text-muted-foreground truncate">
+                  {vi ? "Giá TT" : "Mark"}
+                </span>
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                  {markTicks > 0 ? formatTicks(d, markTicks) : "—"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-r border-border/55">
+                <span className="font-sans text-micro text-muted-foreground truncate">
+                  {pending
+                    ? vi
+                      ? "Giá trị"
+                      : "Notional"
+                    : vi
+                      ? "Ký quỹ"
+                      : "Margin"}
+                </span>
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                  {pending
+                    ? positionValueCents > 0
+                      ? `$${(positionValueCents / 100).toFixed(2)}`
+                      : "—"
+                    : marginCents > 0
+                      ? `$${(marginCents / 100).toFixed(2)}`
+                      : "—"}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0">
+                <span className="font-sans text-micro text-muted-foreground truncate">
+                  {pending
+                    ? vi
+                      ? "Tối thiểu"
+                      : "Min. gap"
+                    : vi
+                      ? "Thanh lý"
+                      : "Est. Liq."}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono text-caption font-semibold tabular-nums truncate",
+                    pending ? "text-foreground" : "text-bear",
+                  )}
+                >
+                  {pending
+                    ? `${minDist} pts`
+                    : liqTicks !== null
+                      ? formatTicks(d, liqTicks)
+                      : "—"}
+                </span>
+              </div>
             </div>
 
             <form
               id={formId}
-              className="flex flex-col gap-3 w-full min-w-0"
+              className="flex flex-col gap-3.5 w-full min-w-0"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (invalid) return;
@@ -409,9 +590,7 @@ export function EditDemoOrder({
                 });
                 if (ok) {
                   deskToast.success(
-                    vi
-                      ? `Đã cập nhật #${id}`
-                      : `Updated #${id}`,
+                    vi ? `Đã cập nhật #${id}` : `Updated #${id}`,
                     {
                       description: `${order.symbol} · SL ${formatTicks(d, slTicks) || "—"} · TP ${formatTicks(d, tpTicks) || "—"}`,
                       duration: 3500,
@@ -420,196 +599,503 @@ export function EditDemoOrder({
                   setOpen(false);
                 } else {
                   setError(
-                    vi
-                      ? "Chưa lưu. Kiểm tra giá, khoảng cách tối thiểu và phiên giao dịch."
-                      : "Not saved. Check prices, minimum distance and session.",
+                    errorTextMap[demo.error] ??
+                      (vi
+                        ? "Chưa lưu. Kiểm tra lại mức giá và phiên giao dịch."
+                        : "Not saved. Check prices and session status."),
                   );
                 }
               }}
             >
               {pending && (
-                <StackedInputBox
-                  label={order.stop ? "Stop" : "Limit"}
-                  hint={vi ? "Giá chờ" : "Trigger"}
-                  addonEnd={
-                    <span className="font-mono text-micro text-muted-foreground pr-1">
-                      USD
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor={`${formId}-limit`}
+                    className="flex items-center justify-between gap-2 text-caption font-medium text-foreground/85"
+                  >
+                    <span>
+                      {order.stop
+                        ? vi
+                          ? "Giá kích hoạt (Stop)"
+                          : "Trigger price (Stop)"
+                        : vi
+                          ? "Giá giới hạn (Limit)"
+                          : "Limit price"}
                     </span>
-                  }
-                >
-                  <Input
-                    aria-label={order.stop ? "Stop" : "Limit"}
-                    inputMode="decimal"
-                    className="h-7 border-0 bg-transparent px-0 font-mono text-sm font-semibold tabular-nums shadow-none focus-visible:ring-0"
-                    value={draft.limit}
-                    onChange={(e) =>
-                      setDraft({ ...draft, limit: e.target.value })
-                    }
-                  />
-                </StackedInputBox>
+                    {limitHintMax && (
+                      <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                        {limitHintMax}
+                      </span>
+                    )}
+                  </Label>
+                  <Input.Group
+                    size="lg"
+                    className={cn(
+                      "rounded-xl",
+                      limitIssue && "border-bear/70 ring-bear/15",
+                    )}
+                  >
+                    <Input
+                      id={`${formId}-limit`}
+                      aria-label={order.stop ? "Stop" : "Limit"}
+                      inputMode="decimal"
+                      placeholder={vi ? "Nhập mức giá" : "Enter price"}
+                      className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                      value={draft.limit}
+                      onChange={(e) => {
+                        setDraft({ ...draft, limit: e.target.value });
+                        setError("");
+                      }}
+                    />
+                    <Input.Addon align="end" className="font-mono text-micro text-muted-foreground">
+                      USD
+                    </Input.Addon>
+                  </Input.Group>
+                </div>
               )}
 
-              {/* Gate CFD 4-mode input switch */}
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-micro font-medium text-muted-foreground">
-                  {vi ? "Chế độ nhập TP/SL" : "TP/SL input mode"}
-                </span>
-                <ButtonGroup
+              {/* PanelUI Segmented Unit Tabs */}
+              <Tabs
+                variant="segmented"
+                value={mode}
+                onValueChange={(next) => {
+                  if (next) switchMode(next as TpSlInputMode);
+                }}
+                className="gap-0"
+              >
+                <Tabs.List
                   aria-label={vi ? "Chế độ nhập TP/SL" : "TP/SL input mode"}
-                  className="p-0.5!"
+                  className="grid w-full grid-cols-4 rounded-xl"
                 >
                   {(
                     [
                       ["price", vi ? "Giá" : "Price"],
-                      ["points", "pts"],
-                      ["pnl", "PnL"],
+                      ["points", vi ? "Điểm" : "Points"],
+                      ["pnl", "PnL ($)"],
                       ["roe", "ROE%"],
                     ] as const
                   ).map(([m, label]) => (
-                    <Button
+                    <Tabs.Trigger
                       key={m}
-                      size="xs"
-                      variant="ghost"
-                      aria-pressed={mode === m}
-                      className="h-6 px-2 text-micro"
-                      onClick={() => switchMode(m)}
+                      value={m}
+                      className="h-7 rounded-lg px-2 font-sans text-caption font-medium"
                     >
                       {label}
-                    </Button>
+                    </Tabs.Trigger>
                   ))}
-                </ButtonGroup>
-              </div>
+                </Tabs.List>
+              </Tabs>
 
-              {/* SL Well (keeps exact Label "SL" for accessibility & E2E) */}
-              <div className="space-y-1">
+              {/* Stop Loss */}
+              <div className="space-y-1.5">
                 <Label
                   htmlFor={`${formId}-sl`}
-                  className="flex items-center justify-between text-micro font-medium text-muted-foreground"
+                  className="flex items-center justify-between gap-2 text-caption font-medium text-foreground/90"
                 >
-                  <span>SL</span>
-                  {estSlCents !== null && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-bear" />
+                    <span>{vi ? "Cắt lỗ" : "Stop loss"}</span>
+                  </span>
+                  {estSlCents !== null ? (
                     <span
                       className={cn(
-                        "font-mono tabular-nums font-semibold",
+                        "font-mono text-micro font-semibold tabular-nums",
                         estSlCents >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
                       {formatSignedUsd(estSlCents)}
                       {equityCents > 0
-                        ? ` (${((estSlCents / equityCents) * 100).toFixed(2)}%)`
+                        ? ` · ${((estSlCents / equityCents) * 100).toFixed(2)}%`
                         : ""}
                     </span>
-                  )}
+                  ) : slBoundHint ? (
+                    <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                      {slBoundHint}
+                    </span>
+                  ) : null}
                 </Label>
-                <Input.Group className="h-9 items-center gap-2 rounded-lg border-border/85 bg-background/60 px-2.5 focus-within:ring-1 focus-within:ring-ring/60">
+                <Input.Group
+                  size="lg"
+                  className={cn(
+                    "rounded-xl",
+                    slIssue && "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-bear/20",
+                  )}
+                >
                   <Input
                     id={`${formId}-sl`}
                     inputMode="decimal"
                     placeholder={
                       mode === "price"
                         ? vi
-                          ? "Giá cắt lỗ"
-                          : "Stop loss price"
-                        : modeAddon
+                          ? "Nhập giá cắt lỗ"
+                          : "Enter stop loss price"
+                        : mode === "points"
+                          ? vi
+                            ? "Số điểm từ giá vào"
+                            : "Points from entry"
+                          : mode === "pnl"
+                            ? vi
+                              ? "Mức lỗ dự kiến (USD)"
+                              : "Risk amount in USD"
+                            : vi
+                              ? "Tỷ lệ lỗ trên ký quỹ (%)"
+                              : "Loss % of margin"
                     }
-                    className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 font-mono text-sm font-semibold tabular-nums shadow-none focus-visible:ring-0"
+                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
                     value={draft.sl}
-                    onChange={(e) => setDraft({ ...draft, sl: e.target.value })}
+                    onChange={(e) => {
+                      setDraft({ ...draft, sl: e.target.value });
+                      setError("");
+                    }}
                   />
-                  {mode !== "price" &&
-                    slTicks !== null &&
-                    Number.isFinite(slTicks) && (
-                      <span className="shrink-0 font-mono text-micro tabular-nums text-muted-foreground">
-                        ≈ {formatTicks(d, slTicks)}
+                  <Input.Addon align="end" className="gap-1.5 pe-2">
+                    {mode !== "price" &&
+                      slTicks !== null &&
+                      Number.isFinite(slTicks) && (
+                        <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                          ≈ {formatTicks(d, slTicks)}
+                        </span>
+                      )}
+                    {draft.sl ? (
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        aria-label={vi ? "Xóa SL" : "Clear SL"}
+                        onClick={() => {
+                          setDraft({ ...draft, sl: "" });
+                          setError("");
+                        }}
+                        className="size-6 rounded-md text-muted-foreground hover:text-foreground"
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    ) : (
+                      <span className="font-mono text-micro text-muted-foreground/80 pe-1">
+                        {modeAddon}
                       </span>
                     )}
-                  {draft.sl && (
-                    <Button
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={vi ? "Xóa SL" : "Clear SL"}
-                      onClick={() => setDraft({ ...draft, sl: "" })}
-                      className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
-                    >
-                      <XIcon className="size-3" />
-                    </Button>
-                  )}
+                  </Input.Addon>
                 </Input.Group>
+                {/* Smart SL Quick Presets */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      disabled={!canBreakEven}
+                      onClick={() => applyTargetTicks("sl", entryTicks)}
+                      title={
+                        canBreakEven
+                          ? vi
+                            ? "Dời SL về hòa vốn"
+                            : "Move SL to break-even"
+                          : vi
+                            ? "Chỉ khả dụng khi lệnh đang có lãi"
+                            : "Available when trade is in profit"
+                      }
+                      className="h-6 rounded-md px-2 font-mono text-micro text-muted-foreground hover:text-foreground"
+                    >
+                      BE
+                    </Button>
+                    {[0.5, 1, 2].map((pct) => {
+                      const matches =
+                        equityCents > 0 &&
+                        estSlCents !== null &&
+                        estSlCents < 0 &&
+                        Math.abs(((-estSlCents / equityCents) * 100) - pct) < 0.04;
+                      return (
+                        <Button
+                          key={`sl-${pct}`}
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          disabled={!entryTicks || equityCents <= 0 || valuePerTickCents <= 0}
+                          onClick={() => applyRiskPctPreset("sl", pct)}
+                          className={cn(
+                            "h-6 rounded-md px-2 font-mono text-micro tabular-nums",
+                            matches
+                              ? "border-bear/50 bg-bear/12 text-bear font-semibold"
+                              : "text-muted-foreground hover:text-bear hover:border-bear/40",
+                          )}
+                        >
+                          -{pct}%
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  {slIssue && (
+                    <span className="font-sans text-micro text-bear text-right truncate">
+                      {slBoundHint
+                        ? `${vi ? "Cần" : "Need"} ${slBoundHint}`
+                        : vi
+                          ? "Không hợp lệ"
+                          : "Invalid"}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* TP Well (keeps exact Label "TP" for accessibility & E2E) */}
-              <div className="space-y-1">
+              {/* Take Profit */}
+              <div className="space-y-1.5">
                 <Label
                   htmlFor={`${formId}-tp`}
-                  className="flex items-center justify-between text-micro font-medium text-muted-foreground"
+                  className="flex items-center justify-between gap-2 text-caption font-medium text-foreground/90"
                 >
-                  <span>TP</span>
-                  {estTpCents !== null && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-bull" />
+                    <span>{vi ? "Chốt lời" : "Take profit"}</span>
+                  </span>
+                  {estTpCents !== null ? (
                     <span
                       className={cn(
-                        "font-mono tabular-nums font-semibold",
+                        "font-mono text-micro font-semibold tabular-nums",
                         estTpCents >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
                       {formatSignedUsd(estTpCents)}
                       {equityCents > 0
-                        ? ` (${((estTpCents / equityCents) * 100).toFixed(2)}%)`
+                        ? ` · ${((estTpCents / equityCents) * 100).toFixed(2)}%`
                         : ""}
                     </span>
-                  )}
+                  ) : tpBoundHint ? (
+                    <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                      {tpBoundHint}
+                    </span>
+                  ) : null}
                 </Label>
-                <Input.Group className="h-9 items-center gap-2 rounded-lg border-border/85 bg-background/60 px-2.5 focus-within:ring-1 focus-within:ring-ring/60">
+                <Input.Group
+                  size="lg"
+                  className={cn(
+                    "rounded-xl",
+                    tpIssue && "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-bear/20",
+                  )}
+                >
                   <Input
                     id={`${formId}-tp`}
                     inputMode="decimal"
                     placeholder={
                       mode === "price"
                         ? vi
-                          ? "Giá chốt lời"
-                          : "Take profit price"
-                        : modeAddon
+                          ? "Nhập giá chốt lời"
+                          : "Enter take profit price"
+                        : mode === "points"
+                          ? vi
+                            ? "Số điểm từ giá vào"
+                            : "Points from entry"
+                          : mode === "pnl"
+                            ? vi
+                              ? "Mục tiêu lãi dự kiến (USD)"
+                              : "Target profit in USD"
+                            : vi
+                              ? "Tỷ lệ lãi trên ký quỹ (%)"
+                              : "Profit % of margin"
                     }
-                    className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 font-mono text-sm font-semibold tabular-nums shadow-none focus-visible:ring-0"
+                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
                     value={draft.tp}
-                    onChange={(e) => setDraft({ ...draft, tp: e.target.value })}
+                    onChange={(e) => {
+                      setDraft({ ...draft, tp: e.target.value });
+                      setError("");
+                    }}
                   />
-                  {mode !== "price" &&
-                    tpTicks !== null &&
-                    Number.isFinite(tpTicks) && (
-                      <span className="shrink-0 font-mono text-micro tabular-nums text-muted-foreground">
-                        ≈ {formatTicks(d, tpTicks)}
+                  <Input.Addon align="end" className="gap-1.5 pe-2">
+                    {mode !== "price" &&
+                      tpTicks !== null &&
+                      Number.isFinite(tpTicks) && (
+                        <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                          ≈ {formatTicks(d, tpTicks)}
+                        </span>
+                      )}
+                    {draft.tp ? (
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        aria-label={vi ? "Xóa TP" : "Clear TP"}
+                        onClick={() => {
+                          setDraft({ ...draft, tp: "" });
+                          setError("");
+                        }}
+                        className="size-6 rounded-md text-muted-foreground hover:text-foreground"
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    ) : (
+                      <span className="font-mono text-micro text-muted-foreground/80 pe-1">
+                        {modeAddon}
                       </span>
                     )}
-                  {draft.tp && (
-                    <Button
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={vi ? "Xóa TP" : "Clear TP"}
-                      onClick={() => setDraft({ ...draft, tp: "" })}
-                      className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
-                    >
-                      <XIcon className="size-3" />
-                    </Button>
-                  )}
+                  </Input.Addon>
                 </Input.Group>
+                {/* Smart TP Quick Presets (auto-R when SL exists, equity % otherwise) */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {hasValidSlRisk
+                      ? [1, 2, 3].map((r) => {
+                          const matches =
+                            rrRatio !== null && Math.abs(rrRatio - r) < 0.03;
+                          return (
+                            <Button
+                              key={`tp-${r}r`}
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => applyRMultipleTp(r)}
+                              className={cn(
+                                "h-6 rounded-md px-2 font-mono text-micro tabular-nums",
+                                matches
+                                  ? "border-bull/50 bg-bull/12 text-bull font-semibold"
+                                  : "text-muted-foreground hover:text-bull hover:border-bull/40",
+                              )}
+                            >
+                              {r}R
+                            </Button>
+                          );
+                        })
+                      : [1, 2, 3].map((pct) => (
+                          <Button
+                            key={`tp-${pct}p`}
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            disabled={!entryTicks || equityCents <= 0 || valuePerTickCents <= 0}
+                            onClick={() => applyRiskPctPreset("tp", pct)}
+                            className="h-6 rounded-md px-2 font-mono text-micro tabular-nums text-muted-foreground hover:text-bull hover:border-bull/40"
+                          >
+                            +{pct}%
+                          </Button>
+                        ))}
+                  </div>
+                  {tpIssue && (
+                    <span className="font-sans text-micro text-bear text-right truncate">
+                      {tpBoundHint
+                        ? `${vi ? "Cần" : "Need"} ${tpBoundHint}`
+                        : vi
+                          ? "Không hợp lệ"
+                          : "Invalid"}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {rrRatio !== null && (
-                <div className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5 text-micro">
-                  <span className="text-muted-foreground">
-                    {vi ? "Tỷ lệ Rủi ro / Lợi nhuận" : "Risk / Reward"}
-                  </span>
-                  <strong className="font-mono tabular-nums text-foreground">
-                    1 : {rrRatio.toFixed(2)}
-                  </strong>
+              {/* Visual Risk/Reward Ladder */}
+              {ladder && (
+                <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/25 dark:bg-white/[0.02] px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2 text-micro">
+                    <span className="font-sans font-medium text-muted-foreground">
+                      {vi ? "Tỷ lệ Rủi ro / Lợi nhuận" : "Risk / Reward"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold">
+                      {rrRatio !== null ? (
+                        <Badge
+                          variant={
+                            Math.round(rrRatio * 100) >= 200
+                              ? "success"
+                              : Math.round(rrRatio * 100) >= 100
+                                ? "secondary"
+                                : "warning"
+                          }
+                          size="sm"
+                          className="h-4.5 px-1.5 font-mono tabular-nums text-micro"
+                        >
+                          1:{rrRatio.toFixed(2)}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="relative flex h-3 items-center" aria-hidden="true">
+                    <div className="relative h-1.5 w-full rounded-full bg-border/60 overflow-hidden">
+                      {ladder.slPct !== null && (
+                        <div
+                          className="absolute inset-y-0 bg-bear/70"
+                          style={{
+                            left: `${Math.min(ladder.slPct, ladder.entryPct)}%`,
+                            width: `${Math.abs(ladder.entryPct - ladder.slPct)}%`,
+                          }}
+                        />
+                      )}
+                      {ladder.tpPct !== null && (
+                        <div
+                          className="absolute inset-y-0 bg-bull/75"
+                          style={{
+                            left: `${Math.min(ladder.tpPct, ladder.entryPct)}%`,
+                            width: `${Math.abs(ladder.tpPct - ladder.entryPct)}%`,
+                          }}
+                        />
+                      )}
+                    </div>
+                    <span
+                      className="absolute h-3 w-0.5 -translate-x-1/2 rounded-full bg-foreground/80"
+                      style={{ left: `${ladder.entryPct}%` }}
+                      title="Entry"
+                    />
+                    {ladder.slPct !== null && (
+                      <span
+                        className="absolute size-2.5 -translate-x-1/2 rounded-full border-2 border-card bg-bear"
+                        style={{ left: `${ladder.slPct}%` }}
+                      />
+                    )}
+                    {ladder.tpPct !== null && (
+                      <span
+                        className="absolute size-2.5 -translate-x-1/2 rounded-full border-2 border-card bg-bull"
+                        style={{ left: `${ladder.tpPct}%` }}
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 font-mono text-micro tabular-nums text-muted-foreground">
+                    {isBuy ? (
+                      <>
+                        <span className={cn(slTicks !== null && "text-bear/90")}>
+                          SL {slTicks !== null && Number.isFinite(slTicks) ? formatTicks(d, slTicks) : "—"}
+                        </span>
+                        <span className="text-foreground/75">
+                          {vi ? "Vào" : "Entry"} {formatTicks(d, entryTicks)}
+                        </span>
+                        <span className={cn(tpTicks !== null && "text-bull/90")}>
+                          TP {tpTicks !== null && Number.isFinite(tpTicks) ? formatTicks(d, tpTicks) : "—"}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className={cn(tpTicks !== null && "text-bull/90")}>
+                          TP {tpTicks !== null && Number.isFinite(tpTicks) ? formatTicks(d, tpTicks) : "—"}
+                        </span>
+                        <span className="text-foreground/75">
+                          {vi ? "Vào" : "Entry"} {formatTicks(d, entryTicks)}
+                        </span>
+                        <span className={cn(slTicks !== null && "text-bear/90")}>
+                          SL {slTicks !== null && Number.isFinite(slTicks) ? formatTicks(d, slTicks) : "—"}
+                        </span>
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
 
-              <p className="text-micro text-muted-foreground">
-                {vi
-                  ? "Để trống SL hoặc TP để bỏ mức giá đó."
-                  : "Leave SL or TP empty to remove it."}
-              </p>
+              {slPastLiq && (
+                <Alert tone="warning" variant="plain">
+                  <Alert.Icon />
+                  <Alert.Description className="text-caption">
+                    {vi
+                      ? `SL nằm ngoài mức thanh lý dự kiến (${formatTicks(d, liqTicks)}). Tài khoản có thể bị Stop-Out trước khi chạm SL.`
+                      : `SL sits past Est. Liq. (${formatTicks(d, liqTicks)}). Stop-out may trigger before SL.`}
+                  </Alert.Description>
+                </Alert>
+              )}
+
+              {marketClosed && (
+                <Alert tone="warning" variant="plain">
+                  <Alert.Icon />
+                  <Alert.Description className="text-caption">
+                    {vi
+                      ? "Phiên đang đóng — chưa thể sửa lệnh."
+                      : "Market is closed — orders cannot be modified."}
+                  </Alert.Description>
+                </Alert>
+              )}
 
               {error && (
                 <Alert tone="destructive" variant="plain">
@@ -622,16 +1108,15 @@ export function EditDemoOrder({
             </form>
           </Dialog.Body>
 
-          <Dialog.Footer className="px-5 py-3.5 border-t border-border/80 bg-muted/30">
+          <Dialog.Footer>
             <Dialog.Close render={<Button variant="secondary" />}>
-              {vi ? "Đóng" : "Close"}
+              {vi ? "Hủy" : "Cancel"}
             </Dialog.Close>
             <Button
               type="submit"
               form={formId}
               loading={demo.pending}
               disabled={invalid || demo.pending}
-              className="flex-1 h-10 bg-foreground text-background hover:not-disabled:bg-foreground/90 font-semibold rounded-xl"
             >
               {vi ? "Lưu thay đổi" : "Save changes"}
             </Button>
@@ -648,12 +1133,14 @@ export function DemoOrders({
   select,
   deck,
   orderCardClassName = "",
+  disableInnerScroll = false,
 }: {
   vi: boolean;
   ids: string[];
   select: (s: string) => void;
   deck: boolean;
   orderCardClassName?: string;
+  disableInnerScroll?: boolean;
 }) {
   const demo = useDemo()!;
   const snapshot = demo.snapshot;
@@ -1218,7 +1705,10 @@ export function DemoOrders({
                 role="region"
                 aria-label={vi ? "Lệnh chờ đang mở" : "Open orders"}
                 tabIndex={0}
-                className="flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto"
+                className={cn(
+                  "flex-1 min-h-0 overscroll-contain scrollbar-thin [scrollbar-gutter:stable] p-1 sm:p-1.5",
+                  disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
+                )}
               >
                 <div data-dock-measure="true" className="flex flex-col gap-1">
                   {orders.map(renderOrderCard)}

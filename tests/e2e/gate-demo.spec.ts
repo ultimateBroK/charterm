@@ -93,7 +93,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
     });
   });
   await page.goto("/?symbol=XAUUSD&tf=m15");
-  await page.getByRole("link", { name: "Demo Trading" }).click();
+  await page.getByRole("switch", { name: "Demo Trading" }).click();
   await expect(page).toHaveURL(/\/demo\?.*tf=m15/);
   const orderTab = page
     .getByTestId("cockpit-tab-propr")
@@ -134,7 +134,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
   open = false;
   await expect(button(/Mua XAUUSD Limit · Demo/)).toBeDisabled();
   await expect(page.getByText(/FTMO/).filter({ visible: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "Thoát Demo Trading" }).click();
+  await page.getByRole("switch", { name: "Thoát Demo Trading" }).click();
   await expect(page).toHaveURL(/\/?\?.*tf=m15/);
   expect(writes).toEqual(Array(4).fill("/api/gate/demo"));
 });

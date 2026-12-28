@@ -5,7 +5,7 @@ import {
   ArrowUpRightIcon,
   ClockIcon,
   FileTextIcon,
-  Maximize2Icon,
+  InfoIcon,
   MinusIcon,
   MoreHorizontalIcon,
   PlusIcon,
@@ -16,17 +16,13 @@ import { Gauge, GaugeTrack, GaugeArc, GaugeTicks } from "@/components/gauge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
-import {
-  CollapsibleContent,
-  ToggleChevron,
-} from "@/components/panelui/collapsible-motion";
 import { Dialog } from "@/components/panelui/dialog";
 import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Menu } from "@/components/panelui/menu";
 import { Select } from "@/components/panelui/select";
+import { Tabs } from "@/components/panelui/tabs";
 import { Tooltip } from "@/components/panelui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/lib/gate/use-demo";
@@ -267,7 +263,7 @@ function ContractDetailsBody({
           : "By Points",
     ],
     [
-      "Swap · Buy / Sell",
+      "Swap B / S",
       [spec.long, spec.short]
         .map((r) => String(r / 1e6) + (spec.percentage ? "%" : ""))
         .join(" / "),
@@ -285,71 +281,68 @@ function ContractDetailsBody({
       `GMT${spec.offset >= 0 ? "+" : ""}${spec.offset}`,
     ],
     ["Stop-out", "50.00%"],
-    [
-      vi ? "Cập nhật" : "Updated",
-      spec.fetched
-        ? new Date(spec.fetched).toLocaleString(vi ? "vi-VN" : "en-GB")
-        : "27/12/2026",
-    ],
   ];
+  const updatedText = spec.fetched
+    ? new Date(spec.fetched).toLocaleString(vi ? "vi-VN" : "en-GB")
+    : "27/12/2026";
 
   return (
-    <div className="space-y-2.5 text-caption text-muted-foreground">
+    <div className="space-y-3 text-caption text-muted-foreground">
       {quote && (
-        <div
-          className={`space-y-1.5 rounded-lg p-2.5 text-micro ${FROSTED_PANEL_SUBCARD}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <strong className="text-foreground">
+        <div className="rounded-xl border border-border/65 bg-muted/30 dark:bg-white/[0.025] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
+            <strong className="font-sans text-caption font-semibold text-foreground">
               {vi ? "Trạng thái phiên" : "Session status"}
             </strong>
-            <ButtonGroup
-              aria-label={vi ? "Múi giờ phiên" : "Session timezone"}
-              className="p-0.5!"
+            <Tabs
+              variant="segmented"
+              value={hoursTz}
+              onValueChange={(next) => {
+                if (next === "local" || next === "server") setHoursTz(next);
+              }}
+              className="gap-0"
             >
-              {(["local", "server"] as const).map((tz) => (
-                <Button
-                  key={tz}
-                  size="xs"
-                  variant="ghost"
-                  aria-pressed={hoursTz === tz}
-                  className="h-6 px-2 text-micro"
-                  onClick={() => setHoursTz(tz)}
-                >
-                  {tz === "local"
-                    ? vi
-                      ? "Giờ máy"
-                      : "Local"
-                    : `GMT${spec.offset >= 0 ? "+" : ""}${spec.offset}`}
-                </Button>
-              ))}
-            </ButtonGroup>
+              <Tabs.List aria-label={vi ? "Múi giờ phiên" : "Session timezone"} className="rounded-lg p-0.5">
+                <Tabs.Trigger value="local" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                  {vi ? "Giờ máy" : "Local"}
+                </Tabs.Trigger>
+                <Tabs.Trigger value="server" className="h-5.5 rounded-md px-2 font-mono text-micro font-medium">
+                  GMT{spec.offset >= 0 ? "+" : ""}{spec.offset}
+                </Tabs.Trigger>
+              </Tabs.List>
+            </Tabs>
           </div>
-          <div className="flex justify-between gap-2">
-            <span>{vi ? "Loại tài sản" : "Category"}</span>
-            <span className="font-mono text-foreground">
-              {quote.category ?? "CFD"}
-            </span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span>{vi ? "Trạng thái Gate" : "Gate status"}</span>
-            <Badge
-              variant={quote.open ? "success" : "secondary"}
-              size="sm"
-              dot={quote.open}
-            >
-              {quote.open
-                ? vi
-                  ? "Đang mở"
-                  : "Open"
-                : vi
-                  ? "Đóng cửa"
-                  : "Closed"}
-            </Badge>
-          </div>
-          {boundaryTs && (
-            <div className="flex justify-between gap-2">
-              <span>
+          <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,0.75fr)_minmax(0,1.45fr)] divide-x divide-border/50 text-micro">
+            <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
+              <span className="font-sans text-muted-foreground truncate">
+                {vi ? "Tài sản" : "Category"}
+              </span>
+              <span className="font-mono font-semibold text-foreground truncate">
+                {quote.category ?? "CFD"}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
+              <span className="font-sans text-muted-foreground truncate">
+                {vi ? "Trạng thái" : "Status"}
+              </span>
+              <span
+                className={
+                  "inline-flex items-center gap-1 font-sans font-semibold truncate " +
+                  (quote.open ? "text-bull" : "text-muted-foreground")
+                }
+              >
+                <span
+                  aria-hidden="true"
+                  className={
+                    "size-1.5 shrink-0 rounded-full " +
+                    (quote.open ? "bg-bull" : "bg-muted-foreground")
+                  }
+                />
+                {quote.open ? (vi ? "Đang mở" : "Open") : vi ? "Đóng cửa" : "Closed"}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
+              <span className="font-sans text-muted-foreground truncate">
                 {quote.open
                   ? vi
                     ? "Đóng lúc"
@@ -358,22 +351,39 @@ function ContractDetailsBody({
                     ? "Mở lại lúc"
                     : "Reopens at"}
               </span>
-              <span className="font-mono tabular-nums text-foreground">
-                {formatBoundary(boundaryTs, hoursTz)}
+              <span
+                className="font-mono font-semibold tabular-nums text-foreground whitespace-nowrap"
+                title={
+                  boundaryTs
+                    ? `${formatBoundary(boundaryTs, hoursTz)}${hoursTz === "server" ? ` GMT${spec.offset >= 0 ? "+" : ""}${spec.offset}` : ""}`
+                    : undefined
+                }
+              >
+                {boundaryTs ? formatBoundary(boundaryTs, hoursTz) : "—"}
               </span>
             </div>
-          )}
+          </div>
         </div>
       )}
-      <div className="space-y-1.5">
-        {rows.map(([rowLabel, value]) => (
-          <div key={rowLabel} className="flex justify-between gap-2">
-            <span>{rowLabel}</span>
-            <span className="font-mono tabular-nums text-foreground">
+      <div className="grid grid-cols-1 sm:grid-cols-2 rounded-xl border border-border/60 bg-muted/20 dark:bg-white/[0.015] overflow-hidden">
+        {rows.map(([rowLabel, value], idx) => (
+          <div
+            key={rowLabel}
+            className={
+              "flex items-center justify-between gap-2 px-3 py-2 text-micro border-b border-border/45 " +
+              (idx % 2 === 0 ? "sm:border-r sm:border-border/45" : "")
+            }
+          >
+            <span className="font-sans text-muted-foreground shrink-0">{rowLabel}</span>
+            <span className="font-mono font-medium tabular-nums text-foreground text-right truncate">
               {value}
             </span>
           </div>
         ))}
+        <div className="sm:col-span-2 flex items-center justify-between gap-2 px-3 py-1.5 text-micro bg-muted/25 dark:bg-white/[0.02]">
+          <span className="font-sans text-muted-foreground">{vi ? "Cập nhật" : "Updated"}</span>
+          <span className="font-mono tabular-nums text-muted-foreground">{updatedText}</span>
+        </div>
       </div>
     </div>
   );
@@ -431,7 +441,6 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
   const [lots, setLots] = useState((spec.min / 100).toFixed(2));
   const [usdInput, setUsdInput] = useState("");
   const [hoursTz, setHoursTz] = useState<"local" | "server">("local");
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [target, setTarget] = useState("");
@@ -540,14 +549,14 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
       });
     }
     const shifted = new Date(ts + spec.offset * 3_600_000);
-    return `${shifted.toLocaleString(vi ? "vi-VN" : "en-GB", {
+    return shifted.toLocaleString(vi ? "vi-VN" : "en-GB", {
       timeZone: "UTC",
       weekday: "short",
       hour: "2-digit",
       minute: "2-digit",
       day: "2-digit",
       month: "2-digit",
-    })} GMT${spec.offset >= 0 ? "+" : ""}${spec.offset}`;
+    });
   };
   const countdownText =
     boundaryTs && boundaryTs > nowMs
@@ -674,28 +683,34 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
 
   return (
     <div
-      className="flex min-h-0 flex-col gap-2.5 overflow-y-auto px-3 py-3 text-body [&>*]:shrink-0"
+      className="flex min-h-0 flex-col gap-3 overflow-y-auto px-3 py-2.5 text-body scrollbar-thin [&>*]:shrink-0"
       onChange={() => setNotice("")}
     >
-      {/* Header: Symbol, Status Badge, Leverage Select, Actions Menu */}
-      <div className="flex items-center justify-between gap-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <strong className="truncate text-heading font-semibold">
+      {/* Header: Symbol, Live Status, Leverage, Info, Options */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <strong className="shrink-0 font-mono text-heading font-bold tracking-tight text-foreground">
             {symbol}
           </strong>
-          <Badge
-            variant={
-              demo.offline
-                ? "warning"
+          <span
+            className={
+              "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-micro font-medium leading-none " +
+              (demo.offline
+                ? "bg-warn/12 text-warn"
                 : isMarketOpen
-                  ? "success"
-                  : "secondary"
+                  ? "bg-bull/12 text-bull"
+                  : "bg-muted text-muted-foreground")
             }
-            size="sm"
-            dot={isMarketOpen}
           >
+            <span
+              aria-hidden="true"
+              className={
+                "size-1.5 rounded-full " +
+                (demo.offline ? "bg-warn" : isMarketOpen ? "bg-bull" : "bg-muted-foreground")
+              }
+            />
             {isMarketOpen ? (vi ? "Mở" : "Open") : statusText}
-          </Badge>
+          </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Select
@@ -748,6 +763,26 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
               </Select.Group>
             </Select.Content>
           </Select>
+
+          <Tooltip>
+            <Tooltip.Trigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={vi ? "Thông số hợp đồng" : "Contract details"}
+                  onClick={() => setDetailsDialogOpen(true)}
+                  className="text-muted-foreground hover:text-foreground"
+                />
+              }
+            >
+              <InfoIcon className="size-3.5" />
+            </Tooltip.Trigger>
+            <Tooltip.Content variant="outline">
+              {vi ? `Thông số ${symbol}` : `${symbol} specs`}
+            </Tooltip.Content>
+          </Tooltip>
 
           <Menu>
             <Tooltip>
@@ -826,15 +861,16 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
       <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
         <Dialog.Content
           variant="inset"
-          size="sm"
+          size="md"
           aria-label={vi ? "Thông số hợp đồng" : "Contract details"}
+          className="sm:max-w-[500px]"
         >
           <Dialog.Header
             title={`${vi ? "Thông số hợp đồng" : "Contract details"} · ${symbol}`}
             description={
               quote?.category
-                ? `Gate CFD · ${quote.category}`
-                : "Gate TradFi CFD"
+                ? `CFD · ${quote.category}`
+                : "TradFi CFD"
             }
           />
           <Dialog.Body>
@@ -859,174 +895,160 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
         </Dialog.Content>
       </Dialog>
 
-      {/* Session Countdown Strip */}
-      {countdownText && (
-        <div
-          className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-micro tabular-nums ${FROSTED_PANEL_SUBCARD}`}
-        >
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <ClockIcon className="size-3.5 shrink-0" />
-            {quote?.open
-              ? vi
-                ? "Đóng phiên sau"
-                : "Closes in"
-              : vi
-                ? "Mở lại sau"
-                : "Opens in"}
-          </span>
-          <strong className="font-mono text-foreground">{countdownText}</strong>
-        </div>
-      )}
-
-      {/* Day Stats Grid */}
+      {/* Quiet Hairline Day Stats Strip */}
       {quote &&
         (quote.change != null || quote.high != null || quote.openPrice != null) && (
-          <div
-            className={`grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg px-2.5 py-2 font-mono text-micro tabular-nums text-muted-foreground ${FROSTED_PANEL_SUBCARD}`}
-          >
-            {quote.change != null && (
-              <div className="flex justify-between gap-1">
-                <span>{vi ? "Thay đổi" : "Change"}</span>
-                <strong className={color(quote.change)}>
-                  {quote.change > 0 ? "+" : ""}
-                  {quote.change.toFixed(2)}%
-                </strong>
-              </div>
-            )}
-            {quote.changeAmount != null && (
-              <div className="flex justify-between gap-1">
-                <span>{vi ? "Chênh lệch" : "Delta"}</span>
-                <span className={color(quote.changeAmount)}>
-                  {quote.changeAmount > 0 ? "+" : ""}
-                  {price(quote.changeAmount)}
-                </span>
-              </div>
-            )}
-            {quote.openPrice != null && (
-              <div className="flex justify-between gap-1">
-                <span>{vi ? "Mở cửa" : "Open"}</span>
-                <span className="text-foreground">{price(quote.openPrice)}</span>
-              </div>
-            )}
-            {quote.prevClose != null && (
-              <div className="flex justify-between gap-1">
-                <span>{vi ? "Hôm qua" : "Prev"}</span>
-                <span className="text-foreground">{price(quote.prevClose)}</span>
-              </div>
-            )}
-            {quote.high != null && (
-              <div className="flex justify-between gap-1">
-                <span>{vi ? "Cao" : "High"}</span>
-                <span className="text-foreground">{price(quote.high)}</span>
-              </div>
-            )}
-            {quote.low != null && (
-              <div className="flex justify-between gap-1">
-                <span>{vi ? "Thấp" : "Low"}</span>
-                <span className="text-foreground">{price(quote.low)}</span>
-              </div>
-            )}
+          <div className="grid grid-cols-4 divide-x divide-border/45 border-y border-border/50 py-1.5 font-mono text-micro tabular-nums">
+            <div className="flex flex-col gap-0.5 pr-2 min-w-0">
+              <span className="font-sans text-muted-foreground truncate">{vi ? "Mở" : "Open"}</span>
+              <span className="text-foreground font-medium truncate">{price(quote.openPrice)}</span>
+            </div>
+            <div className="flex flex-col gap-0.5 px-2 min-w-0">
+              <span className="font-sans text-muted-foreground truncate">{vi ? "Cao" : "High"}</span>
+              <span className="text-foreground font-medium truncate">{price(quote.high)}</span>
+            </div>
+            <div className="flex flex-col gap-0.5 px-2 min-w-0">
+              <span className="font-sans text-muted-foreground truncate">{vi ? "Thấp" : "Low"}</span>
+              <span className="text-foreground font-medium truncate">{price(quote.low)}</span>
+            </div>
+            <div className="flex flex-col gap-0.5 pl-2 min-w-0 text-right">
+              <span className="font-sans text-muted-foreground truncate">{vi ? "24h" : "Chg"}</span>
+              <strong className={"font-semibold truncate " + color(quote.change ?? null)}>
+                {quote.change != null ? `${quote.change > 0 ? "+" : ""}${quote.change.toFixed(2)}%` : "—"}
+              </strong>
+            </div>
           </div>
         )}
 
-      {/* Order Type Segmented ButtonGroup */}
-      <ButtonGroup
-        aria-label={vi ? "Loại lệnh" : "Order type"}
-        className="w-full"
+      {/* Order Type — native PanelUI sliding segmented tabs */}
+      <Tabs
+        variant="segmented"
+        value={kind}
+        onValueChange={(next) => {
+          if (!next) return;
+          setKind(next as "market" | "limit" | "stop");
+          setTarget("");
+          setNotice("");
+        }}
+        className="gap-0"
       >
-        {(["market", "limit", "stop"] as const).map((l) => (
-          <Button
-            key={l}
-            size="sm"
-            variant="ghost"
-            aria-pressed={kind === l}
-            className="flex-1"
+        <Tabs.List
+          aria-label={vi ? "Loại lệnh" : "Order type"}
+          className="grid w-full grid-cols-3 rounded-xl"
+        >
+          {(["market", "limit", "stop"] as const).map((l) => (
+            <Tabs.Trigger
+              key={l}
+              value={l}
+              className="h-7 rounded-lg px-2 font-sans text-caption font-medium"
+            >
+              {l === "stop"
+                ? "Stop"
+                : l === "limit"
+                  ? vi
+                    ? "Giới hạn"
+                    : "Limit"
+                  : vi
+                    ? "Thị trường"
+                    : "Market"}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+      </Tabs>
+
+      {/* Buy / Spread / Sell Quote Selector */}
+      <div className="grid gap-1.5">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
+          <button
+            type="button"
+            aria-pressed={side === "sell"}
             onClick={() => {
-              setKind(l);
-              setTarget("");
+              setSide("sell");
               setNotice("");
             }}
-          >
-            {l === "stop"
-              ? "Stop"
-              : l === "limit"
-                ? vi
-                  ? "Giới hạn"
-                  : "Limit"
-                : vi
-                  ? "Thị trường"
-                  : "Market"}
-          </Button>
-        ))}
-      </ButtonGroup>
-
-      {/* Buy / Spread / Sell Quote Bar */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
-        <Button
-          variant="outline"
-          aria-pressed={side === "sell"}
-          onClick={() => {
-            setSide("sell");
-            setNotice("");
-          }}
-          className="h-14 flex-col gap-0 border-bear/30 bg-bear/5 px-1 text-bear hover:not-disabled:border-bear/60 hover:not-disabled:bg-bear/10 hover:not-disabled:text-bear aria-pressed:border-bear aria-pressed:bg-bear/15"
-        >
-          <span className="inline-flex items-center gap-0.5 text-micro">
-            <ArrowDownRightIcon className="size-3.5" />
-            {vi ? "Bán · Bid" : "Sell · Bid"}
-          </span>
-          <strong className="font-mono text-heading tabular-nums">
-            {price(quote?.bid)}
-          </strong>
-        </Button>
-
-        <Tooltip>
-          <Tooltip.Trigger
-            render={
-              <div
-                tabIndex={0}
-                className={`flex min-w-11 flex-col items-center justify-center rounded-lg px-1.5 text-center font-mono text-micro tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring ${FROSTED_PANEL_SUBCARD}`}
-              />
+            className={
+              "group flex h-[54px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bear/50 " +
+              (side === "sell"
+                ? "border-bear bg-bear/14 text-bear"
+                : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bear/45 hover:bg-bear/8 hover:text-bear")
             }
           >
-            <span className="text-micro leading-tight text-muted-foreground">
-              SPD
+            <span className="inline-flex items-center gap-0.5 font-sans text-micro font-medium leading-none">
+              <ArrowDownRightIcon className="size-3" />
+              {vi ? "Bán · Bid" : "Sell · Bid"}
             </span>
-            <strong className="leading-tight text-foreground">
-              {spreadTicks != null ? spreadTicks : "—"}
+            <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bear">
+              {price(quote?.bid)}
             </strong>
-          </Tooltip.Trigger>
-          <Tooltip.Content variant="outline">
-            {spreadTicks != null
-              ? `Spread: ${price(spreadTicks)} (${spreadTicks} pts)`
-              : "Spread"}
-          </Tooltip.Content>
-        </Tooltip>
+          </button>
 
-        <Button
-          variant="outline"
-          aria-pressed={side === "buy"}
-          onClick={() => {
-            setSide("buy");
-            setNotice("");
-          }}
-          className="h-14 flex-col gap-0 border-bull/30 bg-bull/5 px-1 text-bull hover:not-disabled:border-bull/60 hover:not-disabled:bg-bull/10 hover:not-disabled:text-bull aria-pressed:border-bull aria-pressed:bg-bull/15"
-        >
-          <span className="inline-flex items-center gap-0.5 text-micro">
-            <ArrowUpRightIcon className="size-3.5" />
-            {vi ? "Mua · Ask" : "Buy · Ask"}
+          <Tooltip>
+            <Tooltip.Trigger
+              render={
+                <div
+                  tabIndex={0}
+                  className="flex min-w-10 flex-col items-center justify-center px-1 text-center font-mono text-micro tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+                />
+              }
+            >
+              <span className="text-micro leading-none text-muted-foreground/80">SPD</span>
+              <strong className="mt-0.5 leading-none font-semibold text-foreground/90">
+                {spreadTicks != null ? spreadTicks : "—"}
+              </strong>
+            </Tooltip.Trigger>
+            <Tooltip.Content variant="outline">
+              {spreadTicks != null
+                ? `Spread: ${price(spreadTicks)} (${spreadTicks} pts)`
+                : "Spread"}
+            </Tooltip.Content>
+          </Tooltip>
+
+          <button
+            type="button"
+            aria-pressed={side === "buy"}
+            onClick={() => {
+              setSide("buy");
+              setNotice("");
+            }}
+            className={
+              "group flex h-[54px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bull/50 " +
+              (side === "buy"
+                ? "border-bull bg-bull/14 text-bull"
+                : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bull/45 hover:bg-bull/8 hover:text-bull")
+            }
+          >
+            <span className="inline-flex items-center gap-0.5 font-sans text-micro font-medium leading-none">
+              <ArrowUpRightIcon className="size-3" />
+              {vi ? "Mua · Ask" : "Buy · Ask"}
+            </span>
+            <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bull">
+              {price(quote?.ask)}
+            </strong>
+          </button>
+        </div>
+        <div className="flex items-center justify-between px-0.5 font-mono text-micro tabular-nums text-muted-foreground/80">
+          <span className="inline-flex items-center gap-2">
+            <span>{vi ? "Chênh lệch" : "Spread"} {quote ? price(quote.ask - quote.bid) : "—"}</span>
+            {countdownText && (
+              <span
+                className="inline-flex items-center gap-1 text-muted-foreground/75"
+                title={
+                  quote?.open
+                    ? vi
+                      ? "Đóng phiên sau"
+                      : "Closes in"
+                    : vi
+                      ? "Mở lại sau"
+                      : "Opens in"
+                }
+              >
+                <ClockIcon className="size-3 shrink-0 opacity-75" />
+                {countdownText}
+              </span>
+            )}
           </span>
-          <strong className="font-mono text-heading tabular-nums">
-            {price(quote?.ask)}
-          </strong>
-        </Button>
-      </div>
-
-      <div className="-mt-1 flex justify-between font-mono text-micro tabular-nums text-muted-foreground">
-        <span>
-          Spread {quote ? price(quote.ask - quote.bid) : "—"} · Gate Demo
-        </span>
-        <span>{quote ? time(quote.at) : statusText}</span>
+          <span>{quote ? time(quote.at) : statusText}</span>
+        </div>
       </div>
 
       {/* Pending Trigger / Limit Price */}
@@ -1068,56 +1090,52 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
 
       {/* Order Size & Unit Selector */}
       <div className="grid gap-1.5">
-        <div className="flex items-center justify-between gap-1 text-caption">
-          <Label htmlFor="demo-lots" className="text-caption font-medium">
+        <div className="flex items-center justify-between gap-2 text-caption">
+          <Label htmlFor="demo-lots" className="text-caption font-medium text-foreground/90">
             {sizeUnit === "lots"
               ? vi
-                ? "Khối lượng (lot)"
-                : "Size (lots)"
+                ? "Khối lượng"
+                : "Size"
               : sizeUnit === "value"
                 ? vi
-                  ? "Giá trị lệnh (USD)"
-                  : "Order value (USD)"
+                  ? "Giá trị lệnh"
+                  : "Value"
                 : vi
-                  ? "Ký quỹ mục tiêu (USD)"
-                  : "Margin cost (USD)"}
+                  ? "Ký quỹ"
+                  : "Cost"}
           </Label>
-          <ButtonGroup
-            aria-label={vi ? "Đơn vị khối lượng" : "Order unit"}
-            className="p-0.5!"
+          <Tabs
+            variant="segmented"
+            value={sizeUnit}
+            onValueChange={(next) => next && switchSizeUnit(next as OrderSizeUnit)}
+            className="gap-0"
           >
-            {(
-              [
-                ["lots", "Lot"],
-                ["value", vi ? "Giá trị" : "Value"],
-                ["cost", vi ? "Ký quỹ" : "Cost"],
-              ] as const
-            ).map(([u, text]) => (
-              <Button
-                key={u}
-                size="xs"
-                variant="ghost"
-                aria-pressed={sizeUnit === u}
-                className="h-6 px-2 text-micro"
-                onClick={() => switchSizeUnit(u)}
-              >
-                {text}
-              </Button>
-            ))}
-          </ButtonGroup>
+            <Tabs.List aria-label={vi ? "Đơn vị khối lượng" : "Order unit"} className="rounded-lg p-0.5">
+              {(
+                [
+                  ["lots", "Lot"],
+                  ["value", vi ? "Giá trị" : "Value"],
+                  ["cost", vi ? "Ký quỹ" : "Cost"],
+                ] as const
+              ).map(([u, text]) => (
+                <Tabs.Trigger key={u} value={u} className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                  {text}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </Tabs>
         </div>
 
         {sizeUnit === "lots" ? (
           <>
-            <ButtonGroup
-              aria-label={vi ? "Điều chỉnh khối lượng" : "Adjust volume"}
-              className="w-full items-center"
-            >
+            <Input.Group size="md" className="rounded-xl">
               <Button
-                size="icon-sm"
+                type="button"
+                size="icon-xs"
                 variant="ghost"
                 aria-label={vi ? "Giảm" : "Decrease"}
                 disabled={size <= spec.min}
+                className="ms-1 size-7 rounded-lg text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setLots(
                     (Math.max(spec.min, size - spec.step) / 100).toFixed(2),
@@ -1125,20 +1143,22 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
                   setNotice("");
                 }}
               >
-                <MinusIcon />
+                <MinusIcon className="size-3.5" />
               </Button>
               <Input
                 id="demo-lots"
                 inputMode="decimal"
-                className="h-8 border-0 bg-transparent text-center font-mono font-semibold tabular-nums shadow-none focus-visible:ring-0"
+                className="text-center font-mono text-sm font-semibold tabular-nums placeholder:font-sans"
                 value={lots}
                 onChange={(e) => setLots(e.target.value)}
               />
               <Button
-                size="icon-sm"
+                type="button"
+                size="icon-xs"
                 variant="ghost"
                 aria-label={vi ? "Tăng" : "Increase"}
                 disabled={size >= maximum}
+                className="me-1 size-7 rounded-lg text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   setLots(
                     (
@@ -1149,21 +1169,22 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
                   setNotice("");
                 }}
               >
-                <PlusIcon />
+                <PlusIcon className="size-3.5" />
               </Button>
-            </ButtonGroup>
+            </Input.Group>
             <div className="grid grid-cols-4 gap-1">
               {presets.map((n) => (
                 <Button
+                  type="button"
                   size="xs"
                   variant="outline"
                   key={n}
                   aria-pressed={size === n}
                   className={
-                    "font-mono tabular-nums " +
+                    "h-6 rounded-lg font-mono text-micro tabular-nums " +
                     (size === n
-                      ? "border-primary/45 bg-primary/12 text-primary"
-                      : "text-muted-foreground")
+                      ? "border-primary/45 bg-primary/12 text-primary font-semibold"
+                      : "border-border/60 text-muted-foreground hover:text-foreground")
                   }
                   onClick={() => {
                     setLots((n / 100).toFixed(2));
@@ -1177,30 +1198,31 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           </>
         ) : (
           <>
-            <div className="flex items-center gap-2 rounded-xl border border-border/80 bg-card/60 px-2.5 py-0.5 dark:bg-input/25">
-              <span className="font-mono text-caption text-muted-foreground">
+            <Input.Group size="md" className="rounded-xl">
+              <Input.Addon align="start" className="font-mono text-caption text-muted-foreground">
                 $
-              </span>
+              </Input.Addon>
               <Input
                 id="demo-lots"
                 inputMode="decimal"
                 placeholder={sizeUnit === "cost" ? "100.00" : "10000.00"}
-                className="h-8 min-w-0 flex-1 border-0 bg-transparent font-mono font-semibold tabular-nums shadow-none focus-visible:ring-0"
+                className="font-mono text-sm font-semibold tabular-nums placeholder:font-sans placeholder:font-normal"
                 value={usdInput}
                 onChange={(e) => setUsdInput(e.target.value)}
               />
-              <Badge variant="outline" size="sm" className="font-mono">
+              <Input.Addon align="end" className="font-mono text-micro tabular-nums text-muted-foreground">
                 ≈ {validSize ? (size / 100).toFixed(2) : "0.00"} lot
-              </Badge>
-            </div>
+              </Input.Addon>
+            </Input.Group>
             <div className="grid grid-cols-4 gap-1">
               {marginPercents.map((pct) => (
                 <Button
+                  type="button"
                   size="xs"
                   variant="outline"
                   key={pct}
                   disabled={freeMargin <= 0 || !entry}
-                  className="font-mono tabular-nums text-muted-foreground"
+                  className="h-6 rounded-lg border-border/60 font-mono text-micro tabular-nums text-muted-foreground hover:text-foreground"
                   onClick={() => applyFreeMarginPct(pct)}
                 >
                   {pct}%
@@ -1210,9 +1232,9 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           </>
         )}
 
-        <div className="flex justify-between font-mono text-micro tabular-nums text-muted-foreground">
+        <div className="flex justify-between font-mono text-micro tabular-nums text-muted-foreground/80">
           <span>
-            {vi ? "Giới hạn" : "Range"} {spec.min / 100}–{maximum / 100} lot
+            {spec.min / 100}–{maximum / 100} lot
           </span>
           <span>
             {vi ? "Bước" : "Step"} {spec.step / 100}
@@ -1221,76 +1243,79 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
       </div>
 
       {/* TP / SL Section */}
-      <div className="flex items-center justify-between gap-1 text-caption">
-        <div className="flex items-center gap-2">
-          <strong className="font-medium">TP / SL</strong>
-          {(sl || tp) && (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="h-6 px-1.5 text-micro text-muted-foreground"
-              onClick={() => {
-                setSl("");
-                setTp("");
-                setNotice("");
-              }}
-            >
-              {vi ? "Xóa" : "Clear"}
-            </Button>
-          )}
+      <div className="grid gap-1.5 border-t border-border/50 pt-2.5">
+        <div className="flex items-center justify-between gap-2 text-caption">
+          <div className="flex items-center gap-2">
+            <strong className="font-medium text-foreground/90">TP / SL</strong>
+            {(sl || tp) && (
+              <button
+                type="button"
+                className="text-micro font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                onClick={() => {
+                  setSl("");
+                  setTp("");
+                  setNotice("");
+                }}
+              >
+                {vi ? "Xóa" : "Clear"}
+              </button>
+            )}
+          </div>
+          <Tabs
+            variant="segmented"
+            value={points ? "points" : "price"}
+            onValueChange={(next) => next && convertProtection(next === "points")}
+            className="gap-0"
+          >
+            <Tabs.List aria-label={vi ? "Đơn vị TP/SL" : "TP/SL unit"} className="rounded-lg p-0.5">
+              <Tabs.Trigger value="price" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                {vi ? "Giá" : "Price"}
+              </Tabs.Trigger>
+              <Tabs.Trigger value="points" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                {vi ? "Điểm" : "Points"}
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Tabs>
         </div>
-        <ButtonGroup
-          aria-label={vi ? "Đơn vị TP/SL" : "TP/SL unit"}
-          className="p-0.5!"
-        >
-          {[false, true].map((p) => (
-            <Button
-              size="xs"
-              variant="ghost"
-              key={String(p)}
-              aria-pressed={points === p}
-              className="h-6 px-2 text-micro"
-              onClick={() => convertProtection(p)}
-            >
-              {p ? (vi ? "Điểm" : "Points") : vi ? "Giá" : "Price"}
-            </Button>
-          ))}
-        </ButtonGroup>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-1">
+            <Label htmlFor={slInputId} className="inline-flex items-center gap-1.5 text-micro text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-bear" />
+              {vi ? "Cắt lỗ" : "Stop loss"}
+            </Label>
+            <Input.Group size="md" className="rounded-xl">
+              <Input
+                id={slInputId}
+                inputMode="decimal"
+                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                placeholder={points ? (vi ? "Điểm" : "Points") : (vi ? "Giá SL" : "SL price")}
+                value={sl}
+                onChange={(e) => setSl(e.target.value)}
+              />
+            </Input.Group>
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor={tpInputId} className="inline-flex items-center gap-1.5 text-micro text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-bull" />
+              {vi ? "Chốt lời" : "Take profit"}
+            </Label>
+            <Input.Group size="md" className="rounded-xl">
+              <Input
+                id={tpInputId}
+                inputMode="decimal"
+                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                placeholder={points ? (vi ? "Điểm" : "Points") : (vi ? "Giá TP" : "TP price")}
+                value={tp}
+                onChange={(e) => setTp(e.target.value)}
+              />
+            </Input.Group>
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div className="grid gap-1">
-          <Label htmlFor={slInputId} className="text-caption text-muted-foreground">
-            {vi ? "Cắt lỗ" : "Stop loss"}
-          </Label>
-          <Input
-            id={slInputId}
-            inputMode="decimal"
-            className="font-mono tabular-nums"
-            placeholder="SL"
-            value={sl}
-            onChange={(e) => setSl(e.target.value)}
-          />
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor={tpInputId} className="text-caption text-muted-foreground">
-            {vi ? "Chốt lời" : "Take profit"}
-          </Label>
-          <Input
-            id={tpInputId}
-            inputMode="decimal"
-            className="font-mono tabular-nums"
-            placeholder="TP"
-            value={tp}
-            onChange={(e) => setTp(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* Cost & Risk Summary Card */}
-      <div
-        className={`grid grid-cols-[1fr_auto] gap-y-1.5 rounded-xl p-2.5 text-caption text-muted-foreground ${FROSTED_PANEL_SUBCARD}`}
-      >
+      {/* Flat Hairline Order Summary */}
+      <div className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-border/50 pt-2.5 text-micro text-muted-foreground">
         <span>{vi ? "Khả dụng" : "Available"}</span>
         <span className="text-right font-mono tabular-nums text-foreground">
           {money(data.totals?.free ?? null)}
@@ -1328,7 +1353,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
                 </span>
                 <span
                   className={
-                    "text-right font-mono tabular-nums " + color(pnl(v))
+                    "text-right font-mono font-semibold tabular-nums " + color(pnl(v))
                   }
                 >
                   {money(pnl(v))}
@@ -1348,20 +1373,20 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           pnl(ticket.tp) > 0 && (
             <>
               <span>{vi ? "Rủi ro / lợi nhuận" : "Risk / reward"}</span>
-              <span className="text-right font-mono tabular-nums text-foreground">
+              <span className="text-right font-mono font-semibold tabular-nums text-bull">
                 1 : {(pnl(ticket.tp) / -pnl(ticket.sl)).toFixed(2)}
               </span>
             </>
           )}
       </div>
 
-      {/* Primary Submit Button */}
+      {/* Precision Primary Submit Button */}
       <Button
         size="lg"
         fullWidth
         loading={demo.pending}
         className={
-          "font-semibold disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 " +
+          "h-10 rounded-xl! font-semibold disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 " +
           (buy
             ? "border-bull/40 bg-bull text-bull-foreground hover:not-disabled:bg-bull/90"
             : "border-bear/40 bg-bear text-bear-foreground hover:not-disabled:bg-bear/90")
@@ -1383,55 +1408,22 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
         </Alert>
       )}
 
-      {/* Collapsible Contract Details Card (PanelUI motion + Dialog expand) */}
-      <div className={`rounded-xl ${FROSTED_PANEL_SUBCARD}`}>
-        <div className="flex items-center justify-between gap-1 px-2.5 py-2">
-          <button
-            type="button"
-            aria-expanded={detailsOpen}
-            onClick={() => setDetailsOpen((o) => !o)}
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-caption font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ToggleChevron open={detailsOpen} direction="right" />
-            <span className="truncate">
-              {vi ? "Thông số hợp đồng" : "Contract details"} · {symbol}
-            </span>
-          </button>
-          <Tooltip>
-            <Tooltip.Trigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={vi ? "Mở hộp thoại thông số" : "Open contract dialog"}
-                  onClick={() => setDetailsDialogOpen(true)}
-                />
-              }
-            >
-              <Maximize2Icon className="size-3.5" />
-            </Tooltip.Trigger>
-            <Tooltip.Content variant="outline">
-              {vi ? "Mở dạng hộp thoại" : "Open in dialog"}
-            </Tooltip.Content>
-          </Tooltip>
-        </div>
-        <CollapsibleContent open={detailsOpen} fast>
-          <div className="border-t border-border/60 px-2.5 pb-2.5 pt-2.5">
-            <ContractDetailsBody
-              spec={spec}
-              quote={quote}
-              maximum={maximum}
-              precision={precision}
-              price={price}
-              hoursTz={hoursTz}
-              setHoursTz={setHoursTz}
-              formatBoundary={formatBoundary}
-              boundaryTs={boundaryTs}
-              vi={vi}
-            />
-          </div>
-        </CollapsibleContent>
-      </div>
+      {/* Zero-scroll Contract Details trigger — opens sleek inset Dialog */}
+      <button
+        type="button"
+        onClick={() => setDetailsDialogOpen(true)}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 border-t border-border/50 pt-2 pb-0.5 text-left text-micro font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+      >
+        <span className="inline-flex items-center gap-1.5 truncate">
+          <InfoIcon className="size-3.5 shrink-0 opacity-80" />
+          <span className="truncate">
+            {vi ? "Thông số hợp đồng" : "Contract details"} · {symbol}
+          </span>
+        </span>
+        <span className="font-mono text-micro text-muted-foreground/75 shrink-0">
+          1:{lev} · {spec.min / 100}–{maximum / 100} lot
+        </span>
+      </button>
 
       {(!spec.fetched || data.now - spec.fetched > 960000) && (
         <Alert tone="warning" variant="plain">

@@ -1,16 +1,1 @@
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes demo-wipe {
-    from {
-      clip-path: inset(0 100% 0 0 round 1rem);
-    }
-    to {
-      clip-path: inset(0 round 0);
-    }
-  }
-  :root:has([data-gate-demo])::view-transition-new(root) {
-    animation: demo-wipe 0.43s cubic-bezier(0.22, 0.85, 0.26, 1) both;
-  }
-  :root:has([data-gate-demo])::view-transition-old(root) {
-    animation: none;
-  }
-}
+/* Demo transition wipe removed to prevent root layout jitter on switch. */
