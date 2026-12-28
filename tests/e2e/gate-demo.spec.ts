@@ -1,17 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { installMockApi } from "./fixtures/mock-api";
 
-test("demo reuses Terminal, routes orders to the simulator only and respects closed sessions", async ({
-  page,
-}) => {
-  await installMockApi(page);
-  await page.setViewportSize({ width: 1500, height: 920 });
-  await page.addInitScript(() => localStorage.setItem("charterm:locale", "vi"));
-  const writes: string[] = [];
-  page.on("request", (r) => {
-    if (r.method() !== "GET" && /\/api\/(mt5|gate|propr)\//.test(r.url()))
-      writes.push(new URL(r.url()).pathname);
-  });
+async function mockGoldDemo(page: Page) {
   const at = Date.now();
   const account = {
     initial: 1000000,
@@ -23,7 +13,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
     history: [] as object[],
   };
   const commands: string[] = [];
-  let open = true;
+  const market = { open: true };
   await page.route("**/api/gate/demo?*", async (route) => {
     const r = route.request();
     expect(r.headers()["x-demo-id"]).toMatch(/^[a-f0-9]{32}$/);
@@ -75,11 +65,11 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
           symbol: "XAUUSD",
           bid: 300000,
           ask: 300010,
-          open,
+          open: market.open,
           mode: "4",
           at,
         },
-        live: open,
+        live: market.open,
         now: at,
         totals: {
           balance: 1000000,
@@ -92,6 +82,21 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
       },
     });
   });
+  return { commands, market };
+}
+
+test("demo reuses Terminal, routes orders to the simulator only and respects closed sessions", async ({
+  page,
+}) => {
+  await installMockApi(page);
+  await page.setViewportSize({ width: 1500, height: 920 });
+  await page.addInitScript(() => localStorage.setItem("charterm:locale", "vi"));
+  const writes: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" && /\/api\/(mt5|gate|propr)\//.test(r.url()))
+      writes.push(new URL(r.url()).pathname);
+  });
+  const { commands, market } = await mockGoldDemo(page);
   await page.goto("/?symbol=XAUUSD&tf=m15");
   await page.getByRole("switch", { name: "Demo Trading" }).click();
   await expect(page).toHaveURL(/\/demo\?.*tf=m15/);
@@ -135,7 +140,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
   await expect
     .poll(() => commands)
     .toEqual(["place", "close", "place", "cancel"]);
-  open = false;
+  market.open = false;
   await expect(button(/Mua XAUUSD Limit · Demo/)).toBeDisabled();
   await expect(page.getByText(/FTMO/).filter({ visible: true })).toHaveCount(0);
   await page.getByRole("switch", { name: "Thoát Demo Trading" }).click();
@@ -308,3 +313,58 @@ test("Gate demo picker uses the CFD catalog and allows editing stop orders", asy
   expect(urls.some((url) => url.includes("symbol=AAPL"))).toBe(true);
   expect(urls.every((url) => url.includes("source=gate-tradfi"))).toBe(true);
 });
+
+for (const mode of ["deck", "table"]) {
+  test(`positions dock stays stationary through Buy and Close in ${mode}`, async ({ page }) => {
+    await installMockApi(page);
+    const { commands } = await mockGoldDemo(page);
+    await page.setViewportSize({ width: 1880, height: 960 });
+    await page.addInitScript((view) => {
+      localStorage.setItem("charterm:locale", "en");
+      localStorage.setItem("charterm:dock-positions-view", view);
+      localStorage.setItem(
+        "react-resizable-panels:desk-terminal-layout:v7:chart:bottom:desk",
+        JSON.stringify({ chart: 78, bottom: 22 }),
+      );
+    }, mode);
+    await page.goto("/demo?symbol=XAUUSD&tf=m15");
+    await page.getByTestId("cockpit-tab-propr").filter({ visible: true }).click();
+    const dock = page.locator('[data-slot="terminal-bottom-dock"]');
+    await expect(dock.locator(`[data-view-mode="${mode}"]`)).toBeVisible();
+    const buy = page.getByRole("button", { name: "Buy XAUUSD · Demo" }).first();
+    const close = dock.getByRole("button", { name: "Close", exact: true }).first();
+    await expect(buy).toBeEnabled();
+    await page.evaluate(async () => { await document.fonts.ready; });
+    // A pair of screenshots alone misses a jump that settles back to the same size.
+    const tracker = await dock.evaluateHandle((el) => {
+      const start = el.getBoundingClientRect();
+      let maxShift = 0;
+      let frame = 0;
+      const measure = () => {
+        const { top, height } = el.getBoundingClientRect();
+        maxShift = Math.max(maxShift, Math.abs(top - start.top), Math.abs(height - start.height));
+        frame = requestAnimationFrame(measure);
+      };
+      measure();
+      return () => {
+        cancelAnimationFrame(frame);
+        return maxShift;
+      };
+    });
+    await buy.click();
+    await expect(close).toBeVisible();
+    // Include the entire 240 ms resize transition on both sides of the trade.
+    await page.waitForTimeout(400);
+    if (mode === "deck") {
+      const region = dock.locator('[data-slot="positions-execution-deck"] [role="region"]');
+      expect(await region.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    }
+    await dock.getByRole("tab", { name: /^History/ }).click();
+    await dock.getByRole("tab", { name: /^Positions/ }).click();
+    await close.click();
+    await expect(close).toHaveCount(0);
+    await page.waitForTimeout(400);
+    expect(commands).toEqual(["place", "close"]);
+    expect(await tracker.evaluate((stop) => stop())).toBeLessThanOrEqual(1);
+  });
+}
