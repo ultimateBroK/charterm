@@ -251,7 +251,12 @@ export function EditDemoOrder({
       tpTicks > 100_000_000 ||
       (baseTicks > 0 && (tpTicks - baseTicks) * dir < minDist));
 
-  const marketClosed = Boolean(quote && !quote.open);
+  const markLive = pending
+    ? quote
+      ? quote.open
+      : true
+    : (snapshot?.marks?.[id]?.live ?? quote?.open ?? true);
+  const marketClosed = Boolean((quote && !quote.open) || (!pending && !markLive));
   const invalid = Boolean(marketClosed || limitIssue || slIssue || tpIssue);
 
   const switchMode = (nextMode: TpSlInputMode) => {
@@ -1308,9 +1313,10 @@ export function DemoOrders({
       : vi
         ? "Lệnh Limit"
         : "Limit Order";
+    const orderSpec = demoSpecFor(snapshot, o.symbol);
     const orderValueUsd =
-      snapshot?.spec && snapshot.spec.symbol === o.symbol && targetTicks > 0
-        ? contractCents(snapshot.spec, targetTicks, o.size) / 100
+      orderSpec && targetTicks > 0
+        ? contractCents(orderSpec, targetTicks, o.size) / 100
         : 0;
     const formattedTarget = targetTicks > 0 ? formatTicks(dec, o.limit) : "—";
     const formattedMark = markTicks > 0 ? markNum.toFixed(dec) : "—";

@@ -525,7 +525,8 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
   const applyFreeMarginPct = (pct: number) => {
     if (freeMargin <= 0 || !entry) return;
     const budgetCents = Math.floor((freeMargin * pct) / 100);
-    const nextLots = lotSizeFromUsd(
+    // Reserve immediate opening spread cost on market orders so 100% free margin fills server-side.
+    let nextLots = lotSizeFromUsd(
       spec,
       entry,
       lev,
@@ -533,8 +534,23 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
       "cost",
       maximum,
     );
+    if (!limit && quote && quote.ask > quote.bid) {
+      while (nextLots >= spec.min) {
+        const required =
+          contractCents(spec, entry, nextLots, lev) +
+          feeCents(spec, nextLots) +
+          contractCents(spec, quote.ask - quote.bid, nextLots);
+        if (required <= budgetCents) break;
+        nextLots -= spec.step;
+      }
+      if (nextLots < spec.min) nextLots = 0;
+    }
+    const effectiveBudget =
+      !limit && nextLots >= spec.min
+        ? contractCents(spec, entry, nextLots, lev) + feeCents(spec, nextLots)
+        : budgetCents;
     setSizeUnit("cost");
-    setUsdInput((budgetCents / 100).toFixed(2));
+    setUsdInput((effectiveBudget / 100).toFixed(2));
     if (nextLots >= spec.min) setLots((nextLots / 100).toFixed(2));
     setNotice("");
   };

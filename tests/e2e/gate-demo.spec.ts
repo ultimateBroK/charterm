@@ -119,7 +119,11 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
   await expect.poll(() => commands).toEqual(["place", "close"]);
   if ((await orderTab.getAttribute("aria-selected")) !== "true")
     await orderTab.click();
-  await button(/^Giới hạn$/).click();
+  await page
+    .getByRole("tab", { name: /^Giới hạn$/ })
+    .filter({ visible: true })
+    .first()
+    .click();
   await page.getByLabel("Giá giới hạn").filter({ visible: true }).fill("2998");
   await button(/Mua XAUUSD Limit · Demo/).click();
   await page
@@ -245,27 +249,32 @@ test("Gate demo picker uses the CFD catalog and allows editing stop orders", asy
       .getByRole("button", { name, exact: true })
       .filter({ visible: true })
       .first();
+  const tab = (name: string) =>
+    page
+      .getByRole("tab", { name, exact: true })
+      .filter({ visible: true })
+      .first();
   await page.getByTestId("cockpit-tab-propr").filter({ visible: true }).click();
-  await btn("Stop").click();
+  await tab("Stop").click();
   await page
     .getByLabel("Giá kích hoạt")
     .filter({ visible: true })
     .fill("80000");
   await page
-    .getByPlaceholder("SL", { exact: true })
+    .getByPlaceholder("Giá SL", { exact: true })
     .filter({ visible: true })
     .fill("78000");
   await page
-    .getByPlaceholder("TP", { exact: true })
+    .getByPlaceholder("Giá TP", { exact: true })
     .filter({ visible: true })
     .fill("82000");
-  await btn("Điểm").click();
+  await tab("Điểm").click();
   await expect(
-    page.getByPlaceholder("SL", { exact: true }).filter({ visible: true }),
+    page.getByPlaceholder("Điểm").filter({ visible: true }).first(),
   ).toHaveValue("20000");
-  await btn("Giá").click();
+  await tab("Giá").click();
   await expect(
-    page.getByPlaceholder("TP", { exact: true }).filter({ visible: true }),
+    page.getByPlaceholder("Giá TP", { exact: true }).filter({ visible: true }),
   ).toHaveValue("82000.0");
   await btn("Mua BTCUSD Stop · Demo").click();
   await expect.poll(() => account.pending.length).toBe(1);
@@ -281,8 +290,8 @@ test("Gate demo picker uses the CFD catalog and allows editing stop orders", asy
     .click();
   await btn("Sửa").click();
   const editor = page.getByRole("dialog", { name: "Sửa lệnh" });
-  await editor.getByRole("textbox", { name: /^SL/ }).fill("79000");
-  await editor.getByRole("textbox", { name: /^TP/ }).fill("81000");
+  await editor.getByRole("textbox", { name: /^Cắt lỗ/ }).fill("79000");
+  await editor.getByRole("textbox", { name: /^Chốt lời/ }).fill("81000");
   await btn("Lưu thay đổi").click();
   await expect.poll(() => account.pending[0].sl).toBe(790000);
   await btn("Đổi cặp giao dịch").click();

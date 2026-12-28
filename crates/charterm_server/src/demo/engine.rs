@@ -473,6 +473,9 @@ impl Account {
             } else {
                 let weighted = (lots - matched) * 10000 + matched * s.hedge;
                 let lev100 = (self.lev(s) * 100.0).round() as i128;
+                if lev100 <= 0 {
+                    return None;
+                }
                 s.cents(
                     value as i128 * weighted as i128,
                     lots as i128 * 100 * lev100,
@@ -500,11 +503,17 @@ impl Account {
             swap: 0,
             rollover: q.at,
         });
-        if self.portfolio(book).is_none_or(|t| t.free < 0) {
-            self.positions.pop();
-            return Err("margin");
+        match self.portfolio(book) {
+            Some(t) if t.free >= 0 => Ok(()),
+            Some(_) => {
+                self.positions.pop();
+                Err("margin")
+            }
+            None => {
+                self.positions.pop();
+                Err("unavailable")
+            }
         }
-        Ok(())
     }
     pub fn submit(&mut self, t: Ticket, book: &Book, now: i64) -> Result<(), &'static str> {
         let (s, q) = tradable(book, &t.symbol, now).ok_or("unavailable")?;
@@ -598,7 +607,30 @@ impl Account {
             stop: pending && order.t.stop,
             ..order.t.clone()
         };
-        ticket.check(s, q)?;
+        if pending {
+            ticket.check(s, q)?;
+        } else {
+            // Existing open positions may still tighten/manage SL/TP in CloseOnly (mode=3)
+            // or opposite-side restricted modes (mode=1/2), as long as the quote is live.
+            if ticket.symbol != q.symbol || ticket.symbol != s.symbol {
+                return Err("unavailable");
+            }
+            if [ticket.sl, ticket.tp]
+                .into_iter()
+                .flatten()
+                .any(|x| !(1..=100_000_000).contains(&x))
+            {
+                return Err("levels");
+            }
+            let sign = if ticket.buy() { 1 } else { -1 };
+            let distance = s.distance.max(1);
+            let base = q.entry(!ticket.buy());
+            if ticket.sl.is_some_and(|l| (base - l) * sign < distance)
+                || ticket.tp.is_some_and(|l| (l - base) * sign < distance)
+            {
+                return Err("levels");
+            }
+        }
         order.t = ticket;
         if pending {
             order.placed = q.at;
@@ -996,5 +1028,170 @@ mod tests {
         s.contract = 5000;
         s.fx = FX;
         assert_eq!(s.cents(100, 1), 500);
+    }
+
+    #[test]
+    fn mode_restrictions_allow_closing_and_sltp_edit_on_open_position() {
+        let mut a = Account::new();
+        let s = spec();
+        let q = quote(300000);
+        a.place(ticket(), &s, &q, now()).unwrap();
+
+        // Mode 3 (CloseOnly): block new open, allow modifying SL/TP on existing buy, allow close.
+        let mut close_only = q.clone();
+        close_only.mode = "3".into();
+        assert_eq!(a.place(ticket(), &s, &close_only, now()), Err("unavailable"));
+        a.modify(
+            1,
+            Some(299900),
+            Some(300200),
+            None,
+            &book(&s, Some(&close_only)),
+            now(),
+        )
+        .unwrap();
+        assert_eq!(a.positions[0].order.t.sl, Some(299900));
+
+        // Mode 2 (ShortOnly): block new buy, still allow managing existing buy SL/TP and closing.
+        let mut short_only = q.clone();
+        short_only.mode = "2".into();
+        assert_eq!(a.place(ticket(), &s, &short_only, now()), Err("unavailable"));
+        a.modify(
+            1,
+            Some(299850),
+            Some(300250),
+            None,
+            &book(&s, Some(&short_only)),
+            now(),
+        )
+        .unwrap();
+        a.close(1, &close_only, &s, now()).unwrap();
+        assert!(a.positions.is_empty());
+
+        // Mode 0 (Disabled): live() is false, blocks open, modify, and close.
+        let mut disabled = q.clone();
+        disabled.mode = "0".into();
+        assert!(!disabled.live(now()));
+        assert_eq!(a.place(ticket(), &s, &disabled, now()), Err("unavailable"));
+    }
+
+    #[test]
+    fn hedged_margin_and_xau_1000x_caps_and_stale_boundaries() {
+        let s = spec(); // XAUUSD hedge = 2500 (25%)
+        let q = quote(300000);
+        let mut a = Account {
+            leverage: 500.0,
+            ..Account::new()
+        };
+        a.place(ticket(), &s, &q, now()).unwrap(); // 1 lot buy @ 3000.10 -> margin 60002 cents
+        a.place(
+            Ticket {
+                side: Side::Sell,
+                ..ticket()
+            },
+            &s,
+            &q,
+            now(),
+        )
+        .unwrap(); // 1 lot sell @ 3000.00 -> matched 1 lot, 25% of avg entry
+        let t = a.totals(&s, Some(&q)).unwrap();
+        assert_eq!(t.used, 15001);
+
+        // XAUUSD at 1:1000: max 0.10 lot per order, 0.50 lot cumulative open + pending.
+        let mut hi = Account {
+            leverage: 1000.0,
+            ..Account::new()
+        };
+        assert_eq!(
+            hi.place(Ticket { size: 11, ..ticket() }, &s, &q, now()),
+            Err("size")
+        );
+        for _ in 0..5 {
+            hi.place(Ticket { size: 10, ..ticket() }, &s, &q, now())
+                .unwrap();
+        }
+        assert_eq!(
+            hi.place(
+                Ticket {
+                    size: 1,
+                    limit: Some(299900),
+                    ..ticket()
+                },
+                &s,
+                &q,
+                now()
+            ),
+            Err("size")
+        );
+
+        // Stale boundary: age == 5000ms or future skew == -2001ms must fail live().
+        assert!(q.live(now() + 4999));
+        assert!(!q.live(now() + 5000));
+        assert!(q.live(now() - 2000));
+        assert!(!q.live(now() - 2001));
+    }
+
+    #[test]
+    fn negative_balance_gap_loss_and_missing_other_quote_and_zero_leverage() {
+        let s = spec();
+        let mut b = book(&s, Some(&quote(300000)));
+        let mut fx = quote(110000);
+        fx.symbol = "EURUSD".into();
+        b.insert(fx.symbol.clone(), (Spec::baseline("EURUSD"), Some(fx)));
+
+        let mut a = Account {
+            initial: 100000,
+            leverage: 500.0,
+            ..Account::new()
+        };
+        a.submit(ticket(), &b, now()).unwrap();
+        // Drop EURUSD quote; opening XAUUSD must return "unavailable", not "margin".
+        b.get_mut("EURUSD").unwrap().1 = None;
+        a.submit(
+            Ticket {
+                symbol: "EURUSD".into(),
+                ..ticket()
+            },
+            &book(&Spec::baseline("EURUSD"), Some(&quote(110000))),
+            now(),
+        )
+        .ok();
+        let mut missing_book = book(&s, Some(&quote(300000)));
+        let mut eur_only = Account::new();
+        eur_only
+            .place(
+                Ticket {
+                    symbol: "EURUSD".into(),
+                    ..ticket()
+                },
+                &Spec::baseline("EURUSD"),
+                &Quote {
+                    symbol: "EURUSD".into(),
+                    ..quote(110000)
+                },
+                now(),
+            )
+            .unwrap();
+        missing_book.insert("EURUSD".into(), (Spec::baseline("EURUSD"), None));
+        assert_eq!(eur_only.submit(ticket(), &missing_book, now()), Err("unavailable"));
+
+        // Corrupt 0.0 leverage in settings must return None instead of panicking.
+        let mut corrupt = Account::new();
+        corrupt.place(ticket(), &s, &quote(300000), now()).unwrap();
+        corrupt.settings.insert("XAUUSD".into(), 0.0);
+        assert!(corrupt.portfolio(&book(&s, Some(&quote(300000)))).is_none());
+
+        // Huge gap loss pushes balance negative; manual close still succeeds.
+        let mut gapped = Account {
+            initial: 100000,
+            leverage: 500.0,
+            ..Account::new()
+        };
+        gapped.place(ticket(), &s, &quote(300000), now()).unwrap();
+        let crash = quote(280000);
+        let t = gapped.totals(&s, Some(&crash)).unwrap();
+        assert!(t.equity < 0);
+        gapped.close(1, &crash, &s, now()).unwrap();
+        assert!(gapped.totals(&s, None).unwrap().balance < 0);
     }
 }
