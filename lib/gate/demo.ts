@@ -98,6 +98,7 @@ export type Snapshot = {
   marks?: Record<number, { exit: number; gross: number; live: boolean }>;
   account: Account;
   spec: Spec;
+  specs?: Record<string, Spec>;
   quote: Quote | null;
   live: boolean;
   now: number;
@@ -110,6 +111,16 @@ export type Snapshot = {
     floating: number;
   } | null;
 };
+export function demoSpecFor(
+  snapshot: Snapshot | undefined,
+  symbol: string,
+): Spec | null {
+  if (!snapshot) return null;
+  return (
+    snapshot.specs?.[symbol] ??
+    (snapshot.spec?.symbol === symbol ? snapshot.spec : null)
+  );
+}
 export type Command =
   | {
       action: "modify";

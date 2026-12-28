@@ -69,8 +69,9 @@ pub struct Command {
     action: Action,
 }
 
-// Separate from the normal Terminal catalog, which merges spot tickers and
-// intentionally hides alternate-leverage CFD contracts.
+// Separate from the normal Terminal catalog (which merges spot tickers),
+// keeping only canonical base CFD contracts — leverage is selected per symbol
+// inside the order ticket instead of listing XAUUSD20/50/100/200/1000 duplicates.
 pub(crate) async fn catalog(state: &AppState) -> Arc<Vec<SourceSymbolItem>> {
     let refresh = state.demo.lock().catalog_refresh.clone();
     let mut next = refresh.lock().await;
@@ -90,13 +91,13 @@ pub(crate) async fn catalog(state: &AppState) -> Arc<Vec<SourceSymbolItem>> {
         {
             if let Ok(v) = res.json::<Value>().await {
                 if let Some(rows) = v["data"]["list"].as_array() {
-                    let mut items = tradfi_contracts(rows, true);
+                    let mut items = tradfi_contracts(rows, false);
                     items.retain(|r| valid_symbol(&r.symbol));
                     if !items.is_empty() {
                         *next = now + 900000;
                         if let Ok(raw) = serde_json::to_string(&items) {
                             let _ = state.main_db.kv_set(
-                                "demo-catalog",
+                                "demo-catalog-v2",
                                 &raw,
                                 &Utc::now().to_rfc3339(),
                             );
@@ -270,8 +271,12 @@ impl Runtime {
                 Some((p.order.id, mark))
             })
             .collect();
+        let specs: HashMap<_, _> = book
+            .iter()
+            .map(|(sym, (contract, _))| (sym.clone(), contract))
+            .collect();
         Ok(
-            json!({"account":a,"marks":marks,"totals":a.portfolio(&book),"quote":q,"spec":spec,"live":q.is_some_and(|q|q.live(now)),"now":now}),
+            json!({"account":a,"marks":marks,"totals":a.portfolio(&book),"quote":q,"spec":spec,"specs":specs,"live":q.is_some_and(|q|q.live(now)),"now":now}),
         )
     }
 }
@@ -410,7 +415,7 @@ async fn tick(state: &AppState, s: &str) {
 pub fn start(state: Arc<AppState>) -> Result<(), String> {
     // Restore subscriptions from SQLite before accepting requests. Network
     // operations are outside the lock shared by matching and HTTP mutations.
-    if let Some(raw) = state.main_db.kv_get("demo-catalog")? {
+    if let Some(raw) = state.main_db.kv_get("demo-catalog-v2")? {
         if let Ok(mut items) = serde_json::from_str::<Vec<SourceSymbolItem>>(&raw) {
             items.retain(|r| valid_symbol(&r.symbol));
             state.demo.lock().catalog = Arc::new(items);

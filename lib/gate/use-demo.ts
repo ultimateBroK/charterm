@@ -13,7 +13,7 @@ function clientId() {
   }
   return id;
 }
-export function useDemoSession(chart: string) {
+export function useDemoSession(chart: string, enabled = true) {
   const symbol = chart;
   const queryKey = ["gate-demo", symbol];
   const client = useQueryClient();
@@ -43,9 +43,10 @@ export function useDemoSession(chart: string) {
   }
   const query = useQuery({
     queryKey,
+    enabled,
     queryFn: ({ signal }) =>
       request(AbortSignal.any([signal, AbortSignal.timeout(6000)])),
-    refetchInterval: 1000,
+    refetchInterval: enabled ? 1000 : false,
     retry: false,
     staleTime: 0,
     gcTime: 0,
