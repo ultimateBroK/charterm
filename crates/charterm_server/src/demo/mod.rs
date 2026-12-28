@@ -45,9 +45,18 @@ pub enum Action {
     Close {
         id: i64,
     },
+    #[serde(rename = "partial_close")]
+    PartialClose {
+        id: i64,
+        size: i64,
+    },
+    #[serde(rename = "close_all")]
+    CloseAll,
     Cancel {
         id: i64,
     },
+    #[serde(rename = "cancel_all")]
+    CancelAll,
     Modify {
         id: i64,
         sl: Option<i64>,
@@ -56,6 +65,13 @@ pub enum Action {
     },
     Leverage {
         leverage: f64,
+    },
+    Balance {
+        balance: i64,
+    },
+    #[serde(rename = "clear_history")]
+    ClearHistory {
+        keep_balance: bool,
     },
     Reset {
         initial: i64,
@@ -228,6 +244,18 @@ impl Runtime {
                     let (contract, quote) = book.get(&p.order.t.symbol).ok_or("unavailable")?;
                     a.close(id, quote.as_ref().ok_or("unavailable")?, contract, now)?
                 }
+                Action::PartialClose { id, size } => {
+                    let p = a
+                        .positions
+                        .iter()
+                        .find(|p| p.order.id == id)
+                        .ok_or("changed")?;
+                    let (contract, quote) = book.get(&p.order.t.symbol).ok_or("unavailable")?;
+                    a.partial_close(id, size, quote.as_ref().ok_or("unavailable")?, contract, now)?
+                }
+                Action::CloseAll => {
+                    a.close_all(&book, now)?;
+                }
                 Action::Modify { id, sl, tp, limit } => a.modify(id, sl, tp, limit, &book, now)?,
                 Action::Leverage { leverage } => {
                     if !spec.leverages.contains(&leverage) || a.symbols().contains(&s) {
@@ -239,6 +267,14 @@ impl Runtime {
                     let i = a.pending.iter().position(|o| o.id == id).ok_or("changed")?;
                     a.pending.remove(i);
                 }
+                Action::CancelAll => {
+                    if a.pending.is_empty() {
+                        return Err("changed");
+                    }
+                    a.cancel_all();
+                }
+                Action::Balance { balance } => a.set_balance(balance, &book)?,
+                Action::ClearHistory { keep_balance } => a.clear_history(keep_balance, &book)?,
                 Action::Reset { initial, leverage } => {
                     if !(1..=100_000_000_000).contains(&initial)
                         || !spec.leverages.contains(&leverage)

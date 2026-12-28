@@ -1,5 +1,7 @@
 "use client";
 
+import { ClearHistoryDialog } from "@/components/gate/demo-desk";
+import { DemoStatsDialog } from "@/components/gate/demo-stats-dialog";
 import { DemoOrders } from "@/components/gate/demo-orders";
 import { useDemo } from "@/lib/gate/use-demo";
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
@@ -14,6 +16,8 @@ import {
   SearchIcon,
   SlidersHorizontalIcon,
   Table2Icon,
+  Trash2Icon,
+  TrendingUpIcon,
   XIcon,
 } from "lucide-react";
 import { CollapsibleContent, ToggleChevron, useSlidingDoor } from "@/components/panelui/collapsible-motion";
@@ -150,6 +154,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   const isVi = locale === "vi";
   const demo=useDemo();
   const isDemoMode = Boolean(demo);
+  const [demoClearHistoryOpen, setDemoClearHistoryOpen] = useState(false);
+  const [demoStatsOpen, setDemoStatsOpen] = useState(false);
   const prevDemoModeRef = useRef(isDemoMode);
   const [modeEnterTick, setModeEnterTick] = useState(0);
   useEffect(() => {
@@ -940,6 +946,69 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
           {/* Right: Expandable Search (open only), Quick View Toggle, Display/Filters Popover & Collapse/Expand */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {!isChartMaximized &&
+              demo?.snapshot &&
+              activeTab === "positions" &&
+              demo.snapshot.account.positions.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={demo.pending || demo.offline}
+                  onClick={() => void demo.send({ action: "close_all" })}
+                  className="hidden sm:inline-flex h-5 px-1.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20"
+                  title={isVi ? "Đóng toàn bộ vị thế mở" : "Close all open positions"}
+                >
+                  {isVi ? "Đóng hết" : "Close all"}
+                </Button>
+              )}
+            {!isChartMaximized &&
+              demo?.snapshot &&
+              activeTab === "orders" &&
+              demo.snapshot.account.pending.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={demo.pending || demo.offline}
+                  onClick={() => void demo.send({ action: "cancel_all" })}
+                  className="hidden sm:inline-flex h-5 px-1.5 text-micro font-semibold border-bear/35 text-bear hover:not-disabled:bg-bear/15"
+                  title={isVi ? "Huỷ toàn bộ lệnh chờ" : "Cancel all pending orders"}
+                >
+                  {isVi ? "Huỷ hết" : "Cancel all"}
+                </Button>
+              )}
+            {!isChartMaximized &&
+              demo?.snapshot &&
+              activeTab === "history" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setDemoStatsOpen(true)}
+                  className="inline-flex size-7 pointer-fine:size-5 rounded-md text-muted-foreground hover:not-disabled:text-foreground active:scale-[0.92] transition-[transform,color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
+                  title={isVi ? "Thống kê & Shadow Audit Demo" : "Demo Analytics & Shadow Audit"}
+                  aria-label={isVi ? "Thống kê & Shadow Audit Demo" : "Demo Analytics & Shadow Audit"}
+                >
+                  <TrendingUpIcon className="size-3.5" />
+                </Button>
+              )}
+            {!isChartMaximized &&
+              demo?.snapshot &&
+              activeTab === "history" &&
+              demo.snapshot.account.history.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setDemoClearHistoryOpen(true)}
+                  className="inline-flex size-7 pointer-fine:size-5 rounded-md text-muted-foreground hover:not-disabled:text-bear active:scale-[0.92] transition-[transform,color,background-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-bear/50"
+                  title={isVi ? "Xoá lịch sử trade demo" : "Reset demo trade history"}
+                  aria-label={isVi ? "Xoá lịch sử trade demo" : "Reset demo trade history"}
+                >
+                  <Trash2Icon className="size-3.5" />
+                </Button>
+              )}
             {!isChartMaximized && activeTab !== "news" && activeTab !== "signals" && (
               <Button
                 data-slot="dock-view-mode-toggle"
@@ -1834,6 +1903,22 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
         onSelectSymbol={onSelectSymbol}
         onExecutionLinked={handleSignalExecutionLinked}
       />
+      {demo?.snapshot && (
+        <>
+          <DemoStatsDialog
+            open={demoStatsOpen}
+            onOpenChange={setDemoStatsOpen}
+            data={demo.snapshot}
+            vi={isVi}
+          />
+          <ClearHistoryDialog
+            open={demoClearHistoryOpen}
+            onOpenChange={setDemoClearHistoryOpen}
+            data={demo.snapshot}
+            vi={isVi}
+          />
+        </>
+      )}
     </div>
   );
 });

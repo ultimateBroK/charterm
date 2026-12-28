@@ -5,12 +5,15 @@ import {
   ArrowUpRightIcon,
   ClockIcon,
   FileTextIcon,
+  HistoryIcon,
   InfoIcon,
   MinusIcon,
   MoreHorizontalIcon,
   PlusIcon,
   RotateCcwIcon,
   RulerIcon,
+  TrendingUpIcon,
+  WalletIcon,
 } from "lucide-react";
 import { Gauge, GaugeTrack, GaugeArc, GaugeTicks } from "@/components/gauge";
 import { Alert } from "@/components/panelui/alert";
@@ -22,16 +25,23 @@ import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Menu } from "@/components/panelui/menu";
 import { Select } from "@/components/panelui/select";
+import { Switch } from "@/components/panelui/switch";
 import { Tabs } from "@/components/panelui/tabs";
 import { Tooltip } from "@/components/panelui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/lib/gate/use-demo";
+import { DemoStatsDialog } from "@/components/gate/demo-stats-dialog";
+import {
+  PREPARE_SIGNAL_ORDER_EVENT,
+  type PrepareSignalOrderDetail,
+} from "@/lib/desk/signals-client";
 import { deskToast } from "@/lib/ui/toaster";
 import {
   digits,
   feeCents,
   formatCountdown,
   leverage,
+  lotSizeFromRisk,
   lotSizeFromUsd,
   scaled,
   contractCents,
@@ -92,6 +102,327 @@ export function DemoOrderSpace() {
   );
 }
 
+const BALANCE_PRESETS = [1000, 5000, 10000, 50000, 100000] as const;
+const MAX_BALANCE_CENTS = 100_000_000_000;
+
+function formatPreset(usdAmount: number) {
+  return usdAmount >= 1000 ? `$${usdAmount / 1000}K` : `$${usdAmount}`;
+}
+
+function BalancePresetChips({
+  activeCents,
+  onSelect,
+}: {
+  activeCents: number;
+  onSelect: (usdAmount: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-5 gap-1">
+      {BALANCE_PRESETS.map((preset) => {
+        const selected = activeCents === preset * 100;
+        return (
+          <Button
+            key={preset}
+            type="button"
+            size="xs"
+            variant={selected ? "secondary" : "outline"}
+            onClick={() => onSelect(preset)}
+            className={
+              "h-6 px-1 font-mono text-micro tabular-nums " +
+              (selected ? "border-primary/45 text-foreground font-semibold" : "text-muted-foreground")
+            }
+          >
+            {formatPreset(preset)}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ClearHistoryDialog({
+  open,
+  onOpenChange,
+  data,
+  vi,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  data: Snapshot;
+  vi: boolean;
+}) {
+  const demo = useDemo()!;
+  const historyCount = data.account.history.length;
+  const realized = data.totals?.realized ?? 0;
+  const canRevertBalance = data.account.initial > 0;
+  const [keepBalance, setKeepBalance] = useState(true);
+
+  useEffect(() => {
+    if (open) {
+      setKeepBalance(true);
+      demo.clearAdminError();
+    }
+  }, [open]);
+
+  const errors: Record<string, string> = {
+    margin: vi
+      ? "Không thể hoàn số dư vì sẽ thiếu ký quỹ cho vị thế đang mở."
+      : "Cannot revert balance: open positions need that margin.",
+    invalid: vi
+      ? "Số dư sau khi xoá không hợp lệ."
+      : "Resulting balance is out of range.",
+    changed: vi
+      ? "Tài khoản đã thay đổi. Hãy thử lại."
+      : "Account changed. Please retry.",
+  };
+  const errorMessage = demo.adminError
+    ? (errors[demo.adminError] ??
+      (vi ? "Không xoá được lịch sử." : "Failed to clear history."))
+    : "";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content
+        variant="inset"
+        size="sm"
+        aria-label={vi ? "Xoá lịch sử giao dịch demo" : "Reset demo trade history"}
+      >
+        <Dialog.Header
+          title={vi ? "Xoá lịch sử giao dịch" : "Reset trade history"}
+          description={
+            vi
+              ? "Xóa danh sách lệnh đã đóng nhưng giữ nguyên vị thế và lệnh chờ."
+              : "Clear closed trades while keeping open positions and pending orders."
+          }
+        />
+        <Dialog.Body>
+          <div className="grid grid-cols-2 divide-x divide-border/55 rounded-xl border border-border/65 bg-muted/30 dark:bg-white/[0.025] overflow-hidden">
+            <div className="flex flex-col gap-0.5 px-3 py-2">
+              <span className="text-micro text-muted-foreground">
+                {vi ? "Số lệnh đã đóng" : "Closed trades"}
+              </span>
+              <strong className="font-mono text-caption font-semibold tabular-nums text-foreground">
+                {historyCount}
+              </strong>
+            </div>
+            <div className="flex flex-col gap-0.5 px-3 py-2">
+              <span className="text-micro text-muted-foreground">
+                {vi ? "Lãi/lỗ đã chốt" : "Realized P&L"}
+              </span>
+              <strong className={"font-mono text-caption font-semibold tabular-nums " + color(realized)}>
+                {money(realized)}
+              </strong>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-border/55 px-3 py-2.5">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-caption font-medium text-foreground">
+                {vi ? "Giữ nguyên số dư hiện tại" : "Keep current balance"}
+              </p>
+              <p className="text-micro text-muted-foreground">
+                {keepBalance
+                  ? vi
+                    ? "Gộp lãi/lỗ đã chốt vào số dư gốc."
+                    : "Fold realized P&L into starting balance."
+                  : vi
+                    ? `Hoàn số dư về vốn gốc ${money(data.account.initial)}.`
+                    : `Revert balance to ${money(data.account.initial)}.`}
+              </p>
+            </div>
+            <Switch
+              label={vi ? "Giữ nguyên số dư hiện tại" : "Keep current balance"}
+              checked={keepBalance}
+              disabled={!canRevertBalance}
+              onCheckedChange={(checked) => {
+                setKeepBalance(checked);
+                demo.clearAdminError();
+              }}
+            />
+          </div>
+
+          {errorMessage && (
+            <Alert tone="warning" variant="plain">
+              <Alert.Icon />
+              <Alert.Description className="text-caption">{errorMessage}</Alert.Description>
+            </Alert>
+          )}
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close render={<Button variant="secondary" />}>
+            {vi ? "Hủy" : "Cancel"}
+          </Dialog.Close>
+          <Button
+            variant="destructive"
+            loading={demo.pending}
+            disabled={historyCount === 0}
+            onClick={async () => {
+              const ok = await demo.send({
+                action: "clear_history",
+                keep_balance: keepBalance,
+              });
+              if (ok) {
+                deskToast.success(
+                  vi ? "Đã xoá lịch sử demo" : "Demo history cleared",
+                  {
+                    description: keepBalance
+                      ? vi
+                        ? `Đã xoá ${historyCount} lệnh · giữ nguyên số dư.`
+                        : `Cleared ${historyCount} trades · balance preserved.`
+                      : vi
+                        ? `Đã xoá ${historyCount} lệnh · hoàn về vốn gốc.`
+                        : `Cleared ${historyCount} trades · balance reverted.`,
+                    duration: 3500,
+                  },
+                );
+                onOpenChange(false);
+              }
+            }}
+          >
+            {vi ? "Xoá lịch sử" : "Clear history"}
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
+function BalanceDialog({
+  open,
+  onOpenChange,
+  data,
+  vi,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  data: Snapshot;
+  vi: boolean;
+}) {
+  const demo = useDemo()!;
+  const amountId = useId();
+  const currentBalance = data.totals?.balance ?? data.account.initial;
+  const openCount = data.account.positions.length;
+  const [amount, setAmount] = useState((currentBalance / 100).toFixed(2));
+
+  useEffect(() => {
+    if (open) {
+      setAmount(String(currentBalance / 100));
+      demo.clearAdminError();
+    }
+  }, [open, currentBalance]);
+
+  const cents = scaled(amount);
+  const errors: Record<string, string> = {
+    margin: vi
+      ? "Số dư mới quá thấp cho ký quỹ của vị thế đang mở."
+      : "New balance is too low for open position margin.",
+    unavailable: vi
+      ? "Chưa có giá trực tiếp để kiểm tra ký quỹ."
+      : "No live quote available to verify margin.",
+    invalid: vi ? "Số dư không hợp lệ." : "Invalid balance amount.",
+    changed: vi
+      ? "Tài khoản đã thay đổi. Hãy thử lại."
+      : "Account changed. Please retry.",
+  };
+  const errorMessage = demo.adminError
+    ? (errors[demo.adminError] ??
+      (vi ? "Không cập nhật được số dư." : "Failed to update balance."))
+    : "";
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog.Content
+        variant="inset"
+        size="sm"
+        aria-label={vi ? "Cấu hình số dư demo" : "Configure demo balance"}
+      >
+        <Dialog.Header
+          title={vi ? "Cấu hình số dư demo" : "Configure demo balance"}
+          description={
+            vi
+              ? "Đặt số dư mới mà vẫn giữ nguyên lịch sử và vị thế đang mở."
+              : "Set a new balance while keeping trade history and open positions."
+          }
+        />
+        <Dialog.Body>
+          <div className="grid grid-cols-2 divide-x divide-border/55 rounded-xl border border-border/65 bg-muted/30 dark:bg-white/[0.025] overflow-hidden">
+            <div className="flex flex-col gap-0.5 px-3 py-2">
+              <span className="text-micro text-muted-foreground">
+                {vi ? "Số dư hiện tại" : "Current balance"}
+              </span>
+              <strong className="font-mono text-caption font-semibold tabular-nums text-foreground">
+                {money(currentBalance)}
+              </strong>
+            </div>
+            <div className="flex flex-col gap-0.5 px-3 py-2">
+              <span className="text-micro text-muted-foreground">
+                {vi ? "Vị thế đang mở" : "Open positions"}
+              </span>
+              <strong className="font-mono text-caption font-semibold tabular-nums text-foreground">
+                {openCount}
+              </strong>
+            </div>
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor={amountId}>
+              {vi ? "Số dư mới (USD)" : "Target balance (USD)"}
+            </Label>
+            <Input
+              id={amountId}
+              inputMode="decimal"
+              className="font-mono tabular-nums"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                demo.clearAdminError();
+              }}
+            />
+            <BalancePresetChips
+              activeCents={cents}
+              onSelect={(preset) => {
+                setAmount(String(preset));
+                demo.clearAdminError();
+              }}
+            />
+          </div>
+
+          {errorMessage && (
+            <Alert tone="warning" variant="plain">
+              <Alert.Icon />
+              <Alert.Description className="text-caption">{errorMessage}</Alert.Description>
+            </Alert>
+          )}
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Dialog.Close render={<Button variant="secondary" />}>
+            {vi ? "Hủy" : "Cancel"}
+          </Dialog.Close>
+          <Button
+            loading={demo.pending}
+            disabled={!cents || cents > MAX_BALANCE_CENTS}
+            onClick={async () => {
+              const ok = await demo.send({ action: "balance", balance: cents });
+              if (ok) {
+                deskToast.success(
+                  vi ? "Đã cập nhật số dư demo" : "Demo balance updated",
+                  {
+                    description: money(cents),
+                    duration: 3500,
+                  },
+                );
+                onOpenChange(false);
+              }
+            }}
+          >
+            {vi ? "Lưu số dư" : "Save balance"}
+          </Button>
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog>
+  );
+}
+
 function ResetAccountDialog({
   open,
   onOpenChange,
@@ -149,6 +480,10 @@ function ResetAccountDialog({
               className="font-mono tabular-nums"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+            />
+            <BalancePresetChips
+              activeCents={cents}
+              onSelect={(preset) => setAmount(String(preset))}
             />
           </div>
           <div className="grid gap-1.5">
@@ -442,6 +777,9 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
   const [usdInput, setUsdInput] = useState("");
   const [hoursTz, setHoursTz] = useState<"local" | "server">("local");
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [statsDialogOpen, setStatsDialogOpen] = useState(false);
+  const [balanceDialogOpen, setBalanceDialogOpen] = useState(false);
+  const [clearHistoryDialogOpen, setClearHistoryDialogOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [target, setTarget] = useState("");
   const [sl, setSl] = useState("");
@@ -458,6 +796,36 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [boundaryTs]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPrepare = (e: Event) => {
+      const detail = (e as CustomEvent<PrepareSignalOrderDetail | undefined>).detail;
+      if (!detail || detail.symbol.toUpperCase() !== symbol.toUpperCase()) return;
+      setSide(detail.direction === "SELL" ? "sell" : "buy");
+      setPoints(false);
+      if (Number.isFinite(detail.entryPrice) && detail.entryPrice > 0) {
+        setKind("limit");
+        setTarget(detail.entryPrice.toFixed(precision));
+      } else {
+        setKind("market");
+        setTarget("");
+      }
+      if (Number.isFinite(detail.stopLoss) && detail.stopLoss > 0) {
+        setSl(detail.stopLoss.toFixed(precision));
+      }
+      if (Number.isFinite(detail.takeProfit1) && detail.takeProfit1 > 0) {
+        setTp(detail.takeProfit1.toFixed(precision));
+      }
+      setNotice(
+        vi
+          ? "Đã điền sẵn mức Entry / SL / TP từ tín hiệu."
+          : "Prefilled Entry / SL / TP from signal.",
+      );
+    };
+    window.addEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
+    return () => window.removeEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
+  }, [symbol, precision, vi]);
 
   const buy = side === "buy";
   const ticks = (raw: string) => scaled(raw, precision);
@@ -651,25 +1019,6 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
 
   async function submit() {
     if (!issue && (await demo.send({ action: "place", ticket }))) {
-      const orderNum = account.next;
-      const kindText = ticket.stop
-        ? "Stop"
-        : limit
-          ? "Limit"
-          : vi
-            ? "Thị trường"
-            : "Market";
-      const title = limit
-        ? `${vi ? "Đã đặt lệnh chờ" : "Order placed"} #${orderNum}`
-        : `${vi ? "Đã khớp" : "Filled"} #${orderNum}`;
-      const description = [
-        `${buy ? (vi ? "Mua" : "Buy") : vi ? "Bán" : "Sell"} ${(size / 100).toFixed(2)} lot ${symbol}`,
-        entry ? `@ ${price(entry)}` : null,
-        kindText,
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      deskToast.success(title, { description, duration: 4500 });
       setNotice("");
     }
   }
@@ -855,6 +1204,21 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
                 </Menu.SubContent>
               </Menu.Sub>
               <Menu.Separator />
+              <Menu.Item onClick={() => setStatsDialogOpen(true)}>
+                <TrendingUpIcon />
+                {vi ? "Thống kê & Shadow Audit" : "Analytics & Shadow Audit"}
+              </Menu.Item>
+              <Menu.Item onClick={() => setBalanceDialogOpen(true)}>
+                <WalletIcon />
+                {vi ? "Cấu hình số dư demo" : "Configure demo balance"}
+              </Menu.Item>
+              <Menu.Item
+                disabled={account.history.length === 0}
+                onClick={() => setClearHistoryDialogOpen(true)}
+              >
+                <HistoryIcon />
+                {vi ? "Xoá lịch sử trade" : "Reset trade history"}
+              </Menu.Item>
               <Menu.Item
                 variant="destructive"
                 onClick={() => setResetDialogOpen(true)}
@@ -868,6 +1232,24 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
       </div>
 
       {/* Dialogs */}
+      <DemoStatsDialog
+        open={statsDialogOpen}
+        onOpenChange={setStatsDialogOpen}
+        data={data}
+        vi={vi}
+      />
+      <BalanceDialog
+        open={balanceDialogOpen}
+        onOpenChange={setBalanceDialogOpen}
+        data={data}
+        vi={vi}
+      />
+      <ClearHistoryDialog
+        open={clearHistoryDialogOpen}
+        onOpenChange={setClearHistoryDialogOpen}
+        data={data}
+        vi={vi}
+      />
       <ResetAccountDialog
         open={resetDialogOpen}
         onOpenChange={setResetDialogOpen}
@@ -1326,6 +1708,49 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
                 onChange={(e) => setTp(e.target.value)}
               />
             </Input.Group>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <span className="text-micro text-muted-foreground shrink-0">
+            {vi ? "Tính lot theo rủi ro" : "Risk sizing"}
+          </span>
+          <div className="flex items-center gap-1">
+            {([0.25, 0.5, 1] as const).map((pct) => {
+              const hasValidRiskSl =
+                Boolean(entry && ticket.sl && ticket.sl > 0 && ticket.sl !== entry && !badStops);
+              const computed = hasValidRiskSl
+                ? lotSizeFromRisk(spec, entry, ticket.sl!, equityBase, pct, lev, freeMargin, maximum)
+                : 0;
+              return (
+                <Button
+                  key={pct}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={!hasValidRiskSl || computed <= 0}
+                  title={
+                    !hasValidRiskSl
+                      ? vi
+                        ? "Nhập SL hợp lệ để tự tính lot theo % rủi ro"
+                        : "Enter a valid SL to size lot by equity risk %"
+                      : computed <= 0
+                        ? vi
+                          ? "Ngân sách rủi ro nhỏ hơn lot tối thiểu"
+                          : "Risk budget is below minimum lot"
+                        : `${pct}% = ${(computed / 100).toFixed(2)} lot`
+                  }
+                  onClick={() => {
+                    if (computed <= 0) return;
+                    setSizeUnit("lots");
+                    setLots((computed / 100).toFixed(2));
+                    setNotice("");
+                  }}
+                  className="h-5 px-1.5 font-mono text-micro tabular-nums text-muted-foreground hover:text-foreground"
+                >
+                  {pct}%
+                </Button>
+              );
+            })}
           </div>
         </div>
       </div>

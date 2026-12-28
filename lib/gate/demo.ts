@@ -130,7 +130,11 @@ export type Command =
       limit: number | null;
     }
   | { action: "leverage"; leverage: number }
+  | { action: "balance"; balance: number }
+  | { action: "clear_history"; keep_balance: boolean }
   | { action: "place"; ticket: Ticket }
+  | { action: "partial_close"; id: number; size: number }
+  | { action: "close_all" | "cancel_all" }
   | { action: "cancel" | "close"; id: number }
   | { action: "reset"; initial: number; leverage: number };
 export function leverage(a: Account, s: Spec) {
@@ -195,6 +199,54 @@ export function lotSizeFromUsd(
     return 0;
   }
   return stepped;
+}
+
+// Compute lot size (hundredths of a lot) so stop-loss loss + round-trip commission <= equity * riskPct%.
+export function lotSizeFromRisk(
+  s: Spec,
+  entry: number,
+  sl: number,
+  equityCents: number,
+  riskPct: number,
+  lev: number,
+  freeMarginCents: number,
+  maximum: number,
+): number {
+  if (
+    !Number.isFinite(entry) ||
+    !Number.isFinite(sl) ||
+    !Number.isFinite(equityCents) ||
+    !Number.isFinite(riskPct) ||
+    entry <= 0 ||
+    sl <= 0 ||
+    entry === sl ||
+    equityCents <= 0 ||
+    riskPct <= 0 ||
+    lev <= 0
+  ) {
+    return 0;
+  }
+  const distTicks = Math.abs(entry - sl);
+  const riskBudgetCents = Math.floor((equityCents * riskPct) / 100);
+  if (riskBudgetCents <= 0) return 0;
+
+  const lossPerLotCents = contractCents(s, distTicks, 100);
+  if (lossPerLotCents <= 0) return 0;
+
+  const rawLots = Math.floor((riskBudgetCents * 100) / lossPerLotCents);
+  if (rawLots < s.min) return 0;
+
+  const capped = Math.min(maximum, rawLots);
+  let candidate = s.min + Math.floor((capped - s.min) / s.step) * s.step;
+  while (candidate >= s.min) {
+    const slLoss = contractCents(s, distTicks, candidate) + feeCents(s, candidate);
+    const marginNeeded = contractCents(s, entry, candidate, lev) + feeCents(s, candidate);
+    if (slLoss <= riskBudgetCents && (freeMarginCents <= 0 || marginNeeded <= freeMarginCents)) {
+      return candidate;
+    }
+    candidate -= s.step;
+  }
+  return 0;
 }
 
 export function formatCountdown(ms: number) {

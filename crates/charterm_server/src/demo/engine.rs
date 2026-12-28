@@ -574,6 +574,165 @@ impl Account {
         Ok(())
     }
 
+    pub fn partial_close(
+        &mut self,
+        id: i64,
+        close_size: i64,
+        q: &Quote,
+        s: &Spec,
+        now: i64,
+    ) -> Result<(), &'static str> {
+        let i = self
+            .positions
+            .iter()
+            .position(|p| p.order.id == id && p.order.t.symbol == q.symbol && p.opened <= q.at)
+            .ok_or("unavailable")?;
+        if !q.live(now) {
+            return Err("unavailable");
+        }
+        let orig_size = self.positions[i].order.t.size;
+        if close_size <= 0
+            || close_size >= orig_size
+            || close_size < s.min
+            || (close_size - s.min) % s.step != 0
+        {
+            return Err("size");
+        }
+        let remain_size = orig_size - close_size;
+        if remain_size < s.min || (remain_size - s.min) % s.step != 0 {
+            return Err("size");
+        }
+        let orig = &mut self.positions[i];
+        let closed_fee = ((orig.fee as i128 * close_size as i128) / orig_size as i128) as i64;
+        let closed_swap = ((orig.swap as i128 * close_size as i128) / orig_size as i128) as i64;
+        orig.order.t.size = remain_size;
+        orig.fee -= closed_fee;
+        orig.swap -= closed_swap;
+
+        let mut closed_order = orig.order.clone();
+        closed_order.t.size = close_size;
+        let closed_pos = Position {
+            order: closed_order,
+            opened: orig.opened,
+            entry: orig.entry,
+            fee: closed_fee,
+            swap: closed_swap,
+            rollover: orig.rollover,
+        };
+        let exit = q.entry(!closed_pos.order.t.buy());
+        let gross = closed_pos.gross(q, s);
+        self.history.insert(
+            0,
+            Closed {
+                exit,
+                closed: q.at,
+                gross,
+                p: closed_pos,
+                reason: "partial".into(),
+            },
+        );
+        Ok(())
+    }
+
+    pub fn close_all(&mut self, book: &Book, now: i64) -> Result<usize, &'static str> {
+        let mut closed_count = 0usize;
+        let mut i = self.positions.len();
+        while i > 0 {
+            i -= 1;
+            let sym = self.positions[i].order.t.symbol.clone();
+            let opened = self.positions[i].opened;
+            if let Some((s, Some(q))) = book.get(&sym) {
+                if q.live(now) && opened <= q.at {
+                    self.settle(i, q, s, "manual");
+                    closed_count += 1;
+                }
+            }
+        }
+        if closed_count == 0 {
+            return Err("unavailable");
+        }
+        Ok(closed_count)
+    }
+
+    pub fn cancel_all(&mut self) -> usize {
+        let count = self.pending.len();
+        self.pending.clear();
+        count
+    }
+
+    pub fn set_balance(&mut self, target_balance: i64, book: &Book) -> Result<(), &'static str> {
+        if !(1..=100_000_000_000).contains(&target_balance) {
+            return Err("invalid");
+        }
+        let realized: i64 = self
+            .history
+            .iter()
+            .map(|h| h.gross + h.p.swap - h.p.fee)
+            .sum();
+        let open_fees: i64 = self.positions.iter().map(|p| p.fee).sum();
+        let next_initial = target_balance
+            .checked_sub(realized)
+            .and_then(|v| v.checked_add(open_fees))
+            .ok_or("invalid")?;
+        let prev_initial = self.initial;
+        self.initial = next_initial;
+        if !self.positions.is_empty() {
+            match self.portfolio(book) {
+                Some(t) if t.free >= 0 => {}
+                Some(_) => {
+                    self.initial = prev_initial;
+                    return Err("margin");
+                }
+                None => {
+                    self.initial = prev_initial;
+                    return Err("unavailable");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn clear_history(&mut self, keep_balance: bool, book: &Book) -> Result<(), &'static str> {
+        if self.history.is_empty() {
+            return Ok(());
+        }
+        let realized: i64 = self
+            .history
+            .iter()
+            .map(|h| h.gross + h.p.swap - h.p.fee)
+            .sum();
+        let prev_initial = self.initial;
+        if keep_balance {
+            let next_initial = self.initial.checked_add(realized).ok_or("invalid")?;
+            if !(1..=100_000_000_000).contains(&next_initial) {
+                return Err("invalid");
+            }
+            self.initial = next_initial;
+        } else {
+            if !(1..=100_000_000_000).contains(&self.initial) {
+                return Err("invalid");
+            }
+            if !self.positions.is_empty() {
+                let prev_history = std::mem::take(&mut self.history);
+                match self.portfolio(book) {
+                    Some(t) if t.free >= 0 => return Ok(()),
+                    Some(_) => {
+                        self.history = prev_history;
+                        self.initial = prev_initial;
+                        return Err("margin");
+                    }
+                    None => {
+                        self.history = prev_history;
+                        self.initial = prev_initial;
+                        return Err("unavailable");
+                    }
+                }
+            }
+        }
+        self.history.clear();
+        Ok(())
+    }
+
     pub fn modify(
         &mut self,
         id: i64,
@@ -1193,5 +1352,110 @@ mod tests {
         assert!(t.equity < 0);
         gapped.close(1, &crash, &s, now()).unwrap();
         assert!(gapped.totals(&s, None).unwrap().balance < 0);
+    }
+
+    #[test]
+    fn set_balance_and_clear_history_preserve_accounting() {
+        let s = spec();
+        let q_open = quote(300000);
+        let q_win = quote(301000);
+        let b_open = book(&s, Some(&q_open));
+        let b_win = book(&s, Some(&q_win));
+        let mut a = Account::new();
+        assert_eq!(a.initial, 1_000_000);
+
+        // Set balance directly on empty account
+        a.set_balance(500_000, &b_open).unwrap();
+        assert_eq!(a.totals(&s, None).unwrap().balance, 500_000);
+
+        // Open and close a profitable trade (realized = gross - fee)
+        a.place(ticket(), &s, &q_open, now()).unwrap();
+        let fee = a.positions[0].fee;
+        a.close(1, &q_win, &s, now()).unwrap();
+        let before = a.totals(&s, None).unwrap();
+        let realized = before.realized;
+        assert!(realized > 0);
+        assert_eq!(before.balance, 500_000 + realized);
+
+        // Clear history while keeping balance folds realized PnL into initial
+        a.clear_history(true, &b_win).unwrap();
+        assert!(a.history.is_empty());
+        let after_keep = a.totals(&s, None).unwrap();
+        assert_eq!(after_keep.realized, 0);
+        assert_eq!(after_keep.balance, before.balance);
+        assert_eq!(a.initial, 500_000 + realized);
+
+        // Open a position, realize another trade, then set exact balance accounting for open fee
+        a.place(ticket(), &s, &q_open, now()).unwrap();
+        a.close(2, &q_win, &s, now()).unwrap();
+        a.place(ticket(), &s, &q_open, now()).unwrap();
+        a.set_balance(250_000, &b_open).unwrap();
+        assert_eq!(a.totals(&s, Some(&q_open)).unwrap().balance, 250_000);
+
+        // Cannot lower balance so far that free margin turns negative on open position
+        assert_eq!(a.set_balance(1, &b_open), Err("margin"));
+        assert_eq!(a.totals(&s, Some(&q_open)).unwrap().balance, 250_000);
+
+        // Clear history without keeping balance reverts to initial (minus open fee)
+        let mut b = Account::new();
+        b.place(ticket(), &s, &q_open, now()).unwrap();
+        b.close(1, &q_win, &s, now()).unwrap();
+        let prev_initial = b.initial;
+        b.clear_history(false, &b_win).unwrap();
+        assert!(b.history.is_empty());
+        assert_eq!(b.totals(&s, None).unwrap().balance, prev_initial);
+        assert!(fee >= 0);
+    }
+
+    #[test]
+    fn partial_close_prorates_fee_and_swap_and_bulk_actions_work() {
+        let s = spec();
+        let q_open = quote(300000);
+        let q_tp = quote(301000);
+        let mut a = Account::new();
+        let big_ticket = Ticket {
+            size: 10,
+            ..ticket()
+        };
+        a.place(big_ticket, &s, &q_open, now()).unwrap();
+        a.positions[0].swap = -30;
+        let orig_fee = a.positions[0].fee;
+        let orig_swap = a.positions[0].swap;
+
+        // Invalid partial sizes rejected cleanly
+        assert_eq!(a.partial_close(1, 0, &q_tp, &s, now()), Err("size"));
+        assert_eq!(a.partial_close(1, 10, &q_tp, &s, now()), Err("size"));
+        assert_eq!(a.partial_close(1, 11, &q_tp, &s, now()), Err("size"));
+
+        // Close 3 of 10 hundredths of a lot
+        a.partial_close(1, 3, &q_tp, &s, now()).unwrap();
+        assert_eq!(a.positions.len(), 1);
+        assert_eq!(a.positions[0].order.t.size, 7);
+        assert_eq!(a.history.len(), 1);
+        assert_eq!(a.history[0].reason, "partial");
+        assert_eq!(a.history[0].p.order.t.size, 3);
+        assert_eq!(a.history[0].p.fee + a.positions[0].fee, orig_fee);
+        assert_eq!(a.history[0].p.swap + a.positions[0].swap, orig_swap);
+
+        // Place another position and a pending order, test cancel_all + close_all
+        a.place(ticket(), &s, &q_open, now()).unwrap();
+        a.place(
+            Ticket {
+                limit: Some(295000),
+                ..ticket()
+            },
+            &s,
+            &q_open,
+            now(),
+        )
+        .unwrap();
+        assert_eq!(a.pending.len(), 1);
+        assert_eq!(a.cancel_all(), 1);
+        assert!(a.pending.is_empty());
+
+        let b = book(&s, Some(&q_tp));
+        assert_eq!(a.close_all(&b, now()).unwrap(), 2);
+        assert!(a.positions.is_empty());
+        assert_eq!(a.close_all(&b, now()), Err("unavailable"));
     }
 }

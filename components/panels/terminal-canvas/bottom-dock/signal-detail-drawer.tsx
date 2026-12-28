@@ -308,7 +308,7 @@ export function SignalDetailDrawer({
                         {isVi ? "Simulated" : "Simulated"}
                       </Badge>
                     )}
-                    {!demo && !hasVenueLink && (
+                    {!hasVenueLink && (
                       <Button
                         type="button"
                         variant="outline"
@@ -333,7 +333,15 @@ export function SignalDetailDrawer({
                         }}
                         className="h-5 px-1.5 text-micro gap-1"
                       >
-                        <span>{isVi ? "Chuẩn bị lệnh" : "Prepare Order"}</span>
+                        <span>
+                          {demo
+                            ? isVi
+                              ? "Chuẩn bị lệnh Demo"
+                              : "Prepare Demo"
+                            : isVi
+                              ? "Chuẩn bị lệnh"
+                              : "Prepare Order"}
+                        </span>
                       </Button>
                     )}
                     {!demo && !hasVenueLink && (

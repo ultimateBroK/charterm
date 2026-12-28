@@ -35,7 +35,6 @@ import {
   type Order,
 } from "@/lib/gate/demo";
 import { useDemo } from "@/lib/gate/use-demo";
-import { deskToast } from "@/lib/ui/toaster";
 import { cn } from "@/lib/utils";
 
 type TpSlInputMode = "price" | "points" | "pnl" | "roe";
@@ -594,13 +593,6 @@ export function EditDemoOrder({
                   tp: tpTicks,
                 });
                 if (ok) {
-                  deskToast.success(
-                    vi ? `Đã cập nhật #${id}` : `Updated #${id}`,
-                    {
-                      description: `${order.symbol} · SL ${formatTicks(d, slTicks) || "—"} · TP ${formatTicks(d, tpTicks) || "—"}`,
-                      duration: 3500,
-                    },
-                  );
                   setOpen(false);
                 } else {
                   setError(

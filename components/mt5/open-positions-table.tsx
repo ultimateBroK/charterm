@@ -10,7 +10,7 @@ import {
   leverage as resolveDemoLeverage,
 } from "@/lib/gate/demo";
 import { useState, useMemo, useEffect, memo } from "react";
-import { SearchIcon, LayersIcon, ArrowRightIcon } from "lucide-react";
+import { SearchIcon, LayersIcon, ArrowRightIcon, ScissorsIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
 import type {
   ProprAccountSummary,
@@ -24,6 +24,7 @@ import { getProprBaseUnit, isProprAccount, summarizeVenueVolume } from "@/lib/pr
 import { formatToLocalDateTime, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/panelui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { FOREX_PAIRS, resolveForexSymbol } from "@/lib/forex/instruments";
@@ -1362,19 +1363,116 @@ function TerminalEmptyPositions({
 
 function DemoClose({ id, vi }: { id: number; vi: boolean }) {
   const demo = useDemo();
+  const [partialOpen, setPartialOpen] = useState(false);
   if (!demo) return null;
-  const canClose =
-    !demo.pending &&
-    !demo.offline &&
-    Boolean(demo.snapshot?.marks?.[id]?.live ?? demo.snapshot?.live);
+  const snap = demo.snapshot;
+  const pos = snap?.account.positions.find((p) => p.id === id);
+  const spec = pos ? demoSpecFor(snap, pos.symbol) : null;
+  const mark = snap?.marks?.[id];
+  const isLive = Boolean(mark?.live ?? snap?.live);
+  const canAct = !demo.pending && !demo.offline && isLive;
+
+  const isBuy = pos?.side === "buy";
+  const minDist = Math.max(1, spec?.distance ?? 1);
+  const canBreakEven = Boolean(
+    canAct &&
+      pos &&
+      mark &&
+      pos.sl !== pos.entry &&
+      (mark.exit - pos.entry) * (isBuy ? 1 : -1) >= minDist,
+  );
+  const canPartial = Boolean(canAct && pos && spec && pos.size >= spec.min * 2);
+  const partialSizes = (pct: number) => {
+    if (!pos || !spec) return 0;
+    const raw = Math.floor((pos.size * pct) / 100);
+    const stepped = spec.min + Math.floor((raw - spec.min) / spec.step) * spec.step;
+    if (stepped < spec.min || pos.size - stepped < spec.min) return 0;
+    return stepped;
+  };
+
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-1">
       <EditDemoOrder vi={vi} id={id} />
       <Button
         type="button"
         variant="outline"
         size="xs"
-        disabled={!canClose}
+        disabled={!canBreakEven}
+        title={
+          canBreakEven
+            ? vi
+              ? "Dời SL về hoà vốn (Entry)"
+              : "Move SL to Break-even (Entry)"
+            : vi
+              ? "Chỉ khả dụng khi lệnh đang lãi đủ khoảng cách"
+              : "Available once trade is in profit past min distance"
+        }
+        className="h-6 px-1.5 font-mono text-micro font-semibold border-border/70 text-muted-foreground hover:not-disabled:text-foreground"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (!pos) return;
+          void demo.send({
+            action: "modify",
+            id,
+            limit: null,
+            sl: pos.entry,
+            tp: pos.tp,
+          });
+        }}
+      >
+        BE
+      </Button>
+      {canPartial && (
+        <Popover open={partialOpen} onOpenChange={setPartialOpen}>
+          <PopoverTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                disabled={!canPartial}
+                aria-label={vi ? "Đóng 1 phần" : "Partial close"}
+                title={vi ? "Đóng 1 phần" : "Partial close"}
+                onClick={(event) => event.stopPropagation()}
+                className="size-6 border-border/70 text-muted-foreground hover:not-disabled:text-foreground"
+              />
+            }
+          >
+            <ScissorsIcon className="size-3" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="w-auto p-1.5 flex items-center gap-1"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {([25, 50, 75] as const).map((pct) => {
+              const sz = partialSizes(pct);
+              return (
+                <Button
+                  key={pct}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={!sz || !canAct}
+                  className="h-6 px-2 font-mono text-micro tabular-nums"
+                  onClick={() => {
+                    if (!sz) return;
+                    setPartialOpen(false);
+                    void demo.send({ action: "partial_close", id, size: sz });
+                  }}
+                >
+                  {pct}%
+                </Button>
+              );
+            })}
+          </PopoverContent>
+        </Popover>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        disabled={!canAct}
         className="h-6 px-2.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60"
         onClick={(event) => {
           event.stopPropagation();
