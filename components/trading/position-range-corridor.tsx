@@ -252,28 +252,33 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       m.tpProgressPct !== null
         ? `${Math.round(m.tpProgressPct)}% ${isVi ? "tới TP" : "to TP"}`
         : null;
+    const isPositiveR = (m.rMultiple ?? 0) >= 0;
     return (
       <div
         data-slot="position-corridor"
         data-layout="pro"
-        className={cn("flex flex-col gap-1 sm:gap-1.5 min-w-0 w-full select-none", className)}
+        className={cn("flex flex-col gap-2 min-w-0 w-full select-none", className)}
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs font-mono tabular-nums leading-none">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-mono tabular-nums leading-none">
           <div className="min-w-0">{headerLead}</div>
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="flex items-center gap-2.5 shrink-0 ml-auto">
             {rLabel ? (
               <span
                 className={cn(
-                  "px-1.5 py-1 rounded-md border font-semibold",
-                  (m.rMultiple ?? 0) >= 0
-                    ? "border-bull/45 text-bull"
-                    : "border-bear/45 text-bear",
+                  "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-semibold",
+                  isPositiveR
+                    ? "bg-bull/12 text-bull"
+                    : "bg-bear/12 text-bear",
                 )}
               >
+                <span
+                  className={cn("size-1.5 rounded-full shrink-0", isPositiveR ? "bg-bull" : "bg-bear")}
+                  aria-hidden="true"
+                />
                 {rLabel}
               </span>
             ) : (
-              <span className="px-1.5 py-1 rounded-md border border-border/60 text-muted-foreground">
+              <span className="px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
                 {noSlText}
               </span>
             )}
@@ -281,7 +286,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               <span
                 className={cn(
                   "font-medium",
-                  (m.tpProgressPct ?? 0) < 0 ? "text-bear/90" : "text-foreground",
+                  (m.tpProgressPct ?? 0) < 0 ? "text-bear/90" : "text-foreground/90",
                 )}
               >
                 {proTpLabel}
@@ -290,7 +295,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               <span className="text-muted-foreground/70">{openTpText}</span>
             )}
             {m.plannedRr !== null && (
-              <span className="text-muted-foreground/75">1:{m.plannedRr.toFixed(1)}</span>
+              <span className="text-muted-foreground">1:{m.plannedRr.toFixed(1)}</span>
             )}
           </div>
         </div>
@@ -301,12 +306,13 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
             currentRatio={m.currentRatio}
             isFavorable={m.isFavorable}
             hasSl={m.hasSl}
+            plannedRr={m.plannedRr}
             pro
           />
         ) : (
           <div className="relative h-4 flex items-center">
-            <div className="h-[3px] w-full rounded-full bg-border/45" />
-            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground/70 tracking-wider">
+            <div className="h-[3px] w-full rounded-full bg-border/50" />
+            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground/75">
               {unbracketedText}
             </span>
           </div>
@@ -321,12 +327,16 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 : undefined
             }
           >
-            <span className={cn("font-medium", m.hasSl ? "text-bear" : "text-muted-foreground/50")}>
+            <span className={cn("font-semibold", m.hasSl ? "text-bear" : "text-muted-foreground/50")}>
               {slText} {formatPx(position.sl)}
             </span>
             {(estSlPnl !== null || slDistLabel) && (
-              <span className="text-muted-foreground/80">
-                ({estSlPnl !== null && formatEstimatedPnlUsd(estSlPnl)}
+              <span className="text-muted-foreground">
+                ({estSlPnl !== null && (
+                  <span className={estSlPnl >= 0 ? "text-bull/85" : "text-bear/85"}>
+                    {formatEstimatedPnlUsd(estSlPnl)}
+                  </span>
+                )}
                 {slDistLabel && (
                   <span className={estSlPnl !== null ? "hidden sm:inline" : undefined}>
                     {estSlPnl !== null ? " · " : ""}
@@ -344,12 +354,16 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 : undefined
             }
           >
-            <span className={cn("font-medium", m.hasTp ? "text-bull" : "text-muted-foreground/50")}>
+            <span className={cn("font-semibold", m.hasTp ? "text-bull" : "text-muted-foreground/50")}>
               {tpText} {formatPx(position.tp)}
             </span>
             {(estTpPnl !== null || tpDistLabel) && (
-              <span className="text-muted-foreground/80">
-                ({estTpPnl !== null && formatEstimatedPnlUsd(estTpPnl)}
+              <span className="text-muted-foreground">
+                ({estTpPnl !== null && (
+                  <span className={estTpPnl >= 0 ? "text-bull/85" : "text-bear/85"}>
+                    {formatEstimatedPnlUsd(estTpPnl)}
+                  </span>
+                )}
                 {tpDistLabel && (
                   <span className={estTpPnl !== null ? "hidden sm:inline" : undefined}>
                     {estTpPnl !== null ? " · " : ""}
@@ -516,6 +530,7 @@ function CorridorBar({
   currentRatio,
   isFavorable,
   hasSl,
+  plannedRr = null,
   compact = false,
   pro = false,
 }: {
@@ -523,6 +538,7 @@ function CorridorBar({
   currentRatio: number;
   isFavorable: boolean;
   hasSl: boolean;
+  plannedRr?: number | null;
   compact?: boolean;
   pro?: boolean;
 }) {
@@ -531,25 +547,39 @@ function CorridorBar({
   const entryPct = entryRatio * 100;
   const currentPct = currentRatio * 100;
 
+  // Calibrated integer R-milestone ticks on the pro ruler (e.g. 1R, 2R, 3R for a 1:4.0 trade)
+  const rTicks: number[] = [];
+  if (pro && hasSl && plannedRr !== null && plannedRr >= 1.25) {
+    const maxTick = Math.min(8, Math.floor(plannedRr - 0.12));
+    for (let r = 1; r <= maxTick; r += 1) {
+      const pct = (entryRatio + (r / (1 + plannedRr))) * 100;
+      if (pct > entryPct + 4 && pct < 96) rTicks.push(pct);
+    }
+  }
+
   return (
     <div
       className={cn(
         "relative w-full flex items-center",
-        pro ? "h-4" : compact ? "h-2" : "h-2.5",
+        pro ? "h-5" : compact ? "h-2" : "h-2.5",
       )}
       aria-hidden="true"
     >
-      {/* Track background with subtle SL/TP end caps */}
+      {/* Machined Ruler Track */}
       <div
         className={cn(
-          "relative w-full rounded-full overflow-hidden bg-muted/55 border border-border/40",
-          pro ? "h-[6px] bg-background/60" : compact ? "h-[4px]" : "h-[5px]",
+          "relative w-full rounded-full overflow-hidden",
+          pro
+            ? "h-1.5 bg-muted/65 border border-border/55"
+            : compact
+              ? "h-[4px] bg-muted/55 border border-border/40"
+              : "h-[5px] bg-muted/55 border border-border/40",
         )}
       >
-        {/* Subtle risk zone tint left of entry when SL exists */}
+        {/* Subtle risk zone tint left of entry (SL -> Entry) */}
         {hasSl && (
           <div
-            className="absolute inset-y-0 left-0 bg-bear/[0.08]"
+            className="absolute inset-y-0 left-0 bg-bear/[0.12]"
             style={{ width: `${entryPct}%` }}
           />
         )}
@@ -567,23 +597,51 @@ function CorridorBar({
         />
       </div>
 
-      {/* Entry reference notch */}
+      {/* Calibrated 1R, 2R, 3R milestone tick notches (pro Vernier caliper) */}
+      {pro && rTicks.map((pct, i) => (
+        <span
+          key={i}
+          className="absolute -translate-x-1/2 pointer-events-none flex flex-col items-center"
+          style={{ left: `${pct}%` }}
+        >
+          <span
+            className={cn(
+              "w-px",
+              pct <= currentPct
+                ? "h-2 bg-background/70"
+                : "h-3.5 bg-foreground/28",
+            )}
+          />
+        </span>
+      ))}
+
+      {/* SL & TP endpoint hairline caps (pro layout) */}
+      {pro && (
+        <>
+          <span className="absolute left-0 w-[2px] h-3 rounded-full bg-bear/80 pointer-events-none" />
+          <span className="absolute right-0 w-[2px] h-3 rounded-full bg-bull/80 pointer-events-none" />
+        </>
+      )}
+
+      {/* Entry reference anchor notch */}
       <span
         className={cn(
-          "absolute -translate-x-1/2 rounded-full bg-foreground/70 pointer-events-none",
-          pro ? "w-[2px] h-4 bg-foreground" : compact ? "w-[1.5px] h-2" : "w-[1.5px] h-2.5",
+          "absolute -translate-x-1/2 rounded-full pointer-events-none",
+          pro ? "w-[2px] h-4 bg-foreground/95" : compact ? "w-[1.5px] h-2 bg-foreground/70" : "w-[1.5px] h-2.5 bg-foreground/70",
         )}
         style={{ left: `${entryPct}%` }}
       />
 
-      {/* Current price reticle dot */}
+      {/* Live price reticle marker (flat machined diamond, zero neon glow) */}
       <span
         className={cn(
-          "absolute -translate-x-1/2 rounded-full border border-background pointer-events-none transition-[left] duration-300 ease-out",
-          pro ? "size-3.5 border-2" : compact ? "size-2" : "size-2.5",
-          isFavorable
-            ? "bg-bull shadow-[0_0_6px_color-mix(in_oklab,var(--bull)_65%,transparent)]"
-            : "bg-bear shadow-[0_0_6px_color-mix(in_oklab,var(--bear)_65%,transparent)]",
+          "absolute -translate-x-1/2 pointer-events-none transition-[left] duration-300 ease-out",
+          pro
+            ? "size-3 rotate-45 rounded-[2px] border-2 border-card ring-1 ring-foreground/20"
+            : compact
+              ? "size-2 rounded-full border border-background"
+              : "size-2.5 rounded-full border border-background",
+          isFavorable ? "bg-bull" : "bg-bear",
         )}
         style={{ left: `${currentPct}%` }}
       />
