@@ -4,6 +4,7 @@ import { EditDemoOrder } from "@/components/gate/demo-orders";
 import { useDemo } from "@/lib/gate/use-demo";
 import {
   contractCents,
+  demoSpecFor,
   digits as demoDigits,
   estimateDemoLiqPrice,
   leverage as resolveDemoLeverage,
@@ -224,40 +225,85 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         ? account.balance
         : null;
 
+  const resolveDemoMetrics = (pos: Mt5Position) => {
+    const snap = demo?.snapshot;
+    if (!snap) return null;
+    const rawPos = snap.account.positions.find((p) => p.id === pos.ticket);
+    const spec = demoSpecFor(snap, pos.symbol);
+    if (!rawPos || !spec) return null;
+    const lev = resolveDemoLeverage(snap.account, spec);
+    const marginUsd = contractCents(spec, rawPos.entry, rawPos.size, lev) / 100;
+    const d = rawPos.digits ?? demoDigits(rawPos.symbol);
+    const totals = snap.totals;
+    const markTicks =
+      snap.marks?.[pos.ticket]?.exit ?? Math.round(pos.currentPrice * 10 ** d);
+    const liqTicks =
+      totals && totals.used > 0
+        ? estimateDemoLiqPrice(
+            spec,
+            rawPos.side === "buy",
+            rawPos.entry,
+            markTicks,
+            rawPos.size,
+            totals.equity,
+            totals.used,
+          )
+        : null;
+    return {
+      lev,
+      marginUsd,
+      liqPrice: liqTicks !== null ? (liqTicks / 10 ** d).toFixed(d) : null,
+      swap: pos.swap,
+      feesNet: pos.swap + pos.commission,
+    };
+  };
+
   const columns = useMemo<ColumnDef<Mt5Position>[]>(() => {
     const isTerminal = variant === "terminal";
 
     const baseCols: ColumnDef<Mt5Position>[] = [
-      {
-        id: "ticket",
-        header: m.ticket,
-        accessorKey: "ticket",
-        sortable: true,
-        cell: (pos) => (
-          <span className="font-mono text-muted-foreground text-micro tabular-nums">
-            #{pos.ticket}
-          </span>
-        ),
-      },
+      ...(!demo
+        ? [
+            {
+              id: "ticket",
+              header: m.ticket,
+              accessorKey: "ticket" as const,
+              sortable: true,
+              cell: (pos: Mt5Position) => (
+                <span className="font-mono text-muted-foreground text-micro tabular-nums">
+                  #{pos.ticket}
+                </span>
+              ),
+            },
+          ]
+        : []),
       {
         id: "symbol",
         header: m.symbol,
         accessorKey: "symbol",
         sortable: true,
-        cell: (pos) =>
-          onSelectSymbol ? (
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              onClick={() => onSelectSymbol(pos.symbol)}
-              className="h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary"
-            >
-              {pos.symbol}
-            </Button>
-          ) : (
-            <span className="font-mono font-bold text-foreground">{pos.symbol}</span>
-          ),
+        cell: (pos) => (
+          <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+            {onSelectSymbol ? (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={() => onSelectSymbol(pos.symbol)}
+                className="h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary"
+              >
+                {pos.symbol}
+              </Button>
+            ) : (
+              <span className="font-mono font-bold text-foreground">{pos.symbol}</span>
+            )}
+            {demo && (
+              <span className="font-mono text-micro text-muted-foreground tabular-nums">
+                #{pos.ticket}
+              </span>
+            )}
+          </div>
+        ),
       },
       {
         id: "type",
@@ -268,9 +314,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
       {
         id: "volume",
-        header: isPropr ? (isVi ? "Khối lượng" : "Size") : m.volume,
+        header: demo ? (isVi ? "Khối lg" : "Size") : isPropr ? (isVi ? "Khối lượng" : "Size") : m.volume,
         accessorKey: "volume",
         sortable: true,
+        headerClassName: "whitespace-nowrap",
         cell: (pos) => (
           <VolumeDisplay
             volume={pos.volume}
@@ -332,9 +379,9 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         : []),
       {
         id: "openPrice",
-        header: m.openPrice,
+        header: demo ? (isVi ? "Vào" : "Entry") : m.openPrice,
         accessorKey: "openPrice",
-        headerClassName: isTerminal ? undefined : "hidden sm:table-cell",
+        headerClassName: isTerminal ? "whitespace-nowrap" : "hidden sm:table-cell",
         className: isTerminal ? undefined : "hidden sm:table-cell",
         cell: (pos) => {
           const dec = precision(pos, pos.openPrice);
@@ -347,8 +394,9 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
       {
         id: "currentPrice",
-        header: m.currentPrice,
+        header: demo ? (isVi ? "Giá TT" : "Mark") : m.currentPrice,
         accessorKey: "currentPrice",
+        headerClassName: demo ? "whitespace-nowrap" : undefined,
         cell: (pos) => {
           const dec = precision(pos, pos.currentPrice);
           return (
@@ -366,55 +414,78 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           );
         },
       },
-      {
-        id: "sl",
-        header: m.sl,
-        accessorKey: "sl",
-        headerClassName: isTerminal ? undefined : "hidden md:table-cell",
-        className: isTerminal ? undefined : "hidden md:table-cell",
-        cell: (pos) => {
-          const dec = precision(pos, pos.openPrice);
-          const { estSlPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estSlPnl: null };
-          return (
-            <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
-              <span className="text-bear/85 text-micro">
-                {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
-              </span>
-              {estSlPnl !== null && (
-                <span className={cn("text-micro", estSlPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
-                  {formatEstimatedPnlUsd(estSlPnl)}
-                </span>
-              )}
-            </div>
-          );
-        },
-      },
-      {
-        id: "tp",
-        header: m.tp,
-        accessorKey: "tp",
-        headerClassName: isTerminal ? undefined : "hidden md:table-cell",
-        className: isTerminal ? undefined : "hidden md:table-cell",
-        cell: (pos) => {
-          const dec = precision(pos, pos.openPrice);
-          const { estTpPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estTpPnl: null };
-          return (
-            <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
-              <span className="text-bull/85 text-micro">
-                {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
-              </span>
-              {estTpPnl !== null && (
-                <span className={cn("text-micro", estTpPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
-                  {formatEstimatedPnlUsd(estTpPnl)}
-                </span>
-              )}
-            </div>
-          );
-        },
-      },
+      ...(demo
+        ? [
+            {
+              id: "sltp",
+              header: "SL / TP",
+              headerClassName: "whitespace-nowrap",
+              cell: (pos: Mt5Position) => {
+                const dec = precision(pos, pos.openPrice);
+                return (
+                  <div className="inline-flex flex-col font-mono tabular-nums leading-tight text-micro whitespace-nowrap">
+                    <span className="text-bear/85">
+                      {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
+                    </span>
+                    <span className="text-bull/85">
+                      {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
+                    </span>
+                  </div>
+                );
+              },
+            } satisfies ColumnDef<Mt5Position>,
+          ]
+        : [
+            {
+              id: "sl",
+              header: m.sl,
+              accessorKey: "sl" as const,
+              headerClassName: isTerminal ? undefined : "hidden md:table-cell",
+              className: isTerminal ? undefined : "hidden md:table-cell",
+              cell: (pos: Mt5Position) => {
+                const dec = precision(pos, pos.openPrice);
+                const { estSlPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estSlPnl: null };
+                return (
+                  <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
+                    <span className="text-bear/85 text-micro">
+                      {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
+                    </span>
+                    {estSlPnl !== null && (
+                      <span className={cn("text-micro", estSlPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
+                        {formatEstimatedPnlUsd(estSlPnl)}
+                      </span>
+                    )}
+                  </div>
+                );
+              },
+            },
+            {
+              id: "tp",
+              header: m.tp,
+              accessorKey: "tp" as const,
+              headerClassName: isTerminal ? undefined : "hidden md:table-cell",
+              className: isTerminal ? undefined : "hidden md:table-cell",
+              cell: (pos: Mt5Position) => {
+                const dec = precision(pos, pos.openPrice);
+                const { estTpPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estTpPnl: null };
+                return (
+                  <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
+                    <span className="text-bull/85 text-micro">
+                      {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
+                    </span>
+                    {estTpPnl !== null && (
+                      <span className={cn("text-micro", estTpPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
+                        {formatEstimatedPnlUsd(estTpPnl)}
+                      </span>
+                    )}
+                  </div>
+                );
+              },
+            },
+          ]),
     ];
 
-    if (isTerminal) {
+    if (isTerminal && !demo) {
       baseCols.push({
         id: "corridor",
         header: isVi ? "SL / TP" : "Corridor",
@@ -440,7 +511,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         header: m.openTime,
         accessorKey: "openTime",
         sortable: true,
-        headerClassName: "whitespace-nowrap",
+        headerClassName: demo ? "hidden 2xl:table-cell whitespace-nowrap" : "whitespace-nowrap",
+        className: demo ? "hidden 2xl:table-cell" : undefined,
         cell: (pos) => (
           <TradeChronometer
             openTime={pos.openTime}
@@ -456,10 +528,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
       {
         id: "profit",
-        header: m.floatingPnl,
+        header: demo ? (isVi ? "Lãi/Lỗ" : "PnL") : m.floatingPnl,
         accessorKey: "profit",
         sortable: true,
         align: "right",
+        headerClassName: "whitespace-nowrap",
         cell: (pos) => {
           const pct = equityBase ? (pos.profit / equityBase) * 100 : null;
           return <PnlDisplay value={pos.profit} percent={pct} size="sm" animated />;
@@ -472,68 +545,44 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         {
           id: "margin",
           header: isVi ? "Ký quỹ" : "Margin",
-          headerClassName: "hidden lg:table-cell whitespace-nowrap",
-          className: "hidden lg:table-cell",
+          headerClassName: "whitespace-nowrap",
           cell: (pos) => {
-            const snap = demo.snapshot;
-            const rawPos = snap?.account.positions.find((p) => p.id === pos.ticket);
-            const spec = snap?.spec?.symbol === pos.symbol ? snap.spec : null;
-            if (!rawPos || !spec || !snap) return <span className="text-micro text-muted-foreground">—</span>;
-            const lev = resolveDemoLeverage(snap.account, spec);
-            const marginCents = contractCents(spec, rawPos.entry, rawPos.size, lev);
+            const dm = resolveDemoMetrics(pos);
+            if (!dm) return <span className="text-micro text-muted-foreground">—</span>;
             return (
-              <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
+              <div className="inline-flex flex-col font-mono tabular-nums leading-tight whitespace-nowrap">
                 <span className="text-micro font-semibold text-foreground">
-                  ${(marginCents / 100).toFixed(2)}
+                  ${dm.marginUsd.toFixed(2)}
                 </span>
-                <span className="text-micro text-muted-foreground">1:{lev}</span>
+                <span className="text-micro text-muted-foreground">1:{dm.lev}</span>
               </div>
             );
           },
         },
         {
           id: "liqPrice",
-          header: isVi ? "Giá thanh lý" : "Est. Liq. Price",
-          headerClassName: "hidden xl:table-cell whitespace-nowrap",
-          className: "hidden xl:table-cell",
+          header: isVi ? "Thanh lý" : "Est. Liq.",
+          headerClassName: "whitespace-nowrap",
           cell: (pos) => {
-            const snap = demo.snapshot;
-            const rawPos = snap?.account.positions.find((p) => p.id === pos.ticket);
-            const spec = snap?.spec?.symbol === pos.symbol ? snap.spec : null;
-            const totals = snap?.totals;
-            if (!rawPos || !spec || !totals || totals.used <= 0) {
-              return <span className="text-micro text-muted-foreground">—</span>;
-            }
-            const d = rawPos.digits ?? demoDigits(rawPos.symbol);
-            const markTicks = snap.marks?.[pos.ticket]?.exit ?? Math.round(pos.currentPrice * 10 ** d);
-            const liq = estimateDemoLiqPrice(
-              spec,
-              rawPos.side === "buy",
-              rawPos.entry,
-              markTicks,
-              rawPos.size,
-              totals.equity,
-              totals.used,
-            );
+            const dm = resolveDemoMetrics(pos);
             return (
               <span
-                className="font-mono text-micro tabular-nums text-bear"
+                className="font-mono text-micro tabular-nums text-bear whitespace-nowrap"
                 title={isVi ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)" : "Estimated counterparty price at 50% Stop-Out"}
               >
-                {liq !== null ? (liq / 10 ** d).toFixed(d) : "—"}
+                {dm?.liqPrice ?? "—"}
               </span>
             );
           },
         },
         {
           id: "swapFees",
-          header: isVi ? "Swap / Phí" : "Swap / Realized",
-          headerClassName: "hidden lg:table-cell whitespace-nowrap",
-          className: "hidden lg:table-cell",
+          header: isVi ? "Swap / Phí" : "Swap / Fees",
+          headerClassName: "whitespace-nowrap",
           cell: (pos) => {
             const realizedPos = pos.swap + pos.commission;
             return (
-              <div className="inline-flex flex-col font-mono tabular-nums leading-tight text-micro">
+              <div className="inline-flex flex-col font-mono tabular-nums leading-tight text-micro whitespace-nowrap">
                 <span className="text-muted-foreground">
                   {pos.swap >= 0 ? "+" : "-"}${Math.abs(pos.swap).toFixed(2)}
                 </span>
@@ -546,8 +595,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         },
         {
           id: "actions",
-          header: isVi ? "Thao tác" : "Actions",
+          header: isVi ? "Thao tác" : "Action",
           align: "right",
+          headerClassName: "sticky right-0 z-30 bg-background border-l border-border/40 whitespace-nowrap",
+          className: "sticky right-0 z-10 bg-background border-l border-border/40 whitespace-nowrap",
           cell: (pos) => <DemoClose id={pos.ticket} vi={isVi} />,
         },
       );
@@ -679,15 +730,17 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             const renderPositionSpectrumCard = (
               pos: Mt5Position,
               idx: number,
-              keyPrefix: "m" | "d",
+              keyPrefix: "m" | "d" | "p",
             ) => {
+              const isProbe = keyPrefix === "p";
               const dec = precision(pos, pos.currentPrice);
               const isBuy = pos.type.toUpperCase() === "BUY";
               const delta = getSignedPriceDelta(pos);
-              const equityPct = equityBase ? (pos.profit / equityBase) * 100 : null;
+              const equityPct = equityBase ? (pos.profit / equityBase) : isProbe ? 0.002 : null;
+              const equityPctDisplay = equityPct !== null ? equityPct * 100 : null;
               const netFees = (pos.swap || 0) + (pos.commission || 0);
-              const hasFees = Math.abs(netFees) >= 0.01;
-              const matchedProprPos = proprMatchByTicket.get(pos.ticket);
+              const hasFees = isProbe || Math.abs(netFees) >= 0.01;
+              const matchedProprPos = isProbe ? undefined : proprMatchByTicket.get(pos.ticket);
               const posValue = isPropr
                 ? resolveProprPositionValue({
                     quantity: pos.volume,
@@ -723,15 +776,19 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   <span className="font-medium text-foreground">{pos.openPrice.toFixed(dec)}</span>
                   <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" />
                   <span className="font-bold text-foreground">
-                    <RollingNumber
-                      value={pos.currentPrice}
-                      format={{
-                        minimumFractionDigits: dec,
-                        maximumFractionDigits: dec,
-                        useGrouping: false,
-                      }}
-                      duration={260}
-                    />
+                    {isProbe ? (
+                      pos.currentPrice.toFixed(dec)
+                    ) : (
+                      <RollingNumber
+                        value={pos.currentPrice}
+                        format={{
+                          minimumFractionDigits: dec,
+                          maximumFractionDigits: dec,
+                          useGrouping: false,
+                        }}
+                        duration={260}
+                      />
+                    )}
                   </span>
                   <span
                     className={cn(
@@ -752,16 +809,19 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               return (
                 <article
                   key={
-                    pos.ticket
-                      ? `${keyPrefix}-pos-${pos.ticket}-${idx}`
-                      : `${keyPrefix}-pos-${idx}`
+                    isProbe
+                      ? "p-pos-probe"
+                      : pos.ticket
+                        ? `${keyPrefix}-pos-${pos.ticket}-${idx}`
+                        : `${keyPrefix}-pos-${idx}`
                   }
-                  data-slot="position-deck-row"
+                  data-slot={isProbe ? undefined : "position-deck-row"}
+                  data-dock-probe-card={isProbe ? "true" : undefined}
                   data-layout="two-tier"
-                  onClick={onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
+                  onClick={!isProbe && onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                   className={cn(
                     "group relative shrink-0 overflow-hidden rounded-xl transition-[background-color,border-color,box-shadow] duration-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.4)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
-                    onSelectSymbol ? cn("cursor-pointer", FROSTED_PANEL_CARD_INTERACTIVE) : FROSTED_PANEL_CARD,
+                    !isProbe && onSelectSymbol ? cn("cursor-pointer", FROSTED_PANEL_CARD_INTERACTIVE) : FROSTED_PANEL_CARD,
                   )}
                 >
                   {/* Tier 1: Command Header (identity · hero PnL · actions) */}
@@ -770,7 +830,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:justify-between sm:gap-x-4 sm:gap-y-1 px-2.5 py-1 pl-3 sm:px-3 sm:py-1.5 sm:pl-4 border-b border-border/40 dark:border-white/[0.08] min-w-0"
                   >
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 min-w-0">
-                      {onSelectSymbol ? (
+                      {!isProbe && onSelectSymbol ? (
                         <Button
                           type="button"
                           variant="link"
@@ -784,7 +844,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           {pos.symbol}
                         </Button>
                       ) : (
-                        <span className="font-mono text-sm font-bold tracking-tight text-foreground">
+                        <span className="font-mono text-sm font-bold tracking-tight text-foreground min-h-6 sm:min-h-0 inline-flex items-center">
                           {pos.symbol}
                         </span>
                       )}
@@ -812,14 +872,21 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         <span className="text-border-strong" aria-hidden="true">
                           ·
                         </span>
-                        <TradeChronometer
-                          inline
-                          openTime={pos.openTime}
-                          endTime={nowMs}
-                          serverOffsetHours={serverOffsetHours}
-                          mode="live"
-                          locale={locale}
-                        />
+                        {isProbe ? (
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap leading-none">
+                            <span>01:00:00</span>
+                            <span className="font-sans font-semibold text-bull">Intraday</span>
+                          </span>
+                        ) : (
+                          <TradeChronometer
+                            inline
+                            openTime={pos.openTime}
+                            endTime={nowMs}
+                            serverOffsetHours={serverOffsetHours}
+                            mode="live"
+                            locale={locale}
+                          />
+                        )}
                         <span className="hidden sm:inline text-border-strong" aria-hidden="true">
                           ·
                         </span>
@@ -835,22 +902,22 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           <PnlDisplay
                             value={pos.profit}
                             size="md"
-                            animated
+                            animated={!isProbe}
                             className="font-bold leading-none"
                           />
-                          {equityPct !== null && (
+                          {equityPctDisplay !== null && (
                             <span
                               className={cn(
                                 "text-xs leading-none font-medium",
-                                equityPct > 0
+                                equityPctDisplay > 0
                                   ? "text-bull/85"
-                                  : equityPct < 0
+                                  : equityPctDisplay < 0
                                     ? "text-bear/85"
                                     : "text-muted-foreground",
                               )}
                             >
-                              {equityPct >= 0 ? "+" : ""}
-                              {equityPct.toFixed(2)}% {isVi ? "TK" : "eq"}
+                              {equityPctDisplay >= 0 ? "+" : ""}
+                              {equityPctDisplay.toFixed(2)}% {isVi ? "TK" : "eq"}
                             </span>
                           )}
                         </div>
@@ -870,12 +937,23 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         )}
                       </div>
 
-                      {demo && (
+                      {isProbe ? (
+                        <div className="hidden sm:block shrink-0">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex h-6 items-center rounded-md border border-border/60 px-2 text-micro font-medium">
+                              TP/SL
+                            </span>
+                            <span className="inline-flex h-6 items-center rounded-md border border-bear/35 bg-bear/10 px-2.5 text-micro font-semibold text-bear">
+                              {isVi ? "Đóng" : "Close"}
+                            </span>
+                          </span>
+                        </div>
+                      ) : demo ? (
                         <div className="hidden sm:block shrink-0">
                           <DemoClose id={pos.ticket} vi={isVi} />
                         </div>
-                      )}
-                  {canManageProprPositions && proprAccountId && matchedProprPos && (
+                      ) : null}
+                      {!isProbe && canManageProprPositions && proprAccountId && matchedProprPos && (
                         <div className="hidden sm:block">
                           <ProprPositionActions
                             position={pos}
@@ -913,7 +991,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       data-slot="position-exposure-matrix"
                       className="md:col-span-4 min-w-0 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 content-center gap-x-3 sm:gap-x-4 md:gap-x-5 gap-y-0.5 sm:gap-y-1 px-2.5 py-1 pl-3 sm:px-3 sm:py-1.5 md:pl-4 text-micro sm:text-xs"
                     >
-                      {isPropr && posValue > 0 && (
+                      {!isProbe && isPropr && posValue > 0 && (
                         <div
                           data-slot={keyPrefix === "d" ? "propr-position-value" : undefined}
                           className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block"
@@ -935,7 +1013,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           </div>
                         </div>
                       )}
-                      {isPropr && posMargin > 0 && (
+                      {!isProbe && isPropr && posMargin > 0 && (
                         <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
                           <div className="font-sans text-muted-foreground truncate">
                             {isVi ? "Ký quỹ" : "Margin Used"}
@@ -945,7 +1023,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           </div>
                         </div>
                       )}
-                      {riskAtSl !== null && (
+                      {!isProbe && riskAtSl !== null && (
                         <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
                           <div className="font-sans text-muted-foreground truncate">
                             {isVi ? "Rủi ro tại SL" : "Risk at SL"}
@@ -963,27 +1041,111 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           </div>
                         </div>
                       )}
-                      <div
-                        className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block"
-                        title={`${m.openTime}: ${openedFull}`}
-                      >
-                        <div className="font-sans text-muted-foreground truncate">
-                          {isVi ? "Mở lúc" : "Opened"}
-                        </div>
-                        <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
-                          {openedShort}
-                        </div>
-                      </div>
+                      {(() => {
+                        const demoMetrics = isProbe
+                          ? {
+                              lev: 500,
+                              marginUsd: 59.96,
+                              liqPrice: "2028.75",
+                              swap: 0,
+                              feesNet: -0.6,
+                            }
+                          : demo
+                            ? resolveDemoMetrics(pos)
+                            : null;
+                        return (
+                          <>
+                            {demoMetrics && (
+                              <>
+                                <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
+                                  <div className="font-sans text-muted-foreground truncate">
+                                    {isVi ? "Ký quỹ" : "Margin"}
+                                  </div>
+                                  <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
+                                    ${demoMetrics.marginUsd.toFixed(2)}{" "}
+                                    <span className="text-muted-foreground font-normal">
+                                      1:{demoMetrics.lev}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
+                                  <div className="font-sans text-muted-foreground truncate">
+                                    {isVi ? "Thanh lý" : "Est. Liq."}
+                                  </div>
+                                  <div
+                                    className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-bear shrink-0 sm:truncate"
+                                    title={
+                                      demoMetrics.liqPrice
+                                        ? isVi
+                                          ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)"
+                                          : "Estimated counterparty price at 50% Stop-Out"
+                                        : isVi
+                                          ? "Vốn hiện tại lớn hơn giá trị vị thế (chưa có mức thanh lý > 0)"
+                                          : "Equity covers notional (no liquidation price above 0)"
+                                    }
+                                  >
+                                    {demoMetrics.liqPrice ?? "—"}
+                                  </div>
+                                </div>
+                                <div className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block">
+                                  <div className="font-sans text-muted-foreground truncate">
+                                    {isVi ? "Swap / Phí" : "Swap / Fees"}
+                                  </div>
+                                  <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
+                                    <span className="text-muted-foreground font-normal">
+                                      {demoMetrics.swap >= 0 ? "+" : "-"}${Math.abs(demoMetrics.swap).toFixed(2)}
+                                    </span>
+                                    {" / "}
+                                    <span
+                                      className={
+                                        demoMetrics.feesNet < 0
+                                          ? "text-bear/90"
+                                          : demoMetrics.feesNet > 0
+                                            ? "text-bull/90"
+                                            : "text-muted-foreground"
+                                      }
+                                    >
+                                      {demoMetrics.feesNet >= 0 ? "+" : "-"}${Math.abs(demoMetrics.feesNet).toFixed(2)}
+                                    </span>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                            <div
+                              className="min-w-0 flex items-baseline justify-between gap-1.5 sm:block"
+                              title={`${m.openTime}: ${openedFull}`}
+                            >
+                              <div className="font-sans text-muted-foreground truncate">
+                                {isVi ? "Mở lúc" : "Opened"}
+                              </div>
+                              <div className="sm:mt-0.5 font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground shrink-0 sm:truncate">
+                                {openedShort}
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
                   {/* Mobile Action Footer (below metrics so symbol, PnL, and price ladder read first) */}
-                  {demo && (
+                  {isProbe ? (
+                    <div className="sm:hidden border-t border-border/40 px-2.5 py-1 pl-3">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex h-6 items-center rounded-md border border-border/60 px-2 text-micro font-medium">
+                          TP/SL
+                        </span>
+                        <span className="inline-flex h-6 items-center rounded-md border border-bear/35 bg-bear/10 px-2.5 text-micro font-semibold text-bear">
+                          {isVi ? "Đóng" : "Close"}
+                        </span>
+                      </span>
+                    </div>
+                  ) : demo ? (
                     <div className="sm:hidden border-t border-border/40 px-2.5 py-1 pl-3">
                       <DemoClose id={pos.ticket} vi={isVi} />
                     </div>
-                  )}
-                  {canManageProprPositions && proprAccountId && matchedProprPos && (
+                  ) : null}
+                  {!isProbe && canManageProprPositions && proprAccountId && matchedProprPos && (
                     <div className="sm:hidden border-t border-border/40 px-2.5 py-1 pl-3">
                       <ProprPositionActions
                         position={pos}
@@ -1005,26 +1167,52 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               );
             };
 
+            const probePosition: Mt5Position = {
+              ticket: 1,
+              symbol: "XAUUSD",
+              type: "BUY",
+              volume: 0.1,
+              openPrice: 2998,
+              currentPrice: 3000,
+              sl: 2990,
+              tp: 3015,
+              profit: 20,
+              swap: 0,
+              commission: -0.6,
+              openTime: "2026-12-28 13:51",
+            };
+
             return (
               <DockViewTransition viewKey={effectiveViewMode}>
                 {effectiveViewMode === "deck" ? (
                   <div
                     data-slot="positions-execution-deck"
-                    className="flex flex-1 min-h-0 flex-col overflow-hidden"
+                    className="relative flex flex-1 min-h-0 flex-col overflow-hidden"
                   >
                     {sortedPositions.length === 0 ? (
-                      <TerminalEmptyPositions
-                        hasFilter={effectiveSearchTerm.trim().length > 0}
-                        emptyText={m.noPositions}
-                        isVi={isVi}
-                      />
+                      <>
+                        <TerminalEmptyPositions
+                          hasFilter={effectiveSearchTerm.trim().length > 0}
+                          emptyText={m.noPositions}
+                          isVi={isVi}
+                        />
+                        <div
+                          aria-hidden="true"
+                          inert={true}
+                          className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 p-1 sm:p-1.5"
+                        >
+                          <div data-dock-probe="true" className="flex flex-col gap-1">
+                            {renderPositionSpectrumCard(probePosition, 0, "p")}
+                          </div>
+                        </div>
+                      </>
                     ) : (
                       <div
                         role="region"
                         aria-label={m.openPositionsTitle}
                         tabIndex={0}
                         className={cn(
-                          "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5",
+                          "flex-1 min-h-0 overscroll-contain scrollbar-thin [scrollbar-gutter:stable] p-1 sm:p-1.5",
                           disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
                         )}
                       >
@@ -1043,7 +1231,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     stickyHeader
                     maxHeight="100%"
                     scrollLabel={m.openPositionsTitle}
-          compact={{ fields: ["symbol", "profit"], below: 1100, isVi }}
+          compact={{ fields: ["symbol", "profit"], below: 760, isVi }}
                     data={sortedPositions}
                     columns={columns}
                     rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
@@ -1143,7 +1331,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           stickyHeader
           maxHeight="480px"
           scrollLabel={m.openPositionsTitle}
-          compact={{ fields: ["symbol", "profit"], below: 1100, isVi }}
+          compact={{ fields: ["symbol", "profit"], below: 760, isVi }}
           data={sortedPositions}
           columns={columns}
           rowKey={(p, idx) =>

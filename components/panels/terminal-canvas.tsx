@@ -731,6 +731,7 @@ export function TerminalCanvas({
     handleOpenPositionsTab,
     toggleMaximizeChart,
     syncDockHeightLock,
+    syncMeasuredDefaultDockPx,
   } = useTerminalLayout({
     deskFullscreen,
     chartSettingsOpen,
@@ -821,11 +822,15 @@ export function TerminalCanvas({
     };
   }, []);
 
+  const openOrdersCount = demo
+    ? demo.view.orders.length
+    : isTrackingPropr
+      ? (proprData?.openOrders?.length ?? 0)
+      : 0;
+  const hasAnyOpenTrades = positions.length > 0 || openOrdersCount > 0;
   const activeLockedTradeCount =
     activeBottomTab === "orders"
-      ? demo ? demo.view.orders.length : isTrackingPropr
-        ? (proprData?.openOrders?.length ?? 0)
-        : 0
+      ? openOrdersCount
       : activeBottomTab === "positions"
         ? positions.length
         : 0;
@@ -833,10 +838,22 @@ export function TerminalCanvas({
 
   useEffect(() => {
     const fitsWithoutScroll =
-      syncDockHeightLock(isDockHeightLocked, dockLockedContentPx) &&
+      syncDockHeightLock(isDockHeightLocked, dockLockedContentPx, {
+        preserveHeightOnUnlock: activeBottomTab !== "positions" || hasAnyOpenTrades,
+        useCachedLockHeight: activeBottomTab === "orders" && (positions.length > 0 || openOrdersCount > 0),
+      }) &&
       activeLockedTradeCount <= 1;
     setDockInnerScrollDisabled(fitsWithoutScroll);
-  }, [activeLockedTradeCount, dockLockedContentPx, isDockHeightLocked, syncDockHeightLock]);
+  }, [
+    activeBottomTab,
+    activeLockedTradeCount,
+    dockLockedContentPx,
+    hasAnyOpenTrades,
+    isDockHeightLocked,
+    openOrdersCount,
+    positions.length,
+    syncDockHeightLock,
+  ]);
 
   const layoutControlSlot = useMemo(
     () => (
@@ -1186,6 +1203,7 @@ export function TerminalCanvas({
               isHeightLocked={isDockHeightLocked}
               disableInnerScroll={dockInnerScrollDisabled}
               onLockedContentHeightChange={setDockLockedContentPx}
+              onMeasuredDefaultHeightChange={syncMeasuredDefaultDockPx}
             />
           </div>
         </ResizablePanel>

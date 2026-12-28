@@ -209,7 +209,7 @@ export function useTerminalProprStream({
     if (!demo && !isTrackingPropr && activeBottomTab === "orders") {
       setActiveBottomTab("positions");
     }
-  }, [isTrackingPropr, activeBottomTab]);
+  }, [demo, isTrackingPropr, activeBottomTab, setActiveBottomTab]);
 
   const adaptedPropr = useMemo(() => {
     if (!isTrackingPropr || !proprData) return null;

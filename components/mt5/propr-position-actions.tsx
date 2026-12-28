@@ -21,6 +21,7 @@ import {
   ProprTpSlEditor,
   useProprTpSlState,
 } from "@/components/trading/propr-tpsl-editor";
+import { DirectionBadge, VolumeDisplay } from "@/components/trading/trading-atoms";
 import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
@@ -119,7 +120,7 @@ export function ProprPositionActions({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tpSlOpen]);
 
-  const { estimatedPassPrice, estimatedBreachPrice } = useMemo(() => {
+  const { estimatedPassPrice, estimatedBreachPrice, positionEquity } = useMemo(() => {
     if (proprAccount) {
       const derived = deriveProprLiveMetrics({
         account: proprAccount,
@@ -129,29 +130,35 @@ export function ProprPositionActions({
       const derivedPos = derived.positions.find(
         (p) => p.positionId === proprPosition.positionId,
       );
-      return computePositionPassAndBreachPrices({
-        side,
-        entryPrice,
-        quantityBase: qty,
-        equity: derived.risk.equity,
-        positionUnrealizedPnl: derivedPos?.unrealizedPnl ?? position.profit,
-        dailyLimit: derived.risk.dailyLimit,
-        ddLimit: derived.risk.ddLimit,
-        profitTargetEquity: derived.risk.profitTargetEquity,
-      });
+      return {
+        ...computePositionPassAndBreachPrices({
+          side,
+          entryPrice,
+          quantityBase: qty,
+          equity: derived.risk.equity,
+          positionUnrealizedPnl: derivedPos?.unrealizedPnl ?? position.profit,
+          dailyLimit: derived.risk.dailyLimit,
+          ddLimit: derived.risk.ddLimit,
+          profitTargetEquity: derived.risk.profitTargetEquity,
+        }),
+        positionEquity: derived.risk.equity,
+      };
     }
     const equity = account?.equity ?? 0;
     const initBal = account?.initialBalance ?? equity;
-    return computePositionPassAndBreachPrices({
-      side,
-      entryPrice,
-      quantityBase: qty,
-      equity,
-      positionUnrealizedPnl: position.profit,
-      dailyLimit: (account?.dailyStartingEquity ?? initBal) * 0.97,
-      ddLimit: initBal * 0.94,
-      profitTargetEquity: initBal > 0 ? initBal * 1.1 : null,
-    });
+    return {
+      ...computePositionPassAndBreachPrices({
+        side,
+        entryPrice,
+        quantityBase: qty,
+        equity,
+        positionUnrealizedPnl: position.profit,
+        dailyLimit: (account?.dailyStartingEquity ?? initBal) * 0.97,
+        ddLimit: initBal * 0.94,
+        profitTargetEquity: initBal > 0 ? initBal * 1.1 : null,
+      }),
+      positionEquity: equity,
+    };
   }, [
     proprAccount,
     allProprPositions,
@@ -280,6 +287,11 @@ export function ProprPositionActions({
   };
 
   const dec = assetMeta.priceDecimals;
+  const formatPx = (value: number) =>
+    value.toLocaleString("en-US", {
+      minimumFractionDigits: dec,
+      maximumFractionDigits: dec,
+    });
 
   return (
     <>
@@ -345,98 +357,109 @@ export function ProprPositionActions({
 
       <Dialog open={tpSlOpen} onOpenChange={setTpSlOpen}>
         <Dialog.Content
-          size="sm"
-          variant="plain"
+          size="md"
+          variant="inset"
           onClick={(e) => e.stopPropagation()}
-          className="sm:max-w-[430px]"
+          className="sm:max-w-[460px]"
         >
           <TooltipProvider>
             <Dialog.Header
               title={
-                isVi
-                  ? `TP/SL cho ${assetMeta.base} ${isLong ? "Long" : "Short"}`
-                  : `TP/SL for ${assetMeta.base} ${isLong ? "Long" : "Short"}`
+                <span className="inline-flex items-center gap-2 font-sans text-kpi-sm font-semibold tracking-tight text-foreground">
+                  <span>{isVi ? "Quản trị TP / SL" : "TP / SL"}</span>
+                  {position.ticket > 0 && (
+                    <span className="font-mono text-caption font-medium text-muted-foreground tabular-nums">
+                      #{position.ticket}
+                    </span>
+                  )}
+                </span>
               }
-              className="px-5 pt-5 pb-3.5 bg-muted/15 border-b border-border/80 [&>[data-slot=dialog-title]]:text-base [&>[data-slot=dialog-title]]:font-semibold"
+              description={
+                <span className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-caption">
+                  <span className="font-mono font-semibold text-foreground">
+                    {position.symbol || assetMeta.base}
+                  </span>
+                  <DirectionBadge type={isLong ? "LONG" : "SHORT"} size="xs" />
+                  <VolumeDisplay
+                    volume={qty}
+                    unit={assetMeta.base}
+                    size="xs"
+                    className="font-mono font-medium text-muted-foreground"
+                  />
+                </span>
+              }
             />
 
-            <Dialog.Body className="px-5! py-4! gap-3.5! w-full min-w-0!">
-              {/* 5 Position Telemetry Rows */}
-              <div className="flex flex-col gap-1.5 text-xs w-full min-w-0">
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <span className="text-foreground/70 shrink-0">Size</span>
-                  <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums text-foreground min-w-0 truncate">
-                    <span>
-                      {qty.toFixed(4)} {assetMeta.base}
+            <Dialog.Body>
+              {/* 2-Row PanelUI Crosshair Telemetry Strip */}
+              <div className="rounded-xl border border-border/65 bg-muted/35 dark:bg-white/[0.025] overflow-hidden">
+                <div className="grid grid-cols-3 divide-x divide-border/55 border-b border-border/55">
+                  <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
+                    <span className="font-sans text-micro text-muted-foreground truncate">
+                      {isVi ? "Giá vào" : "Entry"}
                     </span>
-                    <span className={cn("text-micro font-bold uppercase shrink-0", isLong ? "text-bull" : "text-bear")}>
-                      {isLong ? "LONG" : "SHORT"}
+                    <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                      {entryPrice > 0 ? formatPx(entryPrice) : "—"}
                     </span>
-                  </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
+                    <span className="font-sans text-micro text-muted-foreground truncate">
+                      {isVi ? "Giá TT" : "Mark"}
+                    </span>
+                    <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                      {markPrice > 0 ? formatPx(markPrice) : "—"}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
+                    <span className="font-sans text-micro text-muted-foreground truncate">
+                      {isVi ? "Giá trị" : "Value"}
+                    </span>
+                    <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                      {positionValue > 0
+                        ? `$${positionValue.toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`
+                        : "—"}
+                    </span>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <span className="text-foreground/70 shrink-0">
-                    {isVi ? "Giá trị vị thế" : "Position Value"}
-                  </span>
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    {positionValue > 0
-                      ? `$${positionValue.toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}`
-                      : "—"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <span className="text-foreground/70 shrink-0">Entry Price</span>
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    {entryPrice > 0 ? entryPrice.toFixed(dec) : "—"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <span className="text-foreground/70 shrink-0">Mark Price</span>
-                  <span className="font-mono font-semibold tabular-nums text-foreground">
-                    {markPrice > 0 ? markPrice.toFixed(dec) : "—"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <DottedMetricLabel
-                    label="Estimated Pass Price"
-                    className="text-foreground/70"
-                    tooltip={
-                      isVi
-                        ? "Mức giá ước tính giúp tài khoản chạm mục tiêu lợi nhuận (Profit Target)."
-                        : "Estimated price where your account equity reaches the challenge profit target."
-                    }
-                  />
-                  <span className="font-mono font-semibold tabular-nums text-bull">
-                    {estimatedPassPrice != null ? estimatedPassPrice.toFixed(dec) : "—"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 min-w-0">
-                  <DottedMetricLabel
-                    label="Estimated Breach Price"
-                    className="text-foreground/70"
-                    tooltip={
-                      isVi
-                        ? "Mức giá ước tính chạm giới hạn Daily Loss hoặc Max Drawdown."
-                        : "Estimated mark price where account equity breaches your tighter daily or max drawdown limit."
-                    }
-                  />
-                  <span className="font-mono font-semibold tabular-nums text-bear">
-                    {estimatedBreachPrice != null ? estimatedBreachPrice.toFixed(dec) : "—"}
-                  </span>
+                <div className="grid grid-cols-2 divide-x divide-border/55">
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 min-w-0 text-micro">
+                    <DottedMetricLabel
+                      label={isVi ? "Giá đạt mục tiêu" : "Est. Pass"}
+                      className="text-muted-foreground truncate"
+                      tooltip={
+                        isVi
+                          ? "Mức giá ước tính giúp tài khoản chạm mục tiêu lợi nhuận (Profit Target)."
+                          : "Estimated price where your account equity reaches the challenge profit target."
+                      }
+                    />
+                    <span className="font-mono font-semibold tabular-nums text-bull shrink-0">
+                      {estimatedPassPrice != null ? formatPx(estimatedPassPrice) : "—"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-1.5 min-w-0 text-micro">
+                    <DottedMetricLabel
+                      label={isVi ? "Giá vi phạm" : "Est. Breach"}
+                      className="text-muted-foreground truncate"
+                      tooltip={
+                        isVi
+                          ? "Mức giá ước tính chạm giới hạn Daily Loss hoặc Max Drawdown."
+                          : "Estimated mark price where account equity breaches your tighter daily or max drawdown limit."
+                      }
+                    />
+                    <span className="font-mono font-semibold tabular-nums text-bear shrink-0">
+                      {estimatedBreachPrice != null ? formatPx(estimatedBreachPrice) : "—"}
+                    </span>
+                  </div>
                 </div>
               </div>
 
               {actionError && (
-                <Alert variant="plain" tone="destructive" className="text-micro w-full">
-                  <Alert.Description className="text-micro">{actionError}</Alert.Description>
+                <Alert variant="plain" tone="destructive">
+                  <Alert.Icon />
+                  <Alert.Description className="text-caption">{actionError}</Alert.Description>
                 </Alert>
               )}
 
@@ -448,28 +471,29 @@ export function ProprPositionActions({
                 refPrice={entryPrice > 0 ? entryPrice : markPrice}
                 quantityBase={qty}
                 assetMeta={assetMeta}
+                equityUsd={positionEquity}
+                markPrice={markPrice}
                 isVi={isVi}
               />
             </Dialog.Body>
 
-            <Dialog.Footer className="px-5 py-3.5 border-t border-border/80 bg-muted/30">
+            <Dialog.Footer>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                {isVi ? "Hủy" : "Cancel"}
+              </Dialog.Close>
               <Button
                 type="button"
-                variant="default"
-                size="md"
-                fullWidth
                 loading={savingTpSl}
                 disabled={savingTpSl}
                 onClick={() => void handleConfirmTpSl()}
-                className="h-10 bg-foreground text-background hover:not-disabled:bg-foreground/90 font-semibold rounded-xl"
               >
                 {savingTpSl
                   ? isVi
                     ? "Đang lưu..."
-                    : "Confirming..."
+                    : "Saving..."
                   : isVi
-                    ? "Xác nhận"
-                    : "Confirm"}
+                    ? "Lưu thay đổi"
+                    : "Save changes"}
               </Button>
             </Dialog.Footer>
           </TooltipProvider>

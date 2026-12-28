@@ -266,11 +266,11 @@ export function TradingTable<T>({
           role: scrollLabel ? "region" : undefined,
           "aria-label": scrollLabel,
         }}
-        className={cn(className)}
+        className={cn(isPinned && "border-separate border-spacing-0", className)}
       >
         <TableHeader
           className={cn(
-            isPinned && "sticky top-0 z-10",
+            isPinned && "sticky top-0 z-30",
             isTerminal
               ? cn("border-b border-border/40 [&_tr]:border-b-0", isPinned ? "bg-background" : "bg-muted/30")
               : cn("border-b border-border/60", isPinned ? "bg-card" : "bg-muted/50"),
@@ -351,7 +351,7 @@ export function TradingTable<T>({
           </TableRow>
         </TableHeader>
 
-        <TableBody ref={tableBodyRef}>
+        <TableBody ref={tableBodyRef} className={cn(isPinned && "relative z-0")}>
           {sortedData.length === 0 ? (
             <TableRow className="hover:bg-transparent">
               <TableCell

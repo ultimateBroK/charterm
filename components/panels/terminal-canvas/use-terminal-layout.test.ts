@@ -50,10 +50,44 @@ describe("single-order dock default height parity", () => {
       resolve(process.cwd(), "components/panels/terminal-canvas/bottom-dock/orders-tab.tsx"),
       "utf8",
     );
-    expect(dockSrc).toContain('activeTab !== "positions" || positions.length === 0');
+    expect(dockSrc).toContain("isLockEligible = !isChartMaximized && activeTab === \"positions\" && positions.length > 0");
+    expect(dockSrc).toContain('[data-dock-probe="true"]');
+    expect(dockSrc).toContain("dockBorderY + headerH + innerH");
     expect(ordersTabSrc).toContain("overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto");
     expect(dockSrc).toContain("lastDeckHeightByCountRef");
     expect(dockSrc).toContain("resolveDefaultSingleOrderDockPx(isPhone)");
     expect(dockSrc).toContain("Math.max(tableTotalH, cachedDeckH)");
+  });
+
+  it("keeps dock height consistent when switching between tabs while trades are open", () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+      },
+    };
+    try {
+      saveSingleOrderDockPx(168, false);
+      expect(resolveDefaultSingleOrderDockPx(false)).toBe(168);
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+
+    const layoutSrc = readFileSync(
+      resolve(process.cwd(), "components/panels/terminal-canvas/use-terminal-layout.ts"),
+      "utf8",
+    );
+    const canvasSrc = readFileSync(
+      resolve(process.cwd(), "components/panels/terminal-canvas.tsx"),
+      "utf8",
+    );
+    expect(layoutSrc).toContain("preserveHeightOnUnlock?: boolean");
+    expect(layoutSrc).toContain("useCachedLockHeight?: boolean");
+    expect(layoutSrc).toContain("!options?.preserveHeightOnUnlock");
+    expect(layoutSrc).toContain('action === "expand" && lockedTargetPxRef.current');
+    expect(canvasSrc).toContain("preserveHeightOnUnlock: activeBottomTab !== \"positions\" || hasAnyOpenTrades");
+    expect(canvasSrc).toContain("useCachedLockHeight: activeBottomTab === \"orders\" && (positions.length > 0 || openOrdersCount > 0)");
   });
 });

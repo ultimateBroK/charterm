@@ -109,6 +109,7 @@ export interface TerminalBottomDockProps {
   isHeightLocked?: boolean;
   disableInnerScroll?: boolean;
   onLockedContentHeightChange?: (heightPx: number | null) => void;
+  onMeasuredDefaultHeightChange?: (heightPx: number) => void;
 }
 
 function loadSavedViewMode(): PositionsViewMode {
@@ -150,9 +151,24 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   isHeightLocked = false,
   disableInnerScroll = false,
   onLockedContentHeightChange,
+  onMeasuredDefaultHeightChange,
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
   const demo=useDemo();
+  const isDemoMode = Boolean(demo);
+  const prevDemoModeRef = useRef(isDemoMode);
+  const [modeEnterTick, setModeEnterTick] = useState(0);
+  useEffect(() => {
+    if (prevDemoModeRef.current !== isDemoMode) {
+      prevDemoModeRef.current = isDemoMode;
+      const reduced =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      if (!reduced) {
+        setModeEnterTick((n) => n + 1);
+      }
+    }
+  }, [isDemoMode]);
   const isPropr = isProprAccount(account) || Boolean(proprAccountId);
   const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>("deck");
   const [historyOutcomeFilter, setHistoryOutcomeFilter] = useState<"all" | "win" | "loss">("all");
@@ -217,47 +233,78 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   }, [desktopSearchOpen]);
 
   useEffect(() => {
-    if (!onLockedContentHeightChange) return;
-    if (isChartMaximized || activeTab !== "positions" || positions.length === 0) {
-      onLockedContentHeightChange(null);
-      return;
+    if (!onLockedContentHeightChange && !onMeasuredDefaultHeightChange) return;
+    const isLockEligible = !isChartMaximized && activeTab === "positions" && positions.length > 0;
+    if (!isLockEligible) {
+      onLockedContentHeightChange?.(null);
     }
+    if (isChartMaximized) return;
 
     let rafId: number | null = null;
+    const measureCardHeight = (el: HTMLElement): number => {
+      const parent = el.parentElement;
+      const cs = parent && typeof window !== "undefined" ? window.getComputedStyle(parent) : null;
+      const padTop = cs ? parseFloat(cs.paddingTop) || 0 : 0;
+      const padBottom = cs ? parseFloat(cs.paddingBottom) || 0 : 0;
+      const firstCard = el.firstElementChild as HTMLElement | null;
+      const singleCardH = firstCard
+        ? firstCard.getBoundingClientRect().height
+        : el.getBoundingClientRect().height;
+      return padTop + singleCardH + padBottom;
+    };
+
     const reportHeight = () => {
       const headerEl = dockHeaderRef.current;
       const bodyEl = dockBodyRef.current;
       if (!headerEl || !bodyEl) return;
 
+      const dockEl = headerEl.parentElement;
+      const dockBorderY = dockEl ? Math.max(0, dockEl.offsetHeight - dockEl.clientHeight) : 2;
       const headerH = headerEl.getBoundingClientRect().height;
       const isPhone =
         typeof window !== "undefined" &&
         isPhoneLayoutViewport(window.innerWidth, window.innerHeight);
       const bucketKey = `${isPhone ? "phone" : "desk"}:1`;
       const measureEl = bodyEl.querySelector<HTMLElement>('[data-dock-measure="true"]');
+      const probeEl = bodyEl.querySelector<HTMLElement>('[data-dock-probe="true"]');
+
+      // Always keep default empty dock height synced to the live card probe when empty.
+      if (!measureEl && probeEl && onMeasuredDefaultHeightChange) {
+        const innerProbeH = measureCardHeight(probeEl);
+        if (innerProbeH > 0) {
+          const probeTotalH = Math.ceil(dockBorderY + headerH + innerProbeH);
+          const cachedDeckH = lastDeckHeightByCountRef.current.get(bucketKey);
+          const stableH =
+            cachedDeckH && Math.abs(cachedDeckH - probeTotalH) <= 2
+              ? cachedDeckH
+              : probeTotalH;
+          lastDeckHeightByCountRef.current.set(bucketKey, stableH);
+          onMeasuredDefaultHeightChange(stableH);
+        }
+        return;
+      }
+
+      if (!isLockEligible || !onLockedContentHeightChange) return;
+
       let innerH = 0;
       if (measureEl) {
-        const parent = measureEl.parentElement;
-        const cs = parent && typeof window !== "undefined" ? window.getComputedStyle(parent) : null;
-        const padTop = cs ? parseFloat(cs.paddingTop) || 0 : 0;
-        const measureCs = typeof window !== "undefined" ? window.getComputedStyle(measureEl) : null;
-        const gapY = measureCs ? parseFloat(measureCs.rowGap || measureCs.gap) || 0 : 0;
-        const firstCard = measureEl.firstElementChild as HTMLElement | null;
-        const singleCardH = firstCard
-          ? firstCard.getBoundingClientRect().height
-          : measureEl.getBoundingClientRect().height;
-        const hasMore = measureEl.children.length > 1;
-        // Keep a subtle bottom cushion without exposing the next card's border/content.
-        const padBottom = hasMore
-          ? Math.max(0, gapY - 1)
-          : cs
-            ? parseFloat(cs.paddingBottom) || 0
-            : 0;
-        innerH = padTop + singleCardH + padBottom;
+        const cachedDeckH = lastDeckHeightByCountRef.current.get(bucketKey);
+        // Keep dock height strictly stationary once locked for this viewport bucket
+        // so adding/updating multiple orders never shifts the dock.
+        if (measureEl.children.length > 1 && cachedDeckH) {
+          onLockedContentHeightChange(cachedDeckH);
+          return;
+        }
+        innerH = measureCardHeight(measureEl);
         if (innerH > 0) {
-          const deckTotalH = Math.floor(headerH + innerH + 1);
-          lastDeckHeightByCountRef.current.set(bucketKey, deckTotalH);
-          onLockedContentHeightChange(deckTotalH);
+          const deckTotalH = Math.ceil(dockBorderY + headerH + innerH);
+          const stableH =
+            cachedDeckH && Math.abs(cachedDeckH - deckTotalH) <= 2
+              ? cachedDeckH
+              : deckTotalH;
+          lastDeckHeightByCountRef.current.set(bucketKey, stableH);
+          onMeasuredDefaultHeightChange?.(stableH);
+          onLockedContentHeightChange(stableH);
         }
         return;
       }
@@ -271,7 +318,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
       const cachedDeckH =
         lastDeckHeightByCountRef.current.get(bucketKey) ??
         resolveDefaultSingleOrderDockPx(isPhone);
-      const tableTotalH = innerH > 0 ? Math.ceil(headerH + innerH + 8) : 0;
+      const tableTotalH = innerH > 0 ? Math.ceil(dockBorderY + headerH + innerH + 6) : 0;
       const targetH = Math.max(tableTotalH, cachedDeckH);
       if (targetH > 0) {
         onLockedContentHeightChange(targetH);
@@ -299,8 +346,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     if (dockBodyRef.current) {
       ro.observe(dockBodyRef.current);
       const measureEl = dockBodyRef.current.querySelector<HTMLElement>('[data-dock-measure="true"]');
+      const probeEl = dockBodyRef.current.querySelector<HTMLElement>('[data-dock-probe="true"]');
       const tableEl = dockBodyRef.current.querySelector<HTMLElement>("table");
       if (measureEl) ro.observe(measureEl);
+      else if (probeEl) ro.observe(probeEl);
       else if (tableEl) ro.observe(tableEl);
     }
 
@@ -311,7 +360,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
   }, [
     activeTab,
     isChartMaximized,
+    isDemoMode,
     onLockedContentHeightChange,
+    onMeasuredDefaultHeightChange,
     openOrders?.length,
     positions.length,
     positionsViewMode,
@@ -628,7 +679,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           count: signals.length,
         },
       ] as const,
-    [isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length, signals.length],
+    [demo, isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length, signals.length],
   );
 
   return (
@@ -913,10 +964,10 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             )}
 
             {!isChartMaximized && activeTab === "orders" && (filteredOpenOrders.length > 0 || orderCancelError || isHeightLocked) && (
-              <div className="hidden sm:flex items-center gap-2 min-w-0 shrink-0">
+              <div className="hidden sm:flex items-center gap-2 min-w-0 shrink-0 h-full">
                 <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
                 {filteredOpenOrders.length > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-border/55 bg-background/45 px-2 py-0.5 font-mono text-micro tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">
+                  <span className="inline-flex h-5 items-center gap-1.5 rounded-md border border-border/55 bg-background/45 px-2 font-mono text-micro leading-none tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">
                     <span>
                       Limit <strong className="text-foreground font-semibold">{openOrdersLimitCount}</strong>
                     </span>
@@ -948,7 +999,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             )}
 
             {!isChartMaximized && activeTab === "history" && (filteredHistory.length > 0 || historyOutcomeFilter !== "all") && (
-              <div className="hidden sm:flex items-center gap-2 shrink-0 whitespace-nowrap">
+              <div className="hidden sm:flex items-center gap-2 shrink-0 whitespace-nowrap h-full">
                 <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
                 {historyOutcomeFilter !== "all" && (
                   <Button
@@ -1153,55 +1204,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     {isVi ? "Nâng cao" : "Advanced"}
                   </button>
                 </div>
-
-                {/* Positions, Orders & History Layout Switcher */}
-                {(activeTab === "positions" || activeTab === "orders" || activeTab === "history") && (
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
-                    <span className="text-micro font-semibold text-foreground">
-                      {activeTab === "orders"
-                        ? isVi
-                          ? "Chế độ lệnh chờ"
-                          : "Orders View"
-                        : activeTab === "history"
-                          ? isVi
-                            ? "Chế độ lịch sử"
-                            : "History View"
-                          : isVi
-                            ? "Chế độ vị thế"
-                            : "Positions View"}
-                    </span>
-                    <ButtonGroup aria-label={isVi ? "Chế độ hiển thị" : "Dock view mode"}>
-                      <Button
-                        type="button"
-                        variant={positionsViewMode === "deck" ? "secondary" : "outline"}
-                        size="xs"
-                        aria-pressed={positionsViewMode === "deck"}
-                        onClick={() => handleViewModeChange("deck")}
-                        className={cn(
-                          "h-6 px-2 gap-1 text-micro",
-                          positionsViewMode === "deck" && "text-primary font-semibold",
-                        )}
-                      >
-                        <Rows3Icon className="size-3" />
-                        <span>Deck</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant={positionsViewMode === "table" ? "secondary" : "outline"}
-                        size="xs"
-                        aria-pressed={positionsViewMode === "table"}
-                        onClick={() => handleViewModeChange("table")}
-                        className={cn(
-                          "h-6 px-2 gap-1 text-micro",
-                          positionsViewMode === "table" && "text-primary font-semibold",
-                        )}
-                      >
-                        <Table2Icon className="size-3" />
-                        <span>{isVi ? "Bảng" : "Table"}</span>
-                      </Button>
-                    </ButtonGroup>
-                  </div>
-                )}
 
                 {/* History Outcome Filter */}
                 {activeTab === "history" && (
@@ -1436,16 +1438,43 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
           </div>
         </div>
 
-        {/* Mobile-only Compact Telemetry Strip */}
+        {/* Mobile-only Compact Telemetry Strip (stays open on every tab for uniform dock height) */}
         <CollapsibleContent
-          open={!isChartMaximized && activeTab !== "signals"}
+          open={!isChartMaximized}
           className="sm:hidden"
           innerClassName={cn(
-            "flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[26px] border-t border-border-subtle dark:border-white/[0.08] text-micro text-muted-foreground",
+            "flex items-center justify-between gap-2 px-2.5 py-0.5 min-h-[32px] border-t border-border-subtle dark:border-white/[0.08] text-micro text-muted-foreground",
             FROSTED_PANEL_CHROME,
           )}
         >
-            {activeTab === "news" ? (
+            {activeTab === "signals" ? (
+              <>
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span className="text-foreground font-semibold truncate">
+                    {isVi ? "Tín hiệu" : "Signals"}
+                  </span>
+                  <span className="font-mono tabular-nums text-muted-foreground shrink-0">
+                    {signals.length}
+                  </span>
+                  <span className="text-border/60 shrink-0">·</span>
+                  <span className="font-mono tabular-nums truncate">{symbol}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-pressed={showMobileSearch}
+                  aria-label={isVi ? "Tìm tín hiệu" : "Search signals"}
+                  onClick={() => setMobileSearchOpen((prev) => !prev)}
+                  className={cn(
+                    "size-7 rounded-md shrink-0 text-muted-foreground",
+                    showMobileSearch && "bg-primary/10 text-primary",
+                  )}
+                >
+                  <SearchIcon className="size-3.5" />
+                </Button>
+              </>
+            ) : activeTab === "news" ? (
               <>
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <span
@@ -1597,7 +1626,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   </span>
                   <span className="text-muted-foreground/50">·</span>
                   <span>
-                    {isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
+                    {demo ? "Stop" : isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
                   </span>
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
@@ -1803,6 +1832,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
             ref={dockBodyRef}
             data-slot="dock-body"
             data-phase={dockDoor.phase}
+            data-mode-entering={modeEnterTick > 0 ? "true" : undefined}
             onTransitionEnd={dockDoor.onTransitionEnd}
             aria-hidden={dockDoor.phase === "closed" || undefined}
             inert={dockDoor.phase === "closed" ? true : undefined}
@@ -1814,6 +1844,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               dockDoor.phase === "closed" && "invisible pointer-events-none",
             )}
           >
+            <div
+              onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget) setModeEnterTick(0);
+              }}
+              className={cn(
+                "flex flex-col flex-1 min-h-0 h-full w-full overflow-hidden",
+                modeEnterTick > 0 &&
+                  "animate-[charterm-mode-enter_240ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+              )}
+            >
           {activeTab === "positions" && (
             <PositionsTab
               positions={positions}
@@ -1841,6 +1881,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                 deck={positionsViewMode === "deck"}
                 ids={filteredOpenOrders.map((o) => o.orderId)}
                 orderCardClassName={FROSTED_PANEL_CARD_INTERACTIVE}
+                disableInnerScroll={disableInnerScroll}
               />
             ) : <OrdersTab
               isVi={isVi}
@@ -1855,6 +1896,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               onCancelOrder={handleCancelProprOrder}
               onSelectSymbol={onSelectSymbol}
               orderCardClassName={FROSTED_PANEL_CARD_INTERACTIVE}
+              disableInnerScroll={disableInnerScroll}
             />
           )}
 
@@ -1901,6 +1943,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
               onSelectSymbol={onSelectSymbol}
             />
           )}
+            </div>
           </div>
         )}
       </div>

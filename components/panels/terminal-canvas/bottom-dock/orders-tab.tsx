@@ -56,6 +56,7 @@ export interface OrdersTabProps {
   onCancelOrder: (orderId: string) => Promise<void>;
   onSelectSymbol: (symbol: string) => void;
   orderCardClassName: string;
+  disableInnerScroll?: boolean;
 }
 
 export function OrdersTab({
@@ -71,6 +72,7 @@ export function OrdersTab({
   onCancelOrder,
   onSelectSymbol,
   orderCardClassName,
+  disableInnerScroll = false,
 }: OrdersTabProps) {
   const openOrderColumns = useMemo<ColumnDef<ProprOrder>[]>(
     () => [
@@ -778,7 +780,8 @@ export function OrdersTab({
                 aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
                 tabIndex={0}
                 className={cn(
-                  "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto",
+                  "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto [scrollbar-gutter:stable]",
+                  disableInnerScroll && "overflow-y-hidden",
                 )}
               >
                 <div data-dock-measure="true" className="flex flex-col gap-1">

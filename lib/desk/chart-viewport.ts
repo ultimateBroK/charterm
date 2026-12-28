@@ -127,7 +127,7 @@ export const PHONE_CHROME_PAD = "desk-phone-pad";
 export const PHONE_CHROME_MIN0 = "desk-phone-min0";
 export const PHONE_CHROME_TOOLBAR = "desk-phone-toolbar";
 
-/** The plot keeps the majority of a short or narrow group. */
-export function chartPanelMinSize(width: number, height: number): "58%" | "40%" {
-  return isPhoneLayoutViewport(width, height) ? "58%" : "40%";
+/** The plot keeps the majority of a short or narrow group while fitting a single position card. */
+export function chartPanelMinSize(width: number, height: number): "55%" | "40%" {
+  return isPhoneLayoutViewport(width, height) ? "55%" : "40%";
 }

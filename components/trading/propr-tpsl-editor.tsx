@@ -19,6 +19,7 @@ import {
   type PartialTpSlRow,
   type RrRewardUnit,
 } from "@/components/shell/context-rail/propr-order-math";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Field } from "@/components/panelui/field";
 import { Frame } from "@/components/panelui/frame";
@@ -763,6 +764,8 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
   refPrice,
   quantityBase,
   assetMeta,
+  equityUsd = 0,
+  markPrice = 0,
   isVi = false,
 }: {
   state: ProprTpSlState;
@@ -771,14 +774,17 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
   refPrice: number;
   quantityBase: number;
   assetMeta: ProprTpSlAssetMeta;
+  equityUsd?: number;
+  markPrice?: number;
   isVi?: boolean;
 }) {
   const isBuy = side === "buy";
+  const dir = isBuy ? 1 : -1;
   const isPos = variant === "position";
   const isCompact = !isPos;
   const numericInputClass = isCompact
-    ? "h-5! px-0! font-sans text-body font-semibold tabular-nums tracking-tight text-foreground"
-    : "h-5! px-0! font-mono text-xs tabular-nums";
+    ? "h-5! px-0! font-sans text-body font-semibold tabular-nums tracking-tight text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+    : "h-5! px-0! font-mono text-xs font-semibold tabular-nums text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60";
   const shouldReduceMotion = useReducedMotion();
   const smoothEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -803,6 +809,162 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
       }),
     [side, refPrice, state.slTriggerInput, quantityBase],
   );
+
+  const activeSlNum = Number(state.slTriggerInput);
+  const activeTpNum = Number(state.tpTriggerInput);
+  const hasValidSlRisk =
+    refPrice > 0 &&
+    Number.isFinite(activeSlNum) &&
+    activeSlNum > 0 &&
+    (refPrice - activeSlNum) * dir > 0;
+  const canBreakEven =
+    isPos &&
+    refPrice > 0 &&
+    markPrice > 0 &&
+    (markPrice - refPrice) * dir > Math.pow(10, -assetMeta.priceDecimals);
+
+  const entireRrRatio =
+    entireSlMetrics &&
+    entireTpMetrics &&
+    entireSlMetrics.estPnl < 0 &&
+    entireTpMetrics.estPnl > 0
+      ? entireTpMetrics.estPnl / -entireSlMetrics.estPnl
+      : null;
+
+  const applyEquityPreset = (kind: "sl" | "tp", equityPct: number) => {
+    if (refPrice <= 0 || quantityBase <= 0 || equityUsd <= 0) return;
+    const budgetUsd = (equityUsd * equityPct) / 100;
+    const deltaPx = budgetUsd / quantityBase;
+    const target = refPrice + (kind === "tp" ? dir : -dir) * deltaPx;
+    if (!Number.isFinite(target) || target <= 0) return;
+    const formatted = target.toFixed(assetMeta.priceDecimals);
+    if (kind === "sl") state.handleSlTriggerChange(formatted);
+    else state.handleTpTriggerChange(formatted);
+  };
+
+  const applyRMultiplePreset = (multiple: number) => {
+    if (!hasValidSlRisk) return;
+    const riskDist = (refPrice - activeSlNum) * dir;
+    const target = refPrice + dir * riskDist * multiple;
+    if (!Number.isFinite(target) || target <= 0) return;
+    state.handleTpTriggerChange(target.toFixed(assetMeta.priceDecimals));
+  };
+
+  const renderRiskRewardLadder = (
+    slPx: number | null,
+    tpPx: number | null,
+    rr: number | null,
+  ) => {
+    const validSl = slPx !== null && Number.isFinite(slPx) && slPx > 0 ? slPx : null;
+    const validTp = tpPx !== null && Number.isFinite(tpPx) && tpPx > 0 ? tpPx : null;
+    if (refPrice <= 0 || (validSl === null && validTp === null)) return null;
+    const pts = [refPrice];
+    if (validSl !== null) pts.push(validSl);
+    if (validTp !== null) pts.push(validTp);
+    const min = Math.min(...pts);
+    const max = Math.max(...pts);
+    const span = Math.max(max - min, Math.pow(10, -assetMeta.priceDecimals) * 10);
+    const pad = span * 0.08;
+    const lo = min - pad;
+    const hi = max + pad;
+    const pct = (v: number) => Math.max(2, Math.min(98, ((v - lo) / (hi - lo)) * 100));
+    const entryPct = pct(refPrice);
+    const slPct = validSl !== null ? pct(validSl) : null;
+    const tpPct = validTp !== null ? pct(validTp) : null;
+    const rrRounded = rr !== null && Number.isFinite(rr) ? Math.round(rr * 100) : null;
+    return (
+      <div className="space-y-1.5 rounded-xl border border-border/60 bg-muted/25 dark:bg-white/[0.02] px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2 text-micro">
+          <span className="font-sans font-medium text-muted-foreground">
+            {isVi ? "Tỷ lệ Rủi ro / Lợi nhuận" : "Risk / Reward"}
+          </span>
+          {rr !== null && rrRounded !== null ? (
+            <Badge
+              variant={
+                rrRounded >= 200
+                  ? "success"
+                  : rrRounded >= 100
+                    ? "secondary"
+                    : "warning"
+              }
+              size="sm"
+              className="h-4.5 px-1.5 font-mono tabular-nums text-micro"
+            >
+              1:{rr.toFixed(2)}
+            </Badge>
+          ) : (
+            <span className="font-mono text-muted-foreground">—</span>
+          )}
+        </div>
+        <div className="relative flex h-3 items-center" aria-hidden="true">
+          <div className="relative h-1.5 w-full rounded-full bg-border/60 overflow-hidden">
+            {slPct !== null && (
+              <div
+                className="absolute inset-y-0 bg-bear/70"
+                style={{
+                  left: `${Math.min(slPct, entryPct)}%`,
+                  width: `${Math.abs(entryPct - slPct)}%`,
+                }}
+              />
+            )}
+            {tpPct !== null && (
+              <div
+                className="absolute inset-y-0 bg-bull/75"
+                style={{
+                  left: `${Math.min(tpPct, entryPct)}%`,
+                  width: `${Math.abs(tpPct - entryPct)}%`,
+                }}
+              />
+            )}
+          </div>
+          <span
+            className="absolute h-3 w-0.5 -translate-x-1/2 rounded-full bg-foreground/80"
+            style={{ left: `${entryPct}%` }}
+            title="Entry"
+          />
+          {slPct !== null && (
+            <span
+              className="absolute size-2.5 -translate-x-1/2 rounded-full border-2 border-card bg-bear"
+              style={{ left: `${slPct}%` }}
+            />
+          )}
+          {tpPct !== null && (
+            <span
+              className="absolute size-2.5 -translate-x-1/2 rounded-full border-2 border-card bg-bull"
+              style={{ left: `${tpPct}%` }}
+            />
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-2 font-mono text-micro tabular-nums text-muted-foreground">
+          {isBuy ? (
+            <>
+              <span className={cn(validSl !== null && "text-bear/90")}>
+                SL {validSl !== null ? formatPrice(validSl, assetMeta.priceDecimals) : "—"}
+              </span>
+              <span className="text-foreground/75">
+                {isVi ? "Vào" : "Entry"} {formatPrice(refPrice, assetMeta.priceDecimals)}
+              </span>
+              <span className={cn(validTp !== null && "text-bull/90")}>
+                TP {validTp !== null ? formatPrice(validTp, assetMeta.priceDecimals) : "—"}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={cn(validTp !== null && "text-bull/90")}>
+                TP {validTp !== null ? formatPrice(validTp, assetMeta.priceDecimals) : "—"}
+              </span>
+              <span className="text-foreground/75">
+                {isVi ? "Vào" : "Entry"} {formatPrice(refPrice, assetMeta.priceDecimals)}
+              </span>
+              <span className={cn(validSl !== null && "text-bear/90")}>
+                SL {validSl !== null ? formatPrice(validSl, assetMeta.priceDecimals) : "—"}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
   const [cachedPartialDrafts, setCachedPartialDrafts] = useState<{
     tp: PartialDraftState | null;
     sl: PartialDraftState | null;
@@ -1462,21 +1624,32 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
       onValueChange={(v) => state.setMode(v as ProprTpSlMode)}
       className={cn("w-full min-w-0", isCompact ? "gap-1.5" : "gap-3")}
     >
-      <Tabs.List className="w-full! grid grid-cols-3 gap-0.5 p-0.5 rounded-lg border-0! shadow-none! bg-muted/45 overflow-x-visible! [mask-image:none]! [&_[data-slot=tabs-indicator]]:bg-foreground! [&_[data-slot=tabs-indicator]]:ring-0! [&_[data-slot=tabs-indicator]]:duration-[180ms]! [&_[data-slot=tabs-indicator]]:ease-[cubic-bezier(0.22,1,0.36,1)]!">
+      <Tabs.List
+        className={cn(
+          "grid w-full grid-cols-3 overflow-x-visible! [mask-image:none]!",
+          isCompact
+            ? "gap-0.5 p-0.5 rounded-lg border-0! shadow-none! bg-muted/45 [&_[data-slot=tabs-indicator]]:bg-foreground! [&_[data-slot=tabs-indicator]]:ring-0! [&_[data-slot=tabs-indicator]]:duration-[180ms]! [&_[data-slot=tabs-indicator]]:ease-[cubic-bezier(0.22,1,0.36,1)]!"
+            : "rounded-xl",
+        )}
+      >
         <Tabs.Trigger
           value="entire"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150",
-            isCompact ? "h-6 text-micro" : "h-7 text-xs",
+            "w-full min-w-0 px-2 truncate transition-colors duration-150",
+            isCompact
+              ? "h-6 text-micro font-semibold rounded-md text-foreground/70 hover:text-foreground data-active:text-background!"
+              : "h-7 rounded-lg font-sans text-caption font-medium",
           )}
         >
-          {isPos ? "Entire Position" : "Entire"}
+          {isPos ? (isVi ? "Toàn bộ" : "Entire") : "Entire"}
         </Tabs.Trigger>
         <Tabs.Trigger
           value="risk_reward"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150",
-            isCompact ? "h-6 text-micro" : "h-7 text-xs",
+            "w-full min-w-0 px-2 truncate transition-colors duration-150",
+            isCompact
+              ? "h-6 text-micro font-semibold rounded-md text-foreground/70 hover:text-foreground data-active:text-background!"
+              : "h-7 rounded-lg font-sans text-caption font-medium",
           )}
         >
           Risk/Reward
@@ -1484,11 +1657,13 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
         <Tabs.Trigger
           value="partial"
           className={cn(
-            "w-full min-w-0 px-2 font-semibold rounded-md truncate text-foreground/70 hover:text-foreground data-active:text-background! transition-colors duration-150",
-            isCompact ? "h-6 text-micro" : "h-7 text-xs",
+            "w-full min-w-0 px-2 truncate transition-colors duration-150",
+            isCompact
+              ? "h-6 text-micro font-semibold rounded-md text-foreground/70 hover:text-foreground data-active:text-background!"
+              : "h-7 rounded-lg font-sans text-caption font-medium",
           )}
         >
-          {isPos ? "Partial Position" : "Partial"}
+          {isPos ? (isVi ? "Từng phần" : "Partial") : "Partial"}
         </Tabs.Trigger>
       </Tabs.List>
 
@@ -1632,6 +1807,45 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
               />
             </StackedInputBox>
           </CollapsibleContent>
+          {isPos && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              {hasValidSlRisk
+                ? [1, 2, 3].map((r) => {
+                    const matches =
+                      entireRrRatio !== null && Math.abs(entireRrRatio - r) < 0.03;
+                    return (
+                      <Button
+                        key={`propr-tp-${r}r`}
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => applyRMultiplePreset(r)}
+                        className={cn(
+                          "h-6 rounded-md px-2 font-mono text-micro tabular-nums",
+                          matches
+                            ? "border-bull/50 bg-bull/12 text-bull font-semibold"
+                            : "text-muted-foreground hover:text-bull hover:border-bull/40",
+                        )}
+                      >
+                        {r}R
+                      </Button>
+                    );
+                  })
+                : [1, 2, 3].map((pct) => (
+                    <Button
+                      key={`propr-tp-${pct}p`}
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      disabled={refPrice <= 0 || quantityBase <= 0 || equityUsd <= 0}
+                      onClick={() => applyEquityPreset("tp", pct)}
+                      className="h-6 rounded-md px-2 font-mono text-micro tabular-nums text-muted-foreground hover:text-bull hover:border-bull/40"
+                    >
+                      +{pct}%
+                    </Button>
+                  ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col">
@@ -1768,7 +1982,63 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
               />
             </StackedInputBox>
           </CollapsibleContent>
+          {isPos && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={!canBreakEven}
+                onClick={() =>
+                  state.handleSlTriggerChange(refPrice.toFixed(assetMeta.priceDecimals))
+                }
+                title={
+                  canBreakEven
+                    ? isVi
+                      ? "Dời SL về hòa vốn"
+                      : "Move SL to break-even"
+                    : isVi
+                      ? "Chỉ khả dụng khi lệnh đang có lãi"
+                      : "Available when trade is in profit"
+                }
+                className="h-6 rounded-md px-2 font-mono text-micro text-muted-foreground hover:text-foreground"
+              >
+                BE
+              </Button>
+              {[0.5, 1, 2].map((pct) => {
+                const matches =
+                  equityUsd > 0 &&
+                  entireSlMetrics !== null &&
+                  entireSlMetrics.estPnl < 0 &&
+                  Math.abs(((-entireSlMetrics.estPnl / equityUsd) * 100) - pct) < 0.04;
+                return (
+                  <Button
+                    key={`propr-sl-${pct}`}
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={refPrice <= 0 || quantityBase <= 0 || equityUsd <= 0}
+                    onClick={() => applyEquityPreset("sl", pct)}
+                    className={cn(
+                      "h-6 rounded-md px-2 font-mono text-micro tabular-nums",
+                      matches
+                        ? "border-bear/50 bg-bear/12 text-bear font-semibold"
+                        : "text-muted-foreground hover:text-bear hover:border-bear/40",
+                    )}
+                  >
+                    -{pct}%
+                  </Button>
+                );
+              })}
+            </div>
+          )}
         </div>
+        {isPos &&
+          renderRiskRewardLadder(
+            Number.isFinite(activeSlNum) && activeSlNum > 0 ? activeSlNum : null,
+            Number.isFinite(activeTpNum) && activeTpNum > 0 ? activeTpNum : null,
+            entireRrRatio,
+          )}
       </Tabs.Content>
 
       {/* Tab 2: Risk/Reward */}
@@ -1835,7 +2105,7 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
         <div className={cn("grid grid-cols-2 gap-x-3 text-micro pt-0.5", isCompact ? "gap-y-1" : "gap-y-1.5")}>
           <div className="flex items-center justify-between gap-1">
             <span className="text-muted-foreground">TP Trig</span>
-            <span className="font-sans font-semibold tabular-nums text-foreground">
+            <span className="font-mono font-semibold tabular-nums text-foreground">
               {state.rrComputed.tpTrigger
                 ? formatPrice(state.rrComputed.tpTrigger, assetMeta.priceDecimals)
                 : "—"}
@@ -1843,13 +2113,13 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
           </div>
           <div className="flex items-center justify-between gap-1">
             <span className="text-muted-foreground">TP PnL</span>
-            <span className="font-sans font-semibold tabular-nums text-bull">
+            <span className="font-mono font-semibold tabular-nums text-bull">
               {state.rrComputed.tpGainUsd ? `+${formatUsd(state.rrComputed.tpGainUsd)}` : "—"}
             </span>
           </div>
           <div className="flex items-center justify-between gap-1">
             <span className="text-muted-foreground">SL Trig</span>
-            <span className="font-sans font-semibold tabular-nums text-foreground">
+            <span className="font-mono font-semibold tabular-nums text-foreground">
               {state.rrComputed.slTrigger
                 ? formatPrice(state.rrComputed.slTrigger, assetMeta.priceDecimals)
                 : "—"}
@@ -1857,11 +2127,22 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
           </div>
           <div className="flex items-center justify-between gap-1">
             <span className="text-muted-foreground">SL Loss</span>
-            <span className="font-sans font-semibold tabular-nums text-bear">
+            <span className="font-mono font-semibold tabular-nums text-bear">
               {state.rrComputed.slLossUsd ? `-${formatUsd(state.rrComputed.slLossUsd)}` : "—"}
             </span>
           </div>
         </div>
+        {isPos &&
+          renderRiskRewardLadder(
+            state.rrComputed.slTrigger ?? null,
+            state.rrComputed.tpTrigger ?? null,
+            state.rrComputed.slLossUsd != null &&
+              state.rrComputed.tpGainUsd != null &&
+              state.rrComputed.slLossUsd > 0 &&
+              state.rrComputed.tpGainUsd > 0
+              ? state.rrComputed.tpGainUsd / state.rrComputed.slLossUsd
+              : null,
+          )}
       </Tabs.Content>
 
       {/* Tab 3: Partial / Partial Position */}
