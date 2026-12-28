@@ -10,12 +10,11 @@
 <script>
   (() => {
     try {
-      const savedTheme = localStorage.getItem("theme");
-      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      const isLight = savedTheme === "light" || (savedTheme !== "dark" && prefersLight);
-      document.documentElement.dataset.theme = isLight ? "light" : "dark";
+      const savedTheme = localStorage.getItem("charterm-theme") || localStorage.getItem("chat-lab-theme");
+      const theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "dark";
+      document.documentElement.dataset.theme = theme;
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", isLight ? "#f4f6f8" : "#000000");
+      if (meta) meta.setAttribute("content", theme === "light" ? "#f8fafc" : "#000000");
 
       const savedLocale = localStorage.getItem("charterm:locale");
       const navLang = (navigator.language || "").toLowerCase();
@@ -30,64 +29,60 @@
 <style>
   :root {
     --bg: #000000;
-    --panel: #080a0d;
-    --panel-raised: #0e1217;
-    --panel-hover: #141920;
+    --surface: #09090b;
+    --surface-subtle: #111114;
+    --surface-hover: #18181b;
     --border: rgba(255, 255, 255, 0.09);
     --border-subtle: rgba(255, 255, 255, 0.06);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --fg: #f3f5f7;
-    --fg-soft: #cdd3db;
-    --muted: #8f98a6;
-    --placeholder: #5a6372;
-    --accent: #00df81;
-    --accent-hover: #21f097;
-    --accent-ink: #03150d;
-    --accent-soft: rgba(0, 223, 129, 0.12);
-    --accent-line: rgba(0, 223, 129, 0.34);
-    --bear: #f0645a;
-    --bear-soft: rgba(240, 100, 90, 0.1);
-    --bear-line: rgba(240, 100, 90, 0.32);
-    --warn: #eab308;
-    --warn-soft: rgba(234, 179, 8, 0.1);
-    --warn-line: rgba(234, 179, 8, 0.32);
-    --track: #11161d;
-    --grid-line: rgba(255, 255, 255, 0.065);
-    --crosshair: rgba(255, 255, 255, 0.24);
-    --flatline: rgba(161, 168, 179, 0.45);
-    --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    --fg: #f4f4f5;
+    --fg-soft: #d4d4d8;
+    --muted: #94a3b8;
+    --faint: #738296;
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --accent-ink: #022c22;
+    --accent-soft: rgba(16, 185, 129, 0.12);
+    --accent-line: rgba(16, 185, 129, 0.36);
+    --bear: #ef4444;
+    --bear-soft: rgba(239, 68, 68, 0.12);
+    --bear-line: rgba(239, 68, 68, 0.35);
+    --warn: #f59e0b;
+    --track: #18181b;
+    --grid-line: rgba(255, 255, 255, 0.06);
+    --hatch: rgba(255, 255, 255, 0.032);
+    --crosshair: rgba(255, 255, 255, 0.28);
+    --flatline: rgba(148, 163, 184, 0.55);
     --sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
 
   :root[data-theme="light"] {
-    --bg: #f4f6f8;
-    --panel: #ffffff;
-    --panel-raised: #f8fafb;
-    --panel-hover: #eef1f4;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-subtle: #f1f5f9;
+    --surface-hover: #e2e8f0;
     --border: rgba(15, 23, 42, 0.09);
     --border-subtle: rgba(15, 23, 42, 0.06);
     --border-strong: rgba(15, 23, 42, 0.16);
-    --fg: #0b1220;
-    --fg-soft: #263244;
-    --muted: #5a6577;
-    --placeholder: #8a95a6;
+    --fg: #09090b;
+    --fg-soft: #334155;
+    --muted: #475569;
+    --faint: #526071;
     --accent: #059669;
     --accent-hover: #047857;
     --accent-ink: #ffffff;
     --accent-soft: rgba(5, 150, 105, 0.1);
-    --accent-line: rgba(5, 150, 105, 0.3);
+    --accent-line: rgba(5, 150, 105, 0.32);
     --bear: #dc2626;
-    --bear-soft: rgba(220, 38, 38, 0.08);
-    --bear-line: rgba(220, 38, 38, 0.26);
+    --bear-soft: rgba(220, 38, 38, 0.09);
+    --bear-line: rgba(220, 38, 38, 0.28);
     --warn: #b45309;
-    --warn-soft: rgba(180, 83, 9, 0.08);
-    --warn-line: rgba(180, 83, 9, 0.26);
-    --track: #e9edf2;
-    --grid-line: rgba(15, 23, 42, 0.08);
-    --crosshair: rgba(15, 23, 42, 0.24);
-    --flatline: rgba(71, 85, 105, 0.42);
-    --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.08);
+    --track: #e2e8f0;
+    --grid-line: rgba(15, 23, 42, 0.075);
+    --hatch: rgba(15, 23, 42, 0.036);
+    --crosshair: rgba(15, 23, 42, 0.28);
+    --flatline: rgba(71, 85, 105, 0.48);
   }
 
   *, *::before, *::after {
@@ -117,22 +112,22 @@
 
   .shell {
     min-height: 100dvh;
-    max-width: 1120px;
+    max-width: 1180px;
     margin: 0 auto;
-    padding: max(16px, env(safe-area-inset-top)) clamp(16px, 3vw, 28px) max(20px, env(safe-area-inset-bottom));
+    padding: max(18px, env(safe-area-inset-top)) clamp(18px, 3.2vw, 32px) max(24px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: clamp(20px, 3vw, 32px);
+    gap: clamp(28px, 4vw, 44px);
   }
 
-  /* ---------- Band 1: Top Instrument Rail ---------- */
+  /* ---------- Top Instrument Rail ---------- */
   .rail {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px 16px;
+    gap: 12px 18px;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
   }
@@ -147,52 +142,43 @@
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.95rem;
+    gap: 9px;
+    font-size: 0.9375rem;
     font-weight: 650;
     letter-spacing: -0.025em;
     color: var(--fg);
-    text-decoration: none;
   }
 
   .brand svg {
     display: block;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
   }
 
-  .conn-pill {
+  .rail-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .conn-inline {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 26px;
-    padding: 0 10px;
-    border-radius: 999px;
-    border: 1px solid var(--bear-line);
-    background: var(--bear-soft);
+    gap: 7px;
     font-family: var(--mono);
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 500;
-    letter-spacing: 0.01em;
     color: var(--bear);
     white-space: nowrap;
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+    transition: color 160ms ease;
   }
 
-  .conn-pill[data-state="probing"] {
-    border-color: var(--warn-line);
-    background: var(--warn-soft);
-    color: var(--warn);
-  }
+  .conn-inline[data-state="probing"] { color: var(--warn); }
+  .conn-inline[data-state="online"] { color: var(--accent); }
 
-  .conn-pill[data-state="online"] {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .conn-dot {
+  .status-dot {
     width: 6px;
     height: 6px;
     border-radius: 999px;
@@ -203,69 +189,55 @@
   .rail-right {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-  }
-
-  @media (max-width: 620px) {
-    .rail-right {
-      width: 100%;
-    }
   }
 
   .clocks {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     font-family: var(--mono);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
+    color: var(--faint);
     white-space: nowrap;
   }
 
-  .clock-chip {
+  .clocks b {
+    font-weight: 500;
+    color: var(--fg-soft);
+    margin-left: 3px;
+  }
+
+  .rail-controls {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 28px;
-    padding: 0 9px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--panel);
+    gap: 6px;
   }
 
-  .clock-chip b {
-    font-weight: 600;
-    color: var(--fg-soft);
-  }
-
-  /* Segmented Control (PanelUI style) */
   .seg {
     display: inline-flex;
     align-items: center;
-    padding: 2px;
-    border-radius: 9px;
+    border-radius: 7px;
     border: 1px solid var(--border);
-    background: var(--panel);
-    gap: 2px;
+    background: var(--surface);
+    padding: 2px;
+    gap: 1px;
   }
 
   .seg button {
     height: 24px;
-    min-width: 34px;
-    padding: 0 9px;
+    padding: 0 8px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 5px;
     background: transparent;
     color: var(--muted);
     font-family: var(--mono);
     font-size: 0.6875rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
     cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 140ms ease, color 140ms ease;
     white-space: nowrap;
   }
 
@@ -274,23 +246,61 @@
   }
 
   .seg button[aria-pressed="true"] {
-    background: var(--panel-hover);
-    color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    background: var(--surface-hover);
+    color: var(--fg);
   }
 
-  /* ---------- Band 2: Main Asymmetric Hero Stage ---------- */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .icon-btn:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+    background: var(--surface-subtle);
+  }
+
+  .icon-btn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  :root[data-theme="dark"] .icon-moon { display: none; }
+  :root[data-theme="light"] .icon-sun { display: none; }
+
+  @media (max-width: 660px) {
+    .rail-right {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .rail-sep-right {
+      display: none;
+    }
+  }
+
+  /* ---------- Main Asymmetric Stage ---------- */
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(22px, 3.5vw, 44px);
+    gap: clamp(28px, 4vw, 56px);
     align-items: center;
     margin: auto 0;
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 920px) {
     .stage {
-      grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.2fr);
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.18fr);
     }
   }
 
@@ -298,49 +308,42 @@
     min-width: 0;
   }
 
-  .offline-meta-row {
-    display: inline-flex;
+  .meta-line {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     font-family: var(--mono);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
 
-  .meta-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    background: var(--panel);
+  .meta-line strong {
+    color: var(--fg-soft);
+    font-weight: 500;
   }
 
-  .meta-pill strong {
-    color: var(--fg-soft);
-    font-weight: 600;
+  .meta-sep {
+    color: var(--faint);
   }
 
   h1 {
     margin: 0;
-    font-size: clamp(2rem, 4.2vw, 3.1rem);
-    font-weight: 680;
-    letter-spacing: -0.036em;
-    line-height: 1.05;
+    font-size: clamp(2.15rem, 4.4vw, 3.25rem);
+    font-weight: 660;
+    letter-spacing: -0.04em;
+    line-height: 1.04;
     text-wrap: balance;
     color: var(--fg);
   }
 
   .lead {
-    margin: 14px 0 0;
-    max-width: 44ch;
+    margin: 16px 0 0;
+    max-width: 42ch;
     color: var(--muted);
-    font-size: 0.95rem;
+    font-size: 0.9375rem;
     line-height: 1.62;
     text-wrap: pretty;
   }
@@ -348,8 +351,9 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
-    margin-top: 22px;
+    margin-top: 26px;
   }
 
   @media (max-width: 460px) {
@@ -364,14 +368,14 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 44px;
+    height: 42px;
     padding: 0 18px;
-    border-radius: 12px;
+    border-radius: 8px;
     border: 1px solid transparent;
     font-size: 0.875rem;
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, transform 110ms ease, opacity 150ms ease;
     white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease, opacity 140ms ease;
   }
 
   @media (max-width: 460px) {
@@ -394,7 +398,6 @@
     background: var(--accent);
     color: var(--accent-ink);
     font-weight: 600;
-    box-shadow: var(--shadow-btn);
   }
 
   .btn-primary:hover:not(:disabled) {
@@ -405,34 +408,40 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    border-radius: 5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    border-radius: 4px;
     background: rgba(0, 0, 0, 0.14);
-    border: 1px solid rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(0, 0, 0, 0.16);
     font-family: var(--mono);
     font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1;
   }
 
-  @media (hover: none) {
+  :root[data-theme="light"] .btn-primary kbd {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  @media (max-width: 640px), (hover: none) {
     .btn-primary kbd {
       display: none;
     }
   }
 
   .btn-secondary {
-    background: var(--panel-raised);
+    background: transparent;
     border-color: var(--border-strong);
-    color: var(--fg);
+    color: var(--fg-soft);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
   .btn-secondary:hover {
-    background: var(--panel-hover);
+    background: var(--surface-subtle);
+    color: var(--fg);
   }
 
   .btn-secondary[aria-pressed="true"] {
@@ -441,88 +450,82 @@
     color: var(--accent);
   }
 
-  /* Compact Probe Status Strip */
-  .probe-card {
-    margin-top: 16px;
-    padding: 10px 12px;
-    border-radius: 11px;
-    border: 1px solid var(--border);
-    background: var(--panel);
+  /* Flat Inline Probe Line (no empty card box) */
+  .probe-line {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
     display: flex;
-    align-items: flex-start;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     font-family: var(--mono);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
     color: var(--muted);
-    transition: border-color 180ms ease, background-color 180ms ease;
   }
 
-  .probe-card[data-state="offline"] {
-    border-color: var(--bear-line);
-    background: var(--bear-soft);
+  .probe-msg-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
   }
 
-  .probe-card[data-state="probing"] {
-    border-color: var(--warn-line);
-    background: var(--warn-soft);
+  .probe-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--faint);
+    flex-shrink: 0;
+    position: relative;
+    top: -1px;
   }
 
-  .probe-card[data-state="online"] {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
-  }
+  .probe-line[data-state="offline"] .probe-dot { background: var(--bear); }
+  .probe-line[data-state="probing"] .probe-dot { background: var(--warn); }
+  .probe-line[data-state="online"] .probe-dot { background: var(--accent); }
+  .probe-line[data-state="online"] .probe-text { color: var(--accent); }
+  .probe-line[data-state="offline"] .probe-text { color: var(--fg-soft); }
 
   .probe-text {
     margin: 0;
-    color: var(--fg-soft);
     min-width: 0;
   }
 
   .probe-count {
     flex-shrink: 0;
-    padding: 2px 7px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--panel-raised);
-    color: var(--muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
+    color: var(--faint);
+    font-weight: 500;
   }
 
-  /* Right Column: Signature Frozen Tape -> Signal Void Scope */
+  /* Right Column: Signal Scope Instrument */
   .scope-card {
     margin: 0;
     min-width: 0;
-    background: var(--panel);
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 12px;
     overflow: hidden;
   }
 
-  .scope-head,
-  .scope-foot {
+  .scope-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 11px 14px;
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .scope-head {
+    gap: 12px;
+    padding: 10px 14px;
     border-bottom: 1px solid var(--border-subtle);
-    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
   }
 
   .scope-title-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     min-width: 0;
   }
 
@@ -537,20 +540,21 @@
   .scope-title {
     color: var(--fg);
     font-weight: 600;
-    letter-spacing: 0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  .scope-tag {
+    color: var(--faint);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
   #scope-readout {
     flex-shrink: 0;
-    padding: 2px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--panel-raised);
-    color: var(--fg-soft);
-    font-size: 0.6875rem;
+    color: var(--muted);
+    white-space: nowrap;
   }
 
   .scope-canvas-wrap {
@@ -568,105 +572,137 @@
   }
 
   .scope-foot {
-    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     padding: 9px 14px;
-    font-family: var(--sans);
+    border-top: 1px solid var(--border-subtle);
     font-size: 0.72rem;
     line-height: 1.45;
-    color: var(--muted);
+    color: var(--faint);
   }
 
-  /* ---------- Band 3: Bottom Offline Desk Utility Strip ---------- */
-  .desk-strip {
+  /* ---------- Bottom Unified Reference Dock ---------- */
+  .desk-dock {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border-subtle);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
   }
 
   @media (min-width: 820px) {
-    .desk-strip {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    .desk-dock {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
     }
   }
 
-  .desk-panel {
+  .dock-pane {
     min-width: 0;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 15px 16px;
+    padding: 18px 20px;
     display: flex;
     flex-direction: column;
-    gap: 13px;
+    gap: 15px;
   }
 
-  .panel-head {
+  .dock-pane + .dock-pane {
+    border-top: 1px solid var(--border);
+  }
+
+  @media (min-width: 820px) {
+    .dock-pane + .dock-pane {
+      border-top: 0;
+      border-left: 1px solid var(--border);
+    }
+  }
+
+  .pane-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 8px 10px;
+    gap: 10px 12px;
+    min-height: 30px;
   }
 
-  .panel-title-group {
+  .pane-title-wrap {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
+    align-items: baseline;
+    gap: 4px 10px;
     min-width: 0;
   }
 
-  .panel-title {
+  .pane-title-wrap > * {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 520px) {
+    .pane-title-wrap {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+  }
+
+  .pane-title {
     margin: 0;
     font-size: 0.84rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--fg);
-  }
-
-  .panel-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--panel-raised);
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
     white-space: nowrap;
   }
 
-  .panel-badge.is-open {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
+  .pane-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .pane-sub.is-open {
     color: var(--accent);
   }
 
-  /* Session Rail */
-  .session-list {
+  .pane-sub-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  /* Sessions Timeline */
+  .session-body {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 10px;
+  }
+
+  .session-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
   .session-row {
     display: grid;
-    grid-template-columns: 82px minmax(0, 1fr) 78px;
+    grid-template-columns: 78px minmax(0, 1fr) 82px;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     font-size: 0.75rem;
   }
 
   .session-name {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     color: var(--muted);
     font-weight: 500;
     white-space: nowrap;
@@ -681,7 +717,7 @@
   }
 
   .session-row.is-open .session-name {
-    color: var(--accent);
+    color: var(--fg);
     font-weight: 600;
   }
 
@@ -691,7 +727,7 @@
 
   .session-track {
     position: relative;
-    height: 8px;
+    height: 5px;
     border-radius: 999px;
     background: var(--track);
     overflow: hidden;
@@ -701,64 +737,80 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    background: rgba(143, 152, 166, 0.25);
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.28);
   }
 
   .session-row.is-open .session-bar {
-    background: rgba(0, 223, 129, 0.5);
-  }
-
-  :root[data-theme="light"] .session-row.is-open .session-bar {
-    background: rgba(5, 150, 105, 0.45);
+    background: var(--accent);
   }
 
   .session-needle {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    margin-left: -1px;
+    top: -1px;
+    bottom: -1px;
+    width: 1.5px;
+    margin-left: -0.75px;
     background: var(--fg);
     z-index: 2;
-  }
-
-  .session-row.is-open .session-needle {
-    background: var(--accent);
   }
 
   .session-hours {
     font-family: var(--mono);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
+    color: var(--faint);
     text-align: right;
     white-space: nowrap;
   }
 
-  /* Quick Risk & Lot Calculator */
-  .calc-presets {
+  .session-row.is-open .session-hours {
+    color: var(--fg-soft);
+  }
+
+  .session-scale {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) 82px;
+    gap: 12px;
+    margin-top: 2px;
+  }
+
+  .scale-ticks {
+    grid-column: 2;
     display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+  }
+
+  /* Risk Calculator */
+  .preset-group {
+    display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 2px;
+    flex-shrink: 0;
+    height: 30px;
   }
 
   .preset-btn {
     height: 24px;
-    padding: 0 8px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    background: var(--panel-raised);
+    padding: 0 7px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: transparent;
     font-family: var(--mono);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
     cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
   .preset-btn:hover {
     color: var(--fg);
-    border-color: var(--border-strong);
+    background: var(--surface-subtle);
   }
 
   .preset-btn[aria-pressed="true"] {
@@ -773,23 +825,10 @@
     gap: 10px;
   }
 
-  @media (max-width: 440px) {
-    .calc-grid {
-      gap: 8px;
-    }
-
-    .metric-box {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      padding: 8px 10px;
-    }
-  }
-
   .field {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -811,20 +850,24 @@
   .input-wrap input {
     width: 100%;
     min-width: 0;
-    height: 40px;
-    padding: 0 26px 0 10px;
-    border-radius: 10px;
+    height: 36px;
+    padding: 0 28px 0 10px;
+    border-radius: 7px;
     border: 1px solid var(--border);
-    background: var(--panel-raised);
+    background: var(--surface-subtle);
     font-family: var(--mono);
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
     color: var(--fg);
-    transition: border-color 150ms ease, background-color 150ms ease;
+    transition: border-color 140ms ease, background-color 140ms ease;
   }
 
   .input-wrap input.has-prefix {
-    padding: 0 10px 0 22px;
+    padding: 0 10px 0 20px;
+  }
+
+  .input-wrap input.has-pip {
+    padding-right: 36px;
   }
 
   .input-affix {
@@ -832,20 +875,11 @@
     pointer-events: none;
     font-family: var(--mono);
     font-size: 0.72rem;
-    color: var(--muted);
+    color: var(--faint);
   }
 
-  .input-affix.prefix {
-    left: 9px;
-  }
-
-  .input-affix.suffix {
-    right: 9px;
-  }
-
-  .input-wrap input::placeholder {
-    color: var(--placeholder);
-  }
+  .input-affix.prefix { left: 10px; }
+  .input-affix.suffix { right: 9px; }
 
   .input-wrap input:hover {
     border-color: var(--border-strong);
@@ -853,38 +887,36 @@
 
   .input-wrap input:focus {
     border-color: var(--accent);
+    background: var(--surface);
     outline: none;
   }
 
   .calc-results {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 16px;
+    padding-top: 13px;
     margin-top: auto;
+    border-top: 1px solid var(--border-subtle);
   }
 
-  .metric-box {
-    border-radius: 10px;
-    border: 1px solid var(--border-subtle);
-    background: var(--panel-raised);
-    padding: 9px 11px;
+  .metric {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
   }
 
   .metric-label {
-    font-size: 0.72rem;
-    color: var(--muted);
-    white-space: nowrap;
+    font-size: 0.7rem;
+    color: var(--faint);
   }
 
   .metric-val {
     font-family: var(--mono);
-    font-size: 0.88rem;
-    font-weight: 650;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     color: var(--fg-soft);
     white-space: nowrap;
@@ -895,12 +927,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn,
-    .conn-pill,
-    .probe-card,
-    .seg button,
-    .preset-btn,
-    .input-wrap input {
+    .btn, .conn-inline, .seg button, .icon-btn, .preset-btn, .input-wrap input {
       transition: none;
     }
   }
@@ -911,7 +938,7 @@
     <header class="rail">
       <div class="rail-left">
         <div class="brand">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
             <defs>
               <linearGradient id="ct-c-grad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#00f7be"/>
@@ -940,33 +967,48 @@
           </svg>
           <span>Charterm</span>
         </div>
-        <div id="conn-pill" class="conn-pill" data-state="offline">
-          <span class="conn-dot" aria-hidden="true"></span>
+        <span class="rail-sep" aria-hidden="true"></span>
+        <div id="conn-inline" class="conn-inline" data-state="offline">
+          <span class="status-dot" aria-hidden="true"></span>
           <span id="conn-label">Mất tín hiệu</span>
         </div>
       </div>
 
       <div class="rail-right">
         <div id="clocks-wrap" class="clocks" aria-label="Đồng hồ thị trường">
-          <span class="clock-chip">UTC <b id="clock-utc">--:--:--</b></span>
-          <span class="clock-chip">ICT <b id="clock-ict">--:--:--</b></span>
+          <span>UTC<b id="clock-utc">--:--:--</b></span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span>ICT<b id="clock-ict">--:--:--</b></span>
         </div>
-        <div class="seg" role="group" aria-label="Language">
-          <button id="lang-vi" type="button" aria-pressed="true">VI</button>
-          <button id="lang-en" type="button" aria-pressed="false">EN</button>
+        <span class="rail-sep rail-sep-right" aria-hidden="true"></span>
+        <div class="rail-controls">
+          <div class="seg" role="group" aria-label="Language">
+            <button id="lang-vi" type="button" aria-pressed="true">VI</button>
+            <button id="lang-en" type="button" aria-pressed="false">EN</button>
+          </div>
+          <button id="theme-btn" class="icon-btn" type="button" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
         </div>
       </div>
     </header>
 
     <main class="stage">
       <section class="hero-copy" aria-labelledby="offline-heading">
-        <div class="offline-meta-row">
-          <span class="meta-pill"><span id="meta-halted-label">Ngắt lúc</span> <strong id="meta-halted-time">--:--:--</strong></span>
-          <span class="meta-pill"><span id="meta-elapsed-label">Trôi qua</span> <strong id="meta-elapsed-time">00:00</strong></span>
+        <div class="meta-line">
+          <span><span id="meta-halted-label">Ngắt lúc</span> <strong id="meta-halted-time">--:--:--</strong></span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span><span id="meta-elapsed-label">Đã qua</span> <strong id="meta-elapsed-time">00:00</strong></span>
         </div>
 
         <h1 id="offline-heading">Mất nhịp dữ liệu</h1>
-        <p id="offline-lead" class="lead">Charterm tạm dừng luồng nến và sổ lệnh do thiết bị chưa có mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.</p>
+        <p id="offline-lead" class="lead">Luồng nến và sổ lệnh tạm dừng do mất kết nối mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.</p>
 
         <div class="actions">
           <button id="retry-btn" class="btn btn-primary" type="button">
@@ -974,12 +1016,15 @@
             <kbd aria-hidden="true">R</kbd>
           </button>
           <button id="auto-btn" class="btn btn-secondary" type="button" aria-pressed="false">
-            Tự động thử: Tắt
+            Tự thử lại: Tắt
           </button>
         </div>
 
-        <div id="probe-card" class="probe-card" data-state="idle">
-          <p id="probe-status" class="probe-text" role="status" aria-live="polite"></p>
+        <div id="probe-line" class="probe-line" data-state="idle">
+          <div class="probe-msg-wrap">
+            <span class="probe-dot" aria-hidden="true"></span>
+            <p id="probe-status" class="probe-text" role="status" aria-live="polite"></p>
+          </div>
           <span id="probe-count" class="probe-count" hidden>#0</span>
         </div>
       </section>
@@ -988,41 +1033,49 @@
         <div class="scope-head">
           <span class="scope-title-wrap">
             <span class="scope-dot" aria-hidden="true"></span>
-            <span id="scope-title" class="scope-title">BĂNG NẾN · TẠM DỪNG</span>
+            <span id="scope-title" class="scope-title">Băng nến mẫu</span>
+            <span id="scope-subtitle" class="scope-tag">· Tạm dừng</span>
           </span>
-          <span id="scope-readout">T-0 · NGẮT LUỒNG</span>
+          <span id="scope-readout">T-0 · Ngắt luồng</span>
         </div>
         <div class="scope-canvas-wrap">
-          <canvas id="tape-canvas" role="img" aria-label="Biểu đồ nến tạm dừng chuyển sang đường phẳng khi mất kết nối"></canvas>
+          <canvas id="tape-canvas" role="img" aria-label="Biểu đồ nến mẫu tạm dừng chuyển sang đường phẳng khi mất tín hiệu"></canvas>
         </div>
-        <figcaption id="scope-foot" class="scope-foot">Di chuột để soi băng nến · Nhấn vào khung hoặc phím R để dò tín hiệu</figcaption>
+        <figcaption id="scope-foot" class="scope-foot">Rê chuột để soi từng nến · Nhấn vào khung hoặc phím R để dò tín hiệu</figcaption>
       </figure>
     </main>
 
-    <section id="desk-strip" class="desk-strip" aria-label="Công cụ tham chiếu ngoại tuyến">
-      <div class="desk-panel">
-        <div class="panel-head">
-          <div class="panel-title-group">
-            <h2 id="sessions-title" class="panel-title">Phiên thị trường</h2>
-            <span id="session-summary" class="panel-badge">--</span>
+    <section id="desk-dock" class="desk-dock" aria-label="Công cụ tham chiếu ngoại tuyến">
+      <div class="dock-pane">
+        <div class="pane-head">
+          <div class="pane-title-wrap">
+            <h2 id="sessions-title" class="pane-title">Phiên thị trường</h2>
+            <span id="session-summary" class="pane-sub">--</span>
           </div>
           <div class="seg" role="group" aria-label="Session timezone">
             <button id="tz-utc" type="button" aria-pressed="true">UTC</button>
             <button id="tz-ict" type="button" aria-pressed="false">UTC+7</button>
           </div>
         </div>
-        <div id="session-list" class="session-list"></div>
+        <div class="session-body">
+          <div id="session-list" class="session-rows"></div>
+          <div class="session-scale" aria-hidden="true">
+            <div class="scale-ticks">
+              <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="desk-panel">
-        <div class="panel-head">
-          <div class="panel-title-group">
-            <h2 id="calc-title" class="panel-title">Tính nhanh rủi ro</h2>
-            <span id="calc-note" class="panel-badge">FX · $10/pip</span>
+      <div class="dock-pane">
+        <div class="pane-head">
+          <div class="pane-title-wrap">
+            <h2 id="calc-title" class="pane-title">Tính nhanh rủi ro</h2>
+            <span id="calc-note" class="pane-sub">FX · $10/pip</span>
           </div>
-          <div class="calc-presets" role="group" aria-label="Risk presets">
+          <div class="preset-group" role="group" aria-label="Risk presets">
             <button type="button" class="preset-btn" data-risk="0.25" aria-pressed="false">0.25%</button>
-            <button type="button" class="preset-btn" data-risk="0.5" aria-pressed="false">0.5%</button>
+            <button type="button" class="preset-btn" data-risk="0.5" aria-pressed="true">0.5%</button>
             <button type="button" class="preset-btn" data-risk="1" aria-pressed="false">1%</button>
           </div>
         </div>
@@ -1032,33 +1085,33 @@
             <label id="lbl-balance" for="calc-balance">Vốn</label>
             <div class="input-wrap">
               <span class="input-affix prefix" aria-hidden="true">$</span>
-              <input id="calc-balance" class="has-prefix" type="text" inputmode="decimal" autocomplete="off" placeholder="10000">
+              <input id="calc-balance" class="has-prefix" type="text" inputmode="decimal" autocomplete="off" value="10000" placeholder="10000">
             </div>
           </div>
           <div class="field">
             <label id="lbl-risk" for="calc-risk">Rủi ro</label>
             <div class="input-wrap">
-              <input id="calc-risk" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5">
+              <input id="calc-risk" type="text" inputmode="decimal" autocomplete="off" value="0.5" placeholder="0.5">
               <span class="input-affix suffix" aria-hidden="true">%</span>
             </div>
           </div>
           <div class="field">
             <label id="lbl-sl" for="calc-sl">Cắt lỗ</label>
             <div class="input-wrap">
-              <input id="calc-sl" type="text" inputmode="decimal" autocomplete="off" placeholder="20">
-              <span class="input-affix suffix" aria-hidden="true">p</span>
+              <input id="calc-sl" class="has-pip" type="text" inputmode="decimal" autocomplete="off" value="20" placeholder="20">
+              <span class="input-affix suffix" aria-hidden="true">pip</span>
             </div>
           </div>
         </div>
 
         <div class="calc-results">
-          <div class="metric-box">
-            <span id="out-usd-label" class="metric-label">Rủi ro</span>
-            <strong id="out-usd" class="metric-val">--</strong>
+          <div class="metric">
+            <span id="out-usd-label" class="metric-label">Tiền rủi ro</span>
+            <strong id="out-usd" class="metric-val has-val">$50.00</strong>
           </div>
-          <div class="metric-box">
+          <div class="metric">
             <span id="out-lots-label" class="metric-label">Khối lượng</span>
-            <strong id="out-lots" class="metric-val">--</strong>
+            <strong id="out-lots" class="metric-val has-val">0.25 lot</strong>
           </div>
         </div>
       </div>
@@ -1073,35 +1126,37 @@
         vi: {
           pageTitle: "Mất tín hiệu · Charterm",
           clocksAria: "Đồng hồ thị trường",
+          themeAria: "Đổi giao diện sáng/tối",
           deskAria: "Công cụ tham chiếu ngoại tuyến",
-          canvasAria: "Biểu đồ nến tạm dừng chuyển sang đường phẳng khi mất kết nối",
+          canvasAria: "Biểu đồ nến mẫu tạm dừng chuyển sang đường phẳng khi mất tín hiệu",
           stateOffline: "Mất tín hiệu",
           stateProbing: "Đang dò mạng",
           stateOnline: "Đã kết nối",
           haltedLabel: "Ngắt lúc",
-          elapsedLabel: "Trôi qua",
+          elapsedLabel: "Đã qua",
           heading: "Mất nhịp dữ liệu",
-          lead: "Charterm tạm dừng luồng nến và sổ lệnh do thiết bị chưa có mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.",
+          lead: "Luồng nến và sổ lệnh tạm dừng do mất kết nối mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.",
           retry: "Thử kết nối lại",
-          autoOff: "Tự động thử: Tắt",
-          autoOn: (s) => "Tự động thử: " + s + "s",
-          passiveOnline: "Trình duyệt báo có mạng nhưng máy chủ chưa phản hồi.",
-          passiveOffline: "Trình duyệt báo đang ngoại tuyến (offline).",
+          autoOff: "Tự thử lại: Tắt",
+          autoOn: (s) => "Tự thử lại: " + s + "s",
+          passiveOnline: "Thiết bị có mạng nhưng máy chủ chưa phản hồi.",
+          passiveOffline: "Thiết bị đang ngoại tuyến. Kiểm tra Wi-Fi hoặc mạng di động.",
           probing: "Đang gửi gói kiểm tra tới Charterm...",
-          recovered: (ms) => "Kết nối đã phục hồi (" + ms + "ms). Đang mở lại Charterm...",
-          failed: (n, time, reason) => "Thử #" + n + " lúc " + time + " thất bại (" + reason + ").",
+          recovered: (ms) => "Đã khôi phục kết nối (" + ms + "ms). Đang mở lại Charterm...",
+          failed: (n, time, reason) => "Lần thử #" + n + " lúc " + time + " thất bại — " + reason + ".",
           reasonServer: "máy chủ chưa phản hồi",
           reasonOffline: "thiết bị ngoại tuyến",
-          scopeTitle: "BĂNG NẾN · TẠM DỪNG",
-          scopeIdle: "T-0 · NGẮT LUỒNG",
-          scopeBull: "NẾN TĂNG",
-          scopeBear: "NẾN GIẢM",
-          scopeVoid: "VÙNG TRỐNG TÍN HIỆU",
-          scopeFoot: "Di chuột để soi băng nến · Nhấn vào khung hoặc phím R để dò tín hiệu",
-          haltTag: "HALT",
+          scopeTitle: "Băng nến mẫu",
+          scopeSubtitle: "· Tạm dừng",
+          scopeIdle: "T-0 · Ngắt luồng",
+          scopeBull: "Nến tăng",
+          scopeBear: "Nến giảm",
+          scopeVoid: "Vùng trống tín hiệu",
+          scopeFoot: "Rê chuột để soi từng nến · Nhấn vào khung hoặc phím R để dò tín hiệu",
+          haltTag: "NGẮT",
           voidTick: "TRỐNG",
           sessionsTitle: "Phiên thị trường",
-          weekendClosed: "Cuối tuần · Đóng cửa",
+          weekendClosed: "Cuối tuần · Đóng",
           sessionsOpen: (names) => "Mở: " + names.join(" · "),
           sessionsHandover: "Chuyển giao phiên",
           calcTitle: "Tính nhanh rủi ro",
@@ -1116,31 +1171,33 @@
         en: {
           pageTitle: "Signal Lost · Charterm",
           clocksAria: "Market clocks",
+          themeAria: "Toggle light/dark theme",
           deskAria: "Offline reference tools",
-          canvasAria: "Paused candlestick tape flatlining when disconnected",
+          canvasAria: "Sample candlestick tape flatlining while disconnected",
           stateOffline: "Signal lost",
           stateProbing: "Probing",
           stateOnline: "Connected",
           haltedLabel: "Halted at",
           elapsedLabel: "Elapsed",
           heading: "Data feed paused",
-          lead: "Charterm paused live candles and order flow while offline. Your workspace resumes automatically once the connection returns.",
+          lead: "Live candles and order flow are paused while offline. Your workspace resumes automatically once the connection returns.",
           retry: "Reconnect",
           autoOff: "Auto-retry: Off",
           autoOn: (s) => "Auto-retry: " + s + "s",
-          passiveOnline: "Browser reports online, waiting for server response.",
-          passiveOffline: "Browser reports offline (no network connection).",
+          passiveOnline: "Device is online, waiting for server response.",
+          passiveOffline: "Device is offline. Check Wi-Fi or mobile data.",
           probing: "Sending health probe to Charterm...",
           recovered: (ms) => "Connection restored (" + ms + "ms). Reopening Charterm...",
-          failed: (n, time, reason) => "Attempt #" + n + " at " + time + " failed (" + reason + ").",
+          failed: (n, time, reason) => "Attempt #" + n + " at " + time + " failed — " + reason + ".",
           reasonServer: "server unresponsive",
           reasonOffline: "device offline",
-          scopeTitle: "CANDLE TAPE · PAUSED",
-          scopeIdle: "T-0 · FEED HALTED",
-          scopeBull: "BULL BAR",
-          scopeBear: "BEAR BAR",
-          scopeVoid: "SIGNAL VOID",
-          scopeFoot: "Hover to inspect frozen bars · Click chart or press R to probe signal",
+          scopeTitle: "Sample tape",
+          scopeSubtitle: "· Paused",
+          scopeIdle: "T-0 · Feed halted",
+          scopeBull: "Bull bar",
+          scopeBear: "Bear bar",
+          scopeVoid: "Signal void",
+          scopeFoot: "Hover to inspect bars · Click chart or press R to probe signal",
           haltTag: "HALT",
           voidTick: "VOID",
           sessionsTitle: "Market sessions",
@@ -1167,97 +1224,100 @@
       let connState = "offline";
       let lastProbeMeta = { kind: "passive", n: 0, time: "", reasonKey: "", latency: 0 };
 
-      const elConnPill = document.getElementById("conn-pill");
-      const elConnLabel = document.getElementById("conn-label");
-      const elClocksWrap = document.getElementById("clocks-wrap");
-      const elClockUtc = document.getElementById("clock-utc");
-      const elClockIct = document.getElementById("clock-ict");
-      const elLangVi = document.getElementById("lang-vi");
-      const elLangEn = document.getElementById("lang-en");
-      const elMetaHaltedLabel = document.getElementById("meta-halted-label");
-      const elMetaHaltedTime = document.getElementById("meta-halted-time");
-      const elMetaElapsedLabel = document.getElementById("meta-elapsed-label");
-      const elMetaElapsedTime = document.getElementById("meta-elapsed-time");
-      const elHeading = document.getElementById("offline-heading");
-      const elLead = document.getElementById("offline-lead");
-      const elRetryBtn = document.getElementById("retry-btn");
-      const elRetryLabel = document.getElementById("retry-label");
-      const elAutoBtn = document.getElementById("auto-btn");
-      const elProbeCard = document.getElementById("probe-card");
-      const elProbeStatus = document.getElementById("probe-status");
-      const elProbeCount = document.getElementById("probe-count");
-      const elScopeTitle = document.getElementById("scope-title");
-      const elScopeReadout = document.getElementById("scope-readout");
-      const elScopeFoot = document.getElementById("scope-foot");
-      const elCanvas = document.getElementById("tape-canvas");
-      const elDeskStrip = document.getElementById("desk-strip");
-      const elSessionsTitle = document.getElementById("sessions-title");
-      const elSessionSummary = document.getElementById("session-summary");
-      const elSessionList = document.getElementById("session-list");
-      const elTzUtc = document.getElementById("tz-utc");
-      const elTzIct = document.getElementById("tz-ict");
-      const elCalcTitle = document.getElementById("calc-title");
-      const elCalcNote = document.getElementById("calc-note");
-      const elLblBalance = document.getElementById("lbl-balance");
-      const elLblRisk = document.getElementById("lbl-risk");
-      const elLblSl = document.getElementById("lbl-sl");
-      const elCalcBalance = document.getElementById("calc-balance");
-      const elCalcRisk = document.getElementById("calc-risk");
-      const elCalcSl = document.getElementById("calc-sl");
-      const elOutUsdLabel = document.getElementById("out-usd-label");
-      const elOutLotsLabel = document.getElementById("out-lots-label");
-      const elOutUsd = document.getElementById("out-usd");
-      const elOutLots = document.getElementById("out-lots");
+      const $ = (id) => document.getElementById(id);
+      const elConnInline = $("conn-inline");
+      const elConnLabel = $("conn-label");
+      const elClocksWrap = $("clocks-wrap");
+      const elClockUtc = $("clock-utc");
+      const elClockIct = $("clock-ict");
+      const elLangVi = $("lang-vi");
+      const elLangEn = $("lang-en");
+      const elThemeBtn = $("theme-btn");
+      const elMetaHaltedLabel = $("meta-halted-label");
+      const elMetaHaltedTime = $("meta-halted-time");
+      const elMetaElapsedLabel = $("meta-elapsed-label");
+      const elMetaElapsedTime = $("meta-elapsed-time");
+      const elHeading = $("offline-heading");
+      const elLead = $("offline-lead");
+      const elRetryBtn = $("retry-btn");
+      const elRetryLabel = $("retry-label");
+      const elAutoBtn = $("auto-btn");
+      const elProbeLine = $("probe-line");
+      const elProbeStatus = $("probe-status");
+      const elProbeCount = $("probe-count");
+      const elScopeTitle = $("scope-title");
+      const elScopeSubtitle = $("scope-subtitle");
+      const elScopeReadout = $("scope-readout");
+      const elScopeFoot = $("scope-foot");
+      const elCanvas = $("tape-canvas");
+      const elDeskDock = $("desk-dock");
+      const elSessionsTitle = $("sessions-title");
+      const elSessionSummary = $("session-summary");
+      const elSessionList = $("session-list");
+      const elTzUtc = $("tz-utc");
+      const elTzIct = $("tz-ict");
+      const elCalcTitle = $("calc-title");
+      const elCalcNote = $("calc-note");
+      const elLblBalance = $("lbl-balance");
+      const elLblRisk = $("lbl-risk");
+      const elLblSl = $("lbl-sl");
+      const elCalcBalance = $("calc-balance");
+      const elCalcRisk = $("calc-risk");
+      const elCalcSl = $("calc-sl");
+      const elOutUsdLabel = $("out-usd-label");
+      const elOutLotsLabel = $("out-lots-label");
+      const elOutUsd = $("out-usd");
+      const elOutLots = $("out-lots");
       const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
 
-      function t() {
-        return I18N[locale];
-      }
-
-      function pad2(n) {
-        return String(n).padStart(2, "0");
-      }
-
-      function fmtTimeLocal(d) {
-        return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
-      }
-
-      function fmtTimeUtc(d) {
-        return pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
-      }
-
-      function fmtTimeIct(d) {
-        return pad2((d.getUTCHours() + 7) % 24) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
-      }
+      const t = () => I18N[locale];
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const fmtLocal = (d) => pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+      const fmtUtc = (d) => pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
+      const fmtIct = (d) => pad2((d.getUTCHours() + 7) % 24) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
 
       function fmtElapsed(ms) {
-        const totalSec = Math.max(0, Math.floor(ms / 1000));
-        const hours = Math.floor(totalSec / 3600);
-        const mins = Math.floor((totalSec % 3600) / 60);
-        const secs = totalSec % 60;
-        if (hours > 0) return pad2(hours) + ":" + pad2(mins) + ":" + pad2(secs);
-        return pad2(mins) + ":" + pad2(secs);
+        const s = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        return h > 0 ? pad2(h) + ":" + pad2(m) + ":" + pad2(sec) : pad2(m) + ":" + pad2(sec);
       }
 
-      const haltStamp = fmtTimeLocal(haltDate);
+      const haltStamp = fmtLocal(haltDate);
       elMetaHaltedTime.textContent = haltStamp;
 
       function palette() {
         const cs = getComputedStyle(document.documentElement);
         return {
-          accent: cs.getPropertyValue("--accent").trim() || "#00df81",
-          bear: cs.getPropertyValue("--bear").trim() || "#f0645a",
-          warn: cs.getPropertyValue("--warn").trim() || "#eab308",
-          muted: cs.getPropertyValue("--muted").trim() || "#8f98a6",
-          grid: cs.getPropertyValue("--grid-line").trim() || "rgba(255,255,255,0.065)",
-          crosshair: cs.getPropertyValue("--crosshair").trim() || "rgba(255,255,255,0.24)",
-          flatline: cs.getPropertyValue("--flatline").trim() || "rgba(161,168,179,0.45)",
-          panel: cs.getPropertyValue("--panel-raised").trim() || "#0e1217",
+          bg: cs.getPropertyValue("--surface").trim() || "#09090b",
+          accent: cs.getPropertyValue("--accent").trim() || "#10b981",
+          bear: cs.getPropertyValue("--bear").trim() || "#ef4444",
+          warn: cs.getPropertyValue("--warn").trim() || "#f59e0b",
+          faint: cs.getPropertyValue("--faint").trim() || "#64748b",
+          muted: cs.getPropertyValue("--muted").trim() || "#94a3b8",
+          grid: cs.getPropertyValue("--grid-line").trim() || "rgba(255,255,255,0.06)",
+          hatch: cs.getPropertyValue("--hatch").trim() || "rgba(255,255,255,0.032)",
+          crosshair: cs.getPropertyValue("--crosshair").trim() || "rgba(255,255,255,0.28)",
+          flatline: cs.getPropertyValue("--flatline").trim() || "rgba(148,163,184,0.55)",
           isLight: document.documentElement.dataset.theme === "light",
         };
       }
 
-      /* ---------- Clocks & FX Session Rail ---------- */
+      /* ---------- Theme Toggle ---------- */
+      function toggleTheme() {
+        const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+        document.documentElement.dataset.theme = next;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", next === "light" ? "#f8fafc" : "#000000");
+        try {
+          localStorage.setItem("charterm-theme", next);
+        } catch (_e) {}
+        drawScope();
+      }
+      elThemeBtn.addEventListener("click", toggleTheme);
+
+      /* ---------- Clocks & FX Sessions ---------- */
       const SESSIONS = [
         { name: "Sydney", start: 22, end: 7 },
         { name: "Tokyo", start: 0, end: 9 },
@@ -1267,9 +1327,7 @@
 
       function fmtHourRange(startUtc, endUtc) {
         const shift = sessionTz === "ict" ? 7 : 0;
-        const s = (startUtc + shift) % 24;
-        const e = (endUtc + shift) % 24;
-        return pad2(s) + ":00–" + pad2(e) + ":00";
+        return pad2((startUtc + shift) % 24) + ":00–" + pad2((endUtc + shift) % 24) + ":00";
       }
 
       function isFxMarketOpenUtc(d) {
@@ -1281,21 +1339,17 @@
         return true;
       }
 
-      function isSessionOpen(session, utcHourFloat, marketOpen) {
+      function isSessionOpen(s, utcFloat, marketOpen) {
         if (!marketOpen) return false;
-        if (session.start < session.end) {
-          return utcHourFloat >= session.start && utcHourFloat < session.end;
-        }
-        return utcHourFloat >= session.start || utcHourFloat < session.end;
+        return s.start < s.end
+          ? utcFloat >= s.start && utcFloat < s.end
+          : utcFloat >= s.start || utcFloat < s.end;
       }
 
       function renderSessions(now) {
         const shift = sessionTz === "ict" ? 7 : 0;
-        const utcHours = now.getUTCHours();
-        const utcMins = now.getUTCMinutes();
-        const utcFloat = utcHours + utcMins / 60;
-        const displayFloat = (utcFloat + shift) % 24;
-        const pct = (displayFloat / 24) * 100;
+        const utcFloat = now.getUTCHours() + now.getUTCMinutes() / 60;
+        const pct = (((utcFloat + shift) % 24) / 24) * 100;
         const marketOpen = isFxMarketOpenUtc(now);
         const activeNames = [];
 
@@ -1304,26 +1358,15 @@
           if (open) activeNames.push(s.name);
           const sStart = (s.start + shift) % 24;
           const sEnd = (s.end + shift) % 24;
-          let bars = "";
-          if (sStart < sEnd) {
-            const left = (sStart / 24) * 100;
-            const width = ((sEnd - sStart) / 24) * 100;
-            bars = '<span class="session-bar" style="left:' + left.toFixed(2) + "%;width:" + width.toFixed(2) + '%"></span>';
-          } else {
-            const left1 = (sStart / 24) * 100;
-            const width1 = ((24 - sStart) / 24) * 100;
-            const width2 = (sEnd / 24) * 100;
-            bars =
-              '<span class="session-bar" style="left:' + left1.toFixed(2) + "%;width:" + width1.toFixed(2) + '%"></span>' +
-              '<span class="session-bar" style="left:0%;width:' + width2.toFixed(2) + '%"></span>';
-          }
+          const bars = sStart < sEnd
+            ? '<span class="session-bar" style="left:' + ((sStart / 24) * 100).toFixed(2) + "%;width:" + (((sEnd - sStart) / 24) * 100).toFixed(2) + '%"></span>'
+            : '<span class="session-bar" style="left:' + ((sStart / 24) * 100).toFixed(2) + "%;width:" + (((24 - sStart) / 24) * 100).toFixed(2) + '%"></span>' +
+              '<span class="session-bar" style="left:0%;width:' + ((sEnd / 24) * 100).toFixed(2) + '%"></span>';
+
           return (
             '<div class="session-row' + (open ? " is-open" : "") + '">' +
               '<span class="session-name"><span class="session-pip" aria-hidden="true"></span>' + s.name + "</span>" +
-              '<div class="session-track">' +
-                bars +
-                '<span class="session-needle" style="left:' + pct.toFixed(2) + '%"></span>' +
-              "</div>" +
+              '<div class="session-track">' + bars + '<span class="session-needle" style="left:' + pct.toFixed(2) + '%"></span></div>' +
               '<span class="session-hours">' + fmtHourRange(s.start, s.end) + "</span>" +
             "</div>"
           );
@@ -1331,10 +1374,10 @@
 
         const dict = t();
         if (!marketOpen) {
-          elSessionSummary.textContent = dict.weekendClosed;
+          elSessionSummary.innerHTML = dict.weekendClosed;
           elSessionSummary.classList.remove("is-open");
         } else if (activeNames.length > 0) {
-          elSessionSummary.textContent = dict.sessionsOpen(activeNames);
+          elSessionSummary.innerHTML = '<span class="pane-sub-dot" aria-hidden="true"></span>' + dict.sessionsOpen(activeNames);
           elSessionSummary.classList.add("is-open");
         } else {
           elSessionSummary.textContent = dict.sessionsHandover;
@@ -1344,35 +1387,31 @@
 
       function tickTime() {
         const now = new Date();
-        elClockUtc.textContent = fmtTimeUtc(now);
-        elClockIct.textContent = fmtTimeIct(now);
+        elClockUtc.textContent = fmtUtc(now);
+        elClockIct.textContent = fmtIct(now);
         elMetaElapsedTime.textContent = fmtElapsed(now.getTime() - startTime);
         renderSessions(now);
       }
 
-      /* ---------- Risk & Lot Mini-Calculator ---------- */
-      function parsePositiveDecimal(raw) {
+      /* ---------- Quick Risk & Lot Calc ---------- */
+      function parsePos(raw) {
         if (typeof raw !== "string") return NaN;
-        const normalized = raw.trim().replace(",", ".");
-        if (!normalized) return NaN;
-        const val = Number(normalized);
-        return Number.isFinite(val) && val > 0 ? val : NaN;
+        const n = Number(raw.trim().replace(",", "."));
+        return Number.isFinite(n) && n > 0 ? n : NaN;
       }
 
-      function syncPresetButtons() {
-        const current = parsePositiveDecimal(elCalcRisk.value);
+      function syncPresets() {
+        const cur = parsePos(elCalcRisk.value);
         presetBtns.forEach((btn) => {
-          const target = Number(btn.dataset.risk);
-          const match = Number.isFinite(current) && Math.abs(current - target) < 1e-6;
+          const match = Number.isFinite(cur) && Math.abs(cur - Number(btn.dataset.risk)) < 1e-6;
           btn.setAttribute("aria-pressed", match ? "true" : "false");
         });
       }
 
       function updateCalc() {
-        const balance = parsePositiveDecimal(elCalcBalance.value);
-        const riskPct = parsePositiveDecimal(elCalcRisk.value);
-        const slPips = parsePositiveDecimal(elCalcSl.value);
-
+        const balance = parsePos(elCalcBalance.value);
+        const riskPct = parsePos(elCalcRisk.value);
+        const slPips = parsePos(elCalcSl.value);
         if (Number.isFinite(balance) && Number.isFinite(riskPct) && Number.isFinite(slPips)) {
           const riskUsd = balance * (riskPct / 100);
           const lots = riskUsd / (slPips * 10);
@@ -1386,12 +1425,10 @@
           elOutUsd.classList.remove("has-val");
           elOutLots.classList.remove("has-val");
         }
-        syncPresetButtons();
+        syncPresets();
       }
 
-      elCalcBalance.addEventListener("input", updateCalc);
-      elCalcRisk.addEventListener("input", updateCalc);
-      elCalcSl.addEventListener("input", updateCalc);
+      [elCalcBalance, elCalcRisk, elCalcSl].forEach((el) => el.addEventListener("input", updateCalc));
       presetBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           elCalcRisk.value = btn.dataset.risk || "";
@@ -1403,43 +1440,40 @@
 
       /* ---------- Interactive Frozen Candlestick -> Signal Void Scope ---------- */
       const CANDLES = [
-        [0.34, 0.39, 0.28, 0.37],
-        [0.37, 0.44, 0.34, 0.42],
-        [0.42, 0.47, 0.36, 0.39],
-        [0.39, 0.42, 0.31, 0.33],
-        [0.33, 0.45, 0.32, 0.44],
-        [0.44, 0.54, 0.42, 0.51],
-        [0.51, 0.62, 0.49, 0.59],
-        [0.59, 0.65, 0.53, 0.55],
-        [0.55, 0.60, 0.47, 0.49],
-        [0.49, 0.53, 0.43, 0.46],
-        [0.46, 0.58, 0.45, 0.56],
-        [0.56, 0.69, 0.55, 0.67],
-        [0.67, 0.77, 0.64, 0.74],
-        [0.74, 0.79, 0.66, 0.69],
+        [0.31, 0.37, 0.25, 0.35],
+        [0.35, 0.42, 0.32, 0.40],
+        [0.40, 0.45, 0.34, 0.37],
+        [0.37, 0.41, 0.29, 0.31],
+        [0.31, 0.43, 0.30, 0.42],
+        [0.42, 0.52, 0.40, 0.49],
+        [0.49, 0.59, 0.46, 0.56],
+        [0.56, 0.62, 0.50, 0.52],
+        [0.52, 0.57, 0.44, 0.46],
+        [0.46, 0.51, 0.41, 0.45],
+        [0.45, 0.56, 0.43, 0.54],
+        [0.54, 0.66, 0.53, 0.64],
+        [0.64, 0.74, 0.61, 0.71],
+        [0.71, 0.78, 0.64, 0.76],
+        [0.76, 0.81, 0.67, 0.69],
         [0.69, 0.73, 0.58, 0.61],
         [0.61, 0.68, 0.59, 0.65],
-        [0.65, 0.71, 0.57, 0.59],
-        [0.59, 0.63, 0.50, 0.53],
+        [0.65, 0.70, 0.56, 0.58],
+        [0.58, 0.62, 0.49, 0.52],
+        [0.52, 0.57, 0.47, 0.55],
       ];
 
       const SPLIT_RATIO = 0.63;
       const ctx = elCanvas.getContext("2d");
       const pointer = { active: false, x: 0, y: 0, downX: 0, downY: 0 };
-      const pulse = { active: false, color: "#eab308", startedAt: 0, duration: 720, progress: 0 };
+      const pulse = { active: false, color: "#f59e0b", startedAt: 0, duration: 680, progress: 0 };
       let rafId = 0;
 
-      function priceToY(normPrice, padTop, plotH) {
-        return padTop + (1 - normPrice) * plotH;
-      }
+      const priceToY = (norm, padTop, plotH) => padTop + (1 - norm) * plotH;
 
       function drawRoundedRect(x, y, w, h, r) {
         ctx.beginPath();
-        if (typeof ctx.roundRect === "function") {
-          ctx.roundRect(x, y, w, h, r);
-        } else {
-          ctx.rect(x, y, w, h);
-        }
+        if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, r);
+        else ctx.rect(x, y, w, h);
       }
 
       function drawScope() {
@@ -1461,19 +1495,19 @@
         ctx.clearRect(0, 0, w, h);
 
         const padLeft = 18;
-        const padRight = 16;
-        const padTop = 28;
+        const padRight = 18;
+        const padTop = 30;
         const padBottom = 26;
         const innerW = w - padLeft - padRight;
         const plotH = h - padTop - padBottom;
-        const fractureX = padLeft + innerW * SPLIT_RATIO;
+        const fractureX = Math.round(padLeft + innerW * SPLIT_RATIO) + 0.5;
 
-        // Subtle horizontal structure guides
+        // Horizontal structure lines
         ctx.save();
         ctx.setLineDash([2, 4]);
         ctx.lineWidth = 1;
         ctx.strokeStyle = p.grid;
-        [0.79, 0.53, 0.28].forEach((lvl) => {
+        [0.80, 0.55, 0.30].forEach((lvl) => {
           const gy = Math.round(priceToY(lvl, padTop, plotH)) + 0.5;
           ctx.beginPath();
           ctx.moveTo(padLeft, gy);
@@ -1482,27 +1516,36 @@
         });
         ctx.restore();
 
-        // Subtle void tint on right 37%
-        ctx.fillStyle = p.isLight ? "rgba(220, 38, 38, 0.035)" : "rgba(240, 100, 90, 0.032)";
-        ctx.fillRect(fractureX, padTop, w - padRight - fractureX, plotH);
+        // Subtle diagonal hatch across Signal Void (neutral, razor-clean)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(fractureX, padTop, w - padRight - fractureX, plotH);
+        ctx.clip();
+        ctx.strokeStyle = p.hatch;
+        ctx.lineWidth = 1;
+        const spacing = 10;
+        for (let hx = fractureX - plotH; hx < w - padRight + plotH; hx += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(hx, padTop + plotH);
+          ctx.lineTo(hx + plotH, padTop);
+          ctx.stroke();
+        }
+        ctx.restore();
 
-        // Compute candle geometry
-        const tapeW = fractureX - padLeft - 8;
+        // Candles
+        const tapeW = fractureX - padLeft - 10;
         const step = tapeW / CANDLES.length;
-        const bodyW = Math.max(4, Math.min(12, step * 0.58));
-        let hoveredIndex = -1;
+        const bodyW = Math.max(4, Math.min(11, step * 0.56));
+        let hoveredIdx = -1;
 
         if (pointer.active && pointer.x >= padLeft && pointer.x <= fractureX) {
-          const rawIdx = Math.floor((pointer.x - padLeft) / step);
-          if (rawIdx >= 0 && rawIdx < CANDLES.length) {
-            hoveredIndex = rawIdx;
-          }
+          const raw = Math.floor((pointer.x - padLeft) / step);
+          if (raw >= 0 && raw < CANDLES.length) hoveredIdx = raw;
         }
 
-        CANDLES.forEach((c, idx) => {
-          const [open, high, low, close] = c;
-          const isBull = close >= open;
-          const isHovered = idx === hoveredIndex;
+        CANDLES.forEach(([open, high, low, close], idx) => {
+          const bull = close >= open;
+          const hovered = idx === hoveredIdx;
           const cx = Math.round(padLeft + step * (idx + 0.5)) + 0.5;
           const yHigh = priceToY(high, padTop, plotH);
           const yLow = priceToY(low, padTop, plotH);
@@ -1511,59 +1554,58 @@
           const topY = Math.min(yOpen, yClose);
           const bodyH = Math.max(2, Math.abs(yClose - yOpen));
           const leftX = cx - bodyW / 2;
+          const stroke = bull ? p.accent : p.bear;
+          const fillAlpha = p.isLight ? (hovered ? 0.85 : 0.42) : (hovered ? 0.92 : 0.36);
 
-          const strokeColor = isBull ? p.accent : p.bear;
-          const alphaFill = p.isLight
-            ? (isHovered ? 0.52 : 0.28)
-            : (isHovered ? 0.42 : 0.22);
-          const fillColor = isBull
-            ? (p.isLight ? "rgba(5, 150, 105, " + alphaFill + ")" : "rgba(0, 223, 129, " + alphaFill + ")")
-            : (p.isLight ? "rgba(220, 38, 38, " + alphaFill + ")" : "rgba(240, 100, 90, " + alphaFill + ")");
-
-          ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = isHovered ? 1.5 : 1.15;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = hovered ? 1.5 : 1.15;
           ctx.beginPath();
           ctx.moveTo(cx, yHigh);
           ctx.lineTo(cx, yLow);
           ctx.stroke();
 
-          ctx.fillStyle = fillColor;
+          ctx.fillStyle = bull
+            ? (p.isLight ? "rgba(5, 150, 105, " + fillAlpha + ")" : "rgba(16, 185, 129, " + fillAlpha + ")")
+            : (p.isLight ? "rgba(220, 38, 38, " + fillAlpha + ")" : "rgba(239, 68, 68, " + fillAlpha + ")");
           drawRoundedRect(leftX, topY, bodyW, bodyH, 1.5);
           ctx.fill();
           ctx.stroke();
         });
 
-        // Flatline extending from last candle close across the Signal Void
-        const lastCandle = CANDLES[CANDLES.length - 1];
-        const lastCloseY = Math.round(priceToY(lastCandle[3], padTop, plotH)) + 0.5;
+        // Flatline from last close into Signal Void
+        const lastCloseY = Math.round(priceToY(CANDLES[CANDLES.length - 1][3], padTop, plotH)) + 0.5;
         const lastCx = Math.round(padLeft + step * (CANDLES.length - 0.5)) + 0.5;
 
         ctx.save();
         ctx.strokeStyle = p.flatline;
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
         ctx.moveTo(lastCx + bodyW / 2, lastCloseY);
+        ctx.lineTo(fractureX, lastCloseY);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(fractureX, lastCloseY);
         ctx.lineTo(w - padRight, lastCloseY);
         ctx.stroke();
         ctx.restore();
 
-        // Reconnect pulse wave along flatline
+        // Pulse wave on reconnect probe
         if (pulse.active && !reducedMotion) {
-          const voidStart = fractureX;
-          const voidEnd = w - padRight;
-          const voidLen = Math.max(20, voidEnd - voidStart);
-          const headX = voidStart + voidLen * pulse.progress;
+          const voidLen = Math.max(20, w - padRight - fractureX);
+          const headX = fractureX + voidLen * pulse.progress;
+          const tailStart = Math.max(fractureX, headX - 52);
 
           ctx.save();
           ctx.strokeStyle = pulse.color;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
-          const tailStart = Math.max(voidStart, headX - 54);
           for (let px = tailStart; px <= headX; px += 2) {
             const localT = (px - tailStart) / Math.max(1, headX - tailStart);
             const env = Math.sin(localT * Math.PI);
-            const wave = Math.sin((px - headX) * 0.28) * 11 * env;
-            const py = lastCloseY + wave;
+            const py = lastCloseY + Math.sin((px - headX) * 0.28) * 9 * env;
             if (px === tailStart) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
           }
@@ -1571,85 +1613,89 @@
 
           ctx.fillStyle = pulse.color;
           ctx.beginPath();
-          ctx.arc(headX, lastCloseY, 3, 0, Math.PI * 2);
+          ctx.arc(headX, lastCloseY, 2.75, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
-        // Fracture Plane
+        // Fracture plane vertical line
         ctx.save();
-        ctx.setLineDash([4, 4]);
+        ctx.setLineDash([3, 3]);
         ctx.strokeStyle = p.bear;
-        ctx.lineWidth = 1.2;
-        const fx = Math.round(fractureX) + 0.5;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(fx, padTop - 4);
-        ctx.lineTo(fx, h - padBottom + 2);
+        ctx.moveTo(fractureX, 25);
+        ctx.lineTo(fractureX, h - padBottom + 2);
         ctx.stroke();
         ctx.restore();
 
-        // Rounded Halt timestamp pill
+        // Anchor node at fracture + last close
         ctx.save();
-        ctx.font = '600 10px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
-        const haltLabel = t().haltTag + " " + haltStamp;
-        const tagW = ctx.measureText(haltLabel).width + 14;
-        const tagX = Math.min(w - padRight - tagW, Math.max(padLeft, fx - tagW / 2));
-        ctx.fillStyle = p.isLight ? "rgba(220, 38, 38, 0.08)" : "rgba(240, 100, 90, 0.14)";
-        ctx.strokeStyle = p.isLight ? "rgba(220, 38, 38, 0.35)" : "rgba(240, 100, 90, 0.45)";
+        ctx.fillStyle = p.bg;
+        ctx.strokeStyle = p.bear;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(fractureX, lastCloseY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Attached halt timestamp flag
+        ctx.save();
+        ctx.font = '500 11px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
+        const tagText = t().haltTag + " " + haltStamp;
+        const tagW = ctx.measureText(tagText).width + 14;
+        const tagH = 20;
+        const tagY = 5;
+        const tagX = Math.min(w - padRight - tagW, Math.max(padLeft, Math.round(fractureX - tagW / 2)));
+        ctx.fillStyle = p.isLight ? "rgba(220, 38, 38, 0.08)" : "rgba(239, 68, 68, 0.14)";
+        ctx.strokeStyle = p.isLight ? "rgba(220, 38, 38, 0.28)" : "rgba(239, 68, 68, 0.36)";
         ctx.lineWidth = 1;
-        drawRoundedRect(tagX, 6, tagW, 18, 9);
+        drawRoundedRect(tagX, tagY, tagW, tagH, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = p.bear;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(haltLabel, tagX + tagW / 2, 15.5);
+        ctx.fillText(tagText, tagX + tagW / 2, tagY + tagH / 2 + 0.5);
         ctx.restore();
 
-        // Bottom axis labels
+        // Bottom axis ticks (11px floor)
         ctx.save();
-        ctx.font = '500 10px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = p.muted;
+        ctx.font = '500 11px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = p.faint;
         ctx.textBaseline = "bottom";
         const axisY = h - 7;
-        const tickSpecs = [
-          { idx: 0, text: "T-18" },
-          { idx: 6, text: "T-12" },
-          { idx: 12, text: "T-6" },
-          { idx: 17, text: "T-0" },
-        ];
         ctx.textAlign = "center";
-        tickSpecs.forEach((tk) => {
-          const tx = padLeft + step * (tk.idx + 0.5);
-          ctx.fillText(tk.text, tx, axisY);
-        });
+        [
+          { idx: 0, text: "T-19" },
+          { idx: 6, text: "T-13" },
+          { idx: 12, text: "T-07" },
+          { idx: 19, text: "T-0" },
+        ].forEach((tk) => ctx.fillText(tk.text, padLeft + step * (tk.idx + 0.5), axisY));
+
         ctx.textAlign = "right";
         ctx.fillStyle = p.bear;
         ctx.fillText(t().voidTick, w - padRight, axisY);
         ctx.restore();
 
-        // Interactive crosshair
+        // Crosshair
         if (pointer.active) {
-          let crossX = pointer.x;
-          let crossY = pointer.y;
-
-          if (hoveredIndex !== -1) {
-            crossX = Math.round(padLeft + step * (hoveredIndex + 0.5)) + 0.5;
-            crossY = Math.round(priceToY(CANDLES[hoveredIndex][3], padTop, plotH)) + 0.5;
-          } else {
-            crossX = Math.max(padLeft, Math.min(w - padRight, crossX));
-            crossY = Math.max(padTop, Math.min(h - padBottom, crossY));
+          let cx = Math.max(padLeft, Math.min(w - padRight, pointer.x));
+          let cy = Math.max(padTop, Math.min(h - padBottom, pointer.y));
+          if (hoveredIdx !== -1) {
+            cx = Math.round(padLeft + step * (hoveredIdx + 0.5)) + 0.5;
+            cy = Math.round(priceToY(CANDLES[hoveredIdx][3], padTop, plotH)) + 0.5;
           }
-
           ctx.save();
-          ctx.setLineDash([3, 3]);
+          ctx.setLineDash([2, 3]);
           ctx.strokeStyle = p.crosshair;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(crossX, padTop);
-          ctx.lineTo(crossX, h - padBottom);
-          ctx.moveTo(padLeft, crossY);
-          ctx.lineTo(w - padRight, crossY);
+          ctx.moveTo(cx, padTop);
+          ctx.lineTo(cx, h - padBottom);
+          ctx.moveTo(padLeft, cy);
+          ctx.lineTo(w - padRight, cy);
           ctx.stroke();
           ctx.restore();
         }
@@ -1665,11 +1711,9 @@
         }
         const rect = elCanvas.getBoundingClientRect();
         const padLeft = 18;
-        const padRight = 16;
-        const innerW = rect.width - padLeft - padRight;
-        const fractureX = padLeft + innerW * SPLIT_RATIO;
-        const tapeW = fractureX - padLeft - 8;
-        const step = tapeW / CANDLES.length;
+        const padRight = 18;
+        const fractureX = padLeft + (rect.width - padLeft - padRight) * SPLIT_RATIO;
+        const step = (fractureX - padLeft - 10) / CANDLES.length;
 
         if (pointer.x >= padLeft && pointer.x <= fractureX) {
           const idx = Math.min(CANDLES.length - 1, Math.max(0, Math.floor((pointer.x - padLeft) / step)));
@@ -1684,26 +1728,18 @@
 
       function tickAnimation(ts) {
         if (pulse.active) {
-          const elapsed = ts - pulse.startedAt;
-          pulse.progress = Math.min(1, elapsed / pulse.duration);
+          pulse.progress = Math.min(1, (ts - pulse.startedAt) / pulse.duration);
           if (pulse.progress >= 1) pulse.active = false;
         }
         drawScope();
-        if (pulse.active && !reducedMotion) {
-          rafId = window.requestAnimationFrame(tickAnimation);
-        } else {
-          rafId = 0;
-        }
+        rafId = pulse.active && !reducedMotion ? window.requestAnimationFrame(tickAnimation) : 0;
       }
 
       function triggerPulse(color, duration) {
-        if (reducedMotion) {
-          drawScope();
-          return;
-        }
+        if (reducedMotion) { drawScope(); return; }
         pulse.active = true;
         pulse.color = color;
-        pulse.duration = duration || 720;
+        pulse.duration = duration || 680;
         pulse.startedAt = performance.now();
         pulse.progress = 0;
         if (!rafId) rafId = window.requestAnimationFrame(tickAnimation);
@@ -1712,10 +1748,8 @@
       elCanvas.addEventListener("pointerdown", (e) => {
         const rect = elCanvas.getBoundingClientRect();
         pointer.active = true;
-        pointer.x = e.clientX - rect.left;
-        pointer.y = e.clientY - rect.top;
-        pointer.downX = pointer.x;
-        pointer.downY = pointer.y;
+        pointer.x = pointer.downX = e.clientX - rect.left;
+        pointer.y = pointer.downY = e.clientY - rect.top;
         updateReadoutForPointer();
         drawScope();
       });
@@ -1748,7 +1782,7 @@
         window.addEventListener("resize", drawScope);
       }
 
-      /* ---------- Smart Reconnection Probing ---------- */
+      /* ---------- Reconnection Probing ---------- */
       let isProbing = false;
       let attemptCount = 0;
       let autoEnabled = false;
@@ -1757,38 +1791,34 @@
 
       function renderConnBadge() {
         const dict = t();
-        elConnPill.setAttribute("data-state", connState);
+        elConnInline.setAttribute("data-state", connState);
         elConnLabel.textContent =
-          connState === "online"
-            ? dict.stateOnline
-            : connState === "probing"
-              ? dict.stateProbing
-              : dict.stateOffline;
+          connState === "online" ? dict.stateOnline
+          : connState === "probing" ? dict.stateProbing
+          : dict.stateOffline;
       }
 
       function renderProbeStatus() {
         const dict = t();
         if (lastProbeMeta.kind === "probing") {
-          elProbeCard.setAttribute("data-state", "probing");
+          elProbeLine.setAttribute("data-state", "probing");
           elProbeStatus.textContent = dict.probing;
         } else if (lastProbeMeta.kind === "online") {
-          elProbeCard.setAttribute("data-state", "online");
+          elProbeLine.setAttribute("data-state", "online");
           elProbeStatus.textContent = dict.recovered(lastProbeMeta.latency);
         } else if (lastProbeMeta.kind === "failed") {
-          elProbeCard.setAttribute("data-state", "offline");
-          const reason = lastProbeMeta.reasonKey === "server" ? dict.reasonServer : dict.reasonOffline;
-          elProbeStatus.textContent = dict.failed(lastProbeMeta.n, lastProbeMeta.time, reason);
+          elProbeLine.setAttribute("data-state", "offline");
+          elProbeStatus.textContent = dict.failed(
+            lastProbeMeta.n,
+            lastProbeMeta.time,
+            lastProbeMeta.reasonKey === "server" ? dict.reasonServer : dict.reasonOffline,
+          );
         } else {
-          elProbeCard.setAttribute("data-state", "idle");
+          elProbeLine.setAttribute("data-state", "idle");
           elProbeStatus.textContent = navigator.onLine ? dict.passiveOnline : dict.passiveOffline;
         }
-
-        if (attemptCount > 0) {
-          elProbeCount.hidden = false;
-          elProbeCount.textContent = "#" + attemptCount;
-        } else {
-          elProbeCount.hidden = true;
-        }
+        elProbeCount.hidden = attemptCount <= 0;
+        if (attemptCount > 0) elProbeCount.textContent = "#" + attemptCount;
       }
 
       function renderAutoButton() {
@@ -1802,9 +1832,7 @@
         document.documentElement.lang = locale;
         document.documentElement.dataset.locale = locale;
         if (persist) {
-          try {
-            localStorage.setItem("charterm:locale", locale);
-          } catch (_e) {}
+          try { localStorage.setItem("charterm:locale", locale); } catch (_e) {}
         }
 
         const dict = t();
@@ -1812,7 +1840,9 @@
         elLangVi.setAttribute("aria-pressed", locale === "vi" ? "true" : "false");
         elLangEn.setAttribute("aria-pressed", locale === "en" ? "true" : "false");
         elClocksWrap.setAttribute("aria-label", dict.clocksAria);
-        elDeskStrip.setAttribute("aria-label", dict.deskAria);
+        elThemeBtn.setAttribute("aria-label", dict.themeAria);
+        elThemeBtn.setAttribute("title", dict.themeAria);
+        elDeskDock.setAttribute("aria-label", dict.deskAria);
         elCanvas.setAttribute("aria-label", dict.canvasAria);
         elMetaHaltedLabel.textContent = dict.haltedLabel;
         elMetaElapsedLabel.textContent = dict.elapsedLabel;
@@ -1820,6 +1850,7 @@
         elLead.textContent = dict.lead;
         elRetryLabel.textContent = dict.retry;
         elScopeTitle.textContent = dict.scopeTitle;
+        elScopeSubtitle.textContent = dict.scopeSubtitle;
         elScopeFoot.textContent = dict.scopeFoot;
         elSessionsTitle.textContent = dict.sessionsTitle;
         elCalcTitle.textContent = dict.calcTitle;
@@ -1864,7 +1895,7 @@
         lastProbeMeta = { kind: "probing", n: attemptCount, time: "", reasonKey: "", latency: 0 };
         renderConnBadge();
         renderProbeStatus();
-        triggerPulse(palette().warn, 760);
+        triggerPulse(palette().warn, 720);
 
         const t0 = performance.now();
         const controller = new AbortController();
@@ -1883,7 +1914,7 @@
           lastProbeMeta = { kind: "online", n: attemptCount, time: "", reasonKey: "", latency };
           renderConnBadge();
           renderProbeStatus();
-          triggerPulse(palette().accent, 450);
+          triggerPulse(palette().accent, 420);
 
           if (autoTimerId) {
             window.clearInterval(autoTimerId);
@@ -1891,12 +1922,9 @@
           }
 
           window.setTimeout(() => {
-            if (window.location.pathname === "/offline.html") {
-              window.location.assign("/");
-            } else {
-              window.location.reload();
-            }
-          }, 450);
+            if (window.location.pathname === "/offline.html") window.location.assign("/");
+            else window.location.reload();
+          }, 420);
         } catch (_err) {
           window.clearTimeout(timeoutId);
           attemptCount += 1;
@@ -1904,13 +1932,13 @@
           lastProbeMeta = {
             kind: "failed",
             n: attemptCount,
-            time: fmtTimeLocal(new Date()),
+            time: fmtLocal(new Date()),
             reasonKey: navigator.onLine ? "server" : "offline",
             latency: 0,
           };
           renderConnBadge();
           renderProbeStatus();
-          triggerPulse(palette().bear, 560);
+          triggerPulse(palette().bear, 520);
           isProbing = false;
           elRetryBtn.disabled = false;
         }
