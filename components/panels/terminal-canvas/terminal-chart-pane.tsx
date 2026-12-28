@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback, type CSSProperties, type ReactNode } from "react";
 import { useDemo } from "@/lib/gate/use-demo";
+import { ReplayPaperBar } from "@/components/gate/replay-paper-bar";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse, DeskSmcResponse } from "@/lib/desk";
 import type { Mt5HistoryTrade, Mt5PendingOrder, Mt5Position } from "@/lib/mt5/types";
@@ -1354,6 +1355,17 @@ export function TerminalChartPane({
                   replay={barReplay}
                   className="max-w-full"
                 />
+                {demo && (
+                  <div className="mt-1.5 flex justify-center">
+                    <ReplayPaperBar
+                      symbol={symbol}
+                      contractSize={demo.snapshot?.spec.contract ?? 100}
+                      initialUsd={(demo.snapshot?.totals?.balance ?? demo.snapshot?.account.initial ?? 1_000_000) / 100}
+                      currentBar={barReplay.currentReplayCandle}
+                      vi={locale === "vi"}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

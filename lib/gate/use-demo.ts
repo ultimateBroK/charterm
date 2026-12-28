@@ -1,6 +1,8 @@
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { unlockTradingAudio } from "@/lib/audio/trading-sound";
 import { adaptDemo, type Snapshot, type Command } from "./demo";
+import { detectDemoSnapshotTradeEvents, emitDemoTradeEvents } from "./trade-sound-events";
 
 const idKey = "charterm:gate-demo:id:v2";
 function clientId() {
@@ -20,6 +22,7 @@ export function useDemoSession(chart: string, enabled = true) {
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [adminError, setAdminError] = useState("");
   async function request(
     signal: AbortSignal,
     body?: string,
@@ -52,22 +55,66 @@ export function useDemoSession(chart: string, enabled = true) {
     gcTime: 0,
   });
   const snapshot = query.data;
+  const prevSnapshotRef = useRef<Snapshot | null>(null);
   const view = useMemo(() => adaptDemo(snapshot), [snapshot]);
+
+  useEffect(() => {
+    if (!enabled) {
+      prevSnapshotRef.current = null;
+      return;
+    }
+    if (!snapshot) return;
+    const prev = prevSnapshotRef.current;
+    if (!prev) {
+      prevSnapshotRef.current = snapshot;
+      return;
+    }
+    if (prev.account.revision !== snapshot.account.revision) {
+      const events = detectDemoSnapshotTradeEvents(prev, snapshot);
+      prevSnapshotRef.current = snapshot;
+      emitDemoTradeEvents(events, snapshot.account.revision, false);
+    }
+  }, [enabled, snapshot]);
+
   async function send(cmd: Command) {
     if (!snapshot || busy.current) return false;
+    const isAdminAction =
+      cmd.action === "reset" ||
+      cmd.action === "balance" ||
+      cmd.action === "clear_history";
+    const isTradeAction =
+      cmd.action === "place" ||
+      cmd.action === "close" ||
+      cmd.action === "partial_close" ||
+      cmd.action === "close_all" ||
+      cmd.action === "cancel" ||
+      cmd.action === "cancel_all" ||
+      cmd.action === "modify";
+    if (isTradeAction) {
+      unlockTradingAudio();
+    }
     busy.current = true;
     setPending(true);
-    setError("");
+    if (isAdminAction) setAdminError("");
+    else setError("");
     try {
       const updated = await request(
         AbortSignal.timeout(8000),
         JSON.stringify({ ...cmd, revision: snapshot.account.revision }),
       );
+      const prev = prevSnapshotRef.current ?? snapshot;
+      prevSnapshotRef.current = updated;
+      if (isTradeAction) {
+        const events = detectDemoSnapshotTradeEvents(prev, updated);
+        emitDemoTradeEvents(events, updated.account.revision, true);
+      }
       await client.cancelQueries({ queryKey });
       client.setQueryData(queryKey, updated);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "offline");
+      const message = err instanceof Error ? err.message : "offline";
+      if (isAdminAction) setAdminError(message);
+      else setError(message);
       void query.refetch();
       return false;
     } finally {
@@ -80,7 +127,10 @@ export function useDemoSession(chart: string, enabled = true) {
     view,
     pending,
     send,
+    refresh: () => query.refetch(),
     error,
+    adminError,
+    clearAdminError: () => setAdminError(""),
     reason: query.error?.message,
     offline: query.isError || query.isPaused,
     chart,

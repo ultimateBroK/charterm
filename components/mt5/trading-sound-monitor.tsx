@@ -23,6 +23,10 @@ import type {
   TradeOrderType,
 } from "@/lib/mt5/trade-events";
 import {
+  DEMO_TRADE_EVENT,
+  type DemoTradeEventDetail,
+} from "@/lib/gate/trade-sound-events";
+import {
   PROPR_ORDERS_CHANGED_EVENT,
   type ProprOrdersMutationDetail,
 } from "@/lib/propr/optimistic-sync";
@@ -197,7 +201,8 @@ export function buildTradeToastSpec(
     event.kind === "partial_close";
 
   const isPropr = event.venue === "propr";
-  const venueLabel = isPropr ? "PROPR" : "MT5";
+  const isDemo = event.venue === "demo";
+  const venueLabel = isDemo ? "DEMO" : isPropr ? "PROPR" : "MT5";
   const isLong = event.direction === "BUY";
   const directionLabel = isPropr ? (isLong ? "LONG" : "SHORT") : event.direction;
 
@@ -417,7 +422,13 @@ function getTabId(): string {
  * via BroadcastChannel + localStorage, playing the configured platform pack or custom `.wav`
  * clip, and raising a structured PanelUI Toast notification.
  */
-export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
+export function TradingSoundMonitor({
+  settings,
+  mode = "live",
+}: {
+  settings: LabSettings;
+  mode?: "live" | "demo";
+}) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const toast = useToast();
@@ -436,6 +447,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
   const tabIdRef = useRef<string>("");
   const claimedSeqsRef = useRef<Set<string>>(new Set());
   const proprClaimsRef = useRef<Map<string, number>>(new Map());
+  const demoClaimsRef = useRef<Map<string, number>>(new Map());
 
   // Unlock AudioContext on first user interaction + preload IndexedDB custom clips & active pack
   useEffect(() => {
@@ -501,6 +513,18 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       return false;
     };
 
+    const markDemoKeyClaimed = (key: string, now = Date.now()) => {
+      for (const [k, exp] of demoClaimsRef.current.entries()) {
+        if (exp <= now) demoClaimsRef.current.delete(k);
+      }
+      if (key) demoClaimsRef.current.set(key, now + PROPR_CLAIM_TTL_MS);
+    };
+
+    const hasClaimedDemoKey = (key: string, now = Date.now()): boolean => {
+      const exp = demoClaimsRef.current.get(key);
+      return Boolean(exp && exp > now);
+    };
+
     let channel: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== "undefined") {
@@ -511,12 +535,15 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
             bootId?: string | null;
             seq?: number;
             keys?: string[];
+            key?: string;
           } | null;
           if (data?.type === "claimed" && typeof data.seq === "number") {
             const key = `${data.bootId ?? "legacy"}:${data.seq}`;
             claimedSeqsRef.current.add(key);
           } else if (data?.type === "claimed_propr" && Array.isArray(data.keys)) {
             markProprKeysClaimed(data.keys);
+          } else if (data?.type === "claimed_demo" && typeof data.key === "string") {
+            markDemoKeyClaimed(data.key);
           }
         };
       }
@@ -668,17 +695,68 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       }
     };
 
+    const onPreviewTradeToast = (e: Event) => {
+      const payload = (e as CustomEvent<Mt5TradeEventPayload | undefined>).detail;
+      if (!payload) return;
+      pushToast({ ...payload, seq: --proprSeq });
+    };
+
+    if (mode === "demo") {
+      const onDemoTradeEvent = (e: Event) => {
+        const detail = (e as CustomEvent<DemoTradeEventDetail | undefined>).detail;
+        if (!detail) return;
+        const { event, dedupeKey, immediate } = detail;
+        const current = soundRef.current;
+        const now = Date.now();
+        if (dedupeKey && hasClaimedDemoKey(dedupeKey, now)) return;
+
+        const soundEnabled = isTradingSoundEventEnabled(event.kind, current, {
+          orderStatus: event.orderStatus,
+        });
+        const claimAndPlay = () => {
+          const innerNow = Date.now();
+          if (dedupeKey && hasClaimedDemoKey(dedupeKey, innerNow)) return;
+          if (dedupeKey) {
+            markDemoKeyClaimed(dedupeKey, innerNow);
+            try {
+              channel?.postMessage({
+                type: "claimed_demo",
+                key: dedupeKey,
+                tabId: tabIdRef.current,
+              });
+            } catch {
+              // ignore
+            }
+          }
+          if (soundEnabled) {
+            dispatchSoundPlayback(event, current);
+          }
+        };
+
+        const toastEvent: Mt5TradeEvent = { ...event, seq: --proprSeq };
+        if (immediate || typeof document === "undefined" || !document.hidden) {
+          pushToast(toastEvent);
+          claimAndPlay();
+        } else if (soundEnabled) {
+          window.setTimeout(claimAndPlay, 50);
+        }
+      };
+
+      window.addEventListener(DEMO_TRADE_EVENT, onDemoTradeEvent);
+      window.addEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
+      return () => {
+        window.removeEventListener(DEMO_TRADE_EVENT, onDemoTradeEvent);
+        window.removeEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
+        channel?.close();
+      };
+    }
+
     const onProprOrdersChanged = (e: Event) => {
       const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
       if (!detail) return;
       const mapped = mapProprMutationToTradeEvent(detail);
       if (!mapped) return;
       playProprEvent(mapped.event, mapped.dedupeKeys, true);
-    };
-    const onPreviewTradeToast = (e: Event) => {
-      const payload = (e as CustomEvent<Mt5TradeEventPayload | undefined>).detail;
-      if (!payload) return;
-      pushToast({ ...payload, seq: --proprSeq });
     };
     window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
     window.addEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
@@ -805,7 +883,7 @@ export function TradingSoundMonitor({ settings }: { settings: LabSettings }) {
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
       channel?.close();
     };
-  }, []);
+  }, [mode]);
 
   return null;
 }

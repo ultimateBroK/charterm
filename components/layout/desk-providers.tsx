@@ -163,7 +163,7 @@ export function DeskProviders({
       onLocaleChange={onLocaleChange}
     >
       <Toast.Provider position="top-right" effect="timer" timeout={4500} limit={3}>
-        {!demo && <TradingSoundMonitor settings={settings} />}
+        <TradingSoundMonitor settings={settings} mode={demo ? "demo" : "live"} />
         <DeskContext.Provider value={deskContextValue}>
           <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
             {children}

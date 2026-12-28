@@ -50,7 +50,7 @@ export interface Mt5TradeEvent {
   tp?: number;
   slChanged?: boolean;
   tpChanged?: boolean;
-  venue?: "mt5" | "propr";
+  venue?: "mt5" | "propr" | "demo";
   volumeLabel?: string;
   orderType?: TradeOrderType;
   orderStatus?: TradeOrderStatus;
