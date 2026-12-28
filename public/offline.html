@@ -2,28 +2,92 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="color-scheme" content="dark">
-<title>Mất kết nối · Charterm</title>
+<meta name="color-scheme" content="dark light">
+<title>Mất tín hiệu · Charterm</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script>
+  (() => {
+    try {
+      const savedTheme = localStorage.getItem("theme");
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      const isLight = savedTheme === "light" || (savedTheme !== "dark" && prefersLight);
+      document.documentElement.dataset.theme = isLight ? "light" : "dark";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", isLight ? "#f4f6f8" : "#000000");
+
+      const savedLocale = localStorage.getItem("charterm:locale");
+      const navLang = (navigator.language || "").toLowerCase();
+      const locale = savedLocale === "en" || savedLocale === "vi"
+        ? savedLocale
+        : (navLang.startsWith("vi") ? "vi" : "en");
+      document.documentElement.lang = locale;
+      document.documentElement.dataset.locale = locale;
+    } catch (_e) {}
+  })();
+</script>
 <style>
   :root {
     --bg: #000000;
-    --panel: #07090b;
-    --panel-raised: #0c0f13;
-    --border: rgba(255, 255, 255, 0.095);
-    --border-subtle: rgba(255, 255, 255, 0.065);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --fg: #f3f4f6;
-    --muted: #a1a8b3;
+    --panel: #080a0d;
+    --panel-raised: #0e1217;
+    --panel-hover: #141920;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --fg: #f3f5f7;
+    --fg-soft: #cdd3db;
+    --muted: #8f98a6;
+    --placeholder: #5a6372;
     --accent: #00df81;
-    --accent-hover: #1bf095;
-    --accent-ink: #04140d;
+    --accent-hover: #21f097;
+    --accent-ink: #03150d;
+    --accent-soft: rgba(0, 223, 129, 0.12);
+    --accent-line: rgba(0, 223, 129, 0.34);
     --bear: #f0645a;
+    --bear-soft: rgba(240, 100, 90, 0.1);
+    --bear-line: rgba(240, 100, 90, 0.32);
     --warn: #eab308;
+    --warn-soft: rgba(234, 179, 8, 0.1);
+    --warn-line: rgba(234, 179, 8, 0.32);
+    --track: #11161d;
+    --grid-line: rgba(255, 255, 255, 0.065);
+    --crosshair: rgba(255, 255, 255, 0.24);
+    --flatline: rgba(161, 168, 179, 0.45);
+    --shadow-btn: inset 0 1px 0 rgba(255, 255, 255, 0.2);
     --sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f4f6f8;
+    --panel: #ffffff;
+    --panel-raised: #f8fafb;
+    --panel-hover: #eef1f4;
+    --border: rgba(15, 23, 42, 0.09);
+    --border-subtle: rgba(15, 23, 42, 0.06);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --fg: #0b1220;
+    --fg-soft: #263244;
+    --muted: #5a6577;
+    --placeholder: #8a95a6;
+    --accent: #059669;
+    --accent-hover: #047857;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(5, 150, 105, 0.1);
+    --accent-line: rgba(5, 150, 105, 0.3);
+    --bear: #dc2626;
+    --bear-soft: rgba(220, 38, 38, 0.08);
+    --bear-line: rgba(220, 38, 38, 0.26);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.08);
+    --warn-line: rgba(180, 83, 9, 0.26);
+    --track: #e9edf2;
+    --grid-line: rgba(15, 23, 42, 0.08);
+    --crosshair: rgba(15, 23, 42, 0.24);
+    --flatline: rgba(71, 85, 105, 0.42);
+    --shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.08);
   }
 
   *, *::before, *::after {
@@ -55,20 +119,20 @@
     min-height: 100dvh;
     max-width: 1120px;
     margin: 0 auto;
-    padding: clamp(16px, 3vw, 28px);
+    padding: max(16px, env(safe-area-inset-top)) clamp(16px, 3vw, 28px) max(20px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: clamp(20px, 3vw, 32px);
   }
 
-  /* Band 1: Top Instrument Rail */
+  /* ---------- Band 1: Top Instrument Rail ---------- */
   .rail {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 20px;
+    gap: 10px 16px;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
   }
@@ -76,18 +140,19 @@
   .rail-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     min-width: 0;
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-weight: 650;
+    letter-spacing: -0.025em;
     color: var(--fg);
+    text-decoration: none;
   }
 
   .brand svg {
@@ -97,84 +162,135 @@
     flex-shrink: 0;
   }
 
-  .rail-sep {
-    width: 1px;
-    height: 14px;
-    background: var(--border);
-    flex-shrink: 0;
-  }
-
-  .conn-indicator {
+  .conn-pill {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
-    color: var(--muted);
-  }
-
-  .conn-dot {
-    width: 7px;
-    height: 7px;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
     border-radius: 999px;
-    background: var(--bear);
-    flex-shrink: 0;
-    transition: background-color 180ms ease;
-  }
-
-  .conn-indicator[data-state="offline"] .conn-dot {
-    background: var(--bear);
-  }
-
-  .conn-indicator[data-state="offline"] #conn-label {
+    border: 1px solid var(--bear-line);
+    background: var(--bear-soft);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: var(--bear);
+    white-space: nowrap;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
   }
 
-  .conn-indicator[data-state="probing"] .conn-dot {
-    background: var(--warn);
-  }
-
-  .conn-indicator[data-state="probing"] #conn-label {
+  .conn-pill[data-state="probing"] {
+    border-color: var(--warn-line);
+    background: var(--warn-soft);
     color: var(--warn);
   }
 
-  .conn-indicator[data-state="online"] .conn-dot {
-    background: var(--accent);
+  .conn-pill[data-state="online"] {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
-  .conn-indicator[data-state="online"] #conn-label {
-    color: var(--accent);
+  .conn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  .rail-right {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 620px) {
+    .rail-right {
+      width: 100%;
+    }
   }
 
   .clocks {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
     white-space: nowrap;
   }
 
-  .clocks-dot {
-    color: var(--border-strong);
+  .clock-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
   }
 
-  /* Band 2: Main Asymmetric Hero Stage */
+  .clock-chip b {
+    font-weight: 600;
+    color: var(--fg-soft);
+  }
+
+  /* Segmented Control (PanelUI style) */
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    gap: 2px;
+  }
+
+  .seg button {
+    height: 24px;
+    min-width: 34px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+    white-space: nowrap;
+  }
+
+  .seg button:hover {
+    color: var(--fg);
+  }
+
+  .seg button[aria-pressed="true"] {
+    background: var(--panel-hover);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  /* ---------- Band 2: Main Asymmetric Hero Stage ---------- */
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(24px, 4vw, 48px);
+    gap: clamp(22px, 3.5vw, 44px);
     align-items: center;
     margin: auto 0;
   }
 
   @media (min-width: 900px) {
     .stage {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+      grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.2fr);
     }
   }
 
@@ -182,54 +298,87 @@
     min-width: 0;
   }
 
-  .offline-meta {
-    margin: 0 0 14px;
+  .offline-meta-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
-    letter-spacing: 0.01em;
+  }
+
+  .meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .meta-pill strong {
+    color: var(--fg-soft);
+    font-weight: 600;
   }
 
   h1 {
     margin: 0;
-    font-size: clamp(2rem, 4.1vw, 3.1rem);
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    line-height: 1.06;
+    font-size: clamp(2rem, 4.2vw, 3.1rem);
+    font-weight: 680;
+    letter-spacing: -0.036em;
+    line-height: 1.05;
     text-wrap: balance;
     color: var(--fg);
   }
 
   .lead {
-    margin: 16px 0 0;
+    margin: 14px 0 0;
     max-width: 44ch;
     color: var(--muted);
-    font-size: 0.96rem;
-    line-height: 1.6;
+    font-size: 0.95rem;
+    line-height: 1.62;
     text-wrap: pretty;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 24px;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  @media (max-width: 460px) {
+    .actions {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
   }
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 44px;
     padding: 0 18px;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid transparent;
     font-size: 0.875rem;
     cursor: pointer;
-    transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease, opacity 160ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 110ms ease, opacity 150ms ease;
     white-space: nowrap;
+  }
+
+  @media (max-width: 460px) {
+    .btn {
+      padding: 0 12px;
+      font-size: 0.825rem;
+    }
   }
 
   .btn:active:not(:disabled) {
@@ -237,7 +386,7 @@
   }
 
   .btn:disabled {
-    opacity: 0.7;
+    opacity: 0.72;
     cursor: wait;
   }
 
@@ -245,6 +394,7 @@
     background: var(--accent);
     color: var(--accent-ink);
     font-weight: 600;
+    box-shadow: var(--shadow-btn);
   }
 
   .btn-primary:hover:not(:disabled) {
@@ -259,8 +409,8 @@
     height: 20px;
     padding: 0 5px;
     border-radius: 5px;
-    background: rgba(4, 20, 13, 0.14);
-    border: 1px solid rgba(4, 20, 13, 0.24);
+    background: rgba(0, 0, 0, 0.14);
+    border: 1px solid rgba(0, 0, 0, 0.18);
     font-family: var(--mono);
     font-size: 0.6875rem;
     font-weight: 600;
@@ -282,34 +432,73 @@
   }
 
   .btn-secondary:hover {
-    border-color: rgba(255, 255, 255, 0.3);
-    background: #11161c;
+    background: var(--panel-hover);
   }
 
   .btn-secondary[aria-pressed="true"] {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
     color: var(--accent);
   }
 
-  .probe-status {
-    margin: 16px 0 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--border-subtle);
+  /* Compact Probe Status Strip */
+  .probe-card {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.5;
     color: var(--muted);
-    min-height: 2.5em;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .probe-card[data-state="offline"] {
+    border-color: var(--bear-line);
+    background: var(--bear-soft);
+  }
+
+  .probe-card[data-state="probing"] {
+    border-color: var(--warn-line);
+    background: var(--warn-soft);
+  }
+
+  .probe-card[data-state="online"] {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+
+  .probe-text {
+    margin: 0;
+    color: var(--fg-soft);
+    min-width: 0;
+  }
+
+  .probe-count {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-raised);
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
   }
 
   /* Right Column: Signature Frozen Tape -> Signal Void Scope */
   .scope-card {
     margin: 0;
     min-width: 0;
-    background: #06080a;
+    background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 16px;
     overflow: hidden;
   }
 
@@ -318,10 +507,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 14px;
+    gap: 10px;
+    padding: 11px 14px;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -330,15 +519,38 @@
     color: var(--muted);
   }
 
+  .scope-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .scope-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--bear);
+    flex-shrink: 0;
+  }
+
   .scope-title {
     color: var(--fg);
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   #scope-readout {
-    color: var(--muted);
-    text-align: right;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-raised);
+    color: var(--fg-soft);
+    font-size: 0.6875rem;
   }
 
   .scope-canvas-wrap {
@@ -347,7 +559,6 @@
     aspect-ratio: 16 / 10;
     cursor: crosshair;
     touch-action: none;
-    background: radial-gradient(circle at 32% 48%, rgba(0, 223, 129, 0.035), transparent 62%);
   }
 
   #tape-canvas {
@@ -358,24 +569,25 @@
 
   .scope-foot {
     border-top: 1px solid var(--border-subtle);
-    padding: 8px 14px;
+    padding: 9px 14px;
     font-family: var(--sans);
     font-size: 0.72rem;
+    line-height: 1.45;
     color: var(--muted);
   }
 
-  /* Band 3: Bottom Offline Desk Utility Strip */
+  /* ---------- Band 3: Bottom Offline Desk Utility Strip ---------- */
   .desk-strip {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding-top: 20px;
+    gap: 14px;
+    padding-top: 18px;
     border-top: 1px solid var(--border-subtle);
   }
 
   @media (min-width: 820px) {
     .desk-strip {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     }
   }
 
@@ -383,67 +595,105 @@
     min-width: 0;
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
+    border-radius: 14px;
+    padding: 15px 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 13px;
   }
 
   .panel-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 8px 12px;
+    gap: 8px 10px;
+  }
+
+  .panel-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
   }
 
   .panel-title {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: 0.84rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--fg);
   }
 
-  .panel-note {
+  .panel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-raised);
     font-family: var(--mono);
-    font-size: 0.72rem;
+    font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .panel-badge.is-open {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   /* Session Rail */
   .session-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 9px;
   }
 
   .session-row {
     display: grid;
-    grid-template-columns: 74px minmax(0, 1fr) 78px;
+    grid-template-columns: 82px minmax(0, 1fr) 78px;
     align-items: center;
     gap: 10px;
     font-size: 0.75rem;
   }
 
   .session-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--muted);
     font-weight: 500;
     white-space: nowrap;
   }
 
+  .session-pip {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    flex-shrink: 0;
+  }
+
   .session-row.is-open .session-name {
     color: var(--accent);
+    font-weight: 600;
+  }
+
+  .session-row.is-open .session-pip {
+    background: var(--accent);
   }
 
   .session-track {
     position: relative;
     height: 8px;
-    border-radius: 4px;
-    background: #10141a;
-    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: var(--track);
     overflow: hidden;
   }
 
@@ -451,11 +701,15 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    background: rgba(161, 168, 179, 0.24);
+    background: rgba(143, 152, 166, 0.25);
   }
 
   .session-row.is-open .session-bar {
-    background: rgba(0, 223, 129, 0.52);
+    background: rgba(0, 223, 129, 0.5);
+  }
+
+  :root[data-theme="light"] .session-row.is-open .session-bar {
+    background: rgba(5, 150, 105, 0.45);
   }
 
   .session-needle {
@@ -482,6 +736,37 @@
   }
 
   /* Quick Risk & Lot Calculator */
+  .calc-presets {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .preset-btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel-raised);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+
+  .preset-btn:hover {
+    color: var(--fg);
+    border-color: var(--border-strong);
+  }
+
+  .preset-btn[aria-pressed="true"] {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
   .calc-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -490,7 +775,14 @@
 
   @media (max-width: 440px) {
     .calc-grid {
-      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .metric-box {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 10px;
     }
   }
 
@@ -503,64 +795,112 @@
 
   .field label {
     font-size: 0.72rem;
+    font-weight: 500;
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .field input {
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-wrap input {
     width: 100%;
     min-width: 0;
-    min-height: 40px;
-    padding: 0 10px;
-    border-radius: 8px;
+    height: 40px;
+    padding: 0 26px 0 10px;
+    border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--panel-raised);
     font-family: var(--mono);
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
     color: var(--fg);
-    transition: border-color 150ms ease;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
 
-  .field input::placeholder {
-    color: #5b6370;
+  .input-wrap input.has-prefix {
+    padding: 0 10px 0 22px;
   }
 
-  .field input:hover {
+  .input-affix {
+    position: absolute;
+    pointer-events: none;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .input-affix.prefix {
+    left: 9px;
+  }
+
+  .input-affix.suffix {
+    right: 9px;
+  }
+
+  .input-wrap input::placeholder {
+    color: var(--placeholder);
+  }
+
+  .input-wrap input:hover {
     border-color: var(--border-strong);
   }
 
-  .field input:focus {
+  .input-wrap input:focus {
     border-color: var(--accent);
     outline: none;
   }
 
-  .calc-output {
+  .calc-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid var(--border-subtle);
-    font-family: var(--mono);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-    color: var(--muted);
+  }
+
+  .metric-box {
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--panel-raised);
+    padding: 9px 11px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
   }
 
-  .calc-output strong {
-    color: var(--fg);
-    font-weight: 600;
+  .metric-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
   }
 
-  .calc-output strong.has-val {
+  .metric-val {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-soft);
+    white-space: nowrap;
+  }
+
+  .metric-val.has-val {
     color: var(--accent);
   }
 
   @media (prefers-reduced-motion: reduce) {
     .btn,
-    .conn-dot,
-    .field input {
+    .conn-pill,
+    .probe-card,
+    .seg button,
+    .preset-btn,
+    .input-wrap input {
       transition: none;
     }
   }
@@ -600,80 +940,126 @@
           </svg>
           <span>Charterm</span>
         </div>
-        <span class="rail-sep" aria-hidden="true"></span>
-        <div id="conn-indicator" class="conn-indicator" data-state="offline">
+        <div id="conn-pill" class="conn-pill" data-state="offline">
           <span class="conn-dot" aria-hidden="true"></span>
           <span id="conn-label">Mất tín hiệu</span>
         </div>
       </div>
-      <div class="clocks" aria-label="Đồng hồ thị trường">
-        <span id="clock-utc">UTC --:--:--</span>
-        <span class="clocks-dot" aria-hidden="true">·</span>
-        <span id="clock-ict">ICT --:--:--</span>
+
+      <div class="rail-right">
+        <div id="clocks-wrap" class="clocks" aria-label="Đồng hồ thị trường">
+          <span class="clock-chip">UTC <b id="clock-utc">--:--:--</b></span>
+          <span class="clock-chip">ICT <b id="clock-ict">--:--:--</b></span>
+        </div>
+        <div class="seg" role="group" aria-label="Language">
+          <button id="lang-vi" type="button" aria-pressed="true">VI</button>
+          <button id="lang-en" type="button" aria-pressed="false">EN</button>
+        </div>
       </div>
     </header>
 
     <main class="stage">
       <section class="hero-copy" aria-labelledby="offline-heading">
-        <p id="offline-meta" class="offline-meta">Ngắt lúc --:--:-- · Trôi qua 00:00</p>
+        <div class="offline-meta-row">
+          <span class="meta-pill"><span id="meta-halted-label">Ngắt lúc</span> <strong id="meta-halted-time">--:--:--</strong></span>
+          <span class="meta-pill"><span id="meta-elapsed-label">Trôi qua</span> <strong id="meta-elapsed-time">00:00</strong></span>
+        </div>
+
         <h1 id="offline-heading">Mất nhịp dữ liệu</h1>
-        <p class="lead">Charterm tạm dừng luồng nến và sổ lệnh do thiết bị chưa có mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.</p>
+        <p id="offline-lead" class="lead">Charterm tạm dừng luồng nến và sổ lệnh do thiết bị chưa có mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.</p>
+
         <div class="actions">
           <button id="retry-btn" class="btn btn-primary" type="button">
-            <span>Thử kết nối lại</span>
+            <span id="retry-label">Thử kết nối lại</span>
             <kbd aria-hidden="true">R</kbd>
           </button>
           <button id="auto-btn" class="btn btn-secondary" type="button" aria-pressed="false">
             Tự động thử: Tắt
           </button>
         </div>
-        <p id="probe-status" class="probe-status" role="status" aria-live="polite">Trạng thái trình duyệt: đang kiểm tra...</p>
+
+        <div id="probe-card" class="probe-card" data-state="idle">
+          <p id="probe-status" class="probe-text" role="status" aria-live="polite"></p>
+          <span id="probe-count" class="probe-count" hidden>#0</span>
+        </div>
       </section>
 
       <figure class="scope-card">
         <div class="scope-head">
-          <span class="scope-title">BĂNG NẾN · TẠM DỪNG</span>
+          <span class="scope-title-wrap">
+            <span class="scope-dot" aria-hidden="true"></span>
+            <span id="scope-title" class="scope-title">BĂNG NẾN · TẠM DỪNG</span>
+          </span>
           <span id="scope-readout">T-0 · NGẮT LUỒNG</span>
         </div>
         <div class="scope-canvas-wrap">
           <canvas id="tape-canvas" role="img" aria-label="Biểu đồ nến tạm dừng chuyển sang đường phẳng khi mất kết nối"></canvas>
         </div>
-        <figcaption class="scope-foot">Di chuột để soi băng nến · Nhấn vào khung hoặc phím R để dò tín hiệu</figcaption>
+        <figcaption id="scope-foot" class="scope-foot">Di chuột để soi băng nến · Nhấn vào khung hoặc phím R để dò tín hiệu</figcaption>
       </figure>
     </main>
 
-    <section class="desk-strip" aria-label="Công cụ tham chiếu ngoại tuyến">
+    <section id="desk-strip" class="desk-strip" aria-label="Công cụ tham chiếu ngoại tuyến">
       <div class="desk-panel">
         <div class="panel-head">
-          <h2 class="panel-title">Phiên thị trường (UTC)</h2>
-          <span id="session-summary" class="panel-note">Đang tính phiên...</span>
+          <div class="panel-title-group">
+            <h2 id="sessions-title" class="panel-title">Phiên thị trường</h2>
+            <span id="session-summary" class="panel-badge">--</span>
+          </div>
+          <div class="seg" role="group" aria-label="Session timezone">
+            <button id="tz-utc" type="button" aria-pressed="true">UTC</button>
+            <button id="tz-ict" type="button" aria-pressed="false">UTC+7</button>
+          </div>
         </div>
         <div id="session-list" class="session-list"></div>
       </div>
 
       <div class="desk-panel">
         <div class="panel-head">
-          <h2 class="panel-title">Tính nhanh rủi ro</h2>
-          <span class="panel-note">FX chuẩn · 10$/pip</span>
+          <div class="panel-title-group">
+            <h2 id="calc-title" class="panel-title">Tính nhanh rủi ro</h2>
+            <span id="calc-note" class="panel-badge">FX · $10/pip</span>
+          </div>
+          <div class="calc-presets" role="group" aria-label="Risk presets">
+            <button type="button" class="preset-btn" data-risk="0.25" aria-pressed="false">0.25%</button>
+            <button type="button" class="preset-btn" data-risk="0.5" aria-pressed="false">0.5%</button>
+            <button type="button" class="preset-btn" data-risk="1" aria-pressed="false">1%</button>
+          </div>
         </div>
+
         <div class="calc-grid">
           <div class="field">
-            <label for="calc-balance">Vốn ($)</label>
-            <input id="calc-balance" type="text" inputmode="decimal" autocomplete="off" placeholder="10000">
+            <label id="lbl-balance" for="calc-balance">Vốn</label>
+            <div class="input-wrap">
+              <span class="input-affix prefix" aria-hidden="true">$</span>
+              <input id="calc-balance" class="has-prefix" type="text" inputmode="decimal" autocomplete="off" placeholder="10000">
+            </div>
           </div>
           <div class="field">
-            <label for="calc-risk">Rủi ro (%)</label>
-            <input id="calc-risk" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5">
+            <label id="lbl-risk" for="calc-risk">Rủi ro</label>
+            <div class="input-wrap">
+              <input id="calc-risk" type="text" inputmode="decimal" autocomplete="off" placeholder="0.5">
+              <span class="input-affix suffix" aria-hidden="true">%</span>
+            </div>
           </div>
           <div class="field">
-            <label for="calc-sl">SL (pips)</label>
-            <input id="calc-sl" type="text" inputmode="decimal" autocomplete="off" placeholder="20">
+            <label id="lbl-sl" for="calc-sl">Cắt lỗ</label>
+            <div class="input-wrap">
+              <input id="calc-sl" type="text" inputmode="decimal" autocomplete="off" placeholder="20">
+              <span class="input-affix suffix" aria-hidden="true">p</span>
+            </div>
           </div>
         </div>
-        <div class="calc-output">
-          <span>Rủi ro: <strong id="out-usd">--</strong></span>
-          <span aria-hidden="true">·</span>
-          <span>Khối lượng: <strong id="out-lots">--</strong></span>
+
+        <div class="calc-results">
+          <div class="metric-box">
+            <span id="out-usd-label" class="metric-label">Rủi ro</span>
+            <strong id="out-usd" class="metric-val">--</strong>
+          </div>
+          <div class="metric-box">
+            <span id="out-lots-label" class="metric-label">Khối lượng</span>
+            <strong id="out-lots" class="metric-val">--</strong>
+          </div>
         </div>
       </div>
     </section>
@@ -683,27 +1069,150 @@
     (() => {
       "use strict";
 
+      const I18N = {
+        vi: {
+          pageTitle: "Mất tín hiệu · Charterm",
+          clocksAria: "Đồng hồ thị trường",
+          deskAria: "Công cụ tham chiếu ngoại tuyến",
+          canvasAria: "Biểu đồ nến tạm dừng chuyển sang đường phẳng khi mất kết nối",
+          stateOffline: "Mất tín hiệu",
+          stateProbing: "Đang dò mạng",
+          stateOnline: "Đã kết nối",
+          haltedLabel: "Ngắt lúc",
+          elapsedLabel: "Trôi qua",
+          heading: "Mất nhịp dữ liệu",
+          lead: "Charterm tạm dừng luồng nến và sổ lệnh do thiết bị chưa có mạng. Phiên làm việc sẽ tự mở lại ngay khi tín hiệu phục hồi.",
+          retry: "Thử kết nối lại",
+          autoOff: "Tự động thử: Tắt",
+          autoOn: (s) => "Tự động thử: " + s + "s",
+          passiveOnline: "Trình duyệt báo có mạng nhưng máy chủ chưa phản hồi.",
+          passiveOffline: "Trình duyệt báo đang ngoại tuyến (offline).",
+          probing: "Đang gửi gói kiểm tra tới Charterm...",
+          recovered: (ms) => "Kết nối đã phục hồi (" + ms + "ms). Đang mở lại Charterm...",
+          failed: (n, time, reason) => "Thử #" + n + " lúc " + time + " thất bại (" + reason + ").",
+          reasonServer: "máy chủ chưa phản hồi",
+          reasonOffline: "thiết bị ngoại tuyến",
+          scopeTitle: "BĂNG NẾN · TẠM DỪNG",
+          scopeIdle: "T-0 · NGẮT LUỒNG",
+          scopeBull: "NẾN TĂNG",
+          scopeBear: "NẾN GIẢM",
+          scopeVoid: "VÙNG TRỐNG TÍN HIỆU",
+          scopeFoot: "Di chuột để soi băng nến · Nhấn vào khung hoặc phím R để dò tín hiệu",
+          haltTag: "HALT",
+          voidTick: "TRỐNG",
+          sessionsTitle: "Phiên thị trường",
+          weekendClosed: "Cuối tuần · Đóng cửa",
+          sessionsOpen: (names) => "Mở: " + names.join(" · "),
+          sessionsHandover: "Chuyển giao phiên",
+          calcTitle: "Tính nhanh rủi ro",
+          calcNote: "FX · $10/pip",
+          lblBalance: "Vốn",
+          lblRisk: "Rủi ro",
+          lblSl: "Cắt lỗ",
+          outUsdLabel: "Tiền rủi ro",
+          outLotsLabel: "Khối lượng",
+          lotUnit: "lot",
+        },
+        en: {
+          pageTitle: "Signal Lost · Charterm",
+          clocksAria: "Market clocks",
+          deskAria: "Offline reference tools",
+          canvasAria: "Paused candlestick tape flatlining when disconnected",
+          stateOffline: "Signal lost",
+          stateProbing: "Probing",
+          stateOnline: "Connected",
+          haltedLabel: "Halted at",
+          elapsedLabel: "Elapsed",
+          heading: "Data feed paused",
+          lead: "Charterm paused live candles and order flow while offline. Your workspace resumes automatically once the connection returns.",
+          retry: "Reconnect",
+          autoOff: "Auto-retry: Off",
+          autoOn: (s) => "Auto-retry: " + s + "s",
+          passiveOnline: "Browser reports online, waiting for server response.",
+          passiveOffline: "Browser reports offline (no network connection).",
+          probing: "Sending health probe to Charterm...",
+          recovered: (ms) => "Connection restored (" + ms + "ms). Reopening Charterm...",
+          failed: (n, time, reason) => "Attempt #" + n + " at " + time + " failed (" + reason + ").",
+          reasonServer: "server unresponsive",
+          reasonOffline: "device offline",
+          scopeTitle: "CANDLE TAPE · PAUSED",
+          scopeIdle: "T-0 · FEED HALTED",
+          scopeBull: "BULL BAR",
+          scopeBear: "BEAR BAR",
+          scopeVoid: "SIGNAL VOID",
+          scopeFoot: "Hover to inspect frozen bars · Click chart or press R to probe signal",
+          haltTag: "HALT",
+          voidTick: "VOID",
+          sessionsTitle: "Market sessions",
+          weekendClosed: "Weekend · Closed",
+          sessionsOpen: (names) => "Open: " + names.join(" · "),
+          sessionsHandover: "Session handover",
+          calcTitle: "Quick risk calc",
+          calcNote: "FX · $10/pip",
+          lblBalance: "Balance",
+          lblRisk: "Risk",
+          lblSl: "Stop loss",
+          outUsdLabel: "Risk amount",
+          outLotsLabel: "Lot size",
+          lotUnit: "lot",
+        },
+      };
+
       const startTime = Date.now();
       const haltDate = new Date(startTime);
       const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const elConnIndicator = document.getElementById("conn-indicator");
+      let locale = document.documentElement.dataset.locale === "en" ? "en" : "vi";
+      let sessionTz = "utc";
+      let connState = "offline";
+      let lastProbeMeta = { kind: "passive", n: 0, time: "", reasonKey: "", latency: 0 };
+
+      const elConnPill = document.getElementById("conn-pill");
       const elConnLabel = document.getElementById("conn-label");
+      const elClocksWrap = document.getElementById("clocks-wrap");
       const elClockUtc = document.getElementById("clock-utc");
       const elClockIct = document.getElementById("clock-ict");
-      const elOfflineMeta = document.getElementById("offline-meta");
+      const elLangVi = document.getElementById("lang-vi");
+      const elLangEn = document.getElementById("lang-en");
+      const elMetaHaltedLabel = document.getElementById("meta-halted-label");
+      const elMetaHaltedTime = document.getElementById("meta-halted-time");
+      const elMetaElapsedLabel = document.getElementById("meta-elapsed-label");
+      const elMetaElapsedTime = document.getElementById("meta-elapsed-time");
+      const elHeading = document.getElementById("offline-heading");
+      const elLead = document.getElementById("offline-lead");
       const elRetryBtn = document.getElementById("retry-btn");
+      const elRetryLabel = document.getElementById("retry-label");
       const elAutoBtn = document.getElementById("auto-btn");
+      const elProbeCard = document.getElementById("probe-card");
       const elProbeStatus = document.getElementById("probe-status");
+      const elProbeCount = document.getElementById("probe-count");
+      const elScopeTitle = document.getElementById("scope-title");
       const elScopeReadout = document.getElementById("scope-readout");
+      const elScopeFoot = document.getElementById("scope-foot");
       const elCanvas = document.getElementById("tape-canvas");
-      const elSessionList = document.getElementById("session-list");
+      const elDeskStrip = document.getElementById("desk-strip");
+      const elSessionsTitle = document.getElementById("sessions-title");
       const elSessionSummary = document.getElementById("session-summary");
+      const elSessionList = document.getElementById("session-list");
+      const elTzUtc = document.getElementById("tz-utc");
+      const elTzIct = document.getElementById("tz-ict");
+      const elCalcTitle = document.getElementById("calc-title");
+      const elCalcNote = document.getElementById("calc-note");
+      const elLblBalance = document.getElementById("lbl-balance");
+      const elLblRisk = document.getElementById("lbl-risk");
+      const elLblSl = document.getElementById("lbl-sl");
       const elCalcBalance = document.getElementById("calc-balance");
       const elCalcRisk = document.getElementById("calc-risk");
       const elCalcSl = document.getElementById("calc-sl");
+      const elOutUsdLabel = document.getElementById("out-usd-label");
+      const elOutLotsLabel = document.getElementById("out-lots-label");
       const elOutUsd = document.getElementById("out-usd");
       const elOutLots = document.getElementById("out-lots");
+      const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+
+      function t() {
+        return I18N[locale];
+      }
 
       function pad2(n) {
         return String(n).padStart(2, "0");
@@ -718,8 +1227,7 @@
       }
 
       function fmtTimeIct(d) {
-        const ictHours = (d.getUTCHours() + 7) % 24;
-        return pad2(ictHours) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
+        return pad2((d.getUTCHours() + 7) % 24) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds());
       }
 
       function fmtElapsed(ms) {
@@ -732,14 +1240,37 @@
       }
 
       const haltStamp = fmtTimeLocal(haltDate);
+      elMetaHaltedTime.textContent = haltStamp;
+
+      function palette() {
+        const cs = getComputedStyle(document.documentElement);
+        return {
+          accent: cs.getPropertyValue("--accent").trim() || "#00df81",
+          bear: cs.getPropertyValue("--bear").trim() || "#f0645a",
+          warn: cs.getPropertyValue("--warn").trim() || "#eab308",
+          muted: cs.getPropertyValue("--muted").trim() || "#8f98a6",
+          grid: cs.getPropertyValue("--grid-line").trim() || "rgba(255,255,255,0.065)",
+          crosshair: cs.getPropertyValue("--crosshair").trim() || "rgba(255,255,255,0.24)",
+          flatline: cs.getPropertyValue("--flatline").trim() || "rgba(161,168,179,0.45)",
+          panel: cs.getPropertyValue("--panel-raised").trim() || "#0e1217",
+          isLight: document.documentElement.dataset.theme === "light",
+        };
+      }
 
       /* ---------- Clocks & FX Session Rail ---------- */
       const SESSIONS = [
-        { name: "Sydney", start: 22, end: 7, label: "22:00-07:00" },
-        { name: "Tokyo", start: 0, end: 9, label: "00:00-09:00" },
-        { name: "London", start: 7, end: 16, label: "07:00-16:00" },
-        { name: "New York", start: 12, end: 21, label: "12:00-21:00" }
+        { name: "Sydney", start: 22, end: 7 },
+        { name: "Tokyo", start: 0, end: 9 },
+        { name: "London", start: 7, end: 16 },
+        { name: "New York", start: 12, end: 21 },
       ];
+
+      function fmtHourRange(startUtc, endUtc) {
+        const shift = sessionTz === "ict" ? 7 : 0;
+        const s = (startUtc + shift) % 24;
+        const e = (endUtc + shift) % 24;
+        return pad2(s) + ":00–" + pad2(e) + ":00";
+      }
 
       function isFxMarketOpenUtc(d) {
         const day = d.getUTCDay();
@@ -759,62 +1290,65 @@
       }
 
       function renderSessions(now) {
+        const shift = sessionTz === "ict" ? 7 : 0;
         const utcHours = now.getUTCHours();
         const utcMins = now.getUTCMinutes();
         const utcFloat = utcHours + utcMins / 60;
-        const pct = ((utcHours * 60 + utcMins) / 1440) * 100;
+        const displayFloat = (utcFloat + shift) % 24;
+        const pct = (displayFloat / 24) * 100;
         const marketOpen = isFxMarketOpenUtc(now);
         const activeNames = [];
 
-        const rowsHtml = SESSIONS.map((s) => {
+        elSessionList.innerHTML = SESSIONS.map((s) => {
           const open = isSessionOpen(s, utcFloat, marketOpen);
           if (open) activeNames.push(s.name);
+          const sStart = (s.start + shift) % 24;
+          const sEnd = (s.end + shift) % 24;
           let bars = "";
-          if (s.start < s.end) {
-            const left = (s.start / 24) * 100;
-            const width = ((s.end - s.start) / 24) * 100;
+          if (sStart < sEnd) {
+            const left = (sStart / 24) * 100;
+            const width = ((sEnd - sStart) / 24) * 100;
             bars = '<span class="session-bar" style="left:' + left.toFixed(2) + "%;width:" + width.toFixed(2) + '%"></span>';
           } else {
-            const left1 = (s.start / 24) * 100;
-            const width1 = ((24 - s.start) / 24) * 100;
-            const width2 = (s.end / 24) * 100;
+            const left1 = (sStart / 24) * 100;
+            const width1 = ((24 - sStart) / 24) * 100;
+            const width2 = (sEnd / 24) * 100;
             bars =
               '<span class="session-bar" style="left:' + left1.toFixed(2) + "%;width:" + width1.toFixed(2) + '%"></span>' +
               '<span class="session-bar" style="left:0%;width:' + width2.toFixed(2) + '%"></span>';
           }
           return (
             '<div class="session-row' + (open ? " is-open" : "") + '">' +
-              '<span class="session-name">' + s.name + "</span>" +
+              '<span class="session-name"><span class="session-pip" aria-hidden="true"></span>' + s.name + "</span>" +
               '<div class="session-track">' +
                 bars +
                 '<span class="session-needle" style="left:' + pct.toFixed(2) + '%"></span>' +
               "</div>" +
-              '<span class="session-hours">' + s.label + "</span>" +
+              '<span class="session-hours">' + fmtHourRange(s.start, s.end) + "</span>" +
             "</div>"
           );
         }).join("");
 
-        elSessionList.innerHTML = rowsHtml;
-
+        const dict = t();
         if (!marketOpen) {
-          elSessionSummary.textContent = "Cuối tuần · FX đóng cửa";
+          elSessionSummary.textContent = dict.weekendClosed;
+          elSessionSummary.classList.remove("is-open");
         } else if (activeNames.length > 0) {
-          elSessionSummary.textContent = "Đang mở: " + activeNames.join(" · ");
+          elSessionSummary.textContent = dict.sessionsOpen(activeNames);
+          elSessionSummary.classList.add("is-open");
         } else {
-          elSessionSummary.textContent = "Chuyển giao phiên";
+          elSessionSummary.textContent = dict.sessionsHandover;
+          elSessionSummary.classList.remove("is-open");
         }
       }
 
       function tickTime() {
         const now = new Date();
-        elClockUtc.textContent = "UTC " + fmtTimeUtc(now);
-        elClockIct.textContent = "ICT " + fmtTimeIct(now);
-        elOfflineMeta.textContent = "Ngắt lúc " + haltStamp + " · Trôi qua " + fmtElapsed(now.getTime() - startTime);
+        elClockUtc.textContent = fmtTimeUtc(now);
+        elClockIct.textContent = fmtTimeIct(now);
+        elMetaElapsedTime.textContent = fmtElapsed(now.getTime() - startTime);
         renderSessions(now);
       }
-
-      tickTime();
-      setInterval(tickTime, 1000);
 
       /* ---------- Risk & Lot Mini-Calculator ---------- */
       function parsePositiveDecimal(raw) {
@@ -825,6 +1359,15 @@
         return Number.isFinite(val) && val > 0 ? val : NaN;
       }
 
+      function syncPresetButtons() {
+        const current = parsePositiveDecimal(elCalcRisk.value);
+        presetBtns.forEach((btn) => {
+          const target = Number(btn.dataset.risk);
+          const match = Number.isFinite(current) && Math.abs(current - target) < 1e-6;
+          btn.setAttribute("aria-pressed", match ? "true" : "false");
+        });
+      }
+
       function updateCalc() {
         const balance = parsePositiveDecimal(elCalcBalance.value);
         const riskPct = parsePositiveDecimal(elCalcRisk.value);
@@ -833,8 +1376,8 @@
         if (Number.isFinite(balance) && Number.isFinite(riskPct) && Number.isFinite(slPips)) {
           const riskUsd = balance * (riskPct / 100);
           const lots = riskUsd / (slPips * 10);
-          elOutUsd.textContent = "$" + riskUsd.toFixed(2);
-          elOutLots.textContent = lots.toFixed(2) + " lot";
+          elOutUsd.textContent = "$" + riskUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          elOutLots.textContent = lots.toFixed(2) + " " + t().lotUnit;
           elOutUsd.classList.add("has-val");
           elOutLots.classList.add("has-val");
         } else {
@@ -843,14 +1386,22 @@
           elOutUsd.classList.remove("has-val");
           elOutLots.classList.remove("has-val");
         }
+        syncPresetButtons();
       }
 
       elCalcBalance.addEventListener("input", updateCalc);
       elCalcRisk.addEventListener("input", updateCalc);
       elCalcSl.addEventListener("input", updateCalc);
+      presetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          elCalcRisk.value = btn.dataset.risk || "";
+          if (!elCalcBalance.value.trim()) elCalcBalance.value = "10000";
+          if (!elCalcSl.value.trim()) elCalcSl.value = "20";
+          updateCalc();
+        });
+      });
 
       /* ---------- Interactive Frozen Candlestick -> Signal Void Scope ---------- */
-      // 18 deterministic Price Action candles [open, high, low, close] normalized in [0.18..0.82]
       const CANDLES = [
         [0.34, 0.39, 0.28, 0.37],
         [0.37, 0.44, 0.34, 0.42],
@@ -869,10 +1420,10 @@
         [0.69, 0.73, 0.58, 0.61],
         [0.61, 0.68, 0.59, 0.65],
         [0.65, 0.71, 0.57, 0.59],
-        [0.59, 0.63, 0.50, 0.53]
+        [0.59, 0.63, 0.50, 0.53],
       ];
 
-      const SPLIT_RATIO = 0.62;
+      const SPLIT_RATIO = 0.63;
       const ctx = elCanvas.getContext("2d");
       const pointer = { active: false, x: 0, y: 0, downX: 0, downY: 0 };
       const pulse = { active: false, color: "#eab308", startedAt: 0, duration: 720, progress: 0 };
@@ -880,6 +1431,15 @@
 
       function priceToY(normPrice, padTop, plotH) {
         return padTop + (1 - normPrice) * plotH;
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          ctx.rect(x, y, w, h);
+        }
       }
 
       function drawScope() {
@@ -895,23 +1455,24 @@
           elCanvas.height = Math.round(h * dpr);
         }
 
+        const p = palette();
         ctx.save();
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, w, h);
 
         const padLeft = 18;
         const padRight = 16;
-        const padTop = 22;
+        const padTop = 28;
         const padBottom = 26;
         const innerW = w - padLeft - padRight;
         const plotH = h - padTop - padBottom;
         const fractureX = padLeft + innerW * SPLIT_RATIO;
 
-        // Subtle horizontal price-structure guides (swing high 0.79 & swing low 0.28)
+        // Subtle horizontal structure guides
         ctx.save();
         ctx.setLineDash([2, 4]);
         ctx.lineWidth = 1;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.strokeStyle = p.grid;
         [0.79, 0.53, 0.28].forEach((lvl) => {
           const gy = Math.round(priceToY(lvl, padTop, plotH)) + 0.5;
           ctx.beginPath();
@@ -921,14 +1482,14 @@
         });
         ctx.restore();
 
-        // Signal void tint on right 38%
-        ctx.fillStyle = "rgba(240, 100, 90, 0.028)";
+        // Subtle void tint on right 37%
+        ctx.fillStyle = p.isLight ? "rgba(220, 38, 38, 0.035)" : "rgba(240, 100, 90, 0.032)";
         ctx.fillRect(fractureX, padTop, w - padRight - fractureX, plotH);
 
         // Compute candle geometry
         const tapeW = fractureX - padLeft - 8;
         const step = tapeW / CANDLES.length;
-        const bodyW = Math.max(3, Math.min(11, step * 0.56));
+        const bodyW = Math.max(4, Math.min(12, step * 0.58));
         let hoveredIndex = -1;
 
         if (pointer.active && pointer.x >= padLeft && pointer.x <= fractureX) {
@@ -938,7 +1499,6 @@
           }
         }
 
-        // Draw 18 Price Action candles
         CANDLES.forEach((c, idx) => {
           const [open, high, low, close] = c;
           const isBull = close >= open;
@@ -950,23 +1510,27 @@
           const yClose = priceToY(close, padTop, plotH);
           const topY = Math.min(yOpen, yClose);
           const bodyH = Math.max(2, Math.abs(yClose - yOpen));
-          const leftX = Math.round(cx - bodyW / 2) + 0.5;
+          const leftX = cx - bodyW / 2;
 
-          const strokeColor = isBull ? "#00df81" : "#f0645a";
+          const strokeColor = isBull ? p.accent : p.bear;
+          const alphaFill = p.isLight
+            ? (isHovered ? 0.52 : 0.28)
+            : (isHovered ? 0.42 : 0.22);
           const fillColor = isBull
-            ? (isHovered ? "rgba(0, 223, 129, 0.34)" : "rgba(0, 223, 129, 0.16)")
-            : (isHovered ? "rgba(240, 100, 90, 0.42)" : "rgba(240, 100, 90, 0.24)");
+            ? (p.isLight ? "rgba(5, 150, 105, " + alphaFill + ")" : "rgba(0, 223, 129, " + alphaFill + ")")
+            : (p.isLight ? "rgba(220, 38, 38, " + alphaFill + ")" : "rgba(240, 100, 90, " + alphaFill + ")");
 
           ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = isHovered ? 1.5 : 1;
+          ctx.lineWidth = isHovered ? 1.5 : 1.15;
           ctx.beginPath();
           ctx.moveTo(cx, yHigh);
           ctx.lineTo(cx, yLow);
           ctx.stroke();
 
           ctx.fillStyle = fillColor;
-          ctx.fillRect(leftX, topY, bodyW, bodyH);
-          ctx.strokeRect(leftX, topY, bodyW, bodyH);
+          drawRoundedRect(leftX, topY, bodyW, bodyH, 1.5);
+          ctx.fill();
+          ctx.stroke();
         });
 
         // Flatline extending from last candle close across the Signal Void
@@ -975,7 +1539,7 @@
         const lastCx = Math.round(padLeft + step * (CANDLES.length - 0.5)) + 0.5;
 
         ctx.save();
-        ctx.strokeStyle = "rgba(161, 168, 179, 0.45)";
+        ctx.strokeStyle = p.flatline;
         ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.moveTo(lastCx + bodyW / 2, lastCloseY);
@@ -994,7 +1558,7 @@
           ctx.strokeStyle = pulse.color;
           ctx.lineWidth = 2;
           ctx.beginPath();
-          const tailStart = Math.max(voidStart, headX - 52);
+          const tailStart = Math.max(voidStart, headX - 54);
           for (let px = tailStart; px <= headX; px += 2) {
             const localT = (px - tailStart) / Math.max(1, headX - tailStart);
             const env = Math.sin(localT * Math.PI);
@@ -1012,11 +1576,11 @@
           ctx.restore();
         }
 
-        // Fracture Plane at 62%
+        // Fracture Plane
         ctx.save();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "#f0645a";
-        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = p.bear;
+        ctx.lineWidth = 1.2;
         const fx = Math.round(fractureX) + 0.5;
         ctx.beginPath();
         ctx.moveTo(fx, padTop - 4);
@@ -1024,43 +1588,44 @@
         ctx.stroke();
         ctx.restore();
 
-        // Halt timestamp tag
+        // Rounded Halt timestamp pill
         ctx.save();
         ctx.font = '600 10px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
-        const haltLabel = "HALT " + haltStamp;
-        const tagW = ctx.measureText(haltLabel).width + 10;
+        const haltLabel = t().haltTag + " " + haltStamp;
+        const tagW = ctx.measureText(haltLabel).width + 14;
         const tagX = Math.min(w - padRight - tagW, Math.max(padLeft, fx - tagW / 2));
-        ctx.fillStyle = "#160b0b";
-        ctx.strokeStyle = "rgba(240, 100, 90, 0.55)";
+        ctx.fillStyle = p.isLight ? "rgba(220, 38, 38, 0.08)" : "rgba(240, 100, 90, 0.14)";
+        ctx.strokeStyle = p.isLight ? "rgba(220, 38, 38, 0.35)" : "rgba(240, 100, 90, 0.45)";
         ctx.lineWidth = 1;
-        ctx.fillRect(tagX, 4, tagW, 15);
-        ctx.strokeRect(tagX, 4, tagW, 15);
-        ctx.fillStyle = "#f0645a";
+        drawRoundedRect(tagX, 6, tagW, 18, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = p.bear;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(haltLabel, tagX + tagW / 2, 11.5);
+        ctx.fillText(haltLabel, tagX + tagW / 2, 15.5);
         ctx.restore();
 
-        // Bottom relative axis labels
+        // Bottom axis labels
         ctx.save();
         ctx.font = '500 10px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = "rgba(161, 168, 179, 0.72)";
+        ctx.fillStyle = p.muted;
         ctx.textBaseline = "bottom";
-        const axisY = h - 6;
+        const axisY = h - 7;
         const tickSpecs = [
           { idx: 0, text: "T-18" },
           { idx: 6, text: "T-12" },
           { idx: 12, text: "T-6" },
-          { idx: 17, text: "T-0" }
+          { idx: 17, text: "T-0" },
         ];
         ctx.textAlign = "center";
-        tickSpecs.forEach((t) => {
-          const tx = padLeft + step * (t.idx + 0.5);
-          ctx.fillText(t.text, tx, axisY);
+        tickSpecs.forEach((tk) => {
+          const tx = padLeft + step * (tk.idx + 0.5);
+          ctx.fillText(tk.text, tx, axisY);
         });
         ctx.textAlign = "right";
-        ctx.fillStyle = "rgba(240, 100, 90, 0.78)";
-        ctx.fillText("VOID", w - padRight, axisY);
+        ctx.fillStyle = p.bear;
+        ctx.fillText(t().voidTick, w - padRight, axisY);
         ctx.restore();
 
         // Interactive crosshair
@@ -1078,7 +1643,7 @@
 
           ctx.save();
           ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.strokeStyle = p.crosshair;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(crossX, padTop);
@@ -1093,6 +1658,11 @@
       }
 
       function updateReadoutForPointer() {
+        const dict = t();
+        if (!pointer.active) {
+          elScopeReadout.textContent = dict.scopeIdle;
+          return;
+        }
         const rect = elCanvas.getBoundingClientRect();
         const padLeft = 18;
         const padRight = 16;
@@ -1101,18 +1671,14 @@
         const tapeW = fractureX - padLeft - 8;
         const step = tapeW / CANDLES.length;
 
-        if (!pointer.active) {
-          elScopeReadout.textContent = "T-0 · NGẮT LUỒNG";
-          return;
-        }
         if (pointer.x >= padLeft && pointer.x <= fractureX) {
           const idx = Math.min(CANDLES.length - 1, Math.max(0, Math.floor((pointer.x - padLeft) / step)));
           const barNum = CANDLES.length - idx - 1;
           const label = barNum === 0 ? "T-0" : "T-" + pad2(barNum);
           const isBull = CANDLES[idx][3] >= CANDLES[idx][0];
-          elScopeReadout.textContent = label + " · " + (isBull ? "NẾN TĂNG" : "NẾN GIẢM");
+          elScopeReadout.textContent = label + " · " + (isBull ? dict.scopeBull : dict.scopeBear);
         } else {
-          elScopeReadout.textContent = "VÙNG TRỐNG TÍN HIỆU";
+          elScopeReadout.textContent = dict.scopeVoid;
         }
       }
 
@@ -1120,9 +1686,7 @@
         if (pulse.active) {
           const elapsed = ts - pulse.startedAt;
           pulse.progress = Math.min(1, elapsed / pulse.duration);
-          if (pulse.progress >= 1) {
-            pulse.active = false;
-          }
+          if (pulse.progress >= 1) pulse.active = false;
         }
         drawScope();
         if (pulse.active && !reducedMotion) {
@@ -1142,9 +1706,7 @@
         pulse.duration = duration || 720;
         pulse.startedAt = performance.now();
         pulse.progress = 0;
-        if (!rafId) {
-          rafId = window.requestAnimationFrame(tickAnimation);
-        }
+        if (!rafId) rafId = window.requestAnimationFrame(tickAnimation);
       }
 
       elCanvas.addEventListener("pointerdown", (e) => {
@@ -1169,9 +1731,7 @@
 
       elCanvas.addEventListener("pointerup", (e) => {
         const rect = elCanvas.getBoundingClientRect();
-        const upX = e.clientX - rect.left;
-        const upY = e.clientY - rect.top;
-        if (Math.hypot(upX - pointer.downX, upY - pointer.downY) < 6) {
+        if (Math.hypot(e.clientX - rect.left - pointer.downX, e.clientY - rect.top - pointer.downY) < 6) {
           probeConnection();
         }
       });
@@ -1187,7 +1747,6 @@
       } else {
         window.addEventListener("resize", drawScope);
       }
-      drawScope();
 
       /* ---------- Smart Reconnection Probing ---------- */
       let isProbing = false;
@@ -1196,27 +1755,116 @@
       let autoSeconds = 15;
       let autoTimerId = 0;
 
-      function setConnState(state, label) {
-        elConnIndicator.setAttribute("data-state", state);
-        elConnLabel.textContent = label;
+      function renderConnBadge() {
+        const dict = t();
+        elConnPill.setAttribute("data-state", connState);
+        elConnLabel.textContent =
+          connState === "online"
+            ? dict.stateOnline
+            : connState === "probing"
+              ? dict.stateProbing
+              : dict.stateOffline;
       }
 
-      function updatePassiveStatus() {
-        const netText = navigator.onLine
-          ? "Trình duyệt báo có mạng nhưng máy chủ chưa phản hồi."
-          : "Trình duyệt báo đang ngoại tuyến (offline).";
-        elProbeStatus.textContent = netText;
+      function renderProbeStatus() {
+        const dict = t();
+        if (lastProbeMeta.kind === "probing") {
+          elProbeCard.setAttribute("data-state", "probing");
+          elProbeStatus.textContent = dict.probing;
+        } else if (lastProbeMeta.kind === "online") {
+          elProbeCard.setAttribute("data-state", "online");
+          elProbeStatus.textContent = dict.recovered(lastProbeMeta.latency);
+        } else if (lastProbeMeta.kind === "failed") {
+          elProbeCard.setAttribute("data-state", "offline");
+          const reason = lastProbeMeta.reasonKey === "server" ? dict.reasonServer : dict.reasonOffline;
+          elProbeStatus.textContent = dict.failed(lastProbeMeta.n, lastProbeMeta.time, reason);
+        } else {
+          elProbeCard.setAttribute("data-state", "idle");
+          elProbeStatus.textContent = navigator.onLine ? dict.passiveOnline : dict.passiveOffline;
+        }
+
+        if (attemptCount > 0) {
+          elProbeCount.hidden = false;
+          elProbeCount.textContent = "#" + attemptCount;
+        } else {
+          elProbeCount.hidden = true;
+        }
       }
 
-      updatePassiveStatus();
+      function renderAutoButton() {
+        const dict = t();
+        elAutoBtn.setAttribute("aria-pressed", autoEnabled ? "true" : "false");
+        elAutoBtn.textContent = autoEnabled ? dict.autoOn(autoSeconds) : dict.autoOff;
+      }
+
+      function applyLocale(nextLocale, persist) {
+        locale = nextLocale === "en" ? "en" : "vi";
+        document.documentElement.lang = locale;
+        document.documentElement.dataset.locale = locale;
+        if (persist) {
+          try {
+            localStorage.setItem("charterm:locale", locale);
+          } catch (_e) {}
+        }
+
+        const dict = t();
+        document.title = dict.pageTitle;
+        elLangVi.setAttribute("aria-pressed", locale === "vi" ? "true" : "false");
+        elLangEn.setAttribute("aria-pressed", locale === "en" ? "true" : "false");
+        elClocksWrap.setAttribute("aria-label", dict.clocksAria);
+        elDeskStrip.setAttribute("aria-label", dict.deskAria);
+        elCanvas.setAttribute("aria-label", dict.canvasAria);
+        elMetaHaltedLabel.textContent = dict.haltedLabel;
+        elMetaElapsedLabel.textContent = dict.elapsedLabel;
+        elHeading.textContent = dict.heading;
+        elLead.textContent = dict.lead;
+        elRetryLabel.textContent = dict.retry;
+        elScopeTitle.textContent = dict.scopeTitle;
+        elScopeFoot.textContent = dict.scopeFoot;
+        elSessionsTitle.textContent = dict.sessionsTitle;
+        elCalcTitle.textContent = dict.calcTitle;
+        elCalcNote.textContent = dict.calcNote;
+        elLblBalance.textContent = dict.lblBalance;
+        elLblRisk.textContent = dict.lblRisk;
+        elLblSl.textContent = dict.lblSl;
+        elOutUsdLabel.textContent = dict.outUsdLabel;
+        elOutLotsLabel.textContent = dict.outLotsLabel;
+
+        renderConnBadge();
+        renderProbeStatus();
+        renderAutoButton();
+        updateReadoutForPointer();
+        updateCalc();
+        renderSessions(new Date());
+        drawScope();
+      }
+
+      elLangVi.addEventListener("click", () => applyLocale("vi", true));
+      elLangEn.addEventListener("click", () => applyLocale("en", true));
+
+      elTzUtc.addEventListener("click", () => {
+        sessionTz = "utc";
+        elTzUtc.setAttribute("aria-pressed", "true");
+        elTzIct.setAttribute("aria-pressed", "false");
+        renderSessions(new Date());
+      });
+
+      elTzIct.addEventListener("click", () => {
+        sessionTz = "ict";
+        elTzUtc.setAttribute("aria-pressed", "false");
+        elTzIct.setAttribute("aria-pressed", "true");
+        renderSessions(new Date());
+      });
 
       async function probeConnection() {
         if (isProbing) return;
         isProbing = true;
         elRetryBtn.disabled = true;
-        setConnState("probing", "Đang dò mạng");
-        elProbeStatus.textContent = "Đang gửi gói kiểm tra tới Charterm...";
-        triggerPulse("#eab308", 760);
+        connState = "probing";
+        lastProbeMeta = { kind: "probing", n: attemptCount, time: "", reasonKey: "", latency: 0 };
+        renderConnBadge();
+        renderProbeStatus();
+        triggerPulse(palette().warn, 760);
 
         const t0 = performance.now();
         const controller = new AbortController();
@@ -1225,17 +1873,17 @@
         try {
           const res = await fetch("/manifest.json?probe=" + Date.now(), {
             cache: "no-store",
-            signal: controller.signal
+            signal: controller.signal,
           });
           window.clearTimeout(timeoutId);
-          if (!res.ok) {
-            throw new Error("HTTP " + res.status);
-          }
+          if (!res.ok) throw new Error("HTTP " + res.status);
 
           const latency = Math.max(1, Math.round(performance.now() - t0));
-          setConnState("online", "Đã kết nối");
-          elProbeStatus.textContent = "Kết nối đã phục hồi (" + latency + "ms). Đang mở lại Charterm...";
-          triggerPulse("#00df81", 450);
+          connState = "online";
+          lastProbeMeta = { kind: "online", n: attemptCount, time: "", reasonKey: "", latency };
+          renderConnBadge();
+          renderProbeStatus();
+          triggerPulse(palette().accent, 450);
 
           if (autoTimerId) {
             window.clearInterval(autoTimerId);
@@ -1252,20 +1900,20 @@
         } catch (_err) {
           window.clearTimeout(timeoutId);
           attemptCount += 1;
-          setConnState("offline", "Mất tín hiệu");
-          const checkTime = fmtTimeLocal(new Date());
-          const stateNote = navigator.onLine ? "máy chủ chưa phản hồi" : "thiết bị ngoại tuyến";
-          elProbeStatus.textContent =
-            "Lần thử #" + attemptCount + " lúc " + checkTime + " thất bại (" + stateNote + ").";
-          triggerPulse("#f0645a", 560);
+          connState = "offline";
+          lastProbeMeta = {
+            kind: "failed",
+            n: attemptCount,
+            time: fmtTimeLocal(new Date()),
+            reasonKey: navigator.onLine ? "server" : "offline",
+            latency: 0,
+          };
+          renderConnBadge();
+          renderProbeStatus();
+          triggerPulse(palette().bear, 560);
           isProbing = false;
           elRetryBtn.disabled = false;
         }
-      }
-
-      function renderAutoButton() {
-        elAutoBtn.setAttribute("aria-pressed", autoEnabled ? "true" : "false");
-        elAutoBtn.textContent = autoEnabled ? "Tự động thử: " + autoSeconds + "s" : "Tự động thử: Tắt";
       }
 
       function toggleAutoRetry() {
@@ -1296,28 +1944,28 @@
       elRetryBtn.addEventListener("click", probeConnection);
       elAutoBtn.addEventListener("click", toggleAutoRetry);
 
-      window.addEventListener("online", () => {
-        probeConnection();
-      });
-
+      window.addEventListener("online", () => probeConnection());
       window.addEventListener("offline", () => {
-        setConnState("offline", "Mất tín hiệu");
-        updatePassiveStatus();
+        connState = "offline";
+        lastProbeMeta = { kind: "passive", n: attemptCount, time: "", reasonKey: "", latency: 0 };
+        renderConnBadge();
+        renderProbeStatus();
       });
 
       window.addEventListener("keydown", (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         if (e.key !== "r" && e.key !== "R") return;
         const active = document.activeElement;
-        if (active) {
-          const tag = active.tagName;
-          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active.isContentEditable) {
-            return;
-          }
+        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || active.isContentEditable)) {
+          return;
         }
         e.preventDefault();
         probeConnection();
       });
+
+      tickTime();
+      applyLocale(locale, false);
+      setInterval(tickTime, 1000);
     })();
   </script>
 </body>
