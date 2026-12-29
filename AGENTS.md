@@ -4,8 +4,8 @@
 - **Frontend & Dev**: TanStack Start + Rsbuild / Rspack (React 19, TypeScript 5.9, Bun); builds static SPA into `dist/client`.
 - **Backend & Production Runtime (`crates/charterm_server`)**: Sole pure-Rust Axum `0.8` + Tokio backend (`./target/release/charterm_server`) serving all **48 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and `dist/client` with zero Bun, Node, or Python runtime dependencies (in dev, `bun run dev` runs `charterm_server :3001` alongside `rsbuild dev :3000`).
 - **UI**: Tailwind CSS v4, AMOLED obsidian flat tokens (`#000000`, hairline borders), `motion/react`, `PanelUI` (`components/panelui/*` — 68 entries).
-- **Charts & `@auroragl/*` Packages (`packages/{core,smc,react,ui}`)**:
-  - WebGL2 `AuroraChart` (`@auroragl/{core,smc,react,ui}` + host `components/charts/aurora/`): GPU instanced SDF rendering, frustum culling, `Float64Array` timestamps, **13 series styles** (incl. `heikin_ashi`), single-pass `label-layer.ts`, `primitives-renderer.ts`, Canvas 2D fallback, **7 indicator presets** (`8` curated active keys across `13` keys incl. `trend_signals`), `Alt+V` quick hide-all, global `textScale`.
+- **Charts & `@auroragl/*` Packages (`packages/{core,sessions,react,ui}`)**:
+  - WebGL2 `AuroraChart` (`@auroragl/{core,sessions,react,ui}` + host `components/charts/aurora/`): GPU instanced SDF rendering, frustum culling, `Float64Array` timestamps, **13 series styles** (incl. `heikin_ashi`), single-pass `label-layer.ts`, `primitives-renderer.ts`, Canvas 2D fallback, **7 indicator presets** (`8` curated active keys across `13` keys incl. `trend_signals`), `Alt+V` quick hide-all, global `textScale`.
   - SVG `CandlestickChart` (`components/charts/candlestick-chart.tsx`) for AI tool cards; `PanelUI` (`@tanstack/charts` + `d3-shape`, incl. `ComposedChart`) for telemetry.
   - Bar Replay (`components/panels/terminal-canvas/use-bar-replay.ts`): No-lookahead history replay (`0.5x`, `1x`, `2x`, `5x`).
   - Drawing Tools (`packages/core/src/drawings/`, `components/charts/aurora/drawings.ts`): Floating pill dock, **19 tools across 6 groups**, marquee multi-select, batch drag/quickbar, object manager/inspector popovers, magnet snap (`off` | `weak` | `strong` via `snapToCandleBuffer`), Shift snap (`applyAngleLock`).
@@ -14,6 +14,7 @@
   - `crates/charterm_curl`: Shared hardened `libcurl` HTTP & WebSocket FFI crate used by `server`, `news`, and `ws_bridge`.
   - `crates/charterm_server`: Axum HTTP/SSE server, 48 `/api/*` routes, `rusqlite`, AI streaming, Telegram SVG/PNG chart rasterizer, MT5/Gate/Propr workers.
   - `crates/charterm_ws_bridge`, `crates/charterm_news`, `crates/charterm_tts`, `crates/charterm_julia`: Native companion binaries for Propr WS, 20-source news scraping, Kokoro/Piper neural TTS, and local `Julia-2-Flash` Qwen3.5 hybrid decision inference.
+- **Shared libraries**: See [packages/README.md](packages/README.md) for the six private `@charterm/*` packages. Keep their sources independent of host imports.
 - **Market Data**:
   - `MarketFeedHub`: MT5 Local MCP -> Gate Spot/TradFi WebSocket -> Gate REST (2 req/s token bucket).
   - SSE stream (`/api/desk/candle-stream`) + Economic Calendar (stale cache fallback) + Propr.xyz gateway (`/api/propr/*`).
@@ -51,7 +52,7 @@ bun run test:ui                        # React SSR, AuroraChart & UI guardrail t
 bun run test:docs                      # Docs & asset parity gates
 cargo test --workspace --locked        # Rust workspace suite (7 crates / 38 binaries: 278 pass, 0 fail, 1 ignored)
 bun test                               # Full Bun suite (2,204 tests across 267 files; 2,204 pass, 0 fail)
-bun run packages:build                 # Build @auroragl/{core,smc,react,ui}
+bun run packages:build                 # Build all @auroragl/* and @charterm/* workspaces
 bun test scripts/verify-docs.test.ts   # Docs & asset parity gate
 bun run test:bun                       # Bun unit tests (risk calc, calendar, interpret, native smc bridge)
 bun run test:forex                     # Forex domain integration suite (alias: test:gate)

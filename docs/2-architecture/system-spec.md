@@ -13,7 +13,7 @@
 flowchart TB
     subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper, PanelUI 67 Entries)"]
         HUBS["5 Hubs: /, /macro, /portfolio, /chat, /blog"]
-        CHART["@auroragl/{core,smc,react,ui}<br/>13 Series Styles, 19 Drawing Tools, 7 Presets, MtfHud"]
+        CHART["@auroragl/{core,sessions,react,ui}<br/>13 Series Styles, 19 Drawing Tools, 7 Presets, MtfHud"]
         AUDIO["Client Audio Queue<br/>7 Trading Packs, Sequential Playback"]
     end
 
@@ -51,7 +51,7 @@ flowchart TB
 | :--- | :--- | :--- |
 | **Routes** | `src/routes/*` | TanStack Router: 5 hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.chat*.tsx`, `_desk.blog*.tsx`), 308 redirects (`$.tsx`). |
 | **Terminal Chrome** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*`, `components/shell/*` | `AuroraChart` host wrapper, 24px OHLC telemetry bar, Vela Bar Replay, floating pill drawing dock, `TerminalBottomDock` (dock height lock & smooth transition glide, Positions/History/News), chart vault door loader & stream retry, `CommandBar`, PanelUI `CommandPalette` (`Ctrl+K`), `RailNav` 5-dot floating dock, collapsed-by-default `MtfHud`, Trend Signals Pro HUD, avionics `ContextRail`, 230° `ChallengeMeters`, mobile chart HUD & compact legend tray. |
-| **`@auroragl/*` Chart Packages** | `packages/core`, `packages/smc`, `packages/react`, `packages/ui` | `@auroragl/core`: zero-dep WebGL2 + Canvas2D engine, `series-styles.ts` (13 styles incl. `heikin_ashi`), `drawings/` (19 tools, geometry, hit-test, renderer, store), `scale-renderer.ts`, `hud-controller.ts`, `label-layer.ts`, `kinematics.ts`; `@auroragl/smc`: `smc-layer-plugin.ts` & `primitives-killzone-boxes.ts`; `@auroragl/react`: host component & 6 hooks; `@auroragl/ui`: `aurora-toolbar.tsx` & `aurora-ui.css`. |
+| **`@auroragl/*` Chart Packages** | `packages/core`, `packages/sessions`, `packages/react`, `packages/ui` | `@auroragl/core`: zero-dep WebGL2 + Canvas2D engine, `series-styles.ts` (13 styles incl. `heikin_ashi`), `drawings/` (19 tools, geometry, hit-test, renderer, store), `scale-renderer.ts`, `hud-controller.ts`, `label-layer.ts`, `kinematics.ts`; `@auroragl/sessions`: `session-layer-plugin.ts` & `primitives-session-boxes.ts`; `@auroragl/react`: host component & 6 hooks; `@auroragl/ui`: `aurora-toolbar.tsx` & `aurora-ui.css`. |
 | **Aurora Chart Host** | `components/charts/aurora/*`, `components/charts/aurora-chart.tsx` | Charterm host wiring for `@auroragl/*`, `drawings.ts` (`snapToCandleBuffer`, `applyAngleLock`), floating pill `drawing-toolbar.tsx`, object manager/inspector popovers, marquee multi-select, batch quickbar, corner scale menu, borderless scale insets, viewport-clamped context menu. |
 | **PanelUI Design System** | `components/panelui/*` (**67 primitives**) | Unified `@base-ui/react` + `tailwind-variants` UI chrome and telemetry widgets (`Frame`, `Inspector`, `Card`, `Kpi`, `RangeMeter`, `Command`, `Sheet`, `Tabs`, `NavRail`, charts, inputs). |
 | **ORB Engine** | `lib/orb/*`, `crates/charterm_core/src/orb_engine.rs` | NY Opening Range Breakout + FVG telemetry and tracked `orb_fvg_signals` lifecycles. |

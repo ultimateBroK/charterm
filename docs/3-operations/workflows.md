@@ -122,7 +122,7 @@ curl -X POST http://localhost:3000/api/gate/telegram-report
 ### 2.5 Verification Suite
 
 ```bash
-bun run packages:build                        # Build @auroragl/{core,smc,react,ui}
+bun run packages:build                        # Build all @auroragl/* and @charterm/* workspaces
 bun run start:prod                            # Build SPA + Rust workspace and boot charterm_server
 curl -fsS http://localhost:3000/healthz       # Pure-Rust server health check
 cargo test --workspace --locked               # Rust workspace suite (7 crates / 40 binaries: 259 pass, 0 fail, 1 ignored)

@@ -38,7 +38,7 @@
 ## 2. Trading Terminal (`/`)
 
 ### 2.1 `AuroraChart` WebGL2 Engine (`@auroragl/*`, `components/charts/aurora/`)
-- **Extracted monorepo packages (`packages/`)**: `@auroragl/core`, `@auroragl/smc`, `@auroragl/react`, and `@auroragl/ui` power the 5-layer hybrid canvas stack (Background 2D → WebGL2 instanced SDF candlesticks/volume with Canvas 2D fallback → Primitives & single-pass collision labels → Price/Time scales → High-frequency crosshair HUD).
+- **Extracted monorepo packages (`packages/`)**: `@auroragl/core`, `@auroragl/sessions`, `@auroragl/react`, and `@auroragl/ui` power the 5-layer hybrid canvas stack (Background 2D → WebGL2 instanced SDF candlesticks/volume with Canvas 2D fallback → Primitives & single-pass collision labels → Price/Time scales → High-frequency crosshair HUD).
 - **13 Series Display Styles (`packages/core/src/series-styles.ts`)**: `bars`, `candles`, `hollow_candles`, `hlc_bars`, `line`, `line_markers`, `step_line`, `area`, `hlc_area`, `baseline`, `columns`, `high_low`, and **`heikin_ashi`** (raw OHLC prices stay preserved for labels and drawings).
 - **Chart Chrome & Mobile HUD**: Borderless scale insets, corner scale menu, viewport-clamped context menu, chart vault door loader with stream-error retry, compact legend tray, and mobile chart HUD clearances.
 - **Zero float jitter & Zero-GC live ticks**: Timestamps live in `Float64Array` relative to viewport origin `T0`; `CandleAnimator` uses exponential lerp (`easeRate = 26.0`, `pulseDecayRate = 3.5`) respecting `prefers-reduced-motion`.

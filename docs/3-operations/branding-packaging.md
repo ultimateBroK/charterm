@@ -58,7 +58,7 @@ bun run scripts/train-gate.ts
 Build the extracted frontend chart packages first when changing `packages/`:
 
 ```bash
-bun run packages:build                # Builds @auroragl/{core,smc,react,ui}
+bun run packages:build                # Build all @auroragl/* and @charterm/* workspaces
 ```
 
 Zero Python runtime dependencies: all 7 Rust crates compile cleanly via `cargo build --release --workspace --locked` (`charterm_core` provides `rlib`/`cdylib` SMC & ORB math; `charterm_curl` provides shared `libcurl` HTTP/WS FFI). On Windows, append `.exe` to each binary (`charterm_core.dll` for the `cdylib`); see [Platform Setup](./platform-setup.md) for OS-specific DLL/dylib overrides:
