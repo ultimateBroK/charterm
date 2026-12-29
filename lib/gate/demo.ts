@@ -164,6 +164,71 @@ export function contractCents(
 }
 export type OrderSizeUnit = "lots" | "value" | "cost";
 
+function alignLotDown(value: number, min: number, step: number): number {
+  if (value < min || step <= 0) return min;
+  return min + Math.floor((value - min) / step) * step;
+}
+
+/**
+ * Per-symbol maximum order volume (in hundredths of a lot) for demo accounts.
+ * Mirrors Rust `Spec::demo_max()` so frontend and backend enforce identical caps.
+ */
+export function demoMaxLot(
+  spec: Pick<Spec, "symbol" | "contract" | "min" | "max" | "step">,
+): number {
+  const sym = spec.symbol.toUpperCase();
+  const contract = spec.contract ?? 0;
+  let target: number;
+  if (
+    sym.startsWith("XAU") ||
+    sym.startsWith("XAG") ||
+    sym.startsWith("XPT") ||
+    sym.startsWith("XPD") ||
+    sym.startsWith("BTC")
+  ) {
+    target = 10_000; // 100.00 lots
+  } else if (contract >= 50_000) {
+    target = 20_000; // 200.00 lots (standard FX)
+  } else if (
+    contract >= 1_000 ||
+    sym.startsWith("ETH") ||
+    sym.startsWith("SOL") ||
+    contract > 100
+  ) {
+    target = 50_000; // 500.00 lots (energy/commodities/major crypto CFDs)
+  } else {
+    target = 100_000; // 1000.00 lots (indices/equities/small contracts)
+  }
+  return alignLotDown(Math.max(spec.max, target), spec.min, spec.step);
+}
+
+/** Quick-select lot presets scaled to the symbol's demo max and aligned to step. */
+export function demoLotPresets(
+  spec: Pick<Spec, "min" | "step">,
+  maximum: number,
+): number[] {
+  const candidates =
+    maximum <= 100
+      ? [
+          spec.min,
+          spec.min + 4 * spec.step,
+          spec.min + 9 * spec.step,
+          spec.min + 49 * spec.step,
+        ]
+      : maximum <= 10_000
+        ? [10, 50, 100, 500]
+        : maximum <= 20_000
+          ? [10, 100, 500, 1_000]
+          : [100, 500, 1_000, 5_000];
+  return Array.from(
+    new Set(
+      candidates
+        .map((n) => Math.min(maximum, Math.max(spec.min, n)))
+        .map((n) => alignLotDown(n, spec.min, spec.step)),
+    ),
+  ).filter((n) => n >= spec.min && n <= maximum);
+}
+
 export function feeCents(s: Spec, size: number) {
   return Math.max(s.minimumFee ?? 0, Math.round((s.fee * size) / 1e6));
 }

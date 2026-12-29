@@ -174,6 +174,7 @@ impl Runtime {
                 spec.fx = fx;
             }
         }
+        spec.max = spec.demo_max();
         Some(spec)
     }
     fn book(&self, a: &Account) -> Book {

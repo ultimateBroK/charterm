@@ -80,7 +80,40 @@ pub struct Spec {
     pub hedge: i64,
     pub fetched: i64,
 }
+fn align_lot_down(value: i64, min: i64, step: i64) -> i64 {
+    if value < min || step <= 0 {
+        return min;
+    }
+    min + ((value - min) / step) * step
+}
+
 impl Spec {
+    /// Per-symbol maximum order volume (in hundredths of a lot) for demo accounts.
+    /// Keeps Gate's cap when higher, otherwise scales up by asset class/contract size
+    /// so larger demo balances can size realistic positions without overflowing math.
+    pub fn demo_max(&self) -> i64 {
+        let sym = self.symbol.as_str();
+        let target = if sym.starts_with("XAU")
+            || sym.starts_with("XAG")
+            || sym.starts_with("XPT")
+            || sym.starts_with("XPD")
+            || sym.starts_with("BTC")
+        {
+            10_000 // 100.00 lots
+        } else if self.contract >= 50_000 {
+            20_000 // 200.00 lots (standard FX)
+        } else if self.contract >= 1_000
+            || sym.starts_with("ETH")
+            || sym.starts_with("SOL")
+            || self.contract > 100
+        {
+            50_000 // 500.00 lots (energy/commodities/major crypto CFDs)
+        } else {
+            100_000 // 1000.00 lots (indices/equities/small contracts)
+        };
+        align_lot_down(self.max.max(target), self.min, self.step)
+    }
+
     // Gate /tradfi/symbols/detail snapshot 2026-12-27. Clearly flagged in the UI.
     pub fn baseline(s: &str) -> Self {
         let (long, short, leverages) = match s {
@@ -520,19 +553,6 @@ impl Account {
         t.check(s, q)?;
         if self.positions.len() + self.pending.len() >= 300 {
             return Err("capacity");
-        }
-        if self.lev(s) == 1000.0 && s.symbol.starts_with("XAUUSD") {
-            let total = self
-                .positions
-                .iter()
-                .map(|p| &p.order)
-                .chain(&self.pending)
-                .filter(|o| o.t.symbol == s.symbol)
-                .map(|o| o.t.size)
-                .sum::<i64>();
-            if t.size > 10 || total + t.size > 50 {
-                return Err("size");
-            }
         }
         let o = Order {
             id: self.next,
@@ -1256,30 +1276,23 @@ mod tests {
         let t = a.totals(&s, Some(&q)).unwrap();
         assert_eq!(t.used, 15001);
 
-        // XAUUSD at 1:1000: max 0.10 lot per order, 0.50 lot cumulative open + pending.
+        // XAUUSD at 1:1000 uses the elevated per-symbol demo max (100 lots) instead of the 0.10/0.50 cap.
+        let mut demo_xau = s.clone();
+        demo_xau.max = demo_xau.demo_max();
+        assert_eq!(demo_xau.max, 10_000);
         let mut hi = Account {
+            initial: 100_000_000, // $1,000,000
             leverage: 1000.0,
             ..Account::new()
         };
+        hi.place(Ticket { size: 100, ..ticket() }, &demo_xau, &q, now())
+            .unwrap();
+        hi.place(Ticket { size: 1_000, ..ticket() }, &demo_xau, &q, now())
+            .unwrap();
+        hi.place(Ticket { size: 10_000, ..ticket() }, &demo_xau, &q, now())
+            .unwrap();
         assert_eq!(
-            hi.place(Ticket { size: 11, ..ticket() }, &s, &q, now()),
-            Err("size")
-        );
-        for _ in 0..5 {
-            hi.place(Ticket { size: 10, ..ticket() }, &s, &q, now())
-                .unwrap();
-        }
-        assert_eq!(
-            hi.place(
-                Ticket {
-                    size: 1,
-                    limit: Some(299900),
-                    ..ticket()
-                },
-                &s,
-                &q,
-                now()
-            ),
+            hi.place(Ticket { size: 10_001, ..ticket() }, &demo_xau, &q, now()),
             Err("size")
         );
 
@@ -1288,6 +1301,70 @@ mod tests {
         assert!(!q.live(now() + 5000));
         assert!(q.live(now() - 2000));
         assert!(!q.live(now() - 2001));
+    }
+
+    #[test]
+    fn demo_max_scales_across_symbol_classes_and_aligns_to_step() {
+        let mut xau = spec();
+        assert_eq!(xau.demo_max(), 10_000); // 100 lots
+        xau.max = 25_000;
+        assert_eq!(xau.demo_max(), 25_000); // never lowers a higher raw cap
+
+        let eur = Spec::baseline("EURUSD");
+        assert_eq!(eur.demo_max(), 20_000); // 200 lots
+
+        let xag = Spec {
+            symbol: "XAGUSD".into(),
+            contract: 5_000,
+            ..spec()
+        };
+        assert_eq!(xag.demo_max(), 10_000); // 100 lots
+
+        let btc = Spec {
+            symbol: "BTCUSD".into(),
+            contract: 1,
+            ..spec()
+        };
+        assert_eq!(btc.demo_max(), 10_000); // 100 lots
+
+        let eth = Spec {
+            symbol: "ETHUSD".into(),
+            contract: 1,
+            ..spec()
+        };
+        assert_eq!(eth.demo_max(), 50_000); // 500 lots
+
+        let oil = Spec {
+            symbol: "USOIL".into(),
+            contract: 1_000,
+            ..spec()
+        };
+        assert_eq!(oil.demo_max(), 50_000); // 500 lots
+
+        let idx = Spec {
+            symbol: "NAS100".into(),
+            contract: 1,
+            ..spec()
+        };
+        assert_eq!(idx.demo_max(), 100_000); // 1000 lots
+
+        let stepped = Spec {
+            symbol: "XAUUSD".into(),
+            min: 10,
+            step: 30,
+            max: 1_000,
+            ..spec()
+        };
+        assert_eq!(stepped.demo_max(), 10_000); // 10 + 333 * 30 = 10_000
+        let odd_step = Spec {
+            symbol: "XAUUSD".into(),
+            min: 10,
+            step: 25,
+            max: 1_000,
+            ..spec()
+        };
+        assert_eq!(odd_step.demo_max(), 9_985); // 10 + 399 * 25 = 9_985
+        assert_eq!((odd_step.demo_max() - odd_step.min) % odd_step.step, 0);
     }
 
     #[test]

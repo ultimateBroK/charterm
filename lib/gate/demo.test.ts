@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import {
   adaptDemo,
+  demoLotPresets,
+  demoMaxLot,
   scaled,
   contractCents,
   estimateDemoLiqPrice,
@@ -149,4 +151,21 @@ test("USD value and margin cost sizing step safely with commission headroom", ()
   // Buffer = $636.32 = 636.32 ticks => buy liq = 363669 - 636 = 363033.
   expect(estimateDemoLiqPrice(gold, true, 363678, 363669, 100, 100000, 72736)).toBe(363033);
   expect(estimateDemoLiqPrice(gold, false, 363669, 363678, 100, 100000, 72736)).toBe(364314);
+});
+
+test("demoMaxLot and demoLotPresets scale appropriately per symbol class and step", () => {
+  expect(demoMaxLot({ symbol: "XAUUSD", contract: 100, min: 1, max: 1000, step: 1 })).toBe(10_000);
+  expect(demoMaxLot({ symbol: "XAUUSD", contract: 100, min: 1, max: 25_000, step: 1 })).toBe(25_000);
+  expect(demoMaxLot({ symbol: "XAGUSD", contract: 5_000, min: 1, max: 1000, step: 1 })).toBe(10_000);
+  expect(demoMaxLot({ symbol: "BTCUSD", contract: 1, min: 1, max: 500, step: 1 })).toBe(10_000);
+  expect(demoMaxLot({ symbol: "EURUSD", contract: 100_000, min: 1, max: 1000, step: 1 })).toBe(20_000);
+  expect(demoMaxLot({ symbol: "USOIL", contract: 1_000, min: 1, max: 1000, step: 1 })).toBe(50_000);
+  expect(demoMaxLot({ symbol: "ETHUSD", contract: 1, min: 1, max: 1000, step: 1 })).toBe(50_000);
+  expect(demoMaxLot({ symbol: "NAS100", contract: 1, min: 1, max: 5000, step: 1 })).toBe(100_000);
+  expect(demoMaxLot({ symbol: "XAUUSD", contract: 100, min: 10, max: 1000, step: 25 })).toBe(9_985);
+
+  expect(demoLotPresets({ min: 1, step: 1 }, 10_000)).toEqual([10, 50, 100, 500]);
+  expect(demoLotPresets({ min: 1, step: 1 }, 20_000)).toEqual([10, 100, 500, 1_000]);
+  expect(demoLotPresets({ min: 1, step: 1 }, 100_000)).toEqual([100, 500, 1_000, 5_000]);
+  expect(demoLotPresets({ min: 10, step: 25 }, 9_985)).toEqual([10, 35, 85, 485]);
 });

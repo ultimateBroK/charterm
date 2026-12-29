@@ -37,6 +37,8 @@ import {
 } from "@/lib/desk/signals-client";
 import { deskToast } from "@/lib/ui/toaster";
 import {
+  demoLotPresets,
+  demoMaxLot,
   digits,
   feeCents,
   formatCountdown,
@@ -735,10 +737,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
   const locked = [...account.positions, ...account.pending].some(
     (o) => o.symbol === symbol,
   );
-  const maximum =
-    lev === 1000 && symbol.startsWith("XAUUSD")
-      ? Math.min(10, spec.max)
-      : spec.max;
+  const maximum = demoMaxLot(spec);
   const step = Math.max(1, spec.distance);
   const targetInputId = useId();
   const slInputId = useId();
@@ -864,11 +863,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
       : null;
   const spreadTicks = quote ? quote.ask - quote.bid : null;
   const opposite = buy ? quote?.bid : quote?.ask;
-  const presets = Array.from(
-    new Set(
-      [0, 4, 9, 49].map((n) => Math.min(maximum, spec.min + n * spec.step)),
-    ),
-  );
+  const presets = demoLotPresets(spec, maximum);
   const marginPercents = [10, 25, 50, 100] as const;
   const freeMargin = data.totals?.free ?? 0;
   const equityBase = data.totals?.equity ?? 0;
@@ -954,7 +949,21 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           ? "Giá đã thay đổi. Kiểm tra lại lệnh."
           : "Quote changed. Review order."
         : statusText,
-    size: vi ? "Khối lượng không hợp lệ" : "Invalid volume",
+    size: !validSize
+      ? size > maximum
+        ? vi
+          ? `Khối lượng tối đa ${maximum / 100} lot cho ${symbol}`
+          : `Maximum volume is ${maximum / 100} lot for ${symbol}`
+        : size > 0 && size < spec.min
+          ? vi
+            ? `Khối lượng tối thiểu ${spec.min / 100} lot`
+            : `Minimum volume is ${spec.min / 100} lot`
+          : vi
+            ? `Khối lượng phải theo bước ${spec.step / 100} lot`
+            : `Volume must match ${spec.step / 100} lot step`
+      : vi
+        ? "Máy chủ từ chối khối lượng này (kiểm tra giới hạn hợp đồng)"
+        : "Server rejected this volume (check contract limit)",
     limit: vi ? "Giá chờ sai chiều hoặc quá gần" : "Invalid trigger distance",
     levels: vi ? "Kiểm tra khoảng cách SL/TP" : "Invalid SL/TP distance",
     margin: vi ? "Không đủ ký quỹ sau phí" : "Insufficient free margin",
@@ -1365,7 +1374,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
               setNotice("");
             }}
             className={
-              "group flex h-[54px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bear/50 " +
+              "group flex min-h-[3.375rem] h-auto py-1.5 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bear/50 " +
               (side === "sell"
                 ? "border-bear bg-bear/14 text-bear"
                 : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bear/45 hover:bg-bear/8 hover:text-bear")
@@ -1409,7 +1418,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
               setNotice("");
             }}
             className={
-              "group flex h-[54px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bull/50 " +
+              "group flex min-h-[3.375rem] h-auto py-1.5 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bull/50 " +
               (side === "buy"
                 ? "border-bull bg-bull/14 text-bull"
                 : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bull/45 hover:bg-bull/8 hover:text-bull")
