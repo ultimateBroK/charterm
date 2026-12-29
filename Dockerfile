@@ -2,10 +2,10 @@
 # Build:  docker build -t charterm:local .
 # Run:    docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 #
-# Pure-Rust production runtime: charterm_server serves both the 47 /api/*
+# Pure-Rust production runtime: charterm_server serves the /api/*
 # endpoints and the pre-built static React SPA (dist/client) with zero Bun,
 # zero node_modules, and zero Python runtime dependencies.
-# Requires DEEPSEEK_API_KEY at runtime (never bake secrets into the image).
+# For hosted Chat, supply the selected provider key at runtime. Keep keys out of the image.
 
 FROM oven/bun:1 AS ui-builder
 WORKDIR /app

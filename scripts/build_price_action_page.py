@@ -730,7 +730,7 @@ def build() -> None:
         plain = re.sub(r"<[^>]+>", "", head)
         ac = ACCENTS[(idx - 1) % len(ACCENTS)]
         lab = labels[idx - 1]
-        nav.append(f'<a href="#{sid}" title="{esc(plain)}">{esc(lab)}</a>')
+        nav.append(f'<a href="#{sid}" title="{esc(html.unescape(plain))}">{esc(lab)}</a>')
         sec_html.append(
             f'<section class="sec rv" id="{sid}" style="--ac:{ac}">'
             f'<div class="secnum">§{num} · {esc(lab)}</div>'
@@ -758,7 +758,7 @@ def build() -> None:
 <html lang="vi"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title_plain)}</title>
+<title>{esc(html.unescape(title_plain))}</title>
 <meta name="description" content="Price Action &amp; Market Structure: BOS/CHoCH, BSL/SSL, Order Block, FVG; quy trình top-down; checklist kỷ luật và bảng 12 setup kèm invalidation.">
 <style>{CSS}</style>
 </head><body>
