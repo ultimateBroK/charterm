@@ -136,7 +136,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     expect(html).toContain("Lock drawing");
 
     const toolbarSrc = readFileSync(
-      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      join(process.cwd(), "components/charts/aurora/drawing-quick-actions.tsx"),
       "utf8",
     );
     expect(toolbarSrc).toContain("flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1");
@@ -550,7 +550,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
 
   it("anchors selected-drawing quickbar and properties popover below --desk-chart-top-inset above chart HUD layers", () => {
     const toolbarSrc = readFileSync(
-      join(process.cwd(), "components/charts/aurora/drawing-toolbar.tsx"),
+      join(process.cwd(), "components/charts/aurora/drawing-quick-actions.tsx"),
       "utf8",
     );
     const popoverSrc = readFileSync(
