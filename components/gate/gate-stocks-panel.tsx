@@ -366,8 +366,8 @@ export function GateStocksPanel({ snapshot, fx, currency }: GateStocksPanelProps
             </h3>
             <p className="text-micro text-muted-foreground">
               {isVi
-                ? `Giá trị vị thế ${formatMoney(snapshot.metrics.stocksMarketValueUsdt, currency, fx)} · Tiền mặt ${formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)} · Cổ tức ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`
-                : `Market Value ${formatMoney(snapshot.metrics.stocksMarketValueUsdt, currency, fx)} · Cash ${formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)} · Dividends ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`}
+                ? `Giá trị vị thế ${formatMoney(snapshot.metrics.stocksMarketValueUsdt, currency, fx)}, Tiền mặt ${formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)}, Cổ tức ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`
+                : `Market Value ${formatMoney(snapshot.metrics.stocksMarketValueUsdt, currency, fx)}, Cash ${formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)}, Dividends ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`}
             </p>
           </div>
         </div>

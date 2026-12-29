@@ -448,7 +448,7 @@ export function AccountGrowthChart({
               <LineChart.Tooltip
                 labels={{ [seriesKey]: seriesLabel }}
                 formatX={(datum) =>
-                  datum.symbol ? `${datum.label} · ${datum.symbol}` : String(datum.label ?? "")
+                  datum.symbol ? `${datum.label} (${datum.symbol})` : String(datum.label ?? "")
                 }
                 formatValue={tooltipValueFormatter}
               />

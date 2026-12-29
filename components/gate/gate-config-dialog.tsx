@@ -100,7 +100,7 @@ export function GateConfigDialog({
                 dot={configStatus?.configured}
               >
                 {configStatus?.configured
-                  ? `${configStatus.source === "env" ? ".env" : "Server"} · OK`
+                  ? `${configStatus.source === "env" ? ".env" : "Server"} OK`
                   : isVi
                     ? "Chưa kết nối"
                     : "Disconnected"}
@@ -116,8 +116,8 @@ export function GateConfigDialog({
               </Alert.Title>
               <Alert.Description className="text-xs">
                 {isVi
-                  ? "Chỉ bật quyền Read-Only (Wallet, Spot, Stocks/TradFi, Earn) trên Gate.io — không cấp quyền Trade hoặc Withdraw."
-                  : "Enable Read-Only permissions only on Gate.io — never enable Trade or Withdraw for monitoring keys."}
+                  ? "Chỉ bật quyền Read-Only (Wallet, Spot, Stocks/TradFi, Earn) trên Gate.io, không cấp quyền Trade hoặc Withdraw."
+                  : "Enable Read-Only permissions only on Gate.io. Never enable Trade or Withdraw for monitoring keys."}
               </Alert.Description>
             </Alert>
 

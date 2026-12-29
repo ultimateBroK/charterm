@@ -148,8 +148,9 @@ export function ReplayPaperBar({
       >
         {metrics.floating >= 0 ? "+" : ""}{usd.format(metrics.floating)}
       </span>
-      <span className="font-mono tabular-nums text-muted-foreground">
-        {state.positions.length} {vi ? "mở" : "open"} · {state.history.length} {vi ? "đóng" : "closed"}
+      <span className="inline-flex items-center gap-2 font-mono tabular-nums text-muted-foreground">
+        <span>{state.positions.length} {vi ? "mở" : "open"}</span>
+        <span>{state.history.length} {vi ? "đóng" : "closed"}</span>
       </span>
 
       {state.positions.length > 0 && currentBar && (

@@ -9,7 +9,7 @@ import {
   estimateDemoLiqPrice,
   leverage as resolveDemoLeverage,
 } from "@/lib/gate/demo";
-import { useState, useMemo, useEffect, memo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import { SearchIcon, LayersIcon, ArrowRightIcon, ScissorsIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
 import type {
@@ -77,6 +77,38 @@ function getSignedPriceDelta(pos: Mt5Position): number {
   return isBuy ? pos.currentPrice - pos.openPrice : pos.openPrice - pos.currentPrice;
 }
 
+export function resolveDeckStepScrollTop(params: {
+  snapTops: number[];
+  currentTop: number;
+  maxScroll: number;
+  direction: 1 | -1;
+}): number | null {
+  const { snapTops, currentTop, maxScroll, direction } = params;
+  if (maxScroll <= 1 || snapTops.length < 2) return null;
+  const clamped = snapTops.map((t) => Math.min(maxScroll, Math.max(0, t)));
+  let currentIdx = 0;
+  for (let i = 0; i < clamped.length; i++) {
+    if (clamped[i] <= currentTop + 4) {
+      currentIdx = i;
+    } else {
+      break;
+    }
+  }
+  const targetIdx =
+    direction > 0
+      ? clamped.findIndex((t, i) => i > currentIdx && t > currentTop + 2)
+      : (() => {
+          for (let i = currentIdx; i >= 0; i--) {
+            if (clamped[i] < currentTop - 2) return i;
+          }
+          return -1;
+        })();
+  if (targetIdx === -1) {
+    return direction > 0 ? maxScroll : 0;
+  }
+  return clamped[targetIdx];
+}
+
 export const OpenPositionsTable = memo(function OpenPositionsTable({
   positions,
   account,
@@ -132,6 +164,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   const [sortField] = useState<keyof Mt5Position>("profit");
   const [sortAsc] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const deckScrollRef = useRef<HTMLDivElement | null>(null);
+  const deckWheelLockRef = useRef<{ until: number; lastDir: 1 | -1 | 0 }>({
+    until: 0,
+    lastDir: 0,
+  });
 
   const effectiveViewMode: PositionsViewMode =
     variant === "terminal" ? (viewMode ?? "deck") : "table";
@@ -182,6 +219,87 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       return 0;
     });
   }, [filteredPositions, sortField, sortAsc, serverOffsetHours]);
+
+  const hasMultipleDeckPositions = sortedPositions.length >= 2;
+
+  const stepDeckScroll = useCallback((direction: 1 | -1): boolean => {
+    const el = deckScrollRef.current;
+    if (!el) return false;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (maxScroll <= 1) return false;
+    const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-slot="position-deck-row"]'));
+    if (cards.length < 2) return false;
+    const containerTop = el.getBoundingClientRect().top;
+    const padTop = Number.parseFloat(getComputedStyle(el).paddingTop) || 0;
+    const snapTops = cards.map((card) => card.getBoundingClientRect().top - containerTop + el.scrollTop - padTop);
+    const nextTop = resolveDeckStepScrollTop({
+      snapTops,
+      currentTop: el.scrollTop,
+      maxScroll,
+      direction,
+    });
+    if (nextTop === null) return false;
+    const reduced =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    el.scrollTo({ top: nextTop, behavior: reduced ? "auto" : "smooth" });
+    return true;
+  }, []);
+
+  useEffect(() => {
+    if (variant !== "terminal" || effectiveViewMode !== "deck") return;
+    const el = deckScrollRef.current;
+    if (!el) return;
+    if (!hasMultipleDeckPositions) {
+      el.scrollTop = 0;
+      deckWheelLockRef.current = { until: 0, lastDir: 0 };
+      return;
+    }
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (maxScroll <= 1) return;
+      const dy =
+        e.deltaMode === 1
+          ? e.deltaY * 16
+          : e.deltaMode === 2
+            ? e.deltaY * el.clientHeight
+            : e.deltaY;
+      if (Math.abs(dy) < 2) return;
+      e.preventDefault();
+      const direction: 1 | -1 = dy > 0 ? 1 : -1;
+      const now = performance.now();
+      const lock = deckWheelLockRef.current;
+      if (now < lock.until && direction === lock.lastDir) return;
+      lock.until = now + 260;
+      lock.lastDir = direction;
+      stepDeckScroll(direction);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [variant, effectiveViewMode, hasMultipleDeckPositions, stepDeckScroll]);
+
+  const handleDeckKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!hasMultipleDeckPositions || e.target !== e.currentTarget) return;
+      const el = deckScrollRef.current;
+      if (!el) return;
+      if (e.key === "ArrowDown" || e.key === "PageDown") {
+        if (stepDeckScroll(1)) e.preventDefault();
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        if (stepDeckScroll(-1)) e.preventDefault();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        el.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (e.key === "End") {
+        e.preventDefault();
+        el.scrollTo({ top: Math.max(0, el.scrollHeight - el.clientHeight), behavior: "smooth" });
+      }
+    },
+    [hasMultipleDeckPositions, stepDeckScroll],
+  );
 
   const { totalVolume, totalProfit } = useMemo(() => {
     let vol = 0;
@@ -343,7 +461,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     className="inline-flex flex-col items-start font-mono tabular-nums leading-tight"
                     title={
                       margin > 0 && lev > 0
-                        ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)} · ${lev}x`
+                        ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)}, ${lev}x`
                         : undefined
                     }
                   >
@@ -360,9 +478,9 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       />
                     </span>
                     {(margin > 0 || lev > 0) && (
-                      <span className="text-micro text-muted-foreground/80">
+                      <span className="text-micro text-muted-foreground">
                         {margin > 0 ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)}` : ""}
-                        {margin > 0 && lev > 0 ? " · " : ""}
+                        {margin > 0 && lev > 0 ? ", " : ""}
                         {lev > 0 ? `${lev}x` : ""}
                       </span>
                     )}
@@ -716,10 +834,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
               <input
                 type="text"
+                aria-label={m.searchPlaceholder}
                 placeholder={m.searchPlaceholder}
                 value={effectiveSearchTerm}
                 onChange={(e) => setInternalSearchTerm(e.target.value)}
-                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary/50"
               />
             </div>
           </div>
@@ -775,7 +894,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       {isVi ? "Vào" : "Entry"}
                     </span>
                     <span className="font-medium text-foreground">{pos.openPrice.toFixed(dec)}</span>
-                    <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" />
+                    <ArrowRightIcon className="size-3 text-muted-foreground/80 shrink-0" />
                     <span className="font-bold text-foreground">
                       {isProbe ? (
                         pos.currentPrice.toFixed(dec)
@@ -823,10 +942,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   onClick={!isProbe && onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                   className={cn(
                     "group relative shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150",
+                    !isProbe && "snap-start snap-always",
                     !isProbe && onSelectSymbol && "cursor-pointer hover:border-border-strong hover:bg-card",
                   )}
                 >
-                  {/* Tier 1: Command Header (identity · hero PnL · actions) */}
+                  {/* Tier 1: Command Header */}
                   <div
                     data-slot="position-tier-header"
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1 px-2.5 py-1.5 sm:px-4 sm:py-2 border-b border-border/60 min-w-0"
@@ -851,7 +971,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         </span>
                       )}
                       <DirectionBadge type={pos.type} variant="outline" size="sm" />
-                      <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+                      <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums text-muted-foreground">
                         <VolumeDisplay
                           volume={pos.volume}
                           unit={isPropr ? getProprBaseUnit(pos.symbol) : "Lot"}
@@ -859,21 +979,13 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           className="font-semibold text-foreground"
                         />
                         {isPropr && posLev > 0 && (
-                          <>
-                            <span className="text-border-strong" aria-hidden="true">
-                              ·
-                            </span>
-                            <strong
-                              className="font-semibold text-foreground"
-                              title={isVi ? "Đòn bẩy" : "Leverage"}
-                            >
-                              {posLev}x
-                            </strong>
-                          </>
+                          <strong
+                            className="font-semibold text-foreground"
+                            title={isVi ? "Đòn bẩy" : "Leverage"}
+                          >
+                            {posLev}x
+                          </strong>
                         )}
-                        <span className="text-border-strong" aria-hidden="true">
-                          ·
-                        </span>
                         {isProbe ? (
                           <span className="inline-flex items-center gap-1.5 whitespace-nowrap leading-none">
                             <span>01:00:00</span>
@@ -889,10 +1001,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                             locale={locale}
                           />
                         )}
-                        <span className="hidden sm:inline text-border-strong" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="hidden sm:inline text-muted-foreground/75">
+                        <span className="hidden sm:inline text-muted-foreground">
                           #{pos.ticket}
                         </span>
                       </span>
@@ -932,7 +1041,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                                 : "Net = PnL + Swap + Commission"
                             }
                           >
-                            {isVi ? "Ròng" : "Net"} {formatEstimatedPnlUsd(netPnl)} ·{" "}
+                            {isVi ? "Ròng" : "Net"} {formatEstimatedPnlUsd(netPnl)},{" "}
                             {isVi ? "Phí" : "Fees"} {netFees >= 0 ? "+" : "-"}$
                             {Math.abs(netFees).toFixed(2)}
                           </div>
@@ -941,11 +1050,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
                       {isProbe ? (
                         <div className="hidden sm:block shrink-0">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="inline-flex h-6 items-center rounded-md border border-border/60 px-2 text-micro font-medium">
+                          <span className="inline-flex items-center gap-1">
+                            <span className="inline-flex h-6 sm:h-7 items-center rounded-md border border-border/60 px-2 text-xs font-medium">
                               TP/SL
                             </span>
-                            <span className="inline-flex h-6 items-center rounded-md border border-bear/35 bg-bear/10 px-2.5 text-micro font-semibold text-bear">
+                            <span className="inline-flex h-6 sm:h-7 items-center rounded-md border border-bear/35 bg-bear/10 px-2.5 text-xs font-semibold text-bear">
                               {isVi ? "Đóng" : "Close"}
                             </span>
                           </span>
@@ -1208,10 +1317,17 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         />
                       ) : (
                         <div
+                          ref={deckScrollRef}
                           role="region"
                           aria-label={m.openPositionsTitle}
-                          tabIndex={0}
-                          className="flex-1 min-h-0 overscroll-contain scrollbar-thin sm:[scrollbar-gutter:stable] p-1.5 overflow-y-auto"
+                          tabIndex={hasMultipleDeckPositions ? 0 : -1}
+                          onKeyDown={handleDeckKeyDown}
+                          className={cn(
+                            "flex-1 min-h-0 overscroll-contain p-1.5",
+                            hasMultipleDeckPositions
+                              ? "overflow-y-auto snap-y snap-mandatory scroll-pt-1.5 scrollbar-thin sm:[scrollbar-gutter:stable]"
+                              : "overflow-y-hidden",
+                          )}
                         >
                           <div className="flex flex-col gap-1">
                             {sortedPositions.map((pos, idx) =>
@@ -1310,7 +1426,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               placeholder={m.searchPlaceholder}
               value={effectiveSearchTerm}
               onChange={(e) => setInternalSearchTerm(e.target.value)}
-              className="bg-muted/50 border border-border h-8 w-full sm:w-52 rounded-xl pl-8 pr-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/35"
+              className="bg-muted/50 border border-border h-8 w-full sm:w-52 rounded-xl pl-8 pr-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 

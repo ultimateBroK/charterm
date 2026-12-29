@@ -163,8 +163,8 @@ export function DemoStatsDialog({
           }
           description={
             vi
-              ? `${stats.totalTrades} lệnh đã đóng · Thắng ${stats.winCount} · Thua ${stats.lossCount} · Hoà ${stats.beCount}`
-              : `${stats.totalTrades} closed trades · W ${stats.winCount} · L ${stats.lossCount} · BE ${stats.beCount}`
+              ? `${stats.totalTrades} lệnh đã đóng (${stats.winCount} thắng, ${stats.lossCount} thua, ${stats.beCount} hoà)`
+              : `${stats.totalTrades} closed trades (${stats.winCount}W, ${stats.lossCount}L, ${stats.beCount} BE)`
           }
         />
 

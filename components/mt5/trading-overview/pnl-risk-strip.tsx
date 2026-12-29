@@ -176,7 +176,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
               return (
                 <div
                   key={b.bucket}
-                  title={`${b.bucket}: ${b.count} ${isVi ? "lệnh" : "trades"} · Net ${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(1)}`}
+                  title={`${b.bucket}: ${b.count} ${isVi ? "lệnh" : "trades"}, Net ${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(1)}`}
                   className="h-full flex flex-col items-center justify-end gap-1"
                 >
                   <span className="text-micro font-mono font-bold text-foreground/85 leading-none">

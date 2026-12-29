@@ -236,7 +236,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
       cell: (h) => (
         <div className="inline-flex items-center gap-1 font-mono text-micro tabular-nums whitespace-nowrap">
           <span className="text-muted-foreground">{formatHistoryPrice(h.symbol, h.openPrice)}</span>
-          <ArrowRightIcon className="size-2.5 text-muted-foreground/55 shrink-0" />
+          <ArrowRightIcon className="size-2.5 text-muted-foreground/80 shrink-0" />
           <span className="font-semibold text-foreground">
             {h.closePrice ? formatHistoryPrice(h.symbol, h.closePrice) : "-"}
           </span>
@@ -472,7 +472,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           FROSTED_PANEL_CARD_INTERACTIVE,
         )}
       >
-        {/* Mobile / Tablet Balanced Layout (< lg) — matches Position card height & rhythm */}
+        {/* Mobile / Tablet Balanced Layout (< lg) */}
         <div className="lg:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
           {/* Row 1: Identity + Hero Realized PnL */}
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
@@ -548,7 +548,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               <span className="inline-flex items-center gap-1 text-muted-foreground truncate">
                 <span className="font-sans">{isVi ? "Vào" : "Entry"}</span>
                 <strong className="text-foreground/90">{openPriceStr}</strong>
-                <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" />
+                <ArrowRightIcon className="size-3 text-muted-foreground/80 shrink-0" />
                 <strong className="text-foreground">{closePriceStr}</strong>
               </span>
               {priceMovePoints !== null && (
@@ -676,10 +676,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 className="font-semibold text-foreground"
               />
               {h.ticket ? (
-                <>
-                  <span className="opacity-45">·</span>
-                  <span className="font-mono">#{h.ticket}</span>
-                </>
+                <span className="font-mono">#{h.ticket}</span>
               ) : null}
             </div>
           </div>
@@ -704,7 +701,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 {isVi ? "Giá vào → Giá đóng:" : "Entry → Close:"}
               </span>
               <span className="text-muted-foreground">{openPriceStr}</span>
-              <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" />
+              <ArrowRightIcon className="size-3 text-muted-foreground/80 shrink-0" />
               <span className="font-semibold text-foreground">{closePriceStr}</span>
             </div>
 
@@ -832,10 +829,11 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
               <input
                 type="text"
+                aria-label={m.searchPlaceholder}
                 placeholder={m.searchPlaceholder}
                 value={effectiveSearchTerm}
                 onChange={(e) => setInternalSearchTerm(e.target.value)}
-                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary/50"
               />
             </div>
           </div>
@@ -1118,9 +1116,9 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         {!compact && (
           <Frame.Footer className="shrink-0 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-micro font-mono">
             <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
-              <span className="inline-flex items-baseline gap-1">
+              <span className="inline-flex items-baseline gap-1.5">
                 <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
-                <span>{isVi ? "thắng" : "W"} ·</span>
+                <span>{isVi ? "thắng" : "W"}</span>
                 <RollingNumber value={filteredLosses} format={{ maximumFractionDigits: 0 }} duration={240} />
                 <span>{isVi ? "thua" : "L"}</span>
               </span>

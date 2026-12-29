@@ -142,7 +142,7 @@ export function OverviewTacticalRail({
 
   return (
     <div className={cn("flex flex-col gap-3 min-w-0 lg:h-full lg:min-h-0 [&_[data-slot=frame-description]]:whitespace-normal! [&_[data-slot=frame-title]]:whitespace-normal!", className)}>
-      {/* Panel 1: Session Edge — pure Frame + Frame.Row list */}
+      {/* Panel 1: Session Edge */}
       <Frame className="shrink-0 flex flex-col">
         <Frame.Header>
           <Frame.Title>{isVi ? "Hiệu suất theo phiên" : "Session Edge"}</Frame.Title>
@@ -185,7 +185,7 @@ export function OverviewTacticalRail({
                   </Frame.Title>
                   <Frame.Description className="text-micro font-mono tabular-nums whitespace-normal">
                     {sess.trades > 0
-                      ? `${sess.trades}T · ${sess.winRate.toFixed(0)}% WR · PF ${pfDisplay} · ${sess.avgDuration || "—"}`
+                      ? `${sess.trades}T, ${sess.winRate.toFixed(0)}% WR, PF ${pfDisplay}, ${sess.avgDuration || "—"}`
                       : isVi
                         ? "Chưa có lệnh trong phiên"
                         : "No trades in session"}
@@ -240,13 +240,13 @@ export function OverviewTacticalRail({
         </Frame.Footer>
       </Frame>
 
-      {/* Panel 2: Live Guard & Form — actionable Frame.Row navigation */}
+      {/* Panel 2: Live Guard & Form */}
       <Frame className="flex-1 flex flex-col justify-between min-h-0 overflow-y-auto scrollbar-thin">
         <Frame.Header>
           <Frame.Title>{isVi ? "Giám sát & Kỷ luật" : "Live Guard & Form"}</Frame.Title>
           <Frame.Action className="font-mono text-micro tabular-nums">
             {quant
-              ? `${quant.tradesToday} ${isVi ? "hôm nay" : "today"} · ${quant.avgTradesPerDay.toFixed(1)}/d`
+              ? `${quant.tradesToday} ${isVi ? "hôm nay" : "today"}, ${quant.avgTradesPerDay.toFixed(1)}/d`
               : "—"}
           </Frame.Action>
         </Frame.Header>
@@ -267,7 +267,7 @@ export function OverviewTacticalRail({
               </Frame.Title>
               <Frame.Description className="text-micro font-mono tabular-nums whitespace-normal">
                 {positions.length > 0
-                  ? `${positions.length} ${isVi ? "lệnh mở" : "active"} · ${summarizeVenueVolume(positions, isPropr, "lots").formatted}`
+                  ? `${positions.length} ${isVi ? "lệnh mở" : "active"}, ${summarizeVenueVolume(positions, isPropr, "lots").formatted}`
                   : isVi
                     ? "Không có vị thế mở"
                     : "No open exposure"}
@@ -318,7 +318,7 @@ export function OverviewTacticalRail({
                               : "text-muted-foreground",
                         )}
                       >
-                        {item === "W" ? "W" : item === "L" ? "L" : "·"}
+                        {item === "W" ? "W" : item === "L" ? "L" : "-"}
                       </span>
                     ))}
                   </span>

@@ -193,25 +193,25 @@ export function ShadowTacticalRail({
                       {hasMixedSigns ? (
                         isVi ? (
                           <>
-                            {bias.count} lệnh · +${bias.savedUsd.toFixed(0)} / -${Math.abs(bias.missedUsd).toFixed(0)}
+                            {bias.count} lệnh, +${bias.savedUsd.toFixed(0)} / -${Math.abs(bias.missedUsd).toFixed(0)}
                           </>
                         ) : (
                           <>
-                            {bias.count} trades · +${bias.savedUsd.toFixed(0)} / -${Math.abs(bias.missedUsd).toFixed(0)}
+                            {bias.count} trades, +${bias.savedUsd.toFixed(0)} / -${Math.abs(bias.missedUsd).toFixed(0)}
                           </>
                         )
                       ) : isVi ? (
                         <>
                           {bias.count} lệnh
                           {bias.key === "EarlyExit" && unverifiedEarlyExitCount > 0
-                            ? " · ước tính"
+                            ? " (ước tính)"
                             : ""}
                         </>
                       ) : (
                         <>
                           {bias.count} {bias.count === 1 ? "trade" : "trades"}
                           {bias.key === "EarlyExit" && unverifiedEarlyExitCount > 0
-                            ? " · heuristic"
+                            ? " (heuristic)"
                             : ""}
                         </>
                       )}
@@ -283,7 +283,7 @@ export function ShadowTacticalRail({
                     <span className="truncate max-w-[115px]">
                       {isVi ? bias.labelVi : bias.labelEn}
                     </span>
-                    <span className="font-mono text-muted-foreground/55">· {subText}</span>
+                    <span className="font-mono text-muted-foreground/85">{subText}</span>
                   </span>
                 );
               })}

@@ -129,7 +129,7 @@ describe("AccountSpine Component", () => {
       />
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
-    expect(html).toContain("Funded ·");
+    expect(html).toContain("Funded (");
     expect(html).toContain(">Soft Pause<");
     expect(html).toContain("Tạm dừng ngày");
   });

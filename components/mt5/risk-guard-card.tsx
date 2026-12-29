@@ -304,7 +304,7 @@ export function RiskGuardCard({
       firm: model.firmId,
       phase: nextPhase,
       modelId: model.id,
-      presetName: `${model.name} · ${phaseLabel}`,
+      presetName: `${model.name} (${phaseLabel})`,
       maxDailyLossPercent: model.maxDailyLossPercent,
       maxTotalLossPercent: model.maxTotalLossPercent,
       profitTargetPercent: targetPct,
@@ -345,7 +345,7 @@ export function RiskGuardCard({
       ...config,
       phase,
       profitTargetPercent: targetPct,
-      presetName: `${activeModel?.name || config.firm} · ${phaseLabel}`,
+      presetName: `${activeModel?.name || config.firm} (${phaseLabel})`,
       customProfitTargetAmount: null,
       customProfitTargetPercent: null,
     };
@@ -396,16 +396,18 @@ export function RiskGuardCard({
   const displayFirmName = getFirmDisplayName(theme, localeKey);
   const displayFirmShort = getFirmShortName(theme, localeKey);
   const isLiveProprOverride = Boolean(overrideConfig && !overridePreview && config.firm === "propr");
-  const displayModelTitle = isLiveProprOverride
-    ? config.presetName.replace(/^Propr\s+/i, "")
-    : risk.selectedModel
-      ? isVi
-        ? risk.selectedModel.nameVi
-        : risk.selectedModel.name
-      : getPresetDisplayName(risk, localeKey);
+  const displayModelTitle = (
+    isLiveProprOverride
+      ? config.presetName.replace(/^Propr\s+/i, "")
+      : risk.selectedModel
+        ? isVi
+          ? risk.selectedModel.nameVi
+          : risk.selectedModel.name
+        : getPresetDisplayName(risk, localeKey)
+  ).replace(/\s*·\s*/g, " - ");
   const headerHeading =
     displayModelTitle && displayModelTitle !== displayFirmName
-      ? `${displayFirmName} · ${displayModelTitle}`
+      ? `${displayFirmName} - ${displayModelTitle}`
       : displayFirmName;
   const drawdownBadgeLabel = getModelDrawdownTypeName(
     risk.selectedModel,
@@ -563,7 +565,6 @@ export function RiskGuardCard({
               }
             >
               <span className="font-bold">{displayFirmShort}</span>
-              <span className="text-muted-foreground/60">·</span>
               <span className="font-medium text-left whitespace-normal">
                 {isLiveProprOverride
                   ? displayModelTitle
@@ -623,7 +624,7 @@ export function RiskGuardCard({
                               )}
                             </span>
                             <span className="text-xs text-muted-foreground tabular-nums truncate">
-                              {isVi ? "Ngày" : "Daily"} {model.maxDailyLossPercent}% · Max {model.maxTotalLossPercent}% · {getModelDrawdownTypeName(model, localeKey)}
+                              {isVi ? "Ngày" : "Daily"} {model.maxDailyLossPercent}%, Max {model.maxTotalLossPercent}%, {getModelDrawdownTypeName(model, localeKey)}
                             </span>
                           </div>
                           <Menu.Badge className="font-mono">
@@ -765,7 +766,7 @@ export function RiskGuardCard({
                           drawdownType: m.drawdownType,
                           minTradingDays: m.minTradingDays,
                           profitTargetPercent: targetPct,
-                          presetName: `${m.name} · ${phaseLabel}`,
+                          presetName: `${m.name} (${phaseLabel})`,
                         }, true);
                       }
                     }}
@@ -1141,7 +1142,7 @@ export function RiskGuardCard({
               </strong>
             </span>
             <span className="text-foreground/90 font-semibold">
-              {risk.maxDrawdown.remainingInR.toFixed(1)}R · {risk.maxDrawdown.bufferPercent.toFixed(0)}% {isVi ? "đệm" : "buffer"}
+              {risk.maxDrawdown.remainingInR.toFixed(1)}R, {risk.maxDrawdown.bufferPercent.toFixed(0)}% {isVi ? "đệm" : "buffer"}
             </span>
           </div>
         </div>
@@ -1196,6 +1197,7 @@ export function RiskGuardCard({
                         variant="outline"
                         size="icon-xs"
                         className="size-6 text-muted-foreground"
+                        aria-label={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
                         title={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
                       >
                         <PencilIcon className="size-3" />
@@ -1502,7 +1504,7 @@ export function RiskGuardCard({
                 )}
               </span>
               <span className="text-muted-foreground font-medium">
-                {displayFirmShort} · {config.phase === "phase1" ? "Phase 1" : config.phase === "phase2" ? "Phase 2" : config.phase === "phase3" ? "Phase 3" : "Funded"}
+                {displayFirmShort} ({config.phase === "phase1" ? "Phase 1" : config.phase === "phase2" ? "Phase 2" : config.phase === "phase3" ? "Phase 3" : "Funded"})
               </span>
             </div>
             <div className="flex items-center justify-between pt-1 border-t border-border/30">
@@ -1782,7 +1784,7 @@ export function RiskGuardCard({
                       })`}
                     >
                       {risk.resetInfo?.resetTimeFormatted || getModelResetTime(risk.selectedModel, localeKey)}
-                      {liveCountdown ? ` · ${isVi ? `Còn ${liveCountdown}` : `${liveCountdown} left`}` : ""}
+                      {liveCountdown ? ` (${isVi ? `Còn ${liveCountdown}` : `${liveCountdown} left`})` : ""}
                     </span>
                     <span className="text-micro text-muted-foreground font-mono block">
                       {risk.config.firm === "propr"

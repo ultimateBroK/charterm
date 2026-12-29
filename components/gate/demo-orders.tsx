@@ -637,7 +637,7 @@ export function EditDemoOrder({
                       aria-label={order.stop ? "Stop" : "Limit"}
                       inputMode="decimal"
                       placeholder={vi ? "Nhập mức giá" : "Enter price"}
-                      className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                      className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
                       value={draft.limit}
                       onChange={(e) => {
                         setDraft({ ...draft, limit: e.target.value });
@@ -702,7 +702,7 @@ export function EditDemoOrder({
                     >
                       {formatSignedUsd(estSlCents)}
                       {equityCents > 0
-                        ? ` · ${((estSlCents / equityCents) * 100).toFixed(2)}%`
+                        ? ` (${((estSlCents / equityCents) * 100).toFixed(2)}%)`
                         : ""}
                     </span>
                   ) : slBoundHint ? (
@@ -738,7 +738,7 @@ export function EditDemoOrder({
                               ? "Tỷ lệ lỗ trên ký quỹ (%)"
                               : "Loss % of margin"
                     }
-                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
                     value={draft.sl}
                     onChange={(e) => {
                       setDraft({ ...draft, sl: e.target.value });
@@ -768,7 +768,7 @@ export function EditDemoOrder({
                         <XIcon className="size-3.5" />
                       </Button>
                     ) : (
-                      <span className="font-mono text-micro text-muted-foreground/80 pe-1">
+                      <span className="font-mono text-micro text-muted-foreground pe-1">
                         {modeAddon}
                       </span>
                     )}
@@ -853,7 +853,7 @@ export function EditDemoOrder({
                     >
                       {formatSignedUsd(estTpCents)}
                       {equityCents > 0
-                        ? ` · ${((estTpCents / equityCents) * 100).toFixed(2)}%`
+                        ? ` (${((estTpCents / equityCents) * 100).toFixed(2)}%)`
                         : ""}
                     </span>
                   ) : tpBoundHint ? (
@@ -889,7 +889,7 @@ export function EditDemoOrder({
                               ? "Tỷ lệ lãi trên ký quỹ (%)"
                               : "Profit % of margin"
                     }
-                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
                     value={draft.tp}
                     onChange={(e) => {
                       setDraft({ ...draft, tp: e.target.value });
@@ -919,7 +919,7 @@ export function EditDemoOrder({
                         <XIcon className="size-3.5" />
                       </Button>
                     ) : (
-                      <span className="font-mono text-micro text-muted-foreground/80 pe-1">
+                      <span className="font-mono text-micro text-muted-foreground pe-1">
                         {modeAddon}
                       </span>
                     )}
@@ -1088,8 +1088,8 @@ export function EditDemoOrder({
                   <Alert.Icon />
                   <Alert.Description className="text-caption">
                     {vi
-                      ? "Phiên đang đóng — chưa thể sửa lệnh."
-                      : "Market is closed — orders cannot be modified."}
+                      ? "Phiên đang đóng, chưa thể sửa lệnh."
+                      : "Market is closed. Orders cannot be modified."}
                   </Alert.Description>
                 </Alert>
               )}
@@ -1365,7 +1365,7 @@ export function DemoOrders({
                 />
               </div>
               <span className="text-micro font-semibold text-foreground/85 leading-none">
-                {kindLabel} · #{o.id}
+                {kindLabel} #{o.id}
               </span>
             </div>
 

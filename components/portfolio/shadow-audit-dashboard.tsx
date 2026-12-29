@@ -507,20 +507,20 @@ export function ShadowAuditDashboard({
       ``,
       `## Summary`,
       `- Delta-PnL: ${formatSignedUsd(report.summary.deltaTotalPnl)}`,
-      `- Actual PnL: ${formatCurrency(report.summary.actualTotalPnl)} | Shadow: ${formatCurrency(report.summary.shadowTotalPnl)}`,
+      `- Actual PnL: ${formatCurrency(report.summary.actualTotalPnl)}, Shadow: ${formatCurrency(report.summary.shadowTotalPnl)}`,
       `- Discipline Score: ${report.biasMetrics.overallDisciplineScore}/100 (${report.summary.disciplineRate}% clean)`,
       `- Trades: ${report.summary.totalTrades} (${report.summary.violationCount} violations)`,
       ``,
       `## Top Biases by $ Impact`,
       ...rankedBiases.map(
         (b) =>
-          `- ${isVi ? b.labelVi : b.labelEn}: ${b.count} trades | Net ${formatSignedUsd(b.signedDeltaUsd)} (Gross $${b.absImpactUsd.toFixed(2)})`,
+          `- ${isVi ? b.labelVi : b.labelEn}: ${b.count} trades, Net ${formatSignedUsd(b.signedDeltaUsd)} (Gross $${b.absImpactUsd.toFixed(2)})`,
       ),
       ``,
       `## Prescriptions`,
       ...report.recommendations.map(
         (r, i) =>
-          `${i + 1}. ${isVi ? r.titleVi : r.titleEn} — ${isVi ? r.descVi : r.descEn}`,
+          `${i + 1}. ${isVi ? r.titleVi : r.titleEn}: ${isVi ? r.descVi : r.descEn}`,
       ),
     ];
 
@@ -537,7 +537,7 @@ export function ShadowAuditDashboard({
 
   return (
     <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      {/* ── Unified Command Toolbar ── */}
+      {/* Unified Command Toolbar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-border/70 min-w-0">
         <div className="order-1 flex items-center gap-1.5 shrink-0">
           <ButtonGroup aria-label={isVi ? "Nguồn dữ liệu" : "Data source"}>
@@ -746,7 +746,7 @@ export function ShadowAuditDashboard({
         )}
       </CollapsibleContent>
 
-      {/* ── 4-Cell Executive Behavioral Pulse Band ── */}
+      {/* 4-Cell Executive Behavioral Pulse Band */}
       <ShadowPulseBand
         report={report}
         topBias={activeBiases[0] ?? null}
@@ -758,7 +758,7 @@ export function ShadowAuditDashboard({
         className="shrink-0"
       />
 
-      {/* ── Main 12-Col Cockpit: Divergence Ledger (8) + Tactical Rail (4) ── */}
+      {/* Main 12-Col Cockpit: Divergence Ledger (8) + Tactical Rail (4) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-y-auto xl:overflow-hidden">
         <ShadowDivergencePanel
           report={report}

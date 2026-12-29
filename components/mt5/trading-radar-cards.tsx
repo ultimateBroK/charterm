@@ -191,7 +191,7 @@ function RankedBreakdownList({ rows }: { rows: NormalizedRadarRow[] }) {
               )}
             </div>
             <span className="col-span-3 text-right text-muted-foreground text-micro">
-              {r.trades}T{typeof r.winRate === "number" && r.trades > 0 ? `·${r.winRate.toFixed(0)}%` : ""}
+              {r.trades}T{typeof r.winRate === "number" && r.trades > 0 ? ` (${r.winRate.toFixed(0)}%)` : ""}
             </span>
             <span
               className={cn(
@@ -279,7 +279,7 @@ function RadarCardPanel({
           <Frame.Title className="text-xs font-semibold text-foreground whitespace-normal">
             {title}
           </Frame.Title>
-          <InfoIcon className="size-3.5 opacity-50 shrink-0" />
+          <InfoIcon className="size-3.5 opacity-75 shrink-0" />
         </div>
         <Frame.Action className="flex items-center gap-1.5 flex-wrap">
           {headerExtra}
@@ -526,7 +526,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
               <div className="text-micro text-muted-foreground">
                 {isVi
                   ? `Tập trung ${deepDive.sharePct.toFixed(0)}% khối lượng`
-                  : `${deepDive.sharePct.toFixed(0)}% concentration · Single-Symbol Deep Dive`}
+                  : `${deepDive.sharePct.toFixed(0)}% concentration (Single-Symbol Deep Dive)`}
               </div>
             </div>
           </div>
@@ -555,7 +555,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
           />
         </div>
 
-        {/* Sizing Breakdown — stretches evenly to fill card height with zero void */}
+        {/* Sizing Breakdown */}
         {deepDive.lotBuckets.length > 0 && (
           <div className="flex-1 min-h-0 flex flex-col gap-1.5 bg-muted/30 border border-border/50 rounded-xl p-2.5">
             <div className="flex items-center justify-between text-micro shrink-0">
@@ -585,7 +585,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
                       />
                     </div>
                     <span className="col-span-3 text-right text-muted-foreground text-micro">
-                      {lb.trades}T·{lb.winRate.toFixed(0)}%
+                      {lb.trades}T ({lb.winRate.toFixed(0)}%)
                     </span>
                     <span className={cn("col-span-3 text-right font-bold", lb.netPnl >= 0 ? "text-bull" : "text-bear")}>
                       {lb.netPnl >= 0 ? "+" : "-"}${Math.abs(lb.netPnl).toFixed(1)}
@@ -616,7 +616,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
         )}
         </div>
 
-        {/* Exit Mix — structured 2-column telemetry grid */}
+        {/* Exit Mix */}
         {deepDive.exitMix.length > 0 && (
           <div className="grid grid-cols-2 gap-1.5 shrink-0">
             {deepDive.exitMix.map((em) => (

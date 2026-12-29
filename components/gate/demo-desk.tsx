@@ -267,11 +267,11 @@ export function ClearHistoryDialog({
                   {
                     description: keepBalance
                       ? vi
-                        ? `Đã xoá ${historyCount} lệnh · giữ nguyên số dư.`
-                        : `Cleared ${historyCount} trades · balance preserved.`
+                        ? `Đã xoá ${historyCount} lệnh, giữ nguyên số dư.`
+                        : `Cleared ${historyCount} trades, balance preserved.`
                       : vi
-                        ? `Đã xoá ${historyCount} lệnh · hoàn về vốn gốc.`
-                        : `Cleared ${historyCount} trades · balance reverted.`,
+                        ? `Đã xoá ${historyCount} lệnh, hoàn về vốn gốc.`
+                        : `Cleared ${historyCount} trades, balance reverted.`,
                     duration: 3500,
                   },
                 );
@@ -1264,10 +1264,10 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           className="sm:max-w-[500px]"
         >
           <Dialog.Header
-            title={`${vi ? "Thông số hợp đồng" : "Contract details"} · ${symbol}`}
+            title={`${vi ? "Thông số hợp đồng" : "Contract details"}: ${symbol}`}
             description={
               quote?.category
-                ? `CFD · ${quote.category}`
+                ? `CFD (${quote.category})`
                 : "TradFi CFD"
             }
           />
@@ -1318,7 +1318,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           </div>
         )}
 
-      {/* Order Type — native PanelUI sliding segmented tabs */}
+      {/* Order Type: PanelUI segmented tabs */}
       <Tabs
         variant="segmented"
         value={kind}
@@ -1373,7 +1373,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           >
             <span className="inline-flex items-center gap-0.5 font-sans text-micro font-medium leading-none">
               <ArrowDownRightIcon className="size-3" />
-              {vi ? "Bán · Bid" : "Sell · Bid"}
+              {vi ? "Bán (Bid)" : "Sell (Bid)"}
             </span>
             <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bear">
               {price(quote?.bid)}
@@ -1389,7 +1389,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
                 />
               }
             >
-              <span className="text-micro leading-none text-muted-foreground/80">SPD</span>
+              <span className="text-micro leading-none text-muted-foreground">SPD</span>
               <strong className="mt-0.5 leading-none font-semibold text-foreground/90">
                 {spreadTicks != null ? spreadTicks : "—"}
               </strong>
@@ -1417,19 +1417,19 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           >
             <span className="inline-flex items-center gap-0.5 font-sans text-micro font-medium leading-none">
               <ArrowUpRightIcon className="size-3" />
-              {vi ? "Mua · Ask" : "Buy · Ask"}
+              {vi ? "Mua (Ask)" : "Buy (Ask)"}
             </span>
             <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bull">
               {price(quote?.ask)}
             </strong>
           </button>
         </div>
-        <div className="flex items-center justify-between px-0.5 font-mono text-micro tabular-nums text-muted-foreground/80">
+        <div className="flex items-center justify-between px-0.5 font-mono text-micro tabular-nums text-muted-foreground">
           <span className="inline-flex items-center gap-2">
             <span>{vi ? "Chênh lệch" : "Spread"} {quote ? price(quote.ask - quote.bid) : "—"}</span>
             {countdownText && (
               <span
-                className="inline-flex items-center gap-1 text-muted-foreground/75"
+                className="inline-flex items-center gap-1 text-muted-foreground"
                 title={
                   quote?.open
                     ? vi
@@ -1630,7 +1630,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
           </>
         )}
 
-        <div className="flex justify-between font-mono text-micro tabular-nums text-muted-foreground/80">
+        <div className="flex justify-between font-mono text-micro tabular-nums text-muted-foreground">
           <span>
             {spec.min / 100}–{maximum / 100} lot
           </span>
@@ -1686,7 +1686,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
               <Input
                 id={slInputId}
                 inputMode="decimal"
-                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
                 placeholder={points ? (vi ? "Điểm" : "Points") : (vi ? "Giá SL" : "SL price")}
                 value={sl}
                 onChange={(e) => setSl(e.target.value)}
@@ -1702,7 +1702,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
               <Input
                 id={tpInputId}
                 inputMode="decimal"
-                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
+                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
                 placeholder={points ? (vi ? "Điểm" : "Points") : (vi ? "Giá TP" : "TP price")}
                 value={tp}
                 onChange={(e) => setTp(e.target.value)}
@@ -1790,7 +1790,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
             v ? (
               <div className="contents" key={i}>
                 <span>
-                  {i ? "TP" : "SL"} · {price(v)}
+                  {i ? "TP" : "SL"} {price(v)}
                 </span>
                 <span
                   className={
@@ -1835,8 +1835,8 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
         disabled={!!issue || demo.pending}
         onClick={submit}
       >
-        {buy ? (vi ? "Mua" : "Buy") : vi ? "Bán" : "Sell"} {symbol}{" "}
-        {ticket.stop ? "Stop" : limit ? "Limit" : ""} · Demo
+        {buy ? (vi ? "Mua" : "Buy") : vi ? "Bán" : "Sell"} {symbol}
+        {ticket.stop ? " Stop" : limit ? " Limit" : ""} Demo
       </Button>
 
       {/* Inline Feedback Alert */}
@@ -1849,7 +1849,7 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
         </Alert>
       )}
 
-      {/* Zero-scroll Contract Details trigger — opens sleek inset Dialog */}
+      {/* Contract Details dialog trigger */}
       <button
         type="button"
         onClick={() => setDetailsDialogOpen(true)}
@@ -1858,11 +1858,11 @@ function OrderTicket({ data, vi }: { data: Snapshot; vi: boolean }) {
         <span className="inline-flex items-center gap-1.5 truncate">
           <InfoIcon className="size-3.5 shrink-0 opacity-80" />
           <span className="truncate">
-            {vi ? "Thông số hợp đồng" : "Contract details"} · {symbol}
+            {vi ? "Thông số hợp đồng" : "Contract details"}: {symbol}
           </span>
         </span>
-        <span className="font-mono text-micro text-muted-foreground/75 shrink-0">
-          1:{lev} · {spec.min / 100}–{maximum / 100} lot
+        <span className="font-mono text-micro text-muted-foreground shrink-0">
+          1:{lev}, {spec.min / 100}–{maximum / 100} lot
         </span>
       </button>
 
@@ -1968,7 +1968,7 @@ export function DemoMeters() {
       </div>
       <div className="flex justify-between text-micro text-muted-foreground">
         <span>Margin / Equity</span>
-        <span>Stop-out · Equity ≤ 50% Margin</span>
+        <span>Stop-out: Equity ≤ 50% Margin</span>
       </div>
       {(demo?.offline || !data.live) && (
         <Alert tone="warning" variant="plain">

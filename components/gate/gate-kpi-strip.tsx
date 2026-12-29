@@ -67,7 +67,7 @@ export function GateKpiStrip({
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 shrink-0 [&_[data-slot=stat-content]]:basis-36 [&_[data-slot=frame-title]]:whitespace-normal [&_[data-slot=stat-value]]:text-xl xl:[&_[data-slot=stat-value]]:text-2xl">
-      {/* Card 1: Net asset value — Segmented NAV composition */}
+      {/* Card 1: Net asset value */}
       <StatBandCard
         compact={compact}
         title={isVi ? "Tổng tài sản" : "Net asset value"}
@@ -101,7 +101,7 @@ export function GateKpiStrip({
         />
       </StatBandCard>
 
-      {/* Card 2: Position P&L — Kpi.Trend + Today footer */}
+      {/* Card 2: Position P&L */}
       <StatBandCard
         compact={compact}
         title={isVi ? "Lãi lỗ vị thế" : "Position P&L"}
@@ -131,7 +131,7 @@ export function GateKpiStrip({
         }
       />
 
-      {/* Card 3: Gate Stocks / ETF — Share of NAV progress */}
+      {/* Card 3: Gate Stocks / ETF */}
       <StatBandCard
         compact={compact}
         title="Gate Stocks / ETF"
@@ -155,7 +155,7 @@ export function GateKpiStrip({
         />
       </StatBandCard>
 
-      {/* Card 4: Dividends, Earn & Spot — Compact footer breakdown */}
+      {/* Card 4: Dividends, Earn & Spot */}
       <StatBandCard
         compact={compact}
         title={isVi ? "Cổ tức, Earn & Spot" : "Dividends, Earn & Spot"}

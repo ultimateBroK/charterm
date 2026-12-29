@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { OpenPositionsTable } from "./open-positions-table";
+import { OpenPositionsTable, resolveDeckStepScrollTop } from "./open-positions-table";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
 
 const mockAccount: Mt5AccountSummary = {
@@ -205,5 +205,62 @@ describe("OpenPositionsTable", () => {
     expect(cardHtml).toContain("$5,580.00");
     expect(cardHtml).toContain("-$30.00");
     expect(cardHtml).toContain("+$90.00");
+  });
+
+  it("locks vertical scrolling for a single position and enables snap step scrolling for 2+ positions", () => {
+    const singleHtml = renderToString(
+      <OpenPositionsTable
+        positions={[mockPositions[0]]}
+        account={mockAccount}
+        variant="terminal"
+        viewMode="deck"
+        locale="en"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(singleHtml).toContain("overflow-y-hidden");
+    expect(singleHtml).not.toContain("overflow-y-auto");
+    expect(singleHtml).not.toContain("snap-mandatory");
+
+    const multiHtml = renderToString(
+      <OpenPositionsTable
+        positions={mockPositions}
+        account={mockAccount}
+        variant="terminal"
+        viewMode="deck"
+        locale="en"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+
+    expect(multiHtml).toContain("overflow-y-auto");
+    expect(multiHtml).toContain("snap-y");
+    expect(multiHtml).toContain("snap-mandatory");
+    expect(multiHtml).toContain("scroll-pt-1.5");
+    expect(multiHtml).toContain("snap-start");
+    expect(multiHtml).toContain("snap-always");
+  });
+
+  it("computes discrete card step scroll targets cleanly", () => {
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0, 144, 288], currentTop: 0, maxScroll: 288, direction: 1 }),
+    ).toBe(144);
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0, 144, 288], currentTop: 144, maxScroll: 288, direction: 1 }),
+    ).toBe(288);
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0, 144, 288], currentTop: 288, maxScroll: 288, direction: 1 }),
+    ).toBe(288);
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0, 144, 288], currentTop: 144, maxScroll: 288, direction: -1 }),
+    ).toBe(0);
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0, 144, 288], currentTop: 150, maxScroll: 288, direction: -1 }),
+    ).toBe(144);
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0, 144], currentTop: 0, maxScroll: 0, direction: 1 }),
+    ).toBeNull();
+    expect(
+      resolveDeckStepScrollTop({ snapTops: [0], currentTop: 0, maxScroll: 20, direction: 1 }),
+    ).toBeNull();
   });
 });

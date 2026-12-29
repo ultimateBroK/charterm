@@ -203,12 +203,12 @@ export function GateFinanceDashboard() {
           </Tabs>
 
           {snapshot && (
-            <span className="hidden xl:inline font-mono text-micro text-muted-foreground tabular-nums">
-              {formatDateTime(snapshot.fetchedAt)}
+            <span className="hidden xl:inline-flex items-center gap-2 font-mono text-micro text-muted-foreground tabular-nums">
+              <span>{formatDateTime(snapshot.fetchedAt)}</span>
               {fx && (
                 <>
-                  {" · "}BTC ${Math.round(fx.btcUsdt).toLocaleString("en-US")}
-                  {" · "}VND {Math.round(fx.usdVnd).toLocaleString("en-US")}
+                  <span>BTC ${Math.round(fx.btcUsdt).toLocaleString("en-US")}</span>
+                  <span>VND {Math.round(fx.usdVnd).toLocaleString("en-US")}</span>
                 </>
               )}
             </span>
@@ -244,8 +244,8 @@ export function GateFinanceDashboard() {
                 <span className="size-1.5 rounded-full bg-bull" />
               )}
               <span className="font-semibold">
-                {!configured ? "OFFLINE" : stale ? "STALE" : "LIVE"}
-                {refreshSec > 0 ? ` · ${refreshSec}s` : ""}
+                {!configured ? "Offline" : stale ? "Stale" : "Live"}
+                {refreshSec > 0 ? ` (${refreshSec}s)` : ""}
               </span>
               <ChevronDownIcon className="size-3 opacity-65" />
             </Menu.Trigger>

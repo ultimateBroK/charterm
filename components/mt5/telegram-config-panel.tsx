@@ -121,7 +121,7 @@ export function TelegramConfigPanel({
         onConfigChange?.(hydrated.config);
       })
       .catch(() => {
-        // non-fatal — localStorage fallback already applied
+        // Non-fatal: localStorage fallback is already applied
       });
 
     return () => controller.abort();
@@ -373,8 +373,8 @@ export function TelegramConfigPanel({
       </div>
       <p className="text-micro text-muted-foreground leading-relaxed">
         {isVi
-          ? "Token từ @BotFather — chỉ đọc số dư & gửi thông báo, không tự vào lệnh."
-          : "Token from @BotFather — read-only alerts & chart snapshots, never executes orders."}
+          ? "Token từ @BotFather: chỉ đọc số dư & gửi thông báo, không tự vào lệnh."
+          : "Token from @BotFather: read-only alerts & chart snapshots, never executes orders."}
       </p>
     </div>
   );
@@ -737,11 +737,11 @@ export function TelegramConfigPanel({
             <Badge variant="success" size="sm" dot className="font-mono text-micro">
               {configSource === "server"
                 ? isVi
-                  ? `Đã đồng bộ · ${selectedChannels.length} kênh`
-                  : `Synced · ${selectedChannels.length} ch`
+                  ? `Đã đồng bộ (${selectedChannels.length} kênh)`
+                  : `Synced (${selectedChannels.length} ch)`
                 : isVi
-                  ? `Đã cấu hình · ${selectedChannels.length} kênh`
-                  : `Configured · ${selectedChannels.length} ch`}
+                  ? `Đã cấu hình (${selectedChannels.length} kênh)`
+                  : `Configured (${selectedChannels.length} ch)`}
             </Badge>
           ) : (
             <Badge variant="warning" size="sm" className="font-mono text-micro">

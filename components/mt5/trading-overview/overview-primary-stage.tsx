@@ -861,7 +861,7 @@ export function OverviewPrimaryStage({
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   SQN {sqnVal.toFixed(2)}
                   <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
-                    · Sharpe {sharpeVal.toFixed(2)}
+                    Sharpe {sharpeVal.toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -928,7 +928,7 @@ export function OverviewPrimaryStage({
                 {weeklyExtremes.best && (
                   <Badge variant="success" size="sm" className="font-mono">
                     {isVi ? "Tốt nhất" : "Best"} {weeklyExtremes.best.day} (
-                    {formatSignedUsd(weeklyExtremes.best.pnl)} ·{" "}
+                    {formatSignedUsd(weeklyExtremes.best.pnl)},{" "}
                     {weeklyExtremes.best.winRate.toFixed(0)}% WR)
                   </Badge>
                 )}
@@ -940,7 +940,7 @@ export function OverviewPrimaryStage({
                 )}
               </div>
               <span className="text-micro font-mono text-muted-foreground">
-                {overview.winsCount}W · {overview.lossesCount}L
+                {overview.winsCount}W / {overview.lossesCount}L
               </span>
             </div>
           </>
@@ -986,7 +986,7 @@ export function OverviewPrimaryStage({
                 )}
               </div>
               <span className="text-micro font-mono text-muted-foreground">
-                07h Asia · 14h London · 20h NY (UTC+7)
+                07h Asia, 14h London, 20h NY (UTC+7)
               </span>
             </div>
           </>
@@ -1032,7 +1032,7 @@ export function OverviewPrimaryStage({
                 </div>
 
                 <span className="text-caption text-muted-foreground font-mono tabular-nums">
-                  · {activityMatrix.activeDays}d (
+                  {activityMatrix.activeDays}d (
                   <span className="text-bull">{activityMatrix.winDays}W</span>/
                   <span className="text-bear">{activityMatrix.lossDays}L</span>)
                 </span>
@@ -1087,7 +1087,7 @@ export function OverviewPrimaryStage({
                   </div>
                 </div>
 
-                {/* Weekday rows (Mon–Fri, or Mon–Sun if weekend trades exist) — stretch evenly to fill stage height */}
+                {/* Weekday rows (Mon-Fri, or Mon-Sun if weekend trades exist) */}
                 <div className="flex-1 min-h-0 flex flex-col gap-1.5">
                   {activityMatrix.weekdayLabels.map((dayLabel, rowIdx) => (
                     <div key={dayLabel} className="flex flex-1 min-h-[48px] items-stretch gap-2">
@@ -1146,10 +1146,10 @@ export function OverviewPrimaryStage({
                                     ? "text-bull"
                                     : isNeg
                                       ? "text-bear"
-                                      : "text-muted-foreground/40",
+                                      : "text-muted-foreground/75",
                                 )}
                               >
-                                {cell.hasActivity ? formatCellPnl(cell.pnl) : "·"}
+                                {cell.hasActivity ? formatCellPnl(cell.pnl) : "-"}
                               </span>
                             </button>
                           );
@@ -1176,7 +1176,7 @@ export function OverviewPrimaryStage({
                         className={cn(
                           "text-center font-mono text-micro font-semibold tabular-nums truncate",
                           !week.hasActivity
-                            ? "text-muted-foreground/40"
+                            ? "text-muted-foreground/75"
                             : week.netPnl > 0.005
                               ? "text-bull"
                               : week.netPnl < -0.005
@@ -1197,7 +1197,7 @@ export function OverviewPrimaryStage({
               <div className="min-w-0">
                 <div className="text-micro text-muted-foreground">
                   {activeDayCell
-                    ? `${isVi ? "Đang chọn" : "Selected"} · ${activeDayCell.dateLabel}`
+                    ? `${isVi ? "Đang chọn" : "Selected"}: ${activeDayCell.dateLabel}`
                     : isVi
                       ? "Ngày đang chọn"
                       : "Selected Day"}
@@ -1304,7 +1304,7 @@ export function OverviewPrimaryStage({
                   )}
                 </div>
                 <span className="text-micro font-mono text-muted-foreground">
-                  · {isVi ? "Bấm tháng để xem chi tiết tuần" : "Click a month to drill into 8W view"}
+                  {isVi ? "Bấm tháng để xem chi tiết tuần" : "Click a month to drill into 8W view"}
                 </span>
               </div>
 

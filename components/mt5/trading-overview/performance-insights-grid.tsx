@@ -98,7 +98,7 @@ function SideCard({
           <span>{title}</span>
         </div>
         <span className="font-mono text-micro tabular-nums text-muted-foreground">
-          {side.trades} {isVi ? "lệnh" : side.trades === 1 ? "trade" : "trades"} · {side.sharePct.toFixed(0)}%
+          {side.trades} {isVi ? "lệnh" : side.trades === 1 ? "trade" : "trades"} ({side.sharePct.toFixed(0)}%)
         </span>
       </div>
 
@@ -335,8 +335,8 @@ export function DirectionAndDurationPanel({
             </div>
             <span className="text-micro font-mono text-muted-foreground">
               {isVi
-                ? `Thắng TB ${computedLongShortStats.win.avgWinDuration} · Thua TB ${computedLongShortStats.loss.avgLossDuration}`
-                : `Avg Win ${computedLongShortStats.win.avgWinDuration} · Avg Loss ${computedLongShortStats.loss.avgLossDuration}`}
+                ? `Thắng TB ${computedLongShortStats.win.avgWinDuration}, Thua TB ${computedLongShortStats.loss.avgLossDuration}`
+                : `Avg Win ${computedLongShortStats.win.avgWinDuration}, Avg Loss ${computedLongShortStats.loss.avgLossDuration}`}
             </span>
           </div>
 
@@ -356,7 +356,7 @@ export function DirectionAndDurationPanel({
                     {b.label}
                   </span>
                   <span className="col-span-2 text-muted-foreground">
-                    {b.trades}T · {b.trades > 0 ? `${b.winRate.toFixed(0)}%` : "—"}
+                    {b.trades}T ({b.trades > 0 ? `${b.winRate.toFixed(0)}%` : "—"})
                   </span>
                   <div className="col-span-4 sm:col-span-5 h-1.5 rounded-full bg-muted/60 overflow-hidden">
                     {b.trades > 0 && (
@@ -373,7 +373,7 @@ export function DirectionAndDurationPanel({
                     )}
                   >
                     {b.trades > 0
-                      ? `${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(0)} · PF ${b.profitFactor.toFixed(1)}`
+                      ? `${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(0)}, PF ${b.profitFactor.toFixed(1)}`
                       : "—"}
                   </span>
                 </div>
@@ -385,11 +385,11 @@ export function DirectionAndDurationPanel({
             <div className="mt-auto pt-1 flex flex-wrap items-center justify-between gap-2 text-micro font-mono text-muted-foreground border-t border-border/40">
               <span>
                 {isVi ? "Khung hiệu quả nhất:" : "Best window:"}{" "}
-                <strong className="text-bull">{bestDur.label}</strong> ({bestDur.netPnl >= 0 ? "+" : "-"}${Math.abs(bestDur.netPnl).toFixed(0)} · {bestDur.winRate.toFixed(0)}% WR)
+                <strong className="text-bull">{bestDur.label}</strong> ({bestDur.netPnl >= 0 ? "+" : "-"}${Math.abs(bestDur.netPnl).toFixed(0)}, {bestDur.winRate.toFixed(0)}% WR)
               </span>
               <span>
                 {isVi ? "Rò rỉ nhất:" : "Weakest:"}{" "}
-                <strong className="text-bear">{worstDur.label}</strong> ({worstDur.netPnl >= 0 ? "+" : "-"}${Math.abs(worstDur.netPnl).toFixed(0)} · {worstDur.winRate.toFixed(0)}% WR)
+                <strong className="text-bear">{worstDur.label}</strong> ({worstDur.netPnl >= 0 ? "+" : "-"}${Math.abs(worstDur.netPnl).toFixed(0)}, {worstDur.winRate.toFixed(0)}% WR)
               </span>
             </div>
           )}

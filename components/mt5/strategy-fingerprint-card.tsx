@@ -122,9 +122,8 @@ function renderUtcSeparated(ms: number) {
   const parts = formatFullDateTimeParts(ms);
   if (!parts) return <span>-</span>;
   return (
-    <span className="inline-flex items-center gap-1 tabular-nums">
-      <span className="text-muted-foreground/75">{parts.date}</span>
-      <span className="opacity-35">·</span>
+    <span className="inline-flex items-center gap-1.5 tabular-nums">
+      <span className="text-muted-foreground">{parts.date}</span>
       <span className="text-foreground/90 font-medium">{parts.time}</span>
     </span>
   );
@@ -196,7 +195,7 @@ function DivergingBarsPanel({
           <h4 className="text-caption font-semibold text-foreground">{title}</h4>
           <p className="text-micro text-muted-foreground mt-0.5">{subtitle}</p>
         </div>
-        <span className="text-micro font-mono text-muted-foreground uppercase tracking-wider shrink-0">
+        <span className="text-micro font-mono text-muted-foreground shrink-0">
           Net PnL
         </span>
       </div>
@@ -216,7 +215,7 @@ function DivergingBarsPanel({
                   {isVi ? b.labelVi : b.labelEn}
                 </span>
                 <span className="text-micro font-mono text-muted-foreground tabular-nums">
-                  {b.trades}T · {b.winRate}% WR
+                  {b.trades}T, {b.winRate}% WR
                 </span>
               </div>
 
@@ -320,7 +319,7 @@ function SplitDimensionCard({
                   />
                 </div>
                 <span className="text-micro font-mono text-muted-foreground tabular-nums shrink-0">
-                  {b.trades}T ({Math.round(sharePct)}%) · {b.winRate}%
+                  {b.trades}T ({Math.round(sharePct)}%), {b.winRate}%
                 </span>
               </div>
             </div>
@@ -568,7 +567,7 @@ export function StrategyFingerprintCard({
                     )}
                   >
                     {item.symbol}
-                    <span className="ml-1 opacity-60">{item.count}</span>
+                    <span className="ml-1 opacity-80">{item.count}</span>
                   </button>
                 );
               })}
@@ -631,8 +630,8 @@ export function StrategyFingerprintCard({
           <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
           <span>
             {isVi
-              ? `Đang giải mã chiến thuật từ lịch sử lệnh ${providerLabel} & nến đa khung (${candleSource})...`
-              : `Reverse-engineering strategy fingerprint from ${providerLabel} history & multi-TF candles (${candleSource})...`}
+              ? `Đang phân tích chiến thuật từ lịch sử lệnh ${providerLabel} và nến đa khung (${candleSource})...`
+              : `Analyzing strategy fingerprint from ${providerLabel} history and multi-TF candles (${candleSource})...`}
           </span>
         </div>
       </div>
@@ -701,7 +700,7 @@ export function StrategyFingerprintCard({
     {
       label: "Win Rate",
       value: `${report.winRate}%`,
-      sub: `${stats.wins}W · ${stats.losses}L`,
+      sub: `${stats.wins}W ${stats.losses}L`,
     },
     {
       label: "Profit Factor",
@@ -715,7 +714,7 @@ export function StrategyFingerprintCard({
     ...(hasSlTpData
       ? [
           {
-            label: "SL / TP · R:R",
+            label: "SL / TP (R:R)",
             value: `$${sizingDna.medianSlDistance} / $${sizingDna.medianTpDistance}`,
             sub: `1:${sizingDna.medianPlannedRR}`,
           },
@@ -749,7 +748,7 @@ export function StrategyFingerprintCard({
             {dataStatus === "INSUFFICIENT_DATA"
               ? isVi
                 ? `Không có nến cục bộ nguồn ${resolvedDataSource} cho ${report.symbol}. Phân loại mẫu hình bị giới hạn (chỉ đọc đúng nguồn, không trộn dữ liệu).`
-                : `No local ${resolvedDataSource} candles found for ${report.symbol}. Pattern matching is limited (strict source isolation — feeds are never mixed).`
+                : `No local ${resolvedDataSource} candles found for ${report.symbol}. Pattern matching is limited (strict source isolation: feeds are never mixed).`
               : isVi
                 ? `0/${report.totalTrades} lệnh khớp thời gian nến nguồn ${resolvedDataSource} cục bộ.`
                 : `0/${report.totalTrades} trades fell within local ${resolvedDataSource} candle history.`}
@@ -772,14 +771,16 @@ export function StrategyFingerprintCard({
         <div className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0 flex-1 flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-micro font-mono text-muted-foreground">
-              <span className="text-primary font-semibold uppercase tracking-wider">
+              <span className="text-primary font-semibold">
                 {isVi ? "Chiến thuật nhận diện" : "Detected Strategy"}
               </span>
               <span className="px-1.5 py-0.5 rounded bg-muted/60 text-foreground/85 font-medium">
                 {dominantStrategy.styleCode}
               </span>
-              <span className="tabular-nums">
-                {report.candlesMatchedCount}/{report.totalTrades} {isVi ? "khớp nến" : "matched"} · {resolvedDataSource} · {formatUtcOffset(report.brokerOffsetHours)}
+              <span className="inline-flex items-center gap-2 tabular-nums">
+                <span>{report.candlesMatchedCount}/{report.totalTrades} {isVi ? "khớp nến" : "matched"}</span>
+                <span>{resolvedDataSource}</span>
+                <span>{formatUtcOffset(report.brokerOffsetHours)}</span>
               </span>
             </div>
 
@@ -801,7 +802,7 @@ export function StrategyFingerprintCard({
 
           <div className="flex items-center justify-between lg:flex-col lg:items-end gap-2 lg:pl-6 lg:border-l border-border/40 dark:border-white/[0.06] shrink-0">
             <div className="flex flex-col lg:items-end">
-              <span className="text-micro font-mono text-muted-foreground uppercase tracking-wider">
+              <span className="text-micro font-mono text-muted-foreground">
                 {isVi ? "Lãi ròng mẫu" : "Sample Net PnL"}
               </span>
               <div
@@ -873,7 +874,7 @@ export function StrategyFingerprintCard({
         </div>
       </section>
 
-      {/* 2. Compact 2-Column Edge & Leak Strip (hugged to content — zero empty void) */}
+      {/* 2. Compact 2-Column Edge & Leak Strip */}
       {(strengths.length > 0 || leaks.length > 0) && (
         <div className={cn("rounded-xl px-3.5 py-2.5 grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-4", FROSTED_CARD_SURFACE)}>
           <div className="flex flex-col gap-1.5 min-w-0">
@@ -886,9 +887,10 @@ export function StrategyFingerprintCard({
                 {strengths.map((s, i) => (
                   <p
                     key={i}
-                    className="pl-2.5 border-l-2 border-bull/55 text-caption text-foreground/85 leading-snug"
+                    className="flex items-start gap-2 text-caption text-foreground/85 leading-snug"
                   >
-                    {s}
+                    <span className="mt-1.5 size-1.5 rounded-full bg-bull shrink-0" aria-hidden="true" />
+                    <span>{s}</span>
                   </p>
                 ))}
               </div>
@@ -909,9 +911,10 @@ export function StrategyFingerprintCard({
                 {leaks.map((l, i) => (
                   <p
                     key={i}
-                    className="pl-2.5 border-l-2 border-warn/60 text-caption text-foreground/85 leading-snug"
+                    className="flex items-start gap-2 text-caption text-foreground/85 leading-snug"
                   >
-                    {l}
+                    <span className="mt-1.5 size-1.5 rounded-full bg-warn shrink-0" aria-hidden="true" />
+                    <span>{l}</span>
                   </p>
                 ))}
               </div>
@@ -934,8 +937,8 @@ export function StrategyFingerprintCard({
               </h3>
               <p className="text-micro text-muted-foreground mt-0.5">
                 {isVi
-                  ? "Nhấn một mẫu hình để lọc sổ lệnh · thanh MAE/MFE hiển thị biên độ ngược/thuận"
-                  : "Click any setup to filter ledger · MAE/MFE whisker shows avg drawdown vs peak excursion"}
+                  ? "Nhấn một mẫu hình để lọc sổ lệnh. Thanh MAE/MFE hiển thị biên độ ngược/thuận."
+                  : "Click any setup to filter ledger. MAE/MFE whisker shows avg drawdown vs peak excursion."}
               </p>
             </div>
             <span className="text-micro font-mono text-muted-foreground tabular-nums shrink-0">
@@ -997,9 +1000,10 @@ export function StrategyFingerprintCard({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-micro font-mono text-muted-foreground tabular-nums">
-                    <span>
-                      WR <span className="text-foreground/85">{c.winRate}%</span> · PF{" "}
-                      <span className="text-foreground/85">{c.profitFactor}</span> · {formatDurationCompact(c.avgDurationMin)} avg
+                    <span className="inline-flex items-center gap-2">
+                      <span>WR <span className="text-foreground/85">{c.winRate}%</span></span>
+                      <span>PF <span className="text-foreground/85">{c.profitFactor}</span></span>
+                      <span>{formatDurationCompact(c.avgDurationMin)} avg</span>
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="text-bear/90">-${c.avgMae}</span>
@@ -1071,13 +1075,15 @@ export function StrategyFingerprintCard({
                     </span>
                     <span className="text-muted-foreground">#{p.ticket}</span>
                     <span className="text-foreground">@{p.openPrice}</span>
-                    <span className="text-muted-foreground">
-                      SL {p.sl > 0 ? `${p.sl} (-$${p.slDistance})` : "—"} · TP {p.tp > 0 ? `${p.tp} (+$${p.tpDistance})` : "—"}
-                      {p.plannedRR > 0 ? ` · 1:${p.plannedRR}` : ""}
+                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                      <span>SL {p.sl > 0 ? `${p.sl} (-$${p.slDistance})` : "—"}</span>
+                      <span>TP {p.tp > 0 ? `${p.tp} (+$${p.tpDistance})` : "—"}</span>
+                      {p.plannedRR > 0 && <span>1:{p.plannedRR}</span>}
                     </span>
                   </div>
-                  <div className="text-micro text-muted-foreground">
-                    {isVi ? p.archetypeLabelVi : p.archetypeLabelEn} · H4:{p.h4Bias} H1:{p.h1Bias} M15:{p.m15Bias} ·{" "}
+                  <div className="flex flex-wrap items-center gap-2 text-micro text-muted-foreground">
+                    <span>{isVi ? p.archetypeLabelVi : p.archetypeLabelEn}</span>
+                    <span>H4:{p.h4Bias} H1:{p.h1Bias} M15:{p.m15Bias}</span>
                     <span className={p.alignedH1 ? "text-bull" : "text-warn"}>
                       {p.alignedH1 ? (isVi ? "Thuận H1" : "H1 Aligned") : (isVi ? "Ngược H1" : "Counter H1")}
                     </span>
@@ -1285,7 +1291,7 @@ export function StrategyFingerprintCard({
                         )}
                       </div>
                     ) : (
-                      <span className="text-muted-foreground/60">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
                   <TableCell

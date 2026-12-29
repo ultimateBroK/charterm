@@ -256,7 +256,7 @@ export function buildTradeToastSpec(
     clearedText && actionLabel.toLowerCase() !== clearedText.toLowerCase(),
   );
 
-  const title = `${actionLabel} · ${event.symbol}`;
+  const title = `${actionLabel}: ${event.symbol}`;
 
   return {
     type,
@@ -355,11 +355,8 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
 
   return (
     <span className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-caption leading-4 text-muted-foreground">
-      <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+      <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span className="font-medium text-foreground/75">{spec.actionLabel}</span>
-        <span aria-hidden="true" className="text-muted-foreground/45">
-          ·
-        </span>
         <span className="text-micro font-semibold text-muted-foreground">
           {spec.venueLabel}
         </span>

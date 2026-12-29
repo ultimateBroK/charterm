@@ -108,7 +108,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         }
       })
       .catch(() => {
-        // non-fatal — localStorage fallback already active
+        // Non-fatal: localStorage fallback is already active
       });
 
     return () => controller.abort();
@@ -298,8 +298,8 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 placeholder={
                   serverHasApiKey && !config.apiKey
                     ? isVi
-                      ? "•••••••• (đã lưu — bỏ trống để giữ)"
-                      : "•••••••• (saved — blank to keep)"
+                      ? "•••••••• (đã lưu, bỏ trống để giữ)"
+                      : "•••••••• (saved, blank to keep)"
                     : m.mcpApiKeyPlaceholder
                 }
                 value={config.apiKey}

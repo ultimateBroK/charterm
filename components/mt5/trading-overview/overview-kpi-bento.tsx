@@ -201,7 +201,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                   {isAtPeak ? "$0" : `-$${Math.abs(currentDdUsd).toFixed(0)}`}
                 </strong>
                 {longestRecTrades > 0 && (
-                  <span className="text-muted-foreground font-mono">· {longestRecTrades}T</span>
+                  <span className="text-muted-foreground font-mono">({longestRecTrades}T)</span>
                 )}
               </span>
             </Kpi.Footer>

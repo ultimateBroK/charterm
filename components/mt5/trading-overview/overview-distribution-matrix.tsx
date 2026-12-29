@@ -379,8 +379,8 @@ export const OverviewDistributionMatrix: React.FC<
                   const isPos = h.netPnl >= 0;
                   const tooltip =
                     h.trades > 0
-                      ? `${h.label} UTC+7 · ${h.trades} ${isVi ? "lệnh" : "trades"} · ${h.winRate.toFixed(0)}% WR · ${formatSignedUsd(h.netPnl)}`
-                      : `${h.label} UTC+7 · 0 ${isVi ? "lệnh" : "trades"}`;
+                      ? `${h.label} UTC+7: ${h.trades} ${isVi ? "lệnh" : "trades"}, ${h.winRate.toFixed(0)}% WR, ${formatSignedUsd(h.netPnl)}`
+                      : `${h.label} UTC+7: 0 ${isVi ? "lệnh" : "trades"}`;
                   return (
                     <div
                       key={h.hour}
@@ -449,9 +449,8 @@ export const OverviewDistributionMatrix: React.FC<
               <span className="text-muted-foreground font-medium">
                 {isVi ? "Tỷ trọng lợi nhuận phiên" : "Session P&L share"}
               </span>
-              <span className="font-mono font-semibold flex items-center gap-1.5">
+              <span className="font-mono font-semibold flex items-center gap-2">
                 <span className="text-muted-foreground">{sessionSummary.totalTrades}T</span>
-                <span className="opacity-45">·</span>
                 <span
                   className={cn(
                     sessionSummary.totalNetPnl > 0.005
@@ -811,7 +810,7 @@ export const OverviewDistributionMatrix: React.FC<
                         {quant.tradesToday} {isVi ? "hôm nay" : "today"}
                       </strong>
                       <span className="text-micro text-muted-foreground">
-                        · {quant.avgTradesPerDay.toFixed(1)}/d
+                        {quant.avgTradesPerDay.toFixed(1)}/d
                       </span>
                     </>
                   ) : (
@@ -849,10 +848,10 @@ export const OverviewDistributionMatrix: React.FC<
                       return (
                         <span
                           key={`empty-${idx}`}
-                          className="size-5 rounded-sm inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/40"
+                          className="size-5 rounded-sm inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/75"
                           title={isVi ? "Chưa có lệnh" : "No trade"}
                         >
-                          ·
+                          -
                         </span>
                       );
                     }

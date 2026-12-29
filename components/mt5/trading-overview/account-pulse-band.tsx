@@ -223,7 +223,7 @@ export function AccountPulseBand({
                     : "Balance matches"
                   : `${isVi ? "Số dư" : "Bal"} ${fmtUsd(balance)}`}
                 {accountAge.accountAgeDays > 0
-                  ? ` · ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
+                  ? `, ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
                   : ""}
               </span>
               {margin > 0 && marginLevel > 0 ? (
@@ -257,7 +257,7 @@ export function AccountPulseBand({
               <Kpi.Actions className="ms-0 sm:ms-auto">
                 {hasPositions ? (
                   <Badge variant="success" dot size="sm" className="font-mono whitespace-nowrap">
-                    {positions.length} {isVi ? "mở" : "open"} ·{" "}
+                    {positions.length} {isVi ? "mở" : "open"},{" "}
                     {summarizeVenueVolume(positions, isProprAccount(account, source), "L").formatted}
                   </Badge>
                 ) : (

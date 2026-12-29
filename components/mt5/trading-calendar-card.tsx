@@ -117,7 +117,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
 
   const isCurrentMonthView = selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
 
-  // Helper to format values according to currency vs percent mode
+  // Format values by currency or percent mode
   const formatPnl = (val: number, percentVal: number) => {
     if (displayMode === "percent") {
       const sign = percentVal > 0 ? "+" : percentVal < 0 ? "-" : "";
@@ -288,14 +288,14 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             </span>
             <span className="text-micro font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.bestMonth
-                ? `${globalStats.bestMonth.tradesCount}T · ${globalStats.bestMonth.winRate.toFixed(0)}% W`
-                : "0T · 0% W"}
+                ? `${globalStats.bestMonth.tradesCount}T (${globalStats.bestMonth.winRate.toFixed(0)}% W)`
+                : "0T (0% W)"}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-1 text-micro border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span className="whitespace-normal">
-              {isVi ? "Thấp nhất" : "Worst"} · {globalStats.worstMonth?.dateLabel || "—"}
+              {isVi ? "Thấp nhất:" : "Worst:"} {globalStats.worstMonth?.dateLabel || "—"}
             </span>
             <span
               className={cn(
@@ -341,14 +341,14 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             </span>
             <span className="text-micro font-mono text-muted-foreground shrink-0 whitespace-nowrap">
               {globalStats.bestWeek
-                ? `${globalStats.bestWeek.tradesCount}T · ${globalStats.bestWeek.winRate.toFixed(0)}% W`
-                : "0T · 0% W"}
+                ? `${globalStats.bestWeek.tradesCount}T (${globalStats.bestWeek.winRate.toFixed(0)}% W)`
+                : "0T (0% W)"}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-1 text-micro border-t border-border/40 pt-1 text-muted-foreground font-mono">
             <span className="whitespace-normal" title={globalStats.worstWeek?.dateLabel}>
-              {isVi ? "Thấp nhất" : "Worst"} · {formatShortWeekRange(globalStats.worstWeek?.dateLabel)}
+              {isVi ? "Thấp nhất:" : "Worst:"} {formatShortWeekRange(globalStats.worstWeek?.dateLabel)}
             </span>
             <span
               className={cn(
@@ -479,7 +479,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
 
             <div className="flex items-center gap-2">
               {/* Inline Monthly Net P&L Summary */}
-              <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-border-subtle bg-muted/25 px-2.5 py-1 text-micro font-mono tabular-nums">
+              <div className="hidden sm:flex items-center gap-2 rounded-lg border border-border-subtle bg-muted/25 px-2.5 py-1 text-micro font-mono tabular-nums">
                 <span
                   className={cn(
                     "font-bold",
@@ -492,9 +492,8 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                 >
                   {formatPnl(monthData.monthNetPnl, monthPnlPercent)}
                 </span>
-                <span className="text-border-strong">·</span>
                 <span className="text-muted-foreground">
-                  {monthData.totalTrades}T · {monthData.monthWinRate.toFixed(0)}% WR
+                  {monthData.totalTrades}T ({monthData.monthWinRate.toFixed(0)}% WR)
                 </span>
               </div>
 
@@ -570,7 +569,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
               ))}
             </div>
 
-            {/* Days Grid — flex-1 stretches rows evenly across remaining height */}
+            {/* Days Grid */}
             <div
               className={cn(
                 "grid grid-cols-7 gap-1.5 flex-1 min-h-0",
@@ -596,7 +595,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                     key={day.dateKey}
                     type="button"
                     disabled={!hasTrades}
-                    aria-label={`${day.dateKey} · ${formatPnl(day.netPnl, day.pnlPercent)} · ${day.tradesCount} ${isVi ? "lệnh" : "trades"}`}
+                    aria-label={`${day.dateKey}, ${formatPnl(day.netPnl, day.pnlPercent)}, ${day.tradesCount} ${isVi ? "lệnh" : "trades"}`}
                     onClick={() => {
                       if (hasTrades) {
                         setInspectedDay(day);
@@ -677,7 +676,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
               </span>
             </div>
 
-            {/* Half-circle Arc Gauge — scales fluidly to fill Distribution frame */}
+            {/* Half-circle Arc Gauge */}
             <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-2.5">
               <div className="flex-1 min-h-[120px] max-h-[250px] w-full max-w-[420px] mx-auto relative flex items-center justify-center">
                 <svg
@@ -749,7 +748,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                     {formatPnl(monthData.monthNetPnl, monthPnlPercent)}
                   </span>
                   <span className="text-micro font-mono text-muted-foreground mt-1">
-                    {monthData.totalTrades} trades · {monthData.monthWinRate.toFixed(1)}% WR
+                    {monthData.totalTrades} trades ({monthData.monthWinRate.toFixed(1)}% WR)
                   </span>
                 </div>
               </div>
@@ -923,9 +922,9 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                   caption={
                     activePayload
                       ? activePayload.tradesCount > 0
-                        ? `${activePayload.tradesCount} ${activePayload.tradesCount === 1 ? "trade" : "trades"} · ${activePayload.winsCount}W-${activePayload.lossesCount}L`
+                        ? `${activePayload.tradesCount} ${activePayload.tradesCount === 1 ? "trade" : "trades"} (${activePayload.winsCount}W-${activePayload.lossesCount}L)`
                         : "No trades"
-                      : `${activityGrid.activeDays} active days · Peak ${activityGrid.peakDayTrades}/d`
+                      : `${activityGrid.activeDays} active days, Peak ${activityGrid.peakDayTrades}/d`
                   }
                   legend={!activePayload}
                   lessLabel={cadenceMode === "freq" ? "0" : "Loss"}
@@ -964,8 +963,8 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
                       day: "numeric",
                       month: "short",
                     });
-                    if (!payload || payload.tradesCount === 0) return `${dateText} · No trades`;
-                    return `${dateText} · ${payload.tradesCount} ${payload.tradesCount === 1 ? "trade" : "trades"} · ${formatMoney(payload.netPnl)}`;
+                    if (!payload || payload.tradesCount === 0) return `${dateText}, no trades`;
+                    return `${dateText}: ${payload.tradesCount} ${payload.tradesCount === 1 ? "trade" : "trades"} (${formatMoney(payload.netPnl)})`;
                   }}
                 />
               </HeatmapChart>

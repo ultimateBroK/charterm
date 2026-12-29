@@ -149,8 +149,8 @@ export function DetailedAnalyticsSection({
         >
           <span>
             {isVi
-              ? "Phân tích chi tiết (P&L ngày · Ma trận kỳ vọng · Long/Short · Radar)"
-              : "Detailed analytics (Daily P&L · Expectancy Matrix · Long/Short · Radars)"}
+              ? "Phân tích chi tiết (P&L ngày, Ma trận kỳ vọng, Long/Short, Radar)"
+              : "Detailed analytics (Daily P&L, Expectancy Matrix, Long/Short, Radars)"}
           </span>
           <span className="flex items-center gap-1 font-mono shrink-0">
             <span>{expanded ? (isVi ? "Thu gọn" : "Hide") : (isVi ? "Mở rộng" : "Expand")}</span>
@@ -225,7 +225,7 @@ export function DetailedAnalyticsSection({
                 {isVi ? "Ma trận hiệu suất & kỳ vọng" : "Performance & Expectancy Matrix"}
               </Frame.Title>
               <Frame.Action className="text-micro font-mono text-muted-foreground">
-                {data.tradingActivity.totalTrades} {isVi ? "lệnh" : "trades"} · {data.tradingActivity.tradingDays} {isVi ? "ngày" : "days"}
+                {data.tradingActivity.totalTrades} {isVi ? "lệnh" : "trades"}, {data.tradingActivity.tradingDays} {isVi ? "ngày" : "days"}
               </Frame.Action>
             </Frame.Header>
 

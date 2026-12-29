@@ -222,7 +222,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
       {/* Header */}
       <Frame.Header className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <Frame.Title className="text-micro font-semibold text-muted-foreground min-w-0">
-          {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
+          {isVi ? "Đường vốn: P&L tích luỹ theo ngày" : "Equity Curve: Daily Net Cumulative P&L"}
         </Frame.Title>
 
         <Frame.Action className="flex items-center gap-1.5 flex-wrap max-w-full">
@@ -348,7 +348,7 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
         </Frame.Action>
       </Frame.Header>
 
-      {/* Main Chart — dynamically fills full card height */}
+      {/* Main Chart */}
       <Frame.Panel className="rounded-xl px-2 pt-1.5 pb-1 flex-1 min-h-0 flex flex-col">
         <motion.div
           ref={chartWrapRef}

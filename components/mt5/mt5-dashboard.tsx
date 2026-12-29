@@ -385,11 +385,11 @@ export function Mt5Dashboard({
     null;
   const activeSwitcherLabel =
     activeProvider === "demo"
-      ? "GATE DEMO"
+      ? "Gate Demo"
       : activeProvider === "propr" && selectedProprAccount
-        ? `PROPR · ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
+        ? `Propr: ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
         : mt5LiveConnected
-          ? `MT5 · #${shared?.mt5Account?.login ?? account.login}`
+          ? `MT5 #${shared?.mt5Account?.login ?? account.login}`
           : "MT5";
 
   const handleConfirmPropr = async (accountId?: string) => {
@@ -548,7 +548,7 @@ export function Mt5Dashboard({
                         </span>
                         <span className="truncate text-xs text-muted-foreground tabular-nums">
                           {activeProvider === "demo" && isLiveConnected
-                            ? `$${account.equity.toFixed(2)} · 1:${account.leverage}`
+                            ? `$${account.equity.toFixed(2)}, 1:${account.leverage}`
                             : isVi
                               ? "Xem số dư, lệnh & thống kê Demo"
                               : "View demo equity, trades & stats"}
@@ -580,7 +580,7 @@ export function Mt5Dashboard({
                         </span>
                         <span className="truncate text-xs text-muted-foreground tabular-nums">
                           {mt5LiveConnected
-                            ? `$${shared.mt5Account.balance.toFixed(2)} · ${shared.mt5Account.broker}`
+                            ? `$${shared.mt5Account.balance.toFixed(2)}, ${shared.mt5Account.broker}`
                             : isVi
                               ? "Tự động ưu tiên khi mở MT5"
                               : "Auto-prioritized when MT5 connects"}
@@ -624,11 +624,11 @@ export function Mt5Dashboard({
                               <span className="truncate font-medium">
                                 {resolveProprLocalizedText(acc.label, "Propr")}
                                 {resolveProprLocalizedText(acc.phaseName)
-                                  ? ` · ${resolveProprLocalizedText(acc.phaseName)}`
+                                  ? ` (${resolveProprLocalizedText(acc.phaseName)})`
                                   : ""}
                               </span>
                               <span className="truncate text-xs text-muted-foreground tabular-nums">
-                                {isFunded ? "Funded" : "Challenge"} · ${acc.balance.toFixed(2)}{" "}
+                                {isFunded ? "Funded" : "Challenge"} ${acc.balance.toFixed(2)}{" "}
                                 {resolveProprLocalizedText(acc.currency, "USDC")}
                               </span>
                             </div>
@@ -944,9 +944,9 @@ export function Mt5Dashboard({
           <Alert.Description className="font-mono text-micro">
             {resolveProprLocalizedText(selectedProprAccount.label, "Propr")}
             {resolveProprLocalizedText(selectedProprAccount.phaseName)
-              ? ` · ${resolveProprLocalizedText(selectedProprAccount.phaseName)}`
+              ? ` (${resolveProprLocalizedText(selectedProprAccount.phaseName)})`
               : ""}{" "}
-            · ${selectedProprAccount.balance.toFixed(2)}{" "}
+            ${selectedProprAccount.balance.toFixed(2)}{" "}
             {resolveProprLocalizedText(selectedProprAccount.currency, "USDC")}
           </Alert.Description>
           <Alert.Actions>
@@ -972,7 +972,7 @@ export function Mt5Dashboard({
         </Alert>
       )}
 
-      {/* Tab 1: Overview — PanelUI LiveAccountOverview (zero duplicate KPI bands) */}
+      {/* Tab 1: Overview */}
       {activeTab === "overview" && (
         <div className="flex flex-col min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 pb-1">
           <LiveAccountOverview
@@ -992,7 +992,7 @@ export function Mt5Dashboard({
         </div>
       )}
 
-      {/* Tab 2: Analytics — Segmented sub-views (P&L Charts, Calendar, Performance, Radars, Strategy) */}
+      {/* Tab 2: Analytics */}
       {activeTab === "analytics" && (
         <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
           <div className="hidden sm:flex items-center justify-between gap-2 shrink-0 min-w-0 max-w-full">

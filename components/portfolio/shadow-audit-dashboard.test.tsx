@@ -21,8 +21,8 @@ describe("ShadowAuditDashboard Component", () => {
     expect(html).toContain("Shadow");
     expect(html).toContain("Kiểm chứng nến");
 
-    // Should show open -> close time range arrows
-    expect(html).toContain("→");
+    // Should show open - close time range separator
+    expect(html).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2} - (?:\d{4}-\d{2}-\d{2} )?\d{2}:\d{2}/);
 
     // Default order must be chronological (newest first: #881004 before #881003 before #881002 before #881001)
     const idx881004 = html.indexOf("#881004");

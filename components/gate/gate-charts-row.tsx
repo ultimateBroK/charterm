@@ -125,7 +125,7 @@ export function GateChartsRow({
     if (curve.length === 0) return [];
     const decimals = currency === "BTC" ? 8 : currency === "VND" ? 0 : 4;
     const rows = curve.map((d) => ({
-      timeLabel: `${d.symbol} · ${formatDate(d.timeMs)}`,
+      timeLabel: `${d.symbol} (${formatDate(d.timeMs)})`,
       cumulative: Number(convertUsdtToCurrency(d.cumulativeUsdt, currency, fx).toFixed(decimals)),
     }));
     if (rows.length === 1) {
@@ -290,8 +290,8 @@ export function GateChartsRow({
             <p className="text-micro text-muted-foreground">
               {curveMode === "equity"
                 ? isVi
-                  ? `${history.length} snapshot (5 phút) · Đường nét đứt: Stocks Equity`
-                  : `${history.length} 5-minute snapshot(s) · Dashed line: Stocks Equity`
+                  ? `${history.length} snapshot (5 phút), đường nét đứt: Stocks Equity`
+                  : `${history.length} 5-minute snapshot(s), dashed line: Stocks Equity`
                 : isVi
                   ? `Tổng cổ tức: ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`
                   : `Total dividends: ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`}

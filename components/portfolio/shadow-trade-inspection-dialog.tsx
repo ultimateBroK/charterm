@@ -485,10 +485,10 @@ export function ShadowTradeInspectionDialog({
 
           {/* Center: Execution Timing (Single non-wrapping line, desktop) */}
           <div className="hidden lg:inline-flex items-center gap-1.5 text-micro font-mono text-muted-foreground bg-muted/40 px-2.5 py-1 rounded-md border border-border/50 whitespace-nowrap shrink-0">
-            <Clock className="h-3 w-3 text-muted-foreground/70 shrink-0" />
+            <Clock className="h-3 w-3 text-muted-foreground/80 shrink-0" />
             <span>{formatExecutionWindow(displayOpenTime, displayCloseTime)}</span>
-            <span className="text-muted-foreground/80">
-              · {comparison.actualDurationMin}m
+            <span className="text-muted-foreground">
+              {comparison.actualDurationMin}m
               {comparison.shadowDurationMin !== comparison.actualDurationMin && (
                 <span>/{comparison.shadowDurationMin === 0 ? "Skip" : `${comparison.shadowDurationMin}m`}</span>
               )}
@@ -540,14 +540,12 @@ export function ShadowTradeInspectionDialog({
           </div>
         </div>
 
-        {/* ── 2-Column Institutional Cockpit Body ── */}
+        {/* 2-Column Institutional Cockpit Body */}
         <div className={cn(
           "grid grid-cols-1 gap-2.5 sm:gap-3.5 p-2.5 sm:p-3.5 min-h-0 flex-1 overflow-y-auto",
           isFullscreenChart ? "lg:grid-cols-1" : "lg:grid-cols-12 lg:overflow-hidden"
         )}>
-          {/* ══════════════════════════════════════════════════════════════
-              LEFT COLUMN: High-Res 16:9 Candlestick Canvas & Delta Track
-              ══════════════════════════════════════════════════════════════ */}
+          {/* Left column: Candlestick canvas and delta track */}
           <div className={cn(
             "flex flex-col h-auto lg:h-full lg:min-h-0 gap-2.5 shrink-0 lg:shrink",
             isFullscreenChart ? "col-span-1 lg:col-span-1" : "lg:col-span-7 xl:col-span-8"
@@ -632,12 +630,12 @@ export function ShadowTradeInspectionDialog({
                   )}
                 </span>
               </div>
-              {/* Progress Track — single-line edge-clamped pin so text never overlaps bar */}
+              {/* Progress Track: edge-clamped pin so text never overlaps bar */}
               <div className="relative pt-5 pb-4">
                 {/* Actual Exit Marker pin (single horizontal line ABOVE track) */}
                 <div
                   className={cn(
-                    "absolute top-0 flex items-center gap-1 text-micro pointer-events-none whitespace-nowrap leading-none",
+                    "absolute top-0 flex items-center gap-1.5 text-micro pointer-events-none whitespace-nowrap leading-none",
                     progressPercent <= 18
                       ? "left-0"
                       : progressPercent >= 82
@@ -654,7 +652,7 @@ export function ShadowTradeInspectionDialog({
                     <span className="font-mono tabular-nums">{progressPercent.toFixed(1)}%</span> {isVi ? "Đóng" : "Exit"}
                   </span>
                   <span className="font-mono tabular-nums text-muted-foreground">
-                    · {trade.closePrice.toFixed(decimals)}
+                    {trade.closePrice.toFixed(decimals)}
                   </span>
                 </div>
 
@@ -727,9 +725,7 @@ export function ShadowTradeInspectionDialog({
             </div>
           </div>
 
-          {/* ══════════════════════════════════════════════════════════════
-              RIGHT COLUMN: Forensic Behavioral Intel & Prescription Dossier
-              ══════════════════════════════════════════════════════════════ */}
+          {/* Right column: Behavioral audit & prescription */}
           {!isFullscreenChart && (
             <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-2.5 overflow-visible lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5 shrink-0 lg:shrink">
               {/* 1. Comparative Execution Table */}
@@ -834,7 +830,7 @@ export function ShadowTradeInspectionDialog({
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
                     <div className="text-micro text-muted-foreground uppercase font-sans">{isVi ? "Tiến độ TP" : "TP Progress"}</div>
                     <div className={cn("text-xs font-bold mt-0.5", isProtective ? "text-bull" : "font-mono tabular-nums text-foreground")}>
-                      {isProtective ? (isVi ? "BẢO TOÀN" : "SAVED") : `${progressPercent.toFixed(1)}%`}
+                      {isProtective ? (isVi ? "Bảo toàn" : "Saved") : `${progressPercent.toFixed(1)}%`}
                     </div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-muted/40 border border-border/50">
@@ -1202,7 +1198,7 @@ export function formatDateString(str?: string | null): string {
   if (!str) return "N/A";
   const d = parseInspectionUtcDate(str);
   if (!d) return str;
-  return `${formatDateTimeSeparated(d, { timeZone: TZ_UTC })} UTC`;
+  return `${formatDateTimeSeparated(d, { timeZone: TZ_UTC, separator: " " })} UTC`;
 }
 
 export function formatExecutionWindow(
@@ -1212,7 +1208,9 @@ export function formatExecutionWindow(
   const openDate = parseInspectionUtcDate(openStr);
   const closeDate = parseInspectionUtcDate(closeStr);
   if (openDate && closeDate) {
-    return formatDateTimeRange(openDate, closeDate, { timeZone: TZ_UTC, suffix: "UTC" });
+    return formatDateTimeRange(openDate, closeDate, { timeZone: TZ_UTC, suffix: "UTC" })
+      .replace(/ · /g, " ")
+      .replace(/ → /g, " - ");
   }
   if (closeDate) return formatDateString(closeStr);
   if (openDate) return formatDateString(openStr);

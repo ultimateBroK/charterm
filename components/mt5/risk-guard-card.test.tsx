@@ -115,7 +115,7 @@ describe("RiskGuardCard Component", () => {
       </I18nProvider>
     ).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("Propr · Fighting · Phase 1");
+    expect(html).toContain("Propr - Fighting - Phase 1");
     expect(html).toContain("Static (6%)");
     expect(html).toContain("00:00 UTC");
     expect(html).toContain("Fixed UTC (No DST)");
@@ -174,7 +174,7 @@ describe("RiskGuardCard Component", () => {
       </I18nProvider>
     ).replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("Propr · Fighting · Phase 1");
+    expect(html).toContain("Propr - Fighting - Phase 1");
     expect(html).toContain("Sàn tĩnh (Static 6%)");
     expect(html).toContain("Mốc: Balance lúc 00:00 UTC (07:00 VN)");
     expect(html).toContain("Giờ UTC cố định (Không đổi DST)");
