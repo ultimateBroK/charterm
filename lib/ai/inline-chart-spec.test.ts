@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { CandleDatum } from "@/components/charts/candlestick-chart";
 import {
   computeSmartYDomain,
+  isCurrentPriceLabel,
   mapSpecToChartOverlays,
   parseInlineChartSpec,
   resolveChartSteps,
@@ -97,5 +98,40 @@ describe("inline-chart-spec", () => {
 
     const domain = computeSmartYDomain(SAMPLE_CANDLES, spec.levels, spec.bands, true);
     assert.ok(domain && domain[0] < 3717.8 && domain[1] > 3806.6);
+  });
+
+  it("detects AI-emitted current-price labels, uses S/R fallback text, and flags approximate reactions without shifting bars", () => {
+    assert.equal(isCurrentPriceLabel("Giá"), true);
+    assert.equal(isCurrentPriceLabel("  Current: "), true);
+    assert.equal(isCurrentPriceLabel("Giá hiện tại"), true);
+    assert.equal(isCurrentPriceLabel("Entry BUY"), false);
+    assert.equal(isCurrentPriceLabel("R H1/M30"), false);
+
+    const spec = parseInlineChartSpec(
+      JSON.stringify({
+        symbol: "XAUUSD",
+        tf: "m15",
+        levels: [{ price: 3777.5, label: "Entry BUY", kind: "buy" }],
+        bands: [{ top: 3778, bottom: 3769.4, label: "Vùng mua", kind: "buy" }],
+        reactions: [
+          { price: 3717.8, label: "Quét đáy A", kind: "sweep" },
+          { price: 3718.0, label: "Quét đáy B", kind: "sweep" },
+          { price: 3786, label: "Từ chối đỉnh", kind: "reject", barOffset: 0 },
+        ],
+      }),
+    )!;
+
+    const { resolved } = resolveReactionMarkers(SAMPLE_CANDLES, spec);
+    assert.equal(resolved.length, 3);
+    assert.equal(resolved[0]?.barIndex, 1);
+    assert.equal(resolved[0]?.approximate, true);
+    // Must not silently shift the second reaction to bar 0
+    assert.equal(resolved[1]?.barIndex, 1);
+    assert.equal(resolved[1]?.approximate, true);
+    assert.equal(resolved[2]?.barIndex, 3);
+    assert.equal(resolved[2]?.approximate, false);
+
+    const steps = resolveChartSteps(spec, resolved);
+    assert.ok(steps.every((s) => !s.title.includes("OB") && !s.title.includes("FVG")));
   });
 });

@@ -30,6 +30,8 @@ export interface TradePlanSpec {
   range?: [number, number];
   atr?: number;
   balance: number;
+  /** True when balance fell back to the $10,000 simulated default. */
+  balanceIsDefault?: boolean;
   defaultRiskPct: number;
   scenarios: TradePlanScenario[];
   triggers: TradePlanTrigger[];
@@ -156,7 +158,9 @@ export function parseTradePlanSpec(raw: string): TradePlanSpec | null {
     }
   }
 
-  const balance = toPositiveNumber(obj.balance) ?? 10_000;
+  const parsedBalance = toPositiveNumber(obj.balance);
+  const balance = parsedBalance ?? 10_000;
+  const balanceIsDefault = parsedBalance === null;
   const rawRisk = toPositiveNumber(obj.defaultRiskPct ?? obj.riskPct ?? obj.riskPercent);
   const defaultRiskPct = rawRisk !== null ? clamp(rawRisk, 0.25, 5) : 1;
 
@@ -225,6 +229,7 @@ export function parseTradePlanSpec(raw: string): TradePlanSpec | null {
     range,
     atr,
     balance,
+    balanceIsDefault,
     defaultRiskPct,
     scenarios,
     triggers,

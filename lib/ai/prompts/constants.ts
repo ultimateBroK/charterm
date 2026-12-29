@@ -3,7 +3,7 @@
  * Đổi tên tool / thêm killzone ở đây → prompt và route tự đồng bộ, không lệch.
  */
 
-/** Unified Tool IDs (<domain>_<action>) — single source of truth. */
+/** Unified Tool IDs (<domain>_<action>), single source of truth. */
 export const TOOLS = {
   marketAnalyze: "market_analyze",
   marketPlan: "market_plan",
@@ -19,7 +19,7 @@ export const TOOLS = {
   tradeMemory: "trade_memory",
 } as const;
 
-/** Giới hạn multi-step — dùng cho cả stopWhen(stepCountIs) và câu chữ trong prompt. */
+/** Multi-step limit used for stopWhen(stepCountIs) and prompt wording. */
 export const MAX_TOOL_STEPS = 8;
 
 /** Killzone / Silver Bullet theo giờ America/New_York, kèm quy đổi UTC+7. */
@@ -39,7 +39,7 @@ export const killzoneLines = KILLZONES.map(
   (k) => `   - ${k.label}: ${k.ny} NY **(${k.utc7} UTC+7)**`,
 ).join("\n");
 
-/** Bảng quy đổi múi giờ MT5 server (EET/EEST) — offset thực tế được inject runtime. */
+/** MT5 server timezone conversion table (EET/EEST); runtime injects the live offset. */
 export const MT5_DST_TABLE = `| Thời điểm | Offset MT5 | Đổi → UTC | Đổi → UTC+7 |
 |---|---|---|---|
 | Mùa hè / DST (cuối Mar → cuối Oct) | **UTC+3** (EEST) | MT5 − 3h | MT5 + 4h |

@@ -121,4 +121,18 @@ describe("trade-plan-spec", () => {
     assert.ok(sellBounds.min < 3611.42);
     assert.ok(sellBounds.max > 3653.5);
   });
+
+  it("flags balanceIsDefault when balance is omitted", () => {
+    const withBalance = parseTradePlanSpec(REAL_THREAD_PLAN)!;
+    assert.equal(withBalance.balanceIsDefault, false);
+
+    const withoutBalance = parseTradePlanSpec(
+      JSON.stringify({
+        symbol: "XAUUSD",
+        scenarios: [{ side: "BUY", entry: 3614, sl: 3602.5, tp: [3634] }],
+      }),
+    )!;
+    assert.equal(withoutBalance.balance, 10_000);
+    assert.equal(withoutBalance.balanceIsDefault, true);
+  });
 });

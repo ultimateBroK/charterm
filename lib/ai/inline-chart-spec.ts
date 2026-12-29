@@ -77,6 +77,41 @@ export interface ResolvedReaction {
   label: string;
   kind: string;
   color: string;
+  /** True when barIndex was inferred from price proximity rather than an explicit barOffset. */
+  approximate?: boolean;
+}
+
+const CURRENT_PRICE_LABELS = new Set([
+  "gia",
+  "giá",
+  "gia hien tai",
+  "giá hiện tại",
+  "gia dong",
+  "giá đóng",
+  "gia live",
+  "giá live",
+  "gia market",
+  "giá market",
+  "current",
+  "current price",
+  "price",
+  "last",
+  "last close",
+  "live",
+  "live price",
+  "spot",
+  "mark",
+]);
+
+/** True when a level label represents the current/live spot price already injected by the UI. */
+export function isCurrentPriceLabel(label?: string): boolean {
+  if (!label) return false;
+  const normalized = label
+    .trim()
+    .toLowerCase()
+    .replace(/[:\-–—_]+$/g, "")
+    .replace(/\s+/g, " ");
+  return CURRENT_PRICE_LABELS.has(normalized);
 }
 
 function toFiniteNumber(value: unknown): number | null {
@@ -271,7 +306,7 @@ function levelPriority(kind?: string): number {
 function compactLevelLabel(label: string | undefined, price: number): string {
   if (!label) return String(price);
   const short = label.length > 18 ? `${label.slice(0, 17)}…` : label;
-  return `${short} · ${price}`;
+  return `${short}: ${price}`;
 }
 
 /** Computes padded Y-axis domain around candles and active overlays for clean readability. */
@@ -429,14 +464,11 @@ export function resolveReactionMarkers(
           }));
 
   const resolved: ResolvedReaction[] = [];
-  const usedBars = new Set<number>();
 
   for (const r of sourceReactions) {
-    let idx = findReactionBarIndex(candles, r);
+    const hasExplicitOffset = typeof r.barOffset === "number";
+    const idx = findReactionBarIndex(candles, r);
     if (idx < 0 || idx >= candles.length) continue;
-    // Slight nudge if two reactions map to the exact same bar
-    if (usedBars.has(idx) && idx > 0) idx = idx - 1;
-    usedBars.add(idx);
     const bar = candles[idx]!;
     resolved.push({
       barIndex: idx,
@@ -445,6 +477,7 @@ export function resolveReactionMarkers(
       label: r.label,
       kind: r.kind ?? "info",
       color: levelColorForKind(r.kind),
+      approximate: !hasExplicitOffset,
     });
   }
 
@@ -490,10 +523,10 @@ export function resolveChartSteps(
   if (spec.bands.length > 0) {
     const bandLabels = spec.bands
       .map((b) => `${b.label ?? "Vùng"} (${b.bottom}–${b.top})`)
-      .join(" · ");
+      .join(", ");
     derived.push({
       step: derived.length + 1,
-      title: "Vùng OB / FVG chờ phản ứng",
+      title: "Vùng S/R chờ phản ứng",
       desc: bandLabels,
       focusBand: spec.bands[0]?.label,
       highlightLevels: spec.levels
@@ -506,10 +539,10 @@ export function resolveChartSteps(
     const planSummary = spec.levels
       .filter((l) => l.kind === "entry" || l.kind === "buy" || l.kind === "sell" || l.kind === "sl" || l.kind === "tp")
       .map((l) => `${l.label ?? l.kind}: ${l.price}`)
-      .join(" · ");
+      .join(", ");
     derived.push({
       step: derived.length + 1,
-      title: "Kế hoạch Entry · SL · TP",
+      title: "Kế hoạch Entry / SL / TP",
       desc: planSummary || "Mốc kích hoạt & quản trị rủi ro",
       highlightLevels: spec.levels.map((l) => l.price),
     });
