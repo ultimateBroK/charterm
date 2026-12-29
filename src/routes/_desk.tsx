@@ -1,8 +1,14 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import { DeskProviders } from "@/components/layout/desk-providers";
-import { TerminalCanvas } from "@/components/panels/terminal-canvas";
+import { lazy, Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DemoContext, useDemoSession } from "@/lib/gate/use-demo";
 import { isLocale, LOCALE_STORAGE_KEY, type Locale } from "@/lib/i18n";
+
+// Keep the same mounted chart when switching between live and demo routes.
+const TerminalCanvas = lazy(() =>
+  import("@/components/panels/terminal-canvas").then(({ TerminalCanvas }) => ({ default: TerminalCanvas })),
+);
 
 function readClientLocale(): Locale | null {
   if (typeof document === "undefined") return null;
@@ -42,7 +48,11 @@ function DeskLayoutComponent() {
   return (
     <DemoContext.Provider value={isDemo ? demoSession : null}>
       <DeskProviders initialLocale={serverLocale ?? undefined}>
-        {isTerminal ? <TerminalCanvas /> : null}
+        {isTerminal ? (
+          <Suspense fallback={<Skeleton className="min-h-0 w-full flex-1" />}>
+            <TerminalCanvas />
+          </Suspense>
+        ) : null}
         <Outlet />
       </DeskProviders>
     </DemoContext.Provider>

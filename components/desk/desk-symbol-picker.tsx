@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   classifySymbol,
+  isKnownNonCryptoPair,
   type AssetClass,
 } from "@/lib/forex/instruments";
 import { Spinner } from "@/components/panelui/spinner";
@@ -182,7 +183,11 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
 });
 
 function normalizePickerAssetClass(item: SourceSymbolItem): AssetClass {
-  if (item.marketType === "tradfi") return item.assetClass;
+  if (item.marketType === "tradfi") {
+    return item.assetClass === "crypto" && isKnownNonCryptoPair(item.symbol)
+      ? classifySymbol(item.symbol).assetClass
+      : item.assetClass;
+  }
   if (item.marketType === "spot") return "crypto";
   const inferred = classifySymbol(item.symbol);
   if (
