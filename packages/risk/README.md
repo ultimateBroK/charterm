@@ -1,8 +1,12 @@
-# @charterm/risk
+[Workspace](../README.md) / **`@charterm/risk`**
 
-Pass a snapshot in account currency, closed trades in either order and
-a clock for reproducible calculations. Use explicit rules when available.
-Omitting rules retains the Charterm account detection and preset defaults.
+# `@charterm/risk`
+
+Deterministic drawdown, daily loss buffer, target, and trading-day metrics from broker-neutral snapshots.
+
+<p><code>Pure TypeScript</code> <code>Deterministic Clock</code> <code>Private Workspace</code></p>
+
+## Quick usage
 
 ```ts
 import { calculateRisk } from "@charterm/risk";
@@ -15,6 +19,16 @@ const result = calculateRisk({
 console.log(result.daily.bufferRemaining);
 ```
 
-The package computes metrics only. Broker adapters provide the data. Charterm
-adds themes and display labels in lib/mt5/risk-calc.ts. This package does not
-authorize orders or replace server-side execution checks.
+## Notes & boundaries
+
+- Pass `balance`, `equity`, and `initialBalance` in the same currency, closed trades in any order, and an explicit `now` clock + account timezone for reproducible comparisons across resets.
+- Omitting `rules` retains Charterm account detection and preset defaults.
+
+> [!NOTE]
+> Computes metrics only — does not authorize orders or replace server-side execution checks. Themes and display labels live in `lib/mt5/risk-calc.ts`.
+
+## Verify
+
+```sh
+bun test ./packages/risk/test/
+```

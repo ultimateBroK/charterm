@@ -1,9 +1,12 @@
-# @charterm/market-data
+[Workspace](../README.md) / **`@charterm/market-data`**
 
-Normalize OHLC, aggregate ticks and M1 bars, and resolve instrument schedules.
-Use the root API or the subpaths in package.json. Time inputs for bucket lookup
-are milliseconds. Candle timestamps are seconds. Pass the source explicitly
-when a perpetual contract uses a different trading calendar from spot.
+# `@charterm/market-data`
+
+Normalize OHLC, aggregate ticks and M1 bars, and resolve instrument trading calendars.
+
+<p><code>Pure TypeScript</code> <code>Depends: @auroragl/core</code> <code>Private Workspace</code></p>
+
+## Quick usage
 
 ```ts
 import { getBucketTimes, normalizeTimeframe } from "@charterm/market-data";
@@ -12,7 +15,15 @@ const bar = getBucketTimes(Date.now(), normalizeTimeframe("15m"));
 console.log(bar.bucketSec);
 ```
 
-The instrument registry is shared by all entry points in a process.
-`AssetClass` describes an instrument, `ScheduleAssetClass` its trading calendar.
-This package depends on AuroraGL's types and pure OHLC helpers. It opens no
-broker connection. Run `bun run packages:build` from the workspace root.
+## Subpaths & notes
+
+- **Subpaths:** `/candle`, `/candle-aggregator`, `/instruments`, `/market-schedule`, and `/holiday-utils` (all relative to `@charterm/market-data`).
+- **Units:** Bucket-lookup inputs use **milliseconds**; candle timestamps are **seconds**. Pass `source` explicitly when a perpetual contract uses a different calendar from spot, and call `getCandle(symbol, timeframe, source)` in multi-feed stores to avoid ambiguity.
+- **Registry:** Instrument metadata is shared per process (`AssetClass` for instrument type, `ScheduleAssetClass` for calendar). Opens no broker connection.
+
+## Build & verify
+
+```sh
+bun run packages:build
+bun test ./packages/market-data/test/
+```
