@@ -1,5 +1,5 @@
 use crate::ai::decision::{
-    format_decision_brief, DecisionInput, DecisionSessionsContext, DecisionSmcContext,
+    format_decision_brief, DecisionInput, DecisionSessionsContext, DecisionStructureContext,
 };
 use crate::ai::tools::ToolExecutionOutput;
 use crate::market::calendar::{build_desk_calendar, CalendarFilterParams};
@@ -250,23 +250,19 @@ fn build_pa_frame_payload(
         None,
     );
 
-    // Filter out smc_a_sequence so chat PA tools stay strictly Pure Price Action & S/R.
     let winner = pa_eval
         .winner
         .as_ref()
-        .filter(|w| w.setup != "smc_a_sequence")
         .map(|w| serde_json::to_value(w).unwrap_or(Value::Null))
         .or_else(|| {
             pa_eval
                 .alternatives
-                .iter()
-                .find(|a| a.setup != "smc_a_sequence")
+                .first()
                 .map(|a| serde_json::to_value(a).unwrap_or(Value::Null))
         });
     let alternatives: Vec<Value> = pa_eval
         .alternatives
         .iter()
-        .filter(|a| a.setup != "smc_a_sequence")
         .take(3)
         .map(|a| serde_json::to_value(a).unwrap_or(Value::Null))
         .collect();
@@ -859,7 +855,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
             last_price: ltf_series.analysis.last,
             confluence_score: ui["score"].as_i64(),
             tier: ui["tier"].as_str().map(str::to_string),
-            smc: Some(DecisionSmcContext {
+            smc: Some(DecisionStructureContext {
                 bias: Some(ltf_bias.clone()),
                 zone: None,
                 last_structure: main_frame["swingPattern"].as_str().map(str::to_string),
@@ -948,7 +944,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
                 last_price: ltf_series.analysis.last,
                 confluence_score: score_ui["score"].as_i64(),
                 tier: score_ui["tier"].as_str().map(str::to_string),
-                smc: Some(DecisionSmcContext {
+                smc: Some(DecisionStructureContext {
                     bias: Some(ltf_bias.clone()),
                     zone: None,
                     last_structure: main_frame["swingPattern"].as_str().map(str::to_string),

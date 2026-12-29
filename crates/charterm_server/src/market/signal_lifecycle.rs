@@ -15,13 +15,12 @@ pub const CHASE_THRESHOLD_RATIO: f64 = 0.65;
 pub const EARLY_BE_R: f64 = 1.2;
 pub const TERMINAL_DISPLAY_WINDOW_MS: i64 = 24 * 3_600_000;
 
-pub const CORE_SETUPS: [&str; 6] = [
+pub const CORE_SETUPS: [&str; 5] = [
     "trend_pullback",
     "breakout_retest",
     "liquidity_sweep_reversal",
     "range_fade",
     "false_breakout",
-    "smc_a_sequence",
 ];
 
 fn setup_section(setup: &str) -> &'static str {
@@ -31,7 +30,6 @@ fn setup_section(setup: &str) -> &'static str {
         "liquidity_sweep_reversal" => "6.3",
         "range_fade" => "6.4",
         "false_breakout" => "6.5",
-        "smc_a_sequence" => "6.6",
         _ => "6.0",
     }
 }

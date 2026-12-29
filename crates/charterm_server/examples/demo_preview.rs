@@ -47,7 +47,10 @@ async fn main() {
             "/api/desk/candle-stream",
             get(routes::candle_stream::get_candle_stream),
         )
-        .route("/api/desk/smc", get(routes::desk_smc::get_desk_smc))
+        .route(
+            "/api/desk/structure",
+            get(routes::desk_structure::get_desk_structure),
+        )
         .route("/api/gate/market", get(market))
         .route("/assets/{*path}", get(serve_asset_handler))
         .fallback(serve_public_or_spa_handler)

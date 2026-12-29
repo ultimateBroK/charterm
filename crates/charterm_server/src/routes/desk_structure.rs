@@ -10,7 +10,7 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use charterm_core::ict_smc::{
+use charterm_core::market_structure::{
     analyze_ict_smc, IctBar, IctDrawOnLiquidity, IctFvgZone, IctLiquidityPool, IctNearestLevels,
     IctOrderBlockZone, IctPremiumDiscount, IctSmcOptions, IctSmcResult, IctStructureEvent,
     IctSwingPoint,
@@ -169,7 +169,7 @@ fn compute_mtf_summary(
     }
 }
 
-pub async fn get_desk_smc(
+pub async fn get_desk_structure(
     State(state): State<Arc<AppState>>,
     Query(q): Query<DeskSmcQuery>,
 ) -> Response {
@@ -193,7 +193,7 @@ pub async fn get_desk_smc(
         || matches!(q.bypass_cache.as_deref(), Some("1") | Some("true"));
 
     let cache_key = format!(
-        "desk_smc:{}:{}:{}:{}:{}",
+        "desk_structure:{}:{}:{}:{}:{}",
         symbol,
         tf,
         htf_tf.as_deref().unwrap_or("none"),

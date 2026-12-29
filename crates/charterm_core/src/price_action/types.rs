@@ -27,7 +27,6 @@ pub(super) enum StructureBias {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PaSetupType {
-    SmcASequence,
     LiquiditySweepReversal,
     TrendPullback,
     FalseBreakout,
@@ -39,7 +38,6 @@ pub enum PaSetupType {
 impl PaSetupType {
     pub(super) fn as_str(self) -> &'static str {
         match self {
-            PaSetupType::SmcASequence => "smc_a_sequence",
             PaSetupType::LiquiditySweepReversal => "liquidity_sweep_reversal",
             PaSetupType::TrendPullback => "trend_pullback",
             PaSetupType::FalseBreakout => "false_breakout",
@@ -51,7 +49,6 @@ impl PaSetupType {
 
     pub(super) fn priority(self) -> i32 {
         match self {
-            PaSetupType::SmcASequence => 6,
             PaSetupType::LiquiditySweepReversal => 5,
             PaSetupType::TrendPullback => 4,
             PaSetupType::FalseBreakout => 3,

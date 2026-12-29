@@ -1,5 +1,6 @@
 use crate::ai::decision::{
-    DecisionInput, DecisionManager, DecisionResult, DecisionSessionsContext, DecisionSmcContext,
+    DecisionInput, DecisionManager, DecisionResult, DecisionSessionsContext,
+    DecisionStructureContext,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -481,7 +482,7 @@ fn build_decision_input(input: &InterpretInput, pre: &PreScoreSummary) -> Decisi
             .and_then(|item| item.get("type"))
             .and_then(|v| v.as_str())
             .map(str::to_string);
-        DecisionSmcContext {
+        DecisionStructureContext {
             bias,
             zone,
             last_structure,

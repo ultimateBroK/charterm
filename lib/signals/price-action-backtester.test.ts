@@ -58,10 +58,9 @@ test("Price Action Backtester: 100-Candle Simulation & Playbook Metrics", () => 
   assert.ok(result.equityCurve.length >= 1);
   assert.equal(result.equityCurve[0]!.balance, 10_000);
 
-  // Verify setup breakdown contains all 6 setups
-  assert.equal(result.setupBreakdown.length, 6);
+  // Verify setup breakdown contains all 5 setups
+  assert.equal(result.setupBreakdown.length, 5);
   const setupNames = result.setupBreakdown.map((s) => s.setup);
-  assert.ok(setupNames.includes("smc_a_sequence"));
   assert.ok(setupNames.includes("liquidity_sweep_reversal"));
   assert.ok(setupNames.includes("trend_pullback"));
   assert.ok(setupNames.includes("breakout_retest"));

@@ -12,7 +12,7 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use charterm_core::ict_smc::IctBar;
+use charterm_core::market_structure::IctBar;
 use charterm_core::strategy_fingerprint::{
     analyze_strategy_fingerprint, FingerprintInputPayload, FingerprintPositionInput,
     FingerprintTradeInput,

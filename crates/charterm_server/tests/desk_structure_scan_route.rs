@@ -45,14 +45,14 @@ async fn smc_quant_get_and_post_scan_and_backtest_with_custom_bars() {
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let scan_resp = client
         .get(format!(
-            "http://{addr}/api/desk/smc-quant?symbol=EURUSD&tf=h1&action=scan"
+            "http://{addr}/api/desk/structure-scan?symbol=EURUSD&tf=h1&action=scan"
         ))
         .send()
         .await
         .unwrap();
     assert_eq!(scan_resp.status(), reqwest::StatusCode::OK);
     assert_eq!(
-        scan_resp.headers().get("X-SMC-Engine").unwrap(),
+        scan_resp.headers().get("X-Structure-Engine").unwrap(),
         "rust-in-process"
     );
     let scan_json: serde_json::Value = scan_resp.json().await.unwrap();
@@ -73,7 +73,7 @@ async fn smc_quant_get_and_post_scan_and_backtest_with_custom_bars() {
         })
         .collect();
     let bt_resp = client
-        .post(format!("http://{addr}/api/desk/smc-quant"))
+        .post(format!("http://{addr}/api/desk/structure-scan"))
         .json(&json!({
             "symbol": "XAUUSD",
             "action": "backtest",
@@ -91,7 +91,7 @@ async fn smc_quant_get_and_post_scan_and_backtest_with_custom_bars() {
 
     // Too few custom bars (< 20) rejected with 400; top-level swingLength respected on scan
     let short_err = client
-        .post(format!("http://{addr}/api/desk/smc-quant"))
+        .post(format!("http://{addr}/api/desk/structure-scan"))
         .json(&json!({ "action": "scan", "bars": custom_bars[..5] }))
         .send()
         .await
@@ -99,7 +99,7 @@ async fn smc_quant_get_and_post_scan_and_backtest_with_custom_bars() {
     assert_eq!(short_err.status(), reqwest::StatusCode::BAD_REQUEST);
 
     let top_sl = client
-        .post(format!("http://{addr}/api/desk/smc-quant"))
+        .post(format!("http://{addr}/api/desk/structure-scan"))
         .json(&json!({ "action": "scan", "swingLength": 8, "bars": custom_bars }))
         .send()
         .await

@@ -175,7 +175,6 @@ const CORE_SETUPS: Array<Exclude<PriceActionSetupType, "none">> = [
   "liquidity_sweep_reversal",
   "range_fade",
   "false_breakout",
-  "smc_a_sequence",
 ];
 
 export const DEFAULT_MAX_PENDING_BARS = 10;

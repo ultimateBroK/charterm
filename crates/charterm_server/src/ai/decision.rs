@@ -17,7 +17,7 @@ const MAX_CACHE_ENTRIES: usize = 100;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionSmcContext {
+pub struct DecisionStructureContext {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bias: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -49,7 +49,7 @@ pub struct DecisionInput {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tier: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub smc: Option<DecisionSmcContext>,
+    pub smc: Option<DecisionStructureContext>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sessions: Option<DecisionSessionsContext>,
     #[serde(skip_serializing_if = "Option::is_none")]

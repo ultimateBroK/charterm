@@ -2125,7 +2125,7 @@ mod tests {
             .unwrap();
 
         let mut alt = mk_grade_a_signal(t0, 2650.0, None);
-        alt.setup = "smc_a_sequence".to_string();
+        alt.setup = "false_breakout".to_string();
         let sig = mk_grade_a_signal(t0, 2650.0, Some(alt));
 
         let res1 = sync_playbook_signal_lifecycle(SyncPlaybookSignalInput {

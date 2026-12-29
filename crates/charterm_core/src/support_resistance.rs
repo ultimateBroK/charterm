@@ -6,7 +6,7 @@ use std::os::raw::c_char;
 use serde::Serialize;
 
 use crate::ffi_binary::BAR_STRIDE;
-use crate::ict_smc::round_dec;
+use crate::market_structure::round_dec;
 
 #[derive(Debug, Clone, Copy)]
 pub struct SrBar {

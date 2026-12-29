@@ -67,11 +67,14 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/correlation",
             get(routes::desk_correlation::get_desk_correlation),
         )
-        .route("/api/desk/smc", get(routes::desk_smc::get_desk_smc))
         .route(
-            "/api/desk/smc-quant",
-            get(routes::desk_smc_quant::get_desk_smc_quant)
-                .post(routes::desk_smc_quant::post_desk_smc_quant),
+            "/api/desk/structure",
+            get(routes::desk_structure::get_desk_structure),
+        )
+        .route(
+            "/api/desk/structure-scan",
+            get(routes::desk_structure_scan::get_desk_structure_scan)
+                .post(routes::desk_structure_scan::post_desk_structure_scan),
         )
         .route(
             "/api/desk/signals",

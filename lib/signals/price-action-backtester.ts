@@ -947,7 +947,6 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
 
   // Setup Breakdown
   const setups: PriceActionSetupType[] = [
-    "smc_a_sequence",
     "liquidity_sweep_reversal",
     "trend_pullback",
     "false_breakout",

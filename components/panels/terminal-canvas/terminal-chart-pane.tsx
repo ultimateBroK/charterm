@@ -79,7 +79,7 @@ export function canonicalizeSmcUrl(symbol: string, timeframe: string, source: st
   const sym = symbol.trim().toUpperCase();
   const tf = normalizeTimeframe(timeframe);
   const src = source.trim().toLowerCase();
-  return `/api/desk/smc?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}&source=${encodeURIComponent(src)}`;
+  return `/api/desk/structure?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}&source=${encodeURIComponent(src)}`;
 }
 
 export type PanePriceReport = {

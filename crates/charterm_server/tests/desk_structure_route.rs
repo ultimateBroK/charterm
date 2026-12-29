@@ -6,7 +6,7 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 
 #[tokio::test]
-async fn desk_smc_returns_in_process_ict_analysis_and_mtf_confluence() {
+async fn desk_structure_returns_in_process_analysis_and_mtf_confluence() {
     let drizzle = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
     let main_db = MainDb::open_in_memory(&drizzle).unwrap();
     let candle_db = CandleDb::open_in_memory().unwrap();
@@ -67,7 +67,7 @@ async fn desk_smc_returns_in_process_ict_analysis_and_mtf_confluence() {
         .build()
         .unwrap()
         .get(format!(
-            "http://{addr}/api/desk/smc?symbol=XAUUSD&tf=h1&htfTimeframe=h4"
+            "http://{addr}/api/desk/structure?symbol=XAUUSD&tf=h1&htfTimeframe=h4"
         ))
         .send()
         .await

@@ -1,4 +1,4 @@
-use crate::ict_smc::IctBar;
+use crate::market_structure::IctBar;
 use std::collections::HashSet;
 use super::types::{CloseThird, PaBar, StructureBias};
 

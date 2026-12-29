@@ -53,7 +53,6 @@ pub fn parse_exec_model(raw: Option<&str>, fallback: ExecModel) -> ExecModel {
 
 pub fn parse_setup_type(raw: Option<&str>) -> Option<PaSetupType> {
     match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
-        Some("smc_a_sequence") => Some(PaSetupType::SmcASequence),
         Some("liquidity_sweep_reversal") => Some(PaSetupType::LiquiditySweepReversal),
         Some("trend_pullback") => Some(PaSetupType::TrendPullback),
         Some("false_breakout") => Some(PaSetupType::FalseBreakout),
@@ -70,7 +69,6 @@ pub fn setup_metadata(setup: &str) -> (&'static str, &'static str) {
         "liquidity_sweep_reversal" => ("Liquidity Sweep Reversal", "Quét thanh khoản đảo chiều"),
         "range_fade" => ("Range Fade", "Đánh biên đi ngang"),
         "false_breakout" => ("False Breakout", "Phá vỡ giả"),
-        "smc_a_sequence" => ("SMC A-Sequence", "Chuỗi A SMC chuẩn"),
         _ => ("No Qualified Setup", "Chưa có setup đạt chuẩn"),
     }
 }

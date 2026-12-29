@@ -42,7 +42,7 @@ pub struct SmcQuantPostBody {
 fn engine_ok_json(payload: serde_json::Value) -> Response {
     let mut resp = (StatusCode::OK, Json(payload)).into_response();
     resp.headers_mut().insert(
-        "X-SMC-Engine",
+        "X-Structure-Engine",
         HeaderValue::from_static("rust-in-process"),
     );
     resp
@@ -161,7 +161,7 @@ async fn run_quant_action(bars: Vec<Bar>, action: String, swing_len: usize, opts
     }
 }
 
-pub async fn get_desk_smc_quant(
+pub async fn get_desk_structure_scan(
     State(state): State<Arc<AppState>>,
     Query(q): Query<SmcQuantQuery>,
 ) -> Response {
@@ -190,7 +190,7 @@ pub async fn get_desk_smc_quant(
     run_quant_action(bars, action, swing_len, sanitize_backtest_opts(raw_opts)).await
 }
 
-pub async fn post_desk_smc_quant(
+pub async fn post_desk_structure_scan(
     State(state): State<Arc<AppState>>,
     Json(body): Json<SmcQuantPostBody>,
 ) -> Response {

@@ -4,7 +4,7 @@ use std::os::raw::c_char;
 use serde::Serialize;
 
 use crate::ffi_binary::BAR_STRIDE;
-use crate::ict_smc::format_iso_utc;
+use crate::market_structure::format_iso_utc;
 use crate::price_action::round_dec;
 
 #[derive(Clone, Copy)]

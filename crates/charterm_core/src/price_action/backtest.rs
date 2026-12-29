@@ -465,7 +465,6 @@ pub fn run_pa_backtest(
         by_setup.entry(t.setup).or_default().push(t);
     }
     let setups = [
-        PaSetupType::SmcASequence,
         PaSetupType::LiquiditySweepReversal,
         PaSetupType::TrendPullback,
         PaSetupType::FalseBreakout,
