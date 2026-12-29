@@ -312,7 +312,7 @@ export function DeskDisplayDeck({
                     <span aria-hidden className="size-1.5 rounded-full bg-current" />
                     {FEED_STATUS_LABELS[dataQuality.status][isVi ? 0 : 1]}
                   </span>
-                  <span className="font-mono text-caption text-foreground">{shortSource} · {dataQuality.symbol}</span>
+                  <span className="font-mono text-caption text-foreground">{shortSource} / {dataQuality.symbol}</span>
                 </div>
                 <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 text-caption font-mono tabular-nums">
                 <div>
@@ -459,7 +459,7 @@ export function DeskDisplayDeck({
                 </div>
                 <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">
                   {discovered.mt5Account
-                    ? `#${discovered.mt5Account.login} · $${discovered.mt5Account.balance.toFixed(2)} · ${discovered.mt5Account.broker}`
+                    ? `#${discovered.mt5Account.login}, $${discovered.mt5Account.balance.toFixed(2)}, ${discovered.mt5Account.broker}`
                     : isVi
                       ? "Chưa kết nối MT5 trên máy này"
                       : "No local MT5 connection"}
@@ -501,7 +501,7 @@ export function DeskDisplayDeck({
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-xs font-semibold text-foreground [overflow-wrap:anywhere]">
-                        Propr · {safeLabel}
+                        Propr: {safeLabel}
                         {safePhase ? ` (${safePhase})` : ""}
                       </span>
                       <Badge
@@ -514,7 +514,7 @@ export function DeskDisplayDeck({
                       </Badge>
                     </div>
                     <p className="font-mono text-micro text-muted-foreground [overflow-wrap:anywhere]">
-                      ${acc.balance.toFixed(2)} {safeCurrency} · DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
+                      ${acc.balance.toFixed(2)} {safeCurrency}, DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
                     </p>
                   </div>
                   {isSelected && <CheckIcon className="size-3.5 text-bull shrink-0 mt-0.5" />}

@@ -240,9 +240,7 @@ const DIALOG_WIDTH: Record<CommandVariant, string> = {
   inline: 'max-w-[40rem]',
 };
 
-/* -------------------------------------------------------------------------- */
-/* Matching                                                                   */
-/* -------------------------------------------------------------------------- */
+/* Matching */
 
 function textOf(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -263,9 +261,7 @@ function haystackOf(props: CommandItemProps) {
   return [props.textValue ?? textOf(props.children), textOf(props.subtitle), textOf(props.kind), ...(props.keywords ?? [])].join(' ');
 }
 
-/* -------------------------------------------------------------------------- */
-/* Root                                                                       */
-/* -------------------------------------------------------------------------- */
+/* Root */
 
 interface Registered {
   title: ReactNode;
@@ -412,9 +408,7 @@ function CommandRoot({
 }
 CommandRoot.displayName = 'Command';
 
-/* -------------------------------------------------------------------------- */
-/* Field                                                                      */
-/* -------------------------------------------------------------------------- */
+/* Field */
 
 function SearchGlyph() {
   return (
@@ -499,9 +493,7 @@ function CommandInputAction({ keys, className, children, type = 'button', ...pro
 }
 CommandInputAction.displayName = 'Command.InputAction';
 
-/* -------------------------------------------------------------------------- */
-/* List                                                                       */
-/* -------------------------------------------------------------------------- */
+/* List */
 
 export interface CommandListProps extends ComponentProps<'div'> {}
 
@@ -724,9 +716,7 @@ function CommandSeparator({ className, ...props }: CommandSeparatorProps) {
 }
 CommandSeparator.displayName = 'Command.Separator';
 
-/* -------------------------------------------------------------------------- */
-/* Footer                                                                     */
-/* -------------------------------------------------------------------------- */
+/* Footer */
 
 export interface CommandFooterProps extends ComponentProps<'div'> {
   /** What sits at the start of the bar: where the launcher is, or a hint. */
@@ -781,9 +771,7 @@ function CommandFooterDivider() {
 }
 CommandFooterDivider.displayName = 'Command.FooterDivider';
 
-/* -------------------------------------------------------------------------- */
-/* Dialog                                                                     */
-/* -------------------------------------------------------------------------- */
+/* Dialog */
 
 function isApple() {
   return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -905,9 +893,7 @@ function CommandDialog({
 }
 CommandDialog.displayName = 'Command.Dialog';
 
-/* -------------------------------------------------------------------------- */
-/* Previews                                                                   */
-/* -------------------------------------------------------------------------- */
+/* Previews */
 
 /** Holds what each item previews, for the `split` layout. One per `Command`. */
 function PreviewStore({ children }: { children: ReactNode }) {

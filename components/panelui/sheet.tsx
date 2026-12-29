@@ -891,7 +891,7 @@ function CloseButton({ className, 'aria-label': label = 'Close', ...props }: Com
   return <Drawer.Close {...shared}>{glyph}</Drawer.Close>;
 }
 
-/* ----------------------------------------------------------------- slides */
+/* Slides */
 
 interface SlidesContextValue {
   snap: boolean;

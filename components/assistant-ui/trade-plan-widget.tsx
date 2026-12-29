@@ -144,7 +144,7 @@ function TradePlanLadder({
       <div className="grid gap-1 font-mono text-micro tabular-nums text-muted-foreground pt-0.5">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {buyScenario?.entry !== undefined ? (
-            <span className={cn("inline-flex items-center gap-1.5", showBuy ? "text-bull" : "opacity-45")}>
+            <span className={cn("inline-flex items-center gap-1.5", showBuy ? "text-bull" : "opacity-60")}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-bull shrink-0" />
               <span>
                 BUY {formatPlanPrice(spec.symbol, buyScenario.entry)} / SL {formatPlanPrice(spec.symbol, buyScenario.sl!)}
@@ -152,7 +152,7 @@ function TradePlanLadder({
             </span>
           ) : null}
           {sellScenario?.entry !== undefined ? (
-            <span className={cn("inline-flex items-center gap-1.5", showSell ? "text-bear" : "opacity-45")}>
+            <span className={cn("inline-flex items-center gap-1.5", showSell ? "text-bear" : "opacity-60")}>
               <span aria-hidden="true" className="size-1.5 rounded-full bg-bear shrink-0" />
               <span>
                 SELL {formatPlanPrice(spec.symbol, sellScenario.entry)} / SL {formatPlanPrice(spec.symbol, sellScenario.sl!)}
@@ -173,6 +173,7 @@ function TradePlanLadder({
 function ScenarioCard({
   symbol,
   balance,
+  balanceIsDefault,
   riskPct,
   scenario,
   highlighted,
@@ -180,6 +181,7 @@ function ScenarioCard({
 }: {
   symbol: string;
   balance: number;
+  balanceIsDefault?: boolean;
   riskPct: number;
   scenario: TradePlanScenario;
   highlighted: boolean;
@@ -207,7 +209,7 @@ function ScenarioCard({
     scenario.sl !== undefined ? formatPlanPrice(symbol, scenario.sl) : "—";
   const tpText =
     scenario.tp.length > 0
-      ? scenario.tp.map((p) => formatPlanPrice(symbol, p)).join(" · ")
+      ? scenario.tp.map((p) => formatPlanPrice(symbol, p)).join(", ")
       : "—";
   const rrText =
     metrics && metrics.rr.length > 0
@@ -293,7 +295,8 @@ function ScenarioCard({
 
         <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-border/40">
           <dt className="font-sans text-muted-foreground">
-            Lot ({formatCompactBalance(balance)})
+            Lot ({formatCompactBalance(balance)}
+            {balanceIsDefault ? (isVi ? " mô phỏng" : " sim") : ""})
           </dt>
           <dd className="text-right font-semibold text-foreground">
             {metrics ? (
@@ -344,7 +347,7 @@ export const TradePlanWidget: FC<SyntaxHighlighterProps> = memo(function TradePl
           className="my-3 rounded-xl border border-border bg-card px-3.5 py-2.5 text-caption text-muted-foreground"
         >
           <summary className="cursor-pointer font-medium text-foreground focus-visible:outline-2 focus-visible:outline-primary">
-            {isVi ? "Không thể hiển thị thẻ kế hoạch · xem JSON gốc" : "Could not render trade plan · view raw JSON"}
+            {isVi ? "Không thể hiển thị thẻ kế hoạch (xem JSON gốc)" : "Could not render trade plan (view raw JSON)"}
           </summary>
           <pre className="mt-2 overflow-x-auto rounded-lg bg-muted/35 p-2.5 font-mono text-micro text-foreground">
             {trimmed}
@@ -503,6 +506,7 @@ export const TradePlanWidget: FC<SyntaxHighlighterProps> = memo(function TradePl
                 key={`${scenario.side}-${idx}`}
                 symbol={spec.symbol}
                 balance={spec.balance}
+                balanceIsDefault={spec.balanceIsDefault}
                 riskPct={activeRisk}
                 scenario={scenario}
                 highlighted={focus !== "ALL" && focus === scenario.side}

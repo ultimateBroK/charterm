@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark light">
-<title>Mất tín hiệu · Charterm</title>
+<title>Mất tín hiệu - Charterm</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script>
   (() => {
@@ -121,7 +121,7 @@
     gap: clamp(28px, 4vw, 44px);
   }
 
-  /* ---------- Top Instrument Rail ---------- */
+  /* Top Instrument Rail */
   .rail {
     display: flex;
     flex-wrap: wrap;
@@ -289,7 +289,7 @@
     }
   }
 
-  /* ---------- Main Asymmetric Stage ---------- */
+  /* Main Asymmetric Stage */
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -583,7 +583,7 @@
     color: var(--faint);
   }
 
-  /* ---------- Bottom Unified Reference Dock ---------- */
+  /* Bottom Unified Reference Dock */
   .desk-dock {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -977,7 +977,6 @@
       <div class="rail-right">
         <div id="clocks-wrap" class="clocks" aria-label="Đồng hồ thị trường">
           <span>UTC<b id="clock-utc">--:--:--</b></span>
-          <span class="meta-sep" aria-hidden="true">·</span>
           <span>ICT<b id="clock-ict">--:--:--</b></span>
         </div>
         <span class="rail-sep rail-sep-right" aria-hidden="true"></span>
@@ -1003,7 +1002,6 @@
       <section class="hero-copy" aria-labelledby="offline-heading">
         <div class="meta-line">
           <span><span id="meta-halted-label">Ngắt lúc</span> <strong id="meta-halted-time">--:--:--</strong></span>
-          <span class="meta-sep" aria-hidden="true">·</span>
           <span><span id="meta-elapsed-label">Đã qua</span> <strong id="meta-elapsed-time">00:00</strong></span>
         </div>
 
@@ -1034,14 +1032,14 @@
           <span class="scope-title-wrap">
             <span class="scope-dot" aria-hidden="true"></span>
             <span id="scope-title" class="scope-title">Băng nến mẫu</span>
-            <span id="scope-subtitle" class="scope-tag">· Tạm dừng</span>
+            <span id="scope-subtitle" class="scope-tag">(Tạm dừng)</span>
           </span>
-          <span id="scope-readout">T-0 · Ngắt luồng</span>
+          <span id="scope-readout">T-0: Ngắt luồng</span>
         </div>
         <div class="scope-canvas-wrap">
           <canvas id="tape-canvas" role="img" aria-label="Biểu đồ nến mẫu tạm dừng chuyển sang đường phẳng khi mất tín hiệu"></canvas>
         </div>
-        <figcaption id="scope-foot" class="scope-foot">Rê chuột để soi từng nến · Nhấn vào khung hoặc phím R để dò tín hiệu</figcaption>
+        <figcaption id="scope-foot" class="scope-foot">Rê chuột để soi từng nến. Nhấn vào khung hoặc phím R để dò tín hiệu.</figcaption>
       </figure>
     </main>
 
@@ -1071,7 +1069,7 @@
         <div class="pane-head">
           <div class="pane-title-wrap">
             <h2 id="calc-title" class="pane-title">Tính nhanh rủi ro</h2>
-            <span id="calc-note" class="pane-sub">FX · $10/pip</span>
+            <span id="calc-note" class="pane-sub">FX ($10/pip)</span>
           </div>
           <div class="preset-group" role="group" aria-label="Risk presets">
             <button type="button" class="preset-btn" data-risk="0.25" aria-pressed="false">0.25%</button>
@@ -1124,7 +1122,7 @@
 
       const I18N = {
         vi: {
-          pageTitle: "Mất tín hiệu · Charterm",
+          pageTitle: "Mất tín hiệu - Charterm",
           clocksAria: "Đồng hồ thị trường",
           themeAria: "Đổi giao diện sáng/tối",
           deskAria: "Công cụ tham chiếu ngoại tuyến",
@@ -1143,24 +1141,24 @@
           passiveOffline: "Thiết bị đang ngoại tuyến. Kiểm tra Wi-Fi hoặc mạng di động.",
           probing: "Đang gửi gói kiểm tra tới Charterm...",
           recovered: (ms) => "Đã khôi phục kết nối (" + ms + "ms). Đang mở lại Charterm...",
-          failed: (n, time, reason) => "Lần thử #" + n + " lúc " + time + " thất bại — " + reason + ".",
+          failed: (n, time, reason) => "Lần thử #" + n + " lúc " + time + " thất bại: " + reason + ".",
           reasonServer: "máy chủ chưa phản hồi",
           reasonOffline: "thiết bị ngoại tuyến",
           scopeTitle: "Băng nến mẫu",
-          scopeSubtitle: "· Tạm dừng",
-          scopeIdle: "T-0 · Ngắt luồng",
+          scopeSubtitle: "(Tạm dừng)",
+          scopeIdle: "T-0: Ngắt luồng",
           scopeBull: "Nến tăng",
           scopeBear: "Nến giảm",
           scopeVoid: "Vùng trống tín hiệu",
-          scopeFoot: "Rê chuột để soi từng nến · Nhấn vào khung hoặc phím R để dò tín hiệu",
+          scopeFoot: "Rê chuột để soi từng nến. Nhấn vào khung hoặc phím R để dò tín hiệu.",
           haltTag: "NGẮT",
           voidTick: "TRỐNG",
           sessionsTitle: "Phiên thị trường",
-          weekendClosed: "Cuối tuần · Đóng",
-          sessionsOpen: (names) => "Mở: " + names.join(" · "),
+          weekendClosed: "Cuối tuần, đóng",
+          sessionsOpen: (names) => "Mở: " + names.join(", "),
           sessionsHandover: "Chuyển giao phiên",
           calcTitle: "Tính nhanh rủi ro",
-          calcNote: "FX · $10/pip",
+          calcNote: "FX ($10/pip)",
           lblBalance: "Vốn",
           lblRisk: "Rủi ro",
           lblSl: "Cắt lỗ",
@@ -1169,7 +1167,7 @@
           lotUnit: "lot",
         },
         en: {
-          pageTitle: "Signal Lost · Charterm",
+          pageTitle: "Signal Lost - Charterm",
           clocksAria: "Market clocks",
           themeAria: "Toggle light/dark theme",
           deskAria: "Offline reference tools",
@@ -1188,24 +1186,24 @@
           passiveOffline: "Device is offline. Check Wi-Fi or mobile data.",
           probing: "Sending health probe to Charterm...",
           recovered: (ms) => "Connection restored (" + ms + "ms). Reopening Charterm...",
-          failed: (n, time, reason) => "Attempt #" + n + " at " + time + " failed — " + reason + ".",
+          failed: (n, time, reason) => "Attempt #" + n + " at " + time + " failed: " + reason + ".",
           reasonServer: "server unresponsive",
           reasonOffline: "device offline",
           scopeTitle: "Sample tape",
-          scopeSubtitle: "· Paused",
-          scopeIdle: "T-0 · Feed halted",
+          scopeSubtitle: "(Paused)",
+          scopeIdle: "T-0: Feed halted",
           scopeBull: "Bull bar",
           scopeBear: "Bear bar",
           scopeVoid: "Signal void",
-          scopeFoot: "Hover to inspect bars · Click chart or press R to probe signal",
+          scopeFoot: "Hover to inspect bars. Click chart or press R to probe signal.",
           haltTag: "HALT",
           voidTick: "VOID",
           sessionsTitle: "Market sessions",
-          weekendClosed: "Weekend · Closed",
-          sessionsOpen: (names) => "Open: " + names.join(" · "),
+          weekendClosed: "Weekend, closed",
+          sessionsOpen: (names) => "Open: " + names.join(", "),
           sessionsHandover: "Session handover",
           calcTitle: "Quick risk calc",
-          calcNote: "FX · $10/pip",
+          calcNote: "FX ($10/pip)",
           lblBalance: "Balance",
           lblRisk: "Risk",
           lblSl: "Stop loss",
@@ -1304,7 +1302,7 @@
         };
       }
 
-      /* ---------- Theme Toggle ---------- */
+      /* Theme Toggle */
       function toggleTheme() {
         const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
         document.documentElement.dataset.theme = next;
@@ -1317,7 +1315,7 @@
       }
       elThemeBtn.addEventListener("click", toggleTheme);
 
-      /* ---------- Clocks & FX Sessions ---------- */
+      /* Clocks & FX Sessions */
       const SESSIONS = [
         { name: "Sydney", start: 22, end: 7 },
         { name: "Tokyo", start: 0, end: 9 },
@@ -1393,7 +1391,7 @@
         renderSessions(now);
       }
 
-      /* ---------- Quick Risk & Lot Calc ---------- */
+      /* Quick Risk & Lot Calc */
       function parsePos(raw) {
         if (typeof raw !== "string") return NaN;
         const n = Number(raw.trim().replace(",", "."));
@@ -1438,7 +1436,7 @@
         });
       });
 
-      /* ---------- Interactive Frozen Candlestick -> Signal Void Scope ---------- */
+      /* Interactive Frozen Candlestick -> Signal Void Scope */
       const CANDLES = [
         [0.31, 0.37, 0.25, 0.35],
         [0.35, 0.42, 0.32, 0.40],
@@ -1720,7 +1718,7 @@
           const barNum = CANDLES.length - idx - 1;
           const label = barNum === 0 ? "T-0" : "T-" + pad2(barNum);
           const isBull = CANDLES[idx][3] >= CANDLES[idx][0];
-          elScopeReadout.textContent = label + " · " + (isBull ? dict.scopeBull : dict.scopeBear);
+          elScopeReadout.textContent = label + ": " + (isBull ? dict.scopeBull : dict.scopeBear);
         } else {
           elScopeReadout.textContent = dict.scopeVoid;
         }
@@ -1782,7 +1780,7 @@
         window.addEventListener("resize", drawScope);
       }
 
-      /* ---------- Reconnection Probing ---------- */
+      /* Reconnection Probing */
       let isProbing = false;
       let attemptCount = 0;
       let autoEnabled = false;

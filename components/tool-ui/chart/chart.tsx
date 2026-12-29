@@ -87,7 +87,7 @@ export const Chart = memo(function Chart({
     });
   }, [data, xKey, series]);
 
-  /** Auto domain for numeric series — prevents flat charts (e.g. XAUUSD ~4000 with Y from 0). */
+  /** Auto domain for numeric series; prevents flat charts (e.g. XAUUSD ~4000 with Y from 0). */
   const yDomain = useMemo((): [number, number] | undefined => {
     let min = Infinity;
     let max = -Infinity;

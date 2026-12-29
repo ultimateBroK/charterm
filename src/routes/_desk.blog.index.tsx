@@ -11,7 +11,7 @@ const BlogHubPage = lazy(() =>
 export const Route = createFileRoute("/_desk/blog/")({
   head: () => ({
     meta: [
-      { title: "Khảo Cứu & Blog | Charterm" },
+      { title: "Khảo Cứu & Blog - Charterm" },
       {
         name: "description",
         content:

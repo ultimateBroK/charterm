@@ -783,8 +783,8 @@ export const ProprTpSlEditor = memo(function ProprTpSlEditor({
   const isPos = variant === "position";
   const isCompact = !isPos;
   const numericInputClass = isCompact
-    ? "h-5! px-0! font-sans text-body font-semibold tabular-nums tracking-tight text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60"
-    : "h-5! px-0! font-mono text-xs font-semibold tabular-nums text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/60";
+    ? "h-5! px-0! font-sans text-body font-semibold tabular-nums tracking-tight text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+    : "h-5! px-0! font-mono text-xs font-semibold tabular-nums text-foreground placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75";
   const shouldReduceMotion = useReducedMotion();
   const smoothEase: [number, number, number, number] = [0.22, 1, 0.36, 1];
 

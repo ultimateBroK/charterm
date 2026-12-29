@@ -256,8 +256,8 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                 className="relative flex flex-col gap-0.5 pl-4 pr-1.5 py-1.5 -mx-0.5 rounded-md hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/60 transition-colors"
                                 title={
                                   isVi
-                                    ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`
-                                    : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
+                                    ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"}, Kỳ trước: ${ev.previous || "--"}${ev.actual ? `, Thực tế: ${ev.actual}` : ""}`
+                                    : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"}, Previous: ${ev.previous || "--"}${ev.actual ? `, Actual: ${ev.actual}` : ""}`
                                 }
                               >
                                 <span
@@ -305,8 +305,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
                                           <span className="font-mono tabular-nums font-semibold">{ev.actual}</span>
                                         </span>
                                         {ev.forecast && (
-                                          <span className="opacity-85">
-                                            {" · "}
+                                          <span className="opacity-85 ml-2">
                                             {isVi ? "DB: " : "Fcst: "}
                                             <span className="font-mono tabular-nums">{ev.forecast}</span>
                                           </span>

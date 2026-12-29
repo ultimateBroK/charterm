@@ -220,14 +220,14 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               {rLabel}
             </span>
           ) : (
-            <span className="text-muted-foreground/70">
+            <span className="text-muted-foreground">
               {m.hasSl ? "SL" : isVi ? "Không SL" : "No SL"}
             </span>
           )}
           {tpLabel ? (
             <span className="text-muted-foreground">{tpLabel}</span>
           ) : (
-            <span className="text-muted-foreground/60">
+            <span className="text-muted-foreground">
               {isVi ? "Mở TP" : "Open TP"}
             </span>
           )}
@@ -293,11 +293,10 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                   {proTpLabel}
                 </span>
               ) : (
-                <span className="text-muted-foreground/70">{openTpText}</span>
+                <span className="text-muted-foreground">{openTpText}</span>
               )}
               {m.plannedRr !== null && (
-                <span className="text-muted-foreground">
-                  <span className="sm:hidden text-muted-foreground/50 mr-1.5" aria-hidden="true">·</span>
+                <span className="text-muted-foreground ml-1.5 sm:ml-0">
                   1:{m.plannedRr.toFixed(1)}
                 </span>
               )}
@@ -317,7 +316,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
         ) : (
           <div className="relative h-4 flex items-center">
             <div className="h-[3px] w-full rounded-full bg-border/50" />
-            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground/75">
+            <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground">
               {unbracketedText}
             </span>
           </div>
@@ -332,11 +331,11 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 : undefined
             }
           >
-            <span className={cn("font-semibold", m.hasSl ? "text-bear" : "text-muted-foreground/50")}>
+            <span className={cn("font-semibold", m.hasSl ? "text-bear" : "text-muted-foreground")}>
               {slText} {formatPx(position.sl)}
             </span>
             {(estSlPnl !== null || slDistLabel) && (
-              <span className="text-muted-foreground">
+              <span className="inline-flex items-baseline gap-1 text-muted-foreground">
                 ({estSlPnl !== null && (
                   <span className={estSlPnl >= 0 ? "text-bull/85" : "text-bear/85"}>
                     {formatEstimatedPnlUsd(estSlPnl)}
@@ -344,7 +343,6 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 )}
                 {slDistLabel && (
                   <span className={estSlPnl !== null ? "hidden sm:inline" : undefined}>
-                    {estSlPnl !== null ? " · " : ""}
                     {slDistLabel}
                   </span>
                 )})
@@ -359,11 +357,11 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 : undefined
             }
           >
-            <span className={cn("font-semibold", m.hasTp ? "text-bull" : "text-muted-foreground/50")}>
+            <span className={cn("font-semibold", m.hasTp ? "text-bull" : "text-muted-foreground")}>
               {tpText} {formatPx(position.tp)}
             </span>
             {(estTpPnl !== null || tpDistLabel) && (
-              <span className="text-muted-foreground">
+              <span className="inline-flex items-baseline gap-1 text-muted-foreground">
                 ({estTpPnl !== null && (
                   <span className={estTpPnl >= 0 ? "text-bull/85" : "text-bear/85"}>
                     {formatEstimatedPnlUsd(estTpPnl)}
@@ -371,7 +369,6 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 )}
                 {tpDistLabel && (
                   <span className={estTpPnl !== null ? "hidden sm:inline" : undefined}>
-                    {estTpPnl !== null ? " · " : ""}
                     {tpDistLabel}
                   </span>
                 )})
@@ -403,7 +400,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
 
   const rrMetricNode =
     m.plannedRr !== null ? (
-      <span className="text-micro text-muted-foreground/80">
+      <span className="text-micro text-muted-foreground">
         {fullLabels ? (isVi ? "Tỷ lệ " : "Ratio ") : ""}1:{m.plannedRr.toFixed(1)}
       </span>
     ) : null;
@@ -422,7 +419,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       {tpLabel}
     </span>
   ) : (
-    <span className="text-micro text-muted-foreground/70">
+    <span className="text-micro text-muted-foreground">
       {openTpText}
     </span>
   );
@@ -465,7 +462,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       ) : (
         <div className="relative h-3 flex items-center">
           <div className="h-[3px] w-full rounded-full bg-border/45" />
-          <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground/70 tracking-wider">
+          <span className="absolute left-1/2 -translate-x-1/2 px-2 bg-card font-mono text-micro text-muted-foreground tracking-wider">
             {unbracketedText}
           </span>
         </div>
@@ -474,7 +471,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       {/* Bottom Anchor Prices + Estimated PnL + Distance: SL left | TP right */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-micro tabular-nums leading-none">
         <span
-          className="inline-flex items-center gap-1 text-muted-foreground/80 min-w-0"
+          className="inline-flex items-center gap-1 text-muted-foreground min-w-0"
           title={
             estSlPnl !== null
               ? `${isVi ? "Ước tính khi chạm Cắt lỗ" : "Est. Profit/Loss at Stop Loss"}: ${formatEstimatedPnlUsd(estSlPnl)}`
@@ -482,7 +479,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
           }
         >
           <span className="text-micro tracking-wide text-bear/80">{slText}</span>
-          <span className={cn("font-medium", m.hasSl ? "text-bear/95" : "text-muted-foreground/50")}>
+          <span className={cn("font-medium", m.hasSl ? "text-bear/95" : "text-muted-foreground")}>
             {formatPx(position.sl)}
           </span>
           {estSlPnl !== null && (
@@ -496,11 +493,11 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
             </span>
           )}
           {fullLabels && slDistLabel && (
-            <span className="text-muted-foreground/65">· {slDistLabel}</span>
+            <span className="text-muted-foreground">{slDistLabel}</span>
           )}
         </span>
         <span
-          className="inline-flex items-center gap-1 text-muted-foreground/80 min-w-0 ml-auto"
+          className="inline-flex items-center gap-1 text-muted-foreground min-w-0 ml-auto"
           title={
             estTpPnl !== null
               ? `${isVi ? "Ước tính khi chạm Chốt lời" : "Est. Profit/Loss at Take Profit"}: ${formatEstimatedPnlUsd(estTpPnl)}`
@@ -508,7 +505,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
           }
         >
           <span className="text-micro tracking-wide text-bull/80">{tpText}</span>
-          <span className={cn("font-medium", m.hasTp ? "text-bull/95" : "text-muted-foreground/50")}>
+          <span className={cn("font-medium", m.hasTp ? "text-bull/95" : "text-muted-foreground")}>
             {formatPx(position.tp)}
           </span>
           {estTpPnl !== null && (
@@ -522,7 +519,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
             </span>
           )}
           {fullLabels && tpDistLabel && (
-            <span className="text-muted-foreground/65">· {tpDistLabel}</span>
+            <span className="text-muted-foreground">{tpDistLabel}</span>
           )}
         </span>
       </div>

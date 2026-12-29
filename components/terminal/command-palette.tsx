@@ -9,6 +9,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Command } from "@/components/panelui/command";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { getBrand } from "@/lib/brand";
+import { BLOG_POST_TITLES } from "@/lib/blog/post-titles";
 import { useI18n } from "@/lib/i18n";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { DEFAULT_FOREX_DATA_SOURCE, dataSourceLabel } from "@/lib/forex/data-source";
@@ -46,6 +47,7 @@ export function CommandPalette({
   const deskCtx = useDeskContext();
   const dataSource = useDemo() ? "gate" : deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
   const { symbols: sourceSymbols } = useSourceSymbols(dataSource, isOpen);
+  const essayCount = Object.keys(BLOG_POST_TITLES).length;
 
   return (
     <Command.Dialog
@@ -72,8 +74,8 @@ export function CommandPalette({
               icon={<BookOpenIcon className="size-4" />}
               subtitle={
                 isVi
-                  ? "21 bài chuyên khảo cấu trúc thị trường, AI và thể chế"
-                  : "21 research essays on market structure, AI, and macro"
+                  ? `${essayCount} bài chuyên khảo cấu trúc thị trường, AI và thể chế`
+                  : `${essayCount} research essays on market structure, AI, and macro`
               }
               kind="Hub"
               keywords={["blog", "articles", "research", "khao cuu", "bai viet"]}
@@ -108,8 +110,8 @@ export function CommandPalette({
           <Command.Group
             heading={
               isVi
-                ? `Cặp tiền & Tài sản · ${dataSourceLabel(dataSource)} (${sourceSymbols.length})`
-                : `Instruments · ${dataSourceLabel(dataSource)} (${sourceSymbols.length})`
+                ? `Cặp tiền & Tài sản (${dataSourceLabel(dataSource)}, ${sourceSymbols.length})`
+                : `Instruments (${dataSourceLabel(dataSource)}, ${sourceSymbols.length})`
             }
           >
             {sourceSymbols.map((inst) => {
@@ -121,7 +123,7 @@ export function CommandPalette({
                   icon={<ActivityIcon className="size-4" />}
                   subtitle={
                     inst.providerSymbol && inst.providerSymbol !== displaySym
-                      ? `${inst.providerSymbol} · Decimals: ${inst.decimals}`
+                      ? `${inst.providerSymbol}, Decimals: ${inst.decimals}`
                       : `Decimals: ${inst.decimals}`
                   }
                   kind={inst.assetClass.toUpperCase()}
@@ -137,7 +139,7 @@ export function CommandPalette({
                     onClose();
                   }}
                 >
-                  {`${displaySym} — ${inst.label}`}
+                  {`${displaySym}: ${inst.label}`}
                 </Command.Item>
               );
             })}
@@ -150,7 +152,7 @@ export function CommandPalette({
           </Command.Empty>
         </Command.List>
 
-        <Command.Footer lead={`${getBrand().name} · ${isVi ? "Bảng lệnh" : "Launcher"}`}>
+        <Command.Footer lead={`${getBrand().name}: ${isVi ? "Bảng lệnh" : "Launcher"}`}>
           <Command.FooterAction keys={["↑", "↓"]}>
             {isVi ? "Di chuyển" : "Navigate"}
           </Command.FooterAction>

@@ -119,26 +119,26 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
     switch (currentPhase) {
       case "phase1":
         return {
-          label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
+          label: isVi ? "Phase 1: Đánh giá" : "Phase 1: Evaluation",
           shortLabel: "P1",
           variant: "outline" as const,
         };
       case "phase2":
         return {
-          label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
+          label: isVi ? "Phase 2: Xác minh" : "Phase 2: Verification",
           shortLabel: "P2",
           variant: "outline" as const,
         };
       case "phase3":
         return {
-          label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
+          label: isVi ? "Phase 3: Thử thách 3" : "Phase 3: Challenge 3",
           shortLabel: "P3",
           variant: "outline" as const,
         };
       case "funded":
       default:
         return {
-          label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
+          label: isVi ? "Funded: Tài khoản thật" : "Funded: Live",
           shortLabel: "LIVE",
           variant: "secondary" as const,
         };
@@ -196,7 +196,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         ...currentConfig,
         phase: targetPhase,
         profitTargetPercent: targetPct,
-        presetName: `${activeModel?.name || currentConfig.firm} · ${phaseLabel}`,
+        presetName: `${activeModel?.name || currentConfig.firm} - ${phaseLabel}`,
         customProfitTargetAmount: null,
         customProfitTargetPercent: null,
       };
@@ -216,8 +216,8 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         id: "phase1",
         label: "P1",
         tooltip: isVi
-          ? "Phase 1 · Đánh giá (Evaluation)"
-          : "Phase 1 · Evaluation",
+          ? "Phase 1: Đánh giá (Evaluation)"
+          : "Phase 1: Evaluation",
       },
       ...(totalSteps >= 2
         ? [
@@ -225,8 +225,8 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               id: "phase2" as RiskPhaseId,
               label: "P2",
               tooltip: isVi
-                ? "Phase 2 · Xác minh (Verification)"
-                : "Phase 2 · Verification",
+                ? "Phase 2: Xác minh (Verification)"
+                : "Phase 2: Verification",
             },
           ]
         : []),
@@ -235,7 +235,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             {
               id: "phase3" as RiskPhaseId,
               label: "P3",
-              tooltip: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
+              tooltip: isVi ? "Phase 3: Thử thách 3" : "Phase 3: Challenge 3",
             },
           ]
         : []),
@@ -243,8 +243,8 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         id: "funded",
         label: "Funded",
         tooltip: isVi
-          ? "Funded · Tài khoản thật (Live / Cấp vốn)"
-          : "Funded · Live Account",
+          ? "Funded: Tài khoản thật (Live / Cấp vốn)"
+          : "Funded: Live Account",
       },
     ];
 
@@ -255,7 +255,6 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
           <span className="text-foreground font-semibold tracking-tight whitespace-nowrap">
             {isVi ? "Tài khoản" : "Account"}
           </span>
-          <span className="text-muted-foreground/50 text-micro" aria-hidden="true">·</span>
           <span
             className="font-normal text-micro text-muted-foreground/85 truncate"
             title={brokerName}
@@ -379,7 +378,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
           <div className="flex flex-col min-w-0">
             <span
               className="font-semibold text-foreground text-xs leading-tight tracking-tight truncate"
-              title={`${firmName} · ${modelDisplayName}`}
+              title={`${firmName} (${modelDisplayName})`}
             >
               {firmName}
             </span>

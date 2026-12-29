@@ -163,7 +163,7 @@ function ToolGroupTrigger({
   const variant = useContext(ToolGroupVariantContext);
   const label = `${count} ${count === 1 ? t.chat.toolCallsSingular : t.chat.toolCallsPlural}`;
   const resolvedStatus: ToolGroupStatus = active ? "running" : (status ?? "complete");
-  const toolSummary = summaries?.join(" · ") || summarizeToolNames(toolNames);
+  const toolSummary = summaries?.join(", ") || summarizeToolNames(toolNames);
   const durationText = formatToolGroupDuration(durationMs);
   const statusLabel =
     resolvedStatus === "running"

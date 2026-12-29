@@ -147,10 +147,10 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     id: "audio-voice",
     deck: "audio",
     sectionId: "audio-mt5",
-    titleVi: "Giọng đọc AI (Kokoro / Piper TTS)",
-    titleEn: "AI Voice Callout (Kokoro / Piper TTS)",
+    titleVi: "Giọng đọc (Kokoro / Piper TTS)",
+    titleEn: "Voice Callout (Kokoro / Piper TTS)",
     hintVi: "Đọc sự kiện, giá khớp, TP/SL và lãi lỗ offline 100%",
-    hintEn: "Offline neural voice callout with price, TP/SL, and P/L",
+    hintEn: "Offline voice callout with price, TP/SL, and P/L",
     keywords: ["voice", "tts", "kokoro", "piper", "speech", "speed", "giong doc", "toc do", "callout", "offline"],
   },
   {

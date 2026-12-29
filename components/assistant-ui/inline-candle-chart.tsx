@@ -9,6 +9,7 @@ import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { Tabs } from "@/components/panelui/tabs";
 import {
   computeSmartYDomain,
+  isCurrentPriceLabel,
   mapSpecToChartOverlays,
   parseInlineChartSpec,
   resolveChartSteps,
@@ -87,7 +88,7 @@ function LevelsFallbackCard({
     <div className={cn("my-2 rounded-xl p-3.5 text-xs", FROSTED_CARD_SURFACE)}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="font-semibold text-foreground">
-          {spec.symbol} · {spec.tf.toUpperCase()}
+          {spec.symbol} {spec.tf.toUpperCase()}
         </span>
         {note ? <span className="text-muted-foreground">{note}</span> : null}
       </div>
@@ -331,11 +332,19 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     [activeStep],
   );
 
+  // Filter out AI-emitted "Current"/"Giá" rows whenever live lastClose is available
+  // so the UI-injected live price is the single source of truth across plot and ladder.
+  const cleanSpecLevels = useMemo(() => {
+    if (!spec) return [];
+    if (lastClose === null) return spec.levels;
+    return spec.levels.filter((l) => !isCurrentPriceLabel(l.label));
+  }, [spec, lastClose]);
+
   const { stepLevels, stepBands, stepMarkers } = useMemo(() => {
     if (!spec) return { stepLevels: [], stepBands: [], stepMarkers: [] };
     if (!activeStep) {
       return {
-        stepLevels: spec.levels,
+        stepLevels: cleanSpecLevels,
         stepBands: spec.bands,
         stepMarkers: compactMarkers,
       };
@@ -344,8 +353,8 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     const stepPos = activeStepIdx ?? 0;
     const filteredLevels =
       stepHighlightSet.size > 0
-        ? spec.levels.filter((l) => stepHighlightSet.has(l.price))
-        : spec.levels;
+        ? cleanSpecLevels.filter((l) => stepHighlightSet.has(l.price))
+        : cleanSpecLevels;
 
     const filteredBands = activeStep.focusBand
       ? spec.bands.filter((b) =>
@@ -360,7 +369,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       stepBands: filteredBands,
       stepMarkers: compactMarkers,
     };
-  }, [spec, activeStep, activeStepIdx, stepHighlightSet, compactMarkers]);
+  }, [spec, cleanSpecLevels, activeStep, activeStepIdx, stepHighlightSet, compactMarkers]);
 
   const yDomain = useMemo(
     () =>
@@ -412,7 +421,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
   // Unified price ladder sorted high -> low, inserting current close in its true price position.
   const ladderEntries = useMemo<LadderEntry[]>(() => {
     if (!spec) return [];
-    const items: LadderEntry[] = spec.levels.map((l, idx) => ({
+    const items: LadderEntry[] = cleanSpecLevels.map((l, idx) => ({
       key: `spec-${idx}-${l.price}`,
       price: l.price,
       label: l.label ?? l.kind ?? "Level",
@@ -442,7 +451,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
     }
 
     return items.sort((a, b) => b.price - a.price);
-  }, [spec, lastClose, dec, activeStep, stepHighlightSet, isVi]);
+  }, [spec, cleanSpecLevels, lastClose, dec, activeStep, stepHighlightSet, isVi]);
 
   const selectedReaction =
     selectedReactionIdx !== null &&
@@ -667,7 +676,19 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
               {i + 1}.
             </span>
             <span className="min-w-0 leading-snug text-foreground/90 [overflow-wrap:anywhere]">
-              <span className="mr-1 font-mono text-muted-foreground">{shortTime}</span>
+              <span
+                className="mr-1 font-mono text-muted-foreground"
+                title={
+                  r.approximate
+                    ? isVi
+                      ? "Khớp gần đúng theo giá (chưa có barOffset)"
+                      : "Matched by price proximity (no barOffset)"
+                    : undefined
+                }
+              >
+                {r.approximate ? "~" : ""}
+                {shortTime}
+              </span>
               {r.label}
             </span>
           </button>
@@ -695,7 +716,7 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
       <div className="flex flex-col gap-2 border-b border-border-subtle/70 bg-muted/20 px-3 py-2.5 @[620px]/chart:flex-row @[620px]/chart:items-center @[620px]/chart:justify-between @[620px]/chart:px-3.5">
         <div className="flex min-w-0 items-baseline justify-between gap-2 @[620px]/chart:justify-start @[620px]/chart:gap-2.5">
           <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">
-            {spec.title ?? `${spec.symbol} · ${spec.tf.toUpperCase()}`}
+            {spec.title ?? `${spec.symbol} ${spec.tf.toUpperCase()}`}
           </span>
           {activeBar && (
             <span
@@ -807,10 +828,10 @@ export const InlineCandleChart: FC<SyntaxHighlighterProps> = memo(function Inlin
                   )}
                 >
                   {selectedReactionIdx! + 1}.{" "}
+                  {selectedReaction.approximate ? "~" : ""}
                   {formatCompactAxisLabel(selectedReaction.timeLabel, allVisibleTimes)}
                 </span>
-                <span className="mx-1.5 text-muted-foreground">·</span>
-                <span className="text-foreground">{selectedReaction.label}</span>
+                <span className="ml-1.5 text-foreground">{selectedReaction.label}</span>
                 <span className="ml-1.5 whitespace-nowrap font-mono tabular-nums text-muted-foreground">
                   ({selectedReaction.price.toFixed(dec)})
                 </span>

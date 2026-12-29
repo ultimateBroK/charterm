@@ -171,9 +171,7 @@ const STATUS_LABEL: Record<AvatarStatus, string> = {
   offline: 'offline',
 };
 
-/* -------------------------------------------------------------------------- */
-/* Masks                                                                      */
-/* -------------------------------------------------------------------------- */
+/* Masks */
 
 /*
  * Every face has two mask layers, intersected: one for the badge, one for the
@@ -226,9 +224,7 @@ function maskStyle(shape: AvatarShape, badge: boolean, overlapped: boolean): CSS
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Avatar                                                                     */
-/* -------------------------------------------------------------------------- */
+/* Avatar */
 
 interface GroupContextValue {
   size: AvatarSize;
@@ -335,9 +331,7 @@ function PersonGlyph() {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Badge                                                                      */
-/* -------------------------------------------------------------------------- */
+/* Badge */
 
 export interface AvatarBadgeProps extends Omit<ComponentProps<'span'>, 'color'> {
   /** A presence dot in the colour that says it. Leave out for a badge of your own. */
@@ -379,9 +373,7 @@ function AvatarBadge({
 }
 AvatarBadge.displayName = 'Avatar.Badge';
 
-/* -------------------------------------------------------------------------- */
-/* Group                                                                      */
-/* -------------------------------------------------------------------------- */
+/* Group */
 
 export interface AvatarGroupProps extends ComponentProps<'div'> {
   /** How many to show. The rest are counted in a last circle that lists them. */

@@ -113,7 +113,7 @@ function buildRingArcs(
     const radius = ringForIndex(w, idx);
     const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
     const d = describeArc(CX, CY, radius, utcWin.startMin, utcWin.endMin);
-    const title = `${w.label} · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7`;
+    const title = `${w.label}: ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7`;
     return { id: w.id, label: w.label, d, isActive, title };
   });
 }
@@ -403,7 +403,7 @@ export function SessionOrbitalDial({
           const isHigh = pin.highestImpact === "high";
           const tip = pin.events
             .map((ev) => `${ev.currency} ${ev.title}`)
-            .join(" · ");
+            .join(", ");
           return (
             <circle
               key={pin.id}

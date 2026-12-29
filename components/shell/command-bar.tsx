@@ -164,7 +164,7 @@ export function CommandBar({
             <Breadcrumb.Item className="shrink-0">
               <Breadcrumb.Link
                 render={<NavAnchor to="/" />}
-                title={`${brand.name} · Terminal`}
+                title={`${brand.name} Terminal`}
                 className="inline-flex items-center justify-center gap-2 min-h-10 md:min-h-8 pointer-fine:min-h-6 min-w-10 md:min-w-8 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
                 <ProductLogo markClassName="size-[22px] md:size-[18px]" showName={false} />
@@ -234,11 +234,11 @@ export function CommandBar({
             title={
               demo
                 ? isVi
-                  ? "Đang ở chế độ Demo — nhấn để chuyển về Prop Firm"
-                  : "Demo mode — click to switch to Prop Firm"
+                  ? "Đang ở chế độ Demo: nhấn để chuyển về Prop Firm"
+                  : "Demo mode: click to switch to Prop Firm"
                 : isVi
-                  ? "Đang ở chế độ Prop Firm — nhấn để chuyển sang Demo"
-                  : "Prop Firm mode — click to switch to Demo"
+                  ? "Đang ở chế độ Prop Firm: nhấn để chuyển sang Demo"
+                  : "Prop Firm mode: click to switch to Demo"
             }
           >
             <span
@@ -468,7 +468,7 @@ export function CommandBar({
                   "inline-flex size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-150",
                   soundEnabled
                     ? "text-foreground/85 hover:text-foreground"
-                    : "text-muted-foreground/55 hover:text-foreground",
+                    : "text-muted-foreground/75 hover:text-foreground",
                 )}
                 title={
                   soundEnabled

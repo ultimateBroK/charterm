@@ -1303,14 +1303,14 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
             <Alert variant="plain" tone="warning" className="text-micro rounded-lg px-2.5 py-1.5">
               <Alert.Description className="text-micro leading-snug font-medium">
                 {isVi
-                  ? "Chase chạy trên trình duyệt — giữ tab này mở ở đúng thị trường và tài khoản, nếu không lệnh sẽ ngừng tự đuổi giá."
-                  : "Chase runs in your browser — keep this tab open on this market and account, or your orders will stop being chased."}
+                  ? "Chase chạy trên trình duyệt: giữ tab này mở ở đúng thị trường và tài khoản, nếu không lệnh sẽ ngừng tự đuổi giá."
+                  : "Chase runs in your browser: keep this tab open on this market and account, or your orders will stop being chased."}
               </Alert.Description>
             </Alert>
           </CollapsibleContent>
 
           {/* 3. Crisp Amount Card + Slider (borderless tonal surface, anti-blur tabular numerals) */}
-          <div className={cn("flex flex-col gap-1.5 rounded-xl px-2.5 py-1.5 transition-colors shrink-0", FROSTED_PANEL_CARD)}>
+          <div className={cn("flex flex-col gap-1.5 rounded-xl px-2.5 py-1.5 transition-colors shrink-0 focus-within:ring-2 focus-within:ring-ring", FROSTED_PANEL_CARD)}>
             {orderKind === "chase" ? (
               <Input.Group size="sm" className={cn("h-8 rounded-lg border-0! shadow-none!", FROSTED_PANEL_SUBCARD)}>
                 <Input.Addon align="start" className="me-0! ps-2.5! pe-2! text-xs font-medium text-muted-foreground">
@@ -1816,7 +1816,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
                   ) : (
                     <>
                       <span className="text-muted-foreground font-normal">Est: —</span>
-                      <span className="text-border">|</span>
+                      <span className="w-px h-3 bg-border-subtle" aria-hidden="true" />
                       <span className="text-foreground">Max: {maxSlippagePct.toFixed(2)}%</span>
                       <Button
                         type="button"
@@ -1937,7 +1937,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace({
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Side / Type</span>
                 <span className={cn("font-semibold uppercase", isBuy ? "text-bull" : "text-bear")}>
-                  {side} · {orderKind}
+                  {side} / {orderKind}
                 </span>
               </div>
               <div className="flex justify-between">

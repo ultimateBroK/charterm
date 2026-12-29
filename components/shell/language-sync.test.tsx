@@ -423,7 +423,7 @@ describe("UI Language & Settings Synchronization", () => {
 
     const macroHtml = await renderShellAt("/macro?tab=calendar", <RailNav />, "vi");
     expect(macroHtml).toContain('aria-label="Chính"');
-    expect(macroHtml).toContain("Macro · Tin Đỏ");
+    expect(macroHtml).toContain("Macro, Tin Đỏ");
     const macroCurrent = (macroHtml.match(/<[^>]+aria-current="page"[^>]*>/g) ?? []);
     expect(macroCurrent).toHaveLength(1);
     expect(macroCurrent[0]).toContain("data-active");

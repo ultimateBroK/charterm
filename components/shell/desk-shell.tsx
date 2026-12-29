@@ -105,7 +105,7 @@ function formatStatusSessionLabel(
   return sessions
     .slice(0, 2)
     .map((s) => OVERLAP_SESSION_ABBR[s.label.trim().toLowerCase()] ?? s.label)
-    .join(" · ");
+    .join(" / ");
 }
 
 const COCKPIT_COLLAPSED_WIDTH = 42;
@@ -473,7 +473,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         {/* Middle Vertical Text Label */}
         <div className="flex flex-col items-center gap-2 my-auto">
           <span className="[writing-mode:vertical-rl] rotate-180 text-micro font-bold text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
-            {account?.server === "gate-demo" ? "GATE DEMO · COCKPIT" : isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
+            {account?.server === "gate-demo" ? "Gate Demo Cockpit" : isVi ? "Quản trị quỹ" : "Trading Cockpit"}
           </span>
           {risk?.config?.phase ? (
             <span

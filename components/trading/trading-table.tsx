@@ -331,7 +331,7 @@ export function TradingTable<T>({
                         ) : isSorted && sortDirection === "desc" ? (
                           <ChevronDown className="size-3 text-primary" />
                         ) : (
-                          <ArrowUpDown className="size-2.5 opacity-40 hover:opacity-100" />
+                          <ArrowUpDown className="size-2.5 opacity-70 hover:opacity-100" />
                         )}
                       </span>
                     </button>
@@ -499,7 +499,7 @@ function CompactRows<T>({
     if (sortField === col.id && sortDirection === "desc") {
       return <ArrowDown aria-hidden="true" className="size-3 shrink-0 text-primary" />;
     }
-    return <ArrowUpDown aria-hidden="true" className="size-2.5 shrink-0 text-muted-foreground/50" />;
+    return <ArrowUpDown aria-hidden="true" className="size-2.5 shrink-0 text-muted-foreground/80" />;
   };
 
   const renderHeaderLabel = (col: ColumnDef<T>, align: "start" | "end") => {

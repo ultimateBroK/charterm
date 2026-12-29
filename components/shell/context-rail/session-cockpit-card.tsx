@@ -274,8 +274,8 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                 {sessionData?.reopenTimeVN
                   ? `${isVi ? "Mở lại" : "Reopens"}: ${sessionData.reopenTimeVN}`
                   : isVi
-                    ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)"
-                    : "Reopens: 05:00 Monday (VN · UTC+7)"}
+                    ? "Mở lại: 05:00 sáng Thứ Hai (VN, UTC+7)"
+                    : "Reopens: 05:00 Monday (VN, UTC+7)"}
                 {(isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) && (
                   <span className="text-micro text-muted-foreground ml-1.5 font-mono">
                     ({isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn})

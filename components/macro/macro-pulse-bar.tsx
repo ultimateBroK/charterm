@@ -209,7 +209,7 @@ export function MacroPulseBar({
 
       {hazardState.kind === "hazard" && hazardState.event ? (
         <span className="truncate font-mono font-semibold min-w-0">
-          {t.sessions.newsHazardPrefix} · {hazardState.event.currency}{" "}
+          {t.sessions.newsHazardPrefix}: {hazardState.event.currency}{" "}
           {hazardState.event.title}
         </span>
       ) : hazardState.kind === "upcoming" && hazardState.event ? (
@@ -225,8 +225,7 @@ export function MacroPulseBar({
               {hazardState.event.title}
             </span>
           </span>
-          <span className="shrink-0 whitespace-nowrap font-mono tabular-nums inline-flex items-baseline gap-1 text-foreground">
-            <span className="text-muted-foreground">·</span>
+          <span className="shrink-0 whitespace-nowrap font-mono tabular-nums inline-flex items-baseline gap-1 ml-1 text-foreground">
             <span>{isVi ? "còn" : "in"}</span>
             <DurationFlow
               totalMinutes={hazardState.deltaMin}
@@ -328,11 +327,11 @@ export function MacroPulseBar({
                 <Badge
                   variant="info"
                   size="sm"
-                  className="rounded-full font-mono font-semibold shrink-0"
+                  className="rounded-full font-mono font-semibold shrink-0 gap-1"
                 >
                   <span>{ictState.killzone}</span>
-                  <span className="hidden xl:inline opacity-75">
-                    · {ictState.killzonePct}%
+                  <span className="hidden xl:inline opacity-85">
+                    {ictState.killzonePct}%
                   </span>
                 </Badge>
               ) : null}
@@ -371,6 +370,7 @@ export function MacroPulseBar({
               size="sm"
               onClick={onRefresh}
               disabled={isRefreshing}
+              aria-label={t.common.refresh}
               className="h-8 lg:h-7 gap-1.5 px-2 text-xs font-medium"
             >
               {isRefreshing ? (
@@ -383,6 +383,7 @@ export function MacroPulseBar({
             <Button
               size="sm"
               variant="ghost"
+              aria-label={t.common.chat}
               className="h-8 lg:h-7 gap-1.5 px-2 text-xs font-medium"
               render={<Link to="/chat" search={{ q: chatQuery }} />}
             >

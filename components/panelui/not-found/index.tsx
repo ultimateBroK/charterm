@@ -94,9 +94,7 @@ const notFoundVariants = tv({
   defaultVariants: { color: 'info' },
 });
 
-/* -------------------------------------------------------------------------- */
-/* Layout                                                                      */
-/* -------------------------------------------------------------------------- */
+/* Layout */
 
 /**
  * Empty cells between two digits: two of a digit's own pixels. Any closer and
@@ -125,9 +123,7 @@ function layoutOf(code: string): Layout {
   return { columns: Math.max(x, 1), lefts };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Engine                                                                      */
-/* -------------------------------------------------------------------------- */
+/* Engine */
 
 /** A small fast hash, so a cell's look is the same on every render. */
 function seeded(n: number) {
@@ -314,7 +310,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
   // The highlighted digit is drawn last, so its debris flies over the others'.
   const order = digits.map((_, i) => i).sort((a, b) => Number(digits[a]!.accent) - Number(digits[b]!.accent));
 
-  /* -------------------------- starting each effect -------------------------- */
+  /* Starting each effect */
 
   const centreOf = (digit: Digit) => ({
     x: PAD_X + digit.left + GLYPH_COLUMNS / 2,
@@ -416,7 +412,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
     if (changed) invalidate();
   };
 
-  /* --------------------------------- motion --------------------------------- */
+  /* Motion */
 
   /** Steps every digit on by `dt` seconds. True while anything is still moving. */
   const step = (dt: number) => {
@@ -500,7 +496,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
     return moving;
   };
 
-  /* --------------------------------- drawing -------------------------------- */
+  /* Drawing */
 
   const draw = (dt = 0) => {
     if (!context || width === 0) return;
@@ -636,7 +632,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
     context.globalAlpha = 1;
   };
 
-  /* ---------------------------------- loop ---------------------------------- */
+  /* Loop */
 
   const tick = (now: number) => {
     frame = 0;
@@ -662,7 +658,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
     if (frame === 0 && !destroyed) frame = requestAnimationFrame(tick);
   }
 
-  /* --------------------------------- pointer -------------------------------- */
+  /* Pointer */
 
   /** Which digit is nearest the pointer, and how far away it is, in cells. */
   const nearest = () => {
@@ -757,7 +753,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
     }
   };
 
-  /* ------------------------------ observers -------------------------------- */
+  /* Observers */
 
   const resize = new ResizeObserver(() => {
     const next = canvas.clientWidth;
@@ -825,9 +821,7 @@ function createEngine({ canvas, code, fill, highlight, effect: initialEffect, am
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Parts                                                                       */
-/* -------------------------------------------------------------------------- */
+/* Parts */
 
 export interface NotFoundProps extends ComponentProps<'div'> {
   /** Draws a faint grid behind everything, fading out towards the edges. On by default. */

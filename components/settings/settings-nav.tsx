@@ -50,7 +50,7 @@ export function useSettingsDeckItems(settings: LabSettings): DeckNavItem[] {
       labelEn: "Desk & Display",
       shortVi: "Desk",
       shortEn: "Desk",
-      meta: `${themeTag} · ${settings.locale.toUpperCase()}`,
+      meta: `${themeTag}, ${settings.locale.toUpperCase()}`,
       icon: SlidersHorizontalIcon,
     },
     {

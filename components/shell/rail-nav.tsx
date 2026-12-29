@@ -587,7 +587,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
           />
           <span className="sr-only">
             {activeHubMeta.subLabel
-              ? `${activeHubMeta.hubLabel} · ${activeHubMeta.subLabel}`
+              ? `${activeHubMeta.hubLabel}, ${activeHubMeta.subLabel}`
               : activeHubMeta.hubLabel}
           </span>
         </motion.button>
@@ -813,7 +813,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                         "[&_[data-slot=navigation-menu-label]]:transition-none! [&_[data-slot=navigation-menu-label]]:opacity-0! [&_[data-slot=navigation-menu-label]]:invisible!",
                     );
 
-                const itemText = isDockedVisual ? label : `${label} · ${shortcutHint}`;
+                const itemText = isDockedVisual ? label : `${label} (${shortcutHint})`;
 
               if (hasSub) {
                 return (

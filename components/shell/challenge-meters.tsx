@@ -169,26 +169,26 @@ export const ChallengeMeters = memo(function ChallengeMeters({
     switch (phase) {
       case "phase1":
         return {
-          label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
+          label: isVi ? "Phase 1: Đánh giá" : "Phase 1: Evaluation",
           shortLabel: "P1",
           variant: "outline" as const,
         };
       case "phase2":
         return {
-          label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
+          label: isVi ? "Phase 2: Xác minh" : "Phase 2: Verification",
           shortLabel: "P2",
           variant: "outline" as const,
         };
       case "phase3":
         return {
-          label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
+          label: isVi ? "Phase 3: Thử thách 3" : "Phase 3: Challenge 3",
           shortLabel: "P3",
           variant: "outline" as const,
         };
       case "funded":
       default:
         return {
-          label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
+          label: isVi ? "Funded: Tài khoản thật" : "Funded: Live",
           shortLabel: "LIVE",
           variant: "secondary" as const,
         };
@@ -277,7 +277,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 : "color-mix(in oklab, var(--bear) 68%, var(--warn))"
               : "color-mix(in oklab, var(--primary) 65%, var(--info))";
             const progressRatioLabel = isFunded
-              ? (isVi ? "Tài khoản thật · Không áp target" : "Live Account · No Target")
+              ? (isVi ? "Tài khoản thật, không áp target" : "Live Account, no target")
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
             return (
@@ -399,7 +399,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                           <span className="font-mono font-semibold tabular-nums">
                             {isFunded
                               ? `${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)}`
-                              : `${targetPct.toFixed(1)}% · ${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)} / ${fmtMoney(risk.profitTarget.targetAmount)}`}
+                              : `${targetPct.toFixed(1)}% (${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)} / ${fmtMoney(risk.profitTarget.targetAmount)})`}
                           </span>
                         </div>
                       )}
@@ -577,7 +577,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.daily.breachThresholdLevel)}
                           </span>
-                          {" · 1R = "}
+                          {", 1R = "}
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.config.oneRAmount)}
                           </span>
@@ -631,7 +631,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               {risk.daily.isSoftPause && (risk.daily.status === "breached" || risk.daily.bufferRemaining <= 0) && (
                 <Badge variant="warning" size="sm" className="mt-1 w-full justify-center text-micro font-semibold">
                   <ClockIcon className="w-2.5 h-2.5 shrink-0" />
-                  <span className="truncate">{isVi ? "TẠM DỪNG (Mở lại sau reset)" : "PAUSED (Resumes after reset)"}</span>
+                  <span className="truncate">{isVi ? "Tạm dừng (Mở lại sau reset)" : "Paused (Resumes after reset)"}</span>
                 </Badge>
               )}
 
@@ -759,7 +759,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}
                           </span>
-                          {" · 1R = "}
+                          {", 1R = "}
                           <span className="font-mono tabular-nums">
                             {fmtMoney(risk.config.oneRAmount)}
                           </span>

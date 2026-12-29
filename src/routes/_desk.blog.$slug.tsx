@@ -13,11 +13,11 @@ export const Route = createFileRoute("/_desk/blog/$slug")({
   head: ({ params }) => {
     const post = getBlogPostBySlug(params.slug);
     if (!post) {
-      return { meta: [{ title: "Không tìm thấy bài viết | Charterm Blog" }] };
+      return { meta: [{ title: "Không tìm thấy bài viết - Charterm Blog" }] };
     }
     return {
       meta: [
-        { title: `${post.title} | Charterm Blog` },
+        { title: `${post.title} - Charterm Blog` },
         { name: "description", content: post.excerpt },
       ],
     };

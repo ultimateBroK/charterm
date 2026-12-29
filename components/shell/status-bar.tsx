@@ -176,7 +176,7 @@ export const StatusBar = memo(function StatusBar({
 
   const connectionTitle =
     isConnected && account
-      ? `${account.broker || "Account"}${account.name ? ` · ${account.name}` : ""} · Equity $${account.equity.toLocaleString("en-US", { maximumFractionDigits: 0 })} / Balance $${account.balance.toLocaleString("en-US", { maximumFractionDigits: 0 })}`
+      ? `${account.broker || "Account"}${account.name ? ` (${account.name})` : ""}, Equity $${account.equity.toLocaleString("en-US", { maximumFractionDigits: 0 })} / Balance $${account.balance.toLocaleString("en-US", { maximumFractionDigits: 0 })}`
       : isProprProvider
         ? isVi
           ? "Mở Portfolio & kết nối Propr"
@@ -194,8 +194,8 @@ export const StatusBar = memo(function StatusBar({
 
   const riskTitle = risk
     ? isVi
-      ? `Đệm ngày: ${risk.daily.bufferPercent.toFixed(0)}% (còn ${risk.daily.remainingInR.toFixed(1)}R) · Đệm tổng DD: ${risk.maxDrawdown.bufferPercent.toFixed(0)}%`
-      : `Daily buffer: ${risk.daily.bufferPercent.toFixed(0)}% (${risk.daily.remainingInR.toFixed(1)}R left) · Max DD buffer: ${risk.maxDrawdown.bufferPercent.toFixed(0)}%`
+      ? `Đệm ngày: ${risk.daily.bufferPercent.toFixed(0)}% (còn ${risk.daily.remainingInR.toFixed(1)}R), Đệm tổng DD: ${risk.maxDrawdown.bufferPercent.toFixed(0)}%`
+      : `Daily buffer: ${risk.daily.bufferPercent.toFixed(0)}% (${risk.daily.remainingInR.toFixed(1)}R left), Max DD buffer: ${risk.maxDrawdown.bufferPercent.toFixed(0)}%`
     : isVi
       ? "Mở Quản trị Rủi ro & Portfolio"
       : "Open Risk Guard & Portfolio";
@@ -206,15 +206,15 @@ export const StatusBar = memo(function StatusBar({
   const sessionTitle = isMarketClosed
     ? reopenCountdown
       ? isVi
-        ? `Thị trường đóng cửa · Mở lại sau ${reopenCountdown}`
-        : `Market closed · Reopens in ${reopenCountdown}`
+        ? `Thị trường đóng cửa, mở lại sau ${reopenCountdown}`
+        : `Market closed, reopens in ${reopenCountdown}`
       : isVi
         ? "Thị trường đóng cửa"
         : "Market closed"
     : showKillzone
-      ? `${sessionName} · Killzone: ${activeKillzone}`
+      ? `${sessionName} (Killzone: ${activeKillzone})`
       : showSilverBullet
-        ? `${sessionName} · Silver Bullet: ${activeSilverBullet}`
+        ? `${sessionName} (Silver Bullet: ${activeSilverBullet})`
         : isVi
           ? "Mở Phiên ICT & Lịch Kinh Tế"
           : "Open ICT Sessions & Macro Calendar";
@@ -276,9 +276,9 @@ export const StatusBar = memo(function StatusBar({
       { id: "h7" as const, label: "VN", value: clocks?.h7.slice(0, 5) ?? "--:--" },
     ]
   ).filter((c) => c.id !== primaryTz);
-  const clockTitle = `${`NY ${clocks?.ny ?? "--:--:--"} · UTC ${clocks?.utc ?? "--:--:--"} · VN ${clocks?.h7 ?? "--:--:--"}`} — ${
-    isVi ? "Nhấp để đổi múi giờ chính" : "Click to cycle primary timezone"
-  }`;
+  const clockTitle = `${`NY ${clocks?.ny ?? "--:--:--"}, UTC ${clocks?.utc ?? "--:--:--"}, VN ${clocks?.h7 ?? "--:--:--"}`} (${
+    isVi ? "nhấp để đổi múi giờ chính" : "click to cycle primary timezone"
+  })`;
 
   return (
     <footer
@@ -364,7 +364,7 @@ export const StatusBar = memo(function StatusBar({
         {/* 2. Risk Guard Segment */}
         <StatusSegment
           onClick={onOpenPortfolio}
-          title={account?.server === "gate-demo" ? "Stop-out · Equity ≤ 50% Margin" : riskTitle}
+          title={account?.server === "gate-demo" ? "Stop-out: Equity ≤ 50% Margin" : riskTitle}
           data-slot="status-risk-well"
           className={cn(
             "hidden sm:inline-flex",
@@ -433,7 +433,7 @@ export const StatusBar = memo(function StatusBar({
               onClick={onOpenPortfolio}
               title={
                 liveTodayPnl !== null
-                  ? `${connectionTitle} · ${isVi ? "Lãi/lỗ hôm nay" : "Today P&L"} ${todayPnlFormatted}`
+                  ? `${connectionTitle}, ${isVi ? "Lãi/lỗ hôm nay" : "Today P&L"} ${todayPnlFormatted}`
                   : connectionTitle
               }
               data-slot="status-equity-well"
@@ -446,21 +446,18 @@ export const StatusBar = memo(function StatusBar({
                 {equityFormatted}
               </Micro.Mono>
               {todayPnlFormatted ? (
-                <>
-                  <span aria-hidden="true" className="text-muted-foreground/50">·</span>
-                  <Micro.Mono
-                    className={cn(
-                      "font-medium",
-                      (liveTodayPnl ?? 0) > 0
-                        ? "text-bull"
-                        : (liveTodayPnl ?? 0) < 0
-                          ? "text-bear"
-                          : "text-muted-foreground/80",
-                    )}
-                  >
-                    {todayPnlFormatted}
-                  </Micro.Mono>
-                </>
+                <Micro.Mono
+                  className={cn(
+                    "font-medium",
+                    (liveTodayPnl ?? 0) > 0
+                      ? "text-bull"
+                      : (liveTodayPnl ?? 0) < 0
+                        ? "text-bear"
+                        : "text-muted-foreground/80",
+                  )}
+                >
+                  {todayPnlFormatted}
+                </Micro.Mono>
               ) : null}
             </StatusSegment>
           </>
@@ -472,7 +469,7 @@ export const StatusBar = memo(function StatusBar({
             <StatusDivider className="hidden xl:block group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:block" />
             <StatusSegment
               onClick={onOpenPortfolio}
-              title={account?.server === "gate-demo" ? "Stop-out · Equity ≤ 50% Margin" : riskTitle}
+              title={account?.server === "gate-demo" ? "Stop-out: Equity ≤ 50% Margin" : riskTitle}
               data-slot="status-dd-well"
               className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:inline-flex"
             >
@@ -559,7 +556,7 @@ export const StatusBar = memo(function StatusBar({
                 </span>
               ) : isMarketClosed && reopenCountdown ? (
                 <Micro.Mono className="hidden xl:inline text-micro text-muted-foreground/80">
-                  {`· ${reopenCountdown}`}
+                  {reopenCountdown}
                 </Micro.Mono>
               ) : null}
             </StatusSegment>

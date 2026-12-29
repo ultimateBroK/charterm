@@ -620,7 +620,7 @@ export function TradingSoundSection({
                       {isVi ? "Đọc riêng từng loại lệnh" : "Speak distinct order types"}
                     </Label>
                     <p className="text-micro text-muted-foreground leading-snug mt-0.5">
-                      Market · Limit · Stop · Stop Limit · Chase
+                      Market, Limit, Stop, Stop Limit, Chase
                     </p>
                   </div>
                   <Switch
@@ -655,7 +655,7 @@ export function TradingSoundSection({
                     <p className="text-micro text-muted-foreground leading-snug mt-0.5">
                       {isVi
                         ? "Limit / Stop / Stop Limit / Chase đặt & huỷ"
-                        : "Open / Cancelled Limit · Stop · Chase"}
+                        : "Open / Cancelled Limit, Stop, Chase"}
                     </p>
                   </div>
                   <Switch
@@ -781,8 +781,8 @@ export function TradingSoundSection({
                   <Label className="text-micro font-medium text-muted-foreground block">
                     {sound.voiceLang === "vi"
                       ? isVi
-                        ? "Giọng tiếng Việt (Piper · Offline 100%)"
-                        : "Vietnamese Voice (Piper · Offline)"
+                        ? "Giọng tiếng Việt (Piper, Offline 100%)"
+                        : "Vietnamese Voice (Piper, Offline)"
                       : isVi
                         ? "Giọng Kokoro-82M FP32 (Offline 100%)"
                         : "Kokoro-82M FP32 Voice (Offline)"}

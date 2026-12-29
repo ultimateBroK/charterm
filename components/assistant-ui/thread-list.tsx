@@ -247,9 +247,9 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     return (
       <div
         data-slot="aui_thread-list-empty"
-        className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground/70"
+        className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground"
       >
-        <MessageSquareDashedIcon className="size-8 stroke-1 text-muted-foreground/75" />
+        <MessageSquareDashedIcon className="size-8 stroke-1 text-muted-foreground" />
         <span className="text-xs">{t.chat.noChatsFound}</span>
       </div>
     );
@@ -259,9 +259,9 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     return (
       <div
         data-slot="aui_thread-list-empty-yet"
-        className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground/70"
+        className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground"
       >
-        <MessageSquareIcon className="size-8 stroke-1 text-muted-foreground/75" />
+        <MessageSquareIcon className="size-8 stroke-1 text-muted-foreground" />
         <span className="text-xs">{t.chat.noChatsYet}</span>
       </div>
     );
@@ -271,7 +271,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     <Fragment key={group.key}>
       <div
         data-slot="aui_thread-list-group-label"
-        className="sticky top-0 z-10 bg-sidebar/90 dark:bg-black/82 backdrop-blur-md text-foreground/65 px-2 py-1.5 text-xs font-medium flex items-center gap-1.5 border-b border-border/25 dark:border-white/[0.06] mb-1"
+        className="sticky top-0 z-10 bg-sidebar/90 dark:bg-black/82 backdrop-blur-md text-foreground/75 px-2 py-1.5 text-xs font-medium flex items-center gap-1.5 border-b border-border/25 dark:border-white/[0.06] mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
         <span className="text-micro font-medium text-muted-foreground">
@@ -336,7 +336,7 @@ const ThreadListSkeleton: FC = () => {
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-1.5 p-1 animate-in fade-in-0 duration-200">
-      <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground/70">
+      <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
         <DotMatrixLoader pattern="stream" size={14} className="text-primary shrink-0" />
         <span className="font-mono text-micro">{t.chat.loadingChats}</span>
       </div>
@@ -384,11 +384,11 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex min-h-10 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
+      className="group relative flex min-h-10 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
     >
       <ThreadListItemPrimitive.Trigger
         data-slot="aui_thread-list-item-trigger"
-        className="focus-visible:ring-ring/50 flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md py-2 pe-8 text-start outline-none"
+        className="focus-visible:ring-2 focus-visible:ring-ring flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md py-2 pe-8 text-start outline-none"
       >
         <MessageSquareIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary group-data-active:text-primary transition-colors" />
         <span className="min-w-0 flex-1">
@@ -446,7 +446,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         <ThreadListItemPrimitive.Archive asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
-            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
+            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
           >
             <ArchiveIcon className="size-3.5 text-muted-foreground" />
             {t.chat.archive}
@@ -455,7 +455,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         <ThreadListItemPrimitive.Delete asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive focus-visible:ring-2 focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
           >
             <TrashIcon className="size-3.5" />
             {t.chat.delete}

@@ -229,8 +229,9 @@ const CollapseRailButton: FC = () => {
       size="icon"
       onClick={toggleRail}
       aria-expanded={!collapsed}
+      aria-label={collapsed ? t.common.expandNav : t.common.collapseNav}
+      tooltip={collapsed ? t.common.expandNav : t.common.collapseNav}
       className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
-      title={collapsed ? t.common.expandNav : t.common.collapseNav}
     >
       <PanelLeftIcon
         className={cn(
