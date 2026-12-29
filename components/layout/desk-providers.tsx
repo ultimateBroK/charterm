@@ -58,6 +58,8 @@ export function DeskProviders({
   initialLocale?: Locale;
 }) {
   const demo = useDemo();
+  const isDemoMode = Boolean(demo);
+  const serverPrefsSyncedRef = useRef(false);
   const [settings, setSettings] = useState<LabSettings>(() => ({
     ...DEFAULT_LAB_SETTINGS,
     locale:
@@ -81,12 +83,13 @@ export function DeskProviders({
     persistLocale(local.locale);
   }, []);
   useEffect(() => {
-    if (demo) return;
+    if (isDemoMode || serverPrefsSyncedRef.current) return;
     // Sync with server prefs for market data provider outside React state updaters
     // so saveLabSettings event dispatches never mutate sibling components mid-render.
     let cancelled = false;
     void fetchServerDataSource().then((dataSource) => {
       if (cancelled) return;
+      serverPrefsSyncedRef.current = true;
       const current = settingsRef.current;
       if (current.dataSource === dataSource) return;
       const next = { ...current, dataSource };
@@ -97,7 +100,7 @@ export function DeskProviders({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isDemoMode]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleSettingsChanged = (e: Event) => {

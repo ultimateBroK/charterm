@@ -120,7 +120,10 @@ export function isMt5ConfirmedOffline(): boolean {
 }
 
 async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean }) {
-  if (!mt5PreferenceLoaded()) return;
+  const tracking = sanitizeTrackingAccountPreference(
+    loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+  );
+  if (!mt5PreferenceLoaded() && tracking.mode !== "propr") return;
   if (typeof document !== "undefined" && document.hidden && !opts?.force) {
     return;
   }
@@ -130,10 +133,6 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
 
   const seq = ++activeFetchSeq;
   const runPromise = (async () => {
-    const tracking = sanitizeTrackingAccountPreference(
-      loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
-    );
-
     const publishIfCurrent = (snapshot: Mt5ConnectionStatus) => {
       if (seq !== activeFetchSeq) return;
       publishMt5ConnectionSnapshot(snapshot);
@@ -153,9 +152,10 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
         lastProprFetchedAt > 0 &&
         Date.now() - lastProprFetchedAt < minInterval
       ) {
-        return globalStatus.provider === "propr" && globalStatus.isConnected
-          ? "connected"
-          : "unconfigured";
+        if (globalStatus.provider === "propr" && globalStatus.isConnected) {
+          return "connected";
+        }
+        return proprUnconfigured ? "unconfigured" : "failed";
       }
       lastProprFetchedAt = Date.now();
       try {
@@ -377,8 +377,8 @@ export function useMt5Connection(): Mt5ConnectionStatus {
       window.addEventListener("charterm:settings-changed", handleTrackingChange);
       window.addEventListener(PROPR_CONFIG_CHANGED, handleProprConfigChange);
       document.addEventListener("visibilitychange", handleVisibilityChange);
-      if (Date.now() - lastFetchedAt >= activePollIntervalMs) {
-        void fetchAccountStatus();
+      if (!globalStatus.isConnected || Date.now() - lastFetchedAt >= activePollIntervalMs) {
+        void fetchAccountStatus({ force: !globalStatus.isConnected && !proprUnconfigured });
       }
       restartPollTimer();
     }
