@@ -48,7 +48,7 @@ describe("index re-exports", () => {
   });
 });
 
-// ── smc: only buildDeskSmc is exported (heavy IO). Exercise the error path. ──
+// smc: only buildDeskSmc is exported (heavy IO); exercise the error path.
 const g = globalThis as any;
 let savedFetch: typeof globalThis.fetch | undefined;
 

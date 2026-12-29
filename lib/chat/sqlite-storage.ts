@@ -58,7 +58,7 @@ export function createSqliteApiStorage(
             }
             return data.value;
           } else {
-            // Server API returned null — purge local cache for this key
+            // Server API returned null; purge local cache for this key
             memoryCache.delete(key);
             try {
               localStorage.removeItem(fullKey);

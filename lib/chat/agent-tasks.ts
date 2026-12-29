@@ -83,7 +83,7 @@ function formatToolLabel(part: MessagePartLike, locale: Locale): string {
   const symbol = typeof args.symbol === "string" ? args.symbol.trim().toUpperCase() : "";
   const tf = typeof args.timeframe === "string" ? args.timeframe.trim().toUpperCase() : "";
   const suffix = [symbol, tf].filter(Boolean).join(" ");
-  return suffix ? `${base} · ${suffix}` : base;
+  return suffix ? `${base} (${suffix})` : base;
 }
 
 function resolveToolCallOutcome(

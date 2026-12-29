@@ -12,24 +12,24 @@ import type { TradingOverviewData } from "@/lib/mt5/analytics";
 // These are standard Telegram animated emoji sticker IDs that work for all bots.
 // Fallback Unicode emoji is displayed when animated version cannot render.
 export const ANIMATED_EMOJI = {
-  rocket:       "5368324170671202286", // 🚀
-  fire:         "5422761451985630452", // 🔥
-  moneyBag:     "5445284980978621387", // 💰
-  checkGreen:   "5368324170671202286", // ✅
-  crossRed:     "5447644880824181073", // ❌
-  warning:      "5445284980978621387", // ⚠️
-  alarm:        "5462882007451185519", // 🚨
-  chart:        "5467375890482073598", // 📊
-  trending_up:  "5375400939396757816", // 📈
-  trending_dn:  "5375515458175026645", // 📉
-  gear:         "5471952986970267163", // ⚙️
-  bell:         "5373143987585925126", // 🔔
-  trophy:       "5445284980978621387", // 🏆
-  scales:       "", // ⚖️ (fallback only — no standard animated ID)
-  green_square: "5368324170671202286", // 🟩
-  red_square:   "5447644880824181073", // 🟥
-  dollar:       "5445299099299386626", // 💵
-  bank:         "5471952986970267163", // 🏦
+  rocket:       "5368324170671202286",
+  fire:         "5422761451985630452",
+  moneyBag:     "5445284980978621387",
+  checkGreen:   "5368324170671202286",
+  crossRed:     "5447644880824181073",
+  warning:      "5445284980978621387",
+  alarm:        "5462882007451185519",
+  chart:        "5467375890482073598",
+  trending_up:  "5375400939396757816",
+  trending_dn:  "5375515458175026645",
+  gear:         "5471952986970267163",
+  bell:         "5373143987585925126",
+  trophy:       "5445284980978621387",
+  scales:       "", // Fallback only; no standard animated ID
+  green_square: "5368324170671202286",
+  red_square:   "5447644880824181073",
+  dollar:       "5445299099299386626",
+  bank:         "5471952986970267163",
 } as const;
 
 // HTML escape — replaces MarkdownV2 escaping since we use parse_mode: "HTML"

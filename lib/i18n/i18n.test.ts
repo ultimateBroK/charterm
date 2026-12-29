@@ -145,8 +145,8 @@ test("fill interpolates named tokens and preserves unknowns", () => {
 
 test("localizeBias maps confluence and bias tokens", () => {
   const bias: Messages["bias"] = MESSAGES.en.bias;
-  assert.equal(localizeBias("aligned bullish", bias), `${bias.aligned} · ${bias.bullish}`);
-  assert.equal(localizeBias("ALIGNED BEAR", bias), `${bias.aligned} · ${bias.bearish}`);
+  assert.equal(localizeBias("aligned bullish", bias), `${bias.aligned}, ${bias.bullish}`);
+  assert.equal(localizeBias("ALIGNED BEAR", bias), `${bias.aligned}, ${bias.bearish}`);
   assert.equal(localizeBias("mixed", bias), bias.mixed);
   assert.equal(localizeBias("strong bull", bias), bias.bullish);
   assert.equal(localizeBias("bearish", bias), bias.bearish);

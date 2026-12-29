@@ -228,13 +228,13 @@ export function formatZoneQualityLabels(params: {
     let label: string;
     let compactLabel: string;
     if (grade.tier === "A+" || grade.tier === "A") {
-      label = `★ ${grade.tier} · ${pctValue}%`;
-      compactLabel = `★ ${pctValue}%`;
+      label = `${grade.tier} ${pctValue}%`;
+      compactLabel = `${pctValue}%`;
     } else if (grade.tier === "B") {
-      label = `B · ${pctValue}%`;
+      label = `B ${pctValue}%`;
       compactLabel = `${pctValue}%`;
     } else if (priceInside) {
-      label = `${isEn ? "Retest" : "Đang test"} · ${pctValue}%`;
+      label = `${isEn ? "Retest" : "Đang test"} ${pctValue}%`;
       compactLabel = `${pctValue}%`;
     } else {
       label = `${pctValue}%`;
@@ -248,7 +248,7 @@ export function formatZoneQualityLabels(params: {
           ? "Calibrated P(React)"
           : "Xác suất P(Phản ứng)";
     const hoverParts = [
-      `${grade.tier} · ${pctValue}% P(React)`,
+      `${grade.tier} ${pctValue}% P(React)`,
       mlTag,
       reasonText,
     ];
@@ -257,33 +257,33 @@ export function formatZoneQualityLabels(params: {
     return {
       label,
       compactLabel,
-      hoverLabel: hoverParts.join(" · "),
+      hoverLabel: hoverParts.join(", "),
     };
   }
 
   let label: string;
   let compactLabel: string;
   if (grade.tier === "A+" || grade.tier === "A") {
-    label = `${title} ★ ${grade.tier} ${scoreDisplay}`;
-    compactLabel = `${shortTag} ★${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
+    label = `${title} ${grade.tier} ${scoreDisplay}`;
+    compactLabel = `${shortTag} ${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   } else if (grade.tier === "B") {
-    label = `${title} · B ${scoreDisplay}`;
+    label = `${title} B ${scoreDisplay}`;
     compactLabel = `${shortTag} B${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   } else if (priceInside) {
-    label = `${title} · ${isEn ? "Retest" : "Đang test"}`;
+    label = `${title} (${isEn ? "Retest" : "Đang test"})`;
     compactLabel = `${shortTag} ${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   } else {
     label = `${title} ${scoreDisplay}`;
     compactLabel = `${shortTag} ${asProbabilityPercent ? `${pctValue}%` : grade.score}`;
   }
 
-  const hoverParts = [`${title} · ${grade.tier} ${grade.score}/100`, reasonText];
+  const hoverParts = [`${title} ${grade.tier} ${grade.score}/100`, reasonText];
   if (midlineSummary) hoverParts.push(midlineSummary);
 
   return {
     label,
     compactLabel,
-    hoverLabel: hoverParts.join(" · "),
+    hoverLabel: hoverParts.join(", "),
   };
 }
 

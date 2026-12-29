@@ -688,8 +688,8 @@ function inferDominantIdentity(params: {
     styleCode: `${ARCHETYPE_META[topArch].shortTag.toUpperCase()}_${isFixedRisk ? "FIXED_RISK" : "DYNAMIC"}_${isAsymmetricRR ? "HIGH_RR" : "SCALP"}`,
     titleVi: `${archShort}${secondPartVi} (${rrLabel})`,
     titleEn: `${archShortEn}${secondPartEn} (${rrLabel})`,
-    subtitleVi: `Chuyên ${sizingDna.dominantSymbol} (${sizingDna.singleSymbolPct}%), ${dirBiasVi}, ${isFixedRisk ? `quản trị rủi ro cố định (${sizingDna.dominantLot}L · SL $${sizingDna.medianSlDistance} · TP $${sizingDna.medianTpDistance})` : "khối lượng linh hoạt"}, win rate ${winRate}%, ${h1EdgeVi}${bestKz ? `, phiên hiệu quả nhất: ${bestKz.labelVi}` : ""}.`,
-    subtitleEn: `${sizingDna.dominantSymbol} specialist (${sizingDna.singleSymbolPct}%), ${dirBiasEn}, ${isFixedRisk ? `fixed risk bracket (${sizingDna.dominantLot}L · SL $${sizingDna.medianSlDistance} · TP $${sizingDna.medianTpDistance})` : "variable sizing"}, ${winRate}% win rate, ${h1EdgeEn}${bestKz ? `, best window: ${bestKz.labelEn}` : ""}.`,
+    subtitleVi: `Chuyên ${sizingDna.dominantSymbol} (${sizingDna.singleSymbolPct}%), ${dirBiasVi}, ${isFixedRisk ? `quản trị rủi ro cố định (${sizingDna.dominantLot}L, SL $${sizingDna.medianSlDistance}, TP $${sizingDna.medianTpDistance})` : "khối lượng linh hoạt"}, win rate ${winRate}%, ${h1EdgeVi}${bestKz ? `, phiên hiệu quả nhất: ${bestKz.labelVi}` : ""}.`,
+    subtitleEn: `${sizingDna.dominantSymbol} specialist (${sizingDna.singleSymbolPct}%), ${dirBiasEn}, ${isFixedRisk ? `fixed risk bracket (${sizingDna.dominantLot}L, SL $${sizingDna.medianSlDistance}, TP $${sizingDna.medianTpDistance})` : "variable sizing"}, ${winRate}% win rate, ${h1EdgeEn}${bestKz ? `, best window: ${bestKz.labelEn}` : ""}.`,
     confidence: top ? Math.min(95, Math.max(55, Math.round(top.sharePct + 45))) : 55,
   };
 }

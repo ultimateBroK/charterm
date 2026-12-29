@@ -185,7 +185,7 @@ export function getBundledTradingSoundUrl(
   return `/sounds/trading/${pack}/${kind}.mp3`;
 }
 
-// ── Spoken Symbol, Price, P/L Formatting ────────────────────────────────
+// Spoken symbol, price, and P/L formatting
 
 const SPOKEN_SYMBOL_MAP: Record<string, { en: string; vi: string }> = {
   XAUUSD: { en: "Gold", vi: "Vàng" },
@@ -680,7 +680,7 @@ export function buildTradingVoicePhrase(
   return parts.join(", ");
 }
 
-// ── Neural TTS Playback (Kokoro Local EN + Piper Local VI) ──────────────
+// Neural TTS playback (Kokoro local EN and Piper local VI)
 
 interface CachedNeuralVoice {
   blobUrl: string;
@@ -939,7 +939,7 @@ export function speakTradingEvent(
   });
 }
 
-// ── Event Metadata ──────────────────────────────────────────────────────
+// Event metadata
 
 export type TradingSoundToggleKey = keyof Pick<
   TradingSoundSettings,
@@ -1047,7 +1047,7 @@ export const TRADING_SOUND_EVENT_META: readonly TradingSoundEventMeta[] = [
   },
 ] as const;
 
-// ── Compact Universal Web Audio Fallback (used only if MP3 fails) ───────
+// Compact Web Audio fallback (used only if MP3 fails)
 
 export interface SynthesizeTradingSoundOptions {
   volume?: number;
@@ -1108,7 +1108,7 @@ export function synthesizeTradingSound(
   });
 }
 
-// ── Native Platform Filename Auto-Mapper ────────────────────────────────
+// Native platform filename mapper
 
 export function mapPlatformFilenameToEvent(
   filename: string,

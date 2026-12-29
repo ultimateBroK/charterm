@@ -6,21 +6,8 @@ import { DEFAULT_MT5_MCP_CONFIG } from "./mcp-client";
 import type { TelegramNotificationConfig } from "./types";
 
 /**
- * useSyncMt5ConfigToData — debounced persistence of the in-app MCP/Telegram
- * config into `.data/mt5-server-config.json` (the 24/7 monitor's boot seed).
- *
- * Wire this into ANY config panel so what the user configures via the UI also
- * survives a server restart. It POSTs to `/api/mt5/config`, which merges with the
- * existing file — so sending only the MCP part or only the Telegram part is fine
- * (the other part is preserved server-side).
- *
- * Edge cases handled:
- * - Guard: only writes once the user configured something real (botToken /
- *   apiKey / non-default endpoint), so a fresh mount never clobbers the file
- *   with DEFAULT values.
- * - Debounced so rapid field edits coalesce into one write.
- * - Non-fatal: on failure localStorage still holds the config; the write retries
- *   on the next change.
+ * Debounced persistence of MCP/Telegram config to `.data/mt5-server-config.json` via `/api/mt5/config` (server merges partial payloads).
+ * Only writes once non-default credentials or endpoints are set so a fresh mount never clobbers boot config.
  */
 export function useSyncMt5ConfigToData(
   mcpConfig?: Mt5McpConfig,

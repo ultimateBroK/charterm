@@ -50,8 +50,8 @@ describe("mergeConfluentAnalysisRays", () => {
     expect(merged.length).toBe(1);
     expect(merged[0]!.id).toBe("liq-swing_low-1");
     expect(merged[0]!.confluenceCount).toBe(2);
-    expect(merged[0]!.label).toBe("SSL · 2D Low 3426.57");
-    expect(merged[0]!.compactLabel).toBe("SSL · 2D Low");
+    expect(merged[0]!.label).toBe("SSL / 2D Low 3426.57");
+    expect(merged[0]!.compactLabel).toBe("SSL / 2D Low");
     expect((merged[0]!.opacity ?? 0)).toBeGreaterThan(0.78);
   });
 
@@ -73,8 +73,8 @@ describe("mergeConfluentAnalysisRays", () => {
     ];
     const merged = mergeConfluentAnalysisRays(segments, { atrValue: 15, decimals: 2 });
     expect(merged.length).toBe(1);
-    expect(merged[0]!.label).toBe("PDH · PWL 3626.58");
-    expect(merged[0]!.compactLabel).toBe("PDH · PWL (-4.8)");
+    expect(merged[0]!.label).toBe("PDH / PWL 3626.58");
+    expect(merged[0]!.compactLabel).toBe("PDH / PWL (-4.8)");
   });
 
   it("caps label to 2 tags + '+N' when 3+ sources converge and leaves live/position rays untouched", () => {
@@ -85,7 +85,7 @@ describe("mergeConfluentAnalysisRays", () => {
       makeRay({
         id: "liq-asia_low-live",
         y1: 3426.6,
-        label: "⚡ SWEEPING SSL — WAIT CLOSE",
+        label: "Sweeping SSL: wait close",
         kind: "liquidity",
         lineStyle: "solid",
       }),
@@ -107,7 +107,7 @@ describe("mergeConfluentAnalysisRays", () => {
     const confluent = merged.find((s) => s.id === "liq-eql-1");
     expect(confluent).toBeDefined();
     expect(confluent!.confluenceCount).toBe(3);
-    expect(confluent!.label).toBe("SSL EQL · 2D Low +1 3426.57");
+    expect(confluent!.label).toBe("SSL EQL / 2D Low +1 3426.57");
     expect(merged.some((s) => s.id === "liq-asia_low-live")).toBe(true);
     expect(merged.some((s) => s.id === "pos-ray-101")).toBe(true);
   });
@@ -140,7 +140,7 @@ describe("mergeConfluentAnalysisRays", () => {
     expect(merged.some((s) => s.id === "htf-pdh")).toBe(true);
     const lowCluster = merged.find((s) => s.id === "htf-pdl");
     expect(lowCluster?.confluenceCount).toBe(2);
-    expect(lowCluster?.label).toBe("PDL · 2D Low 1.07800");
+    expect(lowCluster?.label).toBe("PDL / 2D Low 1.07800");
   });
 
   it("does not swallow single-letter Pivot 'P' when converging with PDH/PDL/PWH/PWL", () => {
@@ -152,7 +152,7 @@ describe("mergeConfluentAnalysisRays", () => {
     const merged = mergeConfluentAnalysisRays(segments, { atrValue: 18, decimals: 2 });
     expect(merged.length).toBe(1);
     expect(merged[0]!.confluenceCount).toBe(2);
-    expect(merged[0]!.label).toBe("PDH · P 3710.00");
+    expect(merged[0]!.label).toBe("PDH / P 3710.00");
   });
 });
 

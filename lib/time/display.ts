@@ -147,18 +147,18 @@ export function formatFullDateTime(
   return parts ? `${parts.date} ${parts.time}` : fallback;
 }
 
-/** Separated 24-hour date & time: "YYYY-MM-DD · HH:mm" */
+/** Separated 24-hour date and time: "YYYY-MM-DD HH:mm" */
 export function formatDateTimeSeparated(
   input: Date | string | number | null | undefined,
   opts?: { timeZone?: string; withSeconds?: boolean; separator?: string; fallback?: string },
 ): string {
   const fallback = opts?.fallback ?? "—";
-  const separator = opts?.separator ?? " · ";
+  const separator = opts?.separator ?? " ";
   const parts = formatFullDateTimeParts(input, opts);
   return parts ? `${parts.date}${separator}${parts.time}` : fallback;
 }
 
-/** Compact date-time range merging shared dates/times: "YYYY-MM-DD · HH:mm → HH:mm" */
+/** Compact date-time range merging shared dates/times: "YYYY-MM-DD HH:mm - HH:mm" */
 export function formatDateTimeRange(
   start: Date | string | number | null | undefined,
   end: Date | string | number | null | undefined,
@@ -170,15 +170,15 @@ export function formatDateTimeRange(
   const e = formatFullDateTimeParts(end, opts);
   if (s && e) {
     if (s.date === e.date && s.time === e.time) {
-      return `${s.date} · ${s.time}${tail}`;
+      return `${s.date} ${s.time}${tail}`;
     }
     if (s.date === e.date) {
-      return `${s.date} · ${s.time} → ${e.time}${tail}`;
+      return `${s.date} ${s.time} - ${e.time}${tail}`;
     }
-    return `${s.date} · ${s.time} → ${e.date} · ${e.time}${tail}`;
+    return `${s.date} ${s.time} - ${e.date} ${e.time}${tail}`;
   }
   const single = s ?? e;
-  return single ? `${single.date} · ${single.time}${tail}` : fallback;
+  return single ? `${single.date} ${single.time}${tail}` : fallback;
 }
 
 /** Dual-zone parts with sharedDate when UTC and UTC+7 fall on the same calendar day */
@@ -310,7 +310,7 @@ export function formatEventTimeShortPair(input: Date | string | number): {
   };
 }
 
-/** Single line: "18:36:15 UTC · 01:36:15 UTC+7" */
+/** Single line: "18:36:15 UTC, 01:36:15 UTC+7" */
 export function formatTimePairLine(
   input: Date | string | number = Date.now(),
   opts?: { withSeconds?: boolean },
@@ -324,7 +324,7 @@ export function formatTimePairLine(
   };
   const utc = formatInZone(input, TZ_UTC, base);
   const utc7 = formatInZone(input, TZ_UTC7, base);
-  return `${utc} ${LABEL_UTC} · ${utc7} ${LABEL_UTC7}`;
+  return `${utc} ${LABEL_UTC}, ${utc7} ${LABEL_UTC7}`;
 }
 
 /** Canonical ISO date (YYYY-MM-DD), defaulting to UTC+7. */

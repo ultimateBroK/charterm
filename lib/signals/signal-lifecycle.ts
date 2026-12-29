@@ -394,7 +394,7 @@ export function advanceSignalLifecycle(
   const evaluatedMs = nowMs ?? latestBar?.timestamp ?? Date.now();
   const evaluatedIso = new Date(evaluatedMs).toISOString();
 
-  // Terminal signals never reactivate — only keep snapshot intact.
+  // Terminal signals never reactivate: only keep snapshot intact.
   if (isTerminalSignalStatus(record.status)) {
     return {
       ...record,
@@ -488,7 +488,7 @@ export function advanceSignalLifecycle(
         pnlPips = 0;
         invalidationReason =
           wallElapsedMs > maxPendingWallMs
-            ? "Quá thời gian chờ hiệu lực (gap phiên/cuối tuần) — hủy lệnh chờ"
+            ? "Quá thời gian chờ hiệu lực (gap phiên/cuối tuần), hủy lệnh chờ"
             : `Quá ${maxPending} nến (${record.timeframe.toUpperCase()}) không hồi về khớp Entry`;
         break;
       }
@@ -537,7 +537,7 @@ export function advanceSignalLifecycle(
             hitTime = new Date(eventTs).toISOString();
             realizedRr = -1.0;
             pnlPips = round1((record.stopLoss - entryFilledPrice) * pipMultiplier);
-            invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
+            invalidationReason = "Đã dính Stop Loss, kèo kết thúc vĩnh viễn";
             break;
           }
           // On the limit fill bar, TP1/TP2 are only credited if the bar closed at/beyond target
@@ -601,7 +601,7 @@ export function advanceSignalLifecycle(
             hitTime = new Date(eventTs).toISOString();
             realizedRr = -1.0;
             pnlPips = round1((entryFilledPrice - record.stopLoss) * pipMultiplier);
-            invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
+            invalidationReason = "Đã dính Stop Loss, kèo kết thúc vĩnh viễn";
             break;
           }
           // On the limit fill bar, TP1/TP2 are only credited if the bar closed at/beyond target
@@ -665,7 +665,7 @@ export function advanceSignalLifecycle(
             hitTime = new Date(eventTs).toISOString();
             realizedRr = 0;
             pnlPips = 0;
-            invalidationReason = "Đã đạt +1.2R, dời SL hòa vốn — đóng tại Entry (0R)";
+            invalidationReason = "Đã đạt +1.2R, dời SL hòa vốn (đóng tại Entry, 0R)";
             break;
           }
           status = "SL_HIT";
@@ -673,7 +673,7 @@ export function advanceSignalLifecycle(
           hitTime = new Date(eventTs).toISOString();
           realizedRr = -1.0;
           pnlPips = round1((record.stopLoss - refEntry) * pipMultiplier);
-          invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
+          invalidationReason = "Đã dính Stop Loss, kèo kết thúc vĩnh viễn";
           break;
         }
         if (riskDist > 0 && Math.abs(activeStopLoss - refEntry) >= Math.max(1e-8, riskDist * 0.05)) {
@@ -708,7 +708,7 @@ export function advanceSignalLifecycle(
             hitTime = new Date(eventTs).toISOString();
             realizedRr = 0;
             pnlPips = 0;
-            invalidationReason = "Đã đạt +1.2R, dời SL hòa vốn — đóng tại Entry (0R)";
+            invalidationReason = "Đã đạt +1.2R, dời SL hòa vốn (đóng tại Entry, 0R)";
             break;
           }
           status = "SL_HIT";
@@ -716,7 +716,7 @@ export function advanceSignalLifecycle(
           hitTime = new Date(eventTs).toISOString();
           realizedRr = -1.0;
           pnlPips = round1((refEntry - record.stopLoss) * pipMultiplier);
-          invalidationReason = "Đã dính Stop Loss — kèo kết thúc vĩnh viễn";
+          invalidationReason = "Đã dính Stop Loss, kèo kết thúc vĩnh viễn";
           break;
         }
         if (riskDist > 0 && Math.abs(activeStopLoss - refEntry) >= Math.max(1e-8, riskDist * 0.05)) {
@@ -930,43 +930,43 @@ function describeSignalStatus(
       };
     case "ACTIVE":
       return {
-        labelVi: `ĐÃ KHỚP · ${rrText}`,
-        labelEn: `FILLED · ${rrText}`,
+        labelVi: `ĐÃ KHỚP: ${rrText}`,
+        labelEn: `FILLED: ${rrText}`,
         summaryVi: "Lệnh đã khớp Entry và đang chạy tới TP1 (50%) / TP2.",
         summaryEn: "Entry filled and live toward TP1 (50%) / TP2.",
       };
     case "TP1_HIT":
       return {
-        labelVi: `CẮN TP1 · GỒNG TP2 (SL=BE · ${rrText})`,
-        labelEn: `TP1 HIT · RUNNER (SL=BE · ${rrText})`,
+        labelVi: `CẮN TP1, GỒNG TP2 (SL=BE, ${rrText})`,
+        labelEn: `TP1 HIT, RUNNER (SL=BE, ${rrText})`,
         summaryVi: "Đã chốt 50% tại TP1 và dời SL về hòa vốn BE. Phần còn lại đang chạy tới TP2.",
         summaryEn: "50% booked at TP1, stop moved to breakeven. Runner targeting TP2.",
       };
     case "TP2_HIT":
       return {
-        labelVi: `CẮN TP2 · ĐÃ ĐÓNG (${rrText})`,
-        labelEn: `TP2 HIT · CLOSED (${rrText})`,
+        labelVi: `CẮN TP2: ĐÃ ĐÓNG (${rrText})`,
+        labelEn: `TP2 HIT: CLOSED (${rrText})`,
         summaryVi: "Kèo đã hoàn tất trọn vẹn TP1 (50%) + TP2 (50%). Đang chờ setup mới.",
         summaryEn: "Full target completed: TP1 (50%) + TP2 (50%). Awaiting next setup.",
       };
     case "BE_HIT":
       return rr <= 0
         ? {
-            labelVi: `HÒA VỐN BE (+1.2R) · ĐÃ ĐÓNG (0.00R)`,
-            labelEn: `EARLY BE (+1.2R) · CLOSED (0.00R)`,
+            labelVi: `HÒA VỐN BE (+1.2R): ĐÃ ĐÓNG (0.00R)`,
+            labelEn: `EARLY BE (+1.2R): CLOSED (0.00R)`,
             summaryVi: "Giá đã chạy >= +1.2R nên SL được dời về Entry và đóng hòa vốn 0R.",
             summaryEn: "Price reached +1.2R, SL moved to Entry and closed at breakeven (0R).",
           }
         : {
-            labelVi: `TP1 + HÒA VỐN BE · ĐÃ ĐÓNG (${rrText})`,
-            labelEn: `TP1 + BE · CLOSED (${rrText})`,
+            labelVi: `TP1 + HÒA VỐN BE: ĐÃ ĐÓNG (${rrText})`,
+            labelEn: `TP1 + BE: CLOSED (${rrText})`,
             summaryVi: "Đã chốt lãi 50% tại TP1, phần còn lại đóng hòa vốn tại Entry.",
             summaryEn: "Booked 50% profit at TP1; remaining 50% closed at breakeven.",
           };
     case "SL_HIT":
       return {
-        labelVi: `DÍNH SL · HẾT HIỆU LỰC (-1.00R)`,
-        labelEn: `SL HIT · INVALIDATED (-1.00R)`,
+        labelVi: `DÍNH SL: HẾT HIỆU LỰC (-1.00R)`,
+        labelEn: `SL HIT: INVALIDATED (-1.00R)`,
         summaryVi:
           record.invalidationReason ??
           "Lệnh đã dính Stop Loss. Kèo chấm dứt vĩnh viễn và không tái kích hoạt.",
@@ -981,10 +981,10 @@ function describeSignalStatus(
       };
     case "CHASED":
       return {
-        labelVi: "QUÁ 65% TỚI TP1 · BỎ KÈO",
-        labelEn: "CHASED (>65% TP1) · SKIPPED",
+        labelVi: "QUÁ 65% TỚI TP1 (BỎ KÈO)",
+        labelEn: "CHASED (>65% TP1, SKIPPED)",
         summaryVi: record.invalidationReason ?? "Giá chạy quá 65% tới TP1 trước khi hồi đón, bỏ theo Playbook 7.1.",
-        summaryEn: "Price traveled >65% to TP1 before pulling back — skipped per Playbook 7.1.",
+        summaryEn: "Price traveled >65% to TP1 before pulling back, skipped per Playbook 7.1.",
       };
     case "EXPIRED":
       return {

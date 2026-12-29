@@ -215,7 +215,7 @@ export function PortfolioMt5Provider({
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
-  // ── MT5 State ──────────────────────────────────────────────────────────────────
+  // MT5 state
   const [mt5Account, setMt5Account] = useState<Mt5AccountSummary>(MOCK_DEMO_ACCOUNT);
   const [mt5Positions, setMt5Positions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [mt5History, setMt5History] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
@@ -226,7 +226,7 @@ export function PortfolioMt5Provider({
   const [loading, setLoading] = useState<boolean>(false);
   const consecutiveErrors = useRef(0);
 
-  // ── Propr Live Read-Only State ─────────────────────────────────────────────────
+  // Propr live read-only state
   const [activeProvider, setActiveProvider] = useState<PortfolioProviderKind>("mt5");
   const [proprConfigStatus, setProprConfigStatus] = useState<ProprConfigStatus | null>(null);
   const [proprSnapshot, setProprSnapshot] = useState<ProprPortfolioSnapshot | null>(null);
@@ -251,7 +251,7 @@ export function PortfolioMt5Provider({
   const markFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const proprRefreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ── Journal & Counterfactuals State ────────────────────────────────────────────
+  // Journal and counterfactuals state
   const [journalEntries, setJournalEntries] = useState<Record<number, TradeJournalEntry>>({});
   const [counterfactualMap, setCounterfactualMap] = useState<Record<number, MarketCounterfactualOutcome>>({});
   const [verifyingCounterfactuals, setVerifyingCounterfactuals] = useState<boolean>(false);
@@ -285,7 +285,7 @@ export function PortfolioMt5Provider({
     return () => window.removeEventListener("trade-journal-updated", handleUpdate);
   }, [reloadJournal]);
 
-  // ── Propr Fetchers (Read-Only) ─────────────────────────────────────────────────
+  // Propr fetchers (read-only)
   const fetchProprConfig = useCallback(async () => {
     try {
       const res = await fetch("/api/propr/config");
@@ -344,7 +344,7 @@ export function PortfolioMt5Provider({
     await fetchProprData({ force: true });
   }, [fetchProprData]);
 
-  // ── MT5 Fetcher ────────────────────────────────────────────────────────────────
+  // MT5 fetcher
   const fetchMt5Data = useCallback(async (silent = false) => {
     const trackingMode = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
@@ -716,7 +716,7 @@ export function PortfolioMt5Provider({
     };
   }, [enabled, isUsingDemo, activeProvider, proprSnapshot?.configured, fetchProprData]);
 
-  // ── Provider Switching Actions ─────────────────────────────────────────────────
+  // Provider switching actions
   const switchToMt5 = useCallback(() => {
     userPinnedProprRef.current = false;
     setActiveProvider("mt5");
@@ -783,7 +783,7 @@ export function PortfolioMt5Provider({
     [fetchProprData],
   );
 
-  // ── Active Adapted Portfolio State ─────────────────────────────────────────────
+  // Active adapted portfolio state
   const adaptedPropr = useMemo(() => {
     if (!proprSnapshot?.configured || !proprSnapshot.selectedAccount) return null;
     return adaptProprSnapshotToMt5(proprSnapshot, proprLiveMarks);

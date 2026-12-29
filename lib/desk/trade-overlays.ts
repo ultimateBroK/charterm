@@ -1034,7 +1034,7 @@ export function buildTradeOverlays(
           endpoint: "none",
           extend,
           label: rayLabel,
-          hoverLabel: hoverParts.join(" · "),
+          hoverLabel: hoverParts.join(", "),
           labelPosition: "right",
           labelBgColor: limitBgColor,
           labelBorderColor: limitBorderColor,

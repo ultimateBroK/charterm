@@ -90,17 +90,17 @@ export function appendKillzoneBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext): 
           : kz.name === "Asia" && kz.asiaQuantile === "compressed"
             ? "Q25-"
             : null;
-      const baseLabel = formattedRange ? `${kz.name} · ${formattedRange.full}` : kz.name;
-      const fullLabel = asiaQuantileTag ? `${baseLabel} · ${asiaQuantileTag}` : baseLabel;
+      const baseLabel = formattedRange ? `${kz.name} ${formattedRange.full}` : kz.name;
+      const fullLabel = asiaQuantileTag ? `${baseLabel} ${asiaQuantileTag}` : baseLabel;
       const quantileHover =
         asiaQuantileTag === "Q75+"
           ? isEn
-            ? `${fullLabel} (Expanded Asia — trend continuation edge)`
-            : `${fullLabel} (Á mở rộng — ưu thế tiếp diễn)`
+            ? `${fullLabel} (Expanded Asia: trend continuation edge)`
+            : `${fullLabel} (Á mở rộng: ưu thế tiếp diễn)`
           : asiaQuantileTag === "Q25-"
             ? isEn
-              ? `${fullLabel} (Compressed Asia — beware fakeouts)`
-              : `${fullLabel} (Á nén — cảnh báo nhiễu breakout)`
+              ? `${fullLabel} (Compressed Asia: beware fakeouts)`
+              : `${fullLabel} (Á nén: cảnh báo nhiễu breakout)`
             : undefined;
 
       boxes.push({
@@ -249,12 +249,12 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
                 ? isHoliday
                   ? "Holiday Break"
                   : gap.gapDirection !== "flat" && !isDaily
-                    ? `New Week · ${gap.gapText}`
+                    ? `New Week ${gap.gapText}`
                     : "New Week"
                 : isHoliday
                   ? "Nghỉ Lễ Sàn"
                   : gap.gapDirection !== "flat" && !isDaily
-                    ? `Tuần Mới · ${gap.gapText}`
+                    ? `Tuần Mới ${gap.gapText}`
                     : "Tuần Mới";
 
             boxes.push({
@@ -325,11 +325,11 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
               ? dateTag
               : options.locale === "en"
                 ? isDailyGap
-                  ? `Session Break · ${dateTag}`
-                  : `New Day · ${dateTag}`
+                  ? `Session Break ${dateTag}`
+                  : `New Day ${dateTag}`
                 : isDailyGap
-                  ? `Hết phiên · ${dateTag}`
-                  : `Ngày mới · ${dateTag}`;
+                  ? `Hết phiên ${dateTag}`
+                  : `Ngày mới ${dateTag}`;
 
             boxes.push({
               id: `market-break-session-${options.symbol}-${cPrev.time}`,
@@ -400,7 +400,7 @@ export function appendMarketBreakBoxes(boxes: BoxOverlay[], ctx: BoxBuildContext
 
           const isEn = options.locale === "en";
           const reopenPrefix = isEn ? "Reopens" : "Mở lại";
-          const fallbackReopen = isEn ? "05:00 Monday (UTC+7)" : "05:00 Thứ Hai (VN · UTC+7)";
+          const fallbackReopen = isEn ? "05:00 Monday (UTC+7)" : "05:00 Thứ Hai (VN UTC+7)";
           const timeTarget = marketStatus.countdown?.timeVN ?? fallbackReopen;
           const reopenTimeStr = `${reopenPrefix}: ${timeTarget}`;
           boxes.push({

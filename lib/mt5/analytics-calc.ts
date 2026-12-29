@@ -538,7 +538,7 @@ export function calculateTradingOverview(
     return nativeOverview;
   }
 
-  // ── helpers ──────────────────────────────────────────────────────────────
+  // Helpers
   const parseDateMs = (dateStr: string | number): number => {
     if (typeof dateStr === "number") {
       return dateStr < 1e11 ? dateStr * 1000 : dateStr;
@@ -616,7 +616,7 @@ export function calculateTradingOverview(
     };
   }
 
-  // ── basic aggregates ─────────────────────────────────────────────────────
+  // Basic aggregates
   let netPnL = 0;
   let grossProfit = 0;
   let grossLoss = 0;
@@ -658,7 +658,7 @@ export function calculateTradingOverview(
   const avgLoss = lossesCount > 0 ? -grossLoss / lossesCount : 0;
   const avgRealizedRR = Math.abs(avgLoss) > 0 ? avgWin / Math.abs(avgLoss) : (winsCount > 0 ? 99 : 0);
 
-  // ── daily buckets ──
+  // Daily buckets
   const byDay = new Map<string, { ts: number; pnl: number }>();
   ordered.forEach((t, i) => {
     const key = dayKey(closeTime(t));
@@ -719,7 +719,7 @@ export function calculateTradingOverview(
   const peakPnl = cumulativePoints.length ? peakVal : 0;
   const troughPnl = cumulativePoints.length ? troughVal : 0;
 
-  // ── daily P&L (per-day bars + 7-day MA) ─────────────────────────────────
+  // Daily P&L (per-day bars and 7-day MA)
   const dailyPoints: DailyPnlPoint[] = dayBuckets.map((d) => ({
     date: dayShort(d.ts),
     fullDate: d.key,
@@ -748,7 +748,7 @@ export function calculateTradingOverview(
   if (worstDayIdx >= 0) dailyPoints[worstDayIdx].isWorst = true;
   const daysCount = dayBuckets.length;
 
-  // ── weekday distribution ─────────────────────────────────────────────────
+  // Weekday distribution
   const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const weekdayAgg = new Map<string, { wins: number; losses: number; be: number; pnl: number; trades: number }>();
   WEEKDAYS.forEach((d) => weekdayAgg.set(d, { wins: 0, losses: 0, be: 0, pnl: 0, trades: 0 }));
@@ -775,7 +775,7 @@ export function calculateTradingOverview(
     };
   });
 
-  // ── sessions (UTC hours) ─────────────────────────────────────────────────
+  // Sessions (UTC hours)
   type SessionKey = "london" | "newYork" | "asia" | "outside";
   const SESSION_META: Record<SessionKey, { name: string; timeRange: string; timeRangeUtc7: string; flag: string }> = {
     london: { name: "London", timeRange: "7 AM – 1 PM UTC", timeRangeUtc7: "14:00 – 20:00 (UTC+7)", flag: "🇬🇧" },
@@ -847,7 +847,7 @@ export function calculateTradingOverview(
     outside: buildSession("outside"),
   };
 
-  // ── streaks (trade sequence) ─────────────────────────────────────────────
+  // Streaks (trade sequence)
   const streakStats = (seq: number[]) => {
     let maxWin = 0;
     let maxLoss = 0;
@@ -890,7 +890,7 @@ export function calculateTradingOverview(
   };
   const streaks = streakStats(pnlSeq);
 
-  // ── day streaks ────────────────────────────────────
+  // Day streaks
   const dayStreakStats = (dayPnl: number[]) => {
     let maxWinning = 0;
     let maxLosing = 0;
@@ -914,7 +914,7 @@ export function calculateTradingOverview(
   };
   const dayStreaks = dayStreakStats(dayBuckets.map((d) => d.pnl));
 
-  // ── P&L statistics ───────────────────────────────────────────────────────
+  // P&L statistics
   const winningDays = dayBuckets.filter((d) => d.pnl > 0.01);
   const losingDays = dayBuckets.filter((d) => d.pnl < -0.01);
   const sum = (arr: number[]) => arr.reduce((s, n) => s + n, 0);
@@ -928,7 +928,7 @@ export function calculateTradingOverview(
     avgLosingDay: round2(avgOf(losingDays.map((d) => d.pnl))),
   };
 
-  // ── trading activity ─────────────────────────────────────────────────────
+  // Trading activity
   const tradingActivity = {
     totalTrades,
     winningTrades: winsCount,
@@ -938,7 +938,7 @@ export function calculateTradingOverview(
     avgDailyVolume: round2(daysCount > 0 ? totalVolume / daysCount : 0),
   };
 
-  // ── performance overview ─────────────────────────────────────────────────
+  // Performance overview
   const weekKey = (ts: number) => {
     const d = new Date(ts);
     const start = new Date(d);
@@ -975,7 +975,7 @@ export function calculateTradingOverview(
     maxStreakLoss: streaks.maxLossStreak,
   };
 
-  // ── long / short stats ───────────────────────────────────────────────────
+  // Long / short stats
   const winTrades = ordered.filter((t) => tradePnl(t) > 0.01);
   const lossTrades = ordered.filter((t) => tradePnl(t) < -0.01);
   const avgDuration = (arr: Mt5HistoryTrade[]) => {
@@ -1015,7 +1015,7 @@ export function calculateTradingOverview(
     },
   };
 
-  // ── recent trades (last 15 with volume, duration & R-multiple) ───────────
+  // Recent trades (last 15 with volume, duration, and R-multiple)
   const computeTradeR = (t: Mt5HistoryTrade, pnl: number): number | null => {
     if (t.sl && t.sl > 0 && Math.abs(t.openPrice - t.sl) > 1e-9) {
       const slDist = Math.abs(t.openPrice - t.sl);
@@ -1052,7 +1052,7 @@ export function calculateTradingOverview(
       };
     });
 
-  // ── radars: trade counts per group ─────────────
+  // Radars: trade counts per group
   const weekdayRadarData = WEEKDAYS.map((day) => {
     const a = weekdayAgg.get(day)!;
     const profitPercent = round2((a.pnl / baseBalance) * 100);
@@ -1238,7 +1238,7 @@ export function calculateTradingOverview(
 
   const calcNetPnLPercent = round2((netPnL / baseBalance) * 100);
 
-  // ── weekly win rate delta ────────────────────────────────────────────────
+  // Weekly win rate delta
   const MS_PER_DAY = 86_400_000;
   const latestCloseTs = closeTime(ordered[ordered.length - 1]);
   const wrOfTrades = (arr: Mt5HistoryTrade[]) =>
@@ -1256,7 +1256,7 @@ export function calculateTradingOverview(
     winRateChangePercent = round2(wrOfTrades(ordered.slice(mid)) - wrOfTrades(ordered.slice(0, mid)));
   }
 
-  // ── 24h hourly edge (UTC+7) ──────────────────────────────────────────────
+  // 24h hourly edge (UTC+7)
   const hourlyBuckets = Array.from({ length: 24 }, (_, hour) => ({
     hour,
     label: `${String(hour).padStart(2, "0")}:00`,
@@ -1285,7 +1285,7 @@ export function calculateTradingOverview(
     expectancy: b.trades > 0 ? round2(b.netPnl / b.trades) : 0,
   }));
 
-  // ── R-Multiple distribution ──────────────────────────────────────────────
+  // R-Multiple distribution
   const slTradeCount = ordered.filter((t) => t.sl && t.sl > 0 && Math.abs(t.openPrice - t.sl) > 1e-9).length;
   const estimatedFromAvgLoss = slTradeCount < ordered.length * 0.5;
   const rDefs: Array<{ bucket: string; tone: "loss" | "neutral" | "win"; match: (r: number) => boolean }> = [
@@ -1327,7 +1327,7 @@ export function calculateTradingOverview(
     belowMinus1RCount,
   };
 
-  // ── Holding duration buckets ─────────────────────────────────────────────
+  // Holding duration buckets
   const durDefs = [
     { key: "lt15m", label: "< 15m", min: 0, max: 15 },
     { key: "15m_1h", label: "15m – 1h", min: 15, max: 60 },
@@ -1366,7 +1366,7 @@ export function calculateTradingOverview(
     profitFactor: b.gl > 0 ? round2(b.gp / b.gl) : b.gp > 0 ? 99 : 0,
   }));
 
-  // ── Long vs Short side comparison ────────────────────────────────────────
+  // Long vs short side comparison
   const buildSideStats = (sideTrades: Mt5HistoryTrade[]): DirectionSideStats => {
     const count = sideTrades.length;
     if (count === 0) {
@@ -1427,7 +1427,7 @@ export function calculateTradingOverview(
     short: buildSideStats(ordered.filter((t) => t.type === "SELL")),
   };
 
-  // ── Quant Edge Metrics (DD, Sharpe, Sortino, SQN, Kelly, Z-Score, Pace) ──
+  // Quant edge metrics (DD, Sharpe, Sortino, SQN, Kelly, Z-Score, Pace)
   let runPeak = 0;
   let maxDdUsd = 0;
   let curRecovery = 0;
@@ -1531,7 +1531,7 @@ export function calculateTradingOverview(
     recentForm,
   };
 
-  // ── Symbol Deep Dive (used when 1-2 symbols dominate / replace flat radar) ──
+  // Symbol deep dive (used when 1-2 symbols dominate / replace flat radar)
   const primaryTrades = ordered.filter((t) => t.symbol === leadSymbol);
   const diveTrades = primaryTrades.length > 0 ? primaryTrades : ordered;
   let longCount = 0;

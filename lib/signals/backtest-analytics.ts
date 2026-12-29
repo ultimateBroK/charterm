@@ -493,12 +493,12 @@ export function computeAuditAnalytics(backtest: PriceActionBacktestResult): Play
       detailVi: isStatisticallySignificant
         ? `Expectancy dương có ý nghĩa (p < 0.05), SQN ${sqn.toFixed(2)}.`
         : meanR > 0
-          ? `Expectancy dương nhưng p ≥ 0.05 — chưa loại trừ hoàn toàn nhiễu ngẫu nhiên.`
+          ? `Expectancy dương nhưng p ≥ 0.05, chưa loại trừ hoàn toàn nhiễu ngẫu nhiên.`
           : `Chưa có lợi thế dương trên mẫu hiện tại.`,
       detailEn: isStatisticallySignificant
         ? `Statistically significant positive edge (p < 0.05), SQN ${sqn.toFixed(2)}.`
         : meanR > 0
-          ? `Positive mean R, but p ≥ 0.05 — cannot rule out random variance yet.`
+          ? `Positive mean R, but p ≥ 0.05: cannot rule out random variance yet.`
           : `No positive statistical edge on current sample.`,
     },
     {

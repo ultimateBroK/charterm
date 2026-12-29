@@ -5,7 +5,7 @@ import {
 
 /**
  * Query the slash menu should filter on, or `null` when the composer content
- * is not a bare command token (no space) — e.g. `/se` -> `"se"`.
+ * is not a bare command token (no space), e.g. `/se` -> `"se"`.
  *
  * A trailing whitespace means the user already committed a command with its
  * arguments (`/plan XAUUSD`), or the menu just inserted `/cmd ` into the
@@ -32,7 +32,7 @@ export function shouldShowSlashMenu(
   return dismissedQuery === null || dismissedQuery !== input.trim();
 }
 
-/** Commands matching the current query — empty when the input is not a command token. */
+/** Commands matching the current query; empty when the input is not a command token. */
 export function filterSlashCommands(input: string): readonly DeskSlashCommand[] {
   const query = slashMenuQuery(input);
   if (query === null) return [];

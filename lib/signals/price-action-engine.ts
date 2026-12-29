@@ -1021,8 +1021,8 @@ function tryNativePriceActionSignal(params: {
     if (!raw.ok) return null;
 
     if (!raw.winner) {
-      const reasonVi = "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook) — Kiên nhẫn chờ";
-      const reasonEn = "No qualified setup detected from the 6 core playbook setups — Waiting patiently per SOP";
+      const reasonVi = "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook), kiên nhẫn chờ";
+      const reasonEn = "No qualified setup detected from the 6 core playbook setups, waiting patiently per SOP";
       const baseScorecard = scorePriceActionSetup({
         direction: "wait",
         htfBias: raw.htfBias,
@@ -1459,8 +1459,8 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   // 6. Candidate evaluation through 9-point scorecard (Section 9.2 Gatekeeper)
   if (candidates.length === 0) {
     return emptySignal(
-      "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook) — Kiên nhẫn chờ",
-      "No qualified setup detected from the 6 core playbook setups — Waiting patiently per SOP",
+      "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook), kiên nhẫn chờ",
+      "No qualified setup detected from the 6 core playbook setups, waiting patiently per SOP",
       htfBias,
     );
   }

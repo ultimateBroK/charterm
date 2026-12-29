@@ -253,7 +253,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
               label: isCurrent ? currentLabel : undefined,
               ...(!isCurrent
                 ? {
-                  hoverLabel: `${spec.name} · ${h.periodKey} · ${priceText}`,
+                  hoverLabel: `${spec.name} ${h.periodKey} ${priceText}`,
                   ...(ppShowLabels && !calmAlignRight ? { inlineTag: spec.name } : {}),
                 }
                 : {}),
@@ -543,8 +543,8 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
         extend: "right",
         labelLane: "analysis",
         label: isEn
-          ? `⚡ SWEEPING ${sideTag} — WAIT CLOSE`
-          : `⚡ ĐANG QUÉT ${sideTag} — CHỜ ĐÓNG NẾN`,
+          ? `Sweeping ${sideTag}: wait close`
+          : `Đang quét ${sideTag}: chờ đóng nến`,
         labelPosition: "right",
         labelColor: isDark ? "#FBBF24" : "#B45309",
         labelBgColor: isDark ? "rgba(19, 23, 34, 0.94)" : "rgba(255, 251, 235, 0.94)",
@@ -710,7 +710,7 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
           ? isBull ? "#34D399" : "#FB7185"
           : isBull ? "#059669" : "#E11D48";
 
-      const tag = isMss ? "MSS ⚡" : isChoch ? "CHoCH" : "BOS";
+      const tag = isMss ? "MSS" : isChoch ? "CHoCH" : "BOS";
       keptLevels.push(ev.level);
       emittedStruct += 1;
 

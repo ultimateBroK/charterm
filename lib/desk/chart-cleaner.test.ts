@@ -248,8 +248,8 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(obs.length, 3);
       assert.equal(bbs.length, 3);
       assert.ok(obs.every((b) => b.endTime === lastT + step * 12));
-      // Top displaced+FVG OB gets high-reaction ★ priority badge + score/reasons hoverLabel
-      assert.ok(obs.some((b) => b.compactLabel?.startsWith("+OB ★")));
+      // Top displaced+FVG OB gets high-reaction badge and reasons hoverLabel
+      assert.ok(obs.some((b) => b.compactLabel?.startsWith("+OB ")));
       assert.ok(obs[0]!.hoverLabel?.includes("/100"));
       assert.ok(bbs.every((b) => b.compactLabel?.startsWith("-BB")));
       // Weak Tier C OB (2110) and dead mitigated OB (2138) are pruned
@@ -378,7 +378,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(xauKz!.sessionTag, "NY PM");
       assert.equal(xauKz!.rangeText, "Δ 62.56 (625.6 pts)");
       assert.equal(xauKz!.compactRangeText, "Δ 62.56");
-      assert.equal(xauKz!.label, "NY PM · Δ 62.56 (625.6 pts)");
+      assert.equal(xauKz!.label, "NY PM Δ 62.56 (625.6 pts)");
     });
 
     it("renders NY PM killzone box in purple distinct from Asia blue in light and dark themes", () => {
@@ -740,7 +740,7 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(xauSep.isSeparator, true);
       assert.equal(xauSep.startBarIndex, 1);
       assert.equal(xauSep.endBarIndex, 2);
-      assert.ok(xauSep.label?.startsWith("Hết phiên · "));
+      assert.ok(xauSep.label?.startsWith("Hết phiên "));
 
       // Minimal mode (showLabels: false) keeps vertical line with empty label
       const xauMinimal = buildCleanBoxes({
@@ -791,7 +791,7 @@ describe("Chart Cleaner Suite", () => {
       const eurSep = eurBoxes.find((b) => b.subKind === "daily_break");
       assert.ok(eurSep != null);
       assert.equal(eurSep.isSeparator, true);
-      assert.ok(eurSep.label?.startsWith("New Day · "));
+      assert.ok(eurSep.label?.startsWith("New Day "));
 
       // 3. 24/7 Propr / Crypto across 00:00 UTC midnight
       const utcMidnight = Math.floor(Date.parse("2026-12-04T00:00:00Z") / 1000);
@@ -810,7 +810,7 @@ describe("Chart Cleaner Suite", () => {
       const proprSep = proprDayBoxes.find((b) => b.subKind === "daily_break");
       assert.ok(proprSep != null);
       assert.equal(proprSep.isSeparator, true);
-      assert.ok(proprSep.label?.startsWith("Ngày mới · "));
+      assert.ok(proprSep.label?.startsWith("Ngày mới "));
 
       // D1 timeframe must NOT emit daily_break separators on every candle
       const d1NoDailyBreaks = buildCleanBoxes({
@@ -1236,9 +1236,9 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(histR1!.label, undefined);
       assert.equal(histR1!.inlineTag, "R1");
       assert.equal(histR3!.inlineTag, "R3");
-      assert.ok(histR1!.hoverLabel?.includes("R1 · 2026-11-16"));
+      assert.ok(histR1!.hoverLabel?.includes("R1 2026-11-16"));
       assert.equal(histP!.inlineTag, "P");
-      assert.ok(histP!.hoverLabel?.includes("P · 2026-11-16"));
+      assert.ok(histP!.hoverLabel?.includes("P 2026-11-16"));
 
       const lightBoxes = buildCleanBoxes({
         pivot: multiDayPivot,
@@ -1380,7 +1380,7 @@ describe("Chart Cleaner Suite", () => {
       const liqSegments = segments.filter((s) => s.kind === "liquidity");
       assert.equal(liqSegments.length, 3);
       assert.ok(liqSegments.some((s) => s.label?.includes("BSL EQH")));
-      assert.ok(liqSegments.some((s) => s.label?.includes("ĐANG QUÉT SSL")));
+      assert.ok(liqSegments.some((s) => s.label?.includes("Đang quét SSL")));
       const unsweptSeg = liqSegments.find((s) => s.id === "liq-eqh-1");
       assert.equal(unsweptSeg?.extend, "right");
       assert.equal(unsweptSeg?.labelLane, "analysis");
@@ -1392,8 +1392,8 @@ describe("Chart Cleaner Suite", () => {
         locale: "vi",
       });
       assert.equal(markers.length, 2);
-      assert.ok(markers.some((m) => m.text === "⚡ SSL"));
-      assert.ok(markers.some((m) => m.text === "⚡ SSL..."));
+      assert.ok(markers.some((m) => m.text === "SSL"));
+      assert.ok(markers.some((m) => m.text === "SSL..."));
 
       const disabledMarkers = buildCleanMarkers({
         indicators: PRESETS.clean,
@@ -1560,7 +1560,7 @@ describe("Chart Cleaner Suite", () => {
 
       const confluent3612 = segs.filter((s) => Math.abs(s.y1 - 3612.57) < 0.01);
       assert.equal(confluent3612.length, 1);
-      assert.ok(confluent3612[0]!.label?.includes("SSL · 2D Low"));
+      assert.ok(confluent3612[0]!.label?.includes("SSL / 2D Low"));
 
       const analysisRays = segs.filter((s) => s.labelLane === "analysis" && s.label);
       assert.ok(analysisRays.length >= 6);
@@ -1728,7 +1728,7 @@ describe("Chart Cleaner Suite", () => {
       assert.ok(bearFvgs[0]!.compactLabel?.startsWith("-FVG"));
     });
 
-    it("renders all reachable ATR-buffered Support/Resistance zones ranked by reaction probability (★)", () => {
+    it("renders all reachable ATR-buffered Support/Resistance zones ranked by reaction probability", () => {
       const srBoxes = buildCleanBoxes({
         indicators: PRESETS.pa_sr,
         suite: mockSuiteData, // provides HTF confluence at 2175 / 2155 etc.
@@ -1767,10 +1767,9 @@ describe("Chart Cleaner Suite", () => {
       assert.equal(sups[0]!.label?.includes("Hỗ Trợ"), false);
       assert.equal(ress[0]!.label?.includes("Resistance"), false);
       assert.equal(ress[0]!.label?.includes("Kháng Cự"), false);
-      assert.ok(sups[0]!.compactLabel?.startsWith("★ "));
-      assert.ok(sups[0]!.compactLabel?.endsWith("%"));
+      assert.ok(/^\d+%$/.test(sups[0]!.compactLabel ?? ""));
       assert.ok(sups[0]!.hoverLabel?.includes("P(React)"));
-      assert.ok(ress[0]!.compactLabel?.startsWith("★ "));
+      assert.ok(/^\d+%$/.test(ress[0]!.compactLabel ?? ""));
       assert.ok(ress[0]!.compactLabel?.endsWith("%"));
       assert.ok(ress[0]!.hoverLabel?.includes("P(React)"));
     });
@@ -1888,7 +1887,7 @@ describe("Chart Cleaner Suite", () => {
       const bosSeg = segs.find((s) => s.kind === "bos");
       const eqSeg = segs.find((s) => s.id === "pd-eq-50");
       assert.ok(mssSeg && chochSeg && bosSeg && eqSeg);
-      assert.equal(mssSeg!.label, "MSS ⚡");
+      assert.equal(mssSeg!.label, "MSS");
       assert.equal(chochSeg!.label, "CHoCH");
       assert.equal(bosSeg!.label, "BOS");
       assert.equal(eqSeg!.compactLabel, "EQ 50%");

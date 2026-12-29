@@ -89,11 +89,11 @@ test("formatEventTimeShortPair drops the weekday", () => {
 });
 
 test("formatTimePairLine renders a single dual-zone line", () => {
-  assert.equal(formatTimePairLine(DATE), "08:30:45 UTC · 15:30:45 UTC+7");
+  assert.equal(formatTimePairLine(DATE), "08:30:45 UTC, 15:30:45 UTC+7");
 });
 
 test("formatTimePairLine can omit seconds", () => {
-  assert.equal(formatTimePairLine(DATE, { withSeconds: false }), "08:30 UTC · 15:30 UTC+7");
+  assert.equal(formatTimePairLine(DATE, { withSeconds: false }), "08:30 UTC, 15:30 UTC+7");
 });
 
 test("default-argument formatters do not throw", () => {
@@ -137,22 +137,22 @@ test("formatFullDateTimeParts and formatDateTimeSeparated separate date and time
     { date: "2024-01-15", time: "08:30:45" },
   );
   assert.equal(formatFullDateTimeParts(null), null);
-  assert.equal(formatDateTimeSeparated(ISO), "2024-01-15 · 15:30");
-  assert.equal(formatDateTimeSeparated(ISO, { timeZone: TZ_UTC, withSeconds: true }), "2024-01-15 · 08:30:45");
+  assert.equal(formatDateTimeSeparated(ISO), "2024-01-15 15:30");
+  assert.equal(formatDateTimeSeparated(ISO, { timeZone: TZ_UTC, withSeconds: true }), "2024-01-15 08:30:45");
 });
 
 test("formatDateTimeRange merges identical dates and times", () => {
   assert.equal(
     formatDateTimeRange("2026-11-16T08:32:00.000Z", "2026-11-16T08:32:00.000Z", { timeZone: TZ_UTC, suffix: "UTC" }),
-    "2026-11-16 · 08:32 UTC",
+    "2026-11-16 08:32 UTC",
   );
   assert.equal(
     formatDateTimeRange("2026-11-16T08:32:00.000Z", "2026-11-16T10:38:00.000Z", { timeZone: TZ_UTC, suffix: "UTC" }),
-    "2026-11-16 · 08:32 → 10:38 UTC",
+    "2026-11-16 08:32 - 10:38 UTC",
   );
   assert.equal(
     formatDateTimeRange("2026-11-16T23:30:00.000Z", "2026-11-17T01:15:00.000Z", { timeZone: TZ_UTC, suffix: "UTC" }),
-    "2026-11-16 · 23:30 → 2026-11-17 · 01:15 UTC",
+    "2026-11-16 23:30 - 2026-11-17 01:15 UTC",
   );
 });
 

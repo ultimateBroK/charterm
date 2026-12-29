@@ -13,8 +13,8 @@ import type {
 
 /**
  * Builds indicator suite markers:
- * - Confirmed Liquidity Sweeps (SWEEP BSL / SWEEP SSL, capped to 3 recent)
- * - Live intra-bar liquidity raid warning (⚡ BSL... / ⚡ SSL...)
+ * - Confirmed Liquidity Sweeps (BSL / SSL, capped to 3 recent)
+ * - Live intra-bar liquidity raid warning (BSL... / SSL...)
  */
 export function buildCleanMarkers(options: CleanMarkersOptions): MarkerOverlay[] {
   const { indicators, liquiditySweeps } = options;
@@ -35,7 +35,7 @@ export function buildCleanMarkers(options: CleanMarkersOptions): MarkerOverlay[]
         position: isBsl ? "aboveBar" : "belowBar",
         color: isDark ? (isBsl ? "#FB7185" : "#34D399") : isBsl ? "#E11D48" : "#059669",
         shape: isBsl ? "arrowDown" : "arrowUp",
-        text: isBsl ? "⚡ BSL" : "⚡ SSL",
+        text: isBsl ? "BSL" : "SSL",
         price: ev.sweepExtreme ?? ev.level,
         kind: "sweep",
         priority: 80,
@@ -50,7 +50,7 @@ export function buildCleanMarkers(options: CleanMarkersOptions): MarkerOverlay[]
         position: isBsl ? "aboveBar" : "belowBar",
         color: isDark ? "#F59E0B" : "#D97706",
         shape: "circle",
-        text: isBsl ? "⚡ BSL..." : "⚡ SSL...",
+        text: isBsl ? "BSL..." : "SSL...",
         price: ev.sweepExtreme ?? ev.level,
         kind: "sweep",
         priority: 95,

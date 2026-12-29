@@ -341,7 +341,7 @@ export function detectMt5TradeEvents(
   return events;
 }
 
-// ── Server-Side In-Memory Event Bus (HMR-safe singleton) ────────────────
+// Server-side in-memory event bus (HMR-safe singleton)
 
 const MAX_EVENT_BUFFER = 100;
 

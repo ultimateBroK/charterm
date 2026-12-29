@@ -33,7 +33,7 @@ import {
 
 export type { TradingSoundEventKind, TtsPlaybackStatus };
 
-// ── Custom Uploaded Trading Audio Clips (IndexedDB + In-Memory URL Cache) ──
+// Custom uploaded trading audio clips (IndexedDB + in-memory URL cache)
 
 const IDB_NAME = "charterm:trading-audio";
 const IDB_STORE = "clips";
@@ -243,7 +243,7 @@ export async function importPlatformAudioFiles(
   return { mapped, unmapped };
 }
 
-// ── Shared AudioContext & Playback Controls ─────────────────────────────
+// Shared AudioContext and playback controls
 
 export function unlockTradingAudio(): void {
   unlockSharedAudio(bundledAudioElements.keys());
@@ -318,7 +318,7 @@ function pauseActiveSoundsOnly(): void {
   stopNeuralTradingSpeech();
 }
 
-// ── Sequential Playback Queue (prevents Close-All overlap / voice cutoff) ──
+// Sequential playback queue (prevents Close-All overlap / voice cutoff)
 
 interface QueuedSoundItem {
   kind: TradingSoundEventKind;
