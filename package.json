@@ -44,6 +44,12 @@
     "test:coverage": "NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost bun test --coverage lib/"
   },
   "dependencies": {
+    "@charterm/trading-time": "workspace:*",
+    "@charterm/streaming": "workspace:*",
+    "@charterm/ui": "workspace:*",
+    "@charterm/analytics": "workspace:*",
+    "@charterm/risk": "workspace:*",
+    "@charterm/market-data": "workspace:*",
     "@ai-sdk/react": "^4.0.216",
     "@assistant-ui/core": "^0.3.45",
     "@assistant-ui/react": "^0.15.46",

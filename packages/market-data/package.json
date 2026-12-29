@@ -1,0 +1,41 @@
+{
+  "name": "@charterm/market-data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OHLC normalization, live candle aggregation, instruments and trading calendars",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./candle": {
+      "types": "./dist/candle.d.ts",
+      "import": "./dist/candle.js"
+    },
+    "./candle-aggregator": {
+      "types": "./dist/candle-aggregator.d.ts",
+      "import": "./dist/candle-aggregator.js"
+    },
+    "./instruments": {
+      "types": "./dist/instruments.d.ts",
+      "import": "./dist/instruments.js"
+    },
+    "./market-schedule": {
+      "types": "./dist/market-schedule.d.ts",
+      "import": "./dist/market-schedule.js"
+    },
+    "./holiday-utils": {
+      "types": "./dist/holiday-utils.d.ts",
+      "import": "./dist/holiday-utils.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@auroragl/core": "workspace:*"
+  }
+}

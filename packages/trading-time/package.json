@@ -1,0 +1,21 @@
+{
+  "name": "@charterm/trading-time",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Time zone formatting and date grouping for trading dashboards",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@auroragl/core": "workspace:*"
+  }
+}

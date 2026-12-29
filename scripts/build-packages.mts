@@ -1,101 +1,66 @@
-import { rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { readFileSync } from "node:fs";
 
 const ROOT = process.cwd();
-
-async function buildPackage(opts: {
+type PackageManifest = {
   name: string;
-  dir: string;
-  entrypoints: string[];
-  external?: string[];
-  splitting?: boolean;
-}) {
-  const pkgDir = join(ROOT, opts.dir);
-  const distDir = join(pkgDir, "dist");
-  rmSync(distDir, { recursive: true, force: true });
+  exports: Record<string, string | { types: string; import: string }>;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+};
 
-  // 1. Emit .d.ts via tsc
+async function buildPackage(dir: string) {
+  const pkgDir = join(ROOT, "packages", dir);
+  const pkg: PackageManifest = await Bun.file(join(pkgDir, "package.json")).json();
+  const distDir = join(pkgDir, "dist");
+  const srcDir = join(pkgDir, "src");
+  const targets = Object.values(pkg.exports);
+  const entrypoints = targets.flatMap((target) => {
+    if (typeof target === "string") return []; // CSS is shipped as source.
+    const file = target.import.replace(/^\.\/dist\//, "").replace(/\.js$/, ".ts");
+    return [join(srcDir, file)];
+  });
+  const deps = Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies });
+
+  rmSync(distDir, { recursive: true, force: true });
   const tsc = Bun.spawnSync(["bunx", "tsc", "-p", join(pkgDir, "tsconfig.json")], {
     cwd: ROOT,
     stdout: "pipe",
     stderr: "pipe",
   });
   if (tsc.exitCode !== 0) {
-    console.error(`[${opts.name}] tsc failed:\n${tsc.stdout.toString()}\n${tsc.stderr.toString()}`);
-    process.exit(1);
+    throw new Error(`[${pkg.name}] tsc failed:\n${tsc.stdout.toString()}\n${tsc.stderr.toString()}`);
   }
 
-  // 2. Bundle ESM via bun build
-  const res = await Bun.build({
-    entrypoints: opts.entrypoints.map((e) => join(pkgDir, "src", e)),
+  const result = await Bun.build({
+    entrypoints,
     outdir: distDir,
-    root: join(pkgDir, "src"),
+    root: srcDir,
     format: "esm",
     target: "browser",
     minify: true,
-    splitting: opts.splitting ?? false,
-    external: opts.external ?? [],
+    // Share singleton state across entry points, e.g. registered instruments.
+    splitting: entrypoints.length > 1,
+    external: deps.flatMap((name) => [name, name + "/*"]),
   });
+  if (!result.success) throw new AggregateError(result.logs, `[${pkg.name}] build failed`);
 
-  if (!res.success) {
-    console.error(`[${opts.name}] bun build failed:`, res.logs);
-    process.exit(1);
+  for (const target of targets) {
+    for (const file of typeof target === "string" ? [target] : Object.values(target)) {
+      if (!existsSync(join(pkgDir, file))) throw new Error(`[${pkg.name}] missing export ${file}`);
+    }
   }
-
-  const indexJs = join(distDir, "index.js");
-  const raw = readFileSync(indexJs);
-  const gz = gzipSync(raw);
-  const sizeKb = (statSync(indexJs).size / 1024).toFixed(1);
-  const gzKb = (gz.byteLength / 1024).toFixed(1);
-  console.log(`✓ ${opts.name.padEnd(18)} index.js ${sizeKb} kB (${gzKb} kB gzip) + .d.ts`);
+  const bytes = readFileSync(join(distDir, "index.js"));
+  const size = (bytes.length / 1024).toFixed(1);
+  const gzip = (gzipSync(bytes).length / 1024).toFixed(1);
+  console.log(`✓ ${pkg.name.padEnd(23)} index.js ${size} kB (${gzip} kB gzip) + .d.ts`);
 }
 
-await buildPackage({
-  name: "@auroragl/core",
-  dir: "packages/core",
-  splitting: true,
-  entrypoints: [
-    "index.ts",
-    "engine/index.ts",
-    "drawings/index.ts",
-    "adapters.ts",
-    "theme.ts",
-    "types.ts",
-    "series-styles.ts",
-    "spatial-math.ts",
-    "primitives-renderer.ts",
-    "scale-renderer.ts",
-    "hud-controller.ts",
-    "kinematics.ts",
-    "data-buffer.ts",
-    "gl-pipeline.ts",
-    "candle-animator.ts",
-    "label-layer.ts",
-    "rolling-dom.ts",
-    "normalize-candles.ts",
-    "utils/time-ohlc.ts",
-  ],
-});
-
-await buildPackage({
-  name: "@auroragl/sessions",
-  dir: "packages/sessions",
-  entrypoints: ["index.ts"],
-  external: ["@auroragl/core", "@auroragl/core/*"],
-});
-
-await buildPackage({
-  name: "@auroragl/react",
-  dir: "packages/react",
-  entrypoints: ["index.ts"],
-  external: ["react", "react-dom", "react/jsx-runtime", "@auroragl/core", "@auroragl/core/*"],
-});
-
-await buildPackage({
-  name: "@auroragl/ui",
-  dir: "packages/ui",
-  entrypoints: ["index.ts"],
-  external: ["react", "react-dom", "react/jsx-runtime", "@auroragl/core", "@auroragl/react"],
-});
+// Dependencies must emit their declarations before downstream packages compile.
+for (const dir of [
+  "core", "sessions", "react", "ui",
+  "market-data", "risk", "analytics", "trading-ui", "streaming", "trading-time",
+]) {
+  await buildPackage(dir);
+}

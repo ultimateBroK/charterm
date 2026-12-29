@@ -44,7 +44,7 @@ jobs:
       - name: Install dependencies (frozen)
         run: bun install --frozen-lockfile
 
-      - name: Build @auroragl packages
+      - name: Build workspace packages
         run: bun run packages:build
 
       - name: Typecheck

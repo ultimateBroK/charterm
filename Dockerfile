@@ -12,8 +12,14 @@ WORKDIR /app
 COPY package.json bun.lock ./
 COPY packages/core/package.json ./packages/core/
 COPY packages/react/package.json ./packages/react/
-COPY packages/smc/package.json ./packages/smc/
+COPY packages/sessions/package.json ./packages/sessions/
 COPY packages/ui/package.json ./packages/ui/
+COPY packages/market-data/package.json ./packages/market-data/
+COPY packages/risk/package.json ./packages/risk/
+COPY packages/analytics/package.json ./packages/analytics/
+COPY packages/trading-ui/package.json ./packages/trading-ui/
+COPY packages/streaming/package.json ./packages/streaming/
+COPY packages/trading-time/package.json ./packages/trading-time/
 RUN bun install --frozen-lockfile
 COPY . .
 ARG PUBLIC_BRAND_ID=
