@@ -1,5 +1,6 @@
 export {
   AuroraChart,
+  useAuroraChartController,
   type AuroraOverlaysSlotProps,
   type StandaloneAuroraChartProps,
 } from "./aurora-chart";

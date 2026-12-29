@@ -46,7 +46,7 @@ const EMPTY_MARKS: TimelineMark[] = [];
 /**
  * Standalone, zero-PanelUI React wrapper around Aurora Engine (@auroragl/core).
  */
-export const AuroraChart = memo(function AuroraChart({
+export function useAuroraChartController({
   candles = EMPTY_CANDLES,
   chartStyle = "candles",
   lines = EMPTY_LINES,
@@ -181,9 +181,8 @@ export const AuroraChart = memo(function AuroraChart({
     applyCrosshairPosition: scaleApi.applyCrosshairPosition,
   });
 
-  const handleClearAutoEditLabelId = useCallback(() => {
-    rt.setAutoEditLabelId(null);
-  }, [rt]);
+  const { setAutoEditLabelId } = rt;
+  const handleClearAutoEditLabelId = useCallback(() => setAutoEditLabelId(null), [setAutoEditLabelId]);
 
   const toolbarSlotProps: AuroraToolbarSlotProps = {
     isOpen: rt.drawingToolbarOpen,
@@ -252,6 +251,15 @@ export const AuroraChart = memo(function AuroraChart({
     hideFloatingTriggers: hideFloatingDrawingTriggers,
     onSideDrawerOpenChange: onDrawingSideDrawerOpenChange,
   };
+
+  return { resolvedProps, rt, actions, pointer, scheduleHudDraw, toolbarSlotProps,
+    renderToolbar, renderOverlays, className, enableDrawingTools, fitContainerHeight };
+}
+
+export const AuroraChart = memo(function AuroraChart(props: StandaloneAuroraChartProps) {
+  const { resolvedProps, rt, actions, pointer, scheduleHudDraw, toolbarSlotProps,
+    renderToolbar, renderOverlays, className, enableDrawingTools, fitContainerHeight } =
+    useAuroraChartController(props);
 
   return (
     <div

@@ -1,3 +1,4 @@
+import { intervalSeconds } from "./utils/time-ohlc";
 /**
  * Framework-agnostic adapters and buses for @auroragl/core.
  * Zero host or framework dependencies.
@@ -239,35 +240,6 @@ export type CountdownState = {
 
 export type CountdownProvider = (target: CountdownTarget, nowMs?: number) => CountdownState;
 
-const TF_SECONDS: Record<string, number> = {
-  m1: 60,
-  "1m": 60,
-  m3: 180,
-  "3m": 180,
-  m5: 300,
-  "5m": 300,
-  m15: 900,
-  "15m": 900,
-  m30: 1800,
-  "30m": 1800,
-  h1: 3600,
-  "1h": 3600,
-  h2: 7200,
-  "2h": 7200,
-  h4: 14400,
-  "4h": 14400,
-  h6: 21600,
-  "6h": 21600,
-  h8: 28800,
-  "8h": 28800,
-  h12: 43200,
-  "12h": 43200,
-  d1: 86400,
-  "1d": 86400,
-  w1: 604800,
-  "1w": 604800,
-};
-
 function formatCountdownSeconds(remainingSec: number): string {
   const s = Math.max(0, Math.floor(remainingSec));
   if (s >= 3600) {
@@ -284,7 +256,7 @@ function formatCountdownSeconds(remainingSec: number): string {
 /** Pure UTC-aligned fallback countdown when no host market-schedule provider is supplied. */
 export const defaultCountdownProvider: CountdownProvider = (target, nowMs = Date.now()) => {
   if (target.disabled) return { countdownStr: "", isClosed: false };
-  const tfSec = TF_SECONDS[target.timeframe.trim().toLowerCase()] ?? 60;
+  const tfSec = intervalSeconds(target.timeframe) ?? 60;
   const nowSec = Math.floor(nowMs / 1000);
   const rem = tfSec - (nowSec % tfSec);
   return {

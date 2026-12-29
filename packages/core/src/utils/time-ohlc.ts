@@ -91,7 +91,7 @@ function getDateTimeFormatter(timeZone: string | undefined, withSeconds: boolean
   return fmt;
 }
 
-function toDate(input: Date | string | number): Date {
+export function toChartDate(input: Date | string | number): Date {
   if (input instanceof Date) return input;
   if (typeof input === "number") {
     const ms = Math.abs(input) < 1e11 ? input * 1000 : input;
@@ -109,7 +109,7 @@ export function formatDateTimeParts(
   if (typeof input === "number" && (!Number.isFinite(input) || input <= 0)) {
     return null;
   }
-  const d = toDate(input);
+  const d = toChartDate(input);
   if (Number.isNaN(d.getTime())) return null;
 
   try {
@@ -181,4 +181,24 @@ export function groupItemsByDateAndTime<T>(
       })),
     };
   });
+}
+
+export function normalizeTimeframe(tf: string): string {
+  const clean = tf.trim().toLowerCase();
+  // Handle inverted formats: 1m -> m1, 5m -> m5, 1h -> h1, 1d -> d1, 1w -> w1
+  const invertedMatch = clean.match(/^(\d+)([mhdw])$/);
+  if (invertedMatch) {
+    const [, num, unit] = invertedMatch;
+    return `${unit}${num}`;
+  }
+  return clean;
+}
+
+/** Fixed chart intervals. Monthly bars use the existing 30-day approximation. */
+export function intervalSeconds(timeframe: string): number | undefined {
+  const tf = normalizeTimeframe(timeframe);
+  if (tf === "mn") return 30 * 86400;
+  const unit = { m: 60, h: 3600, d: 86400, w: 604800 }[tf.charAt(0)];
+  const count = Number(tf.slice(1));
+  return unit && Number.isSafeInteger(count) && count > 0 ? unit * count : undefined;
 }
