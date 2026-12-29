@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { buildTradingVoicePhrase } from "@/lib/audio/sound-packs";
 import { buildTradeToastSpec } from "@/components/mt5/trading-sound-monitor";
 import type { Order, Snapshot } from "./demo";
-import { detectDemoSnapshotTradeEvents } from "./trade-sound-events";
+import {
+  buildDemoTradeEventDetails,
+  detectDemoSnapshotTradeEvents,
+} from "./trade-sound-events";
 
 function makeSnapshot(accountPartial: Partial<Snapshot["account"]> = {}): Snapshot {
   return {
@@ -288,5 +292,95 @@ describe("detectDemoSnapshotTradeEvents", () => {
       volumeLabel: "0.03 lot",
       profit: 29.1,
     });
+  });
+
+  test("batches multiple demo closes into a single chime and voice summary", () => {
+    const pos = [1, 2, 3, 4, 5].map((id) =>
+      makePosition({ id, symbol: "XAUUSD", fee: 0, swap: 0 }),
+    );
+    const open = makeSnapshot({ revision: 1, next: 6, positions: pos });
+    const closed = makeSnapshot({
+      revision: 2,
+      next: 6,
+      positions: [],
+      history: [
+        { ...pos[0], exit: 265500, closed: 1_700_000_050_000, reason: "manual", gross: 5000 },
+        { ...pos[1], exit: 265400, closed: 1_700_000_050_000, reason: "manual", gross: 4000 },
+        { ...pos[2], exit: 264800, closed: 1_700_000_050_000, reason: "manual", gross: -2000 },
+        { ...pos[3], exit: 265300, closed: 1_700_000_050_000, reason: "manual", gross: 3000 },
+        { ...pos[4], exit: 265200, closed: 1_700_000_050_000, reason: "manual", gross: 2000 },
+      ],
+    });
+
+    const events = detectDemoSnapshotTradeEvents(open, closed, 5000);
+    expect(events).toHaveLength(5);
+
+    const details = buildDemoTradeEventDetails(events, 2, true);
+    expect(details).toHaveLength(5);
+
+    const audible = details.filter((d) => !d.suppressSound);
+    expect(audible).toHaveLength(1);
+    expect(audible[0].soundEvent).toMatchObject({
+      kind: "manual_close_profit",
+      symbol: "XAUUSD",
+      profit: 120,
+      batchCount: 5,
+      price: 0,
+    });
+    expect(details.slice(1).every((d) => d.suppressSound === true)).toBe(true);
+
+    const phraseVi = buildTradingVoicePhrase(audible[0].soundEvent!.kind, {
+      voiceLang: "vi",
+      symbol: audible[0].soundEvent!.symbol,
+      profit: audible[0].soundEvent!.profit,
+      batchCount: audible[0].soundEvent!.batchCount,
+    });
+    expect(phraseVi).toBe("Đã đóng 5 lệnh, Vàng, lãi 120 đô");
+
+    const phraseEn = buildTradingVoicePhrase(audible[0].soundEvent!.kind, {
+      voiceLang: "en",
+      symbol: audible[0].soundEvent!.symbol,
+      profit: audible[0].soundEvent!.profit,
+      batchCount: audible[0].soundEvent!.batchCount,
+    });
+    expect(phraseEn).toBe("Closed 5 positions, Gold, plus 120 dollars");
+  });
+
+  test("uses TP/SL summary phrasing when all closed demo positions share TP or SL and clears symbol when mixed", () => {
+    const pos = [
+      makePosition({ id: 1, symbol: "XAUUSD", fee: 0, swap: 0 }),
+      makePosition({ id: 2, symbol: "EURUSD", digits: 5, fee: 0, swap: 0 }),
+    ];
+    const open = makeSnapshot({ revision: 10, next: 3, positions: pos });
+    const allSl = makeSnapshot({
+      revision: 11,
+      next: 3,
+      positions: [],
+      history: [
+        { ...pos[0], exit: 264000, closed: 1_700_000_050_000, reason: "SL", gross: -3000 },
+        { ...pos[1], exit: 108000, closed: 1_700_000_050_000, reason: "SL", gross: -1500 },
+      ],
+    });
+    const details = buildDemoTradeEventDetails(
+      detectDemoSnapshotTradeEvents(open, allSl, 5000),
+      11,
+      false,
+    );
+    const audible = details.filter((d) => !d.suppressSound);
+    expect(audible).toHaveLength(1);
+    expect(audible[0].soundEvent).toMatchObject({
+      kind: "sl_hit",
+      symbol: "",
+      profit: -45,
+      batchCount: 2,
+    });
+    expect(
+      buildTradingVoicePhrase("sl_hit", {
+        voiceLang: "vi",
+        symbol: "",
+        profit: -45,
+        batchCount: 2,
+      }),
+    ).toBe("Đã cắt lỗ 2 lệnh, lỗ 45 đô");
   });
 });

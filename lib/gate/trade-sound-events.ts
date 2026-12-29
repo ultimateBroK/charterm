@@ -7,13 +7,28 @@ import { digits, type Order, type Snapshot } from "./demo";
 
 export const DEMO_TRADE_EVENT = "charterm:demo-trade-event";
 
+export interface DemoTradeSoundEventPayload extends Mt5TradeEventPayload {
+  batchCount?: number;
+}
+
 export interface DemoTradeEventDetail {
   event: Mt5TradeEventPayload;
   dedupeKey: string;
   immediate: boolean;
+  /** Suppress chime/voice when multiple demo positions close in the same snapshot revision. */
+  suppressSound?: boolean;
+  /** Aggregated chime/voice payload emitted once for a multi-position close batch. */
+  soundEvent?: DemoTradeSoundEventPayload;
 }
 
 const BREAKEVEN_PNL_EPSILON = 0.005;
+const DEMO_CLOSE_KINDS = new Set<TradingSoundEventKind>([
+  "tp_hit",
+  "sl_hit",
+  "manual_close_profit",
+  "manual_close_loss",
+  "manual_close_be",
+]);
 
 function toPrice(order: Pick<Order, "digits" | "symbol">, ticks: number | null | undefined): number {
   if (ticks == null || !Number.isFinite(ticks) || ticks <= 0) return 0;
@@ -68,15 +83,75 @@ function isLikelyAccountReset(prev: Snapshot, next: Snapshot): boolean {
   return false;
 }
 
+export function buildDemoTradeEventDetails(
+  events: readonly Mt5TradeEventPayload[],
+  revision: number,
+  immediate: boolean,
+): DemoTradeEventDetail[] {
+  const closeIndices: number[] = [];
+  for (let i = 0; i < events.length; i += 1) {
+    if (DEMO_CLOSE_KINDS.has(events[i].kind)) {
+      closeIndices.push(i);
+    }
+  }
+
+  let firstCloseIdx = -1;
+  let batchSoundEvent: DemoTradeSoundEventPayload | undefined;
+  const suppressedIndices = new Set<number>();
+
+  if (closeIndices.length > 1) {
+    firstCloseIdx = closeIndices[0];
+    const closeEvents = closeIndices.map((idx) => events[idx]);
+    const totalProfit = Number(
+      closeEvents.reduce((sum, evt) => sum + (evt.profit ?? 0), 0).toFixed(2),
+    );
+    const allTp = closeEvents.every((evt) => evt.kind === "tp_hit");
+    const allSl = closeEvents.every((evt) => evt.kind === "sl_hit");
+    const summaryKind: TradingSoundEventKind = allTp
+      ? "tp_hit"
+      : allSl
+        ? "sl_hit"
+        : classifyManualCloseKind(totalProfit);
+    const uniqueSymbols = new Set(closeEvents.map((evt) => evt.symbol));
+    const sharedSymbol = uniqueSymbols.size === 1 ? closeEvents[0].symbol : "";
+
+    batchSoundEvent = {
+      ...events[firstCloseIdx],
+      kind: summaryKind,
+      symbol: sharedSymbol,
+      price: 0,
+      profit: totalProfit,
+      sl: undefined,
+      tp: undefined,
+      orderType: undefined,
+      orderStatus: undefined,
+      batchCount: closeEvents.length,
+    };
+
+    for (let i = 1; i < closeIndices.length; i += 1) {
+      suppressedIndices.add(closeIndices[i]);
+    }
+  }
+
+  return events.map((event, idx) => {
+    const dedupeKey = `demo:${revision}:${event.kind}:${event.ticket}:${event.orderStatus ?? ""}`;
+    if (idx === firstCloseIdx && batchSoundEvent) {
+      return { event, dedupeKey, immediate, soundEvent: batchSoundEvent };
+    }
+    if (suppressedIndices.has(idx)) {
+      return { event, dedupeKey, immediate, suppressSound: true };
+    }
+    return { event, dedupeKey, immediate };
+  });
+}
+
 export function emitDemoTradeEvents(
   events: readonly Mt5TradeEventPayload[],
   revision: number,
   immediate: boolean,
 ): void {
   if (typeof window === "undefined" || events.length === 0) return;
-  for (const event of events) {
-    const dedupeKey = `demo:${revision}:${event.kind}:${event.ticket}:${event.orderStatus ?? ""}`;
-    const detail: DemoTradeEventDetail = { event, dedupeKey, immediate };
+  for (const detail of buildDemoTradeEventDetails(events, revision, immediate)) {
     window.dispatchEvent(new CustomEvent<DemoTradeEventDetail>(DEMO_TRADE_EVENT, { detail }));
   }
 }

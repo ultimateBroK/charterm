@@ -571,7 +571,10 @@ export function TradingSoundMonitor({
       });
     };
 
-    const dispatchSoundPlayback = (evt: Mt5TradeEventPayload, current: TradingSoundSettings) => {
+    const dispatchSoundPlayback = (
+      evt: Mt5TradeEventPayload & { batchCount?: number },
+      current: TradingSoundSettings,
+    ) => {
       enqueueTradingSound(evt.kind, {
         volume: current.volume,
         pack: current.pack,
@@ -595,6 +598,7 @@ export function TradingSoundMonitor({
         slChanged: evt.slChanged,
         tpChanged: evt.tpChanged,
         ticket: evt.ticket,
+        batchCount: evt.batchCount,
       });
     };
 
@@ -702,14 +706,17 @@ export function TradingSoundMonitor({
       const onDemoTradeEvent = (e: Event) => {
         const detail = (e as CustomEvent<DemoTradeEventDetail | undefined>).detail;
         if (!detail) return;
-        const { event, dedupeKey, immediate } = detail;
+        const { event, dedupeKey, immediate, suppressSound, soundEvent } = detail;
         const current = soundRef.current;
         const now = Date.now();
         if (dedupeKey && hasClaimedDemoKey(dedupeKey, now)) return;
 
-        const soundEnabled = isTradingSoundEventEnabled(event.kind, current, {
-          orderStatus: event.orderStatus,
-        });
+        const playbackEvent = soundEvent ?? event;
+        const soundEnabled =
+          !suppressSound &&
+          isTradingSoundEventEnabled(playbackEvent.kind, current, {
+            orderStatus: playbackEvent.orderStatus,
+          });
         const claimAndPlay = () => {
           const innerNow = Date.now();
           if (dedupeKey && hasClaimedDemoKey(dedupeKey, innerNow)) return;
@@ -726,7 +733,7 @@ export function TradingSoundMonitor({
             }
           }
           if (soundEnabled) {
-            dispatchSoundPlayback(event, current);
+            dispatchSoundPlayback(playbackEvent, current);
           }
         };
 
