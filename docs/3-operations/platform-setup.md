@@ -2,10 +2,9 @@
 
 # Operations: Platform Setup (Linux, macOS & Windows)
 
-> [!TIP]
-> **TL;DR:** Charterm's **7-crate Rust workspace** and **Bun + Rsbuild** frontend run natively on **Linux**, **macOS**, and **Windows**. Use this guide for OS prerequisites, dynamic library resolution (`.so` / `.dylib` / `.dll`), env overrides, shell differences, and MetaTrader 5 connectivity.
+Start with [the quick start](../../README.md#run-locally). The commands below assume a fresh checkout. Linux is the reference environment for this guide. The macOS and Windows instructions describe platform paths and code support. Check the [verification record](../../GATES.md) before assuming a particular platform was exercised.
 
----
+Use one launcher at a time. Stop dev before starting production on the same port. Run probes in a second terminal and keep existing `.env.local` settings intact. AI provider keys are optional for startup.
 
 ## 1. At-a-Glance OS Matrix
 
@@ -20,7 +19,7 @@
 | **eSpeak NG (`charterm_tts`)** | Auto-probed `libespeak-ng.so.1` + `/usr/*/espeak-ng-data` | **Set `CHARTERM_ESPEAK_LIB` & `ESPEAK_DATA_PATH`** | `libespeak-ng.dll`, `espeak-ng.dll`, `C:\Program Files\eSpeak NG\*` |
 | **MetaTrader 5 Desktop (`:22345–22350`)** | Remote Windows host/VM or Wine | Remote Windows host/VM or Wine | Native localhost (`127.0.0.1:22345–22350`) |
 | **Primary test/clean shell** | Bash / Zsh | Zsh / Bash | **Git Bash** (or PowerShell equivalents below) |
-| **Host verification status** | Primary dev & Docker CI target | Code-supported (verify locally on Mac) | Code-supported (verify locally on Windows) |
+| **Host verification status** | Primary dev target | Code-supported (verify locally on Mac) | Code-supported (verify locally on Windows) |
 
 ---
 
@@ -66,9 +65,9 @@ rm -rf /tmp/ort.tgz "/tmp/onnxruntime-${ort_arch}-${ORT_VERSION}"
 ### 2.3 Install, Run & Verify
 
 ```bash
-bun install
-cp .env.example .env.local
-# Add at least DEEPSEEK_API_KEY or GEMINI_API_KEY in .env.local
+bun install --frozen-lockfile
+test -e .env.local || cp .env.example .env.local
+# For hosted Chat, set DEEPSEEK_API_KEY or GEMINI_API_KEY in .env.local
 
 # Dev (Rust charterm_server :3001 + Rsbuild :3000)
 bun run dev
@@ -100,7 +99,7 @@ curl -fsSL https://bun.sh/install | bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-### 3.2 Required `.env.local` Overrides for Neural TTS & Propr WS
+### 3.2 Platform-specific `.env.local` Overrides for Neural TTS & Propr WS
 
 > [!WARNING]
 > On `#[cfg(not(windows))]`, `crates/charterm_tts/src/ort_ffi.rs` and `crates/charterm_tts/src/espeak_ffi.rs` only auto-probe `.so` paths and `/usr/{lib,share}/espeak-ng-data`. Set the Homebrew `.dylib` and data paths explicitly in `.env.local`.
@@ -120,9 +119,9 @@ CHARTERM_CURL_LIB="/opt/homebrew/opt/curl/lib/libcurl.4.dylib"
 ### 3.3 Install, Run & Verify
 
 ```bash
-bun install
-cp .env.example .env.local
-# Add API keys + the Homebrew overrides above
+bun install --frozen-lockfile
+test -e .env.local || cp .env.example .env.local
+# For optional integrations add keys and the Homebrew overrides above
 
 bun run dev            # Launches charterm_server (:3001) + rsbuild dev (:3000)
 bun run start:prod     # Builds dist/client + Cargo release workspace, runs ./target/release/charterm_server
@@ -162,15 +161,15 @@ bun run test:all
 | **`charterm_julia` (OpenBLAS)** | `libopenblas.dll` or `openblas.dll` | `PATH` (silent fallback to pure-Rust AVX2+FMA kernel) | — |
 
 > [!IMPORTANT]
-> Windows `LoadLibraryExW` uses `LOAD_WITH_ALTERED_SEARCH_PATH` when an override contains `\` or `/`, so sibling DLL dependencies resolve from the override's folder. Both `LoadLibraryExW` and ONNX Runtime `CreateSession` encode paths as **UTF-16**, so Unicode user paths (e.g., `C:\Users\Tên\...`) work without mojibake. **Exception:** `find_ca_bundle()` skips sibling `<exe_dir>\curl-ca-bundle.crt` / `cacert.pem` on non-ASCII paths; use an ASCII path with `CURL_CA_BUNDLE` or rely on Windows Schannel.
+> Windows `LoadLibraryExW` uses `LOAD_WITH_ALTERED_SEARCH_PATH` when an override contains `\` or `/`, so sibling DLL dependencies resolve from the override's folder. Both `LoadLibraryExW` and ONNX Runtime `CreateSession` encode paths as **UTF-16**, to support Unicode paths. **Exception:** `find_ca_bundle()` skips sibling `<exe_dir>\curl-ca-bundle.crt` / `cacert.pem` on non-ASCII paths; use an ASCII path with `CURL_CA_BUNDLE` or rely on Windows Schannel.
 
 ### 4.3 Install, Run & Verify (PowerShell vs Git Bash)
 
 **PowerShell:**
 ```powershell
-bun install
-Copy-Item .env.example .env.local
-# Add at least DEEPSEEK_API_KEY or GEMINI_API_KEY in .env.local
+bun install --frozen-lockfile
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+# For hosted Chat, set DEEPSEEK_API_KEY or GEMINI_API_KEY in .env.local
 
 # Dev (spawns charterm_server.exe on :3001 + rsbuild dev on :3000 without a shell)
 bun run dev
@@ -181,16 +180,16 @@ bun run start:prod
 # Health check (note curl.exe, since plain `curl` is an Invoke-WebRequest alias in PowerShell 5.1)
 curl.exe -fsS http://localhost:3000/healthz
 
-# Clean & full Bun tests in PowerShell (package.json clean/test use POSIX syntax)
-Remove-Item -Recurse -Force .tanstack, .cache, tsconfig.tsbuildinfo, dist -ErrorAction SilentlyContinue
-$env:NO_PROXY = "127.0.0.1,localhost"; $env:no_proxy = "127.0.0.1,localhost"; bun test
+# Run the suites separately in PowerShell
+$env:NO_PROXY = "127.0.0.1,localhost"
+bun test
 cargo test --workspace --locked
 ```
 
 **Git Bash:**
 ```bash
-bun install
-cp .env.example .env.local
+bun install --frozen-lockfile
+test -e .env.local || cp .env.example .env.local
 bun run dev
 bun run test:docs
 bun run test:all
