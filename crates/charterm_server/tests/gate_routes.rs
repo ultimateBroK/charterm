@@ -155,9 +155,12 @@ async fn gate_routes_enforce_lan_guard_verify_config_handle_partial_errors_and_r
     let catalog:Value = client.get(format!("http://{addr}/api/gate/market?catalog=true"))
         .send().await.unwrap().json().await.unwrap();
     let items=catalog["symbols"].as_array().unwrap();
-    assert_eq!(items.len(),4);
+    // The demo ticket selects leverage separately from the base contract.
+    assert_eq!(items.len(), 3);
+    assert!(items.iter().any(|item| item["symbol"] == "XAUUSD"));
+    assert!(items.iter().any(|item| item["symbol"] == "BTCUSD"));
     assert!(items.iter().all(|item| item["marketType"]=="tradfi"));
-    assert!(items.iter().any(|item| item["symbol"]=="XAUUSD20"));
+    assert!(!items.iter().any(|item| item["symbol"] == "XAUUSD20"));
     assert!(items.iter().any(|item| item["symbol"]=="AAPL" && item["assetClass"]=="equity"));
     assert_eq!(client.get(format!("http://{addr}/api/gate/market?symbol=BTC_USDT"))
         .send().await.unwrap().status(),StatusCode::BAD_REQUEST);
