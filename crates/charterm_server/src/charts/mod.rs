@@ -642,7 +642,7 @@ pub fn build_position_chart_svg(opts: &PositionChartSvgOptions<'_>) -> String {
         .timeframe_label
         .as_deref()
         .filter(|s| !s.is_empty())
-        .map(|s| format!(" · {s}"))
+        .map(|s| format!(" ({s})"))
         .unwrap_or_default();
 
     let esc_sym = esc_xml(&opts.symbol);
@@ -679,7 +679,7 @@ pub fn build_position_chart_svg(opts: &PositionChartSvgOptions<'_>) -> String {
     parts.push(format!(
         "<text x=\"{}\" y=\"106\" font-family=\"{font}\" font-size=\"22\" fill=\"#9ca3af\">{}</text>",
         p.pad_l,
-        esc_xml(&meta_bits.join("   ·   "))
+        esc_xml(&meta_bits.join(", "))
     ));
 
     let entry_label = if p.is_multi {
@@ -1326,11 +1326,11 @@ pub fn build_growth_chart_svg(
     );
     let title = if is_vi { "TĂNG TRƯỞNG TÀI KHOẢN" } else { "ACCOUNT GROWTH" };
     svg.push_str(&format!(
-        "<text x=\"64\" y=\"64\" font-family=\"{font}\" font-size=\"34\" font-weight=\"bold\" fill=\"#f3f4f6\">{title} · #{}</text>\n",
+        "<text x=\"64\" y=\"64\" font-family=\"{font}\" font-size=\"34\" font-weight=\"bold\" fill=\"#f3f4f6\">{title} #{}</text>\n",
         esc_xml(login)
     ));
     svg.push_str(&format!(
-        "<text x=\"64\" y=\"100\" font-family=\"{font}\" font-size=\"20\" fill=\"#9ca3af\">{} · Equity ${:.2} · Balance ${:.2} · Net {}{:.2} · WR {:.1}% · PF {:.2}</text>\n",
+        "<text x=\"64\" y=\"100\" font-family=\"{font}\" font-size=\"20\" fill=\"#9ca3af\">{}  Equity ${:.2}  Balance ${:.2}  Net {}{:.2}  WR {:.1}%  PF {:.2}</text>\n",
         esc_xml(broker), equity, balance, if net_pnl >= 0.0 { "+" } else { "" }, net_pnl, win_rate, profit_factor
     ));
     for t in &ticks {

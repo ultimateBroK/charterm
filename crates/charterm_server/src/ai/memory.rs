@@ -414,9 +414,9 @@ pub fn format_memory_brief(symbol: &str, memories: &[TradeMemoryRecord]) -> Stri
         .take(3)
         .map(|m| {
             let icon = match m.status.as_str() {
-                "TP_HIT" => "✅ [WIN]",
-                "SL_HIT" => "❌ [LOSS]",
-                _ => "⏳ [PENDING]",
+                "TP_HIT" => "[WIN]",
+                "SL_HIT" => "[LOSS]",
+                _ => "[PENDING]",
             };
             let pnl = m
                 .pnl_pips
@@ -465,7 +465,7 @@ pub fn apply_outcome(trade: &mut TradeMemoryRecord, outcome: &str) {
             0.0,
             "Hết hạn chờ khớp (72 giờ) mà giá chưa chạm Entry.".to_string(),
             format!(
-                "Setup {} {} không khớp Entry trong 72h — đã tự động đóng trạng thái EXPIRED.",
+                "Setup {} {} không khớp Entry trong 72h, đã tự động đóng trạng thái EXPIRED.",
                 trade.direction, trade.symbol
             ),
         )

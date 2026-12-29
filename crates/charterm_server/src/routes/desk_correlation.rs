@@ -150,7 +150,7 @@ pub async fn get_desk_correlation(
         let msg = if errors.is_empty() {
             "Need >= 2 valid series for correlation".to_string()
         } else {
-            errors.join(" · ")
+            errors.join("; ")
         };
         return (StatusCode::BAD_GATEWAY, Json(json!({ "error": msg }))).into_response();
     }

@@ -639,7 +639,7 @@ pub fn analyze_strategy_fingerprint(
     };
     let risk_frag_vi = if is_fixed_risk {
         format!(
-            "quản trị rủi ro cố định ({}L · SL ${} · TP ${})",
+            "quản trị rủi ro cố định ({}L, SL ${}, TP ${})",
             fmt_js_num(sizing_dna.dominant_lot),
             fmt_js_num(sizing_dna.median_sl_distance),
             fmt_js_num(sizing_dna.median_tp_distance)
@@ -649,7 +649,7 @@ pub fn analyze_strategy_fingerprint(
     };
     let risk_frag_en = if is_fixed_risk {
         format!(
-            "fixed risk bracket ({}L · SL ${} · TP ${})",
+            "fixed risk bracket ({}L, SL ${}, TP ${})",
             fmt_js_num(sizing_dna.dominant_lot),
             fmt_js_num(sizing_dna.median_sl_distance),
             fmt_js_num(sizing_dna.median_tp_distance)

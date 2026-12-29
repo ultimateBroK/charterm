@@ -65,7 +65,7 @@ async fn fetch_bars_for_symbol_chart(
     .await
     {
         if fetched.bars.len() >= 15 {
-            return (fetched.bars, "Gate TradFi · M30".into());
+            return (fetched.bars, "Gate TradFi (M30)".into());
         }
     }
     let now_ms = chrono::Utc::now().timestamp_millis();
@@ -297,7 +297,7 @@ pub async fn post_telegram_send_direct_positions(
         }
     }
     if success_count == 0 && !errors.is_empty() {
-        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "TELEGRAM_SEND_FAILED", &errors.join(" | "));
+        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "TELEGRAM_SEND_FAILED", &errors.join("; "));
     }
     Json(json!({
         "ok": true,
@@ -469,7 +469,7 @@ pub async fn post_telegram_send_position_charts(
         }
     }
     if sent == 0 && !errors.is_empty() {
-        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "TELEGRAM_SEND_FAILED", &errors.join(" | "));
+        return api_error(StatusCode::INTERNAL_SERVER_ERROR, "TELEGRAM_SEND_FAILED", &errors.join("; "));
     }
     Json(json!({
         "ok": true,

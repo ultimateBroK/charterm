@@ -43,7 +43,7 @@ fn s(
 
 pub fn default_sources() -> Vec<SourceDef> {
     vec![
-        // --- PARTITION 1: ANALYSIS (and curated FX RSS feeds) ---
+        // Partition 1: analysis and curated FX RSS feeds
         s("kitco", "Kitco News", "https://news.google.com/rss/search?q=site:kitco.com/news&hl=en-US&gl=US&ceid=US:en", "rss", "analysis", "fundamental", "XAUUSD"),
         s("markets", "Markets.com News", "https://news.google.com/rss/search?q=site:markets.com/news&hl=en-US&gl=US&ceid=US:en", "rss", "analysis", "technical", "FOREX"),
         s("forex_com", "Forex.com Analysis", "https://news.google.com/rss/search?q=site:forex.com/en-sg/news-and-analysis/&hl=en-US&gl=US&ceid=US:en", "rss", "analysis", "technical", "FOREX"),
@@ -60,7 +60,7 @@ pub fn default_sources() -> Vec<SourceDef> {
         s("fxstreet_news", "FXStreet News", "https://www.fxstreet.com/rss/news", "rss", "hot_news", "fundamental", "FOREX"),
         s("forexlive", "ForexLive Feed", "https://www.forexlive.com/feed", "rss", "hot_news", "fundamental", "FOREX"),
         s("economies_gold", "Economies.com Gold Analysis", "https://news.google.com/rss/search?q=site:economies.com/commodities/gold-analysis&hl=en-US&gl=US&ceid=US:en", "rss", "analysis", "technical", "XAUUSD"),
-        // --- PARTITION 2: HOT_NEWS ---
+        // Partition 2: hot news
         s("fastbull_express", "Fastbull Express News", "https://www.fastbull.com/vi/express-news", "fastbull", "hot_news", "fundamental", "FOREX"),
         s("investing_economy", "Investing.com Economy", "https://news.google.com/rss/search?q=site:investing.com/news/economy&hl=en-US&gl=US&ceid=US:en", "rss", "hot_news", "fundamental", "MACRO"),
         s("investing_forex", "Investing.com Forex", "https://news.google.com/rss/search?q=site:investing.com/news/forex-news&hl=en-US&gl=US&ceid=US:en", "rss", "hot_news", "fundamental", "FOREX"),

@@ -223,7 +223,7 @@ fn build_propr_history_trades(
             },
             close_time,
             comment: Some(format!(
-                "Propr {margin_mode} {leverage}x · {asset}{reason_suffix}"
+                "Propr {margin_mode} {leverage}x {asset}{reason_suffix}"
             )),
         });
     }
@@ -281,7 +281,7 @@ fn build_propr_history_trades(
             open_time: created_at,
             close_time,
             comment: Some(format!(
-                "Propr {} ({liq}) · {asset}",
+                "Propr {} ({liq}) {asset}",
                 fill_type.to_ascii_uppercase()
             )),
         });
@@ -722,7 +722,7 @@ pub async fn run_account_risk(state: &Arc<AppState>, args: Value) -> ToolExecuti
     };
 
     let summary = format!(
-        "Risk Report ({} · {}): Equity=${:.2} | Balance=${:.2} | MarginLvl={:.1}% | FloatPnL={:+.2} USD (DD={:.2}%) | TotalLots={:.2}\n{}",
+        "Risk Report ({}, {}): Equity=${:.2}, Balance=${:.2}, MarginLvl={:.1}%, FloatPnL={:+.2} USD (DD={:.2}%), TotalLots={:.2}\n{}",
         data.provider.to_ascii_uppercase(),
         data.source,
         data.account.equity,
@@ -1057,7 +1057,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
     };
 
     let summary = format!(
-        "Journal ({period} · {}): {total} lệnh | Thắng {wins} ({win_rate:.1}%) | PF={pf:.2} | Net={net_pnl:+.2} USD{journal_md}",
+        "Journal ({period}, {}): {total} lệnh, Thắng {wins} ({win_rate:.1}%), PF={pf:.2}, Net={net_pnl:+.2} USD{journal_md}",
         data.source,
     );
     let model_text = match &diagnostics_ev {
@@ -1309,7 +1309,7 @@ pub async fn run_propr_account(state: &Arc<AppState>, args: Value) -> ToolExecut
         .or_else(|| acc["status"].as_str())
         .unwrap_or("N/A");
     let brief = format!(
-        "Propr ({action} · {env}) {acc_label} [{phase}] | Equity=${equity:.2} | Balance=${bal:.2} | DailyBuf=${daily_buf:.2} | MaxDDBuf=${max_dd_buf:.2} | OpenPos={} | OpenOrd={} | Closed={closed_total} (WR={closed_wr:.1}%)",
+        "Propr ({action}, {env}) {acc_label} [{phase}]: Equity=${equity:.2}, Balance=${bal:.2}, DailyBuf=${daily_buf:.2}, MaxDDBuf=${max_dd_buf:.2}, OpenPos={}, OpenOrd={}, Closed={closed_total} (WR={closed_wr:.1}%)",
         positions.len(),
         open_orders.len(),
     );

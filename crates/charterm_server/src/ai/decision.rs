@@ -762,8 +762,8 @@ pub fn format_decision_brief(res: &DecisionResult) -> String {
         return String::new();
     }
     let decision_tag = match res.decision {
-        Some(true) => "✅ XÁC NHẬN ĐẠT CHUẨN (GO)",
-        Some(false) => "⚠️ CẢNH BÁO RỦI RO / CHƯA ĐẠT (NO-GO)",
+        Some(true) => "[GO] XÁC NHẬN ĐẠT CHUẨN",
+        Some(false) => "[NO-GO] CẢNH BÁO RỦI RO / CHƯA ĐẠT",
         None => "CHƯA XÁC ĐỊNH",
     };
     let win_pct = res

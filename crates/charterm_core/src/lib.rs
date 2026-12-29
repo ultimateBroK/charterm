@@ -49,9 +49,7 @@ pub fn smc_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
     run_backtest(bars, options)
 }
 
-// ============================================================================
-// Bun FFI C ABI Exports
-// ============================================================================
+// Bun FFI C ABI exports
 
 fn json_error(msg: &str) -> *mut c_char {
     let escaped = msg.replace('\\', "\\\\").replace('"', "\\\"");
@@ -124,9 +122,7 @@ pub unsafe extern "C" fn charterm_free_string(ptr: *mut c_char) {
     }
 }
 
-// ============================================================================
-// WebAssembly Bindings (Optional)
-// ============================================================================
+// Optional WebAssembly bindings
 
 #[cfg(feature = "wasm")]
 use wasm_bindgen::prelude::*;

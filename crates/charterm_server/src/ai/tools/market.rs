@@ -409,9 +409,9 @@ fn score_pa_confluence(
     let disp = frame["candle"]["isDisplacement"].as_bool().unwrap_or(false);
     available.push("Candle");
     match close_third {
-        "top_third" => push_factor("Candle", "price_action", "bull", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 trên · {rel_atr:.1}x ATR")),
-        "bottom_third" => push_factor("Candle", "price_action", "bear", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 dưới · {rel_atr:.1}x ATR")),
-        _ => push_factor("Candle", "price_action", "neutral", 0.4, format!("Đóng giữa thân · {rel_atr:.1}x ATR")),
+        "top_third" => push_factor("Candle", "price_action", "bull", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 trên ({rel_atr:.1}x ATR)")),
+        "bottom_third" => push_factor("Candle", "price_action", "bear", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 dưới ({rel_atr:.1}x ATR)")),
+        _ => push_factor("Candle", "price_action", "neutral", 0.4, format!("Đóng giữa thân ({rel_atr:.1}x ATR)")),
     }
 
     if in_session {
@@ -445,7 +445,7 @@ fn score_pa_confluence(
     let regime = if trend == "sideways" { "ranging" } else { "trending" };
 
     let brief = format!(
-        "PA Score {symbol} {tf}: {} ({score}/100) | HTF {htf_tf}={htf_bias} · LTF={swing_bias} ({swing_pattern})",
+        "PA Score {symbol} {tf}: {} ({score}/100), HTF {htf_tf}={htf_bias}, LTF={swing_bias} ({swing_pattern})",
         signal.to_ascii_uppercase(),
     );
 
@@ -993,7 +993,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
 
         let mut missing: Vec<String> = Vec::new();
         let mut brief = format!(
-            "PA Plan {symbol} ({}, {}) | HTF {htf_tf}={htf_bias} · LTF {tf}={ltf_bias} ({}) | Score={}/100 ({}) | S/R={:?}/{:?}{cal_line}",
+            "PA Plan {symbol} ({}, {}), HTF {htf_tf}={htf_bias}, LTF {tf}={ltf_bias} ({}), Score={}/100 ({}), S/R={:?}/{:?}{cal_line}",
             ltf_series.source,
             ltf_series.analysis.last,
             main_frame["swingPattern"].as_str().unwrap_or("MIXED"),
@@ -1090,7 +1090,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
     }
 
     let brief = format!(
-        "PA {symbol} {tf} @ {} | HTF {htf_tf}={htf_bias} · LTF={ltf_bias} ({}) | ATR={}",
+        "PA {symbol} {tf} @ {}, HTF {htf_tf}={htf_bias}, LTF={ltf_bias} ({}), ATR={}",
         ltf_series.analysis.last,
         main_frame["swingPattern"].as_str().unwrap_or("MIXED"),
         main_frame["atr"]["value"],
@@ -1189,8 +1189,8 @@ pub async fn run_market_compare(state: &Arc<AppState>, args: Value) -> ToolExecu
         .iter()
         .map(|s| format!("{}: {:.2}% ({})", s.symbol, s.analysis.change_pct, s.analysis.trend))
         .collect::<Vec<_>>()
-        .join(" · ");
-    let brief = format!("Compare ({mode} · {tf}): {perf_str}");
+        .join(", ");
+    let brief = format!("Compare ({mode}, {tf}): {perf_str}");
     let syms_out: Vec<String> = fetched.iter().map(|s| s.symbol.clone()).collect();
     let from = fetched.first().map(|s| s.from.clone()).unwrap_or_default();
     let to = fetched.first().map(|s| s.to.clone()).unwrap_or_default();

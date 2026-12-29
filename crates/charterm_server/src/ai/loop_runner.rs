@@ -255,7 +255,7 @@ pub fn translate_stream_error(
             "Hãy kiểm tra lại key trong Cài đặt (Settings) hoặc file .env.local."
         };
         let hint_en = if key_source == "client" {
-            "Using the key saved in browser Settings — clear or update it to use .env.local."
+            "Using the key saved in browser Settings; clear or update it to use .env.local."
         } else {
             "Check your API Key in Settings or .env.local."
         };

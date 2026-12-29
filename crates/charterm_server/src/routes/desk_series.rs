@@ -164,9 +164,9 @@ pub fn build_series_response_with_htf(
         candle: CandleChartPayload {
             kind: "candle",
             id: format!("candle-{}-{}", series.symbol, series.timeframe),
-            title: format!("{} · {}", series.symbol, series.label),
+            title: format!("{}: {}", series.symbol, series.label),
             description: format!(
-                "{} candles · {} -> {} · {}",
+                "{} candles, {} to {}, {}",
                 series.timeframe.to_uppercase(),
                 from_short,
                 to_short,

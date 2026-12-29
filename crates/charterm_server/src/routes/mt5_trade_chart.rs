@@ -437,14 +437,14 @@ pub async fn get_or_post_mt5_trade_chart(
             let chosen = if sliced.len() >= 15 { sliced } else { real_bars };
             bar_source_note = if bar_source_type == "mt" {
                 if language == "vi" {
-                    "Nguồn: MetaTrader MarketData MCP · Khung M30".into()
+                    "Nguồn: MetaTrader MarketData MCP (Khung M30)".into()
                 } else {
-                    "Source: MetaTrader MarketData MCP · M30".into()
+                    "Source: MetaTrader MarketData MCP (M30)".into()
                 }
             } else if language == "vi" {
-                "Nguồn: Gate TradFi · Khung M30".into()
+                "Nguồn: Gate TradFi (Khung M30)".into()
             } else {
-                "Source: Gate TradFi · M30".into()
+                "Source: Gate TradFi (M30)".into()
             };
             let len = chosen.len();
             if len > 110 { chosen[len - 110..].to_vec() } else { chosen }

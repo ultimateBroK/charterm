@@ -34,7 +34,7 @@ const DESK_SLASH_COMMANDS: [DeskSlashCommand; 12] = [
         default_timeframe: Some("h1"),
         category: SlashCategory::Plan,
         requires_args: true,
-        tool_hint: Some("`market_plan`(symbol, mode=\"full\") — chỉ gọi 1 lần; thêm `news` → song song + `market_news`(symbol)"),
+        tool_hint: Some("`market_plan`(symbol, mode=\"full\"), chỉ gọi 1 lần; thêm `news` để chạy song song với `market_news`(symbol)"),
     },
     DeskSlashCommand {
         id: "pa",
@@ -261,9 +261,9 @@ pub fn resolve_instant_slash_reply(input: &str, locale: &str) -> Option<String> 
 
     if matched.id == "help" {
         let header = if is_vi {
-            "### ❓ Danh Sách 12 Slash Commands Thống Nhất (0-Token)\n\n| Lệnh | Bí danh | Mô tả | Ví dụ |\n|---|---|---|---|"
+            "### Danh Sách 12 Slash Commands Thống Nhất (0-Token)\n\n| Lệnh | Bí danh | Mô tả | Ví dụ |\n|---|---|---|---|"
         } else {
-            "### ❓ 12 Unified Slash Commands Reference (0-Token)\n\n| Command | Aliases | Description | Example |\n|---|---|---|---|"
+            "### 12 Unified Slash Commands Reference (0-Token)\n\n| Command | Aliases | Description | Example |\n|---|---|---|---|"
         };
         let mut lines = vec![header.to_string()];
         for c in DESK_SLASH_COMMANDS.iter().filter(|c| c.id != "help") {
@@ -302,12 +302,12 @@ pub fn resolve_instant_slash_reply(input: &str, locale: &str) -> Option<String> 
 
     Some(if is_vi {
         format!(
-            "**{}**{} — {}\n- {}\n- **Ví dụ**: `{}`",
+            "**{}**{}: {}\n- {}\n- **Ví dụ**: `{}`",
             matched.command, alias_part, matched.label, matched.description, matched.example
         )
     } else {
         format!(
-            "**{}**{} — {}\n- {}\n- **Example**: `{}`",
+            "**{}**{}: {}\n- {}\n- **Example**: `{}`",
             matched.command, alias_part, matched.label, matched.description, matched.example
         )
     })
