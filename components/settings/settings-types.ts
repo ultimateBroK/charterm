@@ -101,7 +101,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     titleEn: "12 Assistant Tools Inventory",
     hintVi: "Xem các công cụ thị trường, Propr, MT5 và rủi ro đã đăng ký",
     hintEn: "Inspect all registered market, Propr, MT5, and risk tools",
-    keywords: ["tools", "cong cu", "market_analyze", "market_smc", "propr_account", "risk"],
+    keywords: ["tools", "cong cu", "market_analyze", "market_plan", "propr_account", "risk"],
   },
   {
     id: "ai-provider",

@@ -5,7 +5,7 @@
  *
  * 1. pa_sr (Default): Vùng Giá Phản Ứng (ATR S/R Zones)
  * 2. pivot_range: Pivot & Biên Độ (Fibonacci Pivots + Anchored VWAP ±1.5σ)
- * 3. smc_core: Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones)
+ * 3. smc_core: Cấu Trúc & Vùng Giá (Break/Shift + EQ 50% + Supply/Demand & Imbalance + Session Windows)
  * 4. price_structure: Chuyên Cấu Trúc Giá (BOS/CHoCH + EQ 50% + HTF PDH/PDL/PWH/PWL + MTF Matrix)
  * 5. xau_session_edge: Chuyên Vàng XAUUSD (S/R Flip + HTF + Liquidity Sweeps + Asia Q25/Q75 KZ)
  * 6. orb_fvg: NY ORB(30m) + FVG Orderflow (pure ORB + FVG without S/R)
@@ -109,7 +109,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     pp: true,
     vwap: true,
   },
-  /** 3. Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones) */
+  /** 3. Cấu Trúc & Vùng Giá (Break/Shift + EQ 50% + Supply/Demand & Imbalance + Session Windows) */
   smc_core: {
     ...allOff(),
     structure: true,
@@ -184,12 +184,12 @@ export const INDICATOR_PRESETS_META: Record<
   },
   smc_core: {
     icon: "Boxes",
-    labelVi: "Chuyên SMC",
-    labelEn: "SMC Core",
-    shortLabelVi: "Chuyên SMC",
-    shortLabelEn: "SMC Core",
-    descVi: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzones",
-    descEn: "Pure SMC suite: BOS/MSS + EQ 50% + fresh OB/FVG + BSL/SSL sweeps + Killzone boxes",
+    labelVi: "Cấu Trúc & Vùng Giá",
+    labelEn: "Structure & Zones",
+    shortLabelVi: "Cấu Trúc",
+    shortLabelEn: "Structure",
+    descVi: "Phá vỡ cấu trúc + EQ 50% + Vùng cung/cầu & mất cân bằng + Khung giờ phiên",
+    descEn: "Market structure breaks + EQ 50% + fresh supply/demand & imbalance zones + session windows",
   },
   price_structure: {
     icon: "GitFork",
@@ -207,7 +207,7 @@ export const INDICATOR_PRESETS_META: Record<
     shortLabelVi: "Chuyên Vàng",
     shortLabelEn: "Gold Edge",
     descVi: "Tối ưu cho Vàng từ nghiên cứu định lượng: S/R Flip + HTF + Quét phiên Á (Q25/Q75)",
-    descEn: "Research-backed Gold setup: S/R Flip + HTF + Judas Sweeps + Asia Q25/Q75 Killzones",
+    descEn: "Research-backed Gold setup: S/R Flip + HTF + Failed-Break Sweeps + Asia Q25/Q75 Sessions",
   },
   orb_fvg: {
     icon: "Target",
@@ -276,8 +276,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   ob: {
     key: "ob",
     group: "reaction_structure",
-    labelVi: "Khối Lệnh SMC",
-    labelEn: "SMC Order Blocks",
+    labelVi: "Vùng Cung/Cầu",
+    labelEn: "Supply/Demand Zones",
     descVi: "OB, Breaker, FVG tươi",
     descEn: "Order Blocks, Breakers & FVG",
     color: "#10B981",
@@ -294,8 +294,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   kz: {
     key: "kz",
     group: "reaction_structure",
-    labelVi: "Phiên ICT Killzones",
-    labelEn: "ICT Killzone Sessions",
+    labelVi: "Khung Giờ Phiên",
+    labelEn: "Session Windows",
     descVi: "Á Q25/Q75, London, NY",
     descEn: "Asia Q25/Q75, London, NY",
     color: "#A855F7",

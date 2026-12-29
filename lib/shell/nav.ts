@@ -75,7 +75,7 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
   "/macro": [
-    { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
+    { id: "sessions", href: "/macro", labelVi: "Phiên Giao Dịch", labelEn: "Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
     { id: "calendar", href: "/macro?tab=calendar", labelVi: "Lịch Tin Đỏ", labelEn: "Economic Calendar", shortLabelVi: "Tin Đỏ", shortLabelEn: "Calendar" },
     { id: "correlation", href: "/macro?tab=correlation", labelVi: "Tương Quan", labelEn: "Correlation", shortLabelVi: "Tương Quan", shortLabelEn: "Corr" },
   ],

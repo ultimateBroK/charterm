@@ -17,7 +17,6 @@ import {
 import { toolSummaryLabel } from "./tool-summary";
 import { getToolError } from "@/components/tool-ui/shared/create-tool-renderer";
 import { ToolFallback } from "@/components/assistant-ui/tool-fallback";
-import { MarketSmcRender } from "@/toolkit/forex/renders";
 import {
   ToolGroupContent,
   ToolGroupRoot,
@@ -928,11 +927,7 @@ const AssistantMessage: FC = () => {
                   case "reasoning":
                     return <Reasoning {...part} />;
                   case "tool-call":
-                    return part.toolUI ?? (
-                      part.toolName === "market_smc"
-                        ? <MarketSmcRender result={part.result} status={part.status} args={part.args as Parameters<typeof MarketSmcRender>[0]["args"]} />
-                        : <ToolFallbackComponent {...part} />
-                    );
+                    return part.toolUI ?? <ToolFallbackComponent {...part} />;
                   case "data":
                     return part.dataRendererUI;
                   case "indicator":

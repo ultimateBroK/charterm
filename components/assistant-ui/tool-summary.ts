@@ -28,9 +28,6 @@ export function toolSummaryLabel(
   const kind = field(result, "kind");
   const mode = field(args, "mode");
   const tf = (field(result, "timeframe") || field(args, "timeframe"))?.toUpperCase();
-  if (toolName === "market_smc") {
-    return isVi ? "SMC (cũ)" : "Legacy SMC";
-  }
   let label = Object.hasOwn(labels, toolName) ? labels[toolName as keyof typeof labels][isVi ? 0 : 1] : toolName;
   if (toolName === TOOLS.marketPlan) {
     if (kind === "market_plan_full" || (!kind && (!mode || mode === "full"))) {
