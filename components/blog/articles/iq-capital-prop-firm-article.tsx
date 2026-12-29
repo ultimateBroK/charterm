@@ -95,10 +95,6 @@ const SECTIONS: BlogSectionItem[] = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Verified Data Constants (iqcapital.io & support.iqcapital.io 2026) */
-/* ------------------------------------------------------------------ */
-
 const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   {
     value: "20.000+",
@@ -120,7 +116,7 @@ const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   },
   {
     value: "10 TK / $2M",
-    label: "Core CFD/Crypto $2M · Futures $1M",
+    label: "Core CFD/Crypto $2M, Futures $1M",
   },
 ];
 
@@ -130,44 +126,44 @@ const PLATFORM_ROUTING_ROWS = [
     feed: "FXCM / ByBit",
     platforms: "Volumetrica (IQC Trader Web / Desktop)",
     overnight: "Được phép (24/7, có bảo trì định kỳ)",
-    leverage: "Crypto 5x (BTC/ETH/SOL) · 3x Altcoins; Maker 0,016% / Taker 0,035%",
+    leverage: "Crypto 5x (BTC/ETH/SOL), 3x Altcoins; Maker 0,016% / Taker 0,035%",
   },
   {
     market: "CFD Đa tài sản (MT5)",
     feed: "BlackBull Markets / GBE Brokers",
     platforms: "MetaTrader 5 (MT5)",
     overnight: "Được phép (có phí Swap qua đêm)",
-    leverage: "FX 50x · Indices & Commodities 25x; Crypto CFD MT5 phí 0,12% RT",
+    leverage: "FX 50x, Indices & Commodities 25x; Crypto CFD MT5 phí 0,12% RT",
   },
   {
     market: "Futures (CME)",
     feed: "dxFeed prop / Tradovate",
     platforms: "DeepCharts (+Web), ATAS/ATAS-X (macOS), Quantower, Tradovate, TradingView, NinjaTrader",
-    overnight: "CẤM: tự đóng 16:45 NY (04:45 sáng VN mùa đông)",
-    leverage: "5 Minis / 50 Micros ($50K) · 10 Minis / 100 Micros ($100K)",
+    overnight: "Cấm giữ qua đêm; tự đóng lúc 16:45 NY (04:45 sáng VN mùa đông)",
+    leverage: "5 Minis / 50 Micros ($50K), 10 Minis / 100 Micros ($100K)",
   },
 ];
 
 const DUE_DILIGENCE_ROWS = [
   {
     metric: "Pháp nhân & Tài phán",
-    value: "BEYOND IQ CAPITAL Ltd. (Saint Lucia) · Luật UAE",
+    value: "BEYOND IQ CAPITAL Ltd. (Saint Lucia), Luật UAE",
     note: "Đăng ký tại Rodney Bay, Gros Islet, Saint Lucia; Mục 14 Terms of Use (01/07/2025) chọn luật UAE và tòa án Dubai.",
   },
   {
     metric: "Sáng lập & Cố vấn",
-    value: "Christoph Radecker · Patrick Nill · Fabio Valentini",
+    value: "Christoph Radecker, Patrick Nill, Fabio Valentini",
     note: "Radecker (+97,3% trong 90 ngày, Á quân WCTC Forex 2022, 4 lần Top 5 Robbins World Cup); Nill (2 lần vô địch WCTC).",
   },
   {
     metric: "Hậu thuẫn & Chứng nhận",
-    value: "$10M+ Institutional · TÜV Rheinland",
+    value: "$10M+ Institutional, TÜV Rheinland",
     note: "Trustpilot nêu hậu thuẫn $10M+ từ Phemex; trang chủ nêu chứng nhận quy trình từ TÜV Rheinland (Đức), không phải giấy phép broker.",
   },
   {
     metric: "Trustpilot (12/2026)",
-    value: "4,7 / 5 sao · 697 đánh giá (657 trong 12 tháng)",
-    note: "89% 5 sao · 5% 4 sao · <1% 3 sao · <1% 2 sao · 4% 1 sao. Claimed 09/2025, có mời đánh giá; chỉ trả lời 12% review xấu (>1 tháng).",
+    value: "4,7 / 5 sao, 697 đánh giá (657 trong 12 tháng)",
+    note: "89% 5 sao, 5% 4 sao, <1% 3 sao, <1% 2 sao, 4% 1 sao. Claimed 09/2025, có mời đánh giá; chỉ trả lời 12% review xấu (>1 tháng).",
   },
   {
     metric: "Lệch số liệu nội bộ",
@@ -216,7 +212,7 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
   "core-cfd": {
     id: "core-cfd",
     name: "Core CFD + Crypto",
-    tagline: "1-Step · 90/10 · Không DLL · Không Consistency khi thi",
+    tagline: "1-Step, 90/10, Không DLL, Không Consistency khi thi",
     availableSizes: [50000, 100000, 200000],
     upfrontPromo: { 50000: 29, 100000: 75, 200000: 150 },
     upfrontStandard: { 50000: 39, 100000: 100, 200000: 200 },
@@ -228,7 +224,7 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
       100000: "Max Pos Loss 1% ($1.000) Eval / 0,5% ($500) Funded (3 Strikes)",
       200000: "Max Pos Loss 1% ($2.000) Eval / 0,5% ($1.000) Funded (3 Strikes)",
     },
-    consistency: "Eval: Không · Funded: <= 30% Best Day",
+    consistency: "Eval: Không, Funded: <= 30% Best Day",
     split: "90% Trader / 10% Quỹ",
     payoutCycle: "Mỗi 10 ngày giao dịch active",
     maxAccounts: 10,
@@ -242,7 +238,7 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
   "core-futures": {
     id: "core-futures",
     name: "Core Futures (Max Pos Loss)",
-    tagline: "1-Step · 90/10 · Không DLL · Target 6%",
+    tagline: "1-Step, 90/10, Không DLL, Target 6%",
     availableSizes: [50000, 100000],
     upfrontPromo: { 50000: 101, 100000: 169 },
     upfrontStandard: { 50000: 135, 100000: 225 },
@@ -250,10 +246,10 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
     targetPct: 6,
     maxDdUsd: { 50000: 2000, 100000: 3000 },
     riskGuard: {
-      50000: "Max Pos Loss 1% ($500) Eval / 0,5% ($250) Funded · 5 Minis / 50 Micros",
-      100000: "Max Pos Loss 1% ($1.000) Eval / 0,5% ($500) Funded · 10 Minis / 100 Micros",
+      50000: "Max Pos Loss 1% ($500) Eval / 0,5% ($250) Funded, 5 Minis / 50 Micros",
+      100000: "Max Pos Loss 1% ($1.000) Eval / 0,5% ($500) Funded, 10 Minis / 100 Micros",
     },
-    consistency: "Eval: Không · Funded: <= 30% Best Day",
+    consistency: "Eval: Không, Funded: <= 30% Best Day",
     split: "90% Trader / 10% Quỹ",
     payoutCycle: "Mỗi 10 ngày giao dịch active",
     maxAccounts: 10,
@@ -266,7 +262,7 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
   "core-dll-futures": {
     id: "core-dll-futures",
     name: "Core-DLL Futures (Tradovate/TV)",
-    tagline: "Soft Lock DLL · Không giới hạn lỗ từng lệnh",
+    tagline: "Soft Lock DLL, Không giới hạn lỗ từng lệnh",
     availableSizes: [50000, 100000],
     upfrontPromo: { 50000: 101, 100000: 169 },
     upfrontStandard: { 50000: 135, 100000: 225 },
@@ -274,10 +270,10 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
     targetPct: 6,
     maxDdUsd: { 50000: 2000, 100000: 3000 },
     riskGuard: {
-      50000: "DLL $1.000/ngày (Soft Lock tới hôm sau) · Hỗ trợ Tradovate",
-      100000: "DLL $1.500/ngày (Soft Lock tới hôm sau) · Hỗ trợ Tradovate",
+      50000: "DLL $1.000/ngày (Soft Lock tới hôm sau), Hỗ trợ Tradovate",
+      100000: "DLL $1.500/ngày (Soft Lock tới hôm sau), Hỗ trợ Tradovate",
     },
-    consistency: "Eval: Không · Funded: <= 30% Best Day",
+    consistency: "Eval: Không, Funded: <= 30% Best Day",
     split: "90% Trader / 10% Quỹ",
     payoutCycle: "Mỗi 10 ngày giao dịch active",
     maxAccounts: 10,
@@ -290,7 +286,7 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
   "flex-futures": {
     id: "flex-futures",
     name: "Flex Futures (Mới 12/2026)",
-    tagline: "$0 Activation · 0% Consistency · 5 ngày lãi",
+    tagline: "$0 Activation, 0% Consistency, 5 ngày lãi",
     availableSizes: [25000, 50000, 100000],
     upfrontPromo: { 25000: 95, 50000: 139, 100000: 225 },
     upfrontStandard: { 25000: 95, 50000: 139, 100000: 225 },
@@ -298,9 +294,9 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
     targetPct: 6,
     maxDdUsd: { 25000: 1000, 50000: 2000, 100000: 3000 },
     riskGuard: {
-      25000: "DLL $650 (add-on No-DLL +$30 ở checkout) · Min Profit Day $150",
-      50000: "DLL $1.300 (add-on No-DLL +$30 ở checkout) · Min Profit Day $250",
-      100000: "DLL $1.800 (add-on No-DLL +$30 ở checkout) · Min Profit Day $500",
+      25000: "DLL $650 (add-on No-DLL +$30 ở checkout), Min Profit Day $150",
+      50000: "DLL $1.300 (add-on No-DLL +$30 ở checkout), Min Profit Day $250",
+      100000: "DLL $1.800 (add-on No-DLL +$30 ở checkout), Min Profit Day $500",
     },
     consistency: "Không có (cả Eval lẫn Funded)",
     split: "90% Trader / 10% Quỹ",
@@ -316,7 +312,7 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
   "rapid-futures-3d": {
     id: "rapid-futures-3d",
     name: "Rapid Futures (1D / 3D)",
-    tagline: "Rút 1–3 ngày · 80/20 Split · Đóng TK sau lần 5",
+    tagline: "Rút 1–3 ngày, 80/20 Split, Đóng TK sau lần 5",
     availableSizes: [50000, 100000],
     upfrontPromo: { 50000: 101, 100000: 169 },
     upfrontStandard: { 50000: 135, 100000: 225 },
@@ -324,23 +320,23 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
     targetPct: 6,
     maxDdUsd: { 50000: 2000, 100000: 3000 },
     riskGuard: {
-      50000: "1D: DLL $1.000 (max 1 vi phạm) | 3D: Không DLL, Consistency 40%",
-      100000: "1D: DLL $1.500 (max 1 vi phạm) | 3D: Không DLL, Consistency 40%",
+      50000: "1D: DLL $1.000 (max 1 vi phạm); 3D: không DLL, Consistency 40%",
+      100000: "1D: DLL $1.500 (max 1 vi phạm); 3D: không DLL, Consistency 40%",
     },
-    consistency: "1D: Không · 3D: <= 40% Best Day",
+    consistency: "1D: Không, 3D: <= 40% Best Day",
     split: "80% Trader / 20% Quỹ",
-    payoutCycle: "1 ngày (1D) hoặc 3 ngày (3D) · Không Reset",
+    payoutCycle: "1 ngày (1D) hoặc 3 ngày (3D), Không Reset",
     maxAccounts: 5,
     maxPayouts: "Tối đa 5 lần rút (đóng TK sau lần thứ 5)",
     caps: {
-      50000: "1D: $1.000/$1.500 | 3D: $2.000 mỗi chu kỳ",
-      100000: "1D: $1.500/$2.000 | 3D: $2.000 (R1–2) -> $3.000 (R3–5)",
+      50000: "1D: $1.000/$1.500; 3D: $2.000 mỗi chu kỳ",
+      100000: "1D: $1.500/$2.000; 3D: $2.000 (R1–2) đến $3.000 (R3–5)",
     },
   },
   instant: {
     id: "instant",
     name: "Instant Funding (CFD/Futures)",
-    tagline: "Bỏ qua Eval · Vào thẳng Funded · 90/10 Split",
+    tagline: "Bỏ qua Eval, Vào thẳng Funded, 90/10 Split",
     availableSizes: [50000, 100000],
     upfrontPromo: { 50000: 262, 100000: 524 },
     upfrontStandard: { 50000: 349, 100000: 699 },
@@ -348,8 +344,8 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
     targetPct: 0,
     maxDdUsd: { 50000: 3000, 100000: 5000 },
     riskGuard: {
-      50000: "Max Pos Loss 0,5% ($250) hoặc DLL tùy bản · Reset tối đa 2 lần",
-      100000: "Max Pos Loss 0,5% ($500) hoặc DLL tùy bản · Reset tối đa 2 lần",
+      50000: "Max Pos Loss 0,5% ($250) hoặc DLL tùy bản, Reset tối đa 2 lần",
+      100000: "Max Pos Loss 0,5% ($500) hoặc DLL tùy bản, Reset tối đa 2 lần",
     },
     consistency: "30% Best Day (Target ngầm = Best Day ÷ 0,30)",
     split: "90% Trader / 10% Quỹ",
@@ -366,70 +362,70 @@ const IQC_PLANS: Record<IqcPlanId, IqcPlanSpec> = {
 const ALL_PLANS_SUMMARY = [
   {
     plan: "Core CFD + Crypto",
-    price: "$29–$39 (50K) · $75–$100 (100K) · $150–$200 (200K)",
+    price: "$29–$39 (50K), $75–$100 (100K), $150–$200 (200K)",
     activation: "$129 / $149 / $999",
-    targetDd: "Target 8% · EoD 6% ($200K: 5%)",
+    targetDd: "Target 8%, EoD 6% ($200K: 5%)",
     riskMode: "Max Pos Loss 1% Eval / 0,5% Funded (3 Strikes)",
-    payout: "90/10 · 10 ngày · USDC / Bank",
+    payout: "90/10, 10 ngày, USDC / Bank",
   },
   {
     plan: "Core Futures",
-    price: "$101–$135 (50K) · $169–$225 (100K)",
+    price: "$101–$135 (50K), $169–$225 (100K)",
     activation: "$129 / $149",
-    targetDd: "Target 6% · EoD $2.000 / $3.000",
+    targetDd: "Target 6%, EoD $2.000 / $3.000",
     riskMode: "Max Pos Loss 1% Eval / 0,5% Funded (3 Strikes)",
-    payout: "90/10 · 10 ngày · Max 10 TK · Bank / Rise",
+    payout: "90/10, 10 ngày, Max 10 TK, Bank / Rise",
   },
   {
     plan: "Core-DLL Futures",
-    price: "$101–$135 (50K) · $169–$225 (100K)",
+    price: "$101–$135 (50K), $169–$225 (100K)",
     activation: "$129 / $149",
-    targetDd: "Target 6% · EoD $2.000 / $3.000",
+    targetDd: "Target 6%, EoD $2.000 / $3.000",
     riskMode: "DLL $1.000 / $1.500 (Soft Lock từ 09/11/2026)",
-    payout: "90/10 · Tradovate / TV / NT8",
+    payout: "90/10, Tradovate / TV / NT8",
   },
   {
     plan: "Flex Futures (12/2026)",
-    price: "$95 (25K) · $139 (50K) · $225 (100K)",
+    price: "$95 (25K), $139 (50K), $225 (100K)",
     activation: "$0",
-    targetDd: "Target 6% · EoD $1K / $2K / $3K",
+    targetDd: "Target 6%, EoD $1K / $2K / $3K",
     riskMode: "DLL $650/$1.300/$1.800 (add-on +$30 No-DLL)",
-    payout: "90/10 · 0% Cons. · 5 ngày lãi · Max 5 lần",
+    payout: "90/10, 0% Cons., 5 ngày lãi, Max 5 lần",
   },
   {
     plan: "Rapid (1D / 3D)",
-    price: "$101–$135 (50K) · $169–$225 (100K)",
+    price: "$101–$135 (50K), $169–$225 (100K)",
     activation: "$0 (không Reset)",
-    targetDd: "Target 6% · EoD $2.000 / $3.000",
-    riskMode: "1D: DLL (1 vi phạm) | 3D: Không DLL + 40% Cons.",
-    payout: "80/20 · 1D/3D · Max 5 lần · Futures: Bank",
+    targetDd: "Target 6%, EoD $2.000 / $3.000",
+    riskMode: "1D: DLL (1 vi phạm); 3D: không DLL, 40% Cons.",
+    payout: "80/20, 1D/3D, Max 5 lần, Futures: Bank",
   },
   {
     plan: "Instant Funding",
-    price: "$262–$349 (50K) · $524–$699 (100K)",
+    price: "$262–$349 (50K), $524–$699 (100K)",
     activation: "$0 (max 2 Reset)",
-    targetDd: "Theo 30% Cons. · EoD $3K / $5K",
-    riskMode: "Max Pos Loss 0,5% (hoặc DLL) · 3 Strikes",
-    payout: "90/10 · 10 ngày active · USDC / Bank",
+    targetDd: "Theo 30% Cons., EoD $3K / $5K",
+    riskMode: "Max Pos Loss 0,5% (hoặc DLL), 3 Strikes",
+    payout: "90/10, 10 ngày active, USDC / Bank",
   },
 ];
 
 const COMMISSIONS_ROWS = [
   {
     asset: "Futures (CME Micros)",
-    leverage: "50 Micros ($50K) · 100 Micros ($100K)",
+    leverage: "50 Micros ($50K), 100 Micros ($100K)",
     fee: "$0,80 / side ($1,60 round turn)",
     note: "Tính gộp mở + đóng cho 1 MNQ hoặc MGC. Không phí Swap vì bắt đóng trong phiên.",
   },
   {
     asset: "Futures (CME Minis)",
-    leverage: "5 Minis ($50K) · 10 Minis ($100K)",
+    leverage: "5 Minis ($50K), 10 Minis ($100K)",
     fee: "$2,88 / side ($5,76 round turn)",
     note: "Cao hơn ~92% so với TradersYard ($3,00 round turn), nhưng mở được 5–10 Minis.",
   },
   {
     asset: "CFD Forex & Commodities (MT5)",
-    leverage: "FX 50x · Commodities 25x",
+    leverage: "FX 50x, Commodities 25x",
     fee: "$2,50 / lot / side ($5,00 round turn)",
     note: "1 lot XAU/USD mất $5,00 commission cộng spread và Swap nếu giữ qua đêm.",
   },
@@ -447,8 +443,8 @@ const COMMISSIONS_ROWS = [
   },
   {
     asset: "Crypto trên Volumetrica (IQC)",
-    leverage: "BTC/ETH/SOL 5x · Altcoins 3x",
-    fee: "0,035% Taker · 0,016% Maker",
+    leverage: "BTC/ETH/SOL 5x, Altcoins 3x",
+    fee: "0,035% Taker, 0,016% Maker",
     note: "Có voucher $50 phí khởi đầu. 1 BTC ($100K): $70 (2 Taker), $51 (Taker+Maker), $32 (2 Maker).",
   },
 ];
@@ -475,8 +471,8 @@ const RULES_MATRIX_ROWS = [
   {
     rule: "Qua đêm & cuối tuần",
     cfdCrypto: "Được phép (24/7)",
-    futures: "CẤM (đóng lúc 16:45 NY)",
-    detail: "CFD/Crypto giữ Swing được (tính Swap trên MT5); Futures tự động đóng mọi vị thế lúc 16:45 New York.",
+    futures: "Cấm; tự đóng lúc 16:45 NY",
+    detail: "CFD và Crypto giữ Swing được (tính Swap trên MT5); Futures tự động đóng mọi vị thế lúc 16:45 New York.",
   },
   {
     rule: "Hedging",
@@ -530,33 +526,33 @@ const COMPETITOR_ROWS = [
     firm: "IQ Capital (Core / Flex)",
     markets: "Crypto + CFD + Futures",
     ddModel: "EoD 5%–6% (Futures $2K–$3K), khóa vốn gốc sau Payout 1",
-    riskLimit: "Core: Max Pos Loss 0,5% (3 Strikes) | Core-DLL & Flex: Soft DLL",
-    feeStructure: "Core: $29–$169 + Act $129–$999 | Flex: $95–$225 + $0 Act",
-    payoutRails: "90/10 · USDC (CFD/Crypto) / Bank / Rise · ~3h · IQ Elite vốn thật",
+    riskLimit: "Core: Max Pos Loss 0,5% (3 Strikes); Core-DLL và Flex: Soft DLL",
+    feeStructure: "Core: $29–$169 + Act $129–$999; Flex: $95–$225, $0 Act",
+    payoutRails: "90/10, USDC (CFD/Crypto) / Bank / Rise, ~3h, IQ Elite vốn thật",
   },
   {
     firm: "TradersYard (Futures)",
     markets: "100% CME Futures",
     ddModel: "EoD 3%–4%, khóa tại vốn gốc khi đạt +3%/+4%",
-    riskLimit: "0% Daily Loss Limit · Scalping 10s (<30% lãi)",
-    feeStructure: "$49–$699 một lần · $0 tháng · $0 Act",
-    payoutRails: "100% ($300 đầu) -> 90% · Rise/Crypto · Live sau 3–10 payout ($12.750 Max)",
+    riskLimit: "Không có Daily DD; lệnh dưới 10s tối đa 30% lãi",
+    feeStructure: "$49–$699 một lần, $0 tháng, $0 Act",
+    payoutRails: "100% ($300 đầu) -> 90%, Rise/Crypto, Live sau 3–10 payout ($12.750 Max)",
   },
   {
     firm: "Goat Funded Trader (GFT)",
     markets: "CFD (MT5 / TradeLocker)",
     ddModel: "Static 10% (2-Step GOAT) / EoD hoặc Static 6% (1-Step)",
     riskLimit: "Daily DD 4% + Goat Guard (trần lãi ngày 2%)",
-    feeStructure: "Sale sâu (~$82 cho 25K 2-Step) · $0 Act",
-    payoutRails: "80%–100% · Crypto / Rise · 14 ngày / On-demand · Scaling $2M",
+    feeStructure: "Sale sâu (~$82 cho 25K 2-Step), $0 Act",
+    payoutRails: "80%–100%, Crypto / Rise, 14 ngày / On-demand, Scaling $2M",
   },
   {
     firm: "FTMO (Chuẩn mực CFD)",
     markets: "CFD + Futures (09/2026)",
-    ddModel: "Static 10% (2-Step) · EoD 10% (1-Step)",
-    riskLimit: "Daily DD 5% (2-Step) · 3% (1-Step)",
-    feeStructure: "~€155–€1.080 · Hoàn 100% phí ở Payout 1",
-    payoutRails: "80% -> 90% · Bank / Skrill / Crypto · Không trần · Quantlane chọn lọc",
+    ddModel: "Static 10% (2-Step), EoD 10% (1-Step)",
+    riskLimit: "Daily DD 5% (2-Step), 3% (1-Step)",
+    feeStructure: "~€155–€1.080, Hoàn 100% phí ở Payout 1",
+    payoutRails: "80% -> 90%, Bank / Skrill / Crypto, Không trần, Quantlane chọn lọc",
   },
 ];
 
@@ -625,21 +621,15 @@ export function IqCapitalPropFirmArticle() {
       themeColor="blue"
       readTime="12 phút đọc"
     >
-      {/* ============================================================ */}
-      {/* EPIGRAPH & KEY FACTS                                         */}
-      {/* ============================================================ */}
       <ArticleEpigraph
-        kicker="HỒ SƠ QUỸ PROP · CẬP NHẬT 12/2026"
-        quote="Phí thi $29–$101 và chia 90% nghe nhẹ. Nhưng hãy tính trước ba thứ: Activation Fee $129–$999, sàn EoD khóa vốn gốc sau payout 1, và trần 0,5% gộp sẵn phí lẫn trượt giá."
-        author="Charterm Research Desk · iqcapital.io"
+        kicker="HỒ SƠ QUỸ PROP, CẬP NHẬT 12/2026"
+        quote="Giá thi $29–$101 và tỷ lệ chia 90% nhìn khá dễ chịu. Trước khi xuống tiền, bạn vẫn phải tính đủ ba khoản dễ làm hụt vốn: Activation Fee $129–$999, sàn EoD khóa tại vốn gốc sau lần rút đầu, và trần lỗ 0,5% đã cộng sẵn phí lẫn trượt giá."
+        author="Charterm Research Desk, iqcapital.io"
         themeColor="blue"
       />
 
       <ArticleKeyFacts items={KEY_FACTS} />
 
-      {/* ============================================================ */}
-      {/* SECTION 1: PHÁP NHÂN & 3 THỊ TRƯỜNG                          */}
-      {/* ============================================================ */}
       <ArticleSection
         id="tong-quan-phap-ly"
         title="Pháp nhân Saint Lucia–Dubai, sáng lập và 3 thị trường"
@@ -647,11 +637,11 @@ export function IqCapitalPropFirmArticle() {
         icon={Building2Icon}
       >
         <ArticleParagraph>
-          <strong>IQ Capital</strong> (<code>iqcapital.io</code>) gộp Crypto, CFD và CME Futures trong cùng khung rủi ro. Pháp nhân trên trang Imprint là <strong>BEYOND IQ CAPITAL Ltd.</strong> (Rodney Bay, Saint Lucia).
+          <strong>IQ Capital</strong> (<code>iqcapital.io</code>) gộp cả Crypto, CFD lẫn CME Futures vào chung một khung quản trị rủi ro. Trên trang Imprint, pháp nhân đứng tên là <strong>BEYOND IQ CAPITAL Ltd.</strong>, đăng ký tại Rodney Bay, Saint Lucia.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Mục 14 <em>Terms of Use</em> (01/07/2025) chọn luật UAE và tòa án Dubai. Cấu trúc offshore này không có bảo lãnh bán lẻ châu Âu cho tài khoản mô phỏng.
+          Mục 14 trong <em>Terms of Use</em> (01/07/2025) chọn luật UAE và tòa án Dubai giải quyết tranh chấp. Mô hình offshore này không đi kèm cơ chế bảo lãnh bán lẻ châu Âu cho tài khoản mô phỏng.
         </ArticleParagraph>
 
         <ArticleSubheading
@@ -689,7 +679,7 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Chọn nhầm nền tảng lúc mua sẽ không đổi lại được (trừ gói Futures có DLL có thể sang Tradovate).
+          Lúc mua bạn cần chốt kỹ nền tảng, vì sau khi thanh toán sẽ không đổi được (riêng gói Futures có DLL vẫn chuyển sang Tradovate được).
         </ArticleParagraph>
 
         <ArticleImage
@@ -728,13 +718,10 @@ export function IqCapitalPropFirmArticle() {
           title="Việt Nam được hỗ trợ đầy đủ"
           icon={GlobeIcon}
         >
-          Việt Nam hợp lệ theo <code>iqcapital.io/countries</code>; quỹ chặn hơn 20 vùng cấm vận. VPN đi du lịch được phép, giả mạo cư trú bị tịch thu tài khoản.
+          Trader ở Việt Nam vẫn đăng ký bình thường theo <code>iqcapital.io/countries</code>; quỹ hiện chặn hơn 20 vùng lãnh thổ bị cấm vận. Dùng VPN lúc đi du lịch được chấp nhận, nhưng giả mạo nơi cư trú sẽ bị khóa và tịch thu tài khoản.
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 2: SỐ LIỆU & 5 PHÁT HIỆN ĐỐI CHIẾU                   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="so-lieu-va-due-diligence"
         title="Số liệu hoạt động và 5 phát hiện đối chiếu"
@@ -742,7 +729,7 @@ export function IqCapitalPropFirmArticle() {
         icon={BarChart3Icon}
       >
         <ArticleParagraph>
-          IQ Capital đạt <strong>4,7 / 5</strong> trên Trustpilot (89% 5 sao) và công bố trả <strong>$5,5M+</strong> trong ~3 giờ. Đối chiếu nội bộ lộ ra 5 điểm gợn.
+          Trên Trustpilot, IQ Capital giữ điểm <strong>4,7 / 5</strong> (89% là 5 sao) và tự công bố đã trả hơn <strong>$5,5M</strong> trong khoảng 3 giờ mỗi lệnh. Tuy nhiên, khi soi chéo các trang nội bộ vẫn lộ ra 5 điểm cần kiểm tra kỹ.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -772,33 +759,30 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Tổng hợp từ chênh lệch giữa trang marketing, điều khoản và phản hồi cuối 2026:
+          Những chênh lệch giữa trang quảng cáo, điều khoản và phản hồi trader cuối năm 2026 gồm:
         </ArticleParagraph>
 
         <ArticleList ordered>
           <li>
-            <strong>Trễ sửa Max DD (12/2026):</strong> Cuối tháng 11/2026, Core Futures 50K giảm từ $3.000 xuống $2.000 (100K xuống $3.000), nhưng trang <code>/general-rules</code> cũ vẫn sót mốc 6% và 5%.
+            Trễ cập nhật Max DD (12/2026): cuối tháng 11/2026, Core Futures 50K hạ từ $3.000 xuống $2.000 (100K xuống $3.000), nhưng trang <code>/general-rules</code> cũ vẫn sót mốc 6% và 5%.
           </li>
           <li>
-            <strong>Lệch số liệu nội bộ:</strong> Trang chủ ghi 20.000+ trader, $5,5M+ và Top 1%; trang <code>/payout</code> ghi 2.340+ verified traders và Top 5%; bio Trustpilot ghi $3,5M+ và Top 5%. Quỹ chưa công bố hash payout on-chain.
+            Số liệu nội bộ lệch nhau: trang chủ ghi 20.000+ trader, $5,5M+ và Top 1%; trang <code>/payout</code> ghi 2.340+ verified traders và Top 5%; bio Trustpilot lại ghi $3,5M+ và Top 5%. Quỹ chưa công khai hash payout on-chain.
           </li>
           <li>
-            <strong>Activation Fee ngoài bảng giá nhanh:</strong> Trang <code>/pricing</code> chỉ hiện giá thi ($29–$225); phí kích hoạt dòng Core ($129 / $149 / $999) chỉ hiện trong thẻ chi tiết tại <code>/cfd</code> hoặc <code>/crypto</code>.
+            Activation Fee tách khỏi bảng giá nhanh: trang <code>/pricing</code> chỉ hiện phí thi ($29–$225). Khoản phí kích hoạt dòng Core ($129, $149 hoặc $999) chỉ xuất hiện trong thẻ chi tiết tại <code>/cfd</code> hoặc <code>/crypto</code>.
           </li>
           <li>
-            <strong>Hậu kiểm sát 0,5%:</strong> Phản ánh trên <code>r/PropFirmTester</code> và 4% đánh giá 1 sao xoay quanh việc trừ thưởng hoặc đóng tài khoản vì lỗ cộng gộp phí, spread và trượt giá chạm đúng 0,5%.
+            Hậu kiểm sát trần 0,5%: các phản ánh trên <code>r/PropFirmTester</code> và nhóm 4% đánh giá 1 sao chủ yếu xoay quanh việc bị trừ thưởng hoặc đóng tài khoản vì lỗ cộng gộp phí, spread và trượt giá chạm đúng 0,5%.
           </li>
           <li>
-            <strong>Phản hồi chậm và không hoàn phí:</strong> Quỹ mới trả lời 12% đánh giá tiêu cực (trung bình trên 1 tháng). Mục 09 Terms of Use quy định No Refund kèm điều khoản bảo mật thông tin liên lạc.
+            Phản hồi chậm và không hoàn tiền: quỹ mới trả lời 12% đánh giá xấu (thường chậm hơn 1 tháng). Mục 09 của Terms of Use áp dụng chính sách No Refund và ràng buộc bảo mật thông tin liên lạc.
           </li>
         </ArticleList>
       </ArticleSection>
 
       <ArticleDivider />
 
-      {/* ============================================================ */}
-      {/* SECTION 3: 4 DÒNG TÀI KHOẢN & BỘ MÔ PHỎNG                    */}
-      {/* ============================================================ */}
       <ArticleSection
         id="cau-truc-4-dong-tai-khoan"
         title="4 dòng tài khoản và bộ mô phỏng chi phí"
@@ -806,7 +790,7 @@ export function IqCapitalPropFirmArticle() {
         icon={CalculatorIcon}
       >
         <ArticleParagraph>
-          Gồm 4 nhánh: Core/Core-DLL (dài hơi, có Activation), Flex Futures (01/12/2026, $0 Activation, đóng sau 5 lần rút), Rapid 1D/3D (80/20, đóng sau 5 lần rút) và Instant. Gói $9 Promo giới hạn 1 CFD/Crypto và 1 Futures suốt đời, cấm reset.
+          Quỹ chia làm 4 nhánh chính: Core/Core-DLL (đánh đường dài, có phí Activation), Flex Futures (ra mắt 01/12/2026, miễn phí Activation nhưng đóng tài khoản sau 5 lần rút), Rapid 1D/3D (chia 80/20, đóng sau 5 lần rút) và Instant. Gói $9 Promo giới hạn mỗi người tối đa 1 CFD/Crypto và 1 Futures suốt đời, không cho reset.
         </ArticleParagraph>
 
         {/* Interactive Plan Simulator */}
@@ -814,7 +798,7 @@ export function IqCapitalPropFirmArticle() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
             <div>
               <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                Mô phỏng thông số · iqcapital.io &amp; Help Center (12/2026)
+                Mô phỏng thông số, iqcapital.io &amp; Help Center (12/2026)
               </div>
               <h4 className="font-serif text-lg font-semibold text-foreground mt-1">
                 {plan.name} ({formatUsd(effectiveSize)})
@@ -918,14 +902,14 @@ export function IqCapitalPropFirmArticle() {
             <div className="space-y-1 md:text-right">
               <div>
                 <span className="font-mono text-muted-foreground">Split &amp; Chu kỳ: </span>
-                <span className="font-semibold text-primary">{plan.split}</span> · {plan.payoutCycle}
+                <span className="font-semibold text-primary">{plan.split}</span>, {plan.payoutCycle}
               </div>
               <div>
                 <span className="font-mono text-muted-foreground">Trần mỗi lần rút: </span>
                 <span className="font-medium text-foreground">{capSummary}</span>
               </div>
               <div className="text-xs text-muted-foreground">
-                Giới hạn: tối đa {plan.maxAccounts} TK · {plan.maxPayouts}
+                Giới hạn: tối đa {plan.maxAccounts} TK, {plan.maxPayouts}
               </div>
             </div>
           </div>
@@ -937,7 +921,7 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Bảng sau tách rõ Activation Fee, luật rủi ro và cổng rút tiền của từng biến thể.
+          Bảng dưới tách rõ phí Activation, luật chặn rủi ro và kênh rút tiền của cả sáu biến thể.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -972,13 +956,10 @@ export function IqCapitalPropFirmArticle() {
           title="Tính tổng chi phí thật"
           icon={LayersIcon}
         >
-          Core CFD 200K có phí thi $150–$200 nhưng Activation Fee lên tới <strong>$999</strong> (gấp khoảng 5–6,7 lần phí thi), đưa tổng vốn lên $1.149–$1.199 mà không hoàn phí. Ở mốc Futures 50K, Flex Futures ($139, $0 Activation) rẻ hơn Core Futures ($230–$264 gồm Activation) nếu bạn chỉ nhắm 5 lần rút (trần gộp $7.500, thực nhận $6.750 sau chia 90/10).
+          Gói Core CFD 200K có giá thi $150–$200, nhưng phí Activation vọt lên <strong>$999</strong> (gấp khoảng 5–6,7 lần giá thi), kéo tổng vốn lên $1.149–$1.199 mà không hoàn phí. Ở cỡ Futures 50K, Flex Futures ($139, không phí Activation) lại rẻ hơn Core Futures ($230–$264 đã gồm Activation) nếu bạn chỉ nhắm 5 lần rút (trần gộp $7.500, thực nhận $6.750 sau chia 90/10).
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 4: EOD TRAILING, MAX POSITION LOSS & 3 STRIKES       */}
-      {/* ============================================================ */}
       <ArticleSection
         id="co-che-eod-va-max-position-loss"
         title="EoD Trailing, Max Position Loss 0,5% và 3 Strikes"
@@ -991,13 +972,13 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          100% gói dùng EoD Trailing, chốt <strong>17:15 EST / 23:15 CET</strong> (05:15 sáng VN mùa đông) cho Core; Rapid chốt 16:45 EST / 22:45 CET (04:45 sáng VN mùa đông). Lãi thả nổi không kéo sàn.
+          Tất cả gói đều dùng EoD Trailing. Gói Core chốt lúc <strong>17:15 EST / 23:15 CET</strong> (05:15 sáng VN mùa đông), còn Rapid chốt lúc 16:45 EST / 22:45 CET (04:45 sáng VN mùa đông). Lãi thả nổi giữa phiên không kéo sàn đi lên.
         </ArticleParagraph>
 
         <IqCapitalEodFreezeChart />
 
         <ArticleParagraph>
-          Sau payout 1, sàn khóa cứng ở vốn gốc ($50K / $100K / $200K); đệm còn lại chỉ bằng lãi giữ lại. Ví dụ chuẩn $100K:
+          Ngay sau lần rút đầu tiên, sàn khóa cứng ở vốn gốc ($50K, $100K hoặc $200K). Khoảng đệm còn lại đúng bằng phần lãi bạn để lại trên tài khoản. Xét ví dụ tài khoản $100K:
         </ArticleParagraph>
 
         <ArticleList spacing="tight">
@@ -1013,7 +994,7 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Core và Instant (bản không DLL) chặn lỗ 1% khi thi và <strong>0,5% khi Funded</strong> ($250 trên 50K; $500 trên 100K), gộp cả spread, commission và trượt giá. Mọi lệnh cùng một mã (như 2 lệnh XAUUSD hoặc NQ) đều cộng làm một vị thế; quỹ khuyên chỉ rủi ro 0,25%–0,40%.
+          Gói Core và Instant (bản không DLL) chặn lỗ tối đa 1% khi thi và <strong>0,5% khi Funded</strong> ($250 ở 50K, $500 ở 100K), đã cộng sẵn spread, commission và trượt giá. Mọi lệnh mở trên cùng một mã (như 2 lệnh XAUUSD hay NQ) đều gộp chung thành một vị thế, nên quỹ khuyên chỉ đặt rủi ro 0,25%–0,40%.
         </ArticleParagraph>
 
         <ArticleImage
@@ -1024,17 +1005,14 @@ export function IqCapitalPropFirmArticle() {
 
         <ArticleList>
           <li>
-            <strong>Core (3 Strikes):</strong> Vi phạm lần 1 và 2 là Soft Breach (tự đóng vị thế, tài khoản vẫn sống). Strike không bao giờ reset; chạm lần 3 là Hard Breach đóng tài khoản. Hai lệnh cùng mã đóng cùng thời điểm chỉ tính 1 strike.
+            Ở Core (3 Strikes), vi phạm lần 1 và 2 là Soft Breach: hệ thống tự đóng vị thế nhưng tài khoản vẫn sống. Strike không bao giờ reset, chạm lần 3 là Hard Breach đóng tài khoản. Hai lệnh cùng mã đóng cùng lúc chỉ tính 1 strike.
           </li>
           <li>
-            <strong>Core-DLL Futures (từ 09/11/2026):</strong> Bỏ giới hạn từng lệnh, thay bằng DLL ($1.000 trên 50K; $1.500 trên 100K). Chạm DLL sẽ đóng lệnh và khóa tới hết ngày rồi mở lại hôm sau, không đóng tài khoản dù lặp lại; bắt buộc chọn nhánh này để migrate sang Tradovate, TradingView hoặc NinjaTrader.
+            Ở Core-DLL Futures (áp dụng từ 09/11/2026), quỹ bỏ trần lỗ từng lệnh và thay bằng giới hạn lỗ ngày DLL ($1.000 trên 50K, $1.500 trên 100K). Chạm DLL thì lệnh đóng và khóa tới hết ngày rồi hôm sau mở lại, không đóng tài khoản dù lặp lại. Bạn buộc chọn nhánh này nếu muốn chuyển sang Tradovate, TradingView hay NinjaTrader.
           </li>
         </ArticleList>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 5: CONSISTENCY, RÚT 50% & BIỂU PHÍ                   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="consistency-rut-thuong-va-phi"
         title="Consistency 30%, rút 50% và biểu phí thực tế"
@@ -1042,7 +1020,7 @@ export function IqCapitalPropFirmArticle() {
         icon={CoinsIcon}
       >
         <ArticleParagraph>
-          Core Funded và Instant áp Consistency 30% (Rapid 3D: 40%; Eval Core và Flex: 0%), reset về 0 sau mỗi payout. Công thức: <code>Best Day &lt;= 30% × Tổng lãi</code> (lãi ngày $1.500 đẩy target lên $5.000).
+          Core Funded và Instant áp luật Consistency 30% (Rapid 3D là 40%, còn Eval Core và Flex là 0%), reset về 0 sau mỗi kỳ rút. Công thức là <code>Best Day &lt;= 30% × Tổng lãi</code>, nên ăn một ngày $1.500 sẽ đẩy mục tiêu rút lên $5.000.
         </ArticleParagraph>
 
         <ArticleSubheading
@@ -1083,7 +1061,7 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Phí trừ thẳng vào trần 0,5%. Crypto trên MT5 (GBE) thu 0,12% round turn ($120/BTC $100K), đắt hơn Volumetrica 1,7x (Taker) đến 3,8x (Maker).
+          Phí giao dịch trừ thẳng vào trần lỗ 0,5%. Đánh Crypto trên MT5 (GBE) mất 0,12% khứ hồi ($120 cho 1 BTC giá $100K), đắt hơn Volumetrica từ 1,7 lần (Taker) đến 3,8 lần (Maker).
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1110,9 +1088,6 @@ export function IqCapitalPropFirmArticle() {
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 6: LUẬT HÀNH VI & INACTIVITY 8 NGÀY                  */}
-      {/* ============================================================ */}
       <ArticleSection
         id="luat-hanh-vi-va-inactivity"
         title="Scalping 15 giây, luật 8 ngày và quy tắc hành vi"
@@ -1120,7 +1095,7 @@ export function IqCapitalPropFirmArticle() {
         icon={ShieldAlertIcon}
       >
         <ArticleParagraph>
-          Mua sau 18:00 ngày 22/10/2026 được miễn phí tháng cũ ($5 CFD/Crypto, $19 Futures). Bù lại, quỹ áp luật <strong>8 ngày</strong> không hoạt động (tạm dừng nếu đang có lệnh mở) và hạn Challenge 90 ngày; tài khoản Funded và Instant không giới hạn thời gian.
+          Tài khoản mua sau 18:00 ngày 22/10/2026 được bỏ hẳn phí tháng cũ ($5 CFD/Crypto, $19 Futures). Đổi lại, quỹ thêm luật <strong>8 ngày</strong> không hoạt động (tạm dừng đếm nếu bạn đang có lệnh mở) và giới hạn Challenge 90 ngày. Lên Funded và Instant thì không giới hạn thời gian.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1151,15 +1126,12 @@ export function IqCapitalPropFirmArticle() {
           title="Scalping 15 giây và giới hạn 5 tài khoản"
           icon={ClockIcon}
         >
-          Khi xin rút, cả số lệnh (&gt;= 50%) lẫn lợi nhuận (&gt;= 50%) phải giữ trên <strong>15 giây</strong>. Rapid và Flex chỉ mở tối đa 5 TK active (gộp chung trần 10 TK Funded).
+          Khi yêu cầu rút tiền, ít nhất 50% số lệnh lẫn 50% tổng lợi nhuận đều phải giữ trên <strong>15 giây</strong>. Hai gói Rapid và Flex giới hạn tối đa 5 tài khoản active, nằm chung trong trần 10 tài khoản Funded.
         </ArticleCallout>
       </ArticleSection>
 
       <ArticleDivider />
 
-      {/* ============================================================ */}
-      {/* SECTION 7: IQ ELITE                                          */}
-      {/* ============================================================ */}
       <ArticleSection
         id="lo-trinh-iq-elite"
         title="IQ Elite: lên vốn thật và cooldown 5–10 tuần"
@@ -1167,7 +1139,7 @@ export function IqCapitalPropFirmArticle() {
         icon={AwardIcon}
       >
         <ArticleParagraph>
-          <strong>IQ Elite</strong> đưa trader ổn định sang vốn thật (186 người theo trang giới thiệu), kèm Daily Prep, Monthly Flashback và AI Coach.
+          Chương trình <strong>IQ Elite</strong> chuyển các trader có lịch sử ổn định sang giao dịch vốn thật (trang giới thiệu ghi nhận 186 người), kèm Daily Prep, Monthly Flashback và AI Coach.
         </ArticleParagraph>
 
         <ArticleImage
@@ -1178,18 +1150,18 @@ export function IqCapitalPropFirmArticle() {
 
         <ArticleList>
           <li>
-            <strong>Điều kiện mời:</strong> Thuộc Top 1%–5%, từng đạt Elite trước đó, hoặc chạm trần thưởng tích lũy $25.000 mỗi tài khoản.
+            Điều kiện được mời gồm lọt Top 1%–5%, từng đạt Elite trước đó, hoặc tích lũy đủ $25.000 tiền thưởng trên mỗi tài khoản.
           </li>
           <li>
-            <strong>Vận hành:</strong> Các tài khoản mô phỏng cũ bị tắt khi lên Elite. Số dư khởi điểm $0, chia lãi 90/10, rút tới 100% lãi mỗi tuần (Fixed Max DD giữ nguyên).
+            Khi lên Elite, toàn bộ tài khoản mô phỏng cũ sẽ bị tắt. Số dư khởi điểm là $0, chia lãi 90/10, được rút tới 100% lãi mỗi tuần trong khi giữ nguyên mức Fixed Max DD.
           </li>
           <li>
-            <strong>Cooldown:</strong> Nếu làm cháy tài khoản Elite, bạn bị khóa mở Challenge lẫn Funded mới từ 5 đến 10 tuần.
+            Nếu làm cháy tài khoản Elite, bạn bị tạm khóa quyền mở Challenge lẫn Funded mới từ 5 đến 10 tuần.
           </li>
         </ArticleList>
 
         <ArticleParagraph>
-          Mức Fixed Max DD vốn thật khi gộp tối đa 10 tài khoản Funded (&gt;= 1 payout):
+          Mức Fixed Max DD vốn thật khi gộp tối đa 10 tài khoản Funded (đã có ít nhất 1 lần rút):
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1216,9 +1188,6 @@ export function IqCapitalPropFirmArticle() {
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 8: SO SÁNH & TRADER VIỆT NAM                         */}
-      {/* ============================================================ */}
       <ArticleSection
         id="so-sanh-va-trader-viet"
         title="So sánh đối thủ và 4 lưu ý cho trader Việt"
@@ -1226,7 +1195,7 @@ export function IqCapitalPropFirmArticle() {
         icon={GlobeIcon}
       >
         <ArticleParagraph>
-          Đối chiếu drawdown, giới hạn ngày và cổng rút tiền của 4 quỹ cuối 2026:
+          So sánh cách tính drawdown, giới hạn ngày và cổng rút của bốn quỹ vào cuối năm 2026:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-4">
@@ -1263,25 +1232,22 @@ export function IqCapitalPropFirmArticle() {
 
         <ArticleList>
           <li>
-            <strong>Giờ chốt (UTC+7):</strong> Core 05:15 sáng (mùa hè 04:15); Futures auto-close 04:45 (03:45 hè).
+            Về giờ chốt theo UTC+7: gói Core chốt lúc 05:15 sáng (mùa hè 04:15), còn Futures tự đóng hết lệnh lúc 04:45 sáng (mùa hè 03:45).
           </li>
           <li>
-            <strong>Cổng rút:</strong> Core/Rapid CFD &amp; Crypto có USDC (ERC-20); Rapid Futures chỉ Bank Transfer; Futures chuẩn có Rise.
+            Về kênh rút tiền: Core và Rapid nhánh CFD/Crypto hỗ trợ USDC (ERC-20); Rapid Futures chỉ cho rút Bank Transfer; Futures bản chuẩn có thêm Rise.
           </li>
           <li>
-            <strong>Nền tảng &amp; size:</strong> Crypto ưu tiên Volumetrica (voucher $50) thay MT5 0,12%; Futures 50K ưu tiên Micro (MNQ, MGC).
+            Về nền tảng và khối lượng: đánh Crypto nên chọn Volumetrica (kèm voucher $50 phí) thay vì MT5 thu 0,12%; tài khoản Futures 50K ưu tiên đánh Micro như MNQ và MGC.
           </li>
           <li>
-            <strong>Chọn DLL nếu hay nhồi lệnh:</strong> Core-DLL hoặc Flex (+$30 No-DLL) để dùng TradingView / Tradovate.
+            Nếu bạn hay nhồi lệnh, hãy chọn Core-DLL hoặc Flex (thêm $30 bỏ DLL) để giao dịch trên TradingView hoặc Tradovate.
           </li>
         </ArticleList>
       </ArticleSection>
 
       <ArticleDivider />
 
-      {/* ============================================================ */}
-      {/* SECTION 9: KẾT LUẬN, CHECKLIST & NGUỒN                       */}
-      {/* ============================================================ */}
       <ArticleSection
         id="ket-luan-va-nguon"
         title="Chọn gói, checklist 5 bước và nguồn gốc"
@@ -1294,7 +1260,7 @@ export function IqCapitalPropFirmArticle() {
             title="Flex Futures ($0 phí ẩn)"
             badgeColor="emerald"
           >
-            $95–$225 một lần, $0 Activation Fee, 0% Consistency, tùy chọn +$30 No-DLL. Hợp để lấy 5 vòng rút (50K tới $6.750 net).
+            Trả một lần $95–$225, không thu Activation Fee, 0% Consistency và có tùy chọn +$30 bỏ DLL. Gói này hợp nếu bạn nhắm 5 lần rút (cỡ 50K tối đa $6.750 net).
           </ArticlePillarCard>
 
           <ArticlePillarCard
@@ -1302,7 +1268,7 @@ export function IqCapitalPropFirmArticle() {
             title="Core-DLL & Volumetrica"
             badgeColor="blue"
           >
-            Đi đường dài lên IQ Elite: chọn Core-DLL (Soft Lock từ 09/11/2026) hoặc Volumetrica để rút qua USDC.
+            Muốn đi đường dài lên IQ Elite, hãy chọn Core-DLL (Soft Lock từ 09/11/2026) hoặc Volumetrica để rút qua USDC.
           </ArticlePillarCard>
 
           <ArticlePillarCard
@@ -1310,13 +1276,13 @@ export function IqCapitalPropFirmArticle() {
             title="Chừa đệm phí & payout 1"
             badgeColor="amber"
           >
-            Ở trần 0,5% chỉ nên đặt rủi ro 0,25%–0,35%; sau payout 1 hãy giữ lại 6–8R trên tài khoản.
+            Với trần 0,5%, mỗi lệnh chỉ nên đặt rủi ro 0,25%–0,35%; sau lần rút đầu hãy chừa lại 6–8R trên tài khoản.
           </ArticlePillarCard>
         </div>
 
         <ArticleQuote
-          quote="Giá vé $29 hay $101 chưa phải giá thật. Giá thật nằm ở Activation Fee, đệm sau payout 1 và cách tính trượt giá."
-          context="Charterm Research Desk · 12/2026"
+          quote="Đừng nhìn giá vé $29 hay $101 rồi vội chốt. Chi phí thật còn nằm ở phí Activation, khoảng đệm sau lần rút đầu và cách quỹ cộng trượt giá vào trần lỗ."
+          context="Charterm Research Desk, 12/2026"
         />
 
         <ArticleSubheading
@@ -1325,11 +1291,11 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleList ordered>
-          <li>Cộng Activation Fee ($129–$999 Core; $0 Flex/Rapid/Instant).</li>
-          <li>Chốt nền tảng Volumetrica, MT5 hay Futures ngay lúc mua.</li>
-          <li>Kiểm tra Max DD trên Dashboard (50K Futures $2.000).</li>
-          <li>Nhắc lịch 8 ngày và giữ đa số lệnh &gt; 20 giây.</li>
-          <li>Test payout đầu ở gói $50K trước khi mở thêm TK.</li>
+          <li>Cộng đủ Activation Fee ($129–$999 với Core; $0 với Flex, Rapid và Instant).</li>
+          <li>Chốt đúng nền tảng Volumetrica, MT5 hay Futures ngay lúc mua.</li>
+          <li>Kiểm tra lại Max DD trên Dashboard (gói 50K Futures là $2.000).</li>
+          <li>Đặt nhắc lịch 8 ngày và giữ phần lớn lệnh trên 20 giây.</li>
+          <li>Thử rút payout đầu trên gói $50K trước khi mở thêm tài khoản.</li>
         </ArticleList>
 
         <ArticleSubheading
@@ -1338,7 +1304,7 @@ export function IqCapitalPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Trích xuất từ trang luật, Help Center và hồ sơ cộng đồng đầu tháng 12/2026.
+          Các số liệu trên được tổng hợp từ trang luật, Help Center và phản ánh cộng đồng vào đầu tháng 12/2026.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">

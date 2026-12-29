@@ -4,9 +4,7 @@ import { SlideDeck, type SlideItem } from "./slide-deck";
 
 export type SlideData = SlideItem;
 
-/* ------------------------------------------------------------------ */
-/* 10 Defined Slides for Nguyen Sy Cuong Case Study                   */
-/* ------------------------------------------------------------------ */
+// 10 slides for the Nguyen Sy Cuong case study
 
 const SLIDES_DATA: SlideData[] = [
   {
@@ -53,7 +51,7 @@ const SLIDES_DATA: SlideData[] = [
       },
       {
         label: "Mối liên hệ quyền lực",
-        content: "Vợ là bà Lâm Thị Phương Thanh — Ủy viên Trung ương Đảng, Bộ trưởng Bộ Văn hóa, Thể thao và Du lịch (bổ nhiệm từ 4/2026). Con trai là ca sĩ Lâm Phúc.",
+        content: "Vợ là bà Lâm Thị Phương Thanh, Ủy viên Trung ương Đảng, Bộ trưởng Bộ Văn hóa, Thể thao và Du lịch (bổ nhiệm từ 4/2026). Con trai là ca sĩ Lâm Phúc.",
         highlight: true,
       },
       {
@@ -88,7 +86,7 @@ const SLIDES_DATA: SlideData[] = [
       },
       {
         label: "Bản chất pháp lý",
-        content: "Điều 260 BLHS không phải tội khởi tố theo yêu cầu bị hại (Đ155 BLTTHS). Điều 29 K3 chỉ quy định 'CÓ THỂ được miễn' — quyền định đoạt thuộc cơ quan tố tụng.",
+        content: "Điều 260 BLHS không phải tội khởi tố theo yêu cầu bị hại (Đ155 BLTTHS). Điều 29 K3 chỉ quy định 'CÓ THỂ được miễn', quyền định đoạt thuộc cơ quan tố tụng.",
       },
     ],
     speakerNotes: "Nhấn mạnh mốc thời gian vi phạm tố tụng: 20 ngày vs 14+ tháng (hơn 420 ngày). Việc viện dẫn hòa giải dân sự để miễn trách nhiệm hình sự sau 14 tháng tạo dư chấn bất bình đẳng pháp luật.",
@@ -140,7 +138,7 @@ const SLIDES_DATA: SlideData[] = [
     points: [
       {
         label: "Mất tính nhất quán",
-        content: "Các vụ tai nạn tương tự do người không có thân thế gây ra đều bị khởi tố nhanh chóng (VD: Vụ cựu Phó Cục trưởng C05 Nguyễn Văn Sáu — xử lý sau 3 tháng; Vụ nữ sinh 14 tuổi tại Vĩnh Long).",
+        content: "Các vụ tai nạn tương tự do người không có thân thế gây ra đều bị khởi tố nhanh chóng (VD: Vụ cựu Phó Cục trưởng C05 Nguyễn Văn Sáu xử lý sau 3 tháng; Vụ nữ sinh 14 tuổi tại Vĩnh Long).",
       },
       {
         label: "Niềm tin công lý bị sứt mẻ",
@@ -237,8 +235,8 @@ const SLIDES_DATA: SlideData[] = [
         content: "Cả hai vụ việc đều bộc lộ đặc quyền đặc lợi của giới cầm quyền và nhanh chóng trở thành biểu tượng văn hóa mạng về sự bất bình đẳng trước pháp luật.",
       },
       {
-        label: "Điểm khác biệt cốt lõi trong xử lý",
-        content: "Trung Quốc nhanh chóng khởi tố, kết án và cho phép báo chí đưa tin kiểm soát; Việt Nam chọn cách im lặng tuyệt đối.",
+        label: "Điểm chính trong xử lý",
+        content: "Trung Quốc nhanh chóng khởi tố, kết án và cho phép báo chí đưa tin kiểm soát; Việt Nam chọn cách im lặng hoàn toàn.",
         subpoints: [
           "Trung Quốc: Nhanh chóng khởi tố, ban đầu tuyên án tử hình (sau đổi 6 năm tù). Truyền thông nhà nước được phép đưa tin để giải tỏa áp lực phẫn nộ.",
           "Việt Nam: Chọn cách im lặng, kiểm duyệt chặt chẽ. Rủi ro cao hơn vì tạo 'khoảng trống thông tin' cho các diễn ngôn phản biện chính trị lấp đầy.",
@@ -304,7 +302,7 @@ const SLIDES_DATA: SlideData[] = [
         content: "Siết chặt hơn nữa các nền tảng xuyên biên giới (Threads, Reddit) và nâng cấp hệ thống thuật toán kiểm duyệt nội dung tự động bằng AI.",
       },
       {
-        label: "Bài học cốt lõi",
+        label: "Bài học rút ra",
         content: "Trong thời đại mạng xã hội, việc áp dụng mô hình kiểm duyệt 'bưng bít' truyền thống có thể tạo tác dụng ngược, biến một vụ án hình sự đơn thuần thành một cuộc khủng hoảng niềm tin chính trị quy mô lớn.",
       },
     ],
@@ -315,10 +313,6 @@ const SLIDES_DATA: SlideData[] = [
     accentRole: "success",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* NguyenSyCuongSlidev Component (Wraps Reusable SlideDeck)           */
-/* ------------------------------------------------------------------ */
 
 export function NguyenSyCuongSlidev({ className }: { className?: string }) {
   return (

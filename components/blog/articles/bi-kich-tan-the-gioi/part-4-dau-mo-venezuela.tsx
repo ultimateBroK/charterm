@@ -7,7 +7,6 @@ import {
   ShieldAlertIcon,
   AlertTriangleIcon,
   SkullIcon,
-  SparklesIcon,
   ScaleIcon,
   ZapIcon,
   DollarSignIcon,
@@ -44,9 +43,6 @@ import { Badge } from "@/components/panelui/badge";
 export function Part4DauMoVenezuela() {
   return (
     <>
-      {/* ================================================================== */}
-      {/* P4.1: DẦU MỎ VENEZUELA — ASPHALT COUP & LỜI NGUYỀN TÀI NGUYÊN       */}
-      {/* ================================================================== */}
       <ArticleSection
         id="dau-mo-venezuela-asphalt"
         badge="Phần 4: Dầu mỏ Venezuela"
@@ -54,7 +50,6 @@ export function Part4DauMoVenezuela() {
         title="Asphalt Coup, Barroso II & Căn Bệnh Hà Lan Dame Dos"
         subtitle="Trầm tích Faja del Orinoco 1.200 tỷ thùng, giếng Barroso II phun trào và sự sụp đổ của hiệp ước Punto Fijo."
       >
-        {/* --- Ý 1: ĐỊA CHẤT ORINOCO & HỒ NHỰA ĐƯỜNG GUANOCO --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.1
@@ -65,20 +60,20 @@ export function Part4DauMoVenezuela() {
         </div>
 
         <ArticleParagraph>
-          Lý do Venezuela sở hữu trữ lượng dầu mỏ lớn nhất hành tinh (vượt cả Ả Rập Xê Út) bắt nguồn từ lịch sử kiến tạo địa chất kỷ Phấn Trắng (Cretaceous) tại <strong>Vành đai Dầu khí Orinoco (Faja Petrolífera del Orinoco)</strong>. Vốn là một vùng biển nông ấm áp, xác của hàng tỷ tỷ sinh vật phù du và tảo biển bị vùi lấp dưới hàng km trầm tích. Khi mảng kiến tạo Nam Mỹ và Caribbean va chạm, nhiệt độ và áp suất cực lớn đã nung chín lượng hữu cơ này thành dầu mỏ.
+          Venezuela sở hữu trữ lượng dầu mỏ lớn nhất hành tinh, vượt cả Ả Rập Xê Út, nhờ lịch sử kiến tạo kỷ Phấn Trắng (Cretaceous) tại <strong>Vành đai Dầu khí Orinoco (Faja Petrolífera del Orinoco)</strong>. Nơi đây từng là vùng biển nông ấm áp. Xác sinh vật phù du và tảo biển bị chôn dưới hàng km trầm tích; khi mảng Nam Mỹ và Caribbean va chạm, nhiệt và áp suất đã nung chín khối hữu cơ ấy thành dầu.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-112.jpg"
           alt="Faja del Orinoco Venezuela Oil Belt"
-          caption="Vành đai Orinoco — Bể dầu khổng lồ với trữ lượng được chứng minh lớn nhất thế giới, kéo dài dọc bờ sông Orinoco." containerClassName="my-0"
+          caption="Vành đai Orinoco: bể dầu khổng lồ với trữ lượng được chứng minh lớn nhất thế giới, kéo dài dọc bờ sông Orinoco." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-113.jpg"
           alt="Orinoco Belt Geologic Map"
-          caption="Bản đồ địa chất Vành đai Orinoco — Nơi dầu di cư lên tầng nông và bị vi khuẩn phân hủy sinh học thành dầu nặng." containerClassName="my-0"
+          caption="Bản đồ địa chất Vành đai Orinoco: nơi dầu di cư lên tầng nông và bị vi khuẩn phân hủy sinh học thành dầu nặng." containerClassName="my-0"
         />
         </div>
 
@@ -99,7 +94,7 @@ export function Part4DauMoVenezuela() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-115.webp"
           alt="Lago de asfalto Guanoco"
-          caption="Hồ Guanoco — Hồ nhựa đường tự nhiên lộ thiên khổng lồ, bằng chứng sống cho áp suất địa chất ngầm của Venezuela." containerClassName="my-0"
+          caption="Hồ Guanoco: hồ nhựa đường tự nhiên lộ thiên khổng lồ, bằng chứng sống cho áp suất địa chất ngầm của Venezuela." containerClassName="my-0"
         />
         </div>
 
@@ -107,10 +102,9 @@ export function Part4DauMoVenezuela() {
         <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-116.jpg"
           alt="Compañía Minera Petrolia del Táchira 1878"
-          caption="12/10/1878: Manuel Antonio Pulido thành lập Petrolia del Táchira — Công ty dầu mỏ đầu tiên của Venezuela với giếng khoan Eureka (1883) sâu 60 mét"
+          caption="12/10/1878: Manuel Antonio Pulido thành lập Petrolia del Táchira, công ty dầu mỏ đầu tiên của Venezuela với giếng khoan Eureka (1883) sâu 60 mét"
         />
 
-        {/* --- Ý 2: ASPHALT COUP & ĐẠO LUẬT DẦU KHÍ 1922 --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.2
@@ -121,7 +115,11 @@ export function Part4DauMoVenezuela() {
         </div>
 
         <ArticleParagraph>
-          Đầu thế kỷ 20, tập đoàn <em>New York & Bermudez (NY&B)</em> — một nhánh thuộc &quot;Asphalt Trust&quot; của nhà tài phiệt John M. Mack — kiểm soát việc khai thác hồ nhựa đường tự nhiên Bermudez để chở về Mỹ rải đường cho làn sóng xe hơi. Khi Tổng thống <strong>Cipriano Castro</strong> phát hiện công ty này bí mật bơm tiền tài trợ vũ khí cho quân nổi dậy của tướng Matos nhằm lật đổ chính phủ, Castro lập tức kiện ra tòa đòi bồi thường 50 triệu USD và tịch thu toàn bộ tài sản NY&B năm 1904.
+          Đầu thế kỷ 20, tập đoàn <em>New York &amp; Bermudez (NY&amp;B)</em> (thuộc tổ hợp Asphalt Trust của John M. Mack) kiểm soát hồ nhựa đường tự nhiên Bermudez, chở nguyên liệu về Mỹ rải đường cho làn sóng xe hơi.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Tổng thống <strong>Cipriano Castro</strong> phát hiện công ty này ngầm bơm tiền và vũ khí cho phe nổi dậy của tướng Matos. Năm 1904, ông kiện NY&amp;B đòi bồi thường 50 triệu USD và tịch thu tài sản của họ.
         </ArticleParagraph>
 
         <ArticleCard variant="red">
@@ -138,12 +136,11 @@ export function Part4DauMoVenezuela() {
               Khi Bộ trưởng Gumersindo Torres đề xuất tăng thuế theo gương Mexico, Gómez sa thải ông ngay lập tức và tuyên bố câu nói nhục nhã: <em>&quot;Các ông hãy tự lập ủy ban viết ra luật mà các ông muốn, rồi mang đến đây tôi ký!&quot;</em>.
             </p>
             <p>
-              Đạo luật 1922 thiết lập 4 đặc quyền vô tiền khoáng hậu: <strong>Thuế tài nguyên siêu rẻ chỉ 10%</strong>; <strong>Miễn 100% thuế nhập khẩu</strong> máy móc thiết bị; Nhượng địa kéo dài <strong>40-50 năm</strong>; và <strong>Hủy bỏ quyền xét xử</strong> của tòa án địa phương với công ty nước ngoài.
+              Đạo luật 1922 trao bốn đặc quyền hiếm có: thuế tài nguyên chỉ 10%, miễn 100% thuế nhập khẩu máy móc thiết bị, nhượng địa kéo dài 40-50 năm và tước quyền xét xử của tòa án địa phương đối với công ty nước ngoài.
             </p>
           </div>
         </ArticleCard>
 
-        {/* --- Ý 3: CÚ NỔ BARROSO II & BỘ BA BỐ GIÀ DẦU KHÍ --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.3
@@ -171,7 +168,6 @@ export function Part4DauMoVenezuela() {
           </p>
         </ArticleCard>
 
-        {/* --- Ý 4: CĂN BỆNH HÀ NÀN & VĂN HÓA DAME DOS --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.4
@@ -202,7 +198,6 @@ export function Part4DauMoVenezuela() {
           </div>
         </div>
 
-        {/* --- Ý 5: HIỆP ƯỚC PUNTO FIJO & THẢM SÁT CARACAZO 1989 --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.5
@@ -219,7 +214,7 @@ export function Part4DauMoVenezuela() {
         <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-118.jpg"
           alt="General Marcos Perez Jimenez"
-          caption="Độc tài kỹ trị Marcos Pérez Jiménez — Biến Caracas thành đại công trường chọc trời trước khi ôm tiền đào tẩu sang Mỹ"
+          caption="Độc tài kỹ trị Marcos Pérez Jiménez: biến Caracas thành đại công trường chọc trời trước khi ôm tiền đào tẩu sang Mỹ"
         />
 
         <ArticleCard variant="default">
@@ -229,24 +224,20 @@ export function Part4DauMoVenezuela() {
           </p>
         </ArticleCard>
 
-        <ArticleCallout variant="danger" title="Thảm Sát Caracazo (27/2/1989) — Bản án tử hình của Punto Fijo">
+        <ArticleCallout variant="danger" title="Thảm Sát Caracazo (27/2/1989): Bản án tử hình của Punto Fijo">
           <ArticleParagraph>
             Khi giá dầu sụp đổ và chính phủ CAP vay tiền IMF thắt lưng buộc bụng, <strong>giá xăng tăng dẫn tới giá vé xe buýt tăng 30%</strong>. Hàng triệu người từ các khu ổ chuột Ranchos tràn xuống cướp phá Caracas. CAP kích hoạt &quot;Kế hoạch Avila&quot;, xua quân đội chính quy nổ súng tàn sát làm <strong>hơn 3.000 người chết</strong>. Trong số sĩ quan bị bắt chứng kiến cảnh tượng này có viên thiếu tá dù Hugo Chávez.
           </ArticleParagraph>
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ================================================================== */}
-      {/* P4.2: HUGO CHÁVEZ — CÚ LỪA HIẾN PHÁP & ẢO ẢNH THỊNH VƯỢNG         */}
-      {/* ================================================================== */}
       <ArticleSection
         id="hugo-chavez-cach-mang-bolivar"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={ShieldAlertIcon}
-        title="Hugo Chávez — Cú Lừa Hiến Pháp & Ảo Ảnh Thịnh Vượng"
+        title="Hugo Chávez: Cú Lừa Hiến Pháp & Ảo Ảnh Thịnh Vượng"
         subtitle="Đảo chính 1992, triết luận Luật của kẻ cai trị, Hiến pháp 1999 và đòn thanh trừng 18.000 chuyên gia PDVSA."
       >
-        {/* --- Ý 6: XUẤT THÂN, MBR-200 & ĐẢO CHÍNH 1992 --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.6
@@ -257,7 +248,11 @@ export function Part4DauMoVenezuela() {
         </div>
 
         <ArticleParagraph>
-          Hugo Chávez sinh năm 1954 tại Sabaneta (vùng đồng bằng Llanos), tuổi thơ đi bán kẹo đu đủ dạo <em>&quot;El Arañero&quot;</em>. Mang dòng máu lai da màu Zambo, Chávez vào trường sĩ quan nhờ mê bóng chày, tiếp thu tư tưởng cách mạng từ anh trai Adán và nhà sử học Ruiz Guevara. Ngày 17/12/1982, Chávez cùng 3 sĩ quan lập hội kín <strong>MBR-200</strong>, quỳ dưới gốc cây cổ thụ Samán de Güere thề phá vỡ xiềng xích áp bức theo học thuyết <em>&quot;Cây Ba Rễ&quot; (Simón Bolívar, Simón Rodríguez, Ezequiel Zamora)</em>.
+          Hugo Chávez sinh năm 1954 tại Sabaneta (đồng bằng Llanos), thuở nhỏ bán kẹo đu đủ dạo nên mang biệt danh <em>El Arañero</em>. Mang dòng máu lai Zambo, Chávez vào trường sĩ quan vì mê bóng chày, rồi tiếp thu tư tưởng cách mạng từ anh trai Adán và nhà sử học Ruiz Guevara.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Ngày 17/12/1982, Chávez cùng ba sĩ quan lập hội kín <strong>MBR-200</strong>. Họ quỳ dưới gốc cây cổ thụ Samán de Güere, thề noi theo học thuyết <em>Cây Ba Rễ</em> gồm Simón Bolívar, Simón Rodríguez và Ezequiel Zamora.
         </ArticleParagraph>
 
         <ArticleCard variant="default">
@@ -267,7 +262,6 @@ export function Part4DauMoVenezuela() {
           </p>
         </ArticleCard>
 
-        {/* --- Ý 7: TRIẾT HỌC CHÍNH TRỊ 'LUẬT CỦA KẺ CAI TRỊ' --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.7
@@ -284,15 +278,14 @@ export function Part4DauMoVenezuela() {
         <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-120.jpg"
           alt="Lionel Royer - Vercingetorix Surrenders to Julius Caesar"
-          caption="Vercingetorix đầu hàng Julius Caesar — Nền dân chủ La Mã tự sát để trao quyền lực tuyệt đối cho Caesar trở thành Dictator perpetuo"
+          caption="Vercingetorix đầu hàng Julius Caesar: nền dân chủ La Mã tự trao toàn bộ quyền lực cho Caesar trở thành Dictator perpetuo"
         />
 
         <ArticleQuote
           quote="Kẻ có quyền lực tối cao là kẻ có quyền quyết định trạng thái ngoại lệ (The sovereign is he who has absolute control over the juridical order itself)."
-          context="Carl Schmitt — Nhà lý luận chính trị pháp lý"
+          context="Carl Schmitt, nhà lý luận chính trị pháp lý"
         />
 
-        {/* --- Ý 8: CHIẾN DỊCH LA YABA & CÚ LỪA HIẾN PHÁP 1999 --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.8
@@ -309,7 +302,7 @@ export function Part4DauMoVenezuela() {
         <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-121.jpg"
           alt="Venezuela anti-capitalist constitution"
-          caption="Quốc hội Lập hiến 1999 (Constituyente) — Cú lừa pháp lý viết lại toàn bộ luật chơi, xóa bỏ Thượng viện và vô hiệu hóa Tam quyền phân lập"
+          caption="Quốc hội Lập hiến 1999 (Constituyente): cú lừa pháp lý viết lại toàn bộ luật chơi, xóa bỏ Thượng viện và vô hiệu hóa Tam quyền phân lập"
         />
 
         <ArticleCard variant="red">
@@ -319,23 +312,19 @@ export function Part4DauMoVenezuela() {
               Sau 49 sắc lệnh Luật Đất đai 2001, giới chủ Fedecámaras (Pedro Carmona) làm đảo chính bắt giam Chávez. Nhưng Carmona xé bỏ hiến pháp khiến hàng triệu dân nghèo tràn xuống đồi và quân đội trung thành giải cứu Chávez chỉ sau 47 giờ.
             </p>
             <p>
-              Sau cuộc đình công dầu khí 2002-2003, Chávez lên truyền hình huýt còi <strong>sa thải tại chỗ 18.000 kỹ sư, nhà địa chất và chuyên gia dầu khí đầu ngành của PDVSA</strong>, thay bằng đảng viên trung thành mù tịt về kỹ thuật. Đây là phát súng tự sát hủy diệt cỗ máy in tiền của quốc gia.
+              Sau cuộc đình công dầu khí 2002-2003, Chávez lên truyền hình huýt còi sa thải tại chỗ <strong>18.000 kỹ sư, nhà địa chất và chuyên gia đầu ngành của PDVSA</strong>, thay bằng đảng viên trung thành không rành kỹ thuật. Chính ông bẻ gãy cỗ máy kiếm tiền của quốc gia.
             </p>
           </div>
         </ArticleCard>
       </ArticleSection>
 
-      {/* ================================================================== */}
-      {/* P4.3: CƠN ĐIÊN 'EXPROPIESE' & TẬN DIỆT DOANH NGHIỆP TƯ NHÂN        */}
-      {/* ================================================================== */}
       <ArticleSection
         id="expropiese-quoc-huu-hoa"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={AlertTriangleIcon}
         title="Cơn Điên 'Expropiese' & Tận Diệt Doanh Nghiệp Tư Nhân"
-        subtitle="Quốc hữu hóa toàn diện, tư bản đỏ Boligarchs, bẫy tỷ giá CADIVI và cái chết bi tráng của Franklin Brito."
+        subtitle="Làn sóng quốc hữu hóa, tư bản đỏ Boligarchs, bẫy tỷ giá CADIVI và cái chết của Franklin Brito."
       >
-        {/* --- Ý 9: CƠN MƯA TIỀN 140 USD & CÁC CHƯƠNG TRÌNH MISIONES --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.9
@@ -372,7 +361,6 @@ export function Part4DauMoVenezuela() {
           </div>
         </div>
 
-        {/* --- Ý 10: TẬN DIỆT TỪNG NGÀNH CÔNG NGHIỆP --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.10
@@ -384,7 +372,7 @@ export function Part4DauMoVenezuela() {
 
         <ArticleQuote
           quote="Ở đây vẫn còn mùi lưu huỳnh. Hôm qua, con quỷ dữ đã đứng ở chỗ này!"
-          context="Hugo Chávez — Diễn văn tại Đại hội đồng Liên Hợp Quốc New York (2006) công kích Tổng thống Mỹ George W. Bush"
+          context="Hugo Chávez, diễn văn tại Đại hội đồng Liên Hợp Quốc New York (2006) công kích Tổng thống Mỹ George W. Bush"
         />
 
         <ArticleParagraph>
@@ -399,7 +387,7 @@ export function Part4DauMoVenezuela() {
           </ArticlePillarCard>
           <ArticlePillarCard pillarNumber="2" title="Điện Lực EdC / AES (2007)" badgeColor="amber">
             <p className="text-xs text-muted-foreground">
-              Đông lạnh giá điện khiến CORPOELEC không có doanh thu. Bỏ mặc nhà máy nhiệt điện Tacoa $\rightarrow$ Thảm họa Blackout toàn quốc 2019.
+              Đóng băng giá điện khiến CORPOELEC mất nguồn thu. Nhà máy nhiệt điện Tacoa bị bỏ mặc, dẫn tới mất điện toàn quốc năm 2019.
             </p>
           </ArticlePillarCard>
           <ArticlePillarCard pillarNumber="3" title="Xi Măng CEMEX & Thép Sidor" badgeColor="indigo">
@@ -419,7 +407,7 @@ export function Part4DauMoVenezuela() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-122.jpg"
           alt="Franklin Brito hunger strike"
-          caption="Franklin Brito — Nhà sinh học, nông dân tuyệt thực đến chết năm 2010 (nặng chưa đầy 35kg) bảo vệ quyền tư hữu đất đai bị nhà nước cướp bóc." containerClassName="my-0"
+          caption="Franklin Brito: nhà sinh học, nông dân tuyệt thực đến chết năm 2010 (nặng chưa đầy 35kg) bảo vệ quyền tư hữu đất đai bị nhà nước cướp bóc." containerClassName="my-0"
         />
 
           <ArticleCard variant="default">
@@ -430,7 +418,6 @@ export function Part4DauMoVenezuela() {
           </ArticleCard>
         </div>
 
-        {/* --- Ý 11: ĐẢNG TOÀN TRỊ PSUV & VAY NỢ TRUNG QUỐC --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.11
@@ -441,27 +428,27 @@ export function Part4DauMoVenezuela() {
         </div>
 
         <ArticleParagraph>
-          Năm 2007, theo lời khuyên của Fidel Castro, Chávez giải tán các đảng nhỏ để lập <strong>Đảng Xã hội Chủ nghĩa Thống nhất Venezuela (PSUV)</strong>, hợp nhất Đảng - Nhà nước - Quân đội. Khi giá dầu rơi từ $147 xuống $32 cuối năm 2008 (khủng hoảng Lehman Brothers), quỹ bình ổn FEM cạn kiệt, Chávez vay Trung Quốc hơn <strong>60 tỷ USD dưới dạng &quot;Loans-for-Oil&quot; (Vay tiền trả bằng dầu)</strong> và ép Ngân hàng Trung ương in tiền ảo vô tội vạ vào quỹ đen FONDEN.
+          Năm 2007, theo lời khuyên của Fidel Castro, Chávez giải tán các đảng nhỏ để lập <strong>Đảng Xã hội Chủ nghĩa Thống nhất Venezuela (PSUV)</strong>, gom Đảng, Nhà nước và Quân đội vào một mối.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Cuối năm 2008, khủng hoảng Lehman Brothers kéo giá dầu rơi từ $147 xuống $32. Quỹ bình ổn FEM cạn sạch. Chávez vay Trung Quốc hơn <strong>60 tỷ USD</strong> theo dạng trả nợ bằng dầu (<em>Loans-for-Oil</em>), đồng thời ép Ngân hàng Trung ương bơm tiền vào quỹ đen FONDEN.
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-123.jpg"
           alt="Wall Street Crisis 2008"
-          caption="Khủng hoảng Phố Wall 2008 — Cú sập giá dầu bóc trần sự thật Venezuela là &quot;Hoàng đế cởi truồng&quot; không có một xu dự trữ"
+          caption="Khủng hoảng Phố Wall 2008: cú sập giá dầu bóc trần sự thật Venezuela là &quot;Hoàng đế cởi truồng&quot; không có một xu dự trữ"
         />
       </ArticleSection>
 
-      {/* ================================================================== */}
-      {/* P4.4: TRIỀU ĐẠI MADURO — MA TÚY, VÀNG MÁU & LỆNH TRỪNG PHẠT        */}
-      {/* ================================================================== */}
       <ArticleSection
         id="trieu-dai-maduro-sup-do"
         badge="Phần 4: Dầu mỏ Venezuela"
         icon={SkullIcon}
-        title="Triều Đại Maduro — Ma Túy, Vàng Máu Arco Minero & Cấm Vận Dầu Mỏ"
+        title="Triều Đại Maduro: Ma Túy, Vàng Máu Arco Minero & Cấm Vận Dầu Mỏ"
         subtitle="Siêu lạm phát xóa 14 số 0, Cartel de los Soles, Quốc hội bù nhìn ANC và 7.7 triệu người dân đào tẩu."
       >
-        {/* --- Ý 12: MADURO LÊN NGÔI & GIÁ DẦU SẬP 2014 --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.12
@@ -493,12 +480,11 @@ export function Part4DauMoVenezuela() {
           <div className="rounded-xl border border-rose-500/30 bg-card/40 p-4">
             <div className="font-bold text-rose-400 text-sm mb-1">7.7 Triệu Người Di Tản</div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Hơn 25% dân số bỏ xứ đi bộ vượt rừng rậm Darién Gap — Cuộc khủng hoảng tị nạn lớn nhất lịch sử Tây Bán Cầu.
+              Hơn 25% dân số bỏ xứ đi bộ vượt rừng rậm Darién Gap, cuộc khủng hoảng tị nạn lớn nhất lịch sử Tây Bán Cầu.
             </p>
           </div>
         </div>
 
-        {/* --- Ý 13: MUD THẮNG CỬ 2015, VÀNG MÁU ARCO MINERO & NARCO-STATE --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.13
@@ -509,17 +495,16 @@ export function Part4DauMoVenezuela() {
         </div>
 
         <ArticleParagraph>
-          Tháng 12/2015, liên minh đối lập <strong>MUD (Bàn tròn Thống nhất Dân chủ)</strong> giành chiến thắng lịch sử với 112/167 ghế (2/3 Quốc hội), đe dọa mở hồ sơ thanh tra PDVSA và khóa van tiền của chính phủ. Bị dồn vào chân tường, Maduro dùng Tòa án Tối cao tuyên bố Quốc hội &quot;coi thường pháp luật&quot; (*desacato*) và mở chiến dịch khai thác tài nguyên phi pháp để kiếm nguồn tiền đen.
+          Tháng 12/2015, liên minh đối lập <strong>MUD (Bàn tròn Thống nhất Dân chủ)</strong> giành chiến thắng lớn với 112/167 ghế (2/3 Quốc hội), đe dọa thanh tra PDVSA và khóa van chi tiêu của chính phủ. Bị dồn vào chân tường, Maduro mượn Tòa án Tối cao tuyên bố Quốc hội coi thường pháp luật (<em>desacato</em>), rồi mở nguồn khai thác tài nguyên lậu để nuôi bộ máy.
         </ArticleParagraph>
 
         <ArticleCard variant="default">
           <h4 className="font-bold text-foreground mb-2">Vùng Mỏ Arco Minero del Orinoco (2016) & Công ty Quân Đội CAMIMPEG</h4>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Maduro dâng <strong>111.000 km² rừng Amazon (12% diện tích đất nước)</strong> cho giới tướng lĩnh quân đội qua công ty <em>CAMIMPEG</em>, bắt tay với phiến quân Colombia (ELN, FARC) và các băng đảng tội phạm <em>Sindicatos</em> để khai thác &quot;Vàng Máu&quot; (Blood Gold). Hàng tấn vàng được đãi bằng thủy ngân, hủy diệt môi trường, rồi chở bằng máy bay bí mật sang Thổ Nhĩ Kỳ (vụ công ty Sardes) và UAE để đổi lấy Euro tiền mặt nuôi sống bộ máy an ninh và tài trợ các hộp cứu trợ <strong>CLAP</strong> mị dân của Alex Saab (chứa sữa bột giả pha đá vôi).
+            Maduro giao <strong>111.000 km² rừng Amazon (12% diện tích cả nước)</strong> cho tướng lĩnh quân đội qua công ty <em>CAMIMPEG</em>. Họ bắt tay phiến quân Colombia (ELN, FARC) và các băng đảng <em>Sindicatos</em> khai thác vàng máu (<em>Blood Gold</em>) bằng thủy ngân, tàn phá môi trường. Vàng sau đó được chở lén bằng máy bay sang Thổ Nhĩ Kỳ (vụ công ty Sardes) và UAE đổi lấy tiền mặt Euro để trả lương an ninh và mua hàng cho các hộp cứu trợ <strong>CLAP</strong> của Alex Saab, vốn từng bị phanh phui chứa sữa bột pha đá vôi.
           </p>
         </ArticleCard>
 
-        {/* --- Ý 14: NARCO-STATE, CARTEL DE LOS SOLES & LỆNH TRỪNG PHẠT MỸ --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.14
@@ -544,40 +529,36 @@ export function Part4DauMoVenezuela() {
           <div className="rounded-xl border border-border/40 bg-card/40 p-4">
             <h5 className="font-bold text-amber-400 mb-1">Cấm Vận Dầu Mỏ PDVSA & Juan Guaidó (2019)</h5>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Mỹ và 60 quốc gia công nhận Chủ tịch Quốc hội Juan Guaidó là Tổng thống lâm thời. Mỹ áp lệnh trừng phạt toàn diện PDVSA (28/1/2019), buộc Maduro phải dùng đội tàu ma tắt định vị AIS và đổi vàng lấy xăng với Iran.
+              Mỹ và 60 quốc gia công nhận Chủ tịch Quốc hội Juan Guaidó là Tổng thống lâm thời. Washington áp lệnh trừng phạt thẳng vào PDVSA (28/1/2019), buộc Maduro phải dùng đội tàu ma tắt định vị AIS và đổi vàng lấy xăng từ Iran.
             </p>
           </div>
         </div>
 
         <ArticleCallout variant="danger" title="Tòa án Tối cao Vương quốc Anh phong tỏa 31 tấn vàng dự trữ (1.95 tỷ USD)">
           <ArticleParagraph>
-            Tòa án Tối cao Anh phán quyết <strong>đóng băng 31 tấn vàng dự trữ của Ngân hàng Trung ương Venezuela</strong> gửi tại hầm ngầm Bank of England, từ chối trao trả cho Maduro vì London chỉ công nhận tính chính danh của chính phủ lâm thời, đẩy chế độ Caracas vào cảnh cô lập tuyệt đối trên thị trường tài chính quốc tế.
+            Tòa án Tối cao Anh ra phán quyết đóng băng <strong>31 tấn vàng dự trữ của Ngân hàng Trung ương Venezuela</strong> nằm trong hầm Bank of England. London từ chối trả vàng cho Maduro vì chỉ công nhận chính phủ lâm thời, cắt đứt chế độ Caracas khỏi thị trường tài chính quốc tế.
           </ArticleParagraph>
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ================================================================== */}
-      {/* P4.5: LỜI KẾT — TRIẾT LUẬN THỊ TRƯỜNG & DONATE CRYPTO              */}
-      {/* ================================================================== */}
       <ArticleSection
         id="loi-ket-bai-hoc-lich-su"
         badge="Phần 5: Tổng kết & Bài học"
-        icon={SparklesIcon}
+        icon={AwardIcon}
         title="Chu Kỳ Bi Kịch 500 Năm, Triết Luận Thị Trường & Tài Nguyên Kỷ Nguyên AI"
         subtitle="Lịch sử lặp lại lần đầu là bi kịch, lần thứ hai là trò hề. Bài học xương máu về thể chế và thị trường tự do."
       >
         <ArticleQuote
           quote="Hegel từng nhận xét rằng tất cả các sự kiện và nhân vật vĩ đại trong lịch sử thế giới xuất hiện hai lần. Nhưng ông đã quên nói thêm: Lần đầu là bi kịch, lần thứ hai là trò hề."
-          context="Karl Marx — Ngày 18 tháng Sương Mù của Louis Bonaparte (1852)"
+          context="Karl Marx, Ngày 18 tháng Sương Mù của Louis Bonaparte (1852)"
         />
 
-        {/* --- Ý 15: BẢN CHẤT CỦA &quot;THỊ TRƯỜNG&quot;, SỰ MÙ LÒA CÓ HỆ THỐNG & TÀI NGUYÊN MỚI (AI / DỮ LIỆU) --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.15
           </Badge>
           <h3 className="text-lg font-bold text-foreground sm:text-xl">
-            Bản Chất Của &quot;Thị Trường&quot;, Sự Mù Lòa Có Hệ Thống & Tài Nguyên Mới (AI / Dữ Liệu)
+            Cơ Chế Thị Trường, Sự Mù Lòa Có Hệ Thống &amp; Tài Nguyên Mới (AI / Dữ Liệu)
           </h3>
         </div>
 
@@ -588,44 +569,43 @@ export function Part4DauMoVenezuela() {
         <ArticleCard variant="default">
           <h4 className="font-bold text-foreground mb-2">&quot;Phân công lao động&quot; &amp; Sự Mù Lòa Có Hệ Thống</h4>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Phân công lao động đã dựng lên bức tường ngăn cách giữa người tiêu dùng và nỗi đau của người sản xuất. Một quý tộc ở Paris uống cốc sô-cô-la ngọt ngào mà không ngửi thấy mùi máu của nô lệ da đen; một CEO ở New York ký lệnh sa thải hàng ngàn người hay đẩy trẻ em châu Phi vào hầm mỏ khai thác Cobalt bằng một cú nhấp chuột. <strong>Tiền bạc</strong> ra đời như một công cụ trừu tượng hóa và tẩy trắng giá trị, biến máu, mồ hôi và tài nguyên hữu hạn thành những con số vô cảm trên màn hình máy tính.
+            Phân công lao động dựng lên bức tường ngăn giữa người tiêu dùng và nỗi đau của người sản xuất. Một quý tộc Paris nhấp cốc sô-cô-la ngọt mà không ngửi thấy mùi máu nô lệ da đen. Một CEO New York ký lệnh sa thải hàng ngàn nhân viên hay đẩy trẻ em châu Phi xuống hầm Cobalt chỉ bằng một cú nhấp chuột. <strong>Tiền bạc</strong> hoạt động như lớp vỏ trừu tượng hóa, biến máu, mồ hôi và tài nguyên hữu hạn thành những con số vô cảm trên màn hình.
           </p>
         </ArticleCard>
 
         <ArticleQuote
           quote="Với lợi nhuận 10%, tư bản sẽ đảm bảo có mặt ở khắp mọi nơi; 20% sẽ tạo ra sự hăm hở; 50% sẽ gây ra sự táo bạo rõ rệt; 100% sẽ khiến nó sẵn sàng chà đạp lên mọi luật lệ của loài người; và với 300%, thì không còn tội ác nào mà nó không dám phạm phải, ngay cả khi chủ nhân của nó có nguy cơ bị treo cổ."
-          context="Karl Marx — Tư Bản (Das Kapital), Tập 1"
+          context="Karl Marx, Tư Bản (Das Kapital), Tập 1"
         />
 
         <ArticleParagraph>
-          Đến thế kỷ 21, khi dầu mỏ đang dần thoái trào, nhân loại lại bước vào cơn khát tài nguyên mới: <strong>Dữ liệu (Data) và Trí tuệ Nhân tạo (AI)</strong>. Chúng ta lại còng lưng cống hiến dữ liệu miễn phí cho các tập đoàn Big Tech công nghệ, tiếp tục một vòng lặp Ouroboros bất tận của lịch sử văn minh nhân loại.
+          Sang thế kỷ 21, khi dầu mỏ dần hạ nhiệt, cơn khát tài nguyên mới gọi tên <strong>dữ liệu (Data) và trí tuệ nhân tạo (AI)</strong>. Người dùng tiếp tục cống hiến dữ liệu miễn phí cho các tập đoàn Big Tech, khép tiếp một vòng lặp Ouroboros của lịch sử văn minh.
         </ArticleParagraph>
 
         {/* 3 Chu kỳ lịch sử 500 năm */}
         <div className="my-8 space-y-3">
           <div className="rounded-xl border border-amber-500/30 bg-card/40 p-4">
-            <div className="font-bold text-amber-400 text-sm mb-1">Chu kỳ 1: Bạc Potosí & Ngọc Trai Thế kỷ 16</div>
+            <div className="font-bold text-amber-400 text-sm mb-1">Chu kỳ 1: Bạc Potosí &amp; Ngọc Trai Thế kỷ 16</div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Cơn cuồng bạc Potosí và ảo ảnh El Dorado $\rightarrow$ Thực dân cướp bóc, bóc lột thổ dân $\rightarrow$ Đế quốc Tây Ban Nha vỡ nợ 4 lần vì lạm phát bạc, đất nước chìm trong nghèo đói.
+              Cơn cuồng bạc Potosí và ảo ảnh El Dorado kéo theo nạn cướp bóc, bóc lột thổ dân. Lạm phát bạc đẩy đế quốc Tây Ban Nha vỡ nợ 4 lần, cả nước chìm trong nghèo đói.
             </p>
           </div>
 
           <div className="rounded-xl border border-rose-500/30 bg-card/40 p-4">
-            <div className="font-bold text-rose-400 text-sm mb-1">Chu kỳ 2: Cacao Criollo & Lãnh Chúa Thế kỷ 18-19</div>
+            <div className="font-bold text-rose-400 text-sm mb-1">Chu kỳ 2: Cacao Criollo &amp; Lãnh Chúa Thế kỷ 18-19</div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Độc quyền Cacao đưa Mantuano lên đỉnh giàu sang $\rightarrow$ Độc canh giết chết sản xuất nội địa $\rightarrow$ Giá Cacao sập, đất nước nát bét trong 100 năm nội chiến Caudillismo.
+              Độc quyền cacao đưa giới Mantuano lên đỉnh giàu sang nhưng giết chết sản xuất nội địa. Khi giá cacao sập, đất nước rơi vào 100 năm nội chiến Caudillismo.
             </p>
           </div>
 
           <div className="rounded-xl border border-purple-500/30 bg-card/40 p-4">
-            <div className="font-bold text-purple-400 text-sm mb-1">Chu kỳ 3: Dầu Mỏ & XHCN Thế kỷ 20-21</div>
+            <div className="font-bold text-purple-400 text-sm mb-1">Chu kỳ 3: Dầu Mỏ &amp; XHCN Thế kỷ 20-21</div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Petrodollar 140 USD nuôi dưỡng ảo tưởng bao cấp và cướp bóc Expropiese $\rightarrow$ Tận diệt sản xuất tư nhân $\rightarrow$ Giá dầu sập, siêu lạm phát và thảm họa di tản 7.7 triệu người.
+              Petrodollar 140 USD nuôi bao cấp và làn sóng tịch thu <em>Exprópiese</em>, tận diệt khu vực tư nhân. Giá dầu sập, siêu lạm phát nổ ra và 7.7 triệu người rời bỏ quê hương.
             </p>
           </div>
         </div>
 
-        {/* --- BÀI LUẬN LIÊN QUAN (RECOMMENDED READING) --- */}
         <div className="my-10 overflow-hidden rounded-2xl border border-border/50 bg-card/40 p-6 shadow-xl backdrop-blur-md">
           <div className="flex flex-col md:flex-row items-center gap-6">
             <div className="w-full md:w-1/2 shrink-0">
@@ -643,7 +623,7 @@ export function Part4DauMoVenezuela() {
                 Con người không thực sự thèm khát tự do, mà muốn được cai trị
               </h4>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Khảo cứu triết học chính trị sâu sắc về tự do, gánh nặng của trách nhiệm và tâm lý bầy đàn luôn tự nguyện trao quyền lực cho những kẻ độc tài.
+                Bài viết bàn về tự do, gánh nặng trách nhiệm và tâm lý đám đông sẵn sàng trao quyền lực cho những kẻ độc tài.
               </p>
               <Link
                 to="/blog/$slug"
@@ -657,17 +637,16 @@ export function Part4DauMoVenezuela() {
           </div>
         </div>
 
-        {/* --- PHẦN DONATE CRYPTO & LỜI BẠT CỦA TÁC GIẢ BOCCHI981 --- */}
         <div className="my-10 rounded-2xl border border-border/60 bg-card/60 p-6 shadow-2xl backdrop-blur-lg">
           <div className="mb-4 flex items-center gap-3">
             <WalletIcon className="h-6 w-6 text-amber-400" />
             <h4 className="text-lg font-bold text-foreground sm:text-xl">
-              Ủng Hộ Tác Giả (Crypto Donation) — Bocchi 981
+              Ủng Hộ Tác Giả (Crypto Donation): Bocchi 981
             </h4>
           </div>
 
           <ArticleParagraph>
-            Viết những bài phân tích chuyên sâu dài kỳ (*long-form analysis*) đòi hỏi hàng trăm giờ nghiên cứu độc lập không bị kiểm duyệt và không nhận tiền của bất kỳ thế lực tài trợ nào. Nếu bạn trân trọng những giá trị tri thức chân thực này, hãy ủng hộ tác giả qua cổng tiền mã hóa:
+            Những bài nghiên cứu dài kỳ (<em>long-form analysis</em>) đòi hỏi hàng trăm giờ đọc và kiểm chứng độc lập, không kiểm duyệt và không nhận tiền tài trợ. Nếu thấy bài viết đáng đọc, bạn có thể ủng hộ tác giả qua hai địa chỉ ví sau:
           </ArticleParagraph>
 
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">

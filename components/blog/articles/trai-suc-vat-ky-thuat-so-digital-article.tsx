@@ -6,7 +6,6 @@ import {
   EyeIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   CopyIcon,
   CheckIcon,
   VoteIcon,
@@ -55,8 +54,8 @@ import { Table } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "mo-dau-orwell", label: "Lời mở đầu & Giấc mộng vĩ cuồng", icon: SparklesIcon, cat: "Khởi nguồn" },
-  { id: "giai-ma-huyen-thoai", label: "Giải Mã Huyền Thoại Social Credit TQ", icon: EyeIcon, cat: "Sự thật & Thêu dệt" },
+  { id: "mo-dau-orwell", label: "Lời mở đầu & Giấc mộng vĩ cuồng", icon: BookOpenIcon, cat: "Khởi nguồn" },
+  { id: "giai-ma-huyen-thoai", label: "Huyền Thoại Social Credit TQ", icon: EyeIcon, cat: "Sự thật & Thêu dệt" },
   { id: "3-mang-kiem-soat", label: "3 Mảng Kiểm Soát & Jack Ma Bị 'Thiến'", icon: LayersIcon, cat: "Thực tế TQ" },
   { id: "black-mirror-vinh-thanh", label: "Thí Nghiệm Vinh Thành & Cỗ Máy Chạy Bằng Cơm", icon: FlameIcon, cat: "Formalism" },
   { id: "kien-truc-he-thong", label: "Ảo Tưởng Real-time & Bài Toán Kiến Trúc", icon: CpuIcon, cat: "Kỹ thuật" },
@@ -161,23 +160,20 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
 
   return (
     <BlogArticleShell sections={SECTIONS} themeColor="indigo" readTime="35 phút đọc">
-      {/* ============================================================ */}
-      {/* SECTION 0: LỜI MỞ ĐẦU & GIẤC MỘNG VĨ CUỒNG                  */}
-      {/* ============================================================ */}
       <ArticleSection
         id="mo-dau-orwell"
         title="Lời Mở Đầu: Trại Súc Vật Kỹ Thuật Số (Digital Panopticon)"
-        subtitle="Từ giấc mơ số hóa toàn diện đến nguy cơ tập trung quyền lực giám sát tuyệt đối vào một điểm nút."
-        icon={SparklesIcon}
+        subtitle="Từ giấc mơ số hóa cả quốc gia đến rủi ro dồn toàn bộ quyền giám sát vào một đầu mối."
+        icon={BookOpenIcon}
       >
         <ArticleCard variant="indigo">
           <div className="space-y-1 mb-2">
-            <div className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">George Orwell • Animal Farm</div>
+            <div className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">George Orwell (Animal Farm)</div>
             <h3 className="font-serif text-lg sm:text-xl font-semibold text-foreground">Là cơn ác mộng hay địa đàng trần gian?</h3>
           </div>
           <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 font-sans italic text-sm text-foreground/90 space-y-1 my-2">
             <div>“All animals are equal but some animals are more equal than others.”</div>
-            <div className="text-xs text-muted-foreground font-sans not-italic">*(Tất cả súc vật đều bình đẳng nhưng có vài con khác lại bình đẳng hơn phần còn lại)*</div>
+            <div className="text-xs text-muted-foreground font-sans not-italic">(Tất cả súc vật đều bình đẳng nhưng có vài con khác lại bình đẳng hơn phần còn lại)</div>
           </div>
           <ArticleParagraph>
             Cái hệ thống chấm điểm công dân mà Bộ Công An đang thèm khát bê về đất nước này liệu có thực sự là một <strong>Dystopia đời thực</strong> khi mọi hành vi cử chỉ của con người bị biến thành một chuỗi robot chỉ biết răm rắp làm theo mệnh lệnh từ hệ thống vô hồn vốn bị thao túng bởi tầng lớp tinh hoa chính trị?
@@ -185,18 +181,16 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           <ArticleParagraph>
             Hay vốn dĩ cái thứ giấc mơ mà Tô Lâm thèm khát để gom toàn bộ dữ liệu số của 100 triệu người vào tay mình và bắt đầu nhen nhóm thực hiện nền độc tài kỹ thuật số có thể trở thành hiện thực trong triều đại của mình?
           </ArticleParagraph>
-          <ArticleCallout variant="danger" title="Nhận định cốt lõi của tác giả">
+          <ArticleCallout variant="danger" title="Nhận định của tác giả">
             Không, đó chỉ là <strong>một giấc mộng vĩ cuồng</strong> mà bản thân “nó” cũng không hiểu biết rằng: <strong>Đến Trung Quốc cũng không thể kham nổi</strong>.
           </ArticleCallout>
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 1: GIẢI MÃ HUYỀN THOẠI SOCIAL CREDIT                 */}
-      {/* ============================================================ */}
+      {/* SECTION 1: HUYỀN THOẠI SOCIAL CREDIT                         */}
       <ArticleSection
         id="giai-ma-huyen-thoai"
-        title="Hệ Thống Kiểm Soát Công Dân Ở Trung Quốc: Giải Mã Huyền Thoại vs Thực Tế"
+        title="Hệ Thống Kiểm Soát Công Dân Ở Trung Quốc: Huyền Thoại vs Thực Tế"
         subtitle="Tách bạch huyền thoại truyền thông phương Tây về điểm số toàn dân với thực tế phân mảnh của hạ tầng tín dụng Trung Quốc."
         icon={EyeIcon}
       >
@@ -231,7 +225,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber="2"
-            title="Quy luật: Quyền lực tuyệt đối đi kèm Trách nhiệm tuyệt đối"
+            title="Quy luật: Nắm hết quyền thì gánh hết lỗi"
             badgeColor="purple"
           >
             <ArticleParagraph className="text-xs">
@@ -255,7 +249,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           </ArticleParagraph>
           <div className="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 font-mono text-xs space-y-1.5 my-2">
             <div><strong>统一社会信用代码</strong> (<em>Tǒngyī Shèhuì Xìnyòng Dàimǎ</em>): <strong>“Mã số tín dụng xã hội thống nhất”</strong>.</div>
-            <div>Chữ <strong>“Mã” (代码 - Dàimǎ)</strong> nghĩa là <em>Code / ID</em> (tương tự Mã số thuế hay Số An sinh xã hội cấp cho tổ chức, doanh nghiệp, công dân để định danh dữ liệu), hoàn toàn <strong>KHÔNG PHẢI là Score / Điểm số</strong>.</div>
+            <div>Chữ <strong>“Mã” (代码 - Dàimǎ)</strong> nghĩa là <em>Code / ID</em> (tương tự Mã số thuế hay Số An sinh xã hội cấp cho tổ chức, doanh nghiệp, công dân để định danh dữ liệu), chứ <strong>không phải là Score / Điểm số</strong>.</div>
           </div>
           <ArticleParagraph>
             Đến ngày 25/04/2015, tờ nhật báo lớn nhất Hà Lan <em>De Volkskrant</em> đăng bài phỏng vấn học giả Rogier Creemers với tiêu đề <em>“China krijgt ‘sociaal krediet’ voor alle burgers”</em>. Creemers không hiểu Hán tự nên đánh đồng giữa “Credit Code” với “Credit Score” và diễn giải thành: <em>“Mỗi công dân sẽ có một con số duy nhất quyết định mọi thứ trong đời”</em>.
@@ -272,12 +266,10 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
       {/* SECTION 2: 3 MẢNG KIỂM SOÁT & JACK MA BỊ 'THIẾN'             */}
-      {/* ============================================================ */}
       <ArticleSection
         id="3-mang-kiem-soat"
-        title="Sự Thật Trần Trụi: 3 Mảng Kiểm Soát Ở Trung Quốc & Jack Ma Bị 'Thiến' Quyền Lực"
+        title="3 Mảng Kiểm Soát Ở Trung Quốc & Jack Ma Bị 'Thiến' Quyền Lực"
         subtitle="Ba trụ cột Sesame Credit, danh sách đen Laolai của Tòa án Tối cao và bài học quyền lực khi Ant Group bị siết cổ."
         icon={LayersIcon}
       >
@@ -288,7 +280,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         {/* 3 Pillars */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-5">
           <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/20 space-y-2">
-            <Badge variant="info" size="sm" className="font-mono text-[10px]">Mảng 1: Tài chính tư nhân</Badge>
+            <Badge variant="info" size="sm" className="font-mono text-micro">Mảng 1: Tài chính tư nhân</Badge>
             <h4 className="text-sm font-bold text-foreground">Sesame Credit (Alipay)</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Năm 2015, PBoC cấp phép cho 8 cty tư nhân (Ant Financial, Tencent) chạy thử nghiệm chấm điểm tín dụng cá nhân 350-950 điểm dựa trên 5 chiều dữ liệu tiêu dùng Taobao/Alipay để miễn tiền đặt cọc thuê xe, khách sạn.
@@ -296,15 +288,15 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           </div>
 
           <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 space-y-2">
-            <Badge variant="destructive" size="sm" className="font-mono text-[10px]">Mảng 2: Tòa án Tối cao</Badge>
+            <Badge variant="destructive" size="sm" className="font-mono text-micro">Mảng 2: Tòa án Tối cao</Badge>
             <h4 className="text-sm font-bold text-foreground">Hệ thống Laolai (失信被执行人)</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Danh sách con nợ già mồm trốn thi hành án dân sự (*zxgk.court.gov.cn*). Chặn mua vé máy bay, tàu cao tốc theo logic <em>If/Then</em> lập trình đơn thuần khi có lệnh tòa án, không cần AI suy diễn.
+              Danh sách con nợ già mồm trốn thi hành án dân sự (<em>zxgk.court.gov.cn</em>). Chặn mua vé máy bay, tàu cao tốc theo logic <em>If/Then</em> lập trình đơn thuần khi có lệnh tòa án, không cần AI suy diễn.
             </p>
           </div>
 
           <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 space-y-2">
-            <Badge variant="success" size="sm" className="font-mono text-[10px]">Mảng 3: Doanh nghiệp & Quan chức</Badge>
+            <Badge variant="success" size="sm" className="font-mono text-micro">Mảng 3: Doanh nghiệp & Quan chức</Badge>
             <h4 className="text-sm font-bold text-foreground">Danh sách Đỏ / Đen DN</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Mục tiêu gốc của hệ thống: Phạt cty gian lận an toàn xây dựng, trốn thuế, hạn chế đấu thầu; và công cụ chính trị ép các hãng hàng không quốc tế đổi tên Đài Loan năm 2018.
@@ -347,9 +339,9 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span className="truncate">{opt.label}</span>
-                          <span className="font-mono text-[10px] font-bold text-indigo-700 dark:text-indigo-400">+{opt.points}đ</span>
+                          <span className="font-mono text-micro font-bold text-indigo-700 dark:text-indigo-400">+{opt.points}đ</span>
                         </div>
-                        <div className="text-[10px] opacity-80 line-clamp-2">{opt.desc}</div>
+                        <div className="text-micro opacity-80 line-clamp-2">{opt.desc}</div>
                       </button>
                     );
                   })}
@@ -402,7 +394,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
             <h3 className="text-sm font-bold text-foreground">Hồ sơ Laolai: Vụ án võ sĩ Từ Hiểu Đông (Xu Xiaodong)</h3>
           </div>
           <ArticleParagraph>
-            Truyền thông phương Tây thêu dệt Từ Hiểu Đông bị “hạ điểm tín dụng” vì phát biểu về biểu tình Hồng Kông tháng 8/2019 nên bị cấm đi máy bay và phải đi tàu chậm 36 tiếng. Sự thật trần trụi: Tháng 5/2019, Từ Hiểu Đông bị đại sư Thái Cực Quyền Trần Tiểu Vượng kiện tội phỉ báng. Tòa xử Từ Hiểu Đông thua kiện, bắt bồi thường 400.000 NDT (~60.000 USD) và xin lỗi công khai. Do từ chối thi hành án, họ Từ bị đưa vào danh sách <strong>Laolai của Tòa án Tối cao</strong> và áp dụng biện pháp “Hạn chế tiêu dùng cao” (cấm máy bay, tàu cao tốc, khách sạn hạng sang).
+            Truyền thông phương Tây thêu dệt Từ Hiểu Đông bị “hạ điểm tín dụng” vì phát biểu về biểu tình Hồng Kông tháng 8/2019 nên bị cấm đi máy bay và phải đi tàu chậm 36 tiếng. Thực tế: Tháng 5/2019, Từ Hiểu Đông bị đại sư Thái Cực Quyền Trần Tiểu Vượng kiện tội phỉ báng. Tòa xử Từ Hiểu Đông thua kiện, bắt bồi thường 400.000 NDT (~60.000 USD) và xin lỗi công khai. Do từ chối thi hành án, họ Từ bị đưa vào danh sách <strong>Laolai của Tòa án Tối cao</strong> và áp dụng biện pháp “Hạn chế tiêu dùng cao” (cấm máy bay, tàu cao tốc, khách sạn hạng sang).
           </ArticleParagraph>
         </ArticleCard>
 
@@ -425,9 +417,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
       {/* SECTION 3: THÍ NGHIỆM VINH THÀNH (RONGCHENG)                 */}
-      {/* ============================================================ */}
       <ArticleSection
         id="black-mirror-vinh-thanh"
         title="Black Mirror Ngoài Đời Thực: Thí Nghiệm Vinh Thành & Cỗ Máy Chạy Bằng Cơm"
@@ -444,29 +434,29 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
             <div className="font-mono font-bold text-emerald-800 dark:text-emerald-300 text-base">Hạng AAA</div>
             <div className="text-[11px] text-muted-foreground">&gt; 1050 điểm</div>
             <div className="text-xs font-semibold text-foreground mt-1">Công dân gương mẫu</div>
-            <div className="text-[10px] text-muted-foreground mt-0.5">Giảm giá tiền sưởi mùa đông, vay ưu đãi</div>
+            <div className="text-micro text-muted-foreground mt-0.5">Giảm giá tiền sưởi mùa đông, vay ưu đãi</div>
           </div>
           <div className="p-3.5 rounded-xl border border-blue-300 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-950/20 text-center">
             <div className="font-mono font-bold text-blue-800 dark:text-blue-300 text-base">Hạng A</div>
             <div className="text-[11px] text-muted-foreground">960 - 1049 điểm</div>
             <div className="text-xs font-semibold text-foreground mt-1">Dân thường</div>
-            <div className="text-[10px] text-muted-foreground mt-0.5">Hưởng dịch vụ công bình thường</div>
+            <div className="text-micro text-muted-foreground mt-0.5">Hưởng dịch vụ công bình thường</div>
           </div>
           <div className="p-3.5 rounded-xl border border-amber-300 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 text-center">
             <div className="font-mono font-bold text-amber-800 dark:text-amber-300 text-base">Hạng B</div>
             <div className="text-[11px] text-muted-foreground">850 - 959 điểm</div>
             <div className="text-xs font-semibold text-foreground mt-1">Đối tượng theo dõi</div>
-            <div className="text-[10px] text-muted-foreground mt-0.5">Hạn chế tiếp cận một số khoản vay</div>
+            <div className="text-micro text-muted-foreground mt-0.5">Hạn chế tiếp cận một số khoản vay</div>
           </div>
           <div className="p-3.5 rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50/50 dark:bg-rose-950/20 text-center">
             <div className="font-mono font-bold text-rose-800 dark:text-rose-300 text-base">Hạng C & D</div>
             <div className="text-[11px] text-muted-foreground">&lt; 849 điểm</div>
             <div className="text-xs font-semibold text-foreground mt-1">Đáy xã hội</div>
-            <div className="text-[10px] text-muted-foreground mt-0.5">Bêu rếu trên màn hình LED, cấm thi công chức</div>
+            <div className="text-micro text-muted-foreground mt-0.5">Bêu rếu trên màn hình LED, cấm thi công chức</div>
           </div>
         </div>
 
-        <ArticleCallout variant="info" title="Nghịch lý: Cỗ máy 4.0 nhưng vận hành 100% 'chạy bằng cơm'">
+        <ArticleCallout variant="info" title="Cỗ máy 4.0 nhưng vận hành 100% 'chạy bằng cơm'">
           Không hề có AI thần thánh chấm điểm tự động 24/7. Hệ thống Vinh Thành dựa vào đội quân các bà hàng xóm, tổ trưởng tổ dân phố mang tên mỹ miều <strong>“Người thu thập thông tin” (Information Collector)</strong> thuộc dự án <em>Tuyết Lượng (Sharp Eyes - 雪亮)</em>:
           <ul className="list-disc pl-5 mt-2 space-y-1 text-xs">
             <li>Không dọn chuồng gà / chó ị bậy: <strong>Trừ 5 điểm</strong></li>
@@ -492,9 +482,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
       {/* SECTION 4: ẢO TƯỞNG REAL-TIME & KIẾN TRÚC HỆ THỐNG           */}
-      {/* ============================================================ */}
       <ArticleSection
         id="kien-truc-he-thong"
         title="Tham Vọng Sao Chép & Bài Toán Kiến Trúc Hệ Thống: Phân Tán vs Tập Trung"
@@ -545,9 +533,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         </div>
       </ArticleSection>
 
-      {/* ============================================================ */}
       {/* SECTION 5: KỲ TÍCH ESTONIA: X-ROAD & SPLITKEY               */}
-      {/* ============================================================ */}
       <ArticleSection
         id="bai-hoc-estonia-xroad"
         title="Kỳ Tích e-Estonia: Nền Tảng X-Road, Mật Mã SplitKey & Bẫy 'Quyền Lực Một Nửa'"
@@ -555,7 +541,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         icon={ServerIcon}
       >
         <ArticleParagraph>
-          Tháng 6/2025, đoàn lãnh đạo cấp cao Việt Nam sang thăm trụ sở <strong>Cybernetica</strong> tại Estonia — cha đẻ của hệ thống <strong>X-Road</strong> và công nghệ định danh <strong>Smart-ID (SplitKey)</strong> nhằm đề xuất thành lập Tổ công tác chung (Joint Task Force).
+          Tháng 6/2025, đoàn lãnh đạo cấp cao Việt Nam sang thăm trụ sở <strong>Cybernetica</strong> tại Estonia, cha đẻ của hệ thống <strong>X-Road</strong> và công nghệ định danh <strong>Smart-ID (SplitKey)</strong>, nhằm đề xuất thành lập Tổ công tác chung (Joint Task Force).
         </ArticleParagraph>
 
         <ArticleImage
@@ -571,28 +557,28 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
           <ArticleCard variant="emerald">
             <div className="space-y-1 mb-2">
-              <Badge variant="success" size="sm" className="text-[10px]">Tư duy thể chế e-Estonia</Badge>
+              <Badge variant="success" size="sm" className="text-micro">Tư duy thể chế e-Estonia</Badge>
               <h3 className="text-sm font-bold text-foreground">RIA trực thuộc Bộ Kinh tế & Truyền thông</h3>
             </div>
             <ArticleParagraph className="text-xs">
-              Cơ quan vận hành X-Road (RIA) trực thuộc <strong>Bộ Kinh tế</strong> (tư duy dịch vụ, coi dân là khách hàng để tối ưu dòng tiền và thủ tục). Tuyệt đối KHÔNG PHẢI Bộ Công An hay Nội Vụ (tư duy an ninh, coi dân là đối tượng tiềm năng cần giám sát).
+              Cơ quan vận hành X-Road (RIA) trực thuộc <strong>Bộ Kinh tế</strong> (tư duy dịch vụ, coi dân là khách hàng để cắt giảm chi phí dòng tiền và thủ tục), chứ không phải Bộ Công An hay Nội Vụ (tư duy an ninh, coi dân là đối tượng tiềm năng cần giám sát).
             </ArticleParagraph>
             <ArticleParagraph className="text-xs mt-2">
-              Để chống độc quyền, Estonia thành lập tổ chức phi lợi nhuận quốc tế <strong>NIIS</strong> cùng Phần Lan và Iceland để mở mã nguồn X-Road, ngăn chặn việc chính trị gia bí mật cài cửa sau (backdoor).
+              Để chống độc quyền, Estonia thành lập tổ chức phi lợi nhuận quốc tế <strong>NIIS</strong> cùng Phần Lan và Iceland để mở mã nguồn X-Road, ngăn chính trị gia lén cài cửa sau (backdoor).
             </ArticleParagraph>
           </ArticleCard>
 
           <ArticleCard variant="indigo">
             <div className="space-y-1 mb-2">
-              <Badge variant="info" size="sm" className="text-[10px]">Mật mã học & Rủi ro</Badge>
+              <Badge variant="info" size="sm" className="text-micro">Mật mã học & Rủi ro</Badge>
               <h3 className="text-sm font-bold text-foreground">Công nghệ SplitKey & Quyền phủ quyết sự tồn tại</h3>
             </div>
             <ArticleParagraph className="text-xs">
-              Khóa bí mật <code>K = k1 + k2</code> được tách đôi: <code>k1</code> nằm trong chip điện thoại người dân (Client-side), <code>k2</code> nằm trên server nhà nước cấp phép (Server-side). Không bao giờ hợp thể lại thành K ở bất kỳ đâu.
+              Khóa riêng tư <code>K = k1 + k2</code> được tách đôi: <code>k1</code> nằm trong chip điện thoại người dân (Client-side), <code>k2</code> nằm trên server nhà nước cấp phép (Server-side). Không bao giờ hợp thể lại thành K ở bất kỳ đâu.
             </ArticleParagraph>
             <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-900 dark:text-rose-300 font-medium mt-2">
               <AlertTriangleIcon className="size-3.5 inline mr-1 text-warning align-text-bottom" />
-              <strong>Mặt tối:</strong> Chính quyền nắm <code>k2</code> nắm <strong>“Quyền phủ quyết sự tồn tại” (The power to veto existence)</strong>. Chỉ cần đóng băng <code>k2</code> trên server, công dân bị tước quyền ký mọi giao dịch tài chính, đất đai, y tế ngay lập tức!
+              Nhưng mặt tối là chính quyền nắm <code>k2</code> cũng nắm <strong>“Quyền phủ quyết sự tồn tại” (The power to veto existence)</strong>. Chỉ cần đóng băng <code>k2</code> trên server, công dân mất quyền ký mọi giao dịch tài chính, đất đai, y tế ngay lập tức.
             </div>
           </ArticleCard>
         </div>
@@ -624,7 +610,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
             Năm 2007, sau khi di dời tượng đài lính Xô Viết, Estonia bị Nga tấn công DDoS khổng lồ làm sập toàn bộ web chính phủ, ngân hàng và ATM. Để sinh tồn, họ là nước đầu tiên áp dụng <strong>KSI Blockchain từ năm 2008</strong> (trước cả Bitcoin) để ghi log bất biến chống sửa đổi dữ liệu.
           </ArticleParagraph>
           <ArticleParagraph>
-            Đồng thời họ lập ra <strong>“Đại sứ quán Dữ liệu” (Data Embassy) tại Luxembourg</strong> — máy chủ được công nhận là lãnh thổ chủ quyền quốc tế. Nếu thủ đô Tallinn bị tấn công vật lý, chính phủ vẫn có thể vận hành quốc gia từ Luxembourg theo tư duy <em>“State as a service, not a place”</em>.
+            Đồng thời họ lập ra <strong>“Đại sứ quán Dữ liệu” (Data Embassy) tại Luxembourg</strong>, nơi các máy chủ được công nhận là lãnh thổ chủ quyền quốc tế. Nếu thủ đô Tallinn bị tấn công vật lý, chính phủ vẫn có thể vận hành quốc gia từ Luxembourg theo tư duy <em>“State as a service, not a place”</em>.
           </ArticleParagraph>
           <ArticleParagraph className="text-xs text-muted-foreground mt-2">
             Nghiên cứu về <strong>Mật mã học hậu lượng tử (Post-quantum cryptography)</strong> trước năm 2030 cũng là lý do các quốc gia đang chạy đua thu thập sinh trắc học (vân tay, mống mắt, khuôn mặt) như một định danh vật lý bất biến khi RSA/ECC bị máy tính lượng tử bẻ gãy.
@@ -643,9 +629,6 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 6: THAM VỌNG SIÊU ỨNG DỤNG VNEID                    */}
-      {/* ============================================================ */}
       <ArticleSection
         id="sieu-ung-dung-vneid"
         title="Tham Vọng Siêu Ứng Dụng VNeID: Gom Dữ Liệu Tập Trung & Triệt Tiêu Tiền Mặt"
@@ -656,7 +639,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           Cách đây 5 năm, 60-70 triệu người dân bị cưỡng ép làm CCCD gắn chip giữa đại dịch COVID và sau đó là định danh mức 2 trên VNeID để Siêu bộ Công An nắm toàn bộ thông tin hành chính.
         </ArticleParagraph>
         <ArticleParagraph>
-          Sắp tới là các đề xuất cấp <strong>Email, Mạng xã hội, Ví điện tử trên VNeID và định danh địa chỉ IP</strong> — sao chép mô hình WeChat của Trung Quốc để gom toàn bộ cuộc đời dân chúng về một sân nhà do Bộ Công An kiểm soát.
+          Sắp tới là các đề xuất cấp <strong>Email, Mạng xã hội, Ví điện tử trên VNeID và định danh địa chỉ IP</strong>, sao chép mô hình WeChat của Trung Quốc để gom toàn bộ cuộc đời dân chúng về một sân nhà do Bộ Công An kiểm soát.
         </ArticleParagraph>
 
         {/* Comparison Table */}
@@ -698,11 +681,11 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
                   Mã nguồn mở (NIIS quốc tế), dân kiểm tra vết truy cập
                 </Table.Cell>
                 <Table.Cell className="text-muted-foreground">
-                  Hộp đen bí mật quốc gia, không có cơ chế đối soát
+                  Hộp đen đóng kín, không có cơ chế đối soát
                 </Table.Cell>
               </Table.Row>
               <Table.Row>
-                <Table.Cell className="font-semibold text-foreground">Động lực cốt lõi</Table.Cell>
+                <Table.Cell className="font-semibold text-foreground">Động lực chính</Table.Cell>
                 <Table.Cell className="text-muted-foreground">
                   Tiết kiệm 2% GDP chi phí giấy tờ hành chính
                 </Table.Cell>
@@ -730,7 +713,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         />
 
         <ArticleParagraph>
-          Chiêu bài <strong>Gamification</strong> (game hóa điều chỉnh hành vi) ban đầu dùng mồi nhử “giảm thuế 10%” để dụ người dân tự nguyện khai báo 100% doanh thu. Nhưng bản chất của xếp hạng là phải có phân loại và nỗi sợ: Sau khi xã hội đã lệ thuộc, các quy định <strong>trừ điểm vi phạm</strong> chắc chắn sẽ được ban hành để phân tầng xã hội.
+          Chiêu bài <strong>Gamification</strong> (game hóa điều chỉnh hành vi) ban đầu dùng mồi nhử “giảm thuế 10%” để dụ người dân tự nguyện khai báo 100% doanh thu. Nhưng hễ xếp hạng là phải phân loại và gây sợ: khi xã hội đã lệ thuộc, quy định <strong>trừ điểm vi phạm</strong> sẽ nối gót để phân tầng.
         </ArticleParagraph>
         <ArticleParagraph>
           Kết quả của sự học đòi nửa mùa này sẽ không tạo ra một Dystopia Cyberpunk 2077 ngầu lòi, mà sẽ tạo ra một <strong>trại súc vật phiên bản lỗi</strong>: lag lòi kèn, chắp vá, lỗi hệ thống thì dân chịu, dữ liệu bị bán tràn lan trên chợ đen, và trở thành công cụ tham nhũng vặt kỹ thuật số.
@@ -743,9 +726,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
       {/* SECTION 7: PHÒNG VỆ SỐ & SỰ THỨC TỈNH                        */}
-      {/* ============================================================ */}
       <ArticleSection
         id="phong-ve-so-ket-luan"
         title="Vậy Giờ Làm Gì? Phòng Vệ Số & Sự Phản Kháng Thụ Động"
@@ -753,7 +734,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
         icon={ShieldCheckIcon}
       >
         <ArticleParagraph>
-          Con cháu sau này sẽ không chửi kẻ cai trị, vì bản chất con sói là phải ăn thịt. Nó sẽ chửi chính thế hệ cha ông: <strong>Tại sao thấy cái lồng sắt dựng lên sờ sờ mà vẫn ngoan ngoãn chui vào, thậm chí tranh nhau chui vào cho nhanh để được khen là công dân gương mẫu?</strong>
+          Con cháu sau này sẽ không chửi kẻ cai trị, vì sói thì phải ăn thịt. Nó sẽ chửi chính thế hệ cha ông: <strong>Tại sao thấy cái lồng sắt dựng lên sờ sờ mà vẫn ngoan ngoãn chui vào, thậm chí tranh nhau chui cho nhanh để được khen là công dân gương mẫu?</strong>
         </ArticleParagraph>
         <ArticleParagraph>
           Bi kịch lớn nhất chính là <strong>sự đồng thuận trong im lặng</strong> và tư duy “an phận thủ thường, tránh voi chẳng xấu mặt nào”.
@@ -781,7 +762,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           <div className="space-y-3">
             {[
               { id: "cash", label: "Ưu tiên dùng tiền mặt cho các chi tiêu sinh hoạt hằng ngày khi có thể để giữ khoảng tối tài chính" },
-              { id: "minimal_data", label: "Chỉ khai báo thông tin bắt buộc theo luật, tuyệt đối không nạp thêm dữ liệu tùy chọn trên app nhà nước" },
+              { id: "minimal_data", label: "Chỉ khai báo thông tin bắt buộc theo luật, không nạp thêm dữ liệu tùy chọn trên app nhà nước" },
               { id: "separate_identities", label: "Tách biệt SIM rác / email ẩn danh cho các dịch vụ trực tuyến không trọng yếu" },
               { id: "secure_chat", label: "Không thảo luận chuyện nhạy cảm, tài chính trên Zalo hay các app trong nước" },
               { id: "device_security", label: "Bật mã hóa phần cứng, FaceID/TouchID và sao lưu dữ liệu quan trọng sang ổ cứng ngoại vi" },
@@ -874,7 +855,7 @@ export function TraiSucVatKyThuatSoDigitalArticle() {
           </ArticleParagraph>
           <div className="text-xs text-muted-foreground italic mt-3 space-y-1 font-mono">
             <div>“Dẫu sao thì một ngọn đuốc nhỏ vẫn hơn là cả khu rừng chìm sâu trong bóng tối không có lấy nổi lời thỏ thẻ.”</div>
-            <div className="font-bold text-foreground mt-2">— Bocchi981 (6 tháng 1 năm 2026)</div>
+            <div className="font-bold text-foreground mt-2">Bocchi981 (6 tháng 1 năm 2026)</div>
             <div className="text-rose-500 font-semibold text-[11px] mt-1">P/s: Muốn share bài nhớ đừng dùng Zalo.</div>
           </div>
         </ArticleCard>

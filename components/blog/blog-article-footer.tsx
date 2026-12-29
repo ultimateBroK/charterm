@@ -187,9 +187,8 @@ export function BlogArticleFooter({
                   <Frame.Description className="line-clamp-1 sm:line-clamp-2 text-xs text-muted-foreground">
                     {related.excerpt}
                   </Frame.Description>
-                  <div className="flex sm:hidden items-center gap-1.5 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
+                  <div className="flex sm:hidden items-center gap-2.5 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
                     <span className="truncate">{related.categoryName}</span>
-                    <span aria-hidden="true">·</span>
                     <span className="shrink-0">{related.readTime}</span>
                   </div>
                 </Frame.Content>

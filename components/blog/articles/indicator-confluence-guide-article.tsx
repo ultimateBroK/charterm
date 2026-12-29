@@ -11,7 +11,6 @@ import {
   ScaleIcon,
   ShieldAlertIcon,
   SlidersIcon,
-  SparklesIcon,
   TargetIcon,
   TrendingUpIcon,
 } from "lucide-react";
@@ -48,9 +47,9 @@ const SECTIONS: BlogSectionItem[] = [
   },
   {
     id: "ban-do-9-chi-bao-charterm",
-    label: "Bản đồ giải phẫu 9 chỉ báo trong Charterm theo 4 lớp chức năng",
+    label: "Cách hoạt động của 9 chỉ báo trong Charterm theo 4 lớp",
     icon: CompassIcon,
-    cat: "Giải phẫu công cụ",
+    cat: "Chi tiết công cụ",
   },
   {
     id: "sau-preset-va-cach-chon-che-do",
@@ -79,12 +78,12 @@ const SECTIONS: BlogSectionItem[] = [
   {
     id: "bo-cham-diem-hop-luu-tuong-tac",
     label: "Phòng thực hành: Bộ chấm điểm Hợp lưu A+ (Thang 9 điểm)",
-    icon: SparklesIcon,
+    icon: CheckCircle2Icon,
     cat: "Phòng thực hành A+",
   },
   {
     id: "nam-cai-bay-chet-nguoi-va-quy-trinh-ngay",
-    label: "5 cái bẫy chết người khi ghép chỉ báo & quy trình 15 phút trước phiên",
+    label: "5 lỗi hay gặp khi ghép chỉ báo và quy trình 15 phút trước phiên",
     icon: ShieldAlertIcon,
     cat: "Kỷ luật thực chiến",
   },
@@ -117,7 +116,7 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "ema",
     name: "EMA 89 (Display-Only Filter)",
-    layer: "Lớp 1 · Xu hướng (Bias)",
+    layer: "Lớp 1, Xu hướng (Bias)",
     mechanism: "Đường trung bình hàm mũ chu kỳ 89 đóng vai trò thước đo cân bằng động trên khung đang xem. Tách biệt hoàn toàn khỏi chấm điểm tự động (Gate 1).",
     useCase: "Nhìn trong 1 giây xem giá đang nằm trên (ưu tiên BUY) hay dưới (ưu tiên SELL) vùng cân bằng động và đo độ giãn của giá.",
     mistake: "Giao cắt giá-EMA không phải tín hiệu vào lệnh; khi giá đi ngang quấn quanh EMA 89 phải chuyển sang đánh biên.",
@@ -125,15 +124,15 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "mtf_dash",
     name: "MTF Confluence Dashboard",
-    layer: "Lớp 1 · Xu hướng (Bias)",
+    layer: "Lớp 1, Xu hướng (Bias)",
     mechanism: "Tổng hợp trạng thái xu hướng đa khung (D1 / H4 / H1 / M15 / M5) bằng thuật toán Twin Trend Volatility, trả về % đồng thuận và cờ hasConflict.",
     useCase: "Kiểm tra đồng thuận đa khung >= 75% trước khi mở lệnh thuận xu hướng; tránh bắt dao rơi khi H4/H1 ngược chiều M15.",
-    mistake: "Cố tìm lệnh breakout khi bảng MTF báo hasConflict (xung đột khung lớn — khung nhỏ).",
+    mistake: "Cố tìm lệnh breakout khi bảng MTF báo hasConflict (xung đột khung lớn và khung nhỏ).",
   },
   {
     key: "htf",
     name: "HTF Key Levels (PDH/PDL, 2D, PWH/PWL)",
-    layer: "Lớp 2 · Vị trí (Location)",
+    layer: "Lớp 2, Vị trí (Location)",
     mechanism: "Tự động neo đỉnh/đáy ngày hôm trước (PDH/PDL), 2 ngày (2D H/L) và tuần trước (PWH/PWL) theo ranh giới ngày 05:00 sáng giờ VN (UTC+7).",
     useCase: "Xác định vùng nam châm thanh khoản nơi các tổ chức lớn kích hoạt lệnh dừng lỗ hoặc chốt lời theo ngày/tuần.",
     mistake: "Đặt Take Profit vượt quá PDH/PDL hoặc đặt Stop Loss ngay sát mép PDH/PDL khiến lệnh bị quét trước khi chạy đúng hướng.",
@@ -141,7 +140,7 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "vwap",
     name: "Anchored VWAP ±1.5σ",
-    layer: "Lớp 2 · Vị trí (Location)",
+    layer: "Lớp 2, Vị trí (Location)",
     mechanism: "Tính giá trung bình gia quyền theo khối lượng từ đầu phiên ngày (05:00 VN) hoặc đầu tuần, kèm dải biên độ lệch chuẩn ±1,5 SD.",
     useCase: "Đo giá trị hợp lý (Fair Value) trong ngày. Khi xu hướng mạnh, giá hồi về đường VWAP trung tâm là điểm tiếp diễn đẹp; khi biên độ hẹp, chạm ±1,5σ dễ đảo chiều về VWAP.",
     mistake: "Dùng VWAP Daily trên khung D1/W1 hoặc mua đuổi khi giá đã giãn ra ngoài dải +1,5σ.",
@@ -149,15 +148,15 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "pp",
     name: "Fibonacci Pivot Points MTF",
-    layer: "Lớp 2 · Vị trí (Location)",
-    mechanism: "Tự động tính trục xoay P và các mốc R1–R5 / S1–S5 theo tỷ lệ Fibonacci (0,382 · 0,618 · 1,000) với Auto Anchor: <=M15 dùng Daily, H1–H4 dùng Weekly, D1 dùng Monthly.",
+    layer: "Lớp 2, Vị trí (Location)",
+    mechanism: "Tự động tính trục xoay P và các mốc R1–R5 / S1–S5 theo tỷ lệ Fibonacci (0,382, 0,618, 1,000) với Auto Anchor: <=M15 dùng Daily, H1–H4 dùng Weekly, D1 dùng Monthly.",
     useCase: "Đặt mục tiêu chốt lời định lượng (TP1 tại R1/S1, TP2 tại R2/S2) và tìm điểm hợp lưu giá khi P hoặc S1/R1 trùng với Order Block.",
     mistake: "Chặn tàu tại R1/S1 ngược xu hướng khi xung lực phá vỡ (Displacement) vừa xuyên thẳng qua trục Pivot P.",
   },
   {
     key: "ob",
     name: "SMC Order Blocks & Breaker Blocks",
-    layer: "Lớp 3 · Dòng tiền (Execution)",
+    layer: "Lớp 3, Dòng tiền (Execution)",
     mechanism: "Xác định vùng cung/cầu tổ chức (+OB/-OB) và khối đảo chiều (+BB/-BB) kèm đường 50% Mean Threshold (MT), lọc nhiễu theo ATR và độ dài swing thích ứng (M1–M15: 3, M30–H1: 4, >=H4: 5).",
     useCase: "Thu hẹp vùng vào lệnh từ hàng chục pip xuống dải 50% MT của khối OB/BB chưa bị khai thác (fresh, có Displacement + FVG).",
     mistake: "Vào lệnh ở mọi OB kể cả khối đã bị giá chạm nhiều lần (mitigated) hoặc không có phá vỡ cấu trúc đi kèm.",
@@ -165,7 +164,7 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "liq",
     name: "Liquidity Sweeps & SL Exposure",
-    layer: "Lớp 3 · Dòng tiền (Execution)",
+    layer: "Lớp 3, Dòng tiền (Execution)",
     mechanism: "Theo dõi các bể thanh khoản EQH/EQL, Swing H/L, Asia H/L và PDH/PDL theo 4 trạng thái (unswept, sweeping_live, swept, broken) và 2 kiểu quét (wick_1bar, reclaim_2bar), đồng thời cảnh báo vị thế có SL đặt quá gần bể thanh khoản.",
     useCase: "Chỉ kích hoạt lệnh đảo chiều sau khi thấy tín hiệu quét thanh khoản rõ ràng (swept) và kiểm tra SL không nằm trong vùng tử thần.",
     mistake: "Đoán đỉnh đáy trước khi cú quét thanh khoản xảy ra, hoặc kéo SL lên ngay dưới EQL/EQH gần nhất.",
@@ -173,7 +172,7 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "kz",
     name: "ICT Killzones (4 Cửa sổ Phiên)",
-    layer: "Lớp 4 · Thời điểm (Timing)",
+    layer: "Lớp 4, Thời điểm (Timing)",
     mechanism: "Đóng khung 4 phiên thanh khoản theo giờ New York (tự động bù DST): Asia (20:00–00:00 NY), London (02:00–05:00 NY), NY AM (08:30–11:00 NY), NY PM (13:30–16:00 NY).",
     useCase: "Tập trung giao dịch vào phiên London (14:00–17:00 VN mùa đông / 13:00–16:00 VN mùa hè) và NY AM (20:30–23:00 VN / 19:30–22:00 VN); dùng đỉnh/đáy phiên Á làm bẫy thanh khoản.",
     mistake: "Mở lệnh breakout vào giờ trưa chuyển giao hoặc cuối phiên NY khi thanh khoản cạn, spread giãn và nến đi ngang giả.",
@@ -181,7 +180,7 @@ const NINE_INDICATORS_ROWS = [
   {
     key: "breaks",
     name: "Market Breaks (Phiên nghỉ >= 12 giờ)",
-    layer: "Lớp 4 · Thời điểm (Timing)",
+    layer: "Lớp 4, Thời điểm (Timing)",
     mechanism: "Đánh dấu ranh giới các khoảng nghỉ thị trường kéo dài tối thiểu 12 giờ (cuối tuần, ngày lễ thanh khoản thấp).",
     useCase: "Nhắc trader không kéo nhầm vùng Order Block/FVG xuyên qua khoảng trống cuối tuần (Weekend Gap) và chờ giá ổn định cấu trúc phiên mới.",
     mistake: "Giữ lệnh qua cuối tuần hoặc tính biên độ ATR/VWAP bị nhiễu ngay nến mở cửa đầu tuần.",
@@ -192,43 +191,43 @@ const SIX_PRESETS_ROWS = [
   {
     id: "trend_mtf",
     name: "Quét Xu Hướng",
-    active: "MTF Dashboard · EMA 89 · Breaks",
-    stage: "Bước 1 · Xác định Bias chính (H4/H1)",
+    active: "MTF Dashboard, EMA 89, Breaks",
+    stage: "Bước 1, Xác định Bias chính (H4/H1)",
     when: "Lọc nhanh cặp tiền hoặc vàng đang có xu hướng đồng thuận >= 75% hay đang xung đột đa khung.",
   },
   {
     id: "trend_pullback",
-    name: "Combo 1 · Thuận Sóng (Mặc định)",
-    active: "MTF · EMA 89 · VWAP ±1.5σ · OB/BB · Killzones · Breaks",
-    stage: "Bước 2–3 · Đủ 4 lớp đánh thuận xu hướng",
+    name: "Combo 1, Thuận Sóng (Mặc định)",
+    active: "MTF, EMA 89, VWAP ±1.5σ, OB/BB, Killzones, Breaks",
+    stage: "Bước 2–3, Đủ 4 lớp đánh thuận xu hướng",
     when: "Canh giá hồi về hợp lưu Anchored VWAP và 50% Mean Threshold của Order Block ngay trong phiên London/NY.",
   },
   {
     id: "sweep_reversal",
-    name: "Combo 2 · Săn Sweep",
-    active: "HTF Levels · OB/BB · Liquidity Sweeps · Killzones · Breaks",
-    stage: "Bước 2–3 · Đảo chiều quét thanh khoản",
+    name: "Combo 2, Săn Sweep",
+    active: "HTF Levels, OB/BB, Liquidity Sweeps, Killzones, Breaks",
+    stage: "Bước 2–3, Đảo chiều quét thanh khoản",
     when: "Săn cú quét PDH/PDL hoặc đỉnh/đáy phiên Á rồi vào lại tại 50% Breaker Block trong 60 phút đầu phiên.",
   },
   {
     id: "range_reversion",
-    name: "Combo 3 · Biên VWAP",
-    active: "MTF · VWAP ±1.5σ · Fib Pivots · Liquidity Sweeps · Breaks",
-    stage: "Bước 2–3 · Khắc chế thị trường đi ngang",
+    name: "Combo 3, Biên VWAP",
+    active: "MTF, VWAP ±1.5σ, Fib Pivots, Liquidity Sweeps, Breaks",
+    stage: "Bước 2–3, Khắc chế thị trường đi ngang",
     when: "Khi MTF báo hasConflict = true, đánh hồi quy về trục Pivot P / VWAP khi giá rướn chạm ±1,5σ & R2/S2.",
   },
   {
     id: "smc_pro",
     name: "Cổng A+ Hợp Lưu",
-    active: "MTF · EMA 89 · HTF · Pivots · OB/BB · Liq · KZ · Breaks",
-    stage: "Bước 4 · Pre-Trade Gate (30 giây trước khi bấm lệnh)",
+    active: "MTF, EMA 89, HTF, Pivots, OB/BB, Liq, KZ, Breaks",
+    stage: "Bước 4, Pre-Trade Gate (30 giây trước khi bấm lệnh)",
     when: "Bật nhanh trên khung vào lệnh để chấm đủ >= 7/9 điểm A+ và kiểm tra SL Exposure, sau đó thu gọn lại.",
   },
   {
     id: "clean",
     name: "Nến Trơn (Clean)",
     active: "Tất cả TẮT (0/9)",
-    stage: "Bước 0 & Bước 5 · Cấu trúc thô & Set & Forget",
+    stage: "Bước 0 & Bước 5, Cấu trúc thô & Set & Forget",
     when: "Đọc cấu trúc nến sạch đầu giờ và giữ biểu đồ trống sau khi đã đặt cứng SL/TP để chống cắt lãi non.",
   },
 ];
@@ -240,7 +239,7 @@ const CONFLUENCE_FLOWCHART = `flowchart TD
     C --> E["3. Chờ ICT Killzone (London hoặc NY AM)"]
     D --> E
     E --> F{"4. Đã có Sweep thanh khoản hoặc Pullback về +OB/-OB 50% MT?"}
-    F -- "Chưa quét / Chưa chạm POI" --> G["Đứng ngoài — Không FOMO giữa đường"]
+    F -- "Chưa quét / Chưa chạm POI" --> G["Đứng ngoài, không FOMO giữa đường"]
     F -- "Đã Sweep / Chạm POI + Displacement" --> H["5. Chấm điểm A+ (>= 7/9) & Kiểm tra SL Exposure"]
     H --> I{"R:R >= 2.0:1 & Risk <= 0.5%?"}
     I -- "Đạt chuẩn" --> J["6. Đặt Limit/Market + Cứng SL/TP → Set & Forget"]
@@ -251,13 +250,13 @@ const THREE_COMBOS = [
     num: 1,
     badge: "emerald" as const,
     name: "Combo #1: Trend Pullback Sniper (Thuận sóng an toàn nhất)",
-    winRate: "Win Rate mục tiêu: 42% – 50% · R:R chuẩn 1:2,5 – 1:3,5",
+    winRate: "Win Rate mục tiêu: 42% – 50%, R:R chuẩn 1:2,5 – 1:3,5",
     indicators: "MTF Dashboard + EMA 89 + Anchored VWAP + SMC Order Block (50% MT) + Killzone",
     setupRules: [
       "Điều kiện 1 (Bias): Bảng MTF đạt >= 75% cùng chiều (D1/H4/H1 đồng thuận) và giá nằm rõ ràng trên EMA 89 (nếu BUY) hoặc dưới EMA 89 (nếu SELL).",
       "Điều kiện 2 (Location): Đường Anchored VWAP phiên ngày hợp lưu với vùng Order Block tươi (+OB/-OB chưa bị chạm) hoặc vừa phá cấu trúc BOS kèm Displacement + FVG.",
       "Điều kiện 3 (Timing & Entry): Giá hồi về chạm mốc 50% Mean Threshold của OB hoặc đường VWAP ngay trong phiên London hoặc NY AM. Đặt lệnh Limit tại 50% MT (mô hình limit_ce) hoặc chờ 1 nến M5 đóng cửa rút râu từ chối (retest).",
-      "Quản trị lệnh: Stop Loss đặt ngoài mép OB + đệm 0,25 ATR (tuyệt đối không nằm sát đáy/đỉnh phụ gần nhất). Chốt một phần hoặc dời SL về hòa vốn khi chạm Pivot R1/S1 (~1,5R), giữ phần còn lại tới PDH/PDL hoặc bể BSL/SSL đối diện.",
+      "Quản trị lệnh: Stop Loss đặt ngoài mép OB cộng thêm đệm 0,25 ATR, không đặt sát đáy/đỉnh phụ gần nhất. Chốt một phần hoặc dời SL về hòa vốn khi chạm Pivot R1/S1 (~1,5R), giữ phần còn lại tới PDH/PDL hoặc bể BSL/SSL đối diện.",
     ],
     skipWhen: "Bỏ qua ngay nếu giá đã chạy > 1,5 lần độ lệch chuẩn VWAP (±1,5σ) mà không có nhịp hồi, hoặc chỉ còn dưới 30 phút trước tin đỏ NFP/CPI.",
   },
@@ -265,27 +264,27 @@ const THREE_COMBOS = [
     num: 2,
     badge: "amber" as const,
     name: "Combo #2: Liquidity Sweep + Breaker Reversal (Săn cú quét thanh khoản)",
-    winRate: "Win Rate mục tiêu: 36% – 44% · R:R bùng nổ 1:3,0 – 1:5,0",
+    winRate: "Win Rate mục tiêu: 36% – 44%, R:R bùng nổ 1:3,0 – 1:5,0",
     indicators: "ICT Killzones + HTF Levels (PDH/PDL, Asia H/L) + Liquidity Sweeps + Breaker Block (+BB/-BB)",
     setupRules: [
       "Điều kiện 1 (Bẫy thanh khoản): Trong 60 phút đầu mở cửa London hoặc NY AM, giá lao nhanh xuyên qua PDH/PDL hoặc đỉnh/đáy phiên Á (Asia H/L).",
-      "Điều kiện 2 (Xác nhận Sweep): Không bắt dao rơi! Chờ hệ thống Liquidity Sweeps ghi nhận trạng thái swept (dạng wick_1bar rút râu mạnh hoặc reclaim_2bar đóng nến quay ngược vào trong vùng cũ).",
+      "Điều kiện 2 (Xác nhận Sweep): Không bắt dao rơi. Chờ hệ thống Liquidity Sweeps ghi nhận trạng thái swept (dạng wick_1bar rút râu mạnh hoặc reclaim_2bar đóng nến quay ngược vào trong vùng cũ).",
       "Điều kiện 3 (Chuyển cấu trúc): Giá phá ngược cấu trúc ngắn hạn (CHoCH) trên M5/M15, biến khối OB cũ thành Breaker Block (+BB/-BB). Vào lệnh khi giá quay lại test vùng 50% của Breaker Block hoặc FVG mới tạo.",
       "Quản trị lệnh: Stop Loss đặt vượt ra ngoài mũi râu quét cực trị (sweepExtreme) tối thiểu 0,2–0,3 ATR để vượt khỏi vùng SL Exposure. Mục tiêu TP1 tại đường VWAP ngày, TP2 tại đầu kia của phiên Á hoặc Pivot đối diện.",
     ],
-    skipWhen: "Bỏ qua nếu nến phá PDH/PDL đóng đặc thân nến (full-body breakout) kèm tin vĩ mô mạnh và không có lực hồi trong 2–3 nến kế tiếp — đó là phá vỡ thật (broken), không phải quét thanh khoản.",
+    skipWhen: "Bỏ qua nếu nến phá PDH/PDL đóng đặc thân nến (full-body breakout) kèm tin vĩ mô mạnh và không có lực hồi trong 2–3 nến kế tiếp, vì đó là phá vỡ thật (broken), không phải quét thanh khoản.",
   },
   {
     num: 3,
     badge: "blue" as const,
     name: "Combo #3: VWAP ±1.5σ & Fibonacci Pivot (Khắc chế thị trường đi ngang)",
-    winRate: "Win Rate mục tiêu: 45% – 55% · R:R thực tế 1:2,0 – 1:2,5",
+    winRate: "Win Rate mục tiêu: 45% – 55%, R:R thực tế 1:2,0 – 1:2,5",
     indicators: "MTF Dashboard (hasConflict) + Anchored VWAP ±1.5σ + Fibonacci Pivot MTF + Liquidity Sweeps",
     setupRules: [
       "Điều kiện 1 (Nhận diện chế độ biên): Bảng MTF báo hasConflict = true (H4 tăng nhưng H1 giảm hoặc ngược lại) và giá dao động cắt lên xuống quanh EMA 89.",
       "Điều kiện 2 (Biên quá giãn): Giá chạm đồng thời dải ngoài Anchored VWAP (±1,5σ) và vùng kháng cự/hỗ trợ Pivot R2/S2 (hoặc đỉnh/đáy phiên Á) kèm dấu hiệu rút râu quét EQH/EQL.",
       "Điều kiện 3 (Vào lệnh hồi quy): Mở lệnh ngược chiều cú rướn biên khi nến M5/M15 đóng cửa quay lại vào trong dải ±1,5σ (mô hình confirmation). Nếu là ngày breakout tin tức, chỉ đánh thuận chiều sau khi Pivot R1/S1 bị phá bằng thân nến lớn và test lại thành công.",
-      "Quản trị lệnh: SL ngoài đỉnh/đáy cú rướn + 0,25 ATR; chốt lời mục tiêu 1 tại trục Pivot P và đường VWAP trung tâm (Mean Reversion), tuyệt đối không gồng kỳ vọng phá vỡ xu hướng dài khi MTF đang xung đột.",
+      "Quản trị lệnh: SL ngoài đỉnh/đáy cú rướn + 0,25 ATR; chốt lời mục tiêu 1 tại trục Pivot P và đường VWAP trung tâm (Mean Reversion), đừng gồng kỳ vọng phá vỡ xu hướng dài khi MTF đang xung đột.",
     ],
     skipWhen: "Bỏ qua chiến lược hồi quy biên ngay lập tức nếu bảng MTF chuyển sang đồng thuận >= 75% và giá bám sát dải ngoài VWAP đi dốc liên tục.",
   },
@@ -302,49 +301,49 @@ type ScorecardItem = {
 const SCORECARD_ITEMS: ScorecardItem[] = [
   {
     id: "bias_mtf",
-    layer: "Lớp 1 · Bias",
+    layer: "Lớp 1, Bias",
     title: "1. Đồng thuận MTF >= 75% & Thuận EMA 89",
     detail: "H4/H1 cùng hướng lệnh; nếu đánh đảo chiều phải nằm tại vùng HTF cực trị.",
     defaultChecked: true,
   },
   {
     id: "htf_location",
-    layer: "Lớp 2 · Location",
+    layer: "Lớp 2, Location",
     title: "2. Chạm vùng giá trị HTF (PDH/PDL, PWH/PWL hoặc VWAP/Pivot)",
     detail: "Không mở lệnh lơ lửng giữa khoảng trống; giá phải phản ứng tại mốc định lượng.",
     defaultChecked: true,
   },
   {
     id: "liquidity_sweep",
-    layer: "Lớp 3 · Liquidity",
+    layer: "Lớp 3, Liquidity",
     title: "3. Đã có Sweep thanh khoản (EQH/EQL, Asia H/L, PDH/PDL)",
     detail: "Xuất hiện wick_1bar hoặc reclaim_2bar xác nhận phe yếu đã bị rũ bỏ.",
     defaultChecked: true,
   },
   {
     id: "fresh_ob",
-    layer: "Lớp 3 · Execution",
+    layer: "Lớp 3, Execution",
     title: "4. Order Block / Breaker Block tươi + Displacement & FVG",
     detail: "Khối OB/BB chưa bị test trước đó và được tạo ra bởi xung lực nến thân dài.",
     defaultChecked: true,
   },
   {
     id: "entry_ce",
-    layer: "Lớp 3 · Execution",
+    layer: "Lớp 3, Execution",
     title: "5. Điểm vào chuẩn 50% Mean Threshold / FVG CE",
     detail: "Kiên nhẫn chờ giá hồi về vùng Discount (BUY) hoặc Premium (SELL) để tối ưu SL.",
     defaultChecked: true,
   },
   {
     id: "killzone",
-    layer: "Lớp 4 · Timing",
+    layer: "Lớp 4, Timing",
     title: "6. Nằm trong cửa sổ ICT Killzone (London hoặc NY AM/PM)",
     detail: "Tránh khung giờ chuyển giao Á-Âu thanh khoản thấp và giờ rollover.",
     defaultChecked: true,
   },
   {
     id: "market_break_clear",
-    layer: "Lớp 4 · Timing",
+    layer: "Lớp 4, Timing",
     title: "7. Sạch tin đỏ & Không vướng Market Break (>= 12h)",
     detail: "Không mở lệnh sát giờ công bố CPI/NFP/FOMC hoặc ngay trước giờ đóng cửa cuối tuần.",
     defaultChecked: true,
@@ -372,7 +371,7 @@ const EXPECTANCY_SCENARIOS = [
     rr: "1:1,5",
     exp: "-0,23R / lệnh",
     after60: "-13,5R (-6,75%)",
-    verdict: "Kỳ vọng âm — càng đánh nhiều càng bào tài khoản",
+    verdict: "Kỳ vọng âm: càng đánh nhiều càng bào tài khoản",
   },
   {
     combo: "3 chỉ báo trùng lớp (RSI + Stoch + MACD)",
@@ -380,7 +379,7 @@ const EXPECTANCY_SCENARIOS = [
     rr: "1:1,6",
     exp: "-0,14R / lệnh",
     after60: "-8,5R (-4,25%)",
-    verdict: "Ảo giác xác nhận — vào trễ, SL rộng, TP hẹp",
+    verdict: "Ảo giác xác nhận: vào trễ, SL rộng, TP hẹp",
   },
   {
     combo: "4 lớp hợp lưu nhưng cắt non bằng tay",
@@ -411,7 +410,7 @@ const FIVE_TRAPS = [
     num: 2,
     badge: "amber" as const,
     title: "Nhân bản cùng một lớp thông tin (Ảo giác đa cộng tuyến)",
-    body: "Đặt 3 chỉ báo dao động động lượng (như RSI, Stochastic, MACD) cạnh nhau không tạo ra 3 phiếu xác nhận độc lập — cả 3 chỉ đang vẽ lại cùng một biến tốc độ giá quá khứ dưới 3 góc nhìn khác nhau. Hợp lưu thật phải kết hợp 4 câu hỏi khác nhau: Xu hướng (MTF/EMA) + Vị trí (HTF/VWAP) + Thanh khoản (OB/Sweep) + Giờ (Killzone).",
+    body: "Đặt 3 chỉ báo dao động động lượng (như RSI, Stochastic, MACD) cạnh nhau không tạo ra 3 phiếu xác nhận độc lập, vì cả 3 chỉ đang vẽ lại cùng một biến tốc độ giá quá khứ dưới 3 góc nhìn khác nhau. Hợp lưu thật phải kết hợp 4 câu hỏi khác nhau: Xu hướng (MTF/EMA) + Vị trí (HTF/VWAP) + Thanh khoản (OB/Sweep) + Giờ (Killzone).",
   },
   {
     num: 3,
@@ -435,29 +434,29 @@ const FIVE_TRAPS = [
 
 const DAILY_ROUTINE_STEPS = [
   {
-    step: "Bước 1 · 13:30 VN (Trước London 30 phút)",
+    step: "Bước 1, 13:30 VN (Trước London 30 phút)",
     preset: "clean → trend_mtf",
     action: "Kiểm tra bảng MTF Dashboard trên các cặp chính (XAUUSD, EURUSD, GBPUSD). Chọn tối đa 2 mã có đồng thuận >= 75% hoặc cấu trúc H4/H1 sạch nhất trong ngày.",
   },
   {
-    step: "Bước 2 · 13:45 VN (Chọn Combo theo bối cảnh)",
+    step: "Bước 2, 13:45 VN (Chọn Combo theo bối cảnh)",
     preset: "trend_pullback / range_reversion",
     action: "Nếu đồng thuận >= 75% dùng trend_pullback; nếu MTF báo hasConflict chuyển sang range_reversion hoặc sweep_reversal để đánh dấu PDH/PDL, Asia H/L và kiểm tra tin đỏ.",
   },
   {
-    step: "Bước 3 · 14:00 – 17:00 VN (London) & 20:30 – 23:00 VN (NY AM)",
+    step: "Bước 3, 14:00 – 17:00 VN (London) & 20:30 – 23:00 VN (NY AM)",
     preset: "trend_pullback / sweep_reversal",
     action: "Chờ giá quét bể thanh khoản (Sweep) hoặc hồi về 50% Mean Threshold của +OB/-OB hợp lưu VWAP/Pivot trên khung M15/M5.",
   },
   {
-    step: "Bước 4 · Trước khi bấm nút đặt lệnh",
+    step: "Bước 4, Trước khi bấm nút đặt lệnh",
     preset: "smc_pro (30 giây kiểm tra)",
     action: "Chấm điểm A+ Scorecard >= 7/9, xác nhận R:R >= 2,0:1, kiểm tra SL Exposure không vướng EQH/EQL và tính lot theo 0,25%–0,50% vốn.",
   },
   {
-    step: "Bước 5 · Sau khi lệnh khớp & cuối ngày",
+    step: "Bước 5, Sau khi lệnh khớp & cuối ngày",
     preset: "clean (Set & Forget)",
-    action: "Tuyệt đối giữ nguyên SL/TP gốc (Set & Forget). Cuối ngày đối chiếu nhật ký thực tế với kết quả Shadow và dừng ngay nếu chạm trần 3 lệnh/ngày hoặc -2R.",
+    action: "Giữ nguyên SL/TP gốc (Set & Forget). Cuối ngày đối chiếu nhật ký thực tế với kết quả Shadow và dừng nếu chạm trần 3 lệnh/ngày hoặc -2R.",
   },
 ];
 
@@ -474,7 +473,7 @@ function ConfluenceScorecardLab() {
   const gradeInfo = useMemo(() => {
     if (score >= 8) {
       return {
-        grade: "A+ · THIẾT LẬP VÀNG",
+        grade: "A+, THIẾT LẬP VÀNG",
         badgeVariant: "success" as const,
         progressColor: "success" as const,
         riskText: "0,50% vốn (Full size chuẩn quỹ)",
@@ -484,7 +483,7 @@ function ConfluenceScorecardLab() {
     }
     if (score === 7) {
       return {
-        grade: "A · ĐỦ CHUẨN VÀO LỆNH",
+        grade: "A, ĐỦ CHUẨN VÀO LỆNH",
         badgeVariant: "info" as const,
         progressColor: "info" as const,
         riskText: "0,25% – 0,35% vốn (Giảm nhẹ kích thước)",
@@ -494,16 +493,16 @@ function ConfluenceScorecardLab() {
     }
     if (score >= 5) {
       return {
-        grade: "B · CHỜ THÊM HỢP LƯU",
+        grade: "B, CHỜ THÊM HỢP LƯU",
         badgeVariant: "warning" as const,
         progressColor: "warning" as const,
-        riskText: "0% (Chỉ quan sát — đặt Alert)",
+        riskText: "0% (Chỉ quan sát và đặt Alert)",
         presetText: "Chuyển sang trend_mtf hoặc sweep_reversal để chờ giá hồi về POI hoặc quét thanh khoản.",
         summary: "Thiết lập chưa đủ 4 lớp trực giao. Vào lệnh ở mức 5–6 điểm là nguyên nhân chính kéo Win Rate xuống dưới 35%.",
       };
     }
     return {
-      grade: "C · BỎ QUA TUYỆT ĐỐI",
+      grade: "C, BỎ QUA",
       badgeVariant: "destructive" as const,
       progressColor: "destructive" as const,
       riskText: "0% (Đóng chart)",
@@ -537,7 +536,7 @@ function ConfluenceScorecardLab() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
         <div>
           <div className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
-            Interactive Pre-Trade Gate · Thang chấm 9 điểm A+
+            Interactive Pre-Trade Gate, Thang chấm 9 điểm A+
           </div>
           <h4 className="font-serif text-base sm:text-lg font-semibold text-foreground mt-0.5">
             Bộ chấm điểm Hợp lưu trước khi mở lệnh
@@ -602,7 +601,7 @@ function ConfluenceScorecardLab() {
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                <span className="text-micro font-mono uppercase tracking-wider text-muted-foreground">
                   {item.layer}
                 </span>
                 <span
@@ -634,25 +633,26 @@ export function IndicatorConfluenceGuideArticle() {
       readTime="20 phút đọc"
     >
       <ArticleEpigraph
-        kicker="Charterm Indicator Guide · Pure Price Action & Confluence Engineering"
+        kicker="Charterm Indicator Guide, Pure Price Action & Confluence Engineering"
         icon={CompassIcon}
         themeColor="emerald"
-        quote="Chỉ báo không có khả năng tiên tri giá tương lai. Giá trị duy nhất của một chỉ báo tốt là nén bốn câu hỏi phức tạp — thị trường đang nghiêng về đâu, giá đang đắt hay rẻ, thanh khoản nằm ở đâu và bây giờ có phải giờ tiền lớn làm việc hay không — thành một quyết định kỷ luật trong chưa đầy ba mươi giây."
-        author="Charterm Strategy Desk · Tài liệu thực hành hệ thống 9 chỉ báo"
+        quote="Chỉ báo không đoán trước được tương lai. Giá trị thật của một bộ chỉ báo gọn là nén bốn câu hỏi phức tạp thành một quyết định có kỷ luật trong chưa đầy ba mươi giây: thị trường đang nghiêng về đâu, giá đang đắt hay rẻ, thanh khoản nằm ở đâu và đây có phải giờ tiền lớn làm việc hay không."
+        author="Charterm Strategy Desk, Tài liệu thực hành hệ thống 9 chỉ báo"
         date="Cập nhật Tháng 12, 2026"
       />
 
-      {/* ============================================================ */}
-      {/* SECTION 1: NGUYÊN LÝ HỢP LƯU TRỰC GIAO                        */}
-      {/* ============================================================ */}
       <ArticleSection
         id="nguyen-ly-hop-luu-truc-giao"
         title="Nguyên lý Hợp lưu Trực giao: Tại sao 90% trader dùng chỉ báo vẫn thua?"
-        subtitle="Sai lầm lớn nhất không nằm ở công thức toán học của chỉ báo, mà ở việc ghép 3–4 chỉ báo cùng đo một biến quá khứ rồi tưởng nhầm mình đang có xác suất thắng cao."
+        subtitle="Vấn đề thường không nằm ở công thức toán học của chỉ báo, mà ở việc ghép 3–4 công cụ cùng đo một biến quá khứ rồi tưởng mình có xác suất thắng cao."
         icon={LayersIcon}
       >
         <ArticleParagraph lead>
-          Hầu hết người mới bước vào thị trường Forex, Vàng hay Crypto đều trải qua cùng một vòng lặp: ban đầu dùng biểu đồ trơn và bị thị trường quét Stop Loss liên tục; sau đó cài thêm RSI, MACD, rồi Bollinger Bands và Stochastic; cuối cùng kết thúc bằng một màn hình chằng chịt đường màu đến mức không còn nhìn thấy thân nến, nhưng tài khoản vẫn thua lỗ đều đặn. Lý do không phải vì chỉ báo vô dụng, mà vì họ đã vi phạm nguyên tắc quan trọng nhất trong thiết kế hệ thống giao dịch: <strong>Hợp lưu Trực giao (Orthogonal Confluence)</strong>.
+          Hầu hết người mới đánh Forex, Vàng hay Crypto đều trải qua cùng một vòng lặp. Ban đầu bạn nhìn biểu đồ trơn và liên tục bị quét Stop Loss. Sau đó bạn thêm RSI, MACD, Bollinger Bands rồi Stochastic. Cuối cùng màn hình phủ kín đường màu đến mức khó nhìn thấy thân nến, nhưng tài khoản vẫn lỗ đều.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Lý do không phải vì chỉ báo vô dụng. Vấn đề là nhiều chỉ báo đang đo cùng một thứ, vi phạm nguyên tắc quan trọng nhất khi ghép công cụ: <strong>Hợp lưu Trực giao (Orthogonal Confluence)</strong>.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -667,11 +667,11 @@ export function IndicatorConfluenceGuideArticle() {
         </div>
 
         <ArticleParagraph>
-          Trong thống kê, hiện tượng ghép nhiều công cụ đo cùng một bản chất được gọi là <strong>bẫy đa cộng tuyến (Multicollinearity Trap)</strong>. Các chỉ báo dao động cổ điển như RSI, Stochastic và MACD đều là hàm biến đổi của chuỗi giá đóng cửa quá khứ. Khi một cây nến tăng mạnh xuất hiện, cả ba chỉ báo đều đồng loạt báo quá mua hoặc phân kỳ cùng một lúc. Bạn tưởng mình có ba bằng chứng độc lập, nhưng thực chất chỉ là <strong>một tín hiệu trễ được in lặp lại ba lần</strong>.
+          Trong thống kê, việc ghép nhiều công cụ đo cùng một biến được gọi là <strong>bẫy đa cộng tuyến (Multicollinearity Trap)</strong>. RSI, Stochastic và MACD đều tính từ chuỗi giá đóng cửa quá khứ. Khi một nến tăng mạnh xuất hiện, cả ba cùng báo quá mua hoặc phân kỳ một lúc. Bạn tưởng có ba bằng chứng độc lập, nhưng thực chất chỉ là <strong>một tín hiệu trễ lặp lại ba lần</strong>.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Đó là lý do kiến trúc của Charterm áp dụng triết lý <strong>Pure Price Action (Gate 6)</strong>: loại bỏ hoàn toàn các chỉ báo dao động trễ khỏi hệ thống chấm điểm tín hiệu, và tổ chức 9 công cụ hiển thị trên biểu đồ theo <strong>4 lớp trực giao (4 Orthogonal Lenses)</strong>. Mỗi lớp trả lời một câu hỏi hoàn toàn độc lập với ba lớp còn lại:
+          Vì vậy Charterm áp dụng <strong>Pure Price Action (Gate 6)</strong>: bỏ các chỉ báo dao động trễ khỏi hệ thống chấm điểm tín hiệu và chia 9 công cụ hiển thị thành <strong>4 lớp trực giao (4 Orthogonal Lenses)</strong>. Mỗi lớp trả lời một câu hỏi riêng, không chồng chéo với ba lớp kia.
         </ArticleParagraph>
 
         <ArticleImage
@@ -681,16 +681,16 @@ export function IndicatorConfluenceGuideArticle() {
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <ArticlePillarCard pillarNumber={1} title="Lớp 1 · Xu hướng (Bias): Đánh chiều nào?" badgeColor="emerald">
+          <ArticlePillarCard pillarNumber={1} title="Lớp 1, Xu hướng (Bias): Đánh chiều nào?" badgeColor="emerald">
             Trả lời câu hỏi về hướng dòng chảy chính trên các khung thời gian lớn bằng <strong>MTF Dashboard</strong> và <strong>EMA 89</strong>. Lớp này không dùng để bấm lệnh ngay, mà để loại bỏ 70% kèo bắt đáy/bắt đỉnh ngược sóng lớn.
           </ArticlePillarCard>
-          <ArticlePillarCard pillarNumber={2} title="Lớp 2 · Vị trí (Location): Đánh ở giá nào?" badgeColor="blue">
+          <ArticlePillarCard pillarNumber={2} title="Lớp 2, Vị trí (Location): Đánh ở giá nào?" badgeColor="blue">
             Trả lời câu hỏi giá đang đắt hay rẻ bằng <strong>HTF Key Levels</strong> (PDH/PDL, PWH/PWL), <strong>Anchored VWAP ±1.5σ</strong> và <strong>Fibonacci Pivot MTF</strong>. Lệnh chỉ có lợi thế toán học khi xuất phát tại ranh giới giá trị, không phải giữa đường.
           </ArticlePillarCard>
-          <ArticlePillarCard pillarNumber={3} title="Lớp 3 · Dòng tiền (Execution): Bẫy ở đâu?" badgeColor="amber">
+          <ArticlePillarCard pillarNumber={3} title="Lớp 3, Dòng tiền (Execution): Bẫy ở đâu?" badgeColor="amber">
             Đọc dấu chân dòng tiền lớn qua <strong>SMC Order Blocks / Breaker Blocks (50% MT)</strong> và <strong>Liquidity Sweeps</strong>. Đây là lớp quyết định vị trí chính xác để đặt Entry và giấu Stop Loss khỏi các cú quét thanh khoản.
           </ArticlePillarCard>
-          <ArticlePillarCard pillarNumber={4} title="Lớp 4 · Thời điểm (Timing): Bấm nút lúc nào?" badgeColor="indigo">
+          <ArticlePillarCard pillarNumber={4} title="Lớp 4, Thời điểm (Timing): Bấm nút lúc nào?" badgeColor="indigo">
             Khoanh vùng giờ vàng thanh khoản qua <strong>ICT Killzones</strong> (London, NY AM, NY PM) và cảnh báo khoảng nghỉ <strong>Market Breaks (&gt;= 12 giờ)</strong> để không lãng phí đạn vào giờ thị trường đi ngang chết.
           </ArticlePillarCard>
         </div>
@@ -702,31 +702,28 @@ export function IndicatorConfluenceGuideArticle() {
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 2: BẢN ĐỒ 9 CHỈ BÁO CHARTERM                         */}
-      {/* ============================================================ */}
       <ArticleSection
         id="ban-do-9-chi-bao-charterm"
-        title="Bản đồ giải phẫu 9 chỉ báo trong Charterm theo 4 lớp chức năng"
-        subtitle="Hiểu đúng cơ chế tính toán phía sau từng công cụ trên Terminal — từ ngưỡng reset 05:00 giờ Việt Nam đến độ dài swing thích ứng và bộ bảo vệ SL Exposure."
+        title="Cách hoạt động của 9 chỉ báo trong Charterm theo 4 lớp"
+        subtitle="Hiểu cách từng công cụ trên Terminal tính toán, từ mốc reset 05:00 giờ Việt Nam đến độ dài swing thích ứng và cảnh báo SL Exposure."
         icon={CompassIcon}
       >
         <ArticleParagraph>
-          Khác với các thư viện chỉ báo mặc định chỉ vẽ công thức cứng lên đồ thị, bộ công cụ của Charterm được thiết kế đồng bộ quanh cấu trúc phiên giao dịch thực tế và múi giờ Việt Nam (UTC+7). Bảng dưới đây tổng hợp chính xác cơ chế hoạt động, cách đọc để kiếm tiền và lỗi thường gặp của từng chỉ báo trong số 9 chỉ báo sẵn có:
+          Khác với thư viện chỉ báo mặc định chỉ vẽ công thức cứng lên đồ thị, bộ công cụ của Charterm neo theo cấu trúc phiên giao dịch thực tế và múi giờ Việt Nam (UTC+7). Bảng dưới đây tóm tắt cách tính, cách đọc và lỗi hay gặp của từng chỉ báo.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
           <div className="p-4 border-b border-border-subtle flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 className="font-serif text-base font-semibold text-foreground">
-                Bảng giải phẫu 9 chỉ báo Charterm (4 Lớp Trực Giao)
+                Bảng 9 chỉ báo Charterm (4 Lớp Trực Giao)
               </h4>
               <p className="text-xs text-muted-foreground">
-                Toàn bộ thông số neo ngày/phiên tuân theo ranh giới 05:00 VN (UTC+7) và đồng hồ New York (EDT/EST).
+                Toàn bộ thông số neo ngày/phiên theo ranh giới 05:00 VN (UTC+7) và đồng hồ New York (EDT/EST).
               </p>
             </div>
             <Badge variant="success" size="sm" className="font-mono">
-              9 INDICATORS · 4 LAYERS
+              9 INDICATORS, 4 LAYERS
             </Badge>
           </div>
 
@@ -735,7 +732,7 @@ export function IndicatorConfluenceGuideArticle() {
               <Table.Row>
                 <Table.Head>Chỉ báo</Table.Head>
                 <Table.Head>Lớp</Table.Head>
-                <Table.Head>Cơ chế cốt lõi</Table.Head>
+                <Table.Head>Cơ chế tính</Table.Head>
                 <Table.Head>Cách dùng kiếm tiền</Table.Head>
                 <Table.Head>Sai lầm cần tránh</Table.Head>
               </Table.Row>
@@ -792,17 +789,14 @@ export function IndicatorConfluenceGuideArticle() {
         </div>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 3: 6 PRESET BIỂU ĐỒ                                  */}
-      {/* ============================================================ */}
       <ArticleSection
         id="sau-preset-va-cach-chon-che-do"
         title="6 Preset biểu đồ & nghệ thuật đổi kính lọc theo từng bước phân tích"
-        subtitle="Trader chuyên nghiệp không nhìn một màn hình duy nhất suốt cả ngày — họ chuyển Preset theo trình tự từ trên xuống dưới (Top-Down) để giữ biểu đồ luôn sạch sẽ."
+        subtitle="Trader chuyên nghiệp không nhìn một màn hình duy nhất suốt cả ngày, mà chuyển Preset theo trình tự từ trên xuống dưới (Top-Down) để giữ biểu đồ luôn sạch sẽ."
         icon={SlidersIcon}
       >
         <ArticleParagraph>
-          Charterm tinh gọn bộ công cụ thành <strong>6 Preset cấu hình nhanh</strong> bám sát nguyên lý Hợp lưu Trực giao — loại bỏ các preset đơn lẻ (<code>vwap</code>, <code>pivots</code>, <code>key_levels</code>, <code>smc_blocks</code>) và chế độ quá tải <code>full</code> để tránh bẫy đa cộng tuyến lẫn tê liệt thị giác. Thay vì tự tay bật tắt từng chỉ báo mỗi lần đổi khung, hãy xem mỗi Preset là một chiếc kính lọc chuyên dụng cho một giai đoạn ra quyết định:
+          Charterm tinh gọn bộ công cụ thành <strong>6 Preset cấu hình nhanh</strong> bám sát nguyên lý Hợp lưu Trực giao, loại bỏ các preset đơn lẻ (<code>vwap</code>, <code>pivots</code>, <code>key_levels</code>, <code>smc_blocks</code>) và chế độ quá tải <code>full</code> để tránh bẫy đa cộng tuyến lẫn tê liệt thị giác. Thay vì tự tay bật tắt từng chỉ báo mỗi lần đổi khung, hãy xem mỗi Preset là một chiếc kính lọc chuyên dụng cho một giai đoạn ra quyết định:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -843,13 +837,10 @@ export function IndicatorConfluenceGuideArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 4: MINH HỌA TƯƠNG TÁC TRÊN BIỂU ĐỒ                   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="minh-hoa-thuc-chien-tren-bieu-do"
         title="Minh họa tương tác: Đọc một kèo XAU/USD M15 từ nến trơn đến Entry 3.0R"
-        subtitle="Hãy thử tự tay tắt tất cả lớp phủ trên biểu đồ bên dưới rồi bật lại từng lớp một — bạn sẽ hiểu ngay vì sao hợp lưu làm SL ngắn lại và TP xa hơn."
+        subtitle="Hãy thử tự tay tắt tất cả lớp phủ trên biểu đồ bên dưới rồi bật lại từng lớp một để hiểu ngay vì sao hợp lưu làm SL ngắn lại và TP xa hơn."
         icon={CandlestickIcon}
       >
         <ArticleParagraph>
@@ -860,14 +851,14 @@ export function IndicatorConfluenceGuideArticle() {
 
         <ArticleSubheading
           badge="4.1"
-          title="Giải phẫu từng lớp trên kèo XAU/USD 2638.50 → 2662.50"
-          subtitle="Quan sát cách mỗi lớp chỉ báo cắt bỏ nhiễu và thu hẹp vùng rủi ro từ $14 xuống chỉ còn $8 giá vàng."
+          title="Đọc từng lớp trên kèo XAU/USD 2638.50 → 2662.50"
+          subtitle="Xem mỗi lớp chỉ báo lọc nhiễu và thu hẹp rủi ro từ $14 xuống còn $8 giá vàng."
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <ArticleCard variant="default">
             <h4 className="font-serif text-sm sm:text-base font-semibold text-foreground">
-              Bước 1 · Chỉ bật Nến Trơn (Tắt hết 3 nút)
+              Bước 1, Chỉ bật Nến Trơn (Tắt hết 3 nút)
             </h4>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               Nếu chỉ nhìn nến trơn từ 06:00 đến 09:00, bạn chỉ thấy giá đi ngang quanh <code>2638–2644</code> rồi bất ngờ sập mạnh xuyên <code>2635</code> lúc 08:30–09:00. Phần lớn trader thiếu bản đồ sẽ bán đuổi theo cây nến đỏ lúc 08:30 hoặc hoảng loạn khi thấy cú giật ngược lúc 09:00.
@@ -876,7 +867,7 @@ export function IndicatorConfluenceGuideArticle() {
 
           <ArticleCard variant="blue">
             <h4 className="font-serif text-sm sm:text-base font-semibold text-foreground">
-              Bước 2 · Bật lớp HTF / VWAP &amp; Pivot
+              Bước 2, Bật lớp HTF / VWAP &amp; Pivot
             </h4>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               Đường <code>PDL (2634.50)</code> lập tức giải thích lý do giá lao xuống vùng <code>2634</code>: đó là bể dừng lỗ của người mua ngày hôm trước. Phía trên, cụm <code>VWAP &amp; Pivot P (2638.20)</code> định vị trục cân bằng ngày, còn <code>R1 (2650.50)</code> và <code>PDH (2662.50)</code> vạch sẵn 2 mốc chốt lời tự nhiên.
@@ -885,16 +876,16 @@ export function IndicatorConfluenceGuideArticle() {
 
           <ArticleCard variant="amber">
             <h4 className="font-serif text-sm sm:text-base font-semibold text-foreground">
-              Bước 3 · Bật +OB 50% MT (2636.20–2639.80)
+              Bước 3, Bật +OB 50% MT (2636.20–2639.80)
             </h4>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Sau khi nến 09:15–09:30 phóng mạnh tạo Displacement và phá cấu trúc lên <code>2649.80</code>, hệ thống khóa được khối <strong>Bullish +OB</strong> có đường <strong>50% MT tại 2638.00</strong> — trùng khít với đường VWAP và Pivot P (<code>2638.20</code>). Ba thước đo độc lập hội tụ về cùng một vùng giá rộng chưa tới $2.
+              Sau khi nến 09:15–09:30 phóng mạnh tạo Displacement và phá cấu trúc lên <code>2649.80</code>, hệ thống khóa được khối <strong>Bullish +OB</strong> có đường <strong>50% MT tại 2638.00</strong>, trùng khít với đường VWAP và Pivot P (<code>2638.20</code>). Ba thước đo độc lập hội tụ về cùng một vùng giá rộng chưa tới $2.
             </p>
           </ArticleCard>
 
           <ArticleCard variant="emerald">
             <h4 className="font-serif text-sm sm:text-base font-semibold text-foreground">
-              Bước 4 · Bật Sweep &amp; Thực thi SL/TP
+              Bước 4, Bật Sweep &amp; Thực thi SL/TP
             </h4>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               Cây nến lúc 09:00 đã quét sạch thanh khoản dưới PDL (<code>sweepExtreme = 2631.80</code>). Khi giá hồi về vùng hợp lưu lúc 10:15, lệnh BUY tại <code>2638.50</code> đặt <strong>SL an toàn ở 2630.50</strong> (dưới mũi râu sweep $1,30, rủi ro $8/oz). Đạt TP1 ở <code>2650.50</code> (+1,5R → dời BE) và chạm TP2 ở <code>2662.50</code> (+3,0R) vào đầu phiên NY AM.
@@ -909,9 +900,6 @@ export function IndicatorConfluenceGuideArticle() {
         />
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 5: 3 BỘ COMBO KIẾM TIỀN THỰC CHIẾN                   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="ba-combo-kiem-tien-thuc-chien"
         title="3 Bộ Combo kết hợp chỉ báo kiếm tiền bền vững (Kèm điều kiện bỏ qua)"
@@ -919,7 +907,7 @@ export function IndicatorConfluenceGuideArticle() {
         icon={TargetIcon}
       >
         <ArticleParagraph>
-          Mỗi bộ combo dưới đây đều tuân thủ cấu trúc 4 lớp trực giao, gắn liền với 3 mô hình khớp lệnh cốt lõi của Charterm (<code>limit_ce</code>, <code>retest</code>, <code>confirmation</code>) và kèm theo điều kiện <strong>cấm vào lệnh</strong> để bạn tránh mất tiền ở những ngày cấu trúc nhiễu:
+          Mỗi bộ combo đều theo đúng 4 lớp trực giao, đi cùng 3 cách khớp lệnh của Charterm (<code>limit_ce</code>, <code>retest</code>, <code>confirmation</code>) và ghi rõ khi nào nên <strong>bỏ qua</strong> để tránh những ngày cấu trúc nhiễu.
         </ArticleParagraph>
 
         <div className="space-y-4">
@@ -954,9 +942,6 @@ export function IndicatorConfluenceGuideArticle() {
         </div>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 6: TOÁN HỌC KIẾM TIỀN & QUẢN TRỊ VỐN                 */}
-      {/* ============================================================ */}
       <ArticleSection
         id="toan-hoc-kiem-tien-va-quan-tri-von"
         title="Toán học kiếm tiền: Expectancy, Position Sizing và kỷ luật Set & Forget"
@@ -982,7 +967,7 @@ export function IndicatorConfluenceGuideArticle() {
         </div>
 
         <ArticleParagraph>
-          Thay số trực tiếp vào công thức kỳ vọng sẽ thấy một sự thật tàn khốc nhưng giải phóng tư duy: với <strong>R:R = 1:2,5</strong>, bạn chỉ cần thắng <strong>35%</strong> số lệnh là đã đạt kỳ vọng dương <code>E = 0,35 × 2,5 - 0,65 = +0,225R/lệnh</code>. Nhưng nếu bạn vào đúng kèo 4 lớp hợp lưu (Win Rate 43%) rồi lại run tay cắt lãi non ở <strong>R:R = 1:1,1</strong>, kỳ vọng lập tức sập xuống âm <code>E = 0,43 × 1,1 - 0,57 = -0,097R/lệnh</code>.
+          Thay số trực tiếp vào công thức sẽ thấy ngay lý do: với <strong>R:R = 1:2,5</strong>, bạn chỉ cần thắng <strong>35%</strong> số lệnh là đã có kỳ vọng dương <code>E = 0,35 × 2,5 - 0,65 = +0,225R/lệnh</code>. Nhưng nếu bạn vào đúng kèo 4 lớp hợp lưu (Win Rate 43%) rồi run tay cắt non ở <strong>R:R = 1:1,1</strong>, kỳ vọng tụt ngay về âm <code>E = 0,43 × 1,1 - 0,57 = -0,097R/lệnh</code>.
         </ArticleParagraph>
 
         <IndicatorExpectancyCurveChart />
@@ -1033,14 +1018,11 @@ export function IndicatorConfluenceGuideArticle() {
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 7: PHÒNG THỰC HÀNH CHẤM ĐIỂM A+                      */}
-      {/* ============================================================ */}
       <ArticleSection
         id="bo-cham-diem-hop-luu-tuong-tac"
         title="Phòng thực hành: Bộ chấm điểm Hợp lưu A+ (Thang 9 điểm)"
         subtitle="Trước khi bấm nút mở lệnh trên Terminal, hãy tích thử các điều kiện mà biểu đồ hiện tại đang có để biết thiết lập đó xứng đáng đi 0,5% vốn hay nên đứng ngoài."
-        icon={SparklesIcon}
+        icon={CheckCircle2Icon}
       >
         <ArticleParagraph>
           Hệ thống chấm điểm tự động của Charterm sử dụng chuẩn <strong>A+ Scorecard 9 điểm</strong>: từ <strong>7/9</strong> là đạt hạng A để cân nhắc giao dịch thủ công có xác nhận, còn từ <strong>8/9</strong> trở lên (<code>MIN_EXECUTABLE_SCORE = 8</code>) mới đạt chuẩn thực thi tự động hạng A+. Hãy thử bấm chọn từng tiêu chí bên dưới để quan sát cách phân hạng và định cỡ rủi ro thay đổi theo mức độ hợp lưu:
@@ -1049,19 +1031,16 @@ export function IndicatorConfluenceGuideArticle() {
         <ConfluenceScorecardLab />
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 8: 5 CÁI BẪY CHẾT NGƯỜI & QUY TRÌNH NGÀY             */}
-      {/* ============================================================ */}
       <ArticleSection
         id="nam-cai-bay-chet-nguoi-va-quy-trinh-ngay"
-        title="5 cái bẫy chết người khi ghép chỉ báo & quy trình 15 phút trước phiên"
-        subtitle="Biết cách bật chỉ báo chỉ chiếm 30% thành công; 70% còn lại là biết lúc nào phải tắt bớt chỉ báo, giữ tay khỏi nút chuột và đóng máy đúng giờ."
+        title="5 lỗi hay gặp khi ghép chỉ báo và quy trình 15 phút trước phiên"
+        subtitle="Biết cách bật chỉ báo chỉ chiếm 30% thành công; 70% còn lại là biết lúc nào nên tắt bớt, giữ tay khỏi nút chuột và đóng máy đúng giờ."
         icon={ShieldAlertIcon}
       >
         <ArticleSubheading
           badge="8.1"
-          title="5 cái bẫy khiến trader có đủ công cụ vẫn cháy tài khoản"
-          subtitle="Đối chiếu xem bạn có đang vô tình mắc phải một trong năm thói quen dưới đây không."
+          title="5 thói quen khiến trader đủ công cụ vẫn lỗ"
+          subtitle="Xem thử bạn có đang mắc phải một trong năm thói quen dưới đây không."
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1112,7 +1091,7 @@ export function IndicatorConfluenceGuideArticle() {
               Chọn <strong>đúng 1 Combo</strong> phù hợp với khung giờ rảnh của bạn (London 14:00–17:00 VN hoặc NY AM 20:30–23:00 VN) và ghi rõ điều kiện bỏ qua ra giấy.
             </li>
             <li>
-              Kiểm tra mọi lệnh trong 20 giao dịch tới qua <strong>Bộ chấm điểm A+ (&gt;= 7/9)</strong>, cố định rủi ro <strong>0,25%–0,50%/lệnh</strong> và tuyệt đối không can thiệp tay trước khi giá chạm SL hoặc TP.
+              Đưa mọi lệnh trong 20 giao dịch tới qua <strong>Bộ chấm điểm A+ (&gt;= 7/9)</strong>, cố định rủi ro <strong>0,25%–0,50%/lệnh</strong> và không can thiệp tay trước khi giá chạm SL hoặc TP.
             </li>
           </ol>
         </ArticleCallout>

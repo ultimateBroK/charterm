@@ -99,9 +99,7 @@ const BlogCurrentSectionContext = React.createContext<{ id: string; badge?: stri
 const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 const REVEAL_VIEWPORT = { once: true, amount: "some" as const, margin: "0px 0px -24px 0px" };
 
-/* ============================================================ */
-/* PANELUI EDITORIAL PRIMITIVES                                 */
-/* ============================================================ */
+/* PanelUI Editorial Primitives */
 
 export function ArticleSection({
   id,
@@ -599,11 +597,6 @@ export function ArticleEpigraph({
       {(author || date) && (
         <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-muted-foreground pt-0.5">
           {author && <span>{author}</span>}
-          {author && date && (
-            <span aria-hidden="true" className="text-border-strong">
-              ·
-            </span>
-          )}
           {date && <span className="tabular-nums">{date}</span>}
         </figcaption>
       )}
@@ -820,9 +813,7 @@ export function ArticleCodeBlock({
   );
 }
 
-/* ============================================================ */
-/* BLOG ARTICLE SHELL                                           */
-/* ============================================================ */
+/* Blog Article Shell */
 
 interface PreparedTocItem {
   id: string;
@@ -885,12 +876,11 @@ function ReadingProgressInline({
 }) {
   const pct = useReadingProgressValue(store);
   return (
-    <span className="inline-flex items-center gap-1.5 text-micro font-mono tabular-nums text-muted-foreground">
+    <span className="inline-flex items-center gap-2 text-micro font-mono tabular-nums text-muted-foreground">
       <span className={cn("inline-flex items-baseline", emphasize && "font-medium text-foreground")}>
         <RollingNumber value={pct} locales="en-US" />
         <span>%</span>
       </span>
-      <span>·</span>
       <span>{formatRemainingLabel(pct, totalReadMins)}</span>
     </span>
   );
@@ -945,7 +935,7 @@ function MobileTocSheetHeader({
   return (
     <Sheet.Header
       title="Mục lục bài viết"
-      description={`${sectionsCount} phần · ${pct}% đã đọc`}
+      description={`${sectionsCount} phần, ${pct}% đã đọc`}
     />
   );
 }
@@ -963,7 +953,7 @@ function MobileTocSheetProgress({
 
 function deriveShortTocLabel(title: string, cat?: string): string {
   const cleanCat = cat
-    ?.replace(/^(?:phần|chương|bước|mục)\s*\d+(?:\.\d+)*\s*[·:–—-]\s*/i, "")
+    ?.replace(/^(?:phần|chương|bước|mục)\s*\d+(?:\.\d+)*\s*[\u00b7:\u2013\u2014-]\s*/i, "")
     .trim();
   if (cleanCat && cleanCat.length >= 3 && cleanCat.length <= 36) {
     return cleanCat;
@@ -1527,8 +1517,8 @@ export function BlogArticleShell({
           value={prefs.fontFamily}
           onValueChange={(v) => setFontFamily(v as BlogReaderFont)}
         >
-          <Menu.RadioItem value="serif">Serif · Source Serif 4</Menu.RadioItem>
-          <Menu.RadioItem value="sans">Sans · Inter</Menu.RadioItem>
+          <Menu.RadioItem value="serif">Serif (Source Serif 4)</Menu.RadioItem>
+          <Menu.RadioItem value="sans">Sans (Inter)</Menu.RadioItem>
         </Menu.RadioGroup>
       </Menu.Group>
       <Menu.Separator />
@@ -1538,9 +1528,9 @@ export function BlogArticleShell({
           value={prefs.surface}
           onValueChange={(v) => setSurface(v as BlogReaderSurface)}
         >
-          <Menu.RadioItem value="obsidian">Obsidian · AMOLED #000</Menu.RadioItem>
-          <Menu.RadioItem value="charcoal">Charcoal · Dịu mắt</Menu.RadioItem>
-          <Menu.RadioItem value="warm">Warm Paper · Ấm</Menu.RadioItem>
+          <Menu.RadioItem value="obsidian">Obsidian (AMOLED #000)</Menu.RadioItem>
+          <Menu.RadioItem value="charcoal">Charcoal (Dịu mắt)</Menu.RadioItem>
+          <Menu.RadioItem value="warm">Warm Paper (Ấm)</Menu.RadioItem>
         </Menu.RadioGroup>
       </Menu.Group>
       <Menu.Separator />

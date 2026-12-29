@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  SparklesIcon,
   BookOpenIcon,
   FlameIcon,
   ScaleIcon,
@@ -46,7 +45,7 @@ import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "khoi-nguon-quyen-luc", label: "Quyền Lực Kéo Lên Từ Đáy", icon: SparklesIcon, cat: "Khởi nguồn" },
+  { id: "khoi-nguon-quyen-luc", label: "Quyền Lực Kéo Lên Từ Đáy", icon: BrainIcon, cat: "Khởi nguồn" },
   { id: "dai-phan-quan-dostoevsky", label: "Huyền Thoại Đại Phán Quan", icon: BookOpenIcon, cat: "Triết học" },
   { id: "nhu-cau-nguoi-cam-den", label: "Ảo Giác 'Người Cầm Đèn'", icon: EyeIcon, cat: "Tâm lý" },
   { id: "plato-va-muon-gio-be-mang", label: "Plato & Chiêu 'Mượn Gió Bẻ Măng'", icon: FlameIcon, cat: "Thao túng" },
@@ -55,10 +54,6 @@ const SECTIONS: BlogSectionItem[] = [
   { id: "2-case-study-thanh-cong", label: "2 Lối Thoát Hiếm Hoi: Tây Ban Nha & Hàn Quốc", icon: CompassIcon, cat: "Giải pháp" },
   { id: "khao-sat-va-ket-luan", label: "Khảo Sát Cộng Đồng & Bài Học", icon: ShieldCheckIcon, cat: "Tổng kết" },
 ];
-
-/* ------------------------------------------------------------------ */
-/* 3 Temptations of the Grand Inquisitor                              */
-/* ------------------------------------------------------------------ */
 
 const GRAND_INQUISITOR_TEMPTATIONS = [
   {
@@ -84,15 +79,11 @@ const GRAND_INQUISITOR_TEMPTATIONS = [
     num: "3",
     name: "Uy Quyền (Authority)",
     sub: "Quỳ lạy để nhận lấy các vương quốc trần gian",
-    quote: "“Một quyền lực tuyệt đối trên toàn thế giới để tất cả cùng quy phục và xóa bỏ sự lựa chọn.”",
+    quote: "“Một quyền lực tối thượng trên toàn thế giới để tất cả cùng quy phục và xóa bỏ sự lựa chọn.”",
     desc: "Thứ nhân loại khao khát nhất là xóa bỏ hoàn toàn gánh nặng phải tự quyết định. Tòa án Dị giáo lấy đi tự do để ban cho họ hạnh phúc yếu đuối của những đứa trẻ được chăn dắt.",
     theme: "border-rose-200 bg-rose-50/80 text-rose-950 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-400",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* 3 Psychological Functions of the "Lantern Bearer"                  */
-/* ------------------------------------------------------------------ */
 
 const LANTERN_FUNCTIONS = [
   {
@@ -101,17 +92,13 @@ const LANTERN_FUNCTIONS = [
   },
   {
     title: "2. Xóa bỏ trách nhiệm cá nhân",
-    desc: "Người dân không cần phải suy nghĩ, tự vấn lương tâm hay chịu trách nhiệm cho số phận mình nữa. Việc duy nhất của họ là nhắm mắt tin tưởng và tuyệt đối tuân phục mệnh lệnh.",
+    desc: "Người dân không cần phải suy nghĩ, tự vấn lương tâm hay chịu trách nhiệm cho số phận mình nữa. Việc duy nhất của họ là nhắm mắt tin tưởng và răm rắp tuân lệnh.",
   },
   {
     title: "3. Mang lại cảm giác thuộc về",
     desc: "Họ thoát khỏi nỗi cô đơn hiện sinh, trở thành một tế bào trong dòng thác phong trào vĩ đại, một đội quân chính nghĩa đi theo ngọn cờ của Đấng cứu thế.",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* 3 Pillars of Authoritarian Collapse Data                           */
-/* ------------------------------------------------------------------ */
 
 const THREE_PILLARS_COLLAPSE = [
   {
@@ -133,18 +120,14 @@ const THREE_PILLARS_COLLAPSE = [
     title: "Trụ Cột 3: Bệ Đỡ Ngoại Bang Rút Lui",
     subtitle: "Không chế độ nào tồn tại nếu bị cô lập hoàn toàn khỏi bảo trợ quốc tế",
     detail: "Độc tài luôn cần một siêu cường bảo kê vũ khí, ngoại giao và tiền bạc (Liên Xô với Đông Âu, Mỹ với Nam Mỹ/Ngô Đình Diệm/Shah Iran). Khi bên bảo trợ kiệt quệ tài chính hoặc thấy chi phí quá đắt đỏ, họ rút ống thở. Tín hiệu phát đi rõ ràng: 'Con tàu đang chìm, hãy nhảy đi!'",
-    color: "border-blue-200/90 bg-blue-50/60 text-foreground dark:border-blue-500/30 dark:bg-blue-950/20 dark:text-blue-400",
+    color: "border-sky-200/90 bg-sky-50/60 text-foreground dark:border-sky-500/30 dark:bg-sky-950/20 dark:text-sky-400",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* 2 Case Studies of Successful Democratic Transitions                */
-/* ------------------------------------------------------------------ */
 
 const SUCCESS_CASE_STUDIES = [
   {
     id: "spain",
-    country: "ES · Tây Ban Nha",
+    country: "ES (Tây Ban Nha)",
     title: "Cái Chết Của Bạo Chúa Franco & Con Ngựa Thành Troy (1975)",
     points: [
       "Di chúc sai lầm của Franco: Trao quyền cho Vua Juan Carlos I vì tưởng ông là bù nhìn ngoan ngoãn; nhưng nhà vua đã dùng chính uy quyền được trao để tháo dỡ toàn bộ chế độ.",
@@ -155,10 +138,10 @@ const SUCCESS_CASE_STUDIES = [
   },
   {
     id: "korea",
-    country: "KR · Hàn Quốc",
+    country: "KR (Hàn Quốc)",
     title: "Khi Con Rồng Kinh Tế Đòi Hỏi Linh Hồn Dân Chủ (1987)",
     points: [
-      "Mâu thuẫn nội tại của phát triển: Nền kinh tế công nghệ cao cần lực lượng lao động có học thức — mà người có tri thức thì không chấp nhận bị chăn dắt như cừu.",
+      "Mâu thuẫn nội tại của phát triển: Nền kinh tế công nghệ cao cần lực lượng lao động có học thức, nhưng người có tri thức lại không chấp nhận bị chăn dắt như cừu.",
       "Xã hội dân sự kiên cường: Phong trào sinh viên, công đoàn và tổ chức nhà thờ bền bỉ phản kháng sau thảm sát Gwangju 1980.",
       "Giới hạn của bạo lực: Phong trào Dân chủ Tháng Sáu 1987 đẩy Chun Doo-hwan vào thế kẹt: Hoặc tạo Thiên An Môn thứ hai phá hủy kinh tế trước Olympic Seoul 1988, hoặc nhượng bộ.",
       "Nội bộ rạn nứt: Roh Tae-woo bất ngờ 'phản thùng' chấp nhận bầu cử trực tiếp để tự bảo tồn; Mỹ gia tăng áp lực ngoại giao ngăn chặn đàn áp đẫm máu.",
@@ -216,27 +199,21 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
       topicLabel="Triết học Chính trị & Tâm lý Học Đám đông"
       readTime="18 phút đọc"
     >
-        {/* ============================================================ */}
-        {/* HERO BANNER & PRIMARY QUOTE                                  */}
-        {/* ============================================================ */}
         <ArticleEpigraph
           kicker="Tâm Lý Học Quyền Lực & Khảo Luận Hiện Sinh"
-          icon={SparklesIcon}
+          icon={BrainIcon}
           themeColor="purple"
           sourceUrl="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
           sourceLabel="Bài viết gốc trên VietTalk Substack"
           quote="“Con người không thực sự thèm khát tự do, mà muốn được cai trị. Vì tự do đi kèm với gánh nặng của trách nhiệm khủng khiếp và bắt buộc phải tự quyết giữa vô vàn lựa chọn mà chỉ cần sai một cái là rớt xuống vực sâu.”"
-          author="Tác giả: Bocchi981 • Diễn đàn r/VietTalk"
+          author="Tác giả: Bocchi981 (Diễn đàn r/VietTalk)"
           date="Xuất bản: 2 Tháng 7, 2025"
         />
 
-        {/* ============================================================ */}
-        {/* SECTION 1: QUYỀN LỰC KÉO LÊN TỪ ĐÁY                          */}
-        {/* ============================================================ */}
         <ArticleSection
           id="khoi-nguon-quyen-luc"
-          badge="Phần 1: Nghịch lý Quyền lực"
-          icon={SparklesIcon}
+          badge="Phần 1: Quyền lực từ Đáy"
+          icon={BrainIcon}
           title="Quyền Lực Độc Tài: Được Kéo Lên Từ Dưới Đáy Xã Hội"
           subtitle="Tại sao đám đông lại tự nguyện trải thảm đỏ đón bạo chúa bước lên ngai vàng?"
           themeColor="purple"
@@ -247,7 +224,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             </ArticleParagraph>
 
             <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Câu hỏi nhức nhối">
-              Nhưng làm sao bọn chúng leo được tới đỉnh cao quyền lực mà không bị hất cẳng dù cái sai rành rành trước mắt? Hàng vạn sĩ quan quân đội, công an, cảnh sát cho đến những kẻ cận kề mỗi ngày — tại sao họ không đứng lên lật đổ cỗ máy đó đi?
+              Nhưng làm sao bọn chúng leo được tới đỉnh cao quyền lực mà không bị hất cẳng dù cái sai rành rành trước mắt? Hàng vạn sĩ quan quân đội, công an, cảnh sát cho đến những kẻ cận kề mỗi ngày, tại sao họ không đứng lên lật đổ cỗ máy đó đi?
             </ArticleCallout>
 
             <ArticleParagraph>
@@ -256,9 +233,6 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 2: ĐẠI PHÁN QUAN DOSTOEVSKY                          */}
-        {/* ============================================================ */}
         <ArticleSection
           id="dai-phan-quan-dostoevsky"
           badge="Phần 2: Tuyệt tác Văn học"
@@ -293,7 +267,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                         : "border-border/80 bg-background/80 hover:bg-accent text-muted-foreground"
                     )}
                   >
-                    <div className="text-[10px] font-mono font-bold">Cám dỗ #{tmp.num}</div>
+                    <div className="text-micro font-mono font-bold">Cám dỗ #{tmp.num}</div>
                     <div className="text-xs font-bold text-foreground">{tmp.name}</div>
                   </button>
                 ))}
@@ -310,7 +284,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                     className={cn("rounded-xl border p-4 sm:p-5 space-y-3", current.theme)}
                   >
                     <div className="text-sm font-bold text-foreground">
-                      #{current.num}. {current.name} — <span className="text-xs font-normal text-muted-foreground">{current.sub}</span>
+                      #{current.num}. {current.name}: <span className="text-xs font-normal text-muted-foreground">{current.sub}</span>
                     </div>
                     <p className="text-xs sm:text-sm font-sans italic text-foreground font-medium leading-relaxed">
                       {current.quote}
@@ -331,9 +305,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 3: ẢO GIÁC NGƯỜI CẦM ĐÈN                             */}
-        {/* ============================================================ */}
         <ArticleSection
           id="nhu-cau-nguoi-cam-den"
           badge="Phần 3: Tâm lý Đám đông"
@@ -384,9 +356,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 4: PLATO & CHIÊU MƯỢN GIÓ BẺ MĂNG                   */}
-        {/* ============================================================ */}
         <ArticleSection
           id="plato-va-muon-gio-be-mang"
           badge="Phần 4: Cơ chế Đàn áp"
@@ -401,35 +371,32 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             </ArticleParagraph>
 
             <ArticleParagraph>
-              Ví dụ tại Iran: Chỉ 12 ngày sau khi Israel ném bom ngừng bắn, việc đầu tiên chế độ làm không phải là tái thiết trường học, bệnh viện mà là tung Vệ binh Cách mạng và dân quân Basij ra đường đàn áp mầm mống chống đối. Kẻ thù mà độc tài sợ nhất không phải là thế lực bên ngoài, mà chính là <strong>người dân bị cai trị trong nước</strong>.
+              Ví dụ tại Iran: Chỉ 12 ngày sau khi Israel ném bom ngừng bắn, việc đầu tiên chế độ làm là tung Vệ binh Cách mạng và dân quân Basij ra đường đàn áp mầm mống chống đối, thay vì tái thiết trường học hay bệnh viện. Thứ độc tài sợ nhất luôn nằm ngay trong nước: chính là <strong>người dân bị cai trị</strong>.
             </ArticleParagraph>
 
             <ArticleImage
               src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-06.png"
               alt="Đàn áp sau khủng hoảng"
-              caption="Hình 6: Súng đạn hướng vào trong nước — Vũ khí tối thượng để bảo toàn ghế quyền lực."
+              caption="Hình 6: Súng đạn hướng vào trong nước, vũ khí tối thượng để bảo toàn ghế quyền lực."
             />
 
             <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Chiêu trò 'Mượn Gió Bẻ Măng' trong lịch sử hiện đại">
-              <ul className="space-y-1 text-xs text-foreground/90 list-disc list-inside">
-                <li><strong>Nước Mỹ sau 11/9:</strong> Ban hành PATRIOT ACT để nghe lén toàn dân, coi mọi tiếng nói phản chiến là &ldquo;ủng hộ khủng bố&rdquo; (vụ việc Snowden bóc trần).</li>
-                <li><strong>Nước Nga 1999:</strong> Vụ đánh bom chung cư bí ẩn tạo cớ cho chiến dịch bàn tay sắt ở Chechnya, đưa Putin bước lên ngai vàng.</li>
-                <li><strong>Thổ Nhĩ Kỳ 2016:</strong> Erdogan dùng vụ đảo chính hụt để thanh trừng hơn 150.000 công chức, thẩm phán, tướng lĩnh và đóng cửa hàng trăm tòa báo.</li>
-                <li><strong>Thời kỳ COVID-19:</strong> Mã sức khỏe và vòng kim cô số hóa bị lạm dụng để kiểm soát di chuyển, dẹp yên biểu tình và trục lợi kit test/chuyến bay giải cứu.</li>
+              <ul className="space-y-1.5 text-xs text-foreground/90 list-disc list-inside">
+                <li>Nước Mỹ sau 11/9 ban hành Patriot Act để nghe lén toàn dân, gán cho mọi tiếng nói phản chiến nhãn &ldquo;ủng hộ khủng bố&rdquo; (vụ Snowden bóc trần).</li>
+                <li>Nước Nga năm 1999 lấy vụ đánh bom chung cư bí ẩn làm cớ mở chiến dịch bàn tay sắt ở Chechnya, đưa Putin lên ngai vàng.</li>
+                <li>Thổ Nhĩ Kỳ năm 2016 dựa vào vụ đảo chính hụt để Erdogan thanh trừng hơn 150.000 công chức, thẩm phán, tướng lĩnh và đóng cửa hàng trăm tòa báo.</li>
+                <li>Thời COVID-19, mã sức khỏe và vòng kim cô số hóa bị lạm dụng để kiểm soát di chuyển, dẹp biểu tình và trục lợi kit test/chuyến bay giải cứu.</li>
               </ul>
             </ArticleCallout>
 
             <ArticleImage
               src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-07.png"
               alt="An ninh quốc gia như tấm séc trắng"
-              caption="Hình 7: Tấm séc trắng an ninh quốc gia — Biến mọi lời phê bình thành tội phản quốc."
+              caption="Hình 7: Tấm séc trắng an ninh quốc gia, biến mọi lời phê bình thành tội phản quốc."
             />
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 5: 3 TRỤ CỘT SỤP ĐỔ                                  */}
-        {/* ============================================================ */}
         <ArticleSection
           id="3-tru-cot-sup-do"
           badge="Phần 5: Điểm Bùng Phát"
@@ -458,36 +425,33 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               <ArticleImage
                 src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-08.png"
                 alt="Người dân ngừng sợ"
-                caption="Hình 8: Khi nỗi sợ hãi tan biến — Những cánh tay lao động cầm biểu ngữ xuống đường."
+                caption="Hình 8: Khi nỗi sợ hãi tan biến, những cánh tay lao động cầm biểu ngữ xuống đường."
                 containerClassName="my-0"
               />
 
               <ArticleImage
                 src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-09.png"
                 alt="Đám cầm súng ngừng tin"
-                caption="Hình 9: Nòng súng quay lưng — Khi hệ thống công cụ bạo lực sụp đổ về mặt đạo đức và tiền lương."
+                caption="Hình 9: Nòng súng quay lưng khi hệ thống công cụ bạo lực sụp đổ về mặt đạo đức và tiền lương."
                 containerClassName="my-0"
               />
 
               <ArticleImage
                 src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-10.png"
                 alt="Bệ đỡ bên ngoài sụp đổ"
-                caption="Hình 10: Khi siêu cường bảo trợ rút ống thở — Con tàu chìm và trò chơi kết thúc."
+                caption="Hình 10: Khi siêu cường bảo trợ rút ống thở, con tàu chìm và trò chơi kết thúc."
                 containerClassName="my-0"
               />
             </div>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 6: KHOẢNG TRỐNG QUYỀN LỰC & VÒNG LẶP                */}
-        {/* ============================================================ */}
         <ArticleSection
           id="khoang-trong-quyen-luc"
           badge="Phần 6: Cạm bẫy Hậu suy tàn"
           icon={ActivityIcon}
           title="Khi Cả 3 Chân Kiềng Cùng Gãy: Khoảng Trống Quyền Lực Đẫm Máu"
-          subtitle="Sự sụp đổ của một chế độ độc tài không phải là trang cuối, mà chỉ là dấu chấm hết của chương một"
+          subtitle="Độc tài sụp đổ mới chỉ khép lại chương một của biến cố"
           themeColor="purple"
         >
           <div className="space-y-4">
@@ -511,7 +475,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               </ArticleCard>
 
               <ArticleCard variant="blue" className="space-y-1.5">
-                <div className="text-xs font-mono font-bold text-blue-400">3. Quốc Gia Tan Rã</div>
+                <div className="text-xs font-mono font-bold text-primary">3. Quốc Gia Tan Rã</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Đất nước vỡ thành nhiều mảnh theo lằn ranh sắc tộc, tôn giáo như Liên Xô và Nam Tư thập niên 90.
                 </p>
@@ -521,20 +485,17 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             <ArticleImage
               src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-11.png"
               alt="Bãi chiến trường khoảng trống quyền lực"
-              caption="Hình 11: Sau khi người cầm đèn cũ chết đi — Đám đông vẫn mù lòa và lại điên cuồng tìm kiếm một kẻ cầm đèn mới."
+              caption="Hình 11: Sau khi người cầm đèn cũ chết đi, đám đông vẫn mù lòa và lại điên cuồng tìm kiếm một kẻ cầm đèn mới."
             />
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 7: 2 CASE STUDY THÀNH CÔNG                          */}
-        {/* ============================================================ */}
         <ArticleSection
           id="2-case-study-thanh-cong"
           badge="Phần 7: Bài học Thực tế"
           icon={CompassIcon}
           title="Vậy Có Lối Thoát Hòa Bình Không? 2 Case Study Kinh Điển"
-          subtitle="Tây Ban Nha (1975) & Hàn Quốc (1987) — Khi chuyển đổi ôn hòa là ván cờ mặc cả khôn ngoan của giới tinh hoa"
+          subtitle="Tây Ban Nha (1975) & Hàn Quốc (1987): Khi chuyển đổi ôn hòa là ván cờ mặc cả khôn ngoan của giới tinh hoa"
           themeColor="purple"
         >
           <div className="space-y-4">
@@ -589,11 +550,11 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                 <CheckCircle2Icon className="size-4" /> 5 Điều Kiện Vàng Cho Một Cuộc Chuyển Đổi Hòa Bình:
               </div>
               <ol className="space-y-1.5 text-xs sm:text-sm text-foreground/90 list-decimal list-inside">
-                <li><strong>Tầng lớp trung lưu đủ lớn:</strong> Khao khát tự do nhưng sợ hãi bạo loạn, thúc đẩy cải cách trong trật tự.</li>
-                <li><strong>Nội bộ chế độ rạn nứt:</strong> Phe cải cách thắng thế hoặc người kế vị &ldquo;phản thùng&rdquo; để tự bảo tồn.</li>
-                <li><strong>Quân đội đứng trung lập:</strong> Từ chối xả súng vào người dân biểu tình ôn hòa.</li>
-                <li><strong>Xã hội dân sự có tổ chức:</strong> Công đoàn, sinh viên, tôn giáo kiên trì duy trì áp lực đàm phán.</li>
-                <li><strong>Áp lực ngoại giao kinh tế mạnh mẽ:</strong> Củ cà rốt hội nhập quốc tế hoặc đòn trừng phạt cô lập từ bên ngoài.</li>
+                <li>Tầng lớp trung lưu đủ lớn để vừa khao khát tự do vừa sợ bạo loạn, nhờ đó thúc đẩy cải cách trong trật tự.</li>
+                <li>Nội bộ chế độ rạn nứt, phe cải cách thắng thế hoặc người kế vị &ldquo;phản thùng&rdquo; để tự bảo tồn.</li>
+                <li>Quân đội đứng trung lập và từ chối xả súng vào người dân biểu tình ôn hòa.</li>
+                <li>Xã hội dân sự có tổ chức (công đoàn, sinh viên, tôn giáo) kiên trì giữ áp lực đàm phán.</li>
+                <li>Áp lực ngoại giao kinh tế mạnh mẽ, từ củ cà rốt hội nhập quốc tế đến đòn trừng phạt cô lập từ bên ngoài.</li>
               </ol>
             </ArticleCard>
 
@@ -602,15 +563,13 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 8: KHẢO SÁT CỘNG ĐỒNG & KẾT LUẬN                     */}
-        {/* ============================================================ */}
         <ArticleSection
           id="khao-sat-va-ket-luan"
           badge="Phần 8: Suy ngẫm"
           icon={ShieldCheckIcon}
           title="Khảo Sát Ý Kiến Độc Giả & Bài Học Lịch Sử"
-          subtitle="Tự do không phải là món quà được ban tặng, mà là năng lực tự chịu trách nhiệm cho số phận"
+          subtitle="Tự do đòi hỏi năng lực tự chịu trách nhiệm cho số phận"
           themeColor="purple"
         >
           <div className="space-y-4">

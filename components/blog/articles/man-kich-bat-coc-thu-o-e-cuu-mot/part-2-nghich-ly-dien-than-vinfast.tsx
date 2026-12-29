@@ -37,9 +37,6 @@ export function Part2NghichLyDienThanVinfast() {
 
   return (
     <>
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 5: NGHỊCH LÝ NHIỆT ĐIỆN THAN                         */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="nghich-ly-nhiet-dien-than"
         title="Điện ở đâu mà cho xe chạy? Cắm sạc là nuôi sống chuỗi cung ứng than đá xuyên quốc gia"
@@ -58,7 +55,7 @@ export function Part2NghichLyDienThanVinfast() {
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-09.jpg"
           alt="Do electric cars have an air pollution problem? | The Guardian"
-          caption="Hình 09: Xe điện không tự nhiên tạo ra năng lượng sạch — Nó chỉ chuyển điểm phát thải từ ống xả về ống khói nhà máy nhiệt điện than"
+          caption="Hình 09: Xe điện không tự nhiên tạo ra năng lượng sạch: nó chỉ chuyển điểm phát thải từ ống xả về ống khói nhà máy nhiệt điện than"
         />
 
         <ArticleParagraph>
@@ -66,7 +63,7 @@ export function Part2NghichLyDienThanVinfast() {
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Tiền ODA không bao giờ chỉ là tiền. Nó là một <strong>&quot;gói hàng&quot; (package deal)</strong>. Khi Nhật Bản cho Việt Nam vay 1 tỷ đô la để xây nhà máy nhiệt điện Phả Lại 2 hay Nghi Sơn 1, cái khoản vay đó đi kèm những điều kiện ràng buộc: nhà thầu chính và công nghệ phải đến từ Nhật Bản. Lúc này, vai trò của kẻ được gọi là <strong>Tổng thầu EPC (Engineering - Procurement - Construction)</strong> xuất hiện — kẻ được trao &quot;chìa khóa trao tay&quot; từ thiết kế, mua sắm tới xây dựng và vận hành thử. Tổng thầu EPC gần như chắc chắn là liên danh do Marubeni, Sumitomo, Mitsubishi (Nhật) hoặc Doosan, Hyundai (Hàn) dẫn đầu.
+          Tiền ODA không bao giờ chỉ là tiền. Nó là một <strong>gói hàng (package deal)</strong>. Khi Nhật Bản cho Việt Nam vay 1 tỷ đô la để xây nhà máy nhiệt điện Phả Lại 2 hay Nghi Sơn 1, khoản vay luôn đi kèm điều kiện: nhà thầu chính và công nghệ phải đến từ Nhật Bản. Lúc này xuất hiện <strong>Tổng thầu EPC (Engineering - Procurement - Construction)</strong>, đơn vị nắm trọn gói từ thiết kế, mua sắm tới xây dựng và vận hành thử. Tổng thầu EPC gần như chắc chắn là liên danh do Marubeni, Sumitomo, Mitsubishi (Nhật) hoặc Doosan, Hyundai (Hàn) dẫn đầu.
         </ArticleParagraph>
 
         <ArticleImage
@@ -84,11 +81,11 @@ export function Part2NghichLyDienThanVinfast() {
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Trong khi đó, than của Việt Nam chủ yếu là <strong>than antraxit</strong>, tập trung ở Quảng Ninh (ước lượng 10,5 tỷ tấn dự trữ và 3.5 tỷ tấn đã khai thác). Đây là loại than &quot;già&quot;, nhiệt lượng cao nhưng rất cứng đầu, khó cháy và hàm lượng chất bốc thấp. Để đốt được loại than này hiệu quả cần công nghệ <strong>lò hơi tầng sôi tuần hoàn (Circulating Fluidized Bed - CFB)</strong> — một công nghệ phức tạp hơn và không nằm trong chuỗi cung ứng tối ưu của các nhà thầu EPC quốc tế.
+          Trong khi đó, than của Việt Nam chủ yếu là <strong>than antraxit</strong>, tập trung ở Quảng Ninh (ước lượng 10,5 tỷ tấn dự trữ và 3.5 tỷ tấn đã khai thác). Đây là loại than &quot;già&quot;, nhiệt lượng cao nhưng rất cứng đầu, khó cháy và hàm lượng chất bốc thấp. Để đốt được loại than này hiệu quả cần công nghệ <strong>lò hơi tầng sôi tuần hoàn (Circulating Fluidized Bed - CFB)</strong>, một công nghệ phức tạp hơn và không nằm trong chuỗi cung ứng tối ưu của các nhà thầu EPC quốc tế.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Khi một nhà thầu EPC Nhật Bản nhận một dự án &quot;chìa khóa trao tay&quot; tại Việt Nam, họ chọn giải pháp an toàn nhất: bê nguyên mô hình lò hơi đốt than phun PC, rồi chỉ định trong thiết kế rằng nhà máy này phải đốt than bitum <strong>nhập khẩu từ Úc hay Indonesia</strong> để đảm bảo hiệu suất và bảo hành. Phía Việt Nam ở thế yếu trên bàn đàm phán, không thể yêu cầu thiết kế riêng cho than antraxit.
+          Khi một nhà thầu EPC Nhật Bản nhận dự án trọn gói tại Việt Nam, họ chọn giải pháp an toàn nhất: bê nguyên mô hình lò hơi đốt than phun PC, rồi chỉ định trong thiết kế rằng nhà máy phải đốt than bitum <strong>nhập khẩu từ Úc hay Indonesia</strong> để đảm bảo hiệu suất và bảo hành. Phía Việt Nam ở thế yếu trên bàn đàm phán, không thể đòi thiết kế riêng cho than antraxit.
         </ArticleParagraph>
 
         <ArticleImage
@@ -104,22 +101,22 @@ export function Part2NghichLyDienThanVinfast() {
         <div className="space-y-2.5 my-3">
           <ArticleCard variant="default">
             <div className="text-xs sm:text-sm text-muted-foreground">
-              1. <strong>Chính phủ các nước cho vay (Nhật, Hàn):</strong> Tạo công ăn việc làm và thị trường xuất khẩu cho các tập đoàn trong nước.
+              1. Chính phủ các nước cho vay (Nhật, Hàn) tạo việc làm và thị trường xuất khẩu cho tập đoàn trong nước.
             </div>
           </ArticleCard>
           <ArticleCard variant="default">
             <div className="text-xs sm:text-sm text-muted-foreground">
-              2. <strong>Các tập đoàn EPC và nhà sản xuất thiết bị:</strong> Bán được những hợp đồng hàng tỷ đô la, bán công nghệ và máy móc.
+              2. Các tập đoàn EPC và nhà sản xuất thiết bị bán được hợp đồng hàng tỷ đô la cùng công nghệ và máy móc.
             </div>
           </ArticleCard>
           <ArticleCard variant="default">
             <div className="text-xs sm:text-sm text-muted-foreground">
-              3. <strong>Các định chế tài chính:</strong> Cho vay và thu lãi định kỳ.
+              3. Các định chế tài chính cho vay và thu lãi định kỳ.
             </div>
           </ArticleCard>
           <ArticleCard variant="default">
             <div className="text-xs sm:text-sm text-muted-foreground">
-              4. <strong>Các tập đoàn khai mỏ và buôn bán than quốc tế:</strong> Có thêm một khách hàng dài hạn, một thị trường được đảm bảo bằng chính thiết kế của nhà máy.
+              4. Các tập đoàn khai mỏ và buôn than quốc tế có thêm khách hàng dài hạn được bảo đảm ngay từ thiết kế nhà máy.
             </div>
           </ArticleCard>
         </div>
@@ -135,7 +132,7 @@ export function Part2NghichLyDienThanVinfast() {
         </ArticleParagraph>
 
         <ArticleParagraph>
-          <strong>Thế hệ thứ nhất chuyên ăn than nội địa:</strong> Xây dựng ở miền Bắc gần mỏ than Quảng Ninh từ trước những năm 2010 (Phả Lại 1, Uông Bí, Ninh Bình, Cẩm Phả, Sơn Động...). Một số xây với sự giúp đỡ của Liên Xô và Trung Quốc, phù hợp đốt than antraxit nội địa, tuy cũ nhưng tự chủ được nguyên liệu.
+          <strong>Thế hệ thứ nhất ăn than nội địa</strong> được xây ở miền Bắc gần mỏ than Quảng Ninh từ trước năm 2010 (Phả Lại 1, Uông Bí, Ninh Bình, Cẩm Phả, Sơn Động...). Một số nhà máy xây với sự giúp đỡ của Liên Xô và Trung Quốc, hợp để đốt than antraxit trong nước. Dù cũ, chúng tự chủ được nguyên liệu.
         </ArticleParagraph>
 
         <ArticleImage
@@ -145,7 +142,7 @@ export function Part2NghichLyDienThanVinfast() {
         />
 
         <ArticleParagraph>
-          <strong>Thế hệ thứ hai: Đội quân hùng hậu bị khóa cứng bằng công nghệ nhập ngoại.</strong> Cơn ác mộng bắt đầu sau 2010 khi VN đẩy mạnh xây dựng các trung tâm điện lực lớn ở miền Trung và miền Nam. Hàng loạt nhà máy bị khóa cứng vào than nhập khẩu:
+          <strong>Thế hệ thứ hai bị khóa cứng bằng công nghệ nhập ngoại.</strong> Cơn ác mộng bắt đầu sau 2010 khi Việt Nam đẩy mạnh xây các trung tâm điện lực lớn ở miền Trung và miền Nam. Hàng loạt nhà máy bị trói chặt vào than nhập khẩu:
         </ArticleParagraph>
 
         <div className="space-y-3 my-3">
@@ -189,17 +186,17 @@ export function Part2NghichLyDienThanVinfast() {
         />
 
         <ArticleParagraph>
-          Các tập đoàn kiểm soát nguồn cung than thế giới gồm <strong>Glencore (Thụy Sĩ)</strong> — sở hữu mỏ thung lũng Hunter (Úc) và mạng lưới logistics toàn cầu; <strong>Whitehaven Coal & Yancoal</strong>. Ở VN, con buôn trung gian lớn nhất là <strong>Công ty Cổ phần Thuận Hải</strong>.
+          Các tập đoàn kiểm soát nguồn cung than thế giới gồm <strong>Glencore (Thụy Sĩ)</strong>, sở hữu mỏ thung lũng Hunter (Úc) và mạng lưới logistics toàn cầu; <strong>Whitehaven Coal & Yancoal</strong>. Ở VN, con buôn trung gian lớn nhất là <strong>Công ty Cổ phần Thuận Hải</strong>.
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-16.jpg"
           alt="Glencore Australia video Tweet"
-          caption="Hình 16: Glencore — Tập đoàn khai khoáng Thụy Sĩ chi phối nguồn cung than nhập khẩu của EVN"
+          caption="Hình 16: Glencore: tập đoàn khai khoáng Thụy Sĩ chi phối nguồn cung than nhập khẩu của EVN"
         />
 
         <ArticleParagraph>
-          Cơ cấu nguồn điện Q1/2025 chứng minh sự thật phũ phàng:
+          Cơ cấu nguồn điện Q1/2025 cho thấy rõ điều đó:
         </ArticleParagraph>
 
         <div className="p-4 rounded-xl border border-border/70 bg-card/60 space-y-2 text-xs sm:text-sm font-mono my-3">
@@ -253,21 +250,21 @@ export function Part2NghichLyDienThanVinfast() {
           <ArticleImage
             src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-18.jpg"
             alt="The Truth about Electric Cars | Lorenzo Makoy"
-            caption="Hình 18: Sự thật về xe điện — Tại sao chúng không xanh như quảng cáo khi chạy bằng điện than"
+            caption="Hình 18: Sự thật về xe điện: tại sao chúng không xanh như quảng cáo khi chạy bằng điện than"
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-19.jpg"
             alt="Why Electric Cars Are Worse for Your Health than Gas Cars in China | TIME"
-            caption="Hình 19: Báo cáo của tạp chí TIME về nghịch lý xe điện tại các nước phụ thuộc vào nhiệt điện than"
+            caption="Hình 19: Báo cáo của tạp chí TIME về mâu thuẫn của xe điện tại các nước phụ thuộc vào nhiệt điện than"
             containerClassName="my-0"
           />
         </div>
 
         <MermaidDiagram
-          title="SƠ ĐỒ: NGHỊCH LÝ NHIỆT ĐIỆN THAN & CHU TRÌNH 'XE XANH' GIẢ CẦY"
-          description="Hành trình từ mỏ than Úc đến ổ cắm xe điện — Chuyển phát thải từ ống xả xe sang ống khói nhà máy than"
+          title="SƠ ĐỒ: NHIỆT ĐIỆN THAN & CHU TRÌNH 'XE XANH' GIẢ CẦY"
+          description="Hành trình từ mỏ than Úc đến ổ cắm xe điện: chuyển phát thải từ ống xả xe sang ống khói nhà máy than"
           chart={`
 graph TD
     Mines["MỎ THAN THUNG LŨNG HUNTER ÚC / INDO<br/>Glencore, Whitehaven Coal"] -->|1. Vận tải biển FOB Newcastle 110-140 USD/tấn| CoalPlants["NHIỆT ĐIỆN THAN THẾ HỆ 2 Lò hơi PC<br/>Vĩnh Tân 1-2-4, Duyên Hải 1-3, Mông Dương 2"]
@@ -278,7 +275,7 @@ graph TD
     
     Charger -->|4. Cắm sạc Phương tiện xanh Net Zero| VinFastCar["XE ĐIỆN VINFAST (PIN LFP TRUNG QUỐC)"]
     
-    VinFastCar -->|5. Bản chất thật sự| Truth["NGHỊCH LÝ: CÀNG CHẠY XE ĐIỆN CÀNG ĐỐT NHIỀU THAN ĐÁ<br/>Lưới điện Việt Nam ngày càng nâu đi chứ không hề xanh"]
+    VinFastCar -->|5. Bản chất thật sự| Truth["Càng chạy xe điện càng đốt nhiều than đá<br/>Lưới điện Việt Nam ngày càng nâu đi chứ không hề xanh"]
 
     style Mines fill:#1e293b,stroke:#64748b,stroke-width:2px,color:#cbd5e1
     style CoalPlants fill:#292524,stroke:#f97316,stroke-width:2px,color:#fdba74
@@ -290,9 +287,6 @@ graph TD
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 6: LÕI CÔNG NGHỆ & BỨC TƯỜNG TRỤ SẠC                 */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giai-ma-cong-nghe-vinfast"
         title="Lõi Xe VinFast: Trái Tim, Bộ Não Trung Quốc & Bức Tường Trụ Sạc Độc Quyền"
@@ -322,7 +316,7 @@ graph TD
           <ArticleCard variant="default">
             <div className="font-bold text-foreground text-sm">3. Khung Thân Vỏ & Thiết Kế: Thuê Ngoài Phương Tây, Gia Công Quảng Đông</div>
             <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-              Thuê studio <strong>Pininfarina (Ý)</strong> vẽ dáng, hợp tác <strong>Magna Steyr (Áo)</strong> phát triển khung gầm. Nhưng khi sản xuất hàng loạt, hàng ngàn chi tiết thép dập, nhựa, đèn, gương được đặt hàng gia công từ Quảng Đông chở về Hải Phòng lắp ráp để tối ưu chi phí.
+              Thuê studio <strong>Pininfarina (Ý)</strong> vẽ dáng, hợp tác <strong>Magna Steyr (Áo)</strong> phát triển khung gầm. Nhưng khi sản xuất hàng loạt, hàng ngàn chi tiết thép dập, nhựa, đèn, gương được đặt gia công từ Quảng Đông chở về Hải Phòng lắp ráp để ép chi phí xuống thấp.
             </ArticleParagraph>
           </ArticleCard>
         </div>
@@ -361,7 +355,7 @@ graph TD
         />
 
         <ArticleParagraph>
-          Về hạ tầng trụ sạc: VinFast được &quot;bật đèn xanh&quot; phủ sóng thần tốc từ TTTM Vincom, Vinhomes, bãi đỗ xe công cộng, lề đường, vỉa hè đến các cây xăng Petrolimex và liên kết cấp điện trực tiếp với EVN — những đặc quyền mà không một đối thủ nước ngoài nào có thể mơ tới.
+          Về hạ tầng trụ sạc: VinFast được &quot;bật đèn xanh&quot; phủ sóng thần tốc từ TTTM Vincom, Vinhomes, bãi đỗ xe công cộng, lề đường, vỉa hè đến các cây xăng Petrolimex và liên kết cấp điện trực tiếp với EVN, những đặc quyền mà không một đối thủ nước ngoài nào có thể mơ tới.
         </ArticleParagraph>
 
         <ArticleImage
@@ -374,13 +368,13 @@ graph TD
           Đối thủ của VinFast: Cuộc chiến không cân sức
         </ArticleParagraph>
 
-        <ArticleParagraph>
-          - <strong>Nhóm xe sang (Porsche, Mercedes):</strong> Chỉ xây trạm sạc dạng &quot;charging lounge&quot; phục vụ nhóm khách siêu giàu, số lượng đếm trên đầu ngón tay.<br />
-          - <strong>Nhóm cung cấp sạc độc lập (EBOOST, EVGO):</strong> Cố gắng xây mạng lưới mở nhưng quy mô quá nhỏ bé so với cam kết 10.000 tỷ của V-GREEN.
-        </ArticleParagraph>
+        <ul className="text-sm sm:text-base text-foreground/90 pl-5 list-disc space-y-2 my-3">
+          <li>Nhóm xe sang (Porsche, Mercedes) chỉ xây trạm sạc kiểu charging lounge phục vụ khách siêu giàu, số lượng đếm trên đầu ngón tay.</li>
+          <li>Nhóm cung cấp sạc độc lập (EBOOST, EVGO) cố xây mạng lưới mở nhưng quy mô quá nhỏ so với cam kết 10.000 tỷ của V-GREEN.</li>
+        </ul>
 
         <ArticleParagraph>
-          Và điểm chí mạng: <strong>Xe hãng khác có được sạc ở trạm VinFast không?</strong> Câu trả lời dứt khoát là <strong>KHÔNG</strong>. Dù trụ sạc dùng chuẩn quốc tế CCS2 và Type 2, VinFast khóa bằng phần mềm để tạo ra &quot;khu vườn có tường bao&quot;, gây ra nỗi sợ hãi hữu hình cho bất kỳ ai muốn mua xe của Hyundai, Kia, BYD: <em>&quot;Liệu đi xa có chỗ sạc không?&quot;</em>.
+          Và điểm chí mạng nằm ở câu hỏi: xe hãng khác có được sạc ở trạm VinFast không? Câu trả lời thẳng thắn là <strong>không</strong>. Dù trụ sạc dùng chuẩn quốc tế CCS2 và Type 2, VinFast khóa bằng phần mềm để dựng khu vườn có tường bao, gieo nỗi lo thực tế cho bất kỳ ai định mua xe Hyundai, Kia hay BYD: <em>&quot;Liệu đi xa có chỗ sạc không?&quot;</em>.
         </ArticleParagraph>
 
         <ArticleImage
@@ -390,11 +384,11 @@ graph TD
         />
 
         <MermaidDiagram
-          title="SƠ ĐỒ: BÓC TÁCH GIẢI PHẪU LINH KIỆN & BỨC TƯỜNG TRỤ SẠC VINFAST"
+          title="SƠ ĐỒ: LINH KIỆN & BỨC TƯỜNG TRỤ SẠC VINFAST"
           description="Chuỗi cung ứng lệ thuộc hoàn toàn vào Trung Quốc và vũ khí khóa phần mềm hạ tầng sạc"
           chart={`
 graph TD
-    subgraph SupplyChain["GIẢI PHẪU XE VINFAST (SẢN PHẨM THUẦN VIỆT?)"]
+    subgraph SupplyChain["MỔ XẺ XE VINFAST (SẢN PHẨM THUẦN VIỆT?)"]
         P1["PIN: 100% Trung Quốc<br/>Cell pin LFP từ Gotion High-Tech và CATL<br/>Nhà máy Hà Tĩnh chỉ đóng gói pack"]
         P2["BỘ NÃO ĐIỆN TỬ: Thâm Quyến<br/>Màn hình BOE, chip ECU, cảm biến<br/>Hệ sinh thái công nghiệp Trung Quốc"]
         P3["THÂN VỎ: Dập khuôn Quảng Đông<br/>Thuê Pininfarina Ý vẽ kiểu dáng<br/>Magna Steyr Áo vẽ khung gầm trên giấy"]

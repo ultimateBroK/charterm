@@ -303,9 +303,10 @@ export function BlogHubPage() {
         </Link>
 
         <div className="flex items-center justify-between gap-2 pt-0.5 text-micro font-mono tabular-nums text-muted-foreground">
-          <span className="truncate">
-            {post.author.name} · {post.date}
-          </span>
+          <div className="flex items-center gap-x-2 min-w-0 truncate">
+            <span className="truncate">{post.author.name}</span>
+            <span className="shrink-0">{post.date}</span>
+          </div>
           {renderCopyAction(post)}
         </div>
       </motion.article>
@@ -545,7 +546,7 @@ export function BlogHubPage() {
                   </Frame.Header>
                   <Frame.Panel>
                     {pagedPosts.map((post, idx) => {
-                      const rowNumber = String((safePage - 1) * PAGE_SIZE + idx + 1).padStart(2, "0");
+                      const rowNumber = String((safePage - 1) * PAGE_SIZE + idx + 1);
                       return (
                         <Frame.Row
                           key={post.slug}
@@ -562,17 +563,15 @@ export function BlogHubPage() {
                             <Frame.Description className="leading-[1.55]">
                               {post.excerpt}
                             </Frame.Description>
-                            <div className="flex sm:hidden flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
+                            <div className="flex sm:hidden flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-1 text-micro font-mono tabular-nums text-muted-foreground">
                               <span className={getBlogCategoryTextClass(post.category)}>
                                 {post.categoryName}
                               </span>
-                              <span aria-hidden="true">·</span>
                               <span>{post.date}</span>
-                              <span aria-hidden="true">·</span>
                               <span>{post.readTime}</span>
                             </div>
                           </Frame.Content>
-                          <Frame.Actions className="hidden sm:flex">
+                          <Frame.Actions className="hidden sm:flex gap-x-2.5">
                             <span
                               className={cn(
                                 "text-micro font-mono",
@@ -585,7 +584,7 @@ export function BlogHubPage() {
                               {post.date}
                             </span>
                             <span className="text-micro font-mono tabular-nums text-muted-foreground">
-                              · {post.readTime}
+                              {post.readTime}
                             </span>
                           </Frame.Actions>
                         </Frame.Row>

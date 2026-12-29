@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  SparklesIcon,
   BookOpenIcon,
   FlameIcon,
   ScaleIcon,
@@ -53,7 +52,7 @@ import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "tong-quan-1-7-2025", label: "Ngày 'Phép Vua' Kết Liễu 'Lệ Làng'", icon: SparklesIcon, cat: "Bối cảnh" },
+  { id: "tong-quan-1-7-2025", label: "Ngày 'Phép Vua' Kết Liễu 'Lệ Làng'", icon: ScaleIcon, cat: "Bối cảnh" },
   { id: "vi-sao-bay-gio", label: "Vì Sao Bây Giờ Mới Làm?", icon: CpuIcon, cat: "Công nghệ" },
   { id: "tien-le-the-gioi", label: "Tiền Lệ Quốc Tế (Đan Mạch, Nhật, Hy Lạp)", icon: GlobeIcon, cat: "So sánh" },
   { id: "4-giai-doan-chuan-bi", label: "4 Giai Đoạn Chuẩn Bị Suốt Một Thập Kỷ", icon: LayersIcon, cat: "Chiến lược" },
@@ -64,10 +63,6 @@ const SECTIONS: BlogSectionItem[] = [
   { id: "canh-bac-f1-va-rui-ro", label: "Canh Bạc F1 & Hiệu Ứng Sụp Đổ Domino", icon: ShieldAlertIcon, cat: "Rủi ro" },
   { id: "cau-hoi-cuoi-cung", label: "'Đám Ma' Cựu Sứ Quân & Tương Lai", icon: HistoryIcon, cat: "Dự phóng" },
 ];
-
-/* ------------------------------------------------------------------ */
-/* 4 Stages of Preparation Data                                       */
-/* ------------------------------------------------------------------ */
 
 const PREPARATION_STAGES = [
   {
@@ -95,14 +90,10 @@ const PREPARATION_STAGES = [
     stage: "Giai đoạn 4",
     time: "2016 – 2024",
     name: "Dọn dẹp Bàn cờ Nhân sự ('Đốt Lò')",
-    action: "Chiến dịch chống tham nhũng triệt hạ hàng loạt 'sứ quân' địa phương, các Bí thư, Chủ tịch tỉnh có mạng lưới sân sau bám rễ sâu, dọn chỗ cho dàn lãnh đạo mới trẻ hơn và trung thành tuyệt đối.",
+    action: "Chiến dịch chống tham nhũng triệt hạ hàng loạt 'sứ quân' địa phương, các Bí thư, Chủ tịch tỉnh có mạng lưới sân sau bám rễ sâu, dọn chỗ cho dàn lãnh đạo mới trẻ hơn và trung thành với Trung ương.",
     significance: "Xóa sổ chướng ngại vật về con người trước khi đập bỏ cấu trúc.",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* 4 Broken Economic Engines Data                                     */
-/* ------------------------------------------------------------------ */
 
 const BROKEN_ENGINES = [
   {
@@ -135,10 +126,6 @@ const BROKEN_ENGINES = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
-/* 3 Deep Strategic Objectives Data                                   */
-/* ------------------------------------------------------------------ */
-
 const THREE_OBJECTIVES = [
   {
     num: "1",
@@ -154,7 +141,7 @@ const THREE_OBJECTIVES = [
   },
   {
     num: "3",
-    title: "Siết Chặt Tuyệt Đối Nguồn Thu & Chống Thất Thoát",
+    title: "Siết Chặt Nguồn Thu & Chống Thất Thoát",
     desc: "Trong cơn khát tiền mặt, mọi sự bớt xén của 'sứ quân' bị loại bỏ hoàn toàn. Thuế khoán tiểu thương, hóa đơn điện tử máy tính tiền và thuế đất được gom thẳng về tài khoản kho bạc trung ương.",
     tag: "Tập quyền Tài khóa",
   },
@@ -207,27 +194,21 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
       topicLabel="Cải cách Thể chế & Kinh tế Chính trị"
       readTime="20 phút đọc"
     >
-        {/* ============================================================ */}
-        {/* HERO BANNER & 3 CORE QUESTIONS                               */}
-        {/* ============================================================ */}
         <ArticleEpigraph
           kicker="Khảo Luận Đại Phẫu Thể Chế 1.7.2025"
-          icon={SparklesIcon}
+          icon={ScaleIcon}
           themeColor="amber"
           sourceUrl="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
           sourceLabel="Bài viết gốc trên VietTalk Substack"
           quote="“Muốn biết chuyện gì đã, đang và sẽ xảy ra trong ít nhất là 5–10 năm tới với chính đất nước không? Vậy thì đừng bỏ qua bài viết này, mày sẽ hối hận nếu lướt qua đấy. Ngày 1.7.2025 là ngày 'Phép Vua' chính thức kết liễu 'Lệ Làng' sau một ngàn năm vật lộn.”"
-          author="Tác giả: Bocchi981 • Diễn đàn r/VietTalk"
+          author="Tác giả: Bocchi981 | Diễn đàn r/VietTalk"
           date="Xuất bản: 2 Tháng 7, 2025"
         />
 
-        {/* ============================================================ */}
-        {/* SECTION 1: BƯỚC NGOẶT 1.7.2025                               */}
-        {/* ============================================================ */}
         <ArticleSection
           id="tong-quan-1-7-2025"
           badge="Phần 1: Khởi nguồn Thể chế"
-          icon={SparklesIcon}
+          icon={ScaleIcon}
           title="Cuộc Tập Trung Quyền Lực Theo Chiều Dọc Chưa Từng Có"
           subtitle="Trước khi tin vào những lời hoa mỹ về 'Kỷ nguyên vươn mình', hãy tự vấn 3 câu hỏi sống còn"
           themeColor="amber"
@@ -249,7 +230,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </ArticleCard>
 
               <ArticleCard variant="blue" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-blue-400">3. Siêu tốc hay Giòn tan?</div>
+                <div className="text-xs font-mono font-bold text-sky-700 dark:text-sky-400">3. Siêu tốc hay Giòn tan?</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Khi thay thế bộ máy trì trệ bằng hệ thống tập quyền công nghệ cao, chúng ta nhận được chính quyền hiệu quả hay một <strong>cỗ máy mong manh dễ gãy domino</strong> trước khủng hoảng?
                 </p>
@@ -267,7 +248,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             <ArticleImage
               src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/fig-02.png"
               alt="Vô hiệu hóa các sứ quân địa phương"
-              caption="Hình 2: Sáp nhập các tỉnh thành — Gom quyền lực về một đầu mối duy nhất hướng thẳng về Trung ương."
+              caption="Hình 2: Sáp nhập các tỉnh thành: gom quyền lực về một đầu mối duy nhất hướng thẳng về Trung ương."
             />
 
             <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Đòn quyết định mang tính cấu trúc">
@@ -276,9 +257,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 2: VÌ SAO BÂY GIỜ MỚI LÀM? CÔNG NGHỆ                  */}
-        {/* ============================================================ */}
         <ArticleSection
           id="vi-sao-bay-gio"
           badge="Phần 2: Vũ khí Công nghệ"
@@ -294,16 +272,16 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
 
             <ArticleImage
               src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/fig-03.png"
-              alt="Công nghệ giám sát toàn diện"
-              caption="Hình 3: Khi mọi biến động nhân khẩu và dòng tiền được số hóa — 'Lệ Làng' chính thức không còn đất dung thân."
+              alt="Công nghệ giám sát số hóa"
+              caption="Hình 3: Khi mọi biến động nhân khẩu và dòng tiền được số hóa, 'Lệ Làng' chính thức không còn đất dung thân."
             />
 
             <ArticleQuote
-              context="Bản chất của cuộc cách mạng thể chế"
-              quote="“Lệ làng không còn đất sống khi mọi giao dịch, mọi biến động đều được số hóa và kiểm soát bởi một hệ thống duy nhất. Bản chất của cuộc đại phẫu này nhằm hiện thực hóa giấc mơ ngàn năm của mọi nhà nước: Xây dựng một bộ máy tập quyền tuyệt đối, nơi 'phép vua' không chỉ thắng mà còn xóa sổ hoàn toàn 'lệ làng'.”"
+              context="Mục tiêu của cuộc cải cách thể chế"
+              quote="“Lệ làng không còn đất sống khi mọi giao dịch, mọi biến động đều được số hóa và kiểm soát bởi một hệ thống duy nhất. Cuộc đại cải cách này nhằm hiện thực hóa giấc mơ ngàn năm của mọi nhà nước: dựng nên một bộ máy tập quyền cao độ, nơi 'phép vua' thắng thế và xóa sổ luôn 'lệ làng'.”"
               onCopy={() =>
                 handleCopyText(
-                  "“Lệ làng không còn đất sống khi mọi giao dịch, mọi biến động đều được số hóa... Xây dựng một bộ máy tập quyền tuyệt đối, nơi 'phép vua' không chỉ thắng mà còn xóa sổ hoàn toàn 'lệ làng'.” — Bocchi981",
+                  "“Lệ làng không còn đất sống khi mọi giao dịch, mọi biến động đều được số hóa... Dựng nên một bộ máy tập quyền cao độ, nơi 'phép vua' thắng thế và xóa sổ luôn 'lệ làng'.” (Bocchi981)",
                   "quote-king-law"
                 )
               }
@@ -312,9 +290,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 3: TIỀN LỆ QUỐC TẾ                                   */}
-        {/* ============================================================ */}
         <ArticleSection
           id="tien-le-the-gioi"
           badge="Phần 3: Đối chiếu Quốc tế"
@@ -330,7 +305,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-4">
               <div className="rounded-xl border border-blue-200/90 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">DK · Đan Mạch (2007)</div>
+                <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">DK (Đan Mạch, 2007)</div>
                 <div className="text-xs font-bold text-foreground">Cải cách Kommunalreformen</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Xóa bỏ 13 hạt, giảm đô thị từ 271 xuống 98 theo nguyên lý &ldquo;kinh tế quy mô&rdquo; (economies of scale) để cung cấp dịch vụ công hiệu quả hơn.
@@ -338,7 +313,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </div>
 
               <div className="rounded-xl border border-amber-200/90 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-800 dark:text-amber-400">JP · Nhật Bản (1999-2010)</div>
+                <div className="text-xs font-mono font-bold text-amber-800 dark:text-amber-400">JP (Nhật Bản, 1999-2010)</div>
                 <div className="text-xs font-bold text-foreground">Sáp nhập Thời kỳ Bình Thành (Heisei)</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Giảm từ 3.232 xuống 1.727 đô thị do già hóa dân số và khủng hoảng ngân sách địa phương, nhưng trải qua hơn 10 năm tham vấn dân chủ rộng rãi.
@@ -346,10 +321,10 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </div>
 
               <div className="rounded-xl border border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-rose-700 dark:text-rose-400">GR · Hy Lạp (2011)</div>
+                <div className="text-xs font-mono font-bold text-rose-700 dark:text-rose-400">GR (Hy Lạp, 2011)</div>
                 <div className="text-xs font-bold text-foreground">Chương trình Kallikratis</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Cắt giảm tàn bạo từ 1.034 xuống 325 đô thị sau khủng hoảng nợ công kinh hoàng. Áp đặt từ trên xuống để cứu vãn nền tài chính kiệt quệ — gần giống Việt Nam nhất.
+                  Cắt giảm tàn bạo từ 1.034 xuống 325 đô thị sau khủng hoảng nợ công kinh hoàng. Áp đặt từ trên xuống để cứu vãn nền tài chính kiệt quệ (gần giống Việt Nam nhất).
                 </p>
               </div>
             </div>
@@ -357,14 +332,11 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             <ArticleImage
               src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/fig-04.png"
               alt="Tiền lệ sáp nhập quốc tế"
-              caption="Hình 4: Các tiền lệ cải cách hành chính quốc tế — Từ tối ưu hóa phúc lợi đến liệu pháp sốc tài khóa."
+              caption="Hình 4: Các tiền lệ cải cách hành chính quốc tế: từ cắt gọn chi phí phúc lợi đến liệu pháp sốc tài khóa."
             />
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 4: 4 GIAI ĐOẠN CHUẨN BỊ SUỐT MỘT THẬP KỶ            */}
-        {/* ============================================================ */}
         <ArticleSection
           id="4-giai-doan-chuan-bi"
           badge="Phần 4: Kế hoạch Ngầm"
@@ -399,7 +371,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                         : "border-border/80 bg-background/80 hover:bg-accent text-muted-foreground"
                     )}
                   >
-                    <div className={cn("text-[10px] font-mono", activeStage === idx ? "text-amber-900 dark:text-amber-400 font-bold" : "text-muted-foreground")}>{stg.time}</div>
+                    <div className={cn("text-micro font-mono", activeStage === idx ? "text-amber-900 dark:text-amber-400 font-bold" : "text-muted-foreground")}>{stg.time}</div>
                     <div className="text-xs font-bold text-foreground truncate">{stg.stage}</div>
                   </button>
                 ))}
@@ -441,9 +413,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 5: 4 ĐỘNG CƠ CẠN XĂNG & QUẢ BOM NỢ                   */}
-        {/* ============================================================ */}
         <ArticleSection
           id="4-dong-co-can-xang"
           badge="Phần 5: Khủng hoảng Dòng tiền"
@@ -466,7 +435,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                 >
                   <div className="flex items-center justify-between">
                     <div className="text-xs font-mono font-bold text-foreground">{eng.title}</div>
-                    <Badge variant="outline" className="text-[10px] font-mono">
+                    <Badge variant="outline" className="text-micro font-mono">
                       {eng.status}
                     </Badge>
                   </div>
@@ -496,9 +465,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 6: 3 MỤC TIÊU THỰC SỰ SÂU & TÀN KHỐC                 */}
-        {/* ============================================================ */}
         <ArticleSection
           id="3-muc-tieu-thuc-su"
           badge="Phần 6: Thực chất Tài chính"
@@ -509,7 +475,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Khi đặt hành động sáp nhập tỉnh vào bức tranh tài khóa nguy kịch, đây không phải là một sự lựa chọn cải cách êm đềm, mà là <strong>một cuộc giải phẫu khẩn cấp trên bàn mổ</strong>:
+              Đặt vụ sáp nhập tỉnh cạnh tình hình tài khóa nguy kịch, đây rõ ràng là <strong>một ca mổ khẩn cấp trên bàn mổ</strong>, khó mà gọi là đợt cải cách êm đềm:
             </ArticleParagraph>
 
             <div className="space-y-3.5 my-4">
@@ -525,7 +491,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                       </span>
                       <div className="text-sm font-bold text-foreground">{obj.title}</div>
                     </div>
-                    <Badge variant="outline" className="text-[10px] font-mono text-amber-900 border-amber-300 dark:text-amber-400 dark:border-amber-500/30">
+                    <Badge variant="outline" className="text-micro font-mono text-amber-900 border-amber-300 dark:text-amber-400 dark:border-amber-500/30">
                       {obj.tag}
                     </Badge>
                   </div>
@@ -544,9 +510,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 7: TỐC ĐỘ TRUYỀN LỆNH & CƯỜNG ĐỘ KIỂM SOÁT            */}
-        {/* ============================================================ */}
         <ArticleSection
           id="toc-do-va-kiem-soat"
           badge="Phần 7: Cơ chế Vận hành"
@@ -585,9 +548,6 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 8: TÁI CẤU TRÚC NHÂN SỰ & BÀN CỜ HỌ TÔ                */}
-        {/* ============================================================ */}
         <ArticleSection
           id="ban-co-nhan-su"
           badge="Phần 8: Quyền lực Thượng tầng"
@@ -598,24 +558,21 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Danh sách các Bí thư, Chủ tịch mới được chỉ định vào các &ldquo;siêu tỉnh&rdquo; là kết quả của quá trình thanh lọc cực kỳ kỹ lưỡng: Những người được tin tưởng tuyệt đối về lòng trung thành và năng lực thực thi thiết quân luật hành chính.
+              Danh sách các Bí thư, Chủ tịch mới được chỉ định vào các &ldquo;siêu tỉnh&rdquo; là kết quả của quá trình thanh lọc kỹ lưỡng: những người được tin tưởng về lòng trung thành và năng lực thực thi thiết quân luật hành chính.
             </ArticleParagraph>
 
             <ArticleParagraph>
-              Một nhà đầu tư công nghệ tỷ đô từ Mỹ hay châu Âu sẽ muốn làm việc với một <strong>&ldquo;Siêu Bí thư&rdquo; có toàn quyền quyết định</strong> hơn là phải vượt qua hàng chục cửa ải quan liêu ở các tỉnh lẻ. Đồng thời, việc dôi dư nhân sự sau sáp nhập là cơ hội vàng để loại bỏ những cán bộ không cùng phe nhóm ra khỏi hệ thống một cách &ldquo;hợp quy trình&rdquo;.
+              Một nhà đầu tư công nghệ tỷ đô từ Mỹ hay châu Âu sẽ muốn làm việc với một <strong>&ldquo;Siêu Bí thư&rdquo; có toàn quyền quyết định</strong> hơn là phải vượt qua hàng chục cửa ải quan liêu ở các tỉnh lẻ. Đồng thời, việc dôi dư nhân sự sau sáp nhập là thời cơ thuận lợi để loại bỏ những cán bộ không cùng phe nhóm ra khỏi hệ thống một cách &ldquo;hợp quy trình&rdquo;.
             </ArticleParagraph>
 
             <ArticleImage
               src="/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/fig-11.png"
               alt="Sàng lọc nhân sự cấp cao"
-              caption="Hình 11: Bàn cờ quyền lực được tái thiết lập toàn diện dưới sự chỉ huy của Ban tổ chức Trung ương."
+              caption="Hình 11: Bàn cờ quyền lực được xếp lại từ gốc dưới sự chỉ huy của Ban tổ chức Trung ương."
             />
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 9: CANH BẠC F1 & HIỆU ỨNG SỤP ĐỔ DOMINO              */}
-        {/* ============================================================ */}
         <ArticleSection
           id="canh-bac-f1-va-rui-ro"
           badge="Phần 9: Điểm Yếu Chết Người"
@@ -660,15 +617,12 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 10: 'ĐÁM MA' CỰU SỨ QUÂN & CÂU HỎI TƯƠNG LAI          */}
-        {/* ============================================================ */}
         <ArticleSection
           id="cau-hoi-cuoi-cung"
           badge="Phần 10: Tổng kết & Dự phóng"
           icon={HistoryIcon}
           title="Đám Ma Của Bọn Bị Loại Khỏi Cuộc Chơi & Câu Hỏi Cho Tương Lai"
-          subtitle="Hàng trăm ngàn quan chức mất ghế không tan vào không khí — Họ là những bóng ma ngầm đe dọa bộ máy mới"
+          subtitle="Hàng trăm ngàn quan chức mất ghế không tan vào không khí: họ là những bóng ma ngầm đe dọa bộ máy mới"
           themeColor="amber"
         >
           <div className="space-y-4">
@@ -681,7 +635,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               quote="“Sau khi cỗ máy mới này được hình thành, nó sẽ được dùng để làm gì tiếp theo? Cuộc thanh lý tài sản sẽ diễn ra khốc liệt như thế nào? Dòng vốn mới sẽ được rót vào đâu và ai sẽ thực sự kiểm soát nó? Kẻ chơi cờ sẽ đi nước tiếp theo nào trên bàn cờ đã được dọn dẹp sạch sẽ này?”"
               onCopy={() =>
                 handleCopyText(
-                  "“Sau khi cỗ máy mới này được hình thành, nó sẽ được dùng để làm gì tiếp theo? Cuộc thanh lý tài sản sẽ diễn ra như thế nào? Kẻ chơi cờ sẽ đi nước tiếp theo nào trên bàn cờ đã dọn dẹp sạch sẽ này?” — Bocchi981",
+                  "“Sau khi cỗ máy mới này được hình thành, nó sẽ được dùng để làm gì tiếp theo? Cuộc thanh lý tài sản sẽ diễn ra như thế nào? Kẻ chơi cờ sẽ đi nước tiếp theo nào trên bàn cờ đã dọn dẹp sạch sẽ này?” (Bocchi981)",
                   "quote-future-questions"
                 )
               }
@@ -692,7 +646,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             <div className="my-6 space-y-4">
               <div className="rounded-2xl border border-amber-200/90 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3 shadow-2xs">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-900 dark:text-amber-400 uppercase">
-                  <VoteIcon className="size-4 text-amber-800 dark:text-amber-400" /> Thăm dò 1: Động Lực Cốt Lõi Của Đại Phẫu 1.7.2025
+                  <VoteIcon className="size-4 text-amber-800 dark:text-amber-400" /> Thăm dò 1: Động Lực Chính Của Đợt Sáp Nhập 1.7.2025
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
                   Theo bạn, nguyên nhân căn cốt nhất thúc đẩy cuộc sáp nhập hành chính chưa từng có này là gì?
@@ -700,7 +654,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                 <div className="space-y-2 pt-1">
                   {[
                     "Khủng hoảng ngân sách và nhu cầu cấp bách phải tái cấu trúc nợ, thanh lý tài sản đất đai",
-                    "Thâu tóm quyền lực tuyệt đối về Trung ương, xóa bỏ hoàn toàn nạn sứ quân cát cứ địa phương",
+                    "Gom quyền lực về Trung ương, xóa nạn sứ quân cát cứ địa phương",
                     "Dọn đường thu hút vốn đại dự án FDI công nghệ cao và logistics liên tỉnh",
                   ].map((opt, idx) => {
                     const total = poll1Counts.reduce((a, b) => a + b, 0);
@@ -740,7 +694,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </div>
 
               <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-400 uppercase">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-sky-700 dark:text-sky-400 uppercase">
                   <VoteIcon className="size-4" /> Thăm dò 2: Dự Báo Rủi Ro Trong 5 Năm Tới
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
@@ -777,7 +731,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                         <div className="relative flex items-center justify-between z-10">
                           <span>{opt}</span>
                           {poll2Vote !== null && (
-                            <span className="font-mono text-xs font-bold text-blue-400 shrink-0 ml-2">
+                            <span className="font-mono text-xs font-bold text-sky-700 dark:text-sky-400 shrink-0 ml-2">
                               {pct}% ({poll2Counts[idx].toLocaleString()})
                             </span>
                           )}

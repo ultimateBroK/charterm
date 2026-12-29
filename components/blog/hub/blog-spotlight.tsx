@@ -160,7 +160,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
 
   if (!activePost) return null;
 
-  const folioNumber = String(safeIndex + 1).padStart(2, "0");
+  const folioNumber = String(safeIndex + 1);
 
   const coverVars = {
     "--cover-dominant": palette.dominant,
@@ -203,7 +203,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
         <div className={cn("relative overflow-hidden rounded-2xl", FROSTED_CARD_SURFACE)}>
           {/* Horizontal 2-Column 50/50 Widescreen Banner Stage */}
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch lg:min-h-[384px] lg:h-[432px] xl:h-[456px]">
-          {/* Left 6 Cols — Framed Cover Artwork Plate */}
+          {/* Left 6 cols: framed cover artwork plate */}
           <div className="lg:col-span-6 p-[12px] pb-[8px] sm:p-6 lg:p-[24px] lg:pr-[12px] flex items-center lg:h-full lg:min-h-0">
             <div
               ref={plateRef}
@@ -265,7 +265,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                         PLATE {folioNumber}
                       </span>
                       <span className="font-mono text-micro tabular-nums text-muted-foreground">
-                        {activePost.categoryName} · {activePost.readTime}
+                        {activePost.categoryName} ({activePost.readTime})
                       </span>
                     </Link>
                   )}
@@ -275,7 +275,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
             </div>
           </div>
 
-          {/* Right 6 Cols — Editorial Headline, Excerpt, Stats & CTA */}
+          {/* Right 6 cols: editorial headline, excerpt, stats and CTA */}
           <article className="blog-spotlight-copy lg:col-span-6 relative flex flex-col justify-between h-[332px] sm:h-[348px] lg:h-full min-h-0 overflow-hidden">
             <div className="relative z-10 flex-1 min-h-0 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
@@ -288,7 +288,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                   className="relative flex flex-col justify-center h-full min-h-0 gap-2.5 sm:gap-3"
                 >
                   <div className="ps-(--copy-inset) space-y-[4px] sm:space-y-2 py-0.5 min-w-0">
-                    <div className="flex flex-nowrap items-center gap-x-[5px] sm:gap-x-2 font-mono text-micro tabular-nums text-muted-foreground min-w-0">
+                    <div className="flex flex-nowrap items-center gap-x-2 sm:gap-x-2.5 font-mono text-micro tabular-nums text-muted-foreground min-w-0">
                       <span
                         className={cn(
                           "font-medium truncate min-w-0",
@@ -297,7 +297,6 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                       >
                         {activePost.categoryName}
                       </span>
-                      <span aria-hidden="true" className="shrink-0">·</span>
                       <span className="shrink-0 whitespace-nowrap">{activePost.readTime}</span>
                     </div>
 
@@ -339,11 +338,11 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
 
             {/* Bottom Colophon Row */}
             <div className="relative z-10 flex items-center justify-between gap-3 ms-(--copy-inset) pt-[8px] sm:pt-3 border-t border-border-subtle shrink-0">
-            <div className="min-w-0 flex-1 truncate text-micro font-mono tabular-nums text-muted-foreground">
-              <span className="font-sans font-medium text-body text-foreground">
+            <div className="min-w-0 flex-1 flex items-baseline gap-x-2 truncate text-micro font-mono tabular-nums text-muted-foreground">
+              <span className="font-sans font-medium text-body text-foreground truncate">
                 {activePost.author.name}
               </span>
-              <span className="hidden sm:inline"> · {activePost.date}</span>
+              <span className="hidden sm:inline shrink-0">{activePost.date}</span>
             </div>
 
             <Link

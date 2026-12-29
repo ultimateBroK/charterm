@@ -41,26 +41,23 @@ export function Part1MaTranCongLyVaHienTruong() {
 
   return (
     <>
-      {/* ========================================================================= */}
-      {/* SECTION 1: Lời Nói Đầu & Ma Trận Công Lý */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="loi-noi-dau-ma-tran-cong-ly"
         title="Lời Nói Đầu & Ma Trận 'Công Lý' Trong Thể Chế Rule By Law"
-        subtitle="Đặt vụ án vào bức tranh phân tầng quyền lực nơi luật pháp vận hành theo quy tắc 'rule by law' thay vì 'rule of law'."
+        subtitle="Vụ án nằm ở đâu trong trật tự quyền lực vận hành theo 'rule by law' thay vì 'rule of law'."
         icon={ScaleIcon}
       >
         <ArticleQuote
           quote="Nếu đã muốn bê lên VTV thì phải chụp đủ cả bài, đừng cắt đại 1 đoạn làm mẫu thế lực thù địch, phản động."
-          context="Bocchi981 • Tác giả khảo cứu r/VietTalk"
+          context="Bocchi981, tác giả khảo cứu r/VietTalk"
         />
 
         <ArticleParagraph>
-          Người ta nói rằng Nữ thần công lý (<em>Justitia</em>) là một người đàn bà bị mù, cầm chiếc cân để phân định thiện ác, lẽ phải và mang chiếc khăn bịt mắt để không nhìn thấy bị cáo thuộc loại giàu nghèo, sang hèn thế nào nhằm phân xử công bằng.
+          Người ta nói Nữ thần công lý (<em>Justitia</em>) là người đàn bà bị mù, tay cầm cân phân định thiện ác. Chiếc khăn bịt mắt giúp bà không thấy bị cáo giàu nghèo hay sang hèn để xử cho công bằng.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Nhưng hãy tự hỏi: <strong>Có chắc chiếc khăn đó không phải là một đạo cụ sân khấu?</strong> Làm sao dám chắc bên dưới lớp vải trắng không phải là một đôi mắt ti hí, tính toán xem bên nào đặt cục vàng nặng hơn để nghiêng cán cân về phía đồng tiền và quyền lực?
+          Nhưng hãy tự hỏi: <strong>Có chắc chiếc khăn đó không phải đạo cụ sân khấu?</strong> Ai dám bảo dưới lớp vải trắng không phải đôi mắt ti hí đang cân xem bên nào đặt cục vàng nặng hơn, rồi nghiêng cán cân về phía đồng tiền và quyền lực?
         </ArticleParagraph>
 
         {/* Ma Trận So Sánh Rule of Law vs Rule by Law */}
@@ -73,7 +70,7 @@ export function Part1MaTranCongLyVaHienTruong() {
             </div>
             <h4 className="font-bold text-base sm:text-lg text-foreground mb-2">Phương Tây & Nền Dân Chủ</h4>
             <p className="text-sm sm:text-[15px] text-foreground/80 leading-relaxed">
-              Luật pháp đứng trên mọi cá nhân. Dù có cuộc chiến đốt tiền thuê luật sư và truyền thông của các tập đoàn tài phiệt, nhưng nền tư pháp độc lập, báo chí tự do và quyền giám sát của cử tri vẫn duy trì giới hạn răn đe không thể vượt qua.
+              Luật pháp đứng trên mọi cá nhân. Tài phiệt vẫn có thể đốt tiền thuê luật sư và truyền thông, nhưng tư pháp độc lập, báo chí tự do và quyền giám sát của cử tri giữ nguyên lằn ranh răn đe.
             </p>
           </Card>
 
@@ -85,7 +82,7 @@ export function Part1MaTranCongLyVaHienTruong() {
             </div>
             <h4 className="font-bold text-base sm:text-lg text-foreground mb-2">Độc Đảng & Vùng Cấm Quyền Lực</h4>
             <p className="text-sm sm:text-[15px] text-foreground/80 leading-relaxed">
-              Luật pháp biến thành công cụ cai trị. Hồ sơ bị ngâm giấm, điều tra viên làm sai lệch chứng cứ, Viện Kiểm sát phê chuẩn theo chỉ đạo, Thẩm phán xử theo <em>Án bỏ túi</em> (Pre-determined verdict) từ Đảng ủy, còn luật sư chỉ biết mớm lời ép nhận tội.
+              Luật pháp trở thành công cụ cai trị. Cơ quan chức năng ngâm hồ sơ, điều tra viên bẻ cong chứng cứ, Viện Kiểm sát phê chuẩn theo chỉ đạo. Thẩm phán xử theo <em>án bỏ túi</em> từ Đảng ủy, còn luật sư chỉ mớm lời ép nhận tội.
             </p>
           </Card>
         </div>
@@ -106,7 +103,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               onClick={() => setSelectedCaseTab("ly-cuong")}
               className="text-xs sm:text-sm font-semibold"
             >
-              CN · Vụ Lý Cương (Trung Quốc 2010)
+              CN: Vụ Lý Cương (Trung Quốc 2010)
             </Button>
             <Button
               size="sm"
@@ -114,7 +111,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               onClick={() => setSelectedCaseTab("red-bull")}
               className="text-xs sm:text-sm font-semibold"
             >
-              TH · Vụ Thái tử Red Bull (Thái Lan 2012)
+              TH: Vụ Thái tử Red Bull (Thái Lan 2012)
             </Button>
             <Button
               size="sm"
@@ -122,7 +119,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               onClick={() => setSelectedCaseTab("chaebol")}
               className="text-xs sm:text-sm font-semibold"
             >
-              KR · Cậu ấm Chaebol (Hàn Quốc)
+              KR: Cậu ấm Chaebol (Hàn Quốc)
             </Button>
           </div>
 
@@ -139,7 +136,7 @@ export function Part1MaTranCongLyVaHienTruong() {
                   <Badge variant="destructive" className="text-xs">Bài học: Thí chốt giữ tính chính danh</Badge>
                 </div>
                 <p>
-                  Vụ &quot;Bố tao là Lý Cương&quot; (2010): Phó GĐ Công an TP Bảo Định phải lên truyền hình khóc lóc xin lỗi và bị cách chức biến khỏi ngành. Thằng con trai bị tống giam 6 năm tù. Bắc Kinh chọn cách trừng trị nghiêm khắc hai cha con để bảo toàn tính chính danh của chế độ trước cơn phẫn nộ của dư luận.
+                  Vụ &quot;Bố tao là Lý Cương&quot; (2010): Phó GĐ Công an TP Bảo Định phải lên truyền hình khóc lóc xin lỗi rồi bị cách chức khỏi ngành. Con trai ông ta lãnh án 6 năm tù. Bắc Kinh trừng trị thẳng tay cả hai cha con để giữ tính chính danh của chế độ trước cơn giận dư luận.
                 </p>
               </motion.div>
             )}
@@ -156,7 +153,7 @@ export function Part1MaTranCongLyVaHienTruong() {
                   <Badge variant="destructive" className="text-xs">Bài học: Dùng tiền mua chuộc & Bùng nổ biểu tình</Badge>
                 </div>
                 <p>
-                  Vụ Vorayuth Yoovidhya (Gia tộc Red Bull): Lái Ferrari đâm chết cảnh sát năm 2012, dùng tiền ngâm án suốt 8-10 năm và mua chuộc công tố viên làm sai lệch tốc độ. Hậu quả là phong trào <em>#BoycottRedBull</em> bùng nổ, châm ngòi cho các cuộc biểu tình lịch sử của giới trẻ Thái Lan chống lại chính phủ quân sự. Cựu Phó Tổng chưởng lý sau đó phải nhận án tù vì tội làm giả hồ sơ.
+                  Vụ Vorayuth Yoovidhya (gia tộc Red Bull): Năm 2012, cậu ấm này lái Ferrari đâm chết cảnh sát, rồi dùng tiền ngâm án 8-10 năm và mua chuộc công tố viên làm sai lệch tốc độ. Phong trào <em>#BoycottRedBull</em> bùng nổ, châm ngòi cho các cuộc biểu tình lớn của giới trẻ Thái Lan chống chính phủ quân sự. Cựu Phó Tổng chưởng lý sau đó lãnh án tù vì tội làm giả hồ sơ.
                 </p>
               </motion.div>
             )}
@@ -173,7 +170,7 @@ export function Part1MaTranCongLyVaHienTruong() {
                   <Badge variant="destructive" className="text-xs">Bài học: Tư pháp độc lập & Sức mạnh truyền thông</Badge>
                 </div>
                 <p>
-                  Dù đám luật sư Chaebol có giỏi cỡ nào, trước sự soi xét của phe đối lập và báo chí độc lập, các cậu ấm cô chiêu lái xe say rượu/ma túy gây tai nạn vẫn phải cúi đầu xin lỗi trước ống kính và đi tù giam nghiêm ngặt.
+                  Luật sư Chaebol có giỏi cỡ nào cũng không lấp nổi sự soi xét của phe đối lập và báo chí độc lập. Khi lái xe say rượu hoặc dính ma túy gây tai nạn, các cậu ấm cô chiêu vẫn phải cúi đầu xin lỗi trước ống kính rồi đi tù.
                 </p>
               </motion.div>
             )}
@@ -181,9 +178,6 @@ export function Part1MaTranCongLyVaHienTruong() {
         </ArticleCard>
       </ArticleSection>
 
-      {/* ========================================================================= */}
-      {/* SECTION 2: Diễn Biến Tai Nạn Ngày 30/5/2025 */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="dien-bien-tai-nan-30-5-2025"
         title="Diễn Biến Vụ Tai Nạn Kinh Hoàng Ngày 30/5/2025 Trên Phố Nguyễn Huy Tự"
@@ -191,13 +185,13 @@ export function Part1MaTranCongLyVaHienTruong() {
         icon={CarIcon}
       >
         <ArticleParagraph>
-          Đường Nguyễn Huy Tự (quận Hai Bà Trưng, Hà Nội) có chiều dài vỏn vẹn 280m, chiều rộng khoảng 6m. Tuyến đường này thường xuyên bị thu hẹp lòng đường do ô tô đỗ một bên, lòng đường thực tế lưu thông chỉ còn khoảng 3.5m đến 4m.
+          Đường Nguyễn Huy Tự (quận Hai Bà Trưng, Hà Nội) dài vỏn vẹn 280m, rộng khoảng 6m. Ô tô đỗ kín một bên khiến lòng đường thực tế cho xe chạy chỉ còn 3.5m đến 4m.
         </ArticleParagraph>
 
         <div className="my-6 space-y-4">
           <ArticleCallout variant="danger" title="Thời điểm và cơ chế va chạm lúc 13h10 - 13h15 ngày 30/5/2025">
             <p className="text-sm sm:text-base leading-relaxed">
-              Hai bố con ông Đỗ Việt Hùng và con gái Đỗ Ngọc Phương Thùy (Mina, sinh năm 2007) đang di chuyển đúng làn đường trên xe máy Honda SH (BKS 29-D1-567.66). Bất ngờ, chiếc BMW iW3 (BKS 30H-369.09) do Nguyễn Sỹ Cương cầm lái lao sang phần đường ngược chiều với vận tốc ước tính 70-80 km/h, đâm trực diện xe máy rồi găm thẳng vào gốc cây số 55.
+              Ông Đỗ Việt Hùng chở con gái Đỗ Ngọc Phương Thùy (Mina, sinh năm 2007) đi đúng làn trên xe máy Honda SH (BKS 29-D1-567.66). Chiếc BMW iW3 (BKS 30H-369.09) do Nguyễn Sỹ Cương cầm lái bất ngờ lao sang làn ngược chiều với tốc độ ước tính 70-80 km/h. Xe đâm trực diện chiếc SH rồi găm thẳng vào gốc cây số 55.
             </p>
           </ArticleCallout>
         </div>
@@ -208,14 +202,14 @@ export function Part1MaTranCongLyVaHienTruong() {
           caption="Hiện trường thảm khốc tại gốc cây số 55: Chiếc xe BMW biến dạng đầu, xe SH bị quăng xa"
         />
 
-        {/* Phân Tích Giải Phẫu Học & Động Năng Y Khoa */}
+        {/* Phân tích động năng và thương tích y khoa */}
         <h3 className="text-lg sm:text-xl font-bold text-foreground mt-8 mb-3 flex items-center gap-2">
           <HeartPulseIcon className="size-5 text-red-500" />
-          Giải Mã Động Năng & Thương Tích Tàn Khốc Của Nạn Nhân
+          Động Năng Va Chạm & Thương Tích Của Nạn Nhân
         </h3>
 
         <ArticleParagraph>
-          Trong cơ học va chạm, người ngồi sau xe máy luôn chịu rủi ro lớn nhất: không có điểm tì che chắn, bị khuất tầm nhìn và hấp thụ toàn bộ xung lực tại điểm va chạm đầu tiên (Point of Impact). Cơ thể em Mina bị kẹp trong thế &quot;bánh mì kẹp thịt&quot; giữa đầu xe BMW nặng 2.2 tấn bằng thép đúc và thân cây cổ thụ số 55.
+          Trong cơ học va chạm, người ngồi sau xe máy luôn lãnh đủ rủi ro: không có điểm tì, khuất tầm nhìn và chịu toàn bộ xung lực tại điểm va chạm đầu tiên (Point of Impact). Cơ thể em Mina bị ép chặt như nhân bánh mì giữa đầu xe BMW nặng 2.2 tấn bằng thép đúc và thân cây cổ thụ số 55.
         </ArticleParagraph>
 
         <ArticleImage
@@ -231,12 +225,12 @@ export function Part1MaTranCongLyVaHienTruong() {
               Chẩn đoán y khoa Bệnh viện 108 (Mina - 18 tuổi)
             </h4>
             <ul className="text-sm space-y-2 text-foreground/85 list-disc pl-5 leading-relaxed">
-              <li><strong>Sốc chấn thương:</strong> Sốc giảm thể tích máu cấp nghiêm trọng</li>
-              <li><strong>Chấn thương ngực kín:</strong> Gãy xương sườn 7-11 phải, tràn khí màng phổi phải 2/3</li>
-              <li><strong>Tổn thương tạng & chậu:</strong> Vỡ gan độ 3, vỡ khung chậu phức tạp</li>
-              <li><strong>Tổn thương tầng sinh môn:</strong> Mức độ đặc biệt nghiêm trọng</li>
-              <li><strong>Tổn thương chi:</strong> Cắt cụt 1/3 trên đùi phải ngay tại chỗ; gãy hở xương đùi trái</li>
-              <li><strong>Can thiệp:</strong> Phẫu thuật thắt động mạch chậu trong 2 bên, làm hậu môn nhân tạo</li>
+              <li>Sốc chấn thương, sốc giảm thể tích máu cấp nghiêm trọng</li>
+              <li>Chấn thương ngực kín, gãy xương sườn 7-11 phải, tràn khí màng phổi phải 2/3</li>
+              <li>Vỡ gan độ 3 và vỡ khung chậu phức tạp</li>
+              <li>Tổn thương tầng sinh môn đặc biệt nghiêm trọng</li>
+              <li>Cắt cụt 1/3 trên đùi phải ngay tại chỗ, gãy hở xương đùi trái</li>
+              <li>Phải phẫu thuật thắt động mạch chậu trong 2 bên, làm hậu môn nhân tạo</li>
             </ul>
           </Card>
 
@@ -246,11 +240,11 @@ export function Part1MaTranCongLyVaHienTruong() {
               Trạng thái tài xế BMW Nguyễn Sỹ Cương
             </h4>
             <ul className="text-sm space-y-2 text-foreground/85 list-disc pl-5 leading-relaxed">
-              <li><strong>Vùng hấp thụ xung lực:</strong> Khung xe BMW tiêu tán động năng an toàn</li>
-              <li><strong>Khung cabin UHSS & Boron:</strong> Thép siêu cường bảo vệ khoang lái tuyệt đối</li>
-              <li><strong>Hệ thống an toàn:</strong> Túi khí nổ và bộ căng đai khẩn cấp giữ chặt người lái</li>
-              <li><strong>Tình trạng thương tích:</strong> <strong>Hoàn toàn lành lặn, không hề hấn gì</strong></li>
-              <li><strong>Hành vi sau va chạm:</strong> Tự bước ra khỏi xe sau 14 giây trong bộ quần áo sơ mi sọc caro</li>
+              <li>Khung đầu xe BMW có vùng hấp thụ xung lực để tiêu tán động năng</li>
+              <li>Khung cabin thép siêu cường UHSS và Boron giữ nguyên khoang lái</li>
+              <li>Túi khí bung và bộ căng đai khẩn cấp giữ chặt người ngồi trong</li>
+              <li>Tài xế <strong>hoàn toàn lành lặn, không hề hấn gì</strong></li>
+              <li>Tự mở cửa bước ra sau 14 giây trong áo sơ mi sọc caro</li>
             </ul>
           </Card>
         </div>
@@ -262,7 +256,7 @@ export function Part1MaTranCongLyVaHienTruong() {
         />
 
         <ArticleParagraph>
-          Sau 8 ngày kiên cường chống chọi với những cơn đau buốt tận tủy xương và cơ thể vỡ nát hơn 90%, em Mina đã trút hơi thở cuối cùng vào lúc <strong>22 giờ 07 phút ngày 7 tháng 6 năm 2025</strong> — chỉ cách kỳ thi tốt nghiệp THPT và cánh cổng đại học vỏn vẹn hơn 10 ngày.
+          Em Mina cầm cự suốt 8 ngày với cơ thể vỡ nát hơn 90%. Đến <strong>22 giờ 07 phút ngày 7 tháng 6 năm 2025</strong>, em trút hơi thở cuối cùng. Kỳ thi tốt nghiệp THPT và cánh cổng đại học lúc đó chỉ còn cách em hơn 10 ngày.
         </ArticleParagraph>
 
         {/* Thái Độ Của Hung Thủ & Sự Xuất Hiện Của Người Phụ Nữ Ghế Phụ */}
@@ -279,7 +273,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               caption="Nguyễn Sỹ Cương (khoanh đỏ) chống nạnh, chắp tay sau lưng nhìn nạn nhân nằm bất động"
             />
             <p className="text-sm text-foreground/80 leading-relaxed">
-              <strong>Giây thứ 29-31:</strong> Cương bước xuống xe, chống nạnh dửng dưng nhìn người cha ngất xỉu và đứa con gái đứt lìa chân, không hề hô hoán cấp cứu hay gọi 115.
+              Ở giây 29-31, Cương bước xuống xe, chống nạnh nhìn người cha ngất xỉu và cô bé đứt lìa chân. Ông ta không hô hoán cấp cứu, cũng chẳng gọi 115.
             </p>
           </div>
 
@@ -290,7 +284,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               caption="Cương quay lưng bước vội về phía cửa xe để bàn mưu tính kế"
             />
             <p className="text-sm text-foreground/80 leading-relaxed">
-              <strong>Giây thứ 45:</strong> Cương mở cửa ghế lái để trao đổi khẩn cấp với người bên trong. Đầu óc chỉ tập trung tính bài cứu cái ghế và danh tiếng chính trị.
+              Đến giây 45, Cương mở cửa ghế lái trao đổi gấp với người bên trong. Đầu óc ông ta lúc đó dồn vào chuyện cứu cái ghế và danh tiếng chính trị.
             </p>
           </div>
 
@@ -301,7 +295,7 @@ export function Part1MaTranCongLyVaHienTruong() {
               caption="Người phụ nữ mặc áo đen, tóc ngắn bước ra từ ghế phụ rồi nhanh chóng rời khỏi hiện trường"
             />
             <p className="text-sm text-foreground/80 leading-relaxed">
-              <strong>Người phụ nữ ghế phụ:</strong> Bước xuống xe với túi xách rồi vội vã rời khỏi hiện trường. Chi tiết này bị ỉm hoàn toàn trên báo chí truyền thông.
+              Từ ghế phụ, một người phụ nữ cầm túi xách bước ra rồi vội vã rời đi. Báo chí trong nước ỉm nhẹm chi tiết này.
             </p>
           </div>
         </div>
@@ -311,9 +305,9 @@ export function Part1MaTranCongLyVaHienTruong() {
             Theo phân tích nhân dạng và lịch trình ngoại giao Trung ương, người phụ nữ ngồi ghế phụ có kiểu tóc và vóc dáng trùng khớp với <strong>Lâm Thị Phương Thanh</strong> (khi đó là Phó Chánh Văn phòng Thường trực Trung ương Đảng, nay là Bộ trưởng Bộ VHTT-DL).
           </p>
           <ul className="text-sm sm:text-[15px] space-y-2 list-disc pl-5 text-foreground/80 leading-relaxed">
-            <li><strong>Thời điểm 13h15:</strong> Giờ nghỉ trưa kết thúc, các quan chức di chuyển từ nhà riêng/ăn trưa về trụ sở Trung ương Đảng (Ba Đình) cách phố Nguyễn Huy Tự chỉ 10-15 phút ô tô.</li>
-            <li><strong>Khoảng cách di chuyển:</strong> Khoảng cách từ hiện trường tới Trụ sở TW Đảng (4.5km), Văn phòng Quốc hội (4.2km), khu biệt thự Hoàng Diệu / Tây Hồ đều nằm trên trục kết nối giao thông thẳng.</li>
-            <li><strong>Lịch trình ngoại giao ngày 29-30/5/2025:</strong> Văn phòng TW Đảng đang đón tiếp đoàn đại biểu cấp cao Lào (Thongsalith Mangnomek do Lê Hoài Trung tháp tùng).</li>
+            <li>Lúc 13h15 là cuối giờ nghỉ trưa, các quan chức từ nhà riêng hoặc quán ăn quay về trụ sở Trung ương Đảng (Ba Đình), cách phố Nguyễn Huy Tự chỉ 10-15 phút ô tô.</li>
+            <li>Từ hiện trường đi tới Trụ sở TW Đảng (4.5km), Văn phòng Quốc hội (4.2km), hay khu biệt thự Hoàng Diệu / Tây Hồ đều nối thẳng một trục giao thông.</li>
+            <li>Ngày 29-30/5/2025, Văn phòng TW Đảng đón tiếp đoàn đại biểu cấp cao Lào (Thongsalith Mangnomek do Lê Hoài Trung tháp tùng).</li>
           </ul>
         </ArticleCallout>
 

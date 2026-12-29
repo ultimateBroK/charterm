@@ -26,19 +26,16 @@ import { VinhomesFinancialChart } from "../../diagrams/charts/vinhomes-financial
 import { VinfastDebtTimelineChart } from "../../diagrams/charts/vinfast-debt-timeline-chart";
 
 const FIVE_QUESTIONS = [
-  { q: "– Tiền thật đâu?", sub: "Dòng tiền từ hoạt động kinh doanh cốt lõi hay từ phát hành trái phiếu và vay đảo nợ?" },
-  { q: "– Doanh thu thật đâu?", sub: "Bao nhiêu phần trăm bán cho khách hàng cá nhân sòng phẳng, bao nhiêu bán nội bộ (Xanh SM)?" },
-  { q: "– Ai trả nợ?", sub: "Người tiêu dùng, tài xế công nghệ gánh tiền thuê pin hay ngân sách nhà nước đứng ra bảo lãnh?" },
-  { q: "– Dòng tiền có dương không?", sub: "Doanh thu tăng nhưng lỗ ròng và vốn chủ sở hữu âm ngày càng sâu thì tồn tại bằng cách nào?" },
-  { q: "– Tài sản đảm bảo có đủ giá trị không nếu đem bán thanh lý?", sub: "Cổ phiếu định giá trên sàn ngoại hay đống đất dự án pháp lý dở dang khi bị siết nợ?" },
+  { q: "Tiền thật đâu?", sub: "Dòng tiền đến từ việc bán hàng thật hay từ phát hành trái phiếu và vay đảo nợ?" },
+  { q: "Doanh thu thật đâu?", sub: "Bao nhiêu phần trăm bán cho khách hàng cá nhân sòng phẳng, bao nhiêu bán nội bộ (Xanh SM)?" },
+  { q: "Ai trả nợ?", sub: "Người tiêu dùng, tài xế công nghệ gánh tiền thuê pin hay ngân sách nhà nước đứng ra bảo lãnh?" },
+  { q: "Dòng tiền có dương không?", sub: "Doanh thu tăng nhưng lỗ ròng và vốn chủ sở hữu âm ngày càng sâu thì tồn tại bằng cách nào?" },
+  { q: "Tài sản đảm bảo có đủ giá trị không nếu đem bán thanh lý?", sub: "Cổ phiếu định giá trên sàn ngoại hay đống đất dự án pháp lý dở dang khi bị siết nợ?" },
 ];
 
 export function Part4BucTuongNoLangAnLac() {
   return (
     <>
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 9: BỨC TƯỜNG NỢ 2026 & 'BÒ SỮA' VINHOMES            */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="buc-tuong-no-2026-vinhomes"
         title="Vậy Vingroup lấy tiền đâu ra để liên tục bơm cho VinFast? Bức tường nợ 2026 và 'Bò sữa' Vinhomes khô máu"
@@ -84,7 +81,7 @@ export function Part4BucTuongNoLangAnLac() {
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-33.jpg"
           alt="Cơ cấu dư nợ vay của VIC tính đến cuối quý II/2024"
-          caption="Hình 33: Cơ cấu dư nợ vay của VIC tính đến cuối quý II/2024 (Nguồn: Vietcap) — Gần 30% là nợ USD"
+          caption="Hình 33: Cơ cấu dư nợ vay của VIC tính đến cuối quý II/2024 (Nguồn: Vietcap): gần 30% là nợ USD"
         />
 
         <VinfastDebtTimelineChart />
@@ -100,7 +97,7 @@ export function Part4BucTuongNoLangAnLac() {
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-34.png"
           alt="Báo cáo tài chính Vinhomes Q1/2025"
-          caption="Hình 34: Bảng cân đối kế toán Vinhomes Q1/2025 — Nợ ngắn hạn đá sang nợ dài hạn để trì hoãn áp lực đáo hạn"
+          caption="Hình 34: Bảng cân đối kế toán Vinhomes Q1/2025: nợ ngắn hạn đá sang nợ dài hạn để trì hoãn áp lực đáo hạn"
         />
 
         <div className="space-y-2.5 my-3">
@@ -173,9 +170,6 @@ graph TD
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 10: NGỤ NGÔN LÀNG AN LẠC & 5 CÂU HỎI                 */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ngu-ngon-lang-an-lac-5-cau-hoi"
         title="Ngụ ngôn Làng An Lạc & 5 Câu thần chú bẻ gãy mọi trò bịp bợm"
@@ -201,7 +195,7 @@ graph TD
             Những kẻ có học trong làng lập tức lên tiếng: thanh niên bảo <em>&quot;Lệnh không nhắc tên anh Bách, đây là bảo vệ môi trường!&quot;</em>; lão nông thở dài <em>&quot;Bọn nó bỏ tiền ra thì phải có lời, mình chịu thiệt thôi&quot;</em>; gã trí thức phân tích <em>&quot;Nhà thầu nước ngoài đặt điều kiện là để minh bạch thị trường!&quot;</em>.
           </ArticleParagraph>
           <ArticleParagraph className="text-xs sm:text-sm text-foreground/90 italic leading-relaxed">
-            Nhưng <strong>minh bạch trong một quan hệ quyền lực bất bình đẳng chính là công cụ hợp pháp hóa cho sự áp bức</strong> — giống như cai ngục công bố lịch tra tấn hàng ngày rất minh bạch. Dân làng è cổ vay nợ mua thuyền nhựa, con sông bị chặn dòng cá tôm biến mất, phải mua cá nuôi lồng của chính nhà thầu ngoại với giá điện trên trời. Làng An Lạc đã bị bán!
+            Nhưng <strong>minh bạch trong một quan hệ quyền lực bất bình đẳng chính là công cụ hợp pháp hóa cho sự áp bức</strong>, giống như cai ngục công bố lịch tra tấn hàng ngày rất minh bạch. Dân làng è cổ vay nợ mua thuyền nhựa, con sông bị chặn dòng cá tôm biến mất, phải mua cá nuôi lồng của chính nhà thầu ngoại với giá điện trên trời. Làng An Lạc đã bị bán!
           </ArticleParagraph>
         </ArticleCard>
 
@@ -234,7 +228,7 @@ graph TD
             &quot;Lúc đó, không cần ai chống. Cơ chế tự sập.&quot;
           </div>
           <div className="text-xs text-muted-foreground font-mono">
-            Tác giả: <strong>Bocchi981</strong> • Diễn đàn <strong>r/VietTalk</strong>
+            Tác giả: <strong>Bocchi981</strong>, diễn đàn <strong>r/VietTalk</strong>
           </div>
           <div className="pt-2 flex justify-center gap-3">
             <Button

@@ -13,7 +13,6 @@ import {
   GlobeIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   TrendingUpIcon,
 } from "lucide-react";
 import {
@@ -96,10 +95,6 @@ const SECTIONS: BlogSectionItem[] = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Verified Data Constants (tradersyard.com/rules & 2026 disclosures) */
-/* ------------------------------------------------------------------ */
-
 const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   {
     value: "$117.120/năm",
@@ -129,32 +124,32 @@ const DUE_DILIGENCE_ROWS = [
   {
     metric: "Pháp nhân & Đăng ký",
     value: "TradersYard GmbH (FN 543439a)",
-    note: "Vienna, Áo · VAT ATU77254506 · CEO Manuel Sonnleithner",
+    note: "Vienna, Áo, VAT ATU77254506, CEO Manuel Sonnleithner",
   },
   {
     metric: "Quy mô công bố (FX + Futures)",
-    value: "$410.000+ · 25.000+ trader",
+    value: "$410.000+, 25.000+ trader",
     note: "$76 triệu khối lượng thử thách; ~15 nhân sự in-house",
   },
   {
     metric: "On-chain Payout (30 ngày)",
     value: "$65.209 / 39 lệnh",
-    note: "Score 74 (Strong) · 16/30 ngày · max $4.000 · gap 5 ngày",
+    note: "Score 74 (Strong), 16/30 ngày, max $4.000, gap 5 ngày",
   },
   {
     metric: "On-chain Payout (90 ngày)",
     value: "$99.830 / 63 lệnh",
-    note: "Chỉ đo ví on-chain, chưa gồm fiat qua Rise",
+    note: "Chỉ theo dõi ví on-chain, chưa tính khoản chi fiat qua Rise",
   },
   {
     metric: "FundedTrading / Feefo",
-    value: "8,5/10 · 4,4/5 (45 lượt)",
-    note: "Bộ lọc luật công khai trên trang chủ chính thức",
+    value: "8,5/10, 4,4/5 (45 lượt)",
+    note: "Bộ lọc luật được công khai thẳng trên trang chủ",
   },
   {
     metric: "Trustpilot & Tuổi đời Futures",
     value: "Tạm đình chỉ (69 review)",
-    note: "Gỡ điểm do vi phạm và review ảo; Futures chạy từ 01/2026",
+    note: "Đã gỡ điểm vì vi phạm và review ảo; mảng Futures mới chạy từ 01/2026",
   },
 ];
 
@@ -183,7 +178,7 @@ const TY_PLANS: Record<TyPlanId, TyPlanSpec> = {
   standard: {
     id: "standard",
     name: "Futures Standard",
-    tagline: "Phí thấp · Không Consistency khi Funded",
+    tagline: "Phí thấp, Không Consistency khi Funded",
     targetPct: 5,
     eodDdPct: 3,
     step1Consistency: "< 40% (Best Day / Tổng lãi)",
@@ -198,7 +193,7 @@ const TY_PLANS: Record<TyPlanId, TyPlanSpec> = {
   premium: {
     id: "premium",
     name: "Futures Premium",
-    tagline: "Gấp đôi Contract · Đệm 4% EoD · Không Min Days",
+    tagline: "Gấp đôi Contract, Đệm 4% EoD, Không Min Days",
     targetPct: 6,
     eodDdPct: 4,
     step1Consistency: "< 51% (Best Day / Tổng lãi)",
@@ -268,29 +263,29 @@ const MOVE_TO_LIVE_CAPS = [
 
 const PROHIBITED_ROWS = [
   {
-    level: "Cấp 1 · Trừ lãi",
+    level: "Cấp 1, Trừ lãi",
     rule: "Scalping < 10 giây",
-    detail: "Tối đa 30% tổng lãi đóng; trừ khiến equity tụt qua sàn DD sẽ đóng TK.",
+    detail: "Tối đa 30% tổng lãi đóng; nếu phần bị trừ kéo equity xuống dưới sàn DD thì đóng tài khoản.",
   },
   {
-    level: "Cấp 1 · Trừ lãi",
+    level: "Cấp 1, Trừ lãi",
     rule: "Tin mạnh -10 / +5 phút",
-    detail: "Cấm mở, đóng, đặt chờ. Vĩnh viễn trên Funded; không khớp SL/TP.",
+    detail: "Cấm mở, đóng hay đặt lệnh chờ quanh tin; áp dụng vĩnh viễn trên Funded và không khớp SL/TP.",
   },
   {
-    level: "Cấp 1 · Hạn chế",
+    level: "Cấp 1, Hạn chế",
     rule: "Qua đêm & Inactivity 30N",
-    detail: "Cấm giữ qua đêm/cuối tuần; tối thiểu 1 lệnh mỗi 30 ngày.",
+    detail: "Cấm giữ lệnh qua đêm hoặc cuối tuần; vào tối thiểu 1 lệnh mỗi 30 ngày.",
   },
   {
-    level: "Cấp 2 · Cấm vĩnh viễn",
+    level: "Cấp 2, Cấm vĩnh viễn",
     rule: "VPN hoặc VPS",
-    detail: "Mọi kết nối qua VPN/VPS bị khóa vĩnh viễn; bắt buộc IP dân cư khớp KYC.",
+    detail: "Mọi kết nối đi qua VPN/VPS đều bị khóa vĩnh viễn; bắt buộc dùng IP dân cư khớp KYC.",
   },
   {
-    level: "Cấp 2 · Cấm vĩnh viễn",
+    level: "Cấp 2, Cấm vĩnh viễn",
     rule: "Copy, Hedge chéo & EA",
-    detail: "Cấm copy nhóm, hedge chéo, latency arb, ăn gap, churning, EA không sở hữu mã nguồn.",
+    detail: "Cấm copy nhóm, hedge chéo, latency arb, ăn gap, churning và EA bạn không sở hữu mã nguồn.",
   },
 ];
 
@@ -448,29 +443,23 @@ export function TradersyardFuturesPropFirmArticle() {
       themeColor="emerald"
       readTime="12 phút đọc"
     >
-      {/* ============================================================ */}
-      {/* EPIGRAPH & KEY FACTS                                         */}
-      {/* ============================================================ */}
       <ArticleEpigraph
-        kicker="HỒ SƠ NGHIÊN CỨU · Q4/2026"
-        quote="Trên tài khoản Futures $100.000, đệm lỗ thật chỉ là $3.000 đến $4.000. Bỏ sót luật Consistency cộng dồn hay bẫy khóa sàn hậu rút tiền đều làm kẹt payout."
-        author="Charterm Research Desk · TradersYard & CME Futures"
+        kicker="HỒ SƠ NGHIÊN CỨU, Q4/2026"
+        quote="Mua tài khoản Futures $100.000 nhưng số tiền bạn thực sự được phép thua chỉ từ $3.000 đến $4.000. Sơ ý trước luật Consistency cộng dồn hay mức sàn khóa cứng sau payout là đủ kẹt tiền rút."
+        author="Charterm Research Desk, TradersYard & CME Futures"
         themeColor="emerald"
       />
 
       <ArticleKeyFacts items={KEY_FACTS} className="my-6" />
 
-      {/* ============================================================ */}
-      {/* SECTION 1: HỒ SƠ PHÁP NHÂN & CÚ CHUYỂN TRỤC FUTURES          */}
-      {/* ============================================================ */}
       <ArticleSection
         id="tong-quan-tradersyard"
         title="Pháp nhân Vienna và cú chuyển trục 100% Futures"
-        subtitle="Rời bỏ FX/CFD sau 30/09/2026 để dồn toàn lực vào hợp đồng tương lai CME."
+        subtitle="Rời mảng FX/CFD sau 30/09/2026 để tập trung hẳn vào hợp đồng tương lai CME."
         icon={Building2Icon}
       >
         <ArticleParagraph>
-          <strong>TradersYard GmbH</strong> đăng ký tại Áo (<code>FN 543439a</code>, VAT <code>ATU77254506</code>, 1010 Vienna, Kärntnerring 5-7/7). CEO Manuel Sonnleithner từng dựng AgenaTrader; đội ngũ ~15 người tự viết WebTrader, iOS và Android thay vì thuê white-label.
+          <strong>TradersYard GmbH</strong> đăng ký tại Áo (<code>FN 543439a</code>, VAT <code>ATU77254506</code>, 1010 Vienna, Kärntnerring 5-7/7). CEO Manuel Sonnleithner từng dựng AgenaTrader, còn đội ngũ khoảng 15 người của quỹ tự viết WebTrader, app iOS và Android thay vì đi thuê white-label.
         </ArticleParagraph>
 
         <ArticleSubheading
@@ -479,14 +468,14 @@ export function TradersyardFuturesPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Quỹ Thụy Sĩ Andromeda Capital Partners Suisse AG (CEO Ingmar Mattus, đồng sáng lập Tickmill) hậu thuẫn TradersYard, đồng thời nắm cổ phần tại MetroTrade (Mỹ) và Change Securities.
+          Đứng sau quỹ là Andromeda Capital Partners Suisse AG tại Thụy Sĩ (CEO Ingmar Mattus, đồng sáng lập Tickmill). Quỹ này cũng đang nắm cổ phần tại MetroTrade (Mỹ) và Change Securities.
         </ArticleParagraph>
 
         <ArticleList>
-          <li>2023–2025: vốn hạt giống, beta 20.000+ trader, gọi €1,5 triệu hè 2025.</li>
-          <li>01/2026: tách riêng thử thách Futures khỏi bộ luật FX/CFD.</li>
-          <li>21–22/09/2026: nhận vòng vốn mới từ Andromeda, công bố pivot.</li>
-          <li>Sau 30/09/2026: ngừng FX/CFD, chuyển 100% sang Futures CME và B2B.</li>
+          <li>2023–2025: gọi vốn hạt giống, mở beta cho 20.000+ trader, huy động €1,5 triệu hè 2025.</li>
+          <li>01/2026: tách riêng gói thi Futures khỏi bộ luật FX/CFD.</li>
+          <li>21–22/09/2026: nhận vòng vốn mới từ Andromeda và công bố đổi hướng.</li>
+          <li>Sau 30/09/2026: dừng mảng FX/CFD, chuyển hẳn sang Futures CME và B2B.</li>
         </ArticleList>
 
         <ArticleSubheading
@@ -495,21 +484,18 @@ export function TradersyardFuturesPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Theo Finance Magnates (biểu phí 01/01/2026), bản sim licence bắt buộc mua đủ 4 sở (<code>CME</code>, <code>CBOT</code>, <code>NYMEX</code>, <code>COMEX</code>): <strong>$29.280/sở/năm</strong> (tổng <strong>$117.120/năm</strong>) cộng €610/tháng/sàn (dự kiến +3,5% năm 2027).
+          Theo Finance Magnates (biểu phí từ 01/01/2026), bản giấy phép mô phỏng bắt buộc mua đủ 4 sở (<code>CME</code>, <code>CBOT</code>, <code>NYMEX</code>, <code>COMEX</code>). Mức phí là <strong>$29.280 mỗi sở một năm</strong> (tổng <strong>$117.120/năm</strong>), cộng €610/tháng/sàn và dự kiến tăng 3,5% năm 2027.
         </ArticleParagraph>
 
         <ArticleCallout
           variant="info"
           title="Dữ liệu chuẩn sàn, khớp lệnh vẫn nội bộ"
-          icon={SparklesIcon}
+          icon={Building2Icon}
         >
-          CME đã ngừng cấp mới giấy phép này cho quỹ sim thuần. TradersYard đạt chuẩn nhờ broker thuộc nhóm Andromeda khi lên Live, nhưng tài khoản thi và Funded mô phỏng vẫn khớp nội bộ.
+          CME đã ngừng cấp mới giấy phép này cho các quỹ sim thuần. TradersYard giữ được nhờ broker thuộc nhóm Andromeda khi đưa trader lên Live, nhưng ở giai đoạn thi và Funded mô phỏng thì lệnh vẫn khớp nội bộ.
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 2: SỐ LIỆU HOẠT ĐỘNG & DUE DILIGENCE                 */}
-      {/* ============================================================ */}
       <ArticleSection
         id="so-lieu-va-minh-bach"
         title="Số liệu payout và đánh giá Due Diligence hai chiều"
@@ -517,7 +503,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={BarChart3Icon}
       >
         <ArticleParagraph>
-          Đặt dữ liệu ví on-chain cạnh phản hồi cộng đồng để thấy cả bằng chứng chi trả lẫn rủi ro vận hành.
+          Đặt dữ liệu ví on-chain cạnh phản hồi cộng đồng để nhìn rõ cả bằng chứng chi trả lẫn rủi ro vận hành.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -547,18 +533,15 @@ export function TradersyardFuturesPropFirmArticle() {
           icon={AlertTriangleIcon}
         >
           <ArticleList spacing="tight">
-            <li>Trustpilot tạm đình chỉ (PropFirmsRadar 09/2026): mẫu 69 review (~81% 5 sao, 13% 1 sao), gỡ điểm do vi phạm và xóa review ảo.</li>
-            <li>Tranh chấp đơn lẻ (quỹ bác bỏ qua Discord Payout Proof); dòng Futures mới chạy từ 01/2026.</li>
-            <li>Lệch trang phụ: SEO trang chủ ghi &ldquo;Up to $125,000&rdquo; dù Rules mở $150.000; bài 08/2026 ghi chia 80% trên $1.000 thay vì 100% ($300 đầu) / 90%.</li>
+            <li>Trustpilot đang tạm đình chỉ xếp hạng (PropFirmsRadar 09/2026): trên mẫu 69 đánh giá (khoảng 81% 5 sao, 13% 1 sao), nền tảng đã gỡ điểm vì vi phạm và xóa review ảo.</li>
+            <li>Có tranh chấp đơn lẻ (quỹ phản hồi qua Discord Payout Proof); mảng Futures mới chạy từ 01/2026 nên dữ liệu dài hạn còn mỏng.</li>
+            <li>Một số trang phụ cập nhật chậm: SEO trang chủ còn ghi &ldquo;Up to $125,000&rdquo; dù mục Rules đã mở $150.000; bài 08/2026 ghi chia 80% trên $1.000 thay vì bậc 100% ($300 đầu) và 90%.</li>
           </ArticleList>
         </ArticleCallout>
       </ArticleSection>
 
       <ArticleDivider />
 
-      {/* ============================================================ */}
-      {/* SECTION 3: STANDARD VS PREMIUM & SIMULATOR                   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="goi-standard-va-premium"
         title="Gói Standard, Premium và mô phỏng thông số"
@@ -566,7 +549,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={CalculatorIcon}
       >
         <ArticleParagraph>
-          Standard phí thấp (target 5%, EoD 3%, bỏ Consistency khi Funded). Premium nhân đôi contract (target 6%, EoD 4%, bỏ min days) nhưng dính Consistency cộng dồn vĩnh viễn.
+          Gói Standard phí thấp hơn (target 5%, EoD 3%) và bỏ luật Consistency khi lên Funded. Gói Premium cho phép vào gấp đôi hợp đồng (target 6%, EoD 4%, không yêu cầu ngày tối thiểu), nhưng giữ Consistency cộng dồn vĩnh viễn.
         </ArticleParagraph>
 
         {/* Interactive Simulator */}
@@ -574,7 +557,7 @@ export function TradersyardFuturesPropFirmArticle() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
             <div>
               <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                Mô phỏng thông số · tradersyard.com/rules (2026)
+                Mô phỏng thông số, tradersyard.com/rules (2026)
               </div>
               <h4 className="font-serif text-lg font-semibold text-foreground mt-1">
                 {plan.name}: Tài khoản {formatUsd(selectedSize)}
@@ -662,12 +645,12 @@ export function TradersyardFuturesPropFirmArticle() {
             <div>
               <span className="font-mono text-muted-foreground">Consistency (Eval / Funded): </span>
               <span className="font-semibold text-foreground">{plan.step1Consistency}</span>
-              <span className="text-muted-foreground"> · {plan.fundedConsistency}</span>
+              <span className="text-muted-foreground">, {plan.fundedConsistency}</span>
             </div>
             <div className="md:text-right">
               <span className="font-mono text-muted-foreground">Chi phí / $1K rủi ro: </span>
               <span className="font-semibold text-primary">${costPer1kRisk}</span>
-              <span className="text-muted-foreground"> · Target/DD: {targetToDd}x · Góp Live tối đa: {formatUsd(liveCapContribution)}</span>
+              <span className="text-muted-foreground">, Target/DD: {targetToDd}x, Góp Live tối đa: {formatUsd(liveCapContribution)}</span>
             </div>
           </div>
         </ArticleCard>
@@ -682,8 +665,8 @@ export function TradersyardFuturesPropFirmArticle() {
             <Table.Header>
               <Table.Row>
                 <Table.Head>Quy mô</Table.Head>
-                <Table.Head>Standard (Phí · Target/DD · Contracts · Trần rút)</Table.Head>
-                <Table.Head>Premium (Phí · Target/DD · Contracts · Trần rút)</Table.Head>
+                <Table.Head>Standard (Phí, Target/DD, Contracts, Trần rút)</Table.Head>
+                <Table.Head>Premium (Phí, Target/DD, Contracts, Trần rút)</Table.Head>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -692,12 +675,12 @@ export function TradersyardFuturesPropFirmArticle() {
                   <Table.Cell className="font-mono font-bold text-foreground whitespace-nowrap">{row.tier}</Table.Cell>
                   <Table.Cell className="text-xs sm:text-sm">
                     <span className="font-mono font-semibold text-primary">{row.stdFee}</span>
-                    <span className="text-muted-foreground"> · {row.stdTargetDd} · {row.stdContracts} · </span>
+                    <span className="text-muted-foreground">, {row.stdTargetDd}, {row.stdContracts}, </span>
                     <span className="font-mono text-foreground">{row.stdCap}</span>
                   </Table.Cell>
                   <Table.Cell className="text-xs sm:text-sm">
                     <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">{row.prmFee}</span>
-                    <span className="text-muted-foreground"> · {row.prmTargetDd} · {row.prmContracts} · </span>
+                    <span className="text-muted-foreground">, {row.prmTargetDd}, {row.prmContracts}, </span>
                     <span className="font-mono text-foreground">{row.prmCap}</span>
                   </Table.Cell>
                 </Table.Row>
@@ -707,13 +690,10 @@ export function TradersyardFuturesPropFirmArticle() {
         </ArticleCard>
 
         <ArticleParagraph>
-          Phí khớp: Mini $1,50/chiều ($3,00 round turn), Micro $0,50/chiều ($1,00 round turn), $0 Swap. Không giới hạn thời gian thi (1 lệnh/30 ngày). Không có nút Reset (trượt nhận coupon -10%); hoàn tiền 100% trong 14 ngày nếu chưa đặt lệnh.
+          Phí khớp lệnh là $1,50 một chiều ($3,00 khứ hồi) cho Mini và $0,50 một chiều ($1,00 khứ hồi) cho Micro, không thu Swap. Quỹ không giới hạn thời gian thi, chỉ yêu cầu tối thiểu 1 lệnh mỗi 30 ngày. Không có nút Reset (trượt nhận coupon giảm 10%), nhưng được hoàn tiền 100% trong 14 ngày nếu chưa vào lệnh nào.
         </ArticleParagraph>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 4: EOD TRAILING DRAWDOWN & BẪY HẬU RÚT TIỀN          */}
-      {/* ============================================================ */}
       <ArticleSection
         id="co-che-eod-drawdown"
         title="EoD Trailing 17:00 EST và bẫy hậu rút tiền"
@@ -721,7 +701,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={ShieldCheckIcon}
       >
         <ArticleParagraph>
-          Khác Intraday Trailing, <strong>EoD Trailing</strong> chỉ cập nhật lúc 17:00 EST và khóa cứng tại vốn gốc (0%).
+          Khác với Intraday Trailing bám sát đỉnh lãi giữa phiên, <strong>EoD Trailing</strong> chỉ cập nhật một lần lúc 17:00 EST và khóa cứng ngay khi chạm vốn gốc (0%).
         </ArticleParagraph>
 
         <TradersyardEodDrawdownChart />
@@ -750,18 +730,15 @@ export function TradersyardFuturesPropFirmArticle() {
               Lưu ý đệm bị co sau lần rút đầu
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Nếu đỉnh đóng phiên là $102.500 (sàn $99.500) và bạn rút $1.250 về $101.250, sang chu kỳ sau sàn sẽ tự động <strong>khóa cứng tại $100.000</strong>.
+              Giả sử đỉnh đóng phiên của bạn là $102.500 (sàn ở $99.500) và bạn rút $1.250 để số dư về $101.250. Sang chu kỳ sau, sàn tự động <strong>khóa cứng tại $100.000</strong>.
             </p>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Đệm lỗ lúc này chỉ còn đúng $1.250. Hãy hạ xuống Micros ngay sau payout để tránh cháy vì 2 lệnh thua liên tiếp.
+              Đệm lỗ lúc này chỉ còn đúng $1.250. Ngay sau payout, bạn nên hạ về Micro để tránh cháy vì hai lệnh thua liên tiếp.
             </p>
           </ArticleCard>
         </div>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 5: LUẬT CONSISTENCY & CƠ CHẾ RÚT 50% CARRY-FORWARD   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="luat-consistency-va-rut-thuong"
         title="Luật Consistency và rút 50% Carry-Forward"
@@ -769,7 +746,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={CoinsIcon}
       >
         <ArticleParagraph>
-          Tính trên lệnh đã đóng: <code>(Best Day ÷ Total Closed Profit) × 100</code>. Vượt ngưỡng chỉ khóa nút pass Eval hoặc nút rút, không cháy TK.
+          Quỹ tính tỷ trọng trên lệnh đã đóng theo công thức <code>(Best Day ÷ Total Closed Profit) × 100</code>. Vượt ngưỡng chỉ tạm khóa nút pass Eval hoặc nút rút tiền chứ không làm cháy tài khoản.
         </ArticleParagraph>
 
         <ArticleCallout
@@ -777,7 +754,7 @@ export function TradersyardFuturesPropFirmArticle() {
           title="Rủi ro cộng dồn trên Premium Funded"
           icon={AlertTriangleIcon}
         >
-          Standard chỉ áp <code>&lt; 40%</code> ở Eval; Funded miễn (cần 5 ngày lãi đóng ≥0,3% vốn gốc/ngày). Premium Funded tính <code>&lt; 40%</code> <strong>cộng dồn vĩnh viễn</strong>, trừ tiền đã rút khỏi mẫu số còn Best Day giữ nguyên. Lãi $4.000 (Best Day $1.400, 35%), rút $2.000 thì mẫu số còn $2.000.
+          Standard chỉ áp <code>&lt; 40%</code> ở vòng Eval; lên Funded được bỏ luật này nhưng cần 5 ngày có lãi đóng ≥0,3% vốn gốc mỗi ngày. Ngược lại, Premium Funded tính <code>&lt; 40%</code> <strong>cộng dồn vĩnh viễn</strong>: phần tiền đã rút bị trừ khỏi mẫu số trong khi Best Day giữ nguyên. Ví dụ lãi $4.000 với Best Day $1.400 (35%), rút $2.000 thì mẫu số chỉ còn $2.000.
         </ArticleCallout>
 
         <TradersyardPayoutCycleChart />
@@ -794,23 +771,20 @@ export function TradersyardFuturesPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Cơ chế này buộc duy trì lãi đều thay vì ăn đậm một kỳ rồi rút sạch đệm.
+          Cơ chế 50% Carry-Forward buộc bạn kiếm lãi đều tay thay vì thắng đậm một kỳ rồi rút cạn đệm lỗ.
         </ArticleParagraph>
 
         <ArticleList>
-          <li>Chu kỳ 10 ngày (mở lần đầu sau 10 ngày).</li>
-          <li>Lãi mới tối thiểu 1% vốn gốc/chu kỳ ($1.000 trên $100K); rút tối thiểu 1%.</li>
-          <li>Carry-Forward 50%: rút tối đa 50% tổng lãi trên vốn gốc (gồm phần giữ lại kỳ trước); 50% còn lại cộng dồn kỳ sau.</li>
-          <li>Chia bậc: 100% cho $300 đầu, 90% phần trên $300 (giveaway $10K rút 1 lần trần $500).</li>
-          <li>Duyệt 1–2 ngày làm việc sau KYC (thực tế 4–6 giờ); trễ quá 48 giờ làm việc thưởng thêm 1% tổng quỹ thưởng (max $500).</li>
+          <li>Mỗi chu kỳ dài 10 ngày (lần rút đầu mở sau 10 ngày).</li>
+          <li>Lãi mới tối thiểu 1% vốn gốc mỗi chu kỳ ($1.000 trên $100K) và rút tối thiểu 1%.</li>
+          <li>Carry-Forward 50%: bạn rút tối đa 50% tổng lãi trên vốn gốc (gồm phần giữ lại kỳ trước), 50% còn lại cộng dồn cho kỳ sau.</li>
+          <li>Chia bậc: bạn giữ 100% ở $300 đầu và 90% phần trên $300 (tài khoản giveaway $10K rút 1 lần trần $500).</li>
+          <li>Thời gian duyệt 1–2 ngày làm việc sau KYC (thực tế 4–6 giờ); trễ quá 48 giờ làm việc quỹ thưởng thêm 1% tổng quỹ thưởng (tối đa $500).</li>
         </ArticleList>
       </ArticleSection>
 
       <ArticleDivider />
 
-      {/* ============================================================ */}
-      {/* SECTION 6: MOVE TO LIVE, COOLDOWN & LUẬT CẤM                 */}
-      {/* ============================================================ */}
       <ArticleSection
         id="lo-trinh-live-va-luat-cam"
         title="Move to Live ($12.750 Max) và luật cấm"
@@ -818,11 +792,11 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={ShieldAlertIcon}
       >
         <ArticleParagraph>
-          Đạt 10 lần rút tổng, 3 lần rút trên 1 TK Funded, hoặc $20.000 tổng thưởng trong chu kỳ (tùy mốc đến trước) sẽ vào duyệt lên Live (bàn giao 7–10 ngày) hoặc <strong>Cooldown 30 ngày</strong> (tạm khóa đến ngày 30 rồi mở lại).
+          Khi đạt 10 lần rút tổng, 3 lần rút trên cùng một tài khoản Funded, hoặc $20.000 tổng thưởng trong chu kỳ (tùy mốc tới trước), quỹ sẽ đưa bạn vào diện duyệt lên vốn Live (bàn giao 7–10 ngày). Nếu chưa chuyển ngay, tài khoản sẽ vào <strong>Cooldown 30 ngày</strong> rồi mở lại.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Gộp tối đa 5 TK Funded (tối đa 2 Premium + 3 Standard) thành 1 TK Live. Mỗi TK góp <code>min(50% lãi còn dư sau rút cuối, 50% Max EoD DD)</code>, tối đa <strong>$12.750</strong>.
+          Bạn được gộp tối đa 5 tài khoản Funded (gồm tối đa 2 Premium và 3 Standard) thành 1 tài khoản Live. Mỗi tài khoản góp <code>min(50% lãi còn dư sau lần rút cuối, 50% Max EoD DD)</code>, tối đa cả nhóm là <strong>$12.750</strong>.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -847,7 +821,7 @@ export function TradersyardFuturesPropFirmArticle() {
         </ArticleCard>
 
         <ArticleParagraph>
-          TK Live rút hàng ngày không trần (90/10), Static Loss Limit 90% (sàn cố định 10% vốn đầu). Vướng pháp lý khu vực: bồi thường 1 lần 90% vốn Live. Cháy Live: lần 1 thi Sim ngay (không coupon), lần 2 Cooldown tối thiểu 30 ngày, lần 3 cấm vĩnh viễn.
+          Tài khoản Live cho phép rút hàng ngày không trần theo tỷ lệ 90/10, với Static Loss Limit 90% (sàn dừng cố định ở 10% vốn khởi đầu). Nếu khu vực cư trú vướng pháp lý, quỹ trả đứt một lần 90% vốn Live. Nếu làm cháy tài khoản Live: lần đầu bạn được thi Sim ngay (không coupon), lần hai chờ Cooldown tối thiểu 30 ngày, lần ba quỹ cấm vĩnh viễn.
         </ArticleParagraph>
 
         <ArticleSubheading
@@ -856,7 +830,7 @@ export function TradersyardFuturesPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Lỗi giao dịch bị trừ lãi; lỗi IP, copy hoặc EA ngoài bị khóa vĩnh viễn.
+          Lỗi giao dịch thông thường chỉ bị trừ lãi; các vi phạm về IP, copy lệnh hoặc EA ngoài sẽ khiến tài khoản bị khóa vĩnh viễn.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -899,9 +873,6 @@ export function TradersyardFuturesPropFirmArticle() {
         </div>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 7: QUỸ FUTURES KHÁC GÌ VỚI QUỸ CFD                   */}
-      {/* ============================================================ */}
       <ArticleSection
         id="futures-khac-gi-cfd"
         title="Quỹ Futures khác gì quỹ CFD/Forex?"
@@ -909,7 +880,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={GitBranchIcon}
       >
         <ArticleParagraph>
-          Đổi từ CFD sang Futures là đổi cả sổ lệnh khớp giá lẫn biên độ chịu lỗ.
+          Chuyển từ CFD sang Futures là đổi cả sổ lệnh khớp giá lẫn khoảng đệm chịu lỗ.
         </ArticleParagraph>
 
         <ArticleImage
@@ -951,22 +922,19 @@ export function TradersyardFuturesPropFirmArticle() {
         />
 
         <ArticleParagraph>
-          Đa số lỗi cháy TK đầu tiên đến từ việc bê nguyên thói quen lot và Swing sang CME.
+          Đa số tài khoản Futures cháy sớm do trader bê nguyên thói quen tính lot và gồng Swing từ CFD sang CME.
         </ArticleParagraph>
 
         <ArticleList>
-          <li>$100K Futures ≠ $100K CFD: CFD Static 10% chịu lỗ $10.000 (~$580, tức $58,0/$1K rủi ro); TY Standard chịu $3.000 ($219, $73,0/$1K rủi ro, 1-Step Target/DD 1,67x, không Daily DD).</li>
-          <li>Mini quá nặng: ES $50/điểm, NQ $20/điểm, GC $100/ounce (2 NQ SL 30đ mất $1.200). Dùng Micro: MES $5, MNQ $2, MGC $10 (5 MNQ SL 30đ = $300).</li>
-          <li>Đóng trước 17:00 EST: không hợp Swing nhiều ngày; ưu tiên EoD Trailing khóa 0%.</li>
-          <li>Xu hướng 2025–2026: sau khi MetaQuotes siết MT4/MT5 Mỹ (2024), cả FTMO (Futures 09/2026) lẫn TradersYard đều chuyển sang CME.</li>
+          <li>$100K Futures khác xa $100K CFD: gói CFD Static 10% chịu lỗ $10.000 (giá khoảng $580, tức $58,0 mỗi $1K rủi ro); TradersYard Standard chỉ chịu $3.000 (giá $219, tức $73,0 mỗi $1K rủi ro) nhưng chỉ thi 1 vòng (Target/DD 1,67x) và không có Daily DD.</li>
+          <li>Hợp đồng Mini khá nặng cho tài khoản nhỏ: ES chạy $50/điểm, NQ $20/điểm, GC $100/oz (2 NQ với SL 30 điểm đã mất $1.200). An toàn hơn là đánh Micro: MES $5/điểm, MNQ $2/điểm, MGC $10/oz (5 MNQ SL 30 điểm chỉ mất $300).</li>
+          <li>Bắt buộc đóng lệnh trước 17:00 EST nên không hợp để giữ Swing qua nhiều ngày; bù lại EoD Trailing khóa cứng tại 0% giúp bạn dễ thở hơn trong phiên.</li>
+          <li>Sau khi MetaQuotes siết MT4/MT5 tại Mỹ (2024), cả FTMO (mở Futures tháng 09/2026) lẫn TradersYard đều chuyển hướng sang CME.</li>
         </ArticleList>
       </ArticleSection>
 
       <ArticleDivider />
 
-      {/* ============================================================ */}
-      {/* SECTION 8: ĐỊNH VỊ ĐỐI THỦ & LƯU Ý CHO TRADER VIỆT NAM       */}
-      {/* ============================================================ */}
       <ArticleSection
         id="so-sanh-doi-thu-va-viet-nam"
         title="So sánh đối thủ và lưu ý trader Việt Nam"
@@ -974,7 +942,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={GlobeIcon}
       >
         <ArticleParagraph>
-          Khác biệt lớn nhất giữa bốn quỹ nằm ở mô hình phí và kiểu tính drawdown.
+          Điểm khác rõ nhất giữa bốn quỹ này nằm ở mô hình thu phí và kiểu tính drawdown.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -1012,16 +980,13 @@ export function TradersyardFuturesPropFirmArticle() {
           icon={CheckCircle2Icon}
         >
           <ArticleList spacing="tight">
-            <li>Việt Nam không bị cấm hay áp trần $100K (khác Malaysia, Indonesia, Pakistan); danh sách 02/11/2026 chặn 45+ nước gồm Nga, Belarus, Myanmar, Campuchia, Lào, Philippines.</li>
-            <li>Rút Crypto (USDT/USDC) hoặc Riseworks sau KYC Veriff kèm hóa đơn gửi TradersYard GmbH nhanh hơn SWIFT.</li>
-            <li>Không bật VPN/VPS; lưu hóa đơn phục vụ kê khai thuế.</li>
+            <li>Việt Nam không bị cấm hay bị áp trần $100K (khác Malaysia, Indonesia, Pakistan). Danh sách ngày 02/11/2026 chặn hơn 45 nước, trong đó có Nga, Belarus, Myanmar, Campuchia, Lào và Philippines.</li>
+            <li>Rút qua Crypto (USDT/USDC) hoặc Riseworks sau khi KYC Veriff và gửi hóa đơn cho TradersYard GmbH nhanh hơn chuyển khoản SWIFT.</li>
+            <li>Đừng bật VPN/VPS khi giao dịch và hãy lưu lại hóa đơn để kê khai thuế khi cần.</li>
           </ArticleList>
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 9: KẾT LUẬN, CHECKLIST 5 BƯỚC & NGUỒN               */}
-      {/* ============================================================ */}
       <ArticleSection
         id="checklist-va-nguon"
         title="Nguyên tắc, checklist 5 bước và nguồn"
@@ -1029,7 +994,7 @@ export function TradersyardFuturesPropFirmArticle() {
         icon={BookOpenIcon}
       >
         <ArticleParagraph>
-          Giữ được tài khoản qua chu kỳ rút đầu phụ thuộc vào chọn đúng gói và tôn trọng đệm lỗ thật.
+          Muốn giữ tài khoản qua chu kỳ rút đầu, bạn cần chọn đúng gói và tôn trọng khoảng đệm lỗ thực.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1038,7 +1003,7 @@ export function TradersyardFuturesPropFirmArticle() {
             title="Ưu tiên gói Standard"
             badgeColor="emerald"
           >
-            Phí $49–$339, target 5%, bỏ Consistency khi Funded. Hợp day trader đánh MES, MNQ, MGC.
+            Phí $49–$339, target 5%, lên Funded bỏ Consistency. Gói này hợp với day trader đánh MES, MNQ và MGC.
           </ArticlePillarCard>
 
           <ArticlePillarCard
@@ -1046,7 +1011,7 @@ export function TradersyardFuturesPropFirmArticle() {
             title="Cẩn trọng với Premium"
             badgeColor="amber"
           >
-            40% cộng dồn vĩnh viễn dễ khóa payout sau ngày lãi đậm. Chỉ chọn khi cần gấp đôi contract.
+            Mức 40% cộng dồn vĩnh viễn dễ khóa payout ngay sau một ngày lãi đậm. Chỉ chọn khi bạn thật sự cần gấp đôi số hợp đồng.
           </ArticlePillarCard>
 
           <ArticlePillarCard
@@ -1054,13 +1019,13 @@ export function TradersyardFuturesPropFirmArticle() {
             title="Thử nhỏ trước"
             badgeColor="blue"
           >
-            Test 1 TK $25K ($49) hoặc $50K ($99) qua chu kỳ rút 10 ngày đầu trước khi mở 5 TK.
+            Chạy thử 1 tài khoản $25K ($49) hoặc $50K ($99) qua chu kỳ rút 10 ngày đầu rồi mới mở lên 5 tài khoản.
           </ArticlePillarCard>
         </div>
 
         <ArticleQuote
-          quote="Kết quả giao dịch quỹ nằm ở số lần bạn rút tiền thật từ đệm $3.000 mà không dính lỗi luật, không nằm ở con số $100K trên màn hình."
-          context="Charterm Research Desk · TradersYard"
+          quote="Chuyện đánh quỹ ăn thua ở số lần bạn rút được tiền thật từ khoảng đệm $3.000 mà không phạm luật. Con số $100K trên màn hình chỉ là mức danh nghĩa."
+          context="Charterm Research Desk, TradersYard"
         />
 
         <ArticleCard className="p-4 sm:p-5 space-y-3">
@@ -1071,9 +1036,9 @@ export function TradersyardFuturesPropFirmArticle() {
           <ArticleList ordered spacing="tight" className="text-xs sm:text-sm text-muted-foreground">
             <li>Tắt VPN/VPS trên mọi thiết bị trước khi đăng ký và mở WebTrader.</li>
             <li>Đánh Micros với rủi ro ≤5%–10% Max EoD DD ($150–$300 trên $100K Standard).</li>
-            <li>Tránh tin mạnh -10/+5 phút và đóng toàn bộ lệnh trước 16:55 EST.</li>
-            <li>Giữ lệnh trên 10 giây để lãi scalping dưới trần 30%.</li>
-            <li>KYC Veriff/Riseworks sớm; nhớ đệm co về Balance trừ vốn gốc hậu payout.</li>
+            <li>Đứng ngoài khung tin mạnh -10/+5 phút và đóng hết lệnh trước 16:55 EST.</li>
+            <li>Giữ lệnh trên 10 giây để phần lãi scalping nằm dưới trần 30%.</li>
+            <li>Hoàn tất KYC Veriff/Riseworks sớm; sau payout hãy nhớ đệm co về số dư trừ vốn gốc.</li>
           </ArticleList>
         </ArticleCard>
 

@@ -28,9 +28,6 @@ import { TransitInfrastructureChart } from "../../diagrams/charts/transit-infras
 export function Part3VanhDai1VaXanhSM() {
   return (
     <>
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 7: VÀNH ĐAI 1 - MÀN KỊCH ĐÓN ĐƯỜNG                  */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="vanh-dai-1-man-kich-don-duong"
         title="Vành đai 1: Màn kịch bắt cóc Thủ đô để dọn đường cho VinFast"
@@ -53,7 +50,7 @@ export function Part3VanhDai1VaXanhSM() {
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-25.png"
           alt="Bản đồ quy hoạch cấm xe máy Vành Đai 1"
-          caption="Hình 25: Ranh giới Vành Đai 1 — Khu vực lõi giao thông và sinh kế của hàng triệu người dân Hà Nội"
+          caption="Hình 25: Ranh giới Vành Đai 1: khu vực lõi giao thông và sinh kế của hàng triệu người dân Hà Nội"
         />
 
         <ArticleParagraph>
@@ -78,7 +75,7 @@ export function Part3VanhDai1VaXanhSM() {
           </ArticleCard>
           <ArticleCard variant="amber">
             <div className="text-xs sm:text-sm text-foreground font-semibold">
-              4. <strong>Chuyển sang xe máy điện:</strong> Đây chính là lối thoát duy nhất mà chính sách đang dồn người dân vào.
+              4. <strong>Chuyển sang xe máy điện.</strong> Đây là lối thoát duy nhất mà chính sách đang dồn người dân vào.
             </div>
           </ArticleCard>
         </div>
@@ -108,11 +105,11 @@ graph TD
         />
 
         <ArticleParagraph>
-          Và khi người dân lao động từ chạy xe ôm, bán hàng rong, làm công sở bị buộc phải chuyển sang xe máy điện, họ nhìn ra thị trường và thấy một bức tranh đã được sắp đặt sẵn: <strong>VinFast</strong> sở hữu mạng lưới trạm đổi pin và trạm sạc dày đặc, độc quyền phủ sẵn trong từng con ngõ, từng khu chung cư, cửa hàng tiện lợi. Trong khi Honda, Yamaha vẫn loay hoay với bài toán pin thì VinFast đã có sẵn hệ sinh thái.
+          Khi người dân lao động từ chạy xe ôm, bán hàng rong tới làm công sở buộc phải chuyển sang xe máy điện, họ nhìn ra thị trường và thấy lối ra đã được sắp sẵn. <strong>VinFast</strong> sở hữu mạng lưới trạm đổi pin và trạm sạc dày đặc, độc quyền phủ trong từng con ngõ, chung cư, cửa hàng tiện lợi. Trong khi Honda và Yamaha còn loay hoay bài toán pin, VinFast đã cầm sẵn hệ sinh thái.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Việc cấm xe máy chạy xăng trong Vành đai 1 không chỉ là chính sách môi trường. <strong>Chính sách này đem lợi ích của hàng triệu người để hy sinh cho lợi ích nhóm của một vài kẻ đầu sỏ.</strong> Nó là một hành động dọn sạch thị trường có chủ đích: tiêu diệt đối thủ lớn nhất là hàng triệu chiếc xe máy xăng đang hoạt động, tạo ra một thị trường bị cưỡng bức và chìa ra giải pháp duy nhất là VinFast.
+          Chuyện cấm xe máy xăng trong Vành đai 1 vượt xa một chính sách môi trường. <strong>Họ đem lợi ích của hàng triệu người ra hy sinh cho lợi ích nhóm của vài kẻ đầu sỏ.</strong> Chính sách này dọn sạch thị trường có chủ đích: loại bỏ đối thủ lớn nhất là hàng triệu chiếc xe máy xăng đang chạy, dựng lên một thị trường bị cưỡng bức, rồi chìa ra giải pháp duy nhất là VinFast.
         </ArticleParagraph>
 
         <ArticleParagraph>
@@ -140,9 +137,6 @@ graph TD
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 8: THỰC THI ANPR & BÓC LỘT XANH SM                  */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giam-sat-anpr-hop-dong-no-le"
         title="UBND Hà Nội thực thi chính sách thế nào? Giám sát ANPR 2.100 tỷ và Hợp đồng nô lệ Xanh SM"
@@ -182,11 +176,11 @@ graph TD
           So sánh với thế giới: Không có thành phố văn minh nào cấm xe xăng bất thình lình như Hà Nội
         </ArticleParagraph>
 
-        <ArticleParagraph>
-          - <strong>London:</strong> Công bố Vùng phát thải cực thấp (ULEZ) trước cả chục năm, đánh phí xe bẩn thay vì cấm tiệt, và đã có hệ thống tàu điện ngầm (Tube) tốt nhất thế giới hàng thập kỷ trước.<br />
-          - <strong>Paris:</strong> Áp dụng hệ thống tem Crit&apos;Air với lộ trình dài hạn, dựa trên hệ thống Métro và RER dày đặc.<br />
-          - <strong>Bắc Kinh:</strong> Không hề cấm ô tô xăng đột ngột. Về xe máy, họ mất hàng thập kỷ từ 1986 hạn chế VĐ3 rồi đến năm 2000 mở ra VĐ4. Về ô tô, họ dùng cơ chế quay xổ số biển số xe xăng và trợ cấp đổi xe điện để người dân tự nguyện chọn lựa.
-        </ArticleParagraph>
+        <ul className="text-sm sm:text-base text-foreground/90 pl-5 list-disc space-y-2 my-3">
+          <li>London công bố Vùng phát thải cực thấp (ULEZ) trước cả chục năm, đánh phí xe bẩn thay vì cấm tiệt, và đã có hệ thống tàu điện ngầm (Tube) thuộc hàng tốt nhất thế giới nhiều thập kỷ trước.</li>
+          <li>Paris áp dụng hệ thống tem Crit&apos;Air theo lộ trình dài hạn, dựa trên mạng lưới Métro và RER dày đặc.</li>
+          <li>Bắc Kinh không cấm ô tô xăng đột ngột. Với xe máy, họ mất nhiều thập kỷ từ năm 1986 hạn chế VĐ3 rồi năm 2000 mới mở rộng ra VĐ4. Với ô tô, họ quay xổ số biển số xe xăng và trợ cấp đổi xe điện để người dân tự chọn.</li>
+        </ul>
 
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-30.png"
@@ -195,7 +189,7 @@ graph TD
         />
 
         <ArticleParagraph>
-          Bắc Kinh có hơn 2.200 tuyến xe buýt với gần 30.000 xe điện hóa, quy hoạch đô thị theo định hướng giao thông công cộng (TOD) — xây nhà xoay quanh ga tàu điện. Còn cách làm của Hà Nội là <strong>chặt chân người ta trước, rồi đưa cho cặp nạng ọp ẹp (xe buýt hiện tại) và bảo &quot;giờ thì đi đi&quot;</strong> để dọn đường cho một Chaebol đang thoi thóp.
+          Bắc Kinh có hơn 2.200 tuyến xe buýt với gần 30.000 xe điện hóa, quy hoạch đô thị theo định hướng giao thông công cộng (TOD), xây nhà xoay quanh ga tàu điện. Còn cách làm của Hà Nội là <strong>chặt chân người ta trước, rồi đưa cho cặp nạng ọp ẹp (xe buýt hiện tại) và bảo &quot;giờ thì đi đi&quot;</strong> để dọn đường cho một Chaebol đang thoi thóp.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
@@ -221,7 +215,7 @@ graph TD
         </ArticleParagraph>
 
         <ArticleParagraph>
-          VinFast công bố giao 36.330 xe điện toàn cầu trong Q1/2025. Nhưng phần rất lớn không phải bán cho khách cá nhân bên ngoài mà bán cho <strong>Xanh SM</strong> (công ty taxi điện của ông Phạm Nhật Vượng) — nghiệp vụ chuyển túi tay trái sang tay phải để làm đẹp báo cáo tài chính.
+          VinFast công bố giao 36.330 xe điện toàn cầu trong Q1/2025. Nhưng phần rất lớn không phải bán cho khách cá nhân bên ngoài mà bán cho <strong>Xanh SM</strong> (công ty taxi điện của ông Phạm Nhật Vượng), nghiệp vụ chuyển túi tay trái sang tay phải để làm đẹp báo cáo tài chính.
         </ArticleParagraph>
 
         <ArticleParagraph>
@@ -230,12 +224,12 @@ graph TD
 
         <div className="space-y-2.5 my-3">
           <ArticleCard variant="default">
-            <div className="text-xs sm:text-sm text-muted-foreground">
-              - <strong>Indonesia:</strong> Xuất 2.500 xe tạm ra cảng để ghi nhận doanh số quốc tế rồi quay đầu ghi lỗ.<br />
-              - <strong>Philippines:</strong> Mở 6 đại lý trưng bày kiểu tủ kính, không có doanh số thực.<br />
-              - <strong>Mỹ:</strong> Đóng toàn bộ showroom trực tiếp D2C ở California vì chi phí vận hành quá cao, chuyển sang nhượng quyền đại lý cắt giảm biên lợi nhuận.<br />
-              - <strong>Châu Âu:</strong> Xe VF8 bị truyền thông Mỹ và Đức bóc là thảm họa phần mềm, chi phí bảo hành và recall hàng triệu USD treo trên đầu.
-            </div>
+            <ul className="text-xs sm:text-sm text-muted-foreground pl-4 list-disc space-y-1.5">
+              <li>Tại Indonesia, hãng xuất 2.500 xe tạm ra cảng để ghi nhận doanh số quốc tế rồi quay đầu ghi lỗ.</li>
+              <li>Tại Philippines, hãng mở 6 đại lý trưng bày kiểu tủ kính nhưng không có doanh số thực.</li>
+              <li>Tại Mỹ, hãng đóng toàn bộ showroom trực tiếp D2C ở California vì chi phí vận hành quá cao, chuyển sang nhượng quyền đại lý làm mỏng biên lợi nhuận.</li>
+              <li>Tại châu Âu, mẫu VF8 bị truyền thông Mỹ và Đức bóc lỗi phần mềm nặng, kèm chi phí bảo hành và recall hàng triệu USD treo trên đầu.</li>
+            </ul>
           </ArticleCard>
         </div>
 
@@ -265,14 +259,14 @@ graph TD
           <ArticleCard variant="red">
             <div className="font-bold text-rose-500 text-sm font-mono">3. Chạy ít bị phạt, không năng suất là đuổi</div>
             <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-              Tỷ lệ nhận cuốc phải trên 70%, dưới mức này bị trừ 100.000–200.000đ/tuần. Chạy dưới 5 cuốc/ngày 3 tuần liên tiếp bị đuổi khỏi hệ thống.
+              Tỷ lệ nhận cuốc phải trên 70%, dưới mức này bị trừ 100.000-200.000đ/tuần. Chạy dưới 5 cuốc/ngày 3 tuần liên tiếp bị đuổi khỏi hệ thống.
             </ArticleParagraph>
           </ArticleCard>
 
           <ArticleCard variant="red">
             <div className="font-bold text-rose-500 text-sm font-mono">4. Muốn hủy hợp đồng cũng phải nộp thêm tiền</div>
             <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-              Không bàn giao đúng giờ phạt thêm 500.000đ, trừ thẳng vào ví điện tử. Không bảo hiểm, không công đoàn — tài xế là lao động số hóa bị bóc lột bằng hệ thống thưởng phạt tự động.
+              Không bàn giao đúng giờ phạt thêm 500.000đ, trừ thẳng vào ví điện tử. Không bảo hiểm, không công đoàn: tài xế là lao động số hóa bị bóc lột bằng hệ thống thưởng phạt tự động.
             </ArticleParagraph>
           </ArticleCard>
         </div>

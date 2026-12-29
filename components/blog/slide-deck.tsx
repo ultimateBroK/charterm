@@ -32,9 +32,7 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { ScrollArea } from "@/components/panelui/scroll-area";
 import { Toolbar } from "@/components/panelui/toolbar";
 
-/* ------------------------------------------------------------------ */
 /* Reusable Type Definitions                                           */
-/* ------------------------------------------------------------------ */
 
 export type SlideAccentRole = "primary" | "info" | "success" | "warning" | "destructive";
 
@@ -130,9 +128,7 @@ function SlideImagePreview({
   );
 }
 
-/* ------------------------------------------------------------------ */
 /* Reusable SlideDeck Presentation Component                          */
-/* ------------------------------------------------------------------ */
 
 export function SlideDeck({
   slides,
@@ -667,14 +663,12 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
           </kbd>
           <span>Di chuyển</span>
         </span>
-        <span>·</span>
         <span className="flex items-center gap-1">
           <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
             Space
           </kbd>
           <span>Tiếp</span>
         </span>
-        <span>·</span>
         <span className="flex items-center gap-1">
           <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
             F
@@ -682,15 +676,12 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
           <span>{isFs ? "Thu nhỏ" : "Full màn"}</span>
         </span>
         {currentSlide.speakerNotes && (
-          <>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
-                N
-              </kbd>
-              <span>Ghi chú</span>
-            </span>
-          </>
+          <span className="flex items-center gap-1">
+            <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border bg-card px-1.5 font-mono text-micro text-muted-foreground">
+              N
+            </kbd>
+            <span>Ghi chú</span>
+          </span>
         )}
       </div>
 

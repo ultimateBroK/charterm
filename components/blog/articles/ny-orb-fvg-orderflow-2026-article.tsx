@@ -33,39 +33,39 @@ import { Table } from "@/components/panelui/table";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "nghich-ly-orderflow-tren-cfd-va-futures",
-    label: "Nghịch lý Orderflow giữa dữ liệu CME Futures, Propr Hyperliquid và CFD",
+    label: "Khác biệt dữ liệu Orderflow giữa CME Futures, Propr Hyperliquid và CFD",
     icon: DatabaseIcon,
-    cat: "Phần 1 · Hạ tầng dữ liệu",
+    cat: "Phần 1, Hạ tầng dữ liệu",
   },
   {
     id: "co-che-ny-orb-va-fvg-imbalance",
-    label: "Cơ chế Orderflow đằng sau NY ORB(30m) + Fair Value Gap Retest",
+    label: "Cơ chế đằng sau NY ORB(30m) và vùng mất cân bằng FVG",
     icon: LayersIcon,
-    cat: "Phần 2 · Cơ chế chiến thuật",
+    cat: "Phần 2, Cơ chế chiến thuật",
   },
   {
     id: "quy-tac-co-hoc-5-buoc-chuan-hoa",
-    label: "Bộ quy tắc cơ học 5 bước và tham số SL/TP cho 4 tài sản",
+    label: "Bộ quy tắc 5 bước và tham số SL/TP cho 4 tài sản",
     icon: TargetIcon,
-    cat: "Phần 3 · Quy tắc vào lệnh",
+    cat: "Phần 3, Quy tắc vào lệnh",
   },
   {
     id: "kiem-chung-cme-vs-propr-vs-gate-10k",
-    label: "Kiểm chứng thực nghiệm trên CME, Propr và tài khoản $10.000 Gate TradFi",
+    label: "Kiểm chứng trên CME, Propr và tài khoản $10.000 Gate TradFi",
     icon: ActivityIcon,
-    cat: "Phần 4 · Dữ liệu thực nghiệm",
+    cat: "Phần 4, Dữ liệu thực nghiệm",
   },
   {
     id: "bo-mo-phong-von-10k-va-bai-hoc-loai-tru",
-    label: "Quản trị rủi ro $10.000, bộ tính Lot tương tác và các biến thể nên tránh",
+    label: "Quản trị vốn $10.000, bộ tính Lot và các mô hình nên tránh",
     icon: SlidersIcon,
-    cat: "Phần 5 · Quản trị vốn $10K",
+    cat: "Phần 5, Quản trị vốn $10K",
   },
   {
     id: "ket-luan-va-sop-phien-my-gio-vn",
-    label: "Kết luận cốt lõi và lịch thực chiến phiên Mỹ theo giờ Việt Nam",
+    label: "Kết luận và lịch giao dịch phiên Mỹ theo giờ Việt Nam",
     icon: CalendarClockIcon,
-    cat: "Phần 6 · Kết luận & SOP",
+    cat: "Phần 6, Kết luận & SOP",
   },
 ];
 
@@ -80,7 +80,7 @@ const KPI_OVERVIEW = [
   },
   {
     value: "MaxDD 5,49% ($594)",
-    label: "Mức sụt giảm tối đa của danh mục 4 mã ở 0,5% risk — ngược lại, nâng lên 1,0% risk khiến MaxDD chạm 10,75% do trùng pha 10:00 NY",
+    label: "Mức sụt giảm tối đa của danh mục 4 mã ở 0,5% risk, ngược lại nâng lên 1,0% risk khiến MaxDD chạm 10,75% do trùng pha 10:00 NY",
   },
   {
     value: "601–609 giây trễ",
@@ -101,19 +101,19 @@ const DATA_SOURCE_MATRIX = [
     assets: "xyz:GOLD, xyz:XYZ100, xyz:SP500 (thiếu US30)",
     volumeQuality: "Volume perp nội sàn 24/7 ($80,4M–$661,5M/24h)",
     latency: "Real-time 0–1s (L2 20 tầng + Tick B/A)",
-    usage: "Giá bám Oracle tốt cho ORB + FVG; không nên dùng volume nội sàn làm bộ lọc Breakout",
+    usage: "Giá bám Oracle tốt cho ORB và FVG; tránh dùng volume nội sàn để lọc Breakout",
   },
   {
     source: "Gate TradFi CFD",
     assets: "XAUUSD, NAS100, US500, US30",
     volumeQuality: "XAUUSD có tick vol; Indices vol = 0",
     latency: "Real-time REST/WS (Spread: $0,09–1,18 pts)",
-    usage: "Phù hợp chạy thuần cấu trúc NY ORB(30m) + FVG trên m5 (Gold/NAS/SP500) và m15 (US30)",
+    usage: "Hợp chạy thuần cấu trúc NY ORB(30m) + FVG trên m5 (Gold/NAS/SP500) và m15 (US30)",
   },
   {
     source: "Tradovate / Rithmic / Databento",
     assets: "CME Globex đầy đủ (MGC, GC, MNQ, NQ, MES, ES, MYM, YM)",
-    volumeQuality: "Volume & MBO/DOM cấp sàn chính thống",
+    volumeQuality: "Volume và MBO/DOM cấp sàn chính thống",
     latency: "Real-time mili-giây",
     usage: "Phí data CME Non-Pro từ $4–$48/tháng (Tradovate) hoặc qua tài khoản quỹ Futures; Databento từ $199/tháng",
   },
@@ -122,26 +122,26 @@ const DATA_SOURCE_MATRIX = [
 const CME_VOLUME_COMPARISON = [
   {
     contract: "GC=F (COMEX Gold 5m)",
-    baseStats: "43 lệnh · WR 46,5% · +15,34R · PF 1,66 · DD 3,63%",
-    volStats: "31 lệnh · WR 48,4% · +12,84R · PF 1,80 · DD 2,08%",
+    baseStats: "43 lệnh, WR 46,5%, +15,34R, PF 1,66, DD 3,63%",
+    volStats: "31 lệnh, WR 48,4%, +12,84R, PF 1,80, DD 2,08%",
     impact: "Giảm gần một nửa MaxDD (3,63% → 2,08%), PF tăng lên 1,80",
   },
   {
     contract: "NQ=F (CME Nasdaq 5m)",
-    baseStats: "37 lệnh · WR 48,6% · +15,81R · PF 1,83 · DD 1,50%",
-    volStats: "19 lệnh · WR 52,6% · +10,66R · PF 2,18 · DD 1,00%",
+    baseStats: "37 lệnh, WR 48,6%, +15,81R, PF 1,83, DD 1,50%",
+    volStats: "19 lệnh, WR 52,6%, +10,66R, PF 2,18, DD 1,00%",
     impact: "Đạt Win Rate 52,6% và PF 2,18 với MaxDD chỉ 1,00%",
   },
   {
     contract: "ES=F (CME S&P 500 5m)",
-    baseStats: "43 lệnh · WR 39,5% · +6,27R · PF 1,24 · DD 1,72%",
-    volStats: "32 lệnh · WR 46,9% · +11,64R · PF 1,67 · DD 1,51%",
+    baseStats: "43 lệnh, WR 39,5%, +6,27R, PF 1,24, DD 1,72%",
+    volStats: "32 lệnh, WR 46,9%, +11,64R, PF 1,67, DD 1,51%",
     impact: "Tổng lợi nhuận R tăng gần gấp đôi (+6,27R → +11,64R)",
   },
   {
     contract: "YM=F (CBOT Dow 5m)",
-    baseStats: "40 lệnh · WR 37,5% · +3,87R · PF 1,15 · DD 3,99%",
-    volStats: "21 lệnh · WR 47,6% · +8,48R · PF 1,77 · DD 1,50%",
+    baseStats: "40 lệnh, WR 37,5%, +3,87R, PF 1,15, DD 3,99%",
+    volStats: "21 lệnh, WR 47,6%, +8,48R, PF 1,77, DD 1,50%",
     impact: "Tổng R tăng hơn gấp đôi và cắt MaxDD từ 3,99% xuống 1,50%",
   },
 ];
@@ -153,8 +153,8 @@ const GATE_10K_RESULTS = [
     wr: "52,4%",
     pf: "2,13",
     totR: "+22,62R",
-    r05: "$11.183,30 (+$1.183 / +11,83%) · DD 4,01%",
-    r10: "$12.474,80 (+$2.475 / +24,75%) · DD 7,90%",
+    r05: "$11.183,30 (+$1.183 / +11,83%), DD 4,01%",
+    r10: "$12.474,80 (+$2.475 / +24,75%), DD 7,90%",
   },
   {
     asset: "NAS100 m5",
@@ -162,8 +162,8 @@ const GATE_10K_RESULTS = [
     wr: "50,0%",
     pf: "1,92",
     totR: "+15,76R",
-    r05: "$10.809,04 (+$809 / +8,09%) · DD 1,50%",
-    r10: "$11.660,22 (+$1.660 / +16,60%) · DD 2,98%",
+    r05: "$10.809,04 (+$809 / +8,09%), DD 1,50%",
+    r10: "$11.660,22 (+$1.660 / +16,60%), DD 2,98%",
   },
   {
     asset: "US500 m5",
@@ -171,8 +171,8 @@ const GATE_10K_RESULTS = [
     wr: "41,0%",
     pf: "1,33",
     totR: "+7,61R",
-    r05: "$10.377,12 (+$377 / +3,77%) · DD 1,64%",
-    r10: "$10.746,41 (+$746 / +7,46%) · DD 3,30%",
+    r05: "$10.377,12 (+$377 / +3,77%), DD 1,64%",
+    r10: "$10.746,41 (+$746 / +7,46%), DD 3,30%",
   },
   {
     asset: "US30 m15",
@@ -180,8 +180,8 @@ const GATE_10K_RESULTS = [
     wr: "47,6%",
     pf: "1,80",
     totR: "+8,80R",
-    r05: "$10.443,47 (+$443 / +4,43%) · DD 2,48%",
-    r10: "$10.893,06 (+$893 / +8,93%) · DD 4,91%",
+    r05: "$10.443,47 (+$443 / +4,43%), DD 2,48%",
+    r10: "$10.893,06 (+$893 / +8,93%), DD 4,91%",
   },
   {
     asset: "US30 m5",
@@ -189,8 +189,8 @@ const GATE_10K_RESULTS = [
     wr: "39,5%",
     pf: "1,27",
     totR: "+6,32R",
-    r05: "$10.310,75 (+$311 / +3,11%) · DD 4,45%",
-    r10: "$10.609,91 (+$610 / +6,10%) · DD 8,74%",
+    r05: "$10.310,75 (+$311 / +3,11%), DD 4,45%",
+    r10: "$10.609,91 (+$610 / +6,10%), DD 8,74%",
   },
   {
     asset: "XAUUSD m15 (Tránh)",
@@ -198,8 +198,8 @@ const GATE_10K_RESULTS = [
     wr: "32,1%",
     pf: "0,93",
     totR: "-1,40R",
-    r05: "$9.923,69 (-$76 / -0,76%) · DD 5,38%",
-    r10: "$9.834,84 (-$165 / -1,65%) · DD 10,51%",
+    r05: "$9.923,69 (-$76 / -0,76%), DD 5,38%",
+    r10: "$9.834,84 (-$165 / -1,65%), DD 10,51%",
   },
   {
     asset: "Portfolio gộp 4 mã (m5)",
@@ -207,8 +207,8 @@ const GATE_10K_RESULTS = [
     wr: "45,8%",
     pf: "1,63",
     totR: "+52,32R",
-    r05: "$12.933,75 (+$2.934 / +29,34%) · DD 5,49%",
-    r10: "$16.584,99 (+$6.585 / +65,85%) · DD 10,75%",
+    r05: "$12.933,75 (+$2.934 / +29,34%), DD 5,49%",
+    r10: "$16.584,99 (+$6.585 / +65,85%), DD 10,75%",
   },
 ];
 
@@ -217,7 +217,7 @@ const OTHER_MODELS_BENCHMARK = [
     strategy: "VWAP ±1,5σ Mean-Reversion Fade",
     gold: "Thua nặng: -27,46R (CFD m5), -18,52R (CME 15m), -38,07R (Propr 15m)",
     indices: "Chỉ dương trên ES=F 15m (37L, PF 1,53, +12,60R); NQ=F 15m âm -10,56R",
-    conclusion: "Cấm đánh ngược biên VWAP trên Vàng và Nasdaq; chỉ giữ cho S&P 500 15m",
+    conclusion: "Tránh đánh ngược biên VWAP trên Vàng và Nasdaq; chỉ giữ cho S&P 500 15m",
   },
   {
     strategy: "NY Open Judas Sweep (09:30–12:00 NY)",
@@ -247,7 +247,7 @@ const VN_SOP_ROWS = [
   {
     vnTime: "Sau 23:30 (Hè) / Sau 00:30 (Đông)",
     nyTime: "Sau 12:30 NY",
-    action: "Hủy các lệnh Limit chưa khớp. Nếu đã khớp, giữ nguyên SL cứng và TP 2,0R; tuyệt đối không nhồi lệnh thứ 2 trong ngày.",
+    action: "Hủy các lệnh Limit chưa khớp. Lệnh đã khớp thì giữ nguyên SL cứng và TP 2,0R, không nhồi thêm lệnh thứ 2 trong ngày.",
   },
 ];
 
@@ -259,7 +259,7 @@ const SIM_PROFILES = {
     minSl: 0.8,
     slPresets: [4, 6, 8, 12],
     spreadNote: "Spread Gate đo trực tiếp $0,09 (giả định test $0,20 + trượt $0,05)",
-    gate65: "42 lệnh · WR 52,4% · PF 2,13 · +22,62R · DD 4,01% (ở 0,5% risk)",
+    gate65: "42 lệnh, WR 52,4%, PF 2,13, +22,62R, DD 4,01% (ở 0,5% risk)",
   },
   NAS100: {
     label: "NAS100 (m5)",
@@ -268,7 +268,7 @@ const SIM_PROFILES = {
     minSl: 6,
     slPresets: [35, 50, 75, 100],
     spreadNote: "Spread Gate đo trực tiếp 0,70 pt (giả định test 1,0 pt + trượt 0,4 pt)",
-    gate65: "34 lệnh · WR 50,0% · PF 1,92 · +15,76R · DD 1,50% (ở 0,5% risk)",
+    gate65: "34 lệnh, WR 50,0%, PF 1,92, +15,76R, DD 1,50% (ở 0,5% risk)",
   },
   US500: {
     label: "US500 (m5)",
@@ -277,7 +277,7 @@ const SIM_PROFILES = {
     minSl: 1.5,
     slPresets: [8, 12, 18, 25],
     spreadNote: "Spread Gate đo trực tiếp 0,38 pt (giả định test 0,5 pt + trượt 0,15 pt)",
-    gate65: "39 lệnh · WR 41,0% · PF 1,33 · +7,61R · DD 1,64% (ở 0,5% risk)",
+    gate65: "39 lệnh, WR 41,0%, PF 1,33, +7,61R, DD 1,64% (ở 0,5% risk)",
   },
   US30: {
     label: "US30 (m15)",
@@ -286,7 +286,7 @@ const SIM_PROFILES = {
     minSl: 10,
     slPresets: [60, 90, 130, 180],
     spreadNote: "Spread Gate đo trực tiếp 1,18 pt (giả định test 1,5 pt + trượt 0,5 pt)",
-    gate65: "21 lệnh · WR 47,6% · PF 1,80 · +8,80R · DD 2,48% (ở 0,5% risk)",
+    gate65: "21 lệnh, WR 47,6%, PF 1,80, +8,80R, DD 2,48% (ở 0,5% risk)",
   },
 } as const;
 
@@ -323,13 +323,13 @@ export function NyOrbFvgOrderflow2026Article() {
     <BlogArticleShell
       sections={SECTIONS}
       themeColor="emerald"
-      topicLabel="Orderflow · NY ORB & FVG"
+      topicLabel="Orderflow, NY ORB & FVG"
       readTime="14 phút đọc"
     >
       <ArticleEpigraph
-        kicker="Orderflow Thực Nghiệm · Vàng & Chỉ Số Mỹ"
+        kicker="Orderflow Thực Nghiệm, Vàng & Chỉ Số Mỹ"
         icon={ShieldCheckIcon}
-        quote="Orderflow thực chiến không nhất thiết phải nhìn Footprint 24/24. Trên cả dữ liệu CME Futures có volume lẫn CFD không volume, dấu vết dòng tiền tổ chức xuất hiện rõ nhất trong 30 phút mở cửa sàn Mỹ và khoảng trống mất cân bằng FVG ngay sau khi phá vỡ biên độ."
+        quote="Bạn không cần nhìn Footprint 24/24 để đọc dấu vết dòng tiền. Trên cả CME Futures có volume lẫn CFD không volume, lực của tổ chức lộ rõ nhất trong 30 phút mở cửa sàn Mỹ và khoảng trống FVG ngay sau nhịp phá vỡ."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-5">
@@ -350,17 +350,17 @@ export function NyOrbFvgOrderflow2026Article() {
 
       <ArticleSection
         id="nghich-ly-orderflow-tren-cfd-va-futures"
-        badge="Phần 1 · Hạ tầng dữ liệu"
-        title="Nghịch lý Orderflow giữa dữ liệu CME Futures, Propr Hyperliquid và CFD"
-        subtitle="Tại sao cùng một chiến thuật nhưng cách đọc Volume trên CME, Hyperliquid và Gate TradFi lại cho ra 3 hành vi khác nhau"
+        badge="Phần 1, Hạ tầng dữ liệu"
+        title="Khác biệt dữ liệu Orderflow giữa CME Futures, Propr Hyperliquid và CFD"
+        subtitle="Cùng một cách đánh, nhưng volume trên CME, Hyperliquid và Gate TradFi lại phản ánh 3 thứ khác nhau"
         icon={DatabaseIcon}
       >
-        <ArticleSubheading badge="1.1" title="Bức tranh thực tế từ 3 nguồn dữ liệu đã kiểm tra" />
+        <ArticleSubheading badge="1.1" title="Đối chiếu 3 nguồn dữ liệu đã đo" />
         <ArticleParagraph>
-          Khi nghiên cứu chiến thuật Orderflow cho <strong>Vàng (XAUUSD)</strong> và 3 chỉ số Mỹ tiêu biểu (<strong>NAS100, US500, US30</strong>), trở ngại đầu tiên không nằm ở công thức vào lệnh mà nằm ở <strong>bản chất dữ liệu khối lượng (volume)</strong>. Trong cơ sở dữ liệu lịch sử CFD tại sàn Gate TradFi, toàn bộ các mã chỉ số <code>NAS100</code>, <code>US500</code>, <code>US30</code> đều có <code>volume = 0</code>, chỉ riêng <code>XAUUSD</code> có tick volume.
+          Khi test Orderflow cho <strong>Vàng (XAUUSD)</strong> và 3 chỉ số Mỹ (<strong>NAS100, US500, US30</strong>), vướng mắc đầu tiên nằm ở nguồn dữ liệu khối lượng (volume). Trong lịch sử CFD tại sàn Gate TradFi, cả ba chỉ số <code>NAS100</code>, <code>US500</code>, <code>US30</code> đều có <code>volume = 0</code>; chỉ <code>XAUUSD</code> có tick volume.
         </ArticleParagraph>
         <ArticleParagraph>
-          Ngược lại, khi kéo trực tiếp dữ liệu từ hợp đồng tương lai <strong>CME (<code>GC=F</code>, <code>NQ=F</code>, <code>ES=F</code>, <code>YM=F</code>)</strong> hoặc sàn perp on-chain <strong>Hyperliquid (<code>xyz:GOLD</code>, <code>xyz:XYZ100</code>, <code>xyz:SP500</code>)</strong> mà quỹ Propr đang dùng, 100% số nến đều có volume — nhưng ý nghĩa của hai loại volume này khác nhau hoàn toàn.
+          Ngược lại, dữ liệu từ hợp đồng tương lai <strong>CME (<code>GC=F</code>, <code>NQ=F</code>, <code>ES=F</code>, <code>YM=F</code>)</strong> và sàn perp on-chain <strong>Hyperliquid (<code>xyz:GOLD</code>, <code>xyz:XYZ100</code>, <code>xyz:SP500</code>)</strong> mà quỹ Propr đang dùng đều có volume ở 100% số nến. Tuy nhiên, ý nghĩa của hai nguồn volume đó khác xa nhau.
         </ArticleParagraph>
 
         <div className="my-4 overflow-x-auto rounded-xl border border-border/70">
@@ -388,12 +388,12 @@ export function NyOrbFvgOrderflow2026Article() {
           </Table>
         </div>
 
-        <ArticleSubheading badge="1.2" title="Sự thật về dữ liệu CME live miễn phí và feed của Propr" />
+        <ArticleSubheading badge="1.2" title="Dữ liệu CME miễn phí và feed của Propr thực tế ra sao?" />
         <ArticleCallout variant="warning" title="Không có nguồn CME real-time (<1s) miễn phí">
-          Đo trực tiếp trong phiên giao dịch CME đang mở cho thấy dữ liệu công khai như Yahoo Finance bị trễ đúng <strong>601–609 giây (~10 phút)</strong> do quy định thu phí bản quyền bắt buộc của sàn CME Group. Muốn lấy stream CME mili-giây để đọc Footprint/DOM trực tiếp, trader phải đi qua broker hoặc vendor trả phí như <strong>Tradovate</strong> ($4–$48/tháng Non-Pro), <strong>Rithmic</strong>, <strong>IBKR</strong> hoặc <strong>Databento</strong> ($199/tháng).
+          Đo ngay trong phiên CME đang mở, các nguồn công khai như Yahoo Finance bị trễ đúng <strong>601–609 giây (~10 phút)</strong> do phí bản quyền của sàn CME Group. Muốn có stream CME mili-giây để đọc Footprint/DOM trực tiếp, bạn cần mua data qua broker hoặc vendor như <strong>Tradovate</strong> ($4–$48/tháng Non-Pro), <strong>Rithmic</strong>, <strong>IBKR</strong> hoặc <strong>Databento</strong> ($199/tháng).
         </ArticleCallout>
         <ArticleParagraph>
-          Trong khi đó, feed của <strong>Propr (<code>api.hyperliquid.xyz/info</code>)</strong> trả về độ trễ thực tế chỉ <strong>0–1 giây</strong> kèm sổ lệnh L2 20 tầng và luồng giao dịch Buy/Sell giúp tính được CVD nội sàn, với thanh khoản 24h đạt <code>$633,3M</code> trên <code>xyz:XYZ100</code>, <code>$661,5M</code> trên <code>xyz:SP500</code> và <code>$80,4M</code> trên <code>xyz:GOLD</code> (không niêm yết <code>US30</code>). Tuy nhiên, đây là thị trường phái sinh bám theo Oracle nên Market Maker tự dịch chuyển thanh khoản theo giá gốc — vì vậy <strong>volume của Hyperliquid không phản ánh dòng tiền tổ chức CME</strong>.
+          Feed của <strong>Propr (<code>api.hyperliquid.xyz/info</code>)</strong> trả về độ trễ <strong>0–1 giây</strong> kèm sổ lệnh L2 20 tầng và luồng Buy/Sell tính được CVD nội sàn. Thanh khoản 24h đạt <code>$633,3M</code> trên <code>xyz:XYZ100</code>, <code>$661,5M</code> trên <code>xyz:SP500</code> và <code>$80,4M</code> trên <code>xyz:GOLD</code> (không niêm yết <code>US30</code>). Vì đây là phái sinh bám Oracle nên Market Maker tự kéo thanh khoản theo giá gốc; <strong>volume Hyperliquid không đại diện cho dòng tiền tổ chức trên CME</strong>.
         </ArticleParagraph>
       </ArticleSection>
 
@@ -401,25 +401,25 @@ export function NyOrbFvgOrderflow2026Article() {
 
       <ArticleSection
         id="co-che-ny-orb-va-fvg-imbalance"
-        badge="Phần 2 · Cơ chế chiến thuật"
-        title="Cơ chế Orderflow đằng sau NY ORB(30m) + Fair Value Gap Retest"
-        subtitle="Đọc sự mất cân bằng dòng lệnh (Imbalance) qua cửa sổ thanh khoản Cash Open và vùng giá thiếu đối ứng FVG"
+        badge="Phần 2, Cơ chế chiến thuật"
+        title="Cơ chế đằng sau NY ORB(30m) và vùng mất cân bằng FVG"
+        subtitle="Đọc mất cân bằng dòng lệnh qua cửa sổ mở cửa sàn tiền mặt và khoảng trống FVG"
         icon={LayersIcon}
       >
-        <ArticleSubheading badge="2.1" title="Opening Range 09:30–10:00 NY: Điểm va chạm thanh khoản lớn nhất ngày" />
+        <ArticleSubheading badge="2.1" title="Opening Range 09:30–10:00 NY: khung giờ thanh khoản va chạm mạnh nhất" />
         <ArticleParagraph>
-          Tại thời điểm <strong>09:30 giờ New York</strong> (sàn chứng khoán Mỹ mở cửa phiên tiền mặt), dòng vốn ETF, lệnh tái cân bằng rổ chỉ số, quỹ phòng hộ và thanh khoản thuật toán đồng loạt nhập cuộc. Trong 30 phút đầu (<code>09:30–10:00 NY</code>), biên độ cao nhất (<code>ORH</code>) và thấp nhất (<code>ORL</code>) đóng vai trò là <strong>vùng cân bằng đấu giá ban đầu (Initial Balance)</strong>.
+          Lúc <strong>09:30 giờ New York</strong> (sàn chứng khoán Mỹ mở cửa phiên tiền mặt), dòng vốn ETF, lệnh tái cân bằng rổ chỉ số, quỹ phòng hộ và thanh khoản thuật toán đồng loạt vào thị trường. Trong 30 phút đầu (<code>09:30–10:00 NY</code>), mức cao nhất (<code>ORH</code>) và thấp nhất (<code>ORL</code>) tạo nên <strong>vùng cân bằng đấu giá ban đầu (Initial Balance)</strong>.
         </ArticleParagraph>
         <ArticleParagraph>
-          Phía trên <code>ORH</code> và phía dưới <code>ORL</code> tích tụ đồng thời hai loại lệnh đối nghịch: lệnh dừng lỗ (Buy/Sell Stop) của phe giữ vị thế trong vùng cân bằng và lệnh kích hoạt phá vỡ của phe theo xu hướng.
+          Ngay trên <code>ORH</code> và ngay dưới <code>ORL</code> dồn hai nhóm lệnh đối nghịch: lệnh dừng lỗ (Buy/Sell Stop) của phe giữ vị thế trong biên và lệnh phá vỡ của phe đánh theo xu hướng.
         </ArticleParagraph>
 
-        <ArticleSubheading badge="2.2" title="Fair Value Gap (FVG): Dấu vết của Aggressive Market Orders" />
+        <ArticleSubheading badge="2.2" title="Fair Value Gap (FVG): dấu vết của lệnh thị trường chủ động" />
         <ArticleParagraph>
-          Khi một phe giành quyền kiểm soát hoàn toàn sau 10:00 NY, các lệnh thị trường chủ động (Aggressive Market Orders) quét sạch thanh khoản trên sổ lệnh nhanh đến mức không kịp tạo vùng khớp hai chiều ở mức giá giữa. Trên biểu đồ nến, hiện tượng <strong>Orderflow Imbalance</strong> này hiện ra thành một khoảng trống 3 nến gọi là <strong>Fair Value Gap (FVG)</strong>.
+          Khi một phe chiếm ưu thế sau 10:00 NY, các lệnh thị trường chủ động (Aggressive Market Orders) quét sạch thanh khoản trên sổ lệnh nhanh tới mức vùng giá ở giữa không kịp khớp hai chiều. Trên biểu đồ nến, phần mất cân bằng này (<strong>Orderflow Imbalance</strong>) hiện ra thành khoảng trống 3 nến gọi là <strong>Fair Value Gap (FVG)</strong>.
         </ArticleParagraph>
         <ArticleQuote
-          quote="Thay vì mua đuổi ngay khi nến phá vỡ đóng cửa (vốn dễ bị kẹt ở đỉnh nhịp mở rộng), chiến thuật đặt lệnh Limit ngay tại cạnh FVG để chờ dòng tiền lớn kiểm định lại vùng mất cân bằng trước khi đẩy sóng tiếp theo."
+          quote="Thay vì mua đuổi ngay lúc nến phá vỡ đóng cửa (dễ kẹt ở đỉnh nhịp đẩy), bạn đặt Limit ngay mép FVG để chờ giá quay lại kiểm định vùng mất cân bằng trước khi đi tiếp."
           context="Nguyên lý thực thi Imbalance"
         />
       </ArticleSection>
@@ -428,9 +428,9 @@ export function NyOrbFvgOrderflow2026Article() {
 
       <ArticleSection
         id="quy-tac-co-hoc-5-buoc-chuan-hoa"
-        badge="Phần 3 · Quy tắc vào lệnh"
-        title="Bộ quy tắc cơ học 5 bước và tham số SL/TP cho 4 tài sản"
-        subtitle="Loại bỏ hoàn toàn cảm tính khi giao dịch: chỉ vào lệnh khi đủ điều kiện đóng nến, đúng cửa sổ giờ và đúng tỷ lệ R:R"
+        badge="Phần 3, Quy tắc vào lệnh"
+        title="Bộ quy tắc 5 bước và tham số SL/TP cho 4 tài sản"
+        subtitle="Chỉ vào lệnh khi nến đã đóng đủ điều kiện, đúng khung giờ và đúng tỷ lệ R:R"
         icon={TargetIcon}
       >
         <ArticleSubheading badge="3.1" title="Lưu đồ ra quyết định từ 09:30 đến 12:30 NY" />
@@ -441,7 +441,7 @@ export function NyOrbFvgOrderflow2026Article() {
     A["09:30–10:00 NY<br/>Đo ORH & ORL"] --> B["10:00–12:30 NY<br/>Chờ nến đóng phá OR"]
     B --> C{"Có FVG 3 nến<br/>tại điểm phá?"}
     C -- "Không" --> D["Bỏ qua ngày hôm đó"]
-    C -- "Có" --> E["Đặt Limit tại mép FVG<br/>SL sau đáy/đỉnh FVG · TP 2R"]
+    C -- "Có" --> E["Đặt Limit tại mép FVG<br/>SL sau đáy/đỉnh FVG, TP 2R"]
     E --> F{"Khớp trong<br/>10 nến?"}
     F -- "Không / Chạm SL" --> G["Hủy lệnh chờ"]
     F -- "Có" --> H["Giữ cố định tới TP 2R hoặc SL"]`}
@@ -450,19 +450,19 @@ export function NyOrbFvgOrderflow2026Article() {
         <ArticleSubheading badge="3.2" title="Thông số chi tiết cho chiều Mua (chiều Bán đảo ngược tương ứng)" />
         <ArticleList ordered>
           <li>
-            <strong>Chọn đúng khung thời gian:</strong> Sử dụng khung <strong>m5</strong> cho <code>XAUUSD</code>, <code>NAS100</code>, <code>US500</code> và khung <strong>m15</strong> cho <code>US30</code> (giảm râu nhiễu trên Dow Jones).
+            Dùng khung <strong>m5</strong> cho <code>XAUUSD</code>, <code>NAS100</code>, <code>US500</code> và khung <strong>m15</strong> cho <code>US30</code> để lọc bớt râu nhiễu trên Dow Jones.
           </li>
           <li>
-            <strong>Xác định Opening Range (09:30–10:00 NY):</strong> Đánh dấu <code>ORH</code> và <code>ORL</code> từ tất cả các nến nằm trong 30 phút mở cửa.
+            Đo <code>ORH</code> và <code>ORL</code> từ các nến nằm trong 30 phút mở cửa <code>09:30–10:00 NY</code>.
           </li>
           <li>
-            <strong>Tín hiệu FVG phá vỡ (10:00–12:30 NY):</strong> Tại nến đóng <code>i</code>, yêu cầu nến giữa <code>i-1</code> là nến tăng, tồn tại khoảng trống <code>high[i-2] &lt; low[i]</code>, nến <code>i</code> đóng trên <code>ORH</code> và điểm xuất phát <code>low[i-2] &lt;= ORH * 1,005</code>.
+            Từ <code>10:00–12:30 NY</code>, tại nến đóng <code>i</code>, yêu cầu nến giữa <code>i-1</code> là nến tăng, có khoảng trống <code>high[i-2] &lt; low[i]</code>, nến <code>i</code> đóng trên <code>ORH</code> và <code>low[i-2] &lt;= ORH * 1,005</code>.
           </li>
           <li>
-            <strong>Lệnh chờ Limit &amp; Giới hạn thời gian:</strong> Đặt <strong>Buy Limit</strong> tại <code>low[i]</code> (cạnh trên FVG). Nếu sau <strong>10 nến</strong> chưa khớp hoặc giá chạy chạm <code>SL</code>/<code>TP</code> trước khi hồi về, hủy lệnh.
+            Đặt <strong>Buy Limit</strong> tại <code>low[i]</code> (cạnh trên FVG). Sau <strong>10 nến</strong> chưa khớp, hoặc giá chạy chạm <code>SL</code>/<code>TP</code> trước khi hồi về, hủy lệnh.
           </li>
           <li>
-            <strong>Stop Loss &amp; Take Profit cố định 2R:</strong> Đặt <code>SL</code> dưới <code>min(low[i-2], low[i-1])</code> trừ thêm <code>max(spread, 0,25 * ATR14)</code>. Bỏ qua nếu khoảng SL quá nhỏ (dưới $0,8 Vàng, 1,5 pt US500, 6 pt NAS100, 10 pt US30) hoặc quá rộng (<code>&gt; 4,5 * ATR14</code>). Mục tiêu cố định <strong>TP = 2,0R</strong>.
+            Đặt <code>SL</code> dưới <code>min(low[i-2], low[i-1])</code> trừ thêm <code>max(spread, 0,25 * ATR14)</code>. Bỏ lệnh nếu SL quá hẹp (dưới $0,8 Vàng, 1,5 pt US500, 6 pt NAS100, 10 pt US30) hoặc quá rộng (<code>&gt; 4,5 * ATR14</code>). Giữ cố định mục tiêu <strong>TP = 2,0R</strong>.
           </li>
         </ArticleList>
       </ArticleSection>
@@ -471,14 +471,14 @@ export function NyOrbFvgOrderflow2026Article() {
 
       <ArticleSection
         id="kiem-chung-cme-vs-propr-vs-gate-10k"
-        badge="Phần 4 · Dữ liệu thực nghiệm"
-        title="Kiểm chứng thực nghiệm trên CME, Propr và tài khoản $10.000 Gate TradFi"
-        subtitle="Toàn bộ kết quả đều áp dụng kiểm định nghiêm ngặt: không lookahead, không tính TP cùng nến khớp lệnh, tính đủ spread và trượt giá"
+        badge="Phần 4, Dữ liệu thực nghiệm"
+        title="Kiểm chứng trên CME, Propr và tài khoản $10.000 Gate TradFi"
+        subtitle="Kiểm định không lookahead, không tính TP cùng nến khớp lệnh, trừ đủ spread và trượt giá"
         icon={ActivityIcon}
       >
-        <ArticleSubheading badge="4.1" title="Tác động của Volume CME thật so với Volume Perp của Propr" />
+        <ArticleSubheading badge="4.1" title="Volume CME thật khác gì Volume Perp trên Propr?" />
         <ArticleParagraph>
-          Thử nghiệm song song trên 71 ngày dữ liệu CME (<code>~13.500</code> nến <code>5m</code>/mã) cho thấy một quy luật rất rõ: khi lọc thêm <strong>Volume nến giữa FVG &gt; 1,1x SMA20</strong> bằng volume CME thật, <strong>Profit Factor tăng lên đồng loạt trên cả 4 mã từ 1,67 đến 2,18</strong>. Ngược lại, trên dữ liệu Propr/Hyperliquid (<code>5.000</code> nến gần nhất), việc bật bộ lọc volume lại làm giảm hiệu quả ở cả <code>xyz:GOLD</code> (PF 2,10 → 1,52), <code>xyz:XYZ100 15m</code> (PF 2,25 → 1,42) và <code>xyz:SP500 15m</code> (PF 1,36 → 1,19).
+          Chạy thử trên 71 ngày dữ liệu CME (<code>~13.500</code> nến <code>5m</code> mỗi mã), khi thêm bộ lọc <strong>Volume nến giữa FVG &gt; 1,1x SMA20</strong> bằng volume CME thật, <strong>Profit Factor tăng trên cả 4 mã lên vùng 1,67 đến 2,18</strong>. Ngược lại, trên dữ liệu Propr/Hyperliquid (<code>5.000</code> nến gần nhất), bật bộ lọc volume lại kéo hiệu quả đi xuống ở <code>xyz:GOLD</code> (PF 2,10 → 1,52), <code>xyz:XYZ100 15m</code> (PF 2,25 → 1,42) và <code>xyz:SP500 15m</code> (PF 1,36 → 1,19).
         </ArticleParagraph>
 
         <div className="my-4 overflow-x-auto rounded-xl border border-border/70">
@@ -545,9 +545,9 @@ export function NyOrbFvgOrderflow2026Article() {
 
       <ArticleSection
         id="bo-mo-phong-von-10k-va-bai-hoc-loai-tru"
-        badge="Phần 5 · Quản trị vốn $10K"
-        title="Quản trị rủi ro $10.000, bộ tính Lot tương tác và các biến thể nên tránh"
-        subtitle="Tại sao 0,5%/lệnh là ngưỡng vàng cho danh mục đa mã và những mô hình Orderflow nào đã thất bại trong kiểm chứng"
+        badge="Phần 5, Quản trị vốn $10K"
+        title="Quản trị vốn $10.000, bộ tính Lot và các mô hình nên tránh"
+        subtitle="Vì sao 0,5%/lệnh hợp với danh mục đa mã và những mô hình Orderflow nào đã thua khi kiểm chứng"
         icon={SlidersIcon}
       >
         <ArticleSubheading badge="5.1" title="Công cụ tính khối lượng & Rủi ro trùng pha cho tài khoản $10.000" />
@@ -667,9 +667,9 @@ export function NyOrbFvgOrderflow2026Article() {
 
       <ArticleSection
         id="ket-luan-va-sop-phien-my-gio-vn"
-        badge="Phần 6 · Kết luận & SOP"
-        title="Kết luận cốt lõi và lịch thực chiến phiên Mỹ theo giờ Việt Nam"
-        subtitle="Tổng kết những gì thực sự có lợi thế thống kê và lộ trình áp dụng an toàn trên tài khoản $10.000"
+        badge="Phần 6, Kết luận & SOP"
+        title="Kết luận và lịch giao dịch phiên Mỹ theo giờ Việt Nam"
+        subtitle="Những điểm giữ được lợi thế thống kê khi chạy tài khoản $10.000"
         icon={CalendarClockIcon}
       >
         <ArticleSubheading badge="6.1" title="Lịch thực chiến 1 phiên duy nhất mỗi tối (giờ Việt Nam UTC+7)" />
@@ -694,24 +694,24 @@ export function NyOrbFvgOrderflow2026Article() {
           </Table>
         </div>
 
-        <ArticleSubheading badge="6.2" title="4 kết luận thực chiến quan trọng nhất" />
+        <ArticleSubheading badge="6.2" title="4 điểm cần nhớ trước khi áp dụng" />
         <ArticleList ordered>
           <li>
-            <strong>NY ORB(30m) + FVG là bộ khung Orderflow ổn định nhất qua mọi loại feed:</strong> Chiến thuật thắng đều trên cả 3 nguồn dữ liệu độc lập (CME, Hyperliquid/Propr, Gate TradFi) nhờ khai thác đúng cửa sổ thanh khoản thật của sàn Mỹ và sự mất cân bằng FVG thay vì phụ thuộc mù quáng vào tick volume broker.
+            NY ORB(30m) + FVG thắng đều trên cả 3 nguồn dữ liệu độc lập (CME, Hyperliquid/Propr, Gate TradFi). Khung này dựa vào giờ mở cửa thanh khoản của sàn Mỹ và khoảng trống FVG thay vì lệ thuộc tick volume của broker.
           </li>
           <li>
-            <strong>Phân vai đúng khung thời gian theo tài sản:</strong> Chỉ đánh <strong>m5</strong> trên <code>XAUUSD</code> (PF 2,13), <code>NAS100</code> (PF 1,92), <code>US500</code> (PF 1,33) và chuyển sang <strong>m15</strong> cho <code>US30</code> (PF 1,80). Tránh dùng chiến thuật này trên <code>XAUUSD m15</code> (PF 0,93).
+            Chọn đúng khung theo từng mã: đánh <strong>m5</strong> cho <code>XAUUSD</code> (PF 2,13), <code>NAS100</code> (PF 1,92), <code>US500</code> (PF 1,33), và chuyển sang <strong>m15</strong> cho <code>US30</code> (PF 1,80). Bỏ qua <code>XAUUSD m15</code> (PF 0,93).
           </li>
           <li>
-            <strong>Chỉ lọc Volume khi có dữ liệu CME thật:</strong> Nếu tham chiếu feed CME có phí (<code>Tradovate</code>, <code>Rithmic</code>, <code>Databento</code>), bật lọc <code>Volume FVG &gt; 1,1x SMA20</code> để tối ưu Profit Factor lên <code>1,67–2,18</code>. Khi giao dịch trên Gate TradFi hoặc Propr, chạy thuần cấu trúc giá <code>ORB + FVG</code>.
+            Chỉ bật lọc <code>Volume FVG &gt; 1,1x SMA20</code> khi bạn có feed CME trả phí (<code>Tradovate</code>, <code>Rithmic</code>, <code>Databento</code>) để nâng Profit Factor lên <code>1,67–2,18</code>. Khi giao dịch trên Gate TradFi hoặc Propr, chạy thuần cấu trúc giá <code>ORB + FVG</code>.
           </li>
           <li>
-            <strong>Khóa rủi ro 0,5%/lệnh cho tài khoản $10.000:</strong> Ở mức $50/lệnh, danh mục 4 mã đạt <code>+$2.933,75 (+29,34%)</code> với MaxDD chỉ <code>5,49%</code> trong 65 ngày. Không nâng lên <code>1,0%</code> khi đánh cùng lúc cả 3 chỉ số Mỹ vì độ tương quan giờ 10:00 NY sẽ đẩy MaxDD lên <code>10,75%</code>.
+            Giữ rủi ro <code>0,5%/lệnh</code> cho tài khoản $10.000. Ở mức $50/lệnh, danh mục 4 mã đạt <code>+$2.933,75 (+29,34%)</code> với MaxDD <code>5,49%</code> trong 65 ngày. Nâng lên <code>1,0%</code> khi đánh cả 3 chỉ số Mỹ cùng lúc sẽ kéo MaxDD lên <code>10,75%</code> vì lệnh dễ đồng pha lúc 10:00 NY.
           </li>
         </ArticleList>
 
-        <ArticleCallout variant="success" title="Giới hạn dữ liệu & bước kiểm chứng tiếp theo">
-          Mẫu kiểm chứng hiện tại bao phủ 60–71 ngày (giai đoạn biến động cao cuối năm 2026). Trước khi mở rộng quy mô vốn hoặc ghép vào tài khoản quỹ thực, hãy chạy forward-test tối thiểu 30 phiên liên tiếp với <strong>cặp ưu tiên XAUUSD (m5) + NAS100 (m5)</strong> ở mức risk cố định 0,5%/lệnh.
+        <ArticleCallout variant="success" title="Giới hạn dữ liệu và bước kiểm chứng tiếp theo">
+          Mẫu hiện tại dài 60–71 ngày (giai đoạn biến động cao cuối năm 2026). Trước khi tăng vốn hoặc ghép vào tài khoản quỹ thực, hãy forward-test ít nhất 30 phiên liên tiếp với <strong>cặp ưu tiên XAUUSD (m5) + NAS100 (m5)</strong> ở mức risk cố định 0,5%/lệnh.
         </ArticleCallout>
       </ArticleSection>
     </BlogArticleShell>
