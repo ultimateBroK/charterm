@@ -5,7 +5,7 @@ import {
   parseDateMs,
   type ShadowTradeComparison,
 } from "@/lib/desk/behavioral-bias-engine";
-import { formatCurrency } from "@/lib/common/formatting";
+import { formatUsd } from "@charterm/ui/format";
 import { formatDateTimeRange, formatDateTimeSeparated } from "@/lib/time/display";
 
 export type DataSourceMode = "live" | "demo";
@@ -75,8 +75,7 @@ export function formatTradeTimeWindow(openTs: string, closeTs: string): string {
 }
 
 export function formatSignedUsd(value: number): string {
-  if (Math.abs(value) < 0.005) return "$0.00";
-  return `${value > 0 ? "+" : ""}${formatCurrency(value)}`;
+  return formatUsd(value, { locale: "en-US", sign: "exceptZero" });
 }
 
 export function RuleBadge({

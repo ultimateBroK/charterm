@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCompactSignedUsd } from "@charterm/ui/format";
+
 import React, { useMemo } from "react";
 import {
   ActivityIcon,
@@ -44,10 +46,6 @@ function getLiveSessionKey(utcHour: number): "Asia" | "London" | "New York" | "O
   return "Outside";
 }
 
-function formatSignedUsd(v: number): string {
-  const sign = v > 0.005 ? "+" : v < -0.005 ? "-" : "";
-  return `${sign}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}`;
-}
 
 function formatProfitFactor(
   pf: number | undefined,
@@ -205,7 +203,7 @@ export function OverviewTacticalRail({
                             : "text-foreground",
                     )}
                   >
-                    {sess.trades > 0 ? formatSignedUsd(netPnl) : "—"}
+                    {sess.trades > 0 ? formatCompactSignedUsd(netPnl) : "—"}
                   </span>
                   <span className="text-micro text-muted-foreground leading-none">
                     {sess.trades > 0
@@ -414,7 +412,7 @@ export function OverviewTacticalRail({
                   size="sm"
                   className="font-mono"
                 >
-                  {isVi ? "Lệch" : "Shadow"} {formatSignedUsd(shadowDelta)}
+                  {isVi ? "Lệch" : "Shadow"} {formatCompactSignedUsd(shadowDelta)}
                 </Badge>
               )}
             </Frame.Actions>

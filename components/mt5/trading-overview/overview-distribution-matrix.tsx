@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCompactSignedUsd } from "@charterm/ui/format";
+
 import { Micro } from "@/components/panelui/micro";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ClockIcon, ShieldCheckIcon } from "lucide-react";
@@ -20,10 +22,6 @@ export interface OverviewDistributionMatrixProps {
 
 type WeeklyMode = "count" | "pnl" | "expectancy";
 
-function formatSignedUsd(v: number): string {
-  const sign = v > 0.005 ? "+" : v < -0.005 ? "-" : "";
-  return `${sign}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}`;
-}
 
 const formatWeeklyAxisUsd = (val: number) =>
   val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`;
@@ -341,7 +339,7 @@ export const OverviewDistributionMatrix: React.FC<
                       row.pnl > 0.01 ? "text-bull" : row.pnl < -0.01 ? "text-bear" : "text-muted-foreground",
                     )}
                   >
-                    {row.trades > 0 ? formatSignedUsd(row.pnl) : "—"}
+                    {row.trades > 0 ? formatCompactSignedUsd(row.pnl) : "—"}
                   </div>
                   <div className="text-micro text-muted-foreground">
                     {row.trades > 0 ? `${row.winRate.toFixed(0)}% WR` : "0%"}
@@ -361,12 +359,12 @@ export const OverviewDistributionMatrix: React.FC<
               <div className="flex items-center gap-2 font-mono text-micro">
                 {hourlyExtremes.best && (
                   <span className="px-1.5 py-0.5 rounded bg-bull/10 text-bull border border-bull/25">
-                    Best {hourlyExtremes.best.label} ({formatSignedUsd(hourlyExtremes.best.netPnl)})
+                    Best {hourlyExtremes.best.label} ({formatCompactSignedUsd(hourlyExtremes.best.netPnl)})
                   </span>
                 )}
                 {hourlyExtremes.worst && (
                   <span className="px-1.5 py-0.5 rounded bg-bear/10 text-bear border border-bear/25">
-                    Worst {hourlyExtremes.worst.label} ({formatSignedUsd(hourlyExtremes.worst.netPnl)})
+                    Worst {hourlyExtremes.worst.label} ({formatCompactSignedUsd(hourlyExtremes.worst.netPnl)})
                   </span>
                 )}
               </div>
@@ -379,7 +377,7 @@ export const OverviewDistributionMatrix: React.FC<
                   const isPos = h.netPnl >= 0;
                   const tooltip =
                     h.trades > 0
-                      ? `${h.label} UTC+7: ${h.trades} ${isVi ? "lệnh" : "trades"}, ${h.winRate.toFixed(0)}% WR, ${formatSignedUsd(h.netPnl)}`
+                      ? `${h.label} UTC+7: ${h.trades} ${isVi ? "lệnh" : "trades"}, ${h.winRate.toFixed(0)}% WR, ${formatCompactSignedUsd(h.netPnl)}`
                       : `${h.label} UTC+7: 0 ${isVi ? "lệnh" : "trades"}`;
                   return (
                     <div
@@ -460,7 +458,7 @@ export const OverviewDistributionMatrix: React.FC<
                         : "text-muted-foreground",
                   )}
                 >
-                  {formatSignedUsd(sessionSummary.totalNetPnl)}
+                  {formatCompactSignedUsd(sessionSummary.totalNetPnl)}
                 </span>
               </span>
             </div>
@@ -476,7 +474,7 @@ export const OverviewDistributionMatrix: React.FC<
                       key={s.name}
                       className={cn("h-full transition-[width] duration-300", segColor)}
                       style={{ width: `${sharePct}%` }}
-                      title={`${s.name}: ${sharePct.toFixed(0)}% (${formatSignedUsd(s.netPnl ?? 0)})`}
+                      title={`${s.name}: ${sharePct.toFixed(0)}% (${formatCompactSignedUsd(s.netPnl ?? 0)})`}
                     />
                   );
                 })}
@@ -630,7 +628,7 @@ export const OverviewDistributionMatrix: React.FC<
                                 : "text-foreground",
                           )}
                         >
-                          {formatSignedUsd(sess.netPnl)}
+                          {formatCompactSignedUsd(sess.netPnl)}
                         </span>
                         <span
                           className={cn(
@@ -731,7 +729,7 @@ export const OverviewDistributionMatrix: React.FC<
                                 : "text-foreground",
                         )}
                       >
-                        {sess.trades > 0 ? formatSignedUsd(sess.expectancy ?? 0) : "—"}
+                        {sess.trades > 0 ? formatCompactSignedUsd(sess.expectancy ?? 0) : "—"}
                       </div>
                     </div>
                     <div className="min-w-0">
