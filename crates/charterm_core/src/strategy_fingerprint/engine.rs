@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::ffi::CString;
 use std::os::raw::c_char;
 
-use crate::ict_smc::IctBar;
+use crate::market_structure::IctBar;
 use crate::price_action::round_dec;
 
 use super::indicators::{build_bucket, extract_entry_context, SmcSliceCache};
@@ -631,12 +631,9 @@ pub fn analyze_strategy_fingerprint(
 
     let top_arch = top
         .map(|c| c.archetype.as_str())
-        .unwrap_or("liquidity_sweep_reversal");
+        .unwrap_or("unclassified");
     let (top_tag, arch_short_vi, arch_short_en) = archetype_meta(top_arch);
-    let second_part = match second {
-        Some(s) => format!(" + {}", archetype_meta(&s.archetype).0),
-        None => String::new(),
-    };
+    let _ = second;
     let risk_frag_vi = if is_fixed_risk {
         format!(
             "quản trị rủi ro cố định ({}L, SL ${}, TP ${})",
@@ -666,8 +663,8 @@ pub fn analyze_strategy_fingerprint(
         None => String::new(),
     };
     let dom_confidence = match top {
-        Some(t) => ((t.share_pct + 45.0).round() as i64).clamp(55, 95) as u32,
-        None => 55,
+        Some(t) => (t.share_pct.round() as i64).clamp(0, 100) as u32,
+        None => 0,
     };
 
     let dominant_strategy = DominantStrategyIdentity {
@@ -681,11 +678,11 @@ pub fn analyze_strategy_fingerprint(
             } else if sizing_dna.median_planned_rr > 0.0 {
                 "SCALP"
             } else {
-                "NO_SLTP"
+                "SLTP_UNKNOWN"
             }
         ),
-        title_vi: format!("{}{} ({})", arch_short_vi, second_part, rr_label),
-        title_en: format!("{}{} ({})", arch_short_en, second_part, rr_label),
+        title_vi: format!("{} ({})", arch_short_vi, rr_label),
+        title_en: format!("{} ({})", arch_short_en, rr_label),
         subtitle_vi: format!(
             "Chuyên {} ({}%), {}, {}, win rate {}%, {}{}.",
             sizing_dna.dominant_symbol,

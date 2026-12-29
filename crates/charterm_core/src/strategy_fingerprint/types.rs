@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::ict_smc::IctBar;
+use crate::market_structure::IctBar;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

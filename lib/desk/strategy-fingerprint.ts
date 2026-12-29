@@ -22,7 +22,7 @@ import {
 
 export type StrategyArchetypeId =
   | "liquidity_sweep_reversal"
-  | "smc_breaker_retest"
+  | "zone_retest"
   | "trend_pullback_poi"
   | "breakout_retest"
   | "range_fade"
@@ -199,19 +199,19 @@ const ARCHETYPE_META: Record<
     vi: "Quét Thanh Khoản & Đảo Chiều (Liquidity Sweep)",
     en: "Liquidity Sweep Reversal",
   },
-  smc_breaker_retest: {
-    shortTag: "SMC/OB",
-    vi: "Retest Breaker / OB / FVG (SMC POI)",
-    en: "SMC Breaker / OB / FVG Retest",
+  zone_retest: {
+    shortTag: "Zone",
+    vi: "Retest Vùng Cung/Cầu & Mất Cân Bằng",
+    en: "Supply/Demand & Imbalance Retest",
   },
   trend_pullback_poi: {
     shortTag: "Pullback",
     vi: "Hồi Quy Thuận Xu Hướng H1 (Trend Pullback)",
-    en: "H1 Trend Pullback to Discount/Premium",
+    en: "H1 Trend Pullback",
   },
   breakout_retest: {
     shortTag: "Retest",
-    vi: "Phá Vỡ Cấu Trúc + Retest (BOS Retest)",
+    vi: "Phá Vỡ Cấu Trúc + Retest",
     en: "Structure Break + Retest",
   },
   range_fade: {
@@ -232,13 +232,13 @@ const ARCHETYPE_META: Record<
 };
 
 const KILLZONE_LABELS: Record<string, { vi: string; en: string }> = {
-  asia: { vi: "Phiên Á (Asia KZ)", en: "Asia Killzone" },
-  london_kz: { vi: "Mở Cửa London (London Open)", en: "London Open KZ" },
-  ny_am: { vi: "Mỹ Sáng (NY AM KZ)", en: "NY AM Killzone" },
-  london_close: { vi: "Đóng Cửa London (London Close)", en: "London Close KZ" },
+  asia: { vi: "Phiên Á (Asia Session)", en: "Asia Session" },
+  london_kz: { vi: "Mở Cửa London (London Open)", en: "London Open Session" },
+  ny_am: { vi: "Mỹ Sáng (NY AM)", en: "NY AM Session" },
+  london_close: { vi: "Đóng Cửa London (London Close)", en: "London Close Window" },
   ny_lunch: { vi: "Nghỉ Trưa Mỹ (NY Lunch)", en: "NY Lunch" },
-  ny_pm: { vi: "Mỹ Chiều (NY PM KZ)", en: "NY PM Killzone" },
-  outside_kz: { vi: "Ngoài Killzone", en: "Outside Killzones" },
+  ny_pm: { vi: "Mỹ Chiều (NY PM)", en: "NY PM Session" },
+  outside_kz: { vi: "Ngoài phiên chính", en: "Off-Session" },
 };
 
 const EXIT_REASON_LABELS: Record<TradeExitReason, { vi: string; en: string }> = {
@@ -524,7 +524,7 @@ function extractEntryContext(params: {
   // Score candidate archetypes
   const scores: Record<StrategyArchetypeId, number> = {
     liquidity_sweep_reversal: 0,
-    smc_breaker_retest: 0,
+    zone_retest: 0,
     trend_pullback_poi: 0,
     breakout_retest: 0,
     range_fade: 0,
@@ -537,10 +537,10 @@ function extractEntryContext(params: {
   if (isFadingRecentImpulse) scores.liquidity_sweep_reversal += 16;
   if (candlestickTriggers.length > 0) scores.liquidity_sweep_reversal += 14;
 
-  if (hasBreaker) scores.smc_breaker_retest += 34;
-  if (hasActivePoi) scores.smc_breaker_retest += 34;
+  if (hasBreaker) scores.zone_retest += 34;
+  if (hasActivePoi) scores.zone_retest += 34;
   if (candlestickTriggers.length > 0 && (hasBreaker || hasActivePoi)) {
-    scores.smc_breaker_retest += 12;
+    scores.zone_retest += 12;
   }
 
   if (alignedH1) scores.trend_pullback_poi += 30;
@@ -560,7 +560,13 @@ function extractEntryContext(params: {
   if (isBreakoutMomentum) scores.momentum_breakout += 48;
   if (alignedH1 && isBreakoutMomentum) scores.momentum_breakout += 18;
 
-  if (!alignedH1 && !hasSweep && !hasActivePoi && pdPosition !== null && pdPosition >= 0.25 && pdPosition <= 0.75) {
+  if (
+    !alignedH1 &&
+    !hasSweep &&
+    !hasActivePoi &&
+    pdPosition !== null &&
+    (pdPosition <= 0.15 || pdPosition >= 0.85)
+  ) {
     scores.range_fade += 38;
   }
 
@@ -677,20 +683,25 @@ function inferDominantIdentity(params: {
     ? `Asymmetric 1:${sizingDna.medianPlannedRR.toFixed(1)} Intraday`
     : `Intraday ${sizingDna.medianPlannedRR.toFixed(1)}R`;
 
-  const topArch = top?.archetype ?? "liquidity_sweep_reversal";
+  const topArch = top?.archetype ?? "unclassified";
   const archShort = ARCHETYPE_META[topArch].vi;
   const archShortEn = ARCHETYPE_META[topArch].en;
-  const secondPartVi = second ? ` + ${ARCHETYPE_META[second.archetype].shortTag}` : "";
-  const secondPartEn = second ? ` + ${ARCHETYPE_META[second.archetype].shortTag}` : "";
+  void second;
+
+  const rrStyleCode = isAsymmetricRR
+    ? "HIGH_RR"
+    : sizingDna.medianPlannedRR > 0
+      ? "SCALP"
+      : "SLTP_UNKNOWN";
 
   return {
     archetype: topArch,
-    styleCode: `${ARCHETYPE_META[topArch].shortTag.toUpperCase()}_${isFixedRisk ? "FIXED_RISK" : "DYNAMIC"}_${isAsymmetricRR ? "HIGH_RR" : "SCALP"}`,
-    titleVi: `${archShort}${secondPartVi} (${rrLabel})`,
-    titleEn: `${archShortEn}${secondPartEn} (${rrLabel})`,
+    styleCode: `${ARCHETYPE_META[topArch].shortTag.toUpperCase()}_${isFixedRisk ? "FIXED_RISK" : "DYNAMIC"}_${rrStyleCode}`,
+    titleVi: `${archShort} (${rrLabel})`,
+    titleEn: `${archShortEn} (${rrLabel})`,
     subtitleVi: `Chuyên ${sizingDna.dominantSymbol} (${sizingDna.singleSymbolPct}%), ${dirBiasVi}, ${isFixedRisk ? `quản trị rủi ro cố định (${sizingDna.dominantLot}L, SL $${sizingDna.medianSlDistance}, TP $${sizingDna.medianTpDistance})` : "khối lượng linh hoạt"}, win rate ${winRate}%, ${h1EdgeVi}${bestKz ? `, phiên hiệu quả nhất: ${bestKz.labelVi}` : ""}.`,
     subtitleEn: `${sizingDna.dominantSymbol} specialist (${sizingDna.singleSymbolPct}%), ${dirBiasEn}, ${isFixedRisk ? `fixed risk bracket (${sizingDna.dominantLot}L, SL $${sizingDna.medianSlDistance}, TP $${sizingDna.medianTpDistance})` : "variable sizing"}, ${winRate}% win rate, ${h1EdgeEn}${bestKz ? `, best window: ${bestKz.labelEn}` : ""}.`,
-    confidence: top ? Math.min(95, Math.max(55, Math.round(top.sharePct + 45))) : 55,
+    confidence: top ? Math.min(100, Math.max(0, Math.round(top.sharePct))) : 0,
   };
 }
 

@@ -36,15 +36,15 @@ export const ASSET_PROFILES: Record<string, AssetProfile> = {
       {
         name: "London Open & Expansion",
         timeUtc7: "14:00 - 16:30",
-        description: "Đi theo cấu trúc kỹ thuật SMC mượt mà nhất, ít bị râu hỗn loạn.",
+        description: "Đi theo cấu trúc kỹ thuật Price Action mượt mà nhất, ít bị râu hỗn loạn.",
       },
       {
-        name: "New York AM & News Killzone",
+        name: "New York AM & News Window",
         timeUtc7: "19:30 - 22:30",
         description: "Biên độ bùng nổ, quét thanh khoản cực mạnh hai đầu trước khi đẩy sóng chính.",
       },
       {
-        name: "New York Silver Bullet",
+        name: "New York Mid-Morning Window",
         timeUtc7: "21:00 - 22:00",
         description: "Khung giờ vàng săn FVG sau khi thị trường Mỹ hấp thụ tin tức ban đầu.",
       },
@@ -56,7 +56,7 @@ export const ASSET_PROFILES: Record<string, AssetProfile> = {
       "Căng thẳng địa chính trị & lực mua gom của các Ngân hàng Trung ương",
     ],
     knownTraps: [
-      "Bẫy Judas Swing 19:30-20:15: Thường quét đỉnh/đáy phiên Á trước khi đảo chiều thật.",
+      "Bẫy phá vỡ giả 19:30-20:15: Thường vượt đỉnh/đáy phiên Á trước khi đảo chiều thật.",
       "Tuyệt đối không đặt SL quá mỏng dưới 25 pips vì râu nến quét thanh khoản (Liquidity Wick) rất dài.",
       "Tránh mua đuổi Breakout tại đỉnh ngày nếu chưa có nến M15 đóng thân nến vượt cản.",
     ],
@@ -124,7 +124,7 @@ export const ASSET_PROFILES: Record<string, AssetProfile> = {
       "Bẫy mở cửa London 14:00 thường quét đáy phiên Á trước khi tăng tốc đẩy sóng thật.",
     ],
     personalityRules:
-      "Cặp tiền mẫu mực cho phương pháp ICT/SMC. Canh Quét đỉnh/đáy phiên Á lúc 14:00-15:00 rồi đánh thuận xu hướng H4 về vùng FVG đối diện.",
+      "Cặp tiền dễ đọc theo Price Action & S/R. Quan sát phá vỡ giả đỉnh/đáy phiên Á lúc 14:00-15:00 rồi đánh thuận xu hướng H4 về vùng cản đối diện.",
   },
   GBPUSD: {
     symbol: "GBPUSD",
@@ -135,7 +135,7 @@ export const ASSET_PROFILES: Record<string, AssetProfile> = {
     minSlBufferPips: 18,
     bestKillzones: [
       {
-        name: "London Killzone",
+        name: "London Open Session",
         timeUtc7: "14:00 - 17:00",
         description: "Thanh khoản bùng nổ mạnh mẽ nhất, nhịp di chuyển dứt khoát.",
       },

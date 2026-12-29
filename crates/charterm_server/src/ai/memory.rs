@@ -11,22 +11,6 @@ use std::sync::Arc;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct PatternAnalyticsResult {
-    pub pattern_id: String,
-    pub name: String,
-    pub session: String,
-    pub session_time_utc7: String,
-    pub win_rate: f64,
-    pub avg_rr: f64,
-    pub expectancy: f64,
-    pub sample_count: usize,
-    pub status: String,
-    pub confirmation_steps: Vec<&'static str>,
-    pub risk_rules: &'static str,
-}
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct KillzoneInfo {
     pub name: &'static str,
     pub time_utc7: &'static str,
@@ -46,185 +30,6 @@ pub struct AssetProfile {
     pub macro_drivers: Vec<&'static str>,
     pub known_traps: Vec<&'static str>,
     pub personality_rules: &'static str,
-}
-
-struct PatternDef {
-    id: &'static str,
-    name: &'static str,
-    session: &'static str,
-    session_time_utc7: &'static str,
-    base_win_rate: f64,
-    base_avg_rr: f64,
-    sample_count: usize,
-    confirmation_criteria: &'static [&'static str],
-    risk_rules: &'static str,
-}
-
-const CORE_PATTERNS: &[PatternDef] = &[
-    PatternDef {
-        id: "NY_AM_JUDAS_SWEEP",
-        name: "NY AM Judas Sweep & News Reversal",
-        session: "NY_AM",
-        session_time_utc7: "19:30 - 21:30 (UTC+7)",
-        base_win_rate: 69.4,
-        base_avg_rr: 2.8,
-        sample_count: 342,
-        confirmation_criteria: &[
-            "Quét qua đỉnh/đáy phiên London hoặc đỉnh ngày cũ (PDH/PDL)",
-            "Tạo nến rút râu (Rejection Wick) lớn hơn 50% thân nến",
-            "Khung M5 đóng nến vượt qua đỉnh/đáy gần nhất tạo ChoCH xác nhận",
-            "Hình thành Fair Value Gap (FVG) thuận theo hướng đảo chiều",
-        ],
-        risk_rules: "Chờ tin tức công bố xong 5-15 phút mới vào lệnh để tránh trượt giá (Slippage). SL đặt cách râu quét tối thiểu 15-25 pips.",
-    },
-    PatternDef {
-        id: "NY_SILVER_BULLET",
-        name: "New York Silver Bullet FVG Expansion",
-        session: "NY_AM",
-        session_time_utc7: "21:00 - 22:00 (UTC+7)",
-        base_win_rate: 67.2,
-        base_avg_rr: 2.3,
-        sample_count: 288,
-        confirmation_criteria: &[
-            "Xuất hiện FVG M5 rõ ràng không chồng chéo",
-            "Giá hồi về chạm 50% FVG (Consequent Encroachment - CE)",
-            "Thuận theo xu hướng chủ đạo của khung H1/H4",
-        ],
-        risk_rules: "Mục tiêu TP tối thiểu 1:2 R:R hoặc nhắm về đỉnh/đáy đối diện của phiên London.",
-    },
-    PatternDef {
-        id: "LONDON_CLOSE_REVERSAL",
-        name: "London Close Reversal in NY Session",
-        session: "NY_PM",
-        session_time_utc7: "22:00 - 23:30 (UTC+7)",
-        base_win_rate: 64.1,
-        base_avg_rr: 2.1,
-        sample_count: 215,
-        confirmation_criteria: &[
-            "Sóng đẩy phiên London đã đi đủ 1.5 - 2 lần ATR ngày",
-            "Chạm vùng cản cứng Daily / H4 Order Block đối diện",
-            "Nến từ chối (rejection wick) tại OB/FVG khung M15 hoặc M30 đối diện",
-        ],
-        risk_rules: "Đánh nhịp hồi ngắn về OTE 0.5 - 0.618 của sóng ngày, không giữ lệnh qua đêm nếu không có đệm lãi an toàn.",
-    },
-    PatternDef {
-        id: "ASIAN_SWEEP_LONDON_EXPANSION",
-        name: "Asian Sweep + London Open Expansion",
-        session: "LONDON",
-        session_time_utc7: "14:00 - 16:30 (UTC+7)",
-        base_win_rate: 71.5,
-        base_avg_rr: 2.7,
-        sample_count: 420,
-        confirmation_criteria: &[
-            "Biên độ phiên Á hẹp (tích luỹ dưới 30 pips với Vàng, dưới 20 pips với Forex)",
-            "Nến 14:00-14:30 quét thủng Asian High hoặc Low",
-            "Tức thì có nến nhấn chìm (Engulfing) hoặc FVG M5 đóng ngược trở lại",
-        ],
-        risk_rules: "Setup kinh điển xác suất cao nhất của ICT/SMC. TP1 tại Asian Range đối diện, TP2 theo trend H4.",
-    },
-    PatternDef {
-        id: "HTF_POI_TAP_LTF_CHOCH",
-        name: "HTF POI Tap + LTF Multi-Timeframe ChoCH",
-        session: "ALL",
-        session_time_utc7: "Mọi phiên (Ưu tiên Âu & Mỹ)",
-        base_win_rate: 68.0,
-        base_avg_rr: 3.1,
-        sample_count: 510,
-        confirmation_criteria: &[
-            "Khung H4/H1 chạm vào vùng POI (OB/FVG/Supply-Demand)",
-            "Khung M5/M15 phá vỡ cấu trúc đỉnh/đáy gần nhất (Change of Character)",
-            "R:R tối thiểu đạt từ 1:2.5 đến 1:4",
-        ],
-        risk_rules: "Không Limit sớm tại POI HTF khi chưa có ChoCH M5 xác nhận trên biểu đồ.",
-    },
-    PatternDef {
-        id: "OTE_FIBONACCI_RETRACEMENT",
-        name: "Optimal Trade Entry (OTE 0.618 - 0.705) Pullback",
-        session: "ALL",
-        session_time_utc7: "Mọi phiên (Thuận Trend)",
-        base_win_rate: 66.8,
-        base_avg_rr: 2.5,
-        sample_count: 380,
-        confirmation_criteria: &[
-            "Có sóng đẩy tạo BOS dứt khoát",
-            "Sóng hồi từ tốn (Correctional pullback) không có momentum mạnh",
-            "Vùng OTE 0.618-0.705 trùng khớp với 1 khối FVG hoặc Unmitigated Order Block",
-        ],
-        risk_rules: "SL đặt sau mức Fib 0.786 hoặc Swing Low/High gốc của sóng.",
-    },
-];
-
-pub fn get_pattern_analytics(
-    symbol: &str,
-    session_filter: Option<&str>,
-) -> Vec<PatternAnalyticsResult> {
-    let clean = if symbol.trim().is_empty() {
-        "XAUUSD".to_string()
-    } else {
-        symbol.trim().to_ascii_uppercase()
-    };
-    let is_gold = clean.contains("XAU") || clean.contains("GOLD");
-    let is_crypto = clean.contains("BTC") || clean.contains("ETH");
-    let filter_u = session_filter.map(|s| s.trim().to_ascii_uppercase());
-
-    CORE_PATTERNS
-        .iter()
-        .filter(|p| match filter_u.as_deref() {
-            None | Some("") | Some("ALL") => true,
-            Some(f) => p.session == f || p.session == "ALL",
-        })
-        .map(|p| {
-            let mut wr = p.base_win_rate;
-            let mut rr = p.base_avg_rr;
-            let mut samples = p.sample_count;
-            if is_gold && (p.id == "NY_AM_JUDAS_SWEEP" || p.id == "NY_SILVER_BULLET") {
-                wr += 2.5;
-                rr += 0.4;
-                samples += 120;
-            } else if is_crypto && p.id == "ASIAN_SWEEP_LONDON_EXPANSION" {
-                wr -= 3.0;
-            }
-            let loss_rate = 100.0 - wr;
-            let exp = (((wr / 100.0) * rr - (loss_rate / 100.0)) * 100.0).round() / 100.0;
-            let status = if wr >= 68.0 && exp >= 1.2 {
-                "HIGH_PROBABILITY"
-            } else if wr < 62.0 || exp < 0.8 {
-                "CAUTION"
-            } else {
-                "MODERATE_PROBABILITY"
-            };
-            PatternAnalyticsResult {
-                pattern_id: p.id.into(),
-                name: p.name.into(),
-                session: p.session.into(),
-                session_time_utc7: p.session_time_utc7.into(),
-                win_rate: (wr * 10.0).round() / 10.0,
-                avg_rr: (rr * 10.0).round() / 10.0,
-                expectancy: exp,
-                sample_count: samples,
-                status: status.into(),
-                confirmation_steps: p.confirmation_criteria.to_vec(),
-                risk_rules: p.risk_rules,
-            }
-        })
-        .collect()
-}
-
-pub fn get_pattern_stats_brief(symbol: &str) -> String {
-    let rows: Vec<String> = get_pattern_analytics(symbol, None)
-        .into_iter()
-        .map(|a| {
-            format!(
-                "• [{}] {}: Win Rate {}% | Avg R:R 1:{} | Kỳ vọng +{:.2}R (Mẫu: {} lệnh)",
-                a.session, a.name, a.win_rate, a.avg_rr, a.expectancy, a.sample_count
-            )
-        })
-        .collect();
-    format!(
-        "[THƯ VIỆN XÁC SUẤT MẪU HÌNH ĐỊNH LƯỢNG - {}]\n{}\n* Quy tắc: Ưu tiên setup có Win Rate >= 67% và Expectancy >= +1.2R. Bắt buộc có tín hiệu xác nhận (ChoCH/FVG M5) trước khi kích hoạt lệnh.",
-        symbol.to_ascii_uppercase(),
-        rows.join("\n")
-    )
 }
 
 pub fn get_asset_profile(raw_symbol: &str) -> Option<AssetProfile> {
@@ -259,9 +64,9 @@ pub fn get_asset_profile(raw_symbol: &str) -> Option<AssetProfile> {
             typical_atr_pips: 180,
             min_sl_buffer_pips: 35,
             best_killzones: vec![
-                KillzoneInfo { name: "London Open & Expansion", time_utc7: "14:00 - 16:30", description: "Đi theo cấu trúc kỹ thuật SMC mượt mà nhất, ít bị râu hỗn loạn." },
-                KillzoneInfo { name: "New York AM & News Killzone", time_utc7: "19:30 - 22:30", description: "Biên độ bùng nổ, quét thanh khoản cực mạnh hai đầu trước khi đẩy sóng chính." },
-                KillzoneInfo { name: "New York Silver Bullet", time_utc7: "21:00 - 22:00", description: "Khung giờ vàng săn FVG sau khi thị trường Mỹ hấp thụ tin tức ban đầu." },
+                KillzoneInfo { name: "London Open & Expansion", time_utc7: "14:00 - 16:30", description: "Đi theo cấu trúc kỹ thuật Price Action mượt mà nhất, ít bị râu hỗn loạn." },
+                KillzoneInfo { name: "New York AM & News Window", time_utc7: "19:30 - 22:30", description: "Biên độ bùng nổ, thường xuyên phá vỡ giả hai đầu trước khi đẩy sóng chính." },
+                KillzoneInfo { name: "New York Mid-Morning Window", time_utc7: "21:00 - 22:00", description: "Khung giờ ổn định hơn sau khi thị trường Mỹ hấp thụ tin tức ban đầu." },
             ],
             macro_drivers: vec![
                 "Lợi suất trái phiếu Mỹ (US10Y / Real Yields) nghịch đảo mạnh với Vàng",
@@ -270,7 +75,7 @@ pub fn get_asset_profile(raw_symbol: &str) -> Option<AssetProfile> {
                 "Căng thẳng địa chính trị & lực mua gom của các Ngân hàng Trung ương",
             ],
             known_traps: vec![
-                "Bẫy Judas Swing 19:30-20:15: Thường quét đỉnh/đáy phiên Á trước khi đảo chiều thật.",
+                "Bẫy phá vỡ giả 19:30-20:15: Thường vượt đỉnh/đáy phiên Á trước khi đảo chiều thật.",
                 "Tuyệt đối không đặt SL quá mỏng dưới 25 pips vì râu nến quét thanh khoản (Liquidity Wick) rất dài.",
                 "Tránh mua đuổi Breakout tại đỉnh ngày nếu chưa có nến M15 đóng thân nến vượt cản.",
             ],
@@ -319,7 +124,7 @@ pub fn get_asset_profile(raw_symbol: &str) -> Option<AssetProfile> {
                 "Phiên Á thường đi ngang tích luỹ (Asian Range 15-25 pips). Tuyệt đối không trade breakout phiên Á.",
                 "Bẫy mở cửa London 14:00 thường quét đáy phiên Á trước khi tăng tốc đẩy sóng thật.",
             ],
-            personality_rules: "Cặp tiền mẫu mực cho phương pháp ICT/SMC. Canh Quét đỉnh/đáy phiên Á lúc 14:00-15:00 rồi đánh thuận xu hướng H4 về vùng FVG đối diện.",
+            personality_rules: "Cặp tiền dễ đọc theo Price Action & S/R. Quan sát phá vỡ giả đỉnh/đáy phiên Á lúc 14:00-15:00 rồi đánh thuận xu hướng H4 về vùng cản đối diện.",
         },
         "GBPUSD" => AssetProfile {
             symbol: "GBPUSD",
@@ -329,7 +134,7 @@ pub fn get_asset_profile(raw_symbol: &str) -> Option<AssetProfile> {
             typical_atr_pips: 95,
             min_sl_buffer_pips: 18,
             best_killzones: vec![
-                KillzoneInfo { name: "London Killzone", time_utc7: "14:00 - 17:00", description: "Thanh khoản bùng nổ mạnh mẽ nhất, nhịp di chuyển dứt khoát." },
+                KillzoneInfo { name: "London Open Session", time_utc7: "14:00 - 17:00", description: "Thanh khoản bùng nổ mạnh mẽ nhất, nhịp di chuyển dứt khoát." },
                 KillzoneInfo { name: "New York AM", time_utc7: "19:30 - 22:30", description: "Tác động kép từ dữ liệu Anh và Mỹ." },
             ],
             macro_drivers: vec![
@@ -386,7 +191,7 @@ pub fn get_asset_profile_brief(raw_symbol: &str) -> String {
         .join("\n");
     let drivers = p.macro_drivers.join(", ");
     format!(
-        "[HỒ SƠ ĐẶC TÍNH CẶP TIỀN - {} ({})]\n- Mức biến động: {} | ATR điển hình: ~{} pips | Đệm SL khuyến nghị: >= {} pips\n- Khung giờ vàng (Best Killzones):\n{}\n- Yếu tố Vĩ mô dẫn dắt: {}\n- Cạm bẫy cần cảnh giác:\n{}\n- Quy tắc cá tính: {}",
+        "[HỒ SƠ ĐẶC TÍNH CẶP TIỀN - {} ({})]\n- Mức biến động: {} | ATR điển hình: ~{} pips | Đệm SL khuyến nghị: >= {} pips\n- Khung giờ vàng (Best Session Windows):\n{}\n- Yếu tố Vĩ mô dẫn dắt: {}\n- Cạm bẫy cần cảnh giác:\n{}\n- Quy tắc cá tính: {}",
         p.symbol, p.name, p.volatility.to_ascii_uppercase(), p.typical_atr_pips, p.min_sl_buffer_pips, kz, drivers, traps, p.personality_rules
     )
 }
@@ -495,7 +300,7 @@ pub fn apply_outcome(trade: &mut TradeMemoryRecord, outcome: &str) {
                 format!("Lệnh Buy {} đạt trọn mục tiêu: Setup thuận sóng H4 và quét thanh khoản phiên diễn biến rất chính xác.", trade.symbol)
             } else {
                 format!(
-                    "Lệnh Sell {} đạt mục tiêu TP hoàn hảo theo mẫu hình SMC.",
+                    "Lệnh Sell {} đạt mục tiêu TP theo cấu trúc Price Action.",
                     trade.symbol
                 )
             },
@@ -554,12 +359,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn pattern_analytics_and_memory_brief_behave_cleanly() {
-        let gold = get_pattern_analytics("XAUUSD", Some("NY_AM"));
-        assert!(!gold.is_empty());
-        assert!(gold
-            .iter()
-            .any(|p| p.pattern_id == "NY_AM_JUDAS_SWEEP" && p.win_rate > 70.0));
+    fn memory_brief_and_replay_behave_cleanly() {
         let empty = format_memory_brief("XAUUSD", &[]);
         assert!(empty.contains("Chưa có dữ liệu"));
 

@@ -1,7 +1,5 @@
 use crate::ai::diagnostics::{build_trade_diagnostic_evidence, format_diagnostic_evidence_md};
-use crate::ai::memory::{
-    evaluate_pending_memories, get_asset_profile, get_pattern_analytics,
-};
+use crate::ai::memory::{evaluate_pending_memories, get_asset_profile};
 use crate::ai::tools::ToolExecutionOutput;
 use crate::db::trade_memory_repo::{insert_trade_memory, list_trade_memories, TradeMemoryInsert};
 use crate::market::instruments::{resolve_symbol, round_dec};
@@ -1430,23 +1428,14 @@ pub async fn run_trade_memory(state: &Arc<AppState>, args: Value) -> ToolExecuti
             }
         }
         "pattern_probabilities" => {
-            let sess = args["session"].as_str();
-            let analytics = get_pattern_analytics(&sym, sess);
-            let lines: Vec<String> = analytics
-                .iter()
-                .map(|p| {
-                    format!(
-                        "- [{}] {}: WinRate={}% | AvgRR=1:{} | Expectancy=+{:.2}R (N={})",
-                        p.session, p.name, p.win_rate, p.avg_rr, p.expectancy, p.sample_count
-                    )
-                })
-                .collect();
-            let text = format!("Xác suất mẫu hình cho {sym}:\n{}", lines.join("\n"));
+            let text = format!(
+                "Chưa có thống kê xác suất mẫu hình đã kiểm chứng bằng backtest cho {sym}. (Các số liệu viết cố định trước đây đã bị gỡ bỏ.)"
+            );
             ToolExecutionOutput {
                 ui_output: json!({
                     "kind": "trade_memory_patterns",
                     "symbol": sym,
-                    "patterns": analytics,
+                    "patterns": [],
                     "summaryVi": text,
                 }),
                 model_text: text,

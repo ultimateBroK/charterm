@@ -1,4 +1,4 @@
-use crate::ai::memory::{get_asset_profile_brief, get_pattern_stats_brief, get_symbol_memory_brief};
+use crate::ai::memory::{get_asset_profile_brief, get_symbol_memory_brief};
 use crate::ai::sanitizer::ChatUiMessage;
 use crate::market::cache::ForexCache;
 use crate::market::calendar::{
@@ -27,7 +27,6 @@ pub struct DynamicContextExtras {
     pub killzones_line: Option<String>,
     pub news_line: Option<String>,
     pub trade_memory_brief: Option<String>,
-    pub pattern_stats_brief: Option<String>,
     pub asset_profile_brief: Option<String>,
     pub client_system: Option<String>,
 }
@@ -158,7 +157,6 @@ pub fn format_dynamic_context_block(now: DateTime<Utc>, extras: DynamicContextEx
         extras.news_line,
         extras.price_snapshot,
         extras.trade_memory_brief,
-        extras.pattern_stats_brief,
         extras.asset_profile_brief,
         extras.client_system,
     ]
@@ -457,10 +455,6 @@ pub async fn assemble_dynamic_request_context(
         }
         None => None,
     };
-    let pattern_stats_brief = detected_sym
-        .as_deref()
-        .map(get_pattern_stats_brief)
-        .filter(|s| !s.is_empty());
     let asset_profile_brief = detected_sym
         .as_deref()
         .map(get_asset_profile_brief)
@@ -475,7 +469,6 @@ pub async fn assemble_dynamic_request_context(
             killzones_line: format_session_now_line(&build_desk_session(None, now)),
             news_line,
             trade_memory_brief,
-            pattern_stats_brief,
             asset_profile_brief,
             client_system: client_system.map(str::to_string),
         },

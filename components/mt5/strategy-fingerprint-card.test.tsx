@@ -47,10 +47,10 @@ const MOCK_REPORT: StrategyFingerprintReport = {
   winRate: 44.1,
   profitFactor: 1.38,
   dominantStrategy: {
-    archetype: "smc_breaker_retest",
-    styleCode: "SMC/OB_DYNAMIC_NO_SLTP",
+    archetype: "zone_retest",
+    styleCode: "ZONE_DYNAMIC_SLTP_UNKNOWN",
     titleVi: "Retest Breaker / OB / FVG + Pullback (Intraday Execution)",
-    titleEn: "SMC Breaker / OB / FVG Retest + Pullback (Intraday Execution)",
+    titleEn: "Supply/Demand & Imbalance Retest (Intraday Execution)",
     subtitleVi: "Chuyên XAUUSD (100%), thiên hướng Short.",
     subtitleEn: "XAUUSD specialist (100%), short-biased.",
     confidence: 92,
@@ -73,10 +73,10 @@ const MOCK_REPORT: StrategyFingerprintReport = {
   },
   clusters: [
     {
-      archetype: "smc_breaker_retest",
-      shortTag: "SMC/OB",
+      archetype: "zone_retest",
+      shortTag: "Zone",
       labelVi: "Retest Breaker / OB / FVG",
-      labelEn: "SMC Breaker / OB / FVG Retest",
+      labelEn: "Supply/Demand & Imbalance Retest",
       count: 16,
       sharePct: 47.1,
       wins: 8,
@@ -93,8 +93,8 @@ const MOCK_REPORT: StrategyFingerprintReport = {
   ],
   dimensions: {
     byKillzone: [
-      { key: "outside_kz", labelVi: "Ngoài Killzone", labelEn: "Outside Killzones", trades: 9, wins: 7, winRate: 77.8, netPnl: 193.73, profitFactor: 3.1 },
-      { key: "london_close", labelVi: "Đóng Cửa London", labelEn: "London Close KZ", trades: 6, wins: 1, winRate: 16.7, netPnl: -49.42, profitFactor: 0.2 },
+      { key: "outside_kz", labelVi: "Ngoài phiên chính", labelEn: "Off-Session", trades: 9, wins: 7, winRate: 77.8, netPnl: 193.73, profitFactor: 3.1 },
+      { key: "london_close", labelVi: "Đóng Cửa London", labelEn: "London Close Window", trades: 6, wins: 1, winRate: 16.7, netPnl: -49.42, profitFactor: 0.2 },
     ],
     byH1Alignment: [
       { key: "aligned", labelVi: "Thuận cấu trúc H1", labelEn: "Aligned with H1", trades: 18, wins: 6, winRate: 33.3, netPnl: -22.5, profitFactor: 0.8 },
@@ -116,7 +116,7 @@ const MOCK_REPORT: StrategyFingerprintReport = {
   strengthsVi: ["Nhóm lệnh mới +$-20.66"],
   strengthsEn: ["Effective Second-Chance Re-entries: netted +$130.01 (fresh setups at +$-20.66)."],
   leaksVi: ["Net $-49.42"],
-  leaksEn: ["Weakest timing window is London Close KZ: Net $-49.42 (16.7% WR)."],
+  leaksEn: ["Weakest timing window is London Close Window: Net $-49.42 (16.7% WR)."],
   openPositions: [],
   trades: [
     {
@@ -151,10 +151,10 @@ const MOCK_REPORT: StrategyFingerprintReport = {
       nearPdhl: false,
       matchedZones: ["H1_OB(bull/breaker)", "M15_FVG(bull)", "M5_FVG(bear)"],
       candlestickTriggers: [],
-      archetype: "smc_breaker_retest",
-      archetypeShortTag: "SMC/OB",
+      archetype: "zone_retest",
+      archetypeShortTag: "Zone",
       archetypeLabelVi: "Retest Breaker / OB / FVG",
-      archetypeLabelEn: "SMC Breaker / OB / FVG Retest",
+      archetypeLabelEn: "Supply/Demand & Imbalance Retest",
       confidence: 88,
       isReEntryAfterLoss: false,
       isStackedWithPrev: false,

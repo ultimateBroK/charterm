@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::ict_smc::{analyze_ict_smc, IctBar, IctSmcOptions, IctSmcResult};
+use crate::market_structure::{analyze_ict_smc, IctBar, IctSmcOptions, IctSmcResult};
 use crate::price_action::round_dec;
 
 use super::types::{CandlesByTfSlice, DimensionBucket, TradeStrategyClassification};
@@ -507,7 +507,7 @@ pub(super) fn extract_entry_context(
 
     if !aligned_h1 && !has_sweep && !has_active_poi {
         if let Some(pos) = pd_position {
-            if (0.25..=0.75).contains(&pos) {
+            if pos <= 0.15 || pos >= 0.85 {
                 sc_fade += 38;
             }
         }
@@ -516,7 +516,7 @@ pub(super) fn extract_entry_context(
     // Iterate in exact TS object key insertion order
     let candidates: [(&'static str, u32); 6] = [
         ("liquidity_sweep_reversal", sc_sweep),
-        ("smc_breaker_retest", sc_smc),
+        ("zone_retest", sc_smc),
         ("trend_pullback_poi", sc_pullback),
         ("breakout_retest", sc_retest),
         ("range_fade", sc_fade),

@@ -817,7 +817,7 @@ export function StrategyFingerprintCard({
 
             <div className="flex flex-col items-end gap-1 min-w-[132px]">
               <div className="flex items-center justify-between w-full text-micro font-mono tabular-nums">
-                <span className="text-muted-foreground">{isVi ? "Độ khớp" : "Confidence"}</span>
+                <span className="text-muted-foreground">{isVi ? "Tỷ trọng" : "Top Share"}</span>
                 <span className="text-foreground font-semibold">{dominantStrategy.confidence}%</span>
               </div>
               <div className="w-full h-1.5 rounded-full bg-muted/50 overflow-hidden" aria-hidden="true">
@@ -1023,8 +1023,8 @@ export function StrategyFingerprintCard({
 
         <div className="lg:col-span-5">
           <DivergingBarsPanel
-            title={isVi ? "Khung giờ nào sinh lãi?" : "Which killzones pay?"}
-            subtitle={isVi ? "Phân bổ P&L quanh mốc $0 theo ICT Killzone" : "Net PnL around $0 baseline by ICT Killzone"}
+            title={isVi ? "Khung giờ nào sinh lãi?" : "Which session windows pay?"}
+            subtitle={isVi ? "Phân bổ P&L quanh mốc $0 theo khung giờ phiên" : "Net PnL around $0 baseline by session window"}
             buckets={dimensions.byKillzone}
             isVi={isVi}
           />
