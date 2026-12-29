@@ -80,8 +80,8 @@ await buildPackage({
 });
 
 await buildPackage({
-  name: "@auroragl/smc",
-  dir: "packages/smc",
+  name: "@auroragl/sessions",
+  dir: "packages/sessions",
   entrypoints: ["index.ts"],
   external: ["@auroragl/core", "@auroragl/core/*"],
 });

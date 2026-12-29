@@ -69,8 +69,8 @@
         "react-dom": ">=18.0.0",
       },
     },
-    "packages/smc": {
-      "name": "@auroragl/smc",
+    "packages/sessions": {
+      "name": "@auroragl/sessions",
       "version": "0.1.0",
       "dependencies": {
         "@auroragl/core": "workspace:*",
@@ -124,7 +124,7 @@
 
     "@auroragl/react": ["@auroragl/react@workspace:packages/react"],
 
-    "@auroragl/smc": ["@auroragl/smc@workspace:packages/smc"],
+    "@auroragl/sessions": ["@auroragl/sessions@workspace:packages/sessions"],
 
     "@auroragl/ui": ["@auroragl/ui@workspace:packages/ui"],
 

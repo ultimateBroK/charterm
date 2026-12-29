@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { computeTopHudReservedRects, findHoveredBox, findHoveredSegment, HUDController } from "@auroragl/core";
 import { renderBoxes, renderSegments } from "@auroragl/core";
-import { renderSessionBox } from "@auroragl/smc";
+import { renderSessionBox } from "@auroragl/sessions";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "@auroragl/core";
 import type { AuroraTheme, BoxOverlay, SubPane, SegmentOverlay, ViewportState } from "@auroragl/core";
 describe("ScaleRenderer & HUDController", () => {

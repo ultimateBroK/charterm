@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
 import { TZ_UTC7 } from "@/lib/time/display";
 import type { AuroraChartProps, Candle, TimelineMark } from "@auroragl/core";
-import { createSmcLayerPlugin } from "@auroragl/smc";
+import { createSessionLayerPlugin } from "@auroragl/sessions";
 import {
   useAuroraChartState,
   useAuroraScaleAndLegend,
@@ -25,7 +25,7 @@ import { AuroraChartOverlays } from "./aurora/aurora-chart-overlays";
 
 export { normalizeCandles } from "@auroragl/core";
 
-const DEFAULT_SMC_LAYERS = [createSmcLayerPlugin()];
+const DEFAULT_SESSION_LAYERS = [createSessionLayerPlugin()];
 
 const EMPTY_CANDLES: Candle[] = [];
 const EMPTY_LINES: NonNullable<AuroraChartProps["lines"]> = [];
@@ -167,7 +167,7 @@ export const AuroraChart = memo(function AuroraChart({
     storage,
     crosshairSync,
     countdownProvider,
-    layers: layers ?? DEFAULT_SMC_LAYERS,
+    layers: layers ?? DEFAULT_SESSION_LAYERS,
   };
 
   const rt = useAuroraChartState(resolvedProps);

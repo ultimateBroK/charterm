@@ -25,8 +25,8 @@
       "@auroragl/core/*": [
         "./packages/core/src/*"
       ],
-      "@auroragl/smc": [
-        "./packages/smc/src/index.ts"
+      "@auroragl/sessions": [
+        "./packages/sessions/src/index.ts"
       ],
       "@auroragl/react": [
         "./packages/react/src/index.ts"

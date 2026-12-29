@@ -1,11 +1,11 @@
-import { renderSessionBox } from "./primitives-killzone-boxes";
+import { renderSessionBox } from "./primitives-session-boxes";
 import type { ChartLayerContext, ChartLayerPlugin } from "@auroragl/core/types";
 
 /**
- * Optional SMC / ICT session & killzone layer plugin (@auroragl/smc).
+ * Session & market-break layer plugin (@auroragl/sessions).
  * Renders session boxes, weekend break separators, and live halt projections.
  */
-export function createSmcLayerPlugin(): ChartLayerPlugin {
+export function createSessionLayerPlugin(): ChartLayerPlugin {
   const renderBoxesPass = (
     context: ChartLayerContext,
     pass: "fill" | "overlay",
@@ -39,7 +39,7 @@ export function createSmcLayerPlugin(): ChartLayerPlugin {
   };
 
   return {
-    id: "auroragl:smc",
+    id: "auroragl:sessions",
     handlesSessionBoxes: true,
     renderBackground(context) {
       renderBoxesPass(context, "fill");

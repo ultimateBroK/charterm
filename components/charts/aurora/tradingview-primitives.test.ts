@@ -14,7 +14,7 @@ import {
   selectVisibleMarkers,
   shouldRenderZoomedOutLineChart,
 } from "@auroragl/core";
-import { renderSessionBox } from "@auroragl/smc";
+import { renderSessionBox } from "@auroragl/sessions";
 
 const renderBoxes: typeof coreRenderBoxes = (ctx, boxes, vp, times, h, pass, opts) =>
   coreRenderBoxes(ctx, boxes, vp, times, h, pass, { sessionRenderer: renderSessionBox, ...opts });
