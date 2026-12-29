@@ -24,9 +24,14 @@ describe("single-order dock default height parity", () => {
       saveSingleOrderDockPx(248, true);
       // A collapsed or oversized panel cannot replace the measured card height.
       saveSingleOrderDockPx(34, false);
-      saveSingleOrderDockPx(360, false);
+      saveSingleOrderDockPx(381, false);
+      saveSingleOrderDockPx(461, true);
       expect(resolveDefaultSingleOrderDockPx(false)).toBe(224);
       expect(resolveDefaultSingleOrderDockPx(true)).toBe(248);
+      saveSingleOrderDockPx(380, false);
+      saveSingleOrderDockPx(460, true);
+      expect(resolveDefaultSingleOrderDockPx(false)).toBe(380);
+      expect(resolveDefaultSingleOrderDockPx(true)).toBe(460);
     } finally {
       (globalThis as { window?: unknown }).window = prevWindow;
     }

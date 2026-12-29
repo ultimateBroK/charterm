@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  SearchIcon,
   AlertTriangleIcon,
   RefreshCwIcon,
 } from "lucide-react";
@@ -35,8 +34,6 @@ export interface SignalsTabProps {
   error: string | null;
   searchTerm?: string;
   onRefresh?: () => void;
-  mobileSearchOpen?: boolean;
-  onToggleMobileSearch?: () => void;
   onSelectSignal: (signal: TrackedSignalView) => void;
   onSelectSymbol: (symbol: string) => void;
 }
@@ -65,8 +62,6 @@ export function SignalsTab({
   error,
   searchTerm = "",
   onRefresh,
-  mobileSearchOpen,
-  onToggleMobileSearch,
   onSelectSignal,
   onSelectSymbol,
 }: SignalsTabProps) {
@@ -160,19 +155,6 @@ export function SignalsTab({
             })}
           </div>
 
-          {onToggleMobileSearch && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-pressed={mobileSearchOpen}
-              aria-label={isVi ? "Tìm tín hiệu" : "Search signals"}
-              onClick={onToggleMobileSearch}
-              className="sm:hidden size-7 rounded-md text-muted-foreground aria-pressed:text-primary"
-            >
-              <SearchIcon className="size-3.5" />
-            </Button>
-          )}
           {onRefresh && (
             <Button
               type="button"
