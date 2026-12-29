@@ -462,7 +462,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
         }),
       });
     }
-    if (p === "/api/desk/smc") {
+    if (p === "/api/desk/structure") {
       return route.fulfill({
         contentType: "application/json",
         body: JSON.stringify({

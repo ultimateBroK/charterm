@@ -116,7 +116,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
   await expect(
     page
       .locator('[data-slot="toast"]')
-      .filter({ hasText: /Đã khớp #1/ })
+      .filter({ hasText: /Khớp lệnh Market/ })
       .first(),
   ).toBeVisible();
   await page.reload();

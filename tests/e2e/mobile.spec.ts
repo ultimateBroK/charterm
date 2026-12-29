@@ -65,7 +65,8 @@ test.describe("Terminal on touch screens", () => {
     const more = page.getByRole("button", { name: "Timeframe menu" });
     for (const width of [320, 375, 390, 430]) {
       await page.setViewportSize({ width, height: 720 });
-      const title = page.locator("header").getByText("Terminal", { exact: true }).first();
+      // The mobile shell exposes the current hub in bottom navigation.
+      const title = page.locator('[data-shell-chrome="mobile-nav"]').getByText("Terminal", { exact: true });
       await expect(title).toBeVisible();
       expect(await title.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await expect(more).toBeInViewport({ ratio: 1 });

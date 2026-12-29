@@ -181,7 +181,7 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
     const okHtml = renderToString(
       React.createElement(I18nProvider, { locale: "en", children: React.createElement(StatusBar) }),
     );
-    expect(okHtml).toContain("text-muted-foreground/85");
+    expect(okHtml).toContain("text-foreground/80");
 
     publishMt5ConnectionSnapshot({
       isConnected: true,

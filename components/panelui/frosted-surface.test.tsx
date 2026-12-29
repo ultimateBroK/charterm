@@ -93,9 +93,7 @@ const CONSUMER_FROSTED_SURFACE_FILES = [
   "components/shell/desk-shell.tsx",
   "components/shell/context-rail.tsx",
   "components/shell/challenge-meters.tsx",
-  "components/shell/context-rail/account-cockpit-card.tsx",
   "components/shell/context-rail/session-cockpit-card.tsx",
-  "components/shell/context-rail/news-radar-card.tsx",
   "components/shell/context-rail/propr-order-space.tsx",
   "components/shell/command-bar.tsx",
   "components/assistant-ui/tool-group.tsx",
@@ -279,6 +277,15 @@ describe("Shared frosted-glass window surface framework", () => {
     expect(html).toContain("101.50");
     expect(html).toContain("100.00");
     expect(html).not.toMatch(/frosted-card|backdrop-blur|bg-(?:card|popover|background)\b/);
+  });
+
+  it("keeps account and news sections flat inside the shared context rail", () => {
+    for (const file of ["account-cockpit-card", "news-radar-card"]) {
+      const src = readFileSync(join(process.cwd(), `components/shell/context-rail/${file}.tsx`), "utf8");
+      const section = src.match(/<section className="([^"]+)"/)?.[1];
+      expect(section).toContain("text-card-foreground");
+      expect(section).not.toMatch(/bg-|backdrop-blur|shadow-/);
+    }
   });
 
   it("wires consumer HUDs, cards, and toolkit panels to frosted-surface tokens without opaque overrides", () => {

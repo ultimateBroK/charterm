@@ -267,7 +267,11 @@ describe("App Shell PanelUI compliance", () => {
       join(process.cwd(), "components/panels/terminal-canvas/terminal-bottom-dock.tsx"),
       "utf8",
     );
-    expect(bottomDockSrc).toContain('data-slot="dock-height-lock-indicator"');
+    const telemetry = readFileSync(
+      join(process.cwd(), "components/panels/terminal-canvas/dock-desktop-telemetry.tsx"),
+      "utf8",
+    );
+    expect(telemetry).toContain('data-slot="dock-height-lock-indicator"');
     expect(bottomDockSrc).toContain("onMeasuredDefaultHeightChange");
 
     const openPosSrc = readFileSync(
@@ -305,7 +309,11 @@ describe("App Shell PanelUI compliance", () => {
       join(process.cwd(), "components/charts/aurora-chart.tsx"),
       "utf8",
     );
-    expect(hostAuroraChartSrc).toContain("layoutGlideScale");
+    expect(hostAuroraChartSrc).toMatch(/useAuroraChartController\(\{\s*\.\.\.props,/);
+    const controller = readFileSync(
+      join(process.cwd(), "packages/react/src/aurora-chart.tsx"), "utf8",
+    );
+    expect(controller).toContain("layoutGlideScale");
 
     expect(deskShellSrc).not.toContain('data-shell-chrome="pinned-nav-dock-bay"');
     const railNavSrc = readFileSync(
