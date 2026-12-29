@@ -1648,7 +1648,7 @@ mod tests {
                     .map_err(|e| e.to_string())
             })
             .unwrap();
-        assert_eq!(ts_cols, 57);
+        assert_eq!(ts_cols, 58);
         assert_eq!(gate_cols, 13);
         assert_eq!(audit_cols, 15);
         assert_eq!(idem_cols, 6);

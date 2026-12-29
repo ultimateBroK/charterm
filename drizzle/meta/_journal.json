@@ -92,6 +92,13 @@
       "when": 1798100000000,
       "tag": "0012_verified_exit",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798200000000,
+      "tag": "0014_reclassify_legacy_setup",
+      "breakpoints": true
     }
   ]
 }

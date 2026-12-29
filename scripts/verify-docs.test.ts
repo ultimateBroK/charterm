@@ -381,7 +381,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     const docsIndex = readRepoFile("docs/README.md");
     const candleDbRs = readRepoFile("crates/charterm_server/src/db/candle_db.rs");
 
-    expect(liveColumnCount).toBe(57);
+    expect(liveColumnCount).toBe(58);
     expect(gateColumnCount).toBe(13);
     expect(dbDoc).toContain(`${liveColumnCount} Columns`);
     expect(dbDoc).toContain(`${liveColumnCount} cols`);
@@ -424,7 +424,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     // /api/mt5/trade-chart defaults format to json and uses m30
     expect(toolsApi).toMatch(/'json'\\?\|'png'\\?\|'svg'/);
     expect(toolsApi).toContain("m30");
-    // /api/desk/smc accepts htfTimeframe
+    // /api/desk/structure accepts htfTimeframe
     expect(toolsApi).toContain("htfTimeframe");
     expect(toolsApi).not.toContain("M->>G: Validate figures");
     expect(readme).not.toContain("verified against live server tool output through `GroundingGate`");

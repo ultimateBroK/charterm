@@ -83,8 +83,8 @@ sequenceDiagram
 | `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | Live SSE candle stream (`text/event-stream`), 15s keepalive |
 | `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | OHLC series + ATR + MTF Fib Pivots + Pattern S/R |
 | `/api/desk/market-schedule` | `GET` | `symbol?`, `tz?`, `locale?` | Market profile, open/closed status, weekly schedule, holidays |
-| `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, FVG, OB, BOS/CHoCH, OTE, Premium/Discount |
-| `/api/desk/smc-quant` | `GET`, `POST` | `symbol`, `timeframe?`, `action?` | Rust `charterm_core` SMC scan or backtest |
+| `/api/desk/structure` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Swings, structure breaks, supply/demand & imbalance zones, range midpoint |
+| `/api/desk/structure-scan` | `GET`, `POST` | `symbol`, `timeframe?`, `action?` | Rust `charterm_core` structure scan or backtest |
 | `/api/desk/signals` | `GET` | `symbol?`, `timeframe?`, `setup?`, `executionModel?`, `source?`, `executionSource?`, `statusGroup?`, `status?`, `limit?` | List tracked `trading_signals` with lifecycle stats & `executionSplit` breakdown |
 | `/api/desk/signals/{id}` | `GET` | `id` (path) | Fetch single tracked signal record + chronological `signal_state_events` audit log |
 | `/api/desk/signals/{id}/link-execution` | `POST` | `{ executionSource, executionVenueOrderId, actualFillPrice, mt5Ticket?, sourceDivergenceBps? }` | Idempotently link a live MT5/Propr fill to a signal, compute slippage, and emit audit event |
