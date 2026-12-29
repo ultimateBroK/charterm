@@ -2,26 +2,26 @@
 
 <img src="./public/favicon.svg" width="56" height="56" alt="Charterm" />
 
-# Charterm — Research Desk
+# Charterm: Research Desk
 
-### Pure Price Action & Smart Money Trading Terminal · Local-First · Grounded AI Copilot
+### Pure Price Action & Smart Money Trading Terminal (Local-First, Grounded AI Assistant)
 
 <p align="center">
-  <a href="./docs/README.md"><b>Docs Portal</b></a> ·
-  <a href="./docs/1-user-guide/overview.md"><b>User Guide</b></a> ·
-  <a href="./docs/2-architecture/system-spec.md"><b>Architecture</b></a> ·
-  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 50 APIs</b></a> ·
-  <a href="./docs/3-operations/branding-packaging.md"><b>Brand &amp; Packaging</b></a> ·
+  <a href="./docs/README.md"><b>Docs Portal</b></a>,
+  <a href="./docs/1-user-guide/overview.md"><b>User Guide</b></a>,
+  <a href="./docs/2-architecture/system-spec.md"><b>Architecture</b></a>,
+  <a href="./docs/2-architecture/tools-api.md"><b>12 Tools &amp; 50 APIs</b></a>,
+  <a href="./docs/3-operations/branding-packaging.md"><b>Brand &amp; Packaging</b></a>,
   <a href="./DESIGN.md"><b>Design System</b></a>
 </p>
 
 <p align="center">
-  <code>Pure-Rust Axum Server</code> ·
-  <code>TanStack Start + React 19</code> ·
-  <code>@auroragl WebGL2</code> ·
-  <code>7 Rust Crates</code> ·
-  <code>68 PanelUI Primitives</code> ·
-  <code>Dual SQLite WAL</code> ·
+  <code>Pure-Rust Axum Server</code>
+  <code>TanStack Start + React 19</code>
+  <code>@auroragl WebGL2</code>
+  <code>7 Rust Crates</code>
+  <code>68 PanelUI Primitives</code>
+  <code>Dual SQLite WAL</code>
   <code>2,204 Bun + 278 Rust + 8 E2E Tests</code>
 </p>
 
@@ -39,11 +39,11 @@
 
 ## Why Charterm?
 
-- **Extracted `@auroragl/*` WebGL2 Chart (`@auroragl/core`, `smc`, `react`, `ui`)** — GPU-instanced SDF rendering, **13 series styles** (incl. `heikin_ashi`), `Float64Array` timestamps (no 32-bit float jitter), floating pill dock with **19 drawing tools** (6 groups, OHLC magnet snap, marquee multi-select & batch quickbar), **Trend Signals Pro** (`trend_signals`), `Alt+V` quick hide-all, and no-lookahead **Vela Bar Replay** (`0.5x`–`5x`).
-- **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)** — Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **50 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
-- **Pure Price Action Discipline (Gate 6)** — Lagging-indicator clutter is banned on price charts by automated gates. Execute across **7 indicator presets** (`8` curated active keys across `13` `IndicatorKey` entries incl. `trend_signals`), **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
-- **PanelUI Obsidian Craft + Mastered Audio Desk** — Built on **68 PanelUI entries** (`@base-ui/react` + `tailwind-variants`), frosted AMOLED obsidian & sharpened light-mode tokens ([`DESIGN.md`](./DESIGN.md)), global `textScale` (`compact | standard | large`), 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**7 Trading sound packs**), and pure-Rust **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts` via `charterm_tts`).
-- **Grounded AI Copilot & Dual SQLite** — DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or Google AI Studio (`gemini-4-hydrogen`) orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
+- **Extracted `@auroragl/*` WebGL2 Chart (`@auroragl/core`, `smc`, `react`, `ui`)**: GPU-instanced SDF rendering, **13 series styles** (incl. `heikin_ashi`), `Float64Array` timestamps (no 32-bit float jitter), floating pill dock with **19 drawing tools** (6 groups, OHLC magnet snap, marquee multi-select & batch quickbar), **Trend Signals Pro** (`trend_signals`), `Alt+V` quick hide-all, and no-lookahead **Vela Bar Replay** (`0.5x`–`5x`).
+- **Pure-Rust Server & Native Engine (`Cargo.toml`, 7 Crates)**: Production runs natively via `./target/release/charterm_server` (Axum `0.8` + Tokio + `rusqlite`), serving all **50 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and the static React SPA (`dist/client`) with zero Bun, `node_modules`, or Python runtime dependencies. `charterm_core` links directly as an `rlib` in production and exposes `<0.2 ms` FFI (`cdylib`) for Bun dev/tests; `charterm_curl` shares hardened `libcurl` HTTP/WS FFI across `server`, `news`, and `ws_bridge`.
+- **Pure Price Action Discipline (Gate 6)**: Lagging-indicator clutter is banned on price charts by automated gates. Execute across **7 indicator presets** (`8` curated active keys across `13` `IndicatorKey` entries incl. `trend_signals`), **6 setups**, **3 execution models** (`confirmation`, `retest`, `limit_ce`), a **9-point A+ scorecard** (Grade A `>= 7/9`, strict engine execution gate `>= 8/9`), and **5-column no-repaint** signal anchoring.
+- **PanelUI Obsidian Craft + Mastered Audio Desk**: Built on **68 PanelUI entries** (`@base-ui/react` + `tailwind-variants`), frosted AMOLED obsidian & sharpened light-mode tokens ([`DESIGN.md`](./DESIGN.md)), global `textScale` (`compact | standard | large`), 230° `ChallengeMeters` risk dials, a Web Audio mastering bus (**7 Trading sound packs**), and pure-Rust **Kokoro EN / Piper VI** neural voice callouts (`/api/audio/tts` via `charterm_tts`).
+- **Grounded AI Copilot & Dual SQLite**: DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) or Google AI Studio (`gemini-4-hydrogen`) orchestrated with `12` unified tools (`market_*`, `account_*`, `propr_account`, `trade_memory`), backed by two isolated WAL SQLite files (`charterm.sqlite` + `market-history.sqlite`).
 
 ---
 
@@ -93,7 +93,7 @@
   <img src="./docs/assets/theme-split.png" alt="AMOLED Obsidian Dark vs Cool Paper Light split comparison on XAUUSD M15" width="100%" />
 </p>
 
-Switch instantaneously between **AMOLED Obsidian** (`#000000` frosted canvas with Electric Mint Emerald accents) and **Cool Paper** (sharpened bone-paper light surfaces with Deep Teal ink)—both the PanelUI chrome and WebGL2 `AuroraChart` repaint in sync.
+Switch instantaneously between **AMOLED Obsidian** (`#000000` frosted canvas with Electric Mint Emerald accents) and **Cool Paper** (sharpened bone-paper light surfaces with Deep Teal ink); both the PanelUI chrome and WebGL2 `AuroraChart` repaint in sync.
 
 ### Mobile Experience (390×844 @2x)
 
@@ -107,29 +107,29 @@ Switch instantaneously between **AMOLED Obsidian** (`#000000` frosted canvas wit
 
 ```mermaid
 flowchart LR
-    subgraph Client["Browser · 5 Hubs · PanelUI (67 Entries) · @auroragl/*"]
-        T["/ Terminal<br/>@auroragl WebGL2 · 13 Styles · 19 Tools · Replay"]
-        M["/macro (UTC+7) · /portfolio · /blog"]
+    subgraph Client["Browser: 5 Hubs, PanelUI (67 Entries), @auroragl/*"]
+        T["/ Terminal<br/>@auroragl WebGL2: 13 Styles, 19 Tools, Replay"]
+        M["/macro (UTC+7), /portfolio, /blog"]
         C["/chat AI Copilot<br/>Solo & Swarm"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 50 APIs + /healthz + /readyz) | Dev: Rsbuild + Bun"]
-        API["50 /api/* Endpoints<br/>Core/Sys/Audio (5) · Desk/ORB (18) · MT5 (9) · TG (6) · Gate (6) · Propr (6)"]
-        WF["AI Engine<br/>12 Unified Tools · MAX_TOOL_STEPS=8 · DeepSeek / Google AI Studio"]
-        AUD["Audio Desk<br/>Mastering Bus · 7 Packs · charterm_tts"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum, 50 APIs + /healthz + /readyz) / Dev: Rsbuild + Bun"]
+        API["50 /api/* Endpoints<br/>Core/Sys/Audio (5), Desk/ORB (18), MT5 (9), TG (6), Gate (6), Propr (6)"]
+        WF["AI Engine<br/>12 Unified Tools, MAX_TOOL_STEPS=8, DeepSeek / Google AI Studio"]
+        AUD["Audio Desk<br/>Mastering Bus, 7 Packs, charterm_tts"]
     end
 
     subgraph Engines["Rust Workspace (7 Crates) & Storage"]
         FEED["MarketFeedHub<br/>MT5 MCP -> Gate WS -> Gate REST (<=2 req/s)"]
         SMC["charterm_core<br/>In-Process Rust rlib (prod) / cdylib FFI (<0.2ms)"]
-        AUX["Companion Crates & Binaries<br/>charterm_curl · charterm_news · charterm_ws_bridge · charterm_julia"]
+        AUX["Companion Crates & Binaries<br/>charterm_curl, charterm_news, charterm_ws_bridge, charterm_julia"]
         DB["Dual SQLite (WAL)<br/>charterm.sqlite + market-history.sqlite"]
     end
 
     subgraph External["Integrations"]
         MT5["MetaTrader 5 Desktop<br/>Native MCP (:22345-22350)"]
         PROPR["Propr.xyz Gateway<br/>REST + ULID Orders + WS Bridge"]
-        GATE["Gate.io v4 Read-Only<br/>Stocks/ETF · Earn · Spot · Futures"]
+        GATE["Gate.io v4 Read-Only<br/>Stocks/ETF, Earn, Spot, Futures"]
         LLM["DeepSeek (deepseek-flash)<br/>or Google AI Studio (gemini-4-hydrogen)"]
         TG["Telegram Suite<br/>6 Alert & Pure-Rust PNG Chart Endpoints"]
     end
@@ -201,7 +201,7 @@ docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 | :--- | :--- |
 | **Frontend App** | TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 (built to static SPA `dist/client`) |
 | **Runtimes** | **Rust** (7 crates: `charterm_server`, `charterm_core`, `charterm_curl`, `charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`) + **Bun** (UI build, dev server, TS tests) |
-| **Design System** | **PanelUI Web** (68 entries in `components/panelui/`, `@base-ui/react`, `tailwind-variants`, Tailwind CSS v4) · `Inter Variable` + `JetBrains Mono` · [`DESIGN.md`](./DESIGN.md) |
+| **Design System** | **PanelUI Web** (68 entries in `components/panelui/`, `@base-ui/react`, `tailwind-variants`, Tailwind CSS v4), `Inter Variable` + `JetBrains Mono`, [`DESIGN.md`](./DESIGN.md) |
 | **Charts** | **`@auroragl/{core,smc,react,ui}`** WebGL2 `AuroraChart` (13 series styles incl. `heikin_ashi`, 19 drawing tools, Canvas 2D fallback) + SVG `CandlestickChart` + Recharts + `@xyflow/react` |
 | **SMC Acceleration** | `crates/charterm_core` linked directly in `charterm_server` (`rlib`) and loaded via Bun `dlopen` (`cdylib`, `<0.2 ms` → TS `~1 ms`) |
 | **AI & Chat** | `@assistant-ui/react`, AI SDK v7, DeepSeek (`deepseek-flash`, thinking ON, `MAX_TOOL_STEPS = 8`) / Google AI Studio (`gemini-4-hydrogen`), **12 unified server tools** |
@@ -273,15 +273,15 @@ AI Copilot responses cite live server tool cards directly (`MAX_TOOL_STEPS = 8`)
 
 ## Documentation Map
 
-Start with the track that matches what you need right now — or browse the full [Docs Portal](./docs/README.md).
+Start with the track that matches what you need right now, or browse the full [Docs Portal](./docs/README.md).
 
 | Role | Start Here | What You'll Learn |
 | :--- | :--- | :--- |
 | **Trader** | [User Guide Overview](./docs/1-user-guide/overview.md) | Core hubs, 7 presets, Vela Replay, drawings, 7 Trading sound packs & Rust neural TTS |
 | **MT5, Propr, Gate & TG** | [MT5, Gate Finance & Telegram](./docs/1-user-guide/mt5-telegram.md) | Native MCP (`22345–22350`), 230° `ChallengeMeters`, SSE trade events, Gate.io Finance, Propr.xyz, 6 Telegram APIs |
-| **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md) · [Prompt Library](./docs/1-user-guide/prompts.md) · [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 12 unified tools, ICT/SMC glossary |
-| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md) · [Tools & APIs](./docs/2-architecture/tools-api.md) · [Database](./docs/2-architecture/database.md) · [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 68 PanelUI entries, 50 REST APIs, Dual SQLite schema |
-| **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md) · [Platform Setup](./docs/3-operations/platform-setup.md) · [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, Linux/macOS/Windows setup & DLL/dylib overrides, 6 brand presets, Docker/PWA, docs refresh |
+| **Discipline & Copilot** | [Discipline & Shadow Audit](./docs/1-user-guide/zen-wellness.md), [Prompt Library](./docs/1-user-guide/prompts.md), [Concepts](./docs/1-user-guide/concepts.md) | `MtfHud`, 9-pt A+ rules, 6 biases, copy-paste prompts for all 12 unified tools, ICT/SMC glossary |
+| **Engineer** | [System Spec](./docs/2-architecture/system-spec.md), [Tools & APIs](./docs/2-architecture/tools-api.md), [Database](./docs/2-architecture/database.md), [Design System](./DESIGN.md) | Pure-Rust `charterm_server` (7 crates), `@auroragl/*` WebGL2, 68 PanelUI entries, 50 REST APIs, Dual SQLite schema |
+| **Operator** | [Workflows & Checks](./docs/3-operations/workflows.md), [Platform Setup](./docs/3-operations/platform-setup.md), [Brand & Packaging](./docs/3-operations/branding-packaging.md) | Tool pipelines `A–O`, Linux/macOS/Windows setup & DLL/dylib overrides, 6 brand presets, Docker/PWA, docs refresh |
 
 > [!CAUTION]
 > **Research & education only.** Charterm is a personal analytical terminal and does not provide financial advice or automated brokerage execution.

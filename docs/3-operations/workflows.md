@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Database](../2-architecture/database.md) · **Workflows & Checks** · [Next: Platform Setup →](./platform-setup.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Database](../2-architecture/database.md) / **Workflows & Checks** / [Next: Platform Setup →](./platform-setup.md)
 
 # Operations: Tool Workflows, Health Checks & Anti-Patterns
 
@@ -13,28 +13,28 @@
 <summary><b>Pipelines A–H: Market Structure, Macro, Correlation &amp; Risk Sizing</b></summary>
 
 ```text
-Pipeline A — Quick Overview
+Pipeline A: Quick Overview
   market_analyze(symbol="XAUUSD", intent="overview", chartStyle="candle")
     || market_calendar(scope="next_24h")
 
-Pipeline B — Levels & MTF Fib Pivots
+Pipeline B: Levels & MTF Fib Pivots
   market_analyze(symbol="XAUUSD", intent="strategy", modules=["atr", "pivot_fib", "sr"], chartStyle="candle")
 
-Pipeline C — One-Shot ICT / Silver Bullet
+Pipeline C: One-Shot ICT / Silver Bullet
   market_smc(symbol="XAUUSD", mode="full", timeframe="m15", htfTimeframe="h1", calendarScope="next_24h")
   # Equivalent parallel fan-out: market_smc(mode="structure") || market_session || market_calendar
 
-Pipeline D — High-Impact Catalysts
+Pipeline D: High-Impact Catalysts
   market_calendar(scope="upcoming_high", currencies=["USD", "EUR"])
 
-Pipeline E / F — Cross-Pair Correlation & Normalized Compare
+Pipeline E / F: Cross-Pair Correlation & Normalized Compare
   market_compare(symbols=["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"], mode="both")
     -> market_analyze / market_smc on leader pair
 
-Pipeline G — Curated Web News + TA
+Pipeline G: Curated Web News + TA
   market_news(partition="all", keyword="Gold") || market_analyze(symbol="XAUUSD")
 
-Pipeline H — Risk Sizing & Position Evaluation
+Pipeline H: Risk Sizing & Position Evaluation
   market_smc(symbol="XAUUSD", mode="structure", timeframe="m15")
     -> account_size(symbol="XAUUSD", entryPrice=3572.19, slPrice=3589.92, riskPercent=0.5)
     -> market_analyze(symbol="XAUUSD", intent="position_eval", position={ type: "sell", entry: 3572.19, sl: 3589.92, tp: 3536.73 })
@@ -46,34 +46,34 @@ Pipeline H — Risk Sizing & Position Evaluation
 <summary><b>Pipelines I–O: Telegram Charts, ORB Signals, Shadow Audit &amp; Replay</b></summary>
 
 ```text
-Pipeline I — Telegram Position Charts & Account Growth
+Pipeline I: Telegram Position Charts & Account Growth
   POST /api/telegram/send-position-charts
   POST /api/telegram/send-account-growth
 
-Pipeline J — Live Risk, Analytics, Journal, Propr & Trade Memory
+Pipeline J: Live Risk, Analytics, Journal, Propr & Trade Memory
   account_risk() || account_journal(period="this_month", includeJournal=true)
     || propr_account(action="overview")
     -> trade_memory(action="record_setup", symbol="XAUUSD", ...)
 
-Pipeline K — Offline Trading Guides
+Pipeline K: Offline Trading Guides
   Offline HTML manuals live in docs/trading-guide/*.html.
 
-Pipeline L — Concurrent Batch Scan
+Pipeline L: Concurrent Batch Scan
   market_scan(
     targets=[{symbol: "XAUUSD", timeframe: "m15"}, {symbol: "EURUSD", timeframe: "m15"}],
     minConfluence=65,
     sessionCheck=true
   )
 
-Pipeline M — ORB & Audio Alerts APIs
+Pipeline M: ORB & Audio Alerts APIs
   GET  /api/desk/orb?symbol=XAUUSD&timeframe=m15
   GET  /api/desk/orb/signals?symbol=XAUUSD
 
-Pipeline N — Shadow Audit (/portfolio?tab=shadow)
+Pipeline N: Shadow Audit (/portfolio?tab=shadow)
   Closed MT5 trades + journal -> lib/desk/behavioral-bias-engine.ts (6 biases)
     -> counterfactual equity & deltaTotalPnl -> inspect in ShadowTradeInspectionDialog
 
-Pipeline O — Vela Bar Replay
+Pipeline O: Vela Bar Replay
   Pick symbol/TF on / -> toggle Replay -> select start bar -> play/step (0.5x–5x, zero lookahead)
 ```
 
@@ -84,7 +84,7 @@ Pipeline O — Vela Bar Replay
 ## 2. Live Ops Health Checks
 
 > [!NOTE]
-> On **Windows PowerShell 5.1**, `curl` is an alias for `Invoke-WebRequest` — use `curl.exe` instead (or run commands in **Git Bash**). For `test:unit`, `test`, `test:all`, and `test:coverage`, see PowerShell `$env:NO_PROXY` equivalents in [Platform Setup](./platform-setup.md#43-install-run--verify-powershell-vs-git-bash).
+> On **Windows PowerShell 5.1**, `curl` is an alias for `Invoke-WebRequest`, so use `curl.exe` instead (or run commands in **Git Bash**). For `test:unit`, `test`, `test:all`, and `test:coverage`, see PowerShell `$env:NO_PROXY` equivalents in [Platform Setup](./platform-setup.md#43-install-run--verify-powershell-vs-git-bash).
 
 ### 2.1 MT5 Native MCP & Live SSE (`22345–22350`)
 
@@ -162,7 +162,7 @@ Clean isolated builds under `/tmp/charterm-lto-bench` (`Cargo.toml` unchanged at
 | SMC scan (300 × 512 bars, script) | `70,354.0 scans/s` | `45,323.6 scans/s` | `-35.58%` |
 
 - SMC cross-check (3 warmed rounds × 10,000 iterations, `~143–161 ms`/round): median `69,812 scans/s` (`lto = false`) vs `67,621 scans/s` (`lto = "thin"`, `-3.1%`), confirming the script's 300-iteration dip was short-run noise.
-- Decision: **Keep `lto = false`** in `Cargo.toml` — `lto = "thin"` regresses build time (`+15.93%`) and slightly grows the binary (`+0.99%`) without improving throughput.
+- Decision: **Keep `lto = false`** in `Cargo.toml`, since `lto = "thin"` regresses build time (`+15.93%`) and slightly grows the binary (`+0.99%`) without improving throughput.
 
 **`/healthz` Latency Profile & `SIGTERM` Shutdown (`charterm_server` release, `lto = false`):**
 

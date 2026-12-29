@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← MT5 & Telegram](./mt5-telegram.md) · **Discipline & Shadow Audit** · [Next: Prompt Library →](./prompts.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← MT5 & Telegram](./mt5-telegram.md) / **Discipline & Shadow Audit** / [Next: Prompt Library →](./prompts.md)
 
 # User Guide: Trading Discipline, `MtfHud` & Shadow Audit
 
@@ -14,7 +14,7 @@
 ## 1. The 3 Traps That Break Prop Accounts
 
 1. **FOMO Chasing**: Entering far past a valid POI or FVG extension, inflating stop distance and crushing R:R.
-2. **Revenge Trading**: Clicking back into the market within 15 minutes of a stop-out—often with escalated lot size.
+2. **Revenge Trading**: Clicking back into the market within 15 minutes of a stop-out, often with escalated lot size.
 3. **Overtrading Outside Windows**: Taking sub-7/9 setups during dead liquidity or straight into Tier-1 red news.
 
 ---
@@ -35,13 +35,13 @@ Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 po
 
 | # | Criterion | Max Pts | Scoring Rule |
 | ---: | :--- | :---: | :--- |
-| 1 | **HTF Structure Alignment** (`D1`/`H4`) | **Max 2** | Aligned = `2` · Neutral/ranging = `1` · Counter-trend = `0` |
-| 2 | **POI Zone Freshness** | **Max 2** | Untested fresh zone = `2` · Tested once = `1` · Tested 3+ times = `0` |
+| 1 | **HTF Structure Alignment** (`D1`/`H4`) | **Max 2** | Aligned = `2`, Neutral/ranging = `1`, Counter-trend = `0` |
+| 2 | **POI Zone Freshness** | **Max 2** | Untested fresh zone = `2`, Tested once = `1`, Tested 3+ times = `0` |
 | 3 | **Signal Candle Quality** | **Max 1** | Range `>= 0.8 ATR` with close in trade direction = `1` |
 | 4 | **Liquidity Logic / Sweep** | **Max 1** | Confirmed BSL/SSL sweep or clean uncollected DOL = `1` |
 | 5 | **Trading Killzone Window** | **Max 1** | Inside active ICT Killzone or scheduled trading window = `1` |
 | 6 | **High-Impact News Filter** | **Max 1** | Clear of red news within 30 minutes = `1` |
-| 7 | **Risk:Reward Ratio (`>= 2.0R`)** | **Max 1** | Planned `R:R >= 2.0:1` = `1` · `< 2.0:1` = `0` |
+| 7 | **Risk:Reward Ratio (`>= 2.0R`)** | **Max 1** | Planned `R:R >= 2.0:1` = `1`, `< 2.0:1` = `0` |
 
 ---
 

@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Workflows](./workflows.md) · **Platform Setup** · [Next: Brand & Packaging →](./branding-packaging.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Workflows](./workflows.md) / **Platform Setup** / [Next: Brand & Packaging →](./branding-packaging.md)
 
 # Operations: Platform Setup (Linux, macOS & Windows)
 
@@ -141,13 +141,13 @@ bun run test:all
 
 ### 4.1 Install Prerequisites
 
-1. **Visual Studio Build Tools (C++ workload)** — required for `x86_64-pc-windows-msvc` (recommended Rust toolchain).
-2. **Rust (`rustup`)** — install via `winget install Rustlang.Rustup` (default MSVC target) or `https://rustup.rs`.
-3. **Bun** — install via PowerShell:
+1. **Visual Studio Build Tools (C++ workload)** (required for `x86_64-pc-windows-msvc`, the recommended Rust toolchain).
+2. **Rust (`rustup`)**: install via `winget install Rustlang.Rustup` (default MSVC target) or `https://rustup.rs`.
+3. **Bun**: install via PowerShell:
    ```powershell
    powershell -c "irm bun.sh/install.ps1 | iex"
    ```
-4. **Git for Windows** — recommended so POSIX `package.json` scripts (`rm -rf`, `NO_PROXY=...`) work directly in **Git Bash**.
+4. **Git for Windows**: recommended so POSIX `package.json` scripts (`rm -rf`, `NO_PROXY=...`) work directly in **Git Bash**.
 
 ### 4.2 Optional Native DLLs (Place Next to `.exe` or Set Env Override)
 
@@ -178,7 +178,7 @@ bun run dev
 # Production
 bun run start:prod
 
-# Health check (note curl.exe — plain `curl` is an Invoke-WebRequest alias in PowerShell 5.1)
+# Health check (note curl.exe, since plain `curl` is an Invoke-WebRequest alias in PowerShell 5.1)
 curl.exe -fsS http://localhost:3000/healthz
 
 # Clean & full Bun tests in PowerShell (package.json clean/test use POSIX syntax)
@@ -208,7 +208,7 @@ bun run test:all
 | `CHARTERM_RUST_PORT` | `scripts/dev.ts` | Dev backend port (default `3001`; UI proxies `/api` and `/healthz` from `:3000`). |
 | `CHARTERM_TTS_BIN` | `crates/charterm_server/src/tts/mod.rs` | Explicit path to `charterm_tts` / `charterm_tts.exe` (auto-checks `target/release/`, `target/debug/`, sibling dir). |
 | `CHARTERM_JULIA_BIN` | `crates/charterm_server/src/ai/decision.rs` | Explicit path to `charterm_julia` / `charterm_julia.exe`. |
-| `CHARTERM_CURL_LIB` | `crates/charterm_curl/src/lib.rs` | Explicit `libcurl` shared library (`.so` / `.dylib` / `.dll`) — required on macOS if system `libcurl` lacks `curl_ws_recv`. |
+| `CHARTERM_CURL_LIB` | `crates/charterm_curl/src/lib.rs` | Explicit `libcurl` shared library (`.so` / `.dylib` / `.dll`), required on macOS if system `libcurl` lacks `curl_ws_recv`. |
 | `CHARTERM_ORT_LIB` | `crates/charterm_tts/src/ort_ffi.rs` | Explicit ONNX Runtime library path (required on macOS). |
 | `CHARTERM_ESPEAK_LIB` | `crates/charterm_tts/src/espeak_ffi.rs` | Explicit eSpeak NG library path (required on macOS). |
 | `ESPEAK_DATA_PATH` | `crates/charterm_tts/src/espeak_ffi.rs` | Explicit `espeak-ng-data` directory path (required on macOS). |

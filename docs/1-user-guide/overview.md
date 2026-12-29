@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · **User Guide: Overview** · [Next: MT5 & Telegram →](./mt5-telegram.md)
+[Home](../../README.md) / [Docs Index](../README.md) / **User Guide: Overview** / [Next: MT5 & Telegram →](./mt5-telegram.md)
 
 # User Guide: Research Desk Overview
 
@@ -28,8 +28,8 @@
 <summary><b>Legacy 308 Redirects (<code>src/routes/$.tsx</code>)</b></summary>
 
 - `/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/knowledge`, `/blog`, `/academy` → `/`
-- `/sessions` → `/macro` · `/calendar` → `/macro?tab=calendar` · `/correlation` → `/macro?tab=correlation`
-- `/mt5` → `/portfolio` · `/backtest`, `/journal` → `/portfolio?tab=backtest`
+- `/sessions` → `/macro`, `/calendar` → `/macro?tab=calendar`, `/correlation` → `/macro?tab=correlation`
+- `/mt5` → `/portfolio`, `/backtest`, `/journal` → `/portfolio?tab=backtest`
 
 </details>
 
@@ -62,7 +62,7 @@
 
 | Preset ID | Display Focus | Enabled Overlays |
 | :--- | :--- | :--- |
-| `pa_sr` | Vùng Giá Phản Ứng / Reaction Zones *(terminal default)* | All reachable ATR S/R zones (★ highlights high-reaction) |
+| `pa_sr` | Vùng Giá Phản Ứng / Reaction Zones *(terminal default)* | All reachable ATR S/R zones (starred highlights high-reaction) |
 | `pivot_range` | Pivot & Biên Độ / Pivot & Mean-Reversion | Fibonacci Pivot Points (`P, R1–R3, S1–S3`) + Anchored VWAP `±1.5σ` |
 | `smc_core` | Chuyên SMC / SMC Core | Market structure (`BOS/CHoCH/MSS` + `EQ 50%`) + fresh OB/BB/FVG + Liquidity Sweeps + Killzone boxes |
 | `price_structure` | Chuyên Cấu Trúc Giá / Price Structure | Market structure (`BOS/CHoCH` + `EQ 50%`) + HTF levels (`PDH/PDL`, `PWH/PWL`) + `MtfHud` |
@@ -78,8 +78,8 @@
   - `positions`: `position_long`, `position_short`
   - `annotation`: `brush`, `path`, `text`
   - `measure`: `measure`
-- **Vela Bar Replay (`use-bar-replay.ts`, `replay-toolbar.tsx`)**: Strict no-lookahead slicing (`[0..T]`)—every structure break and overlay recalculates exclusively on visible candles. Playback speeds: `0.5x` (2000 ms), `1x` (1000 ms), `2x` (500 ms), `5x` (200 ms).
-- **Collapsible `TerminalBottomDock` (`components/panels/terminal-canvas/terminal-bottom-dock.tsx`)**: Resizable dock with height lock, smooth view transition glide, and three tabs—**Positions** (Deck or Table mode), **History**, and **News**—plus Entry/SL/TP projection onto `AuroraChart` when clicking any ticket.
+- **Vela Bar Replay (`use-bar-replay.ts`, `replay-toolbar.tsx`)**: Strict no-lookahead slicing (`[0..T]`), where every structure break and overlay recalculates exclusively on visible candles. Playback speeds: `0.5x` (2000 ms), `1x` (1000 ms), `2x` (500 ms), `5x` (200 ms).
+- **Collapsible `TerminalBottomDock` (`components/panels/terminal-canvas/terminal-bottom-dock.tsx`)**: Resizable dock with height lock, smooth view transition glide, and three tabs (**Positions** in Deck or Table mode, **History**, and **News**), plus Entry/SL/TP projection onto `AuroraChart` when clicking any ticket.
 
 ---
 
@@ -115,7 +115,7 @@ Charterm routes sequential audio cues and optional local AI voice callouts throu
 | **Text Scale (`textScale`)** | `compact` / `standard` / `large` | Global readability setting (`lib/desk/chart-appearance.ts`) propagating across UI chrome and `AuroraTheme`. |
 | **AI Provider & Thinking** | DeepSeek (`deepseek-flash`) / Google AI Studio (`gemini-4-hydrogen`) | Thinking **ON** by default (`DEFAULT_REASONING_EFFORT = "high"`, env override `max` for DeepSeek, `xhigh` for Gemini 4). Both support all 12 unified tools and vision. |
 | **Market Data Source** | `mt5` / `gate` | `MarketFeedHub` prefers MT5 Local MCP → Gate Spot/TradFi WS → Gate REST (`<= 2 req/s`). |
-| **Local Clock & PWA** | `UTC+7` · Installable | Standardized local `UTC+7` across Macro/Calendar/Sessions; offline PWA support (`charterm-v2`) via `public/sw.js` and institutional AMOLED `public/offline.html`. |
+| **Local Clock & PWA** | `UTC+7`, Installable | Standardized local `UTC+7` across Macro/Calendar/Sessions; offline PWA support (`charterm-v2`) via `public/sw.js` and institutional AMOLED `public/offline.html`. |
 
 **Offline Self-Contained HTML Guides (`docs/trading-guide/`):**
 - [Price Action & Market Structure](../trading-guide/price-action-market-structure.md) ([HTML](../trading-guide/price-action-market-structure.html))

@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Prompt Library](./prompts.md) · **Concepts** · [Next: Architecture Spec →](../2-architecture/system-spec.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Prompt Library](./prompts.md) / **Concepts** / [Next: Architecture Spec →](../2-architecture/system-spec.md)
 
 # User Guide: Forex, ICT & Pure Price Action Concepts
 
@@ -41,10 +41,10 @@
 
 | Window Group | Reference Clock | Schedule |
 | :--- | :---: | :--- |
-| **FX Sessions** | `UTC` | Sydney `21:00–06:00` · Tokyo `00:00–09:00` · London `07:00–16:00` · New York `13:00–22:00` |
-| **5 ICT Killzones** | `America/New_York` *(DST-aware)* | Asia `20:00–00:00` · London `02:00–05:00` · NY AM `08:30–11:00` · NY Lunch `12:00–13:00` · NY PM `13:30–16:00` |
-| **3 Silver Bullets** | `America/New_York` | London `03:00–04:00` · NY AM `10:00–11:00` · NY PM `14:00–15:00` |
-| **Precision Macros** | `America/New_York` | `00:50–01:10` · `02:50–03:10` · `09:50–10:10` · `13:50–14:10` · `14:50–15:10` |
+| **FX Sessions** | `UTC` | Sydney `21:00–06:00`, Tokyo `00:00–09:00`, London `07:00–16:00`, New York `13:00–22:00` |
+| **5 ICT Killzones** | `America/New_York` *(DST-aware)* | Asia `20:00–00:00`, London `02:00–05:00`, NY AM `08:30–11:00`, NY Lunch `12:00–13:00`, NY PM `13:30–16:00` |
+| **3 Silver Bullets** | `America/New_York` | London `03:00–04:00`, NY AM `10:00–11:00`, NY PM `14:00–15:00` |
+| **Precision Macros** | `America/New_York` | `00:50–01:10`, `02:50–03:10`, `09:50–10:10`, `13:50–14:10`, `14:50–15:10` |
 
 ---
 
@@ -54,7 +54,7 @@
 - **Metals (`23/5`)**: Sun `18:00` NY → Fri `17:00` NY, daily rollover break `17:00–18:00` NY.
 - **Commodities & US Indices (`23/5`)**: CME Globex hours, daily break `17:00–18:00` NY.
 - **EU / Asia Indices**: `GER40` `02:15–22:00` CET, `UK100` `01:00–21:00` London, `JPN225` CME `23/5`.
-- **Crypto (`24/7/365`)**: Continuous trading—zero breaks, zero holidays.
+- **Crypto (`24/7/365`)**: Continuous trading with zero breaks and zero holidays.
 
 **3-Mode Rendering on `AuroraChart`:**
 1. **Historical Separator**: Dashed vertical line at Friday close / Sunday open with pip gap badge.
@@ -69,17 +69,17 @@
 > **Gate 6 Invariant:** Lagging-indicator packs (`RSI`, `MACD`, `Stochastics`, `Bollinger` bands) are banned from price charts, signal engines, and scoring pipelines.
 
 ### 5.1 The 6 Setups
-1. `trend_pullback` — Pullback into POI / FVG aligned with active trend structure.
-2. `breakout_retest` — Displacement break of a key level followed by clean retest.
-3. `liquidity_sweep_reversal` — Stop-hunt wick sweep followed by MSS reversal.
-4. `range_fade` — Rejection from established range high/low back toward equilibrium.
-5. `false_breakout` — Failed breakout reclaiming the prior range boundary.
-6. `smc_a_sequence` — Full A+ sequence: HTF Bias → Liquidity Sweep → LTF MSS → FVG/OB/OTE entry.
+1. `trend_pullback`: Pullback into POI / FVG aligned with active trend structure.
+2. `breakout_retest`: Displacement break of a key level followed by clean retest.
+3. `liquidity_sweep_reversal`: Stop-hunt wick sweep followed by MSS reversal.
+4. `range_fade`: Rejection from established range high/low back toward equilibrium.
+5. `false_breakout`: Failed breakout reclaiming the prior range boundary.
+6. `smc_a_sequence`: Full A+ sequence (HTF Bias → Liquidity Sweep → LTF MSS → FVG/OB/OTE entry).
 
 ### 5.2 The 3 Execution Models
-- `confirmation` — Enter only after the trigger candle closes in direction.
-- `retest` — Enter on touch of the POI boundary.
-- `limit_ce` — Limit entry resting at `50%` FVG Consequent Encroachment or `50%` OB Mean Threshold.
+- `confirmation`: Enter only after the trigger candle closes in direction.
+- `retest`: Enter on touch of the POI boundary.
+- `limit_ce`: Limit entry resting at `50%` FVG Consequent Encroachment or `50%` OB Mean Threshold.
 
 ### 5.3 No-Repaint Anchor & Replay Integrity
 - **5-Column DB Anchor**: Every persisted signal locks to a closed bar timestamp (`confirmed_bar_time`) under `UNIQUE(symbol, timeframe, confirmed_bar_time, source, setup)`.

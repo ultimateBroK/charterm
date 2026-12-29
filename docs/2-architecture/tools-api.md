@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← System Spec](./system-spec.md) · **Tools & APIs** · [Next: Database →](./database.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← System Spec](./system-spec.md) / **Tools & APIs** / [Next: Database →](./database.md)
 
 # Architecture: 12 Unified AI Tools & 50 REST APIs
 

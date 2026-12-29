@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Platform Setup](./platform-setup.md) · **Brand & Packaging**
+[Home](../../README.md) / [Docs Index](../README.md) / [← Platform Setup](./platform-setup.md) / **Brand & Packaging**
 
 # Operations: Brand Presets, Packaging, Rust Runtime & Docker
 
@@ -53,7 +53,7 @@ bun run scripts/train-gate.ts
 
 ---
 
-## 4. Pure-Rust Native Workspace (`Cargo.toml` — 7 Crates) & `@auroragl/*` Packages
+## 4. Pure-Rust Native Workspace (`Cargo.toml`, 7 Crates) & `@auroragl/*` Packages
 
 Build the extracted frontend chart packages first when changing `packages/`:
 

@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Overview](./overview.md) · **MT5, Gate & Telegram** · [Next: Discipline & Shadow Audit →](./zen-wellness.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Overview](./overview.md) / **MT5, Gate & Telegram** / [Next: Discipline & Shadow Audit →](./zen-wellness.md)
 
 # User Guide: MT5 Native MCP, Gate.io Finance, Risk Guard & Telegram
 
@@ -17,14 +17,14 @@
 flowchart LR
     MT5["MetaTrader 5 Desktop<br/>Native MCP JSON-RPC (:22345-22350)"]
     subgraph Server["Charterm Server (Pure-Rust charterm_server / Bun Dev)"]
-        DET["MCP Auto-Detector<br/>charterm_server/src/mt5/ · lib/mt5/"]
+        DET["MCP Auto-Detector<br/>charterm_server/src/mt5/, lib/mt5/"]
         RG["Prop Firm Reset Guard<br/>propr, goat, ftmo, the5ers, e8"]
         EVT["Live Trade Event Bus<br/>GET /api/mt5/events (SSE)"]
         FP["Strategy Fingerprint<br/>GET /api/mt5/strategy-fingerprint"]
         CH["Pure-Rust Chart Rasterizer<br/>/api/mt5/trade-chart"]
         WH["EA Webhook Fallback<br/>POST /api/mt5/webhook"]
     end
-    UI["/ & /portfolio<br/>230° ChallengeMeters · Audio/TTS"]
+    UI["/ & /portfolio<br/>230° ChallengeMeters, Audio/TTS"]
     TG["Telegram Suite<br/>6 Alert & PNG Chart Endpoints"]
 
     MT5 -->|"<5ms local HTTP"| DET
@@ -77,7 +77,7 @@ Tracks DST-aware daily reset clocks, live daily/total drawdown shields, and rema
 
 **Risk States (`lib/mt5/risk-calc.ts`):**
 - **Nominal / Safe**: Full risk budget available (`0.25%–0.50%` per trade).
-- **Soft Pause**: Early warning before hitting the hard daily drawdown cap—stand aside until the reset countdown reaches `00:00`.
+- **Soft Pause**: Early warning before hitting the hard daily drawdown cap; stand aside until the reset countdown reaches `00:00`.
 - **Hard Breach**: Daily or total drawdown threshold reached; lockout warning surfaces across Terminal and Portfolio.
 
 ---

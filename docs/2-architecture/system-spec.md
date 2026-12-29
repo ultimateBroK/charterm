@@ -1,4 +1,4 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Concepts](../1-user-guide/concepts.md) · **System Spec** · [Next: Tools & APIs →](./tools-api.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Concepts](../1-user-guide/concepts.md) / **System Spec** / [Next: Tools & APIs →](./tools-api.md)
 
 # Architecture: System Specification
 
@@ -11,25 +11,25 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper · PanelUI 67 Entries)"]
-        HUBS["5 Hubs: / · /macro · /portfolio · /chat · /blog"]
-        CHART["@auroragl/{core,smc,react,ui}<br/>13 Series Styles · 19 Drawing Tools · 7 Presets · MtfHud"]
-        AUDIO["Client Audio Queue<br/>7 Trading Packs · Sequential Playback"]
+    subgraph Client["Browser Client (AMOLED Obsidian / Cool Paper, PanelUI 67 Entries)"]
+        HUBS["5 Hubs: /, /macro, /portfolio, /chat, /blog"]
+        CHART["@auroragl/{core,smc,react,ui}<br/>13 Series Styles, 19 Drawing Tools, 7 Presets, MtfHud"]
+        AUDIO["Client Audio Queue<br/>7 Trading Packs, Sequential Playback"]
     end
 
-    subgraph Server["Prod: charterm_server (Pure-Rust Axum · 50 Routes + /healthz) | Dev: scripts/dev.ts (:3001 + :3000)"]
-        CORE["Core, Sys & Audio (5)<br/>/api/chat · /api/models · /api/storage · /api/audio/tts · /api/system/health"]
-        DESK["Desk & ORB (20)<br/>Series · SMC · ORB · Signals & Link Exec · Backtest · SSE Candle Stream"]
-        MT5API["MT5 & Quant (9)<br/>Account · SSE Trade Events · Risk Guard · Fingerprint · Chart"]
-        GATEAPI["Gate.io (6)<br/>Demo · Market · Account · Config · History · Telegram Digest"]
-        PROPRAPI["Propr.xyz Gateway (5)<br/>Config · Account · Margin · ULID Orders · Live WS Stream"]
-        TGAPI["Telegram Suite (6)<br/>Positions · Pure-Rust PNG Charts · Account Growth"]
+    subgraph Server["Prod: charterm_server (Pure-Rust Axum, 50 Routes + /healthz) | Dev: scripts/dev.ts (:3001 + :3000)"]
+        CORE["Core, Sys & Audio (5)<br/>/api/chat, /api/models, /api/storage, /api/audio/tts, /api/system/health"]
+        DESK["Desk & ORB (20)<br/>Series, SMC, ORB, Signals & Link Exec, Backtest, SSE Candle Stream"]
+        MT5API["MT5 & Quant (9)<br/>Account, SSE Trade Events, Risk Guard, Fingerprint, Chart"]
+        GATEAPI["Gate.io (6)<br/>Demo, Market, Account, Config, History, Telegram Digest"]
+        PROPRAPI["Propr.xyz Gateway (5)<br/>Config, Account, Margin, ULID Orders, Live WS Stream"]
+        TGAPI["Telegram Suite (6)<br/>Positions, Pure-Rust PNG Charts, Account Growth"]
     end
 
     subgraph Runtime["Rust Workspace (7 Crates) & Dual SQLite"]
         FEED["MarketFeedHub<br/>MT5 MCP -> Gate WS -> Gate REST (<=2 req/s)"]
         SMC["charterm_core<br/>Linked rlib in prod / cdylib FFI (<0.2ms) in Bun"]
-        AUX["Companion Crates & Binaries<br/>charterm_curl · charterm_tts · charterm_news · charterm_ws_bridge · charterm_julia"]
+        AUX["Companion Crates & Binaries<br/>charterm_curl, charterm_tts, charterm_news, charterm_ws_bridge, charterm_julia"]
         DB["Dual SQLite WAL (rusqlite)<br/>data/charterm.sqlite + data/market-history.sqlite"]
     end
 
@@ -69,7 +69,7 @@ flowchart TB
 
 ---
 
-## 3. PanelUI Web Design Language (`components/panelui/` — 67 Primitives)
+## 3. PanelUI Web Design Language (`components/panelui/`, 67 Primitives)
 
 Charterm's interface is standardized on **68 PanelUI Web entries** built over `@base-ui/react` and `tailwind-variants`, enforcing eight structural rules:
 
@@ -85,7 +85,7 @@ Charterm's interface is standardized on **68 PanelUI Web entries** built over `@
 <details>
 <summary><b>All 68 PanelUI entries in <code>components/panelui/</code></b></summary>
 
-`alert` · `alert-dialog` · `area-chart` · `avatar` · `badge` · `bar-chart` · `breadcrumb` · `button` · `button-group` · `candlestick-chart` · `canvas` · `card` · `checkbox` · `chip` · `choice-cards` · `collapsible` · `collapsible-motion` · `combobox` · `command` · `day-grid` · `dialog` · `dot-matrix` · `field` · `frame` · `frosted-surface` · `funnel-chart` · `heatmap-chart` · `image-viewer` · `input` · `inspector` · `kpi` · `label` · `line-chart` · `menu` · `message` · `micro` · `mirror-area-chart` · `nav-rail` · `navigation-menu` · `not-found` · `pagination` · `pie-chart` · `popover` · `progress` · `prompt` · `radar-chart` · `radio-group` · `range-meter` · `rolling-number` · `scroll-area` · `scroll-header` · `select` · `sheet` · `slider` · `spinner` · `stat` · `stat-band-card` · `switch` · `table` · `table-of-contents` · `tabs` · `textarea` · `tilt-card` · `toast` · `toolbar` · `tooltip` · `usage`
+`alert`, `alert-dialog`, `area-chart`, `avatar`, `badge`, `bar-chart`, `breadcrumb`, `button`, `button-group`, `candlestick-chart`, `canvas`, `card`, `checkbox`, `chip`, `choice-cards`, `collapsible`, `collapsible-motion`, `combobox`, `command`, `day-grid`, `dialog`, `dot-matrix`, `field`, `frame`, `frosted-surface`, `funnel-chart`, `heatmap-chart`, `image-viewer`, `input`, `inspector`, `kpi`, `label`, `line-chart`, `menu`, `message`, `micro`, `mirror-area-chart`, `nav-rail`, `navigation-menu`, `not-found`, `pagination`, `pie-chart`, `popover`, `progress`, `prompt`, `radar-chart`, `radio-group`, `range-meter`, `rolling-number`, `scroll-area`, `scroll-header`, `select`, `sheet`, `slider`, `spinner`, `stat`, `stat-band-card`, `switch`, `table`, `table-of-contents`, `tabs`, `textarea`, `tilt-card`, `toast`, `toolbar`, `tooltip`, `usage`
 
 </details>
 
