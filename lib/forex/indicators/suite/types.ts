@@ -1,3 +1,5 @@
+import { toUnixSeconds } from "@charterm/market-data/candle";
+
 export type SuiteBar = {
   timestamp?: number;
   time?: number;
@@ -10,10 +12,10 @@ export type SuiteBar = {
 
 export function getBarTime(b: SuiteBar): number {
   if (typeof b.time === "number" && Number.isFinite(b.time)) {
-    return b.time > 1e11 ? Math.floor(b.time / 1000) : b.time;
+    return toUnixSeconds(b.time);
   }
   if (typeof b.timestamp === "number" && Number.isFinite(b.timestamp)) {
-    return b.timestamp > 1e11 ? Math.floor(b.timestamp / 1000) : b.timestamp;
+    return toUnixSeconds(b.timestamp);
   }
   return 0;
 }

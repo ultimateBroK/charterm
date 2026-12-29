@@ -6,7 +6,7 @@
 
 import type { M1Bar } from "./candle-aggregator";
 import { sanitizeOhlcValues } from "./candle";
-import { BaseReconnectingWebSocket, type BaseWsOptions } from "@/lib/streaming/base-reconnecting-ws";
+import { BaseReconnectingWebSocket, type BaseWsOptions } from "@charterm/streaming";
 
 export const GATE_WS_URL = "wss://api.gateio.ws/ws/v4/";
 
@@ -51,59 +51,15 @@ export class GateSpotWsClient extends BaseReconnectingWebSocket<GateWsCandleCall
   public subscribe(symbol: string, callback: GateWsCandleCallback): () => void {
     const pair = toGateSpotPair(symbol);
 
-    let pairListeners = this.listeners.get(pair);
-    const isFirstForPair = !pairListeners || pairListeners.size === 0;
-
-    if (!pairListeners) {
-      pairListeners = new Set();
-      this.listeners.set(pair, pairListeners);
-    }
-    pairListeners.add(callback);
-
-    this.connect();
-
-    if (this.isConnected && isFirstForPair) {
-      this.sendSubscription(pair, "subscribe");
-    }
-
-    return () => {
-      this.unsubscribe(pair, callback);
-    };
+    return this.addListener(pair, callback);
   }
 
-  /**
-   * Unsubscribe a specific callback or all callbacks for a symbol.
-   */
   public unsubscribe(pairOrSymbol: string, callback?: GateWsCandleCallback): void {
-    const pair = toGateSpotPair(pairOrSymbol);
-    const pairListeners = this.listeners.get(pair);
-
-    if (!pairListeners) return;
-
-    if (callback) {
-      pairListeners.delete(callback);
-    } else {
-      pairListeners.clear();
-    }
-
-    if (pairListeners.size === 0) {
-      this.listeners.delete(pair);
-      if (this.isConnected) {
-        this.sendSubscription(pair, "unsubscribe");
-      }
-    }
-
-    // If no more listeners at all, disconnect after a brief delay
-    if (this.listeners.size === 0) {
-      this.scheduleIdleDisconnect();
-    }
+    this.removeListener(toGateSpotPair(pairOrSymbol), callback);
   }
 
-  protected onConnected(): void {
-    // Resubscribe all active pairs
-    for (const pair of this.listeners.keys()) {
-      this.sendSubscription(pair, "subscribe");
-    }
+  protected onSubscription(pair: string, event: "subscribe" | "unsubscribe"): void {
+    this.sendSubscription(pair, event);
   }
 
   protected createPingMessage(): string {

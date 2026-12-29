@@ -119,8 +119,8 @@ export async function fetchForexSeries(
           const livePrice = await fetchProprLiveMark(symbol).catch(() => null);
           if (livePrice && livePrice > 0) {
             const lastBar = bars[bars.length - 1]!;
-            const liveBucketMs = getBucketTimes(Date.now(), tf, symbol).bucketMs;
-            const lastBucketMs = getBucketTimes(lastBar.timestamp, tf, symbol).bucketMs;
+            const liveBucketMs = getBucketTimes(Date.now(), tf, symbol, "propr").bucketMs;
+            const lastBucketMs = getBucketTimes(lastBar.timestamp, tf, symbol, "propr").bucketMs;
             if (liveBucketMs === lastBucketMs) {
               lastBar.close = livePrice;
               lastBar.high = Math.max(lastBar.high, livePrice);
