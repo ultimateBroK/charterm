@@ -631,6 +631,13 @@ pub fn classify_gate_module_error(err: &GateApiError, key: &str, label: &str) ->
     }
 }
 
+fn gate_retry_backoff(attempt: usize, rate_limited: bool) -> std::time::Duration {
+    let base_ms: u64 = if rate_limited { 450 } else { 200 };
+    let exp_ms = base_ms.saturating_mul(1_u64 << attempt.min(3)).min(2_000);
+    let jitter_ms = (chrono::Utc::now().timestamp_subsec_millis() as u64) % 100;
+    std::time::Duration::from_millis(exp_ms + jitter_ms)
+}
+
 pub async fn gate_signed_get(
     state: &AppState,
     api_path: &str,
@@ -643,32 +650,58 @@ pub async fn gate_signed_get(
     } else {
         format!("{base}{api_path}?{query}")
     };
-    let ts_sec = chrono::Utc::now().timestamp();
-    let hdr_map = build_gate_auth_headers("GET", api_path, query, "", creds, ts_sec);
-    let mut req = state.http.get(&url);
-    for (k, v) in hdr_map {
-        req = req.header(&k, v);
-    }
-    let resp = req.send().await.map_err(|e| GateApiError {
+    const MAX_ATTEMPTS: usize = 3;
+    let mut last_err = GateApiError {
         status: 502,
         label: "NETWORK_ERROR".into(),
-        message: e.to_string(),
-    })?;
-    let status = resp.status().as_u16();
-    let val: Value = resp.json().await.unwrap_or(Value::Null);
-    if !(200..300).contains(&status) {
+        message: "Gate request exhausted retries".into(),
+    };
+    for attempt in 0..MAX_ATTEMPTS {
+        let ts_sec = chrono::Utc::now().timestamp();
+        let hdr_map = build_gate_auth_headers("GET", api_path, query, "", creds, ts_sec);
+        let mut req = state.http.get(&url);
+        for (k, v) in hdr_map {
+            req = req.header(&k, v);
+        }
+        let resp = match req.send().await {
+            Ok(r) => r,
+            Err(e) => {
+                last_err = GateApiError {
+                    status: 502,
+                    label: "NETWORK_ERROR".into(),
+                    message: e.to_string(),
+                };
+                if attempt + 1 < MAX_ATTEMPTS {
+                    tokio::time::sleep(gate_retry_backoff(attempt, false)).await;
+                    continue;
+                }
+                return Err(last_err);
+            }
+        };
+        let status = resp.status().as_u16();
+        let val: Value = resp.json().await.unwrap_or(Value::Null);
+        if (200..300).contains(&status) {
+            return Ok(val);
+        }
         let label = val["label"].as_str().unwrap_or("GATE_ERROR").to_string();
         let message = val["message"]
             .as_str()
             .unwrap_or("Gate API error")
             .to_string();
-        return Err(GateApiError {
+        let rate_limited = status == 429 || label.eq_ignore_ascii_case("TOO_MANY_REQUESTS");
+        let retryable = rate_limited || matches!(status, 502 | 503 | 504);
+        last_err = GateApiError {
             status,
             label,
             message,
-        });
+        };
+        if retryable && attempt + 1 < MAX_ATTEMPTS {
+            tokio::time::sleep(gate_retry_backoff(attempt, rate_limited)).await;
+            continue;
+        }
+        return Err(last_err);
     }
-    Ok(val)
+    Err(last_err)
 }
 
 fn vf(v: &Value, fb: f64) -> f64 {
@@ -1602,5 +1635,52 @@ mod tests {
             hdr.get("SIGN").map(String::as_str),
             Some("658f285e2497dbf28dfcd542cffa02458258634c0ff365b8e9af1143450ec0e281f9a92fd42a097e4b4a65c1eaca6349a22a905028e9bc04655713ebf21882ef")
         );
+    }
+
+    #[tokio::test]
+    async fn test_gate_signed_get_retries_on_503_and_429() {
+        use axum::{routing::get, Json, Router};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let hits = Arc::new(AtomicUsize::new(0));
+        let hits_srv = Arc::clone(&hits);
+        let app = Router::new().route(
+            "/wallet/total_balance",
+            get(move || {
+                let h = Arc::clone(&hits_srv);
+                async move {
+                    let n = h.fetch_add(1, Ordering::SeqCst);
+                    match n {
+                        0 => (axum::http::StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "label": "BUSY", "message": "retry" }))),
+                        1 => (axum::http::StatusCode::TOO_MANY_REQUESTS, Json(json!({ "label": "TOO_MANY_REQUESTS", "message": "slow" }))),
+                        _ => (axum::http::StatusCode::OK, Json(json!({ "total": { "currency": "USDT", "amount": "10" } }))),
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+        let dir = std::env::temp_dir().join(format!("charterm_gate_retry_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let main_db = crate::db::main_db::MainDb::open_in_memory(&drizzle_dir).unwrap();
+        let candle_db = crate::db::candle_db::CandleDb::open_in_memory().unwrap();
+        let mut state = AppState::for_test(main_db, candle_db, dir.clone(), dir.clone(), dir.clone());
+        state.gate_api_base = format!("http://{addr}");
+        let creds = GateCredentials {
+            api_key: "key123".into(),
+            api_secret: "sec456".into(),
+            updated_at: None,
+        };
+
+        let val = gate_signed_get(&state, "/wallet/total_balance", "currency=USDT", &creds)
+            .await
+            .expect("should succeed after retries");
+        assert_eq!(hits.load(Ordering::SeqCst), 3);
+        assert_eq!(val["total"]["amount"], "10");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -138,9 +138,12 @@ impl AppState {
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let decision = Arc::new(DecisionManager::discover(&root_dir, http.clone()));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir.clone(), http.clone()));
+        let metrics = Arc::new(crate::http::metrics::ServerMetrics::new());
         let propr_ws = Arc::new(crate::propr::ws_hub::ProprWsHub::new());
         propr_ws.set_defaults(propr_config_path.clone(), None);
+        propr_ws.set_metrics(metrics.clone());
         let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
+        feed_hub.set_metrics(metrics.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
         let main_db = Arc::new(main_db);
@@ -188,7 +191,7 @@ impl AppState {
             shutting_down: Arc::new(AtomicBool::new(false)),
             shutdown_tx,
             shutdown_rx,
-            metrics: Arc::new(crate::http::metrics::ServerMetrics::new()),
+            metrics,
             root_dir,
         }
     }

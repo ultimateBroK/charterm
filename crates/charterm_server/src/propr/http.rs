@@ -6,6 +6,13 @@ use std::time::Duration;
 
 const PREFER_CURL_TTL_MS: i64 = 5 * 60_000;
 
+fn retry_backoff_delay(attempt: usize, rate_limited: bool) -> Duration {
+    let base_ms: u64 = if rate_limited { 450 } else { 200 };
+    let exp_ms = base_ms.saturating_mul(1_u64 << attempt.min(3)).min(2_000);
+    let jitter_ms = (chrono::Utc::now().timestamp_subsec_millis() as u64) % 100;
+    Duration::from_millis(exp_ms + jitter_ms)
+}
+
 pub fn is_cloudflare_html_challenge(
     status: u16,
     content_type: &str,
@@ -281,7 +288,7 @@ pub async fn propr_request(
                                 message: e.to_string(),
                             };
                             if is_idempotent && attempt + 1 < max_attempts {
-                                tokio::time::sleep(Duration::from_millis(200)).await;
+                                tokio::time::sleep(retry_backoff_delay(attempt, false)).await;
                                 continue;
                             }
                             return Err(last_err);
@@ -293,7 +300,7 @@ pub async fn propr_request(
                             message: e.to_string(),
                         };
                         if is_idempotent && attempt + 1 < max_attempts {
-                            tokio::time::sleep(Duration::from_millis(200)).await;
+                            tokio::time::sleep(retry_backoff_delay(attempt, false)).await;
                             continue;
                         }
                         return Err(last_err);
@@ -327,7 +334,7 @@ pub async fn propr_request(
         };
 
         if is_idempotent && matches!(status, 429 | 502 | 503 | 504) && attempt + 1 < max_attempts {
-            tokio::time::sleep(Duration::from_millis(200)).await;
+            tokio::time::sleep(retry_backoff_delay(attempt, status == 429)).await;
             continue;
         }
         return Err(last_err);
@@ -354,5 +361,15 @@ mod tests {
             "cloudflare",
             "{\"error\":\"nope\"}"
         ));
+    }
+
+    #[test]
+    fn test_retry_backoff_grows_and_caps() {
+        let d0 = retry_backoff_delay(0, false).as_millis();
+        let d1 = retry_backoff_delay(1, false).as_millis();
+        let d2 = retry_backoff_delay(2, true).as_millis();
+        assert!((200..300).contains(&d0), "d0={d0}");
+        assert!((400..500).contains(&d1), "d1={d1}");
+        assert!((1800..1900).contains(&d2), "d2={d2}");
     }
 }
