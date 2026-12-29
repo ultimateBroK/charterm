@@ -216,7 +216,7 @@ test("the daily trade dialog fits a narrow phone and opens by keyboard", async (
 
   try {
     await page.goto("/portfolio?subtab=analytics&lens=calendar");
-    const day = page.getByRole("button", { name: /^\d{4}-\d{2}-12 ·/ });
+    const day = page.getByRole("button", { name: /^\d{4}-\d{2}-12,/ });
     await expect(day).toBeEnabled();
     await day.focus();
     await page.keyboard.press("Enter");

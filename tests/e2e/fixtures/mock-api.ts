@@ -150,7 +150,7 @@ function startLocalSseServer(controller: LocalServerController) {
             return;
           }
           if (part <= 15) {
-            writeChunk({ type: "text-delta", id: textId, delta: ` · chunk ${part}` });
+            writeChunk({ type: "text-delta", id: textId, delta: `, chunk ${part}` });
             part += 1;
             return;
           }

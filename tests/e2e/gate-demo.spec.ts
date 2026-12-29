@@ -112,7 +112,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
       .filter({ hasText: /^Commission$/ })
       .first(),
   ).toBeVisible();
-  await button(/Mua XAUUSD · Demo/).click();
+  await button(/Mua XAUUSD Demo/).click();
   await expect(
     page
       .locator('[data-slot="toast"]')
@@ -130,7 +130,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
     .first()
     .click();
   await page.getByLabel("Giá giới hạn").filter({ visible: true }).fill("2998");
-  await button(/Mua XAUUSD Limit · Demo/).click();
+  await button(/Mua XAUUSD Limit Demo/).click();
   await page
     .getByText("Lệnh chờ", { exact: true })
     .filter({ visible: true })
@@ -141,7 +141,7 @@ test("demo reuses Terminal, routes orders to the simulator only and respects clo
     .poll(() => commands)
     .toEqual(["place", "close", "place", "cancel"]);
   market.open = false;
-  await expect(button(/Mua XAUUSD Limit · Demo/)).toBeDisabled();
+  await expect(button(/Mua XAUUSD Limit Demo/)).toBeDisabled();
   await expect(page.getByText(/FTMO/).filter({ visible: true })).toHaveCount(0);
   await page.getByRole("switch", { name: "Thoát Demo Trading" }).click();
   await expect(page).toHaveURL(/\/?\?.*tf=m15/);
@@ -281,7 +281,7 @@ test("Gate demo picker uses the CFD catalog and allows editing stop orders", asy
   await expect(
     page.getByPlaceholder("Giá TP", { exact: true }).filter({ visible: true }),
   ).toHaveValue("82000.0");
-  await btn("Mua BTCUSD Stop · Demo").click();
+  await btn("Mua BTCUSD Stop Demo").click();
   await expect.poll(() => account.pending.length).toBe(1);
   expect(account.pending[0]).toMatchObject({
     symbol: "BTCUSD",
@@ -303,7 +303,7 @@ test("Gate demo picker uses the CFD catalog and allows editing stop orders", asy
   await page.getByLabel("Tìm mã tài sản").fill("AAPL");
   await btn("AAPL Apple").click();
   await expect(page).toHaveURL(/symbol=AAPL/);
-  await expect(btn("Mua AAPL · Demo")).toBeVisible();
+  await expect(btn("Mua AAPL Demo")).toBeVisible();
   await expect(
     page.locator("#demo-lots").filter({ visible: true }),
   ).toHaveValue("0.10");
@@ -331,7 +331,7 @@ for (const mode of ["deck", "table"]) {
     await page.getByTestId("cockpit-tab-propr").filter({ visible: true }).click();
     const dock = page.locator('[data-slot="terminal-bottom-dock"]');
     await expect(dock.locator(`[data-view-mode="${mode}"]`)).toBeVisible();
-    const buy = page.getByRole("button", { name: "Buy XAUUSD · Demo" }).first();
+    const buy = page.getByRole("button", { name: "Buy XAUUSD Demo" }).first();
     const close = dock.getByRole("button", { name: "Close", exact: true }).first();
     await expect(buy).toBeEnabled();
     await page.evaluate(async () => { await document.fonts.ready; });
