@@ -610,11 +610,11 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
               "flex items-center select-none whitespace-nowrap",
               isPinning
                 ? cn(
-                    "h-[52px] gap-1 rounded-2xl p-1.5",
+                    "h-[3.25rem] gap-1 rounded-2xl p-1.5",
                     FROSTED_DOCK_SURFACE,
                     "bg-card/72 dark:bg-[rgb(4_4_4/0.80)] backdrop-blur-lg backdrop-saturate-150 ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_8px_24px_-6px_rgb(15_23_42/0.14),0_2px_6px_-1px_rgb(15_23_42/0.07)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_14px_36px_-10px_rgb(0_0_0/0.86)]",
                   )
-                : "h-[30px] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]",
+                : "h-[1.875rem] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]",
             )}
           >
             <div className="flex items-center gap-0.5">
@@ -632,13 +632,13 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       "inline-flex items-center justify-center",
                       isPinning
                         ? cn(
-                            "h-[40px] min-w-[44px] rounded-xl px-3 [&_svg]:size-[18px]",
+                            "h-[2.5rem] min-w-[44px] rounded-xl px-3 [&_svg]:size-[18px]",
                             isHubMatch
                               ? "bg-primary/14 text-primary ring-1 ring-primary/35"
                               : "text-muted-foreground",
                           )
                         : cn(
-                            "h-[26px] rounded-full px-2.5 gap-1.5 text-caption leading-none tracking-[-0.01em] [&_svg]:size-3.5",
+                            "h-[1.625rem] rounded-full px-2.5 gap-1.5 text-caption leading-none tracking-[-0.01em] [&_svg]:size-3.5",
                             isHubMatch
                               ? "bg-card dark:bg-white/[0.11] text-foreground font-semibold ring-1 ring-border/80 dark:ring-white/[0.14] [&_svg]:text-primary"
                               : "px-2 lg:px-2.5 text-muted-foreground",
@@ -749,9 +749,9 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             barClassName={cn(
               "transition-[box-shadow,ring-color] duration-150 ease-out motion-reduce:transition-none",
               isDockedVisual
-                ? "h-[30px] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]"
+                ? "h-[1.875rem] gap-0.5 rounded-full p-[2px] bg-muted/75 dark:bg-white/[0.045] ring-1 ring-border-strong/65 dark:ring-white/[0.11] ring-inset shadow-[inset_0_1px_2px_oklch(0.2_0.02_240/0.05)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/0.04)]"
                 : cn(
-                    "h-[52px] gap-1 rounded-2xl p-1.5",
+                    "h-[3.25rem] gap-1 rounded-2xl p-1.5",
                     FROSTED_DOCK_SURFACE,
                     "bg-card/72 dark:bg-[rgb(4_4_4/0.80)] backdrop-blur-lg backdrop-saturate-150 ring-1 ring-foreground/[0.14] dark:ring-white/[0.14] ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/0.85),0_8px_24px_-6px_rgb(15_23_42/0.14),0_2px_6px_-1px_rgb(15_23_42/0.07)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_14px_36px_-10px_rgb(0_0_0/0.86)]",
                   ),
@@ -795,7 +795,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
 
                 const dockButtonClass = isDockedVisual
                   ? cn(
-                      "h-[26px] min-w-0 rounded-full px-2.5 gap-1.5 [&_svg]:size-3.5",
+                      "h-[1.625rem] min-w-0 rounded-full px-2.5 gap-1.5 [&_svg]:size-3.5",
                       "bg-transparent text-muted-foreground hover:text-foreground ring-1 ring-transparent transition-[color,background-color,box-shadow,border-color] duration-150",
                       "data-active:bg-card data-active:text-foreground data-active:font-semibold data-active:ring-border/80 data-active:shadow-[0_1px_2px_oklch(0.2_0.02_240/0.07),inset_0_1px_0_oklch(1_0_0/0.85)]",
                       "dark:data-active:bg-white/[0.11] dark:data-active:text-foreground dark:data-active:ring-white/[0.14] dark:data-active:shadow-[0_1px_3px_oklch(0_0_0/0.4),inset_0_1px_0_oklch(1_0_0/0.12)]",

@@ -226,7 +226,7 @@ export function CommandBar({
           <label
             data-slot="terminal-mode-switch"
             className={cn(
-              "inline-flex h-7 md:h-6 pointer-fine:h-[22px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-1.5 text-micro leading-none select-none touch-manipulation transition-colors duration-200",
+              "inline-flex h-7 md:h-6 pointer-fine:h-[1.375rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-1.5 text-micro leading-none select-none touch-manipulation transition-colors duration-200",
               demo
                 ? "border-warn/35 bg-warn/8"
                 : "border-border/75 bg-muted/40 dark:bg-white/[0.03]",
@@ -319,7 +319,7 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={resolveDemoAwareHref(tab.href, demo)} />}
                     className={cn(
-                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
+                      "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",

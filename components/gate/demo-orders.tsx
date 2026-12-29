@@ -1338,7 +1338,7 @@ export function DemoOrders({
         )}
       >
         {/* Mobile / Tablet Layout (< xl) */}
-        <div className="xl:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+        <div className="xl:hidden min-h-[10.75rem] flex flex-col justify-between gap-2 min-w-0">
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
             <div className="flex flex-col gap-1 min-w-0">
               <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -1708,7 +1708,7 @@ export function DemoOrders({
                   disableInnerScroll ? "overflow-y-hidden" : "overflow-y-auto",
                 )}
               >
-                <div data-dock-measure="true" className="flex flex-col gap-1">
+                <div data-dock-measure="true" className="flex flex-col gap-2">
                   {orders.map(renderOrderCard)}
                 </div>
               </div>

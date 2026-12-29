@@ -409,7 +409,7 @@ function MtfHudImpl({
       {/* Row 1: Persistent Morphing 28px Header Bar */}
       <div
         className={cn(
-          "relative z-10 flex items-center gap-1 sm:gap-1.5 h-[28px] pl-2 pr-1 sm:pl-2.5 sm:pr-1.5 border-b transition-colors duration-200 motion-reduce:transition-none",
+          "relative z-10 flex items-center gap-1 sm:gap-1.5 min-h-[1.75rem] pl-2 pr-1 sm:pl-2.5 sm:pr-1.5 border-b transition-colors duration-200 motion-reduce:transition-none",
           isOpen ? "border-border-subtle/70" : "border-transparent"
         )}
       >

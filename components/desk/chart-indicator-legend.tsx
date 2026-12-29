@@ -453,7 +453,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               data-testid="indicator-legend-controls"
               data-compact="true"
               className={cn(
-                "pointer-events-auto relative overflow-hidden inline-flex h-[28px] items-center rounded-xl select-none",
+                "pointer-events-auto relative overflow-hidden inline-flex min-h-[1.75rem] items-center rounded-xl select-none",
                 FROSTED_COCKPIT_ISLAND,
               )}
             >
@@ -578,7 +578,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 transition={rowTransition}
                 data-testid={`indicator-legend-row-${item.key}`}
                 className={cn(
-                  "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-2 sm:px-1.5 h-[26px] sm:h-6 transition-colors select-none",
+                  "pointer-events-auto relative overflow-hidden group/ind-row inline-flex max-w-full items-center gap-1 rounded-lg px-2 sm:px-1.5 min-h-[1.625rem] sm:min-h-[1.5rem] transition-colors select-none",
                   FROSTED_COCKPIT_ISLAND,
                   isBeingEdited && "border-primary/45 bg-primary/12 dark:bg-primary/15",
                   isMuted && "opacity-55",

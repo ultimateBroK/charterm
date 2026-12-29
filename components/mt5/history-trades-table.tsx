@@ -473,7 +473,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
         )}
       >
         {/* Mobile / Tablet Balanced Layout (< lg) */}
-        <div className="lg:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+        <div className="lg:hidden min-h-[10.75rem] flex flex-col justify-between gap-2 min-w-0">
           {/* Row 1: Identity + Hero Realized PnL */}
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
             <div className="flex flex-col gap-1 min-w-0">

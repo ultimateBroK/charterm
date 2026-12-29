@@ -315,7 +315,7 @@ export function OrdersTab({
         )}
       >
         {/* Mobile / Tablet Balanced Layout (< xl) */}
-        <div className="xl:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
+        <div className="xl:hidden min-h-[10.75rem] flex flex-col justify-between gap-2 min-w-0">
           {/* Row 1: Identity + Hero Outcome/Target */}
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
             <div className="flex flex-col gap-1 min-w-0">
@@ -784,7 +784,7 @@ export function OrdersTab({
                   disableInnerScroll && "overflow-y-hidden",
                 )}
               >
-                <div data-dock-measure="true" className="flex flex-col gap-1">
+                <div data-dock-measure="true" className="flex flex-col gap-2">
                   {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
                 </div>
               </div>
