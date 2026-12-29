@@ -1299,7 +1299,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   data-dock-probe="true"
                   aria-hidden="true"
                   inert={true}
-                  className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 p-1.5"
+                  className={cn(
+                    "pointer-events-none invisible absolute inset-x-0 top-0 -z-10 p-1.5",
+                    hasMultipleDeckPositions && "overflow-y-auto sm:[scrollbar-gutter:stable]",
+                  )}
                 >
                   {renderPositionSpectrumCard(probePosition, 0, "p")}
                 </div>
@@ -1329,7 +1332,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                               : "overflow-y-hidden",
                           )}
                         >
-                          <div className="flex flex-col gap-1">
+                          <div className="flex flex-col gap-2">
                             {sortedPositions.map((pos, idx) =>
                               renderPositionSpectrumCard(pos, idx, "d"),
                             )}

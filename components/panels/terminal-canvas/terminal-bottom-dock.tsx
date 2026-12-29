@@ -233,28 +233,52 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
 
   // Only the persistent reference card sets the default size. Live positions,
   // table rows and the empty state must never drive the panel or its animation.
+  // On the Orders tab when height-locked, lock cleanly to the first order card.
   useEffect(() => {
-    if (!onMeasuredDefaultHeightChange || isChartMaximized || activeTab !== "positions") return;
+    if (!onMeasuredDefaultHeightChange || isChartMaximized) return;
+    if (activeTab !== "positions" && !(activeTab === "orders" && isHeightLocked)) return;
     const header = dockHeaderRef.current;
     const dock = header?.parentElement;
-    const probe = dockBodyRef.current?.querySelector<HTMLElement>('[data-dock-probe="true"]');
-    if (!header || !dock || !probe) return;
+    const body = dockBodyRef.current;
+    if (!header || !dock || !body) return;
+    const target =
+      activeTab === "positions"
+        ? body.querySelector<HTMLElement>('[data-dock-probe="true"]')
+        : body.querySelector<HTMLElement>('[data-dock-measure="true"] > article');
+    if (!target) return;
 
+    let lastReportedPx = 0;
     const measure = () => {
       const border = dock.getBoundingClientRect().height - dock.clientHeight;
-      const probeHeight = probe.getBoundingClientRect().height;
       const headerHeight = header.getBoundingClientRect().height;
-      if (probeHeight > 0) {
-        onMeasuredDefaultHeightChange(Math.ceil(border + headerHeight + probeHeight));
+      const rawTargetH = target.getBoundingClientRect().height;
+      let padPx = 0;
+      if (activeTab === "orders") {
+        const scrollWrap = target.parentElement?.parentElement;
+        if (scrollWrap && typeof getComputedStyle === "function") {
+          const cs = getComputedStyle(scrollWrap);
+          padPx = (Number.parseFloat(cs.paddingTop) || 0) + (Number.parseFloat(cs.paddingBottom) || 0);
+        } else {
+          padPx = 12;
+        }
+      }
+      const contentHeight = rawTargetH + padPx;
+      if (rawTargetH > 0) {
+        const nextPx = Math.ceil(border + headerHeight + contentHeight);
+        if (Math.abs(nextPx - lastReportedPx) >= 1) {
+          lastReportedPx = nextPx;
+          onMeasuredDefaultHeightChange(nextPx);
+        }
       }
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
+    observer.observe(dock);
     observer.observe(header);
-    observer.observe(probe);
+    observer.observe(target);
     return () => observer.disconnect();
-  }, [activeTab, hasMountedBody, isChartMaximized, onMeasuredDefaultHeightChange]);
+  }, [activeTab, hasMountedBody, isChartMaximized, isHeightLocked, onMeasuredDefaultHeightChange, positions.length > 1, openOrders?.length]);
 
   // Refresh news countdown every 30s while on News tab
   useEffect(() => {

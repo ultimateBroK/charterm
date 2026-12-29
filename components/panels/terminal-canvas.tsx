@@ -44,6 +44,7 @@ import {
   type ChartLayoutSync,
   type ChartPaneId,
 } from "@/lib/desk/chart-layout";
+import { secondarySplitViewportForWidth } from "@/lib/desk/chart-viewport";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartLayoutPopover } from "@/components/desk/chart-layout-popover";
@@ -716,6 +717,7 @@ export function TerminalCanvas({
     dockStrip,
     dockStripRef,
     chartMin,
+    viewportWidth,
     chartVisibleBars,
     rightMarginPreset,
     chartExtraRightBars,
@@ -732,6 +734,7 @@ export function TerminalCanvas({
     handleOpenPositionsTab,
     toggleMaximizeChart,
     syncMeasuredDefaultDockPx,
+    setDockHeightLocked,
   } = useTerminalLayout({
     deskFullscreen,
     chartSettingsOpen,
@@ -835,6 +838,10 @@ export function TerminalCanvas({
         : 0;
   const isDockHeightLocked = !isChartMaximized && activeLockedTradeCount > 0;
   const isHandleLocked = isCompactMobileChart ? false : isDockHeightLocked;
+
+  useEffect(() => {
+    setDockHeightLocked(isHandleLocked);
+  }, [isHandleLocked, setDockHeightLocked]);
   const phoneGripH = MOBILE_DOCK_GRIP_PX;
   const effectiveCollapsedDockPx = isCompactMobileChart ? dockStrip + phoneGripH : dockStrip;
   const lastMeasuredPhoneContentPxRef = useRef<number | null>(null);
@@ -1118,6 +1125,25 @@ export function TerminalCanvas({
 
   const seamlessSplitHeader =
     isSplit && !isCompactMobileChart && effectiveLayoutMode === "split-vertical";
+
+  const isVerticalSplit = isSplit && effectiveLayoutMode === "split-vertical";
+  const secondaryPaneViewport = useMemo(() => {
+    if (!isVerticalSplit) {
+      return { visibleBars: chartVisibleBars, extraRightBars: chartExtraRightBars };
+    }
+    return secondarySplitViewportForWidth(
+      viewportWidth,
+      chartLayoutPrefs.splitRatio,
+      rightMarginPreset,
+    );
+  }, [
+    isVerticalSplit,
+    viewportWidth,
+    chartLayoutPrefs.splitRatio,
+    rightMarginPreset,
+    chartVisibleBars,
+    chartExtraRightBars,
+  ]);
   const splitTargetPaneId: ChartPaneId = resolvedActivePaneId;
   const splitTargetSymbol = splitTargetPaneId === "pane-0" ? symbol : secondarySymbol;
   const splitTargetTimeframe = splitTargetPaneId === "pane-0" ? timeframe : secondaryTimeframe;
@@ -1304,6 +1330,8 @@ export function TerminalCanvas({
                       >
                         <TerminalChartPane
                           {...sharedPaneProps}
+                          chartVisibleBars={secondaryPaneViewport.visibleBars}
+                          chartExtraRightBars={secondaryPaneViewport.extraRightBars}
                           paneId="pane-1"
                           isActive={resolvedActivePaneId === "pane-1"}
                           layoutGlideScale={getPane1GlideScale}
@@ -1352,7 +1380,7 @@ export function TerminalCanvas({
         <ResizablePanel
           id="bottom"
           defaultSize="19%"
-          minSize="12%"
+          minSize={isHandleLocked ? "0%" : "12%"}
           collapsible={true}
           collapsedSize={`${effectiveCollapsedDockPx}px`}
           panelRef={bottomPanelRef}
