@@ -1,5 +1,7 @@
 # Vest Markets: Cẩm nang toàn tập
 
+**Bản lưu ngày 24/10/2026.** Các bảng phí, giới hạn, ví dụ và công cụ tính trong bài dùng quy tắc tại ngày thu thập. Đã kiểm tra đường dẫn tới [tài liệu Vest](https://docs.vestmarkets.com/) ngày 30/12/2026. Hãy đối chiếu phiên bản điều khoản áp dụng cho tài khoản của bạn.
+
 > **Chủ đề:** Perpetual Futures | **Ký quỹ:** USDC Collateral (Base / Arbitrum)  
 > **Cơ chế:** Cross Margin toàn sàn | **Chương trình:** Vest Capital (Evaluation & Instant) | **Cập nhật:** 24/10/2026
 

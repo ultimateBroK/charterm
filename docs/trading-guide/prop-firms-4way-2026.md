@@ -1,5 +1,7 @@
 # Bốn quỹ perp 2026: Vest, Propr, Hypernova, HyroTrader
 
+**Bản lưu ngày 27–30/11/2026.** Phí, giới hạn và điều kiện rút tiền trong bài thuộc kỳ khảo sát này. Ngày 30/12/2026 đã kiểm tra đường dẫn đến [Vest](https://docs.vestmarkets.com/), [Propr](https://www.propr.xyz/rules) và [HyroTrader](https://www.hyrotrader.com/trading-rules/). Chưa truy cập được bộ quy tắc Hypernova. Cần đối chiếu điều khoản của đúng gói trước khi sử dụng số liệu.
+
 Bốn công ty, bốn cách định nghĩa chữ "quỹ". Hai trong số đó là nền tảng perpetual futures đa tài sản chạy 24/7 và neo vào Hyperliquid; một là sàn perp tự vận hành rồi mở chương trình cấp vốn trên chính thanh khoản của mình; một là quỹ crypto thuần, đẩy lệnh qua API của Bybit và BloFin. Cùng một câu hỏi chung: với 25.000 USD danh nghĩa, bạn bỏ ra bao nhiêu để được thử, ai giữ bao nhiêu phần lãi, và bao lâu thì tiền về ví.
 
 Toàn bộ số liệu dưới đây lấy từ tài liệu công bố của chính bốn quỹ trong khoảng 27–30/11/2026, đối chiếu chéo với ba trang tổng hợp độc lập. Chỗ nào nguồn mâu thuẫn nhau, tôi ghi rõ mâu thuẫn thay vì chọn một con số cho gọn.

@@ -1,5 +1,7 @@
 # Price Action & Market Structure: Sổ tay tham chiếu
 
+**Đọc cùng Charterm.** Đây là sổ tay thuật ngữ và ví dụ. Để xem quy tắc đang chạy, mở mục *Price action and scoring* trong tài liệu người dùng. Điểm hợp lưu 0–100 trong Chat và bảng 9 điểm của bộ tín hiệu là hai thang khác nhau. Các ví dụ trong bài chưa được kiểm định như một chiến lược của ứng dụng.
+
 > **Mục đích:** Knowledge Base tra cứu nhanh cho hệ thống giao dịch Futures / CFD / Crypto Perp.
 > **Nguyên tắc:** chỉ giữ những gì dùng được để ra quyết định: vào lệnh, đặt SL, hoặc từ chối lệnh.
 > **Đối tượng:** Scalp (M5–M15), Intraday (H1–M15), Swing (D1–H4), Prop-firm evaluation, Perp có đòn bẩy.
