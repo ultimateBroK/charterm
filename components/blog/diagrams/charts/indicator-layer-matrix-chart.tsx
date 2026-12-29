@@ -48,18 +48,18 @@ export function IndicatorLayerMatrixChart() {
       tone="success"
       icon={LayersIcon}
       title="Đường cong chữ U ngược của Hợp lưu: Trực giao (3–4 lớp) thắng cả Đơn lẻ lẫn Quá tải"
-      description="Mô hình minh họa trên 100 lệnh giả lập (cùng R:R mục tiêu 1:2,5) — Kết hợp 3 chỉ báo cùng loại chỉ nhân đôi độ trễ, không nhân đôi xác suất"
-      badge="MÔ HÌNH TRỰC GIAO · CONFLUENCE"
+      description="Mô hình minh họa trên 100 lệnh giả lập (cùng R:R mục tiêu 1:2,5): kết hợp 3 chỉ báo cùng loại chỉ nhân đôi độ trễ, không nhân đôi xác suất."
+      badge="MÔ HÌNH TRỰC GIAO (CONFLUENCE)"
       footer={
         <>
           <span>
-            • Ảo giác trùng lớp (3 động lượng): <strong className="text-red-600 dark:text-red-400">WR 33% · -5,0R</strong>
+            • Ảo giác trùng lớp (3 động lượng): <strong className="text-red-600 dark:text-red-400">WR 33%, -5,0R</strong>
           </span>
           <span>
-            • Điểm ngọt 4 lớp trực giao: <strong className="text-emerald-600 dark:text-emerald-400">WR 48% · +46,0R</strong>
+            • Điểm ngọt 4 lớp trực giao: <strong className="text-emerald-600 dark:text-emerald-400">WR 48%, +46,0R</strong>
           </span>
           <span>
-            • Bật Full 9 chỉ báo cùng lúc: <strong className="text-amber-600 dark:text-amber-400">WR 36% · +4,0R (tê liệt)</strong>
+            • Bật Full 9 chỉ báo cùng lúc: <strong className="text-amber-600 dark:text-amber-400">WR 36%, +4,0R (tê liệt)</strong>
           </span>
         </>
       }

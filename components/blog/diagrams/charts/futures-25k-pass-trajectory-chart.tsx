@@ -10,7 +10,7 @@ const PASS_25K_DATA: AreaChartDatum[] = [
     balance: 25000,
     eodFloor: 24250,
     targetNeeded: 26250,
-    note: "Khởi tạo $25K Standard · Sàn EoD $24.250 (-$750)",
+    note: "Khởi tạo $25K Standard, Sàn EoD $24.250 (-$750)",
   },
   {
     session: "Phiên 1 (+$360)",
@@ -52,13 +52,13 @@ const PASS_25K_DATA: AreaChartDatum[] = [
     balance: 26260,
     eodFloor: 25000,
     targetNeeded: 26250,
-    note: "Chạm $26.260 (+$1.260) · Best Day $420 = 33,3% < 40% -> PASS sạch",
+    note: "Chạm $26.260 (+$1.260), Best Day $420 = 33,3% < 40% -> PASS sạch",
   },
 ];
 
 const SERIES_LABELS: Record<string, string> = {
   balance: "Số dư đóng phiên 17:00 EST ($)",
-  eodFloor: "Sàn EoD Trailing ($750 · khóa tại $25.000)",
+  eodFloor: "Sàn EoD Trailing ($750, khóa tại $25.000)",
   targetNeeded: "Mục tiêu Step 1 chuẩn ($26.250)",
 };
 
@@ -114,7 +114,7 @@ export function Futures25kPassTrajectoryChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.session} — ${d.note}`}
+          formatX={(d) => `${d.session}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

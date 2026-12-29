@@ -20,23 +20,23 @@ type SetupCandle = {
 };
 
 const SETUP_CANDLES: SetupCandle[] = [
-  { label: "06:00", open: 2641.2, high: 2643.8, low: 2639.4, close: 2642.1, phase: "Phiên Á · Tích lũy" },
-  { label: "06:30", open: 2642.1, high: 2644.5, low: 2640.2, close: 2640.8, phase: "Phiên Á · Kháng cự" },
-  { label: "07:00", open: 2640.8, high: 2642.4, low: 2638.3, close: 2639.2, phase: "Phiên Á · Nén biên" },
-  { label: "07:30", open: 2639.2, high: 2641.9, low: 2638.0, close: 2641.0, phase: "Phiên Á · Đáy Á 2638" },
-  { label: "08:00", open: 2641.0, high: 2643.1, low: 2637.6, close: 2638.1, phase: "Tiền London · Dẫn dụ" },
-  { label: "08:30", open: 2638.1, high: 2638.9, low: 2634.1, close: 2635.2, phase: "London Open · Phá giả PDL" },
+  { label: "06:00", open: 2641.2, high: 2643.8, low: 2639.4, close: 2642.1, phase: "Phiên Á: Tích lũy" },
+  { label: "06:30", open: 2642.1, high: 2644.5, low: 2640.2, close: 2640.8, phase: "Phiên Á: Kháng cự" },
+  { label: "07:00", open: 2640.8, high: 2642.4, low: 2638.3, close: 2639.2, phase: "Phiên Á: Nén biên" },
+  { label: "07:30", open: 2639.2, high: 2641.9, low: 2638.0, close: 2641.0, phase: "Phiên Á: Đáy Á 2638" },
+  { label: "08:00", open: 2641.0, high: 2643.1, low: 2637.6, close: 2638.1, phase: "Tiền London: Dẫn dụ" },
+  { label: "08:30", open: 2638.1, high: 2638.9, low: 2634.1, close: 2635.2, phase: "London Open: Phá giả PDL" },
   { label: "09:00", open: 2635.2, high: 2639.4, low: 2631.8, close: 2638.7, phase: "London Sweep SSL (2631.80)" },
   { label: "09:15", open: 2638.7, high: 2642.6, low: 2636.2, close: 2642.0, phase: "Hồi phục + Hình thành +OB" },
-  { label: "09:30", open: 2642.0, high: 2646.9, low: 2641.5, close: 2646.2, phase: "Displacement · Xác nhận CHoCH" },
+  { label: "09:30", open: 2642.0, high: 2646.9, low: 2641.5, close: 2646.2, phase: "Displacement: Xác nhận CHoCH" },
   { label: "09:45", open: 2646.2, high: 2649.8, low: 2645.1, close: 2648.6, phase: "Đỉnh xung lực 1" },
   { label: "10:00", open: 2648.6, high: 2649.1, low: 2642.8, close: 2643.5, phase: "Nhịp hồi về vùng Discount" },
   { label: "10:15", open: 2643.5, high: 2644.2, low: 2638.1, close: 2641.8, phase: "Entry Long 2638.50 tại 50% MT +OB" },
   { label: "10:30", open: 2641.8, high: 2647.4, low: 2641.2, close: 2646.9, phase: "Phản ứng mạnh từ +OB & VWAP" },
   { label: "11:00", open: 2646.9, high: 2651.2, low: 2645.8, close: 2650.6, phase: "Chạm TP1 / Pivot R1 (2650.50)" },
   { label: "11:30", open: 2650.6, high: 2654.8, low: 2649.3, close: 2653.9, phase: "Dời SL về hòa vốn (BE)" },
-  { label: "13:30", open: 2653.9, high: 2658.4, low: 2652.1, close: 2657.6, phase: "NY AM · Mở rộng xu hướng" },
-  { label: "14:00", open: 2657.6, high: 2663.4, low: 2656.8, close: 2662.5, phase: "Chạm TP2 / PDH (2662.50 · 3.0R)" },
+  { label: "13:30", open: 2653.9, high: 2658.4, low: 2652.1, close: 2657.6, phase: "NY AM: Mở rộng xu hướng" },
+  { label: "14:00", open: 2657.6, high: 2663.4, low: 2656.8, close: 2662.5, phase: "Chạm TP2 / PDH (2662.50, 3.0R)" },
   { label: "14:30", open: 2662.5, high: 2664.2, low: 2659.8, close: 2661.1, phase: "Phân phối tại PDH" },
 ];
 
@@ -129,7 +129,7 @@ export function IndicatorConfluenceSetupChart() {
                   {activeBar.close.toFixed(2)}
                 </strong>
               </span>
-              <span className="text-muted-foreground">· {activeBar.phase}</span>
+              <span className="text-muted-foreground">({activeBar.phase})</span>
             </div>
           ) : (
             <span>Rê chuột hoặc chạm vào từng cây nến để đọc cấu trúc OHLC và kịch bản hợp lưu qua 4 giai đoạn.</span>
@@ -226,7 +226,7 @@ export function IndicatorConfluenceSetupChart() {
       <Frame.Footer className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-micro font-mono tabular-nums">
         <div className="p-2 rounded-lg bg-card border border-border-subtle">
           <span className="text-muted-foreground block">1. Bias (H4/H1)</span>
-          <strong className="text-foreground">MTF 75% Bull · Trên EMA 89</strong>
+          <strong className="text-foreground">MTF 75% Bull, Trên EMA 89</strong>
         </div>
         <div className="p-2 rounded-lg bg-bear/8 border border-bear/25">
           <span className="text-bear block">2. Thanh khoản (London)</span>
@@ -234,7 +234,7 @@ export function IndicatorConfluenceSetupChart() {
         </div>
         <div className="p-2 rounded-lg bg-warn/8 border border-warn/25">
           <span className="text-warn block">3. Điểm Entry (M15)</span>
-          <strong className="text-foreground">2638.50 · 50% MT + VWAP + P</strong>
+          <strong className="text-foreground">2638.50 (50% MT + VWAP + P)</strong>
         </div>
         <div className="p-2 rounded-lg bg-primary/8 border border-primary/25">
           <span className="text-primary block">4. Thực thi & R:R</span>

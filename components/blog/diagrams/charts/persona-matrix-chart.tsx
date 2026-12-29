@@ -49,7 +49,7 @@ export function PersonaMatrixChart() {
       icon={UsersIcon}
       title="Ma Trận 3 Kiểu Nhân Vật & Tư Duy 'Cui Bono?' (Ai Thực Sự Hưởng Lợi?)"
       description="So sánh chiến lược sinh tồn: Cừu Ngoan vs Phá Luật vs Sói Mặc Vest (Kẻ Săn Mồi Thận Trọng)"
-      badge="CHIẾN LƯỢC CÁ NHÂN • CUI BONO"
+      badge="CHIẾN LƯỢC CÁ NHÂN (CUI BONO)"
       footer={
         <>
           <span>Quy tắc Vàng: Khi một chính sách &apos;vì cộng đồng&apos; ra đời, hãy luôn hỏi: Ai thu tiền phạt?</span>

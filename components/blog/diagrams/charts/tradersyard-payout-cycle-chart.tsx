@@ -15,7 +15,7 @@ const PAYOUT_CYCLE_DATA: BarChartDatum[] = [
     cycle: "Chu kỳ 2 (+$1.500)",
     withdrawnPre: 1250,
     carriedForward: 1250,
-    netNote: "Tổng $2.500 -> Rút $1.250 · Thực nhận $1.155",
+    netNote: "Tổng $2.500 -> Rút $1.250, Thực nhận $1.155",
   },
   {
     cycle: "Chu kỳ 3 (+$500 < 1%)",
@@ -27,7 +27,7 @@ const PAYOUT_CYCLE_DATA: BarChartDatum[] = [
     cycle: "Chu kỳ 4 (+$1.300)",
     withdrawnPre: 1525,
     carriedForward: 1525,
-    netNote: "Tổng $3.050 -> Rút $1.525 · Thực nhận $1.402,50",
+    netNote: "Tổng $3.050 -> Rút $1.525, Thực nhận $1.402,50",
   },
 ];
 
@@ -43,7 +43,7 @@ export function TradersyardPayoutCycleChart() {
       icon={CoinsIcon}
       title="Cơ chế Rút 50% & Cộng dồn (Carry-Forward) qua 4 chu kỳ ($100K Standard)"
       description="Ví dụ chuẩn từ trang Rules TradersYard: chỉ rút tối đa 50% tổng lãi tích lũy, yêu cầu lãi mới tối thiểu +1%/chu kỳ 10 ngày."
-      badge="50% CARRY-FORWARD · 10 NGÀY"
+      badge="50% CARRY-FORWARD (10 NGÀY)"
       footer={
         <>
           <span>
@@ -73,7 +73,7 @@ export function TradersyardPayoutCycleChart() {
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.cycle} · ${d.netNote}`}
+          formatX={(d) => `${d.cycle}: ${d.netNote}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

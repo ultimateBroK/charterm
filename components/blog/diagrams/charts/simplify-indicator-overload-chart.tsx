@@ -27,7 +27,7 @@ const OVERLOAD_BENCHMARK_DATA: BarChartDatum[] = [
     profile: "Bản đồ Thanh khoản (2/9)",
     activeLayers: 2,
     cognitiveChunks: 3,
-    desc: "Chỉ HTF (PDH/PDL) + Liquidity chọn lọc — dưới ngưỡng 4 chunk",
+    desc: "Chỉ HTF (PDH/PDL) + Liquidity chọn lọc, dưới ngưỡng 4 chunk",
   },
   {
     profile: "Nến Trơn (0/9)",
@@ -49,17 +49,17 @@ export function SimplifyIndicatorOverloadChart() {
       icon={BrainIcon}
       title="Gánh nặng trí nhớ làm việc theo từng cấu hình chỉ báo trên Charterm"
       description="Ngưỡng trí nhớ làm việc (Cowan, 2001) chỉ giữ ổn định khoảng 4 khối thông tin độc lập; khi số khối vọt lên 10–14 ở preset mặc định hoặc smc_pro, não rơi vào quá tải quyết định"
-      badge="COGNITIVE LOAD · HICK-HYMAN"
+      badge="COGNITIVE LOAD (HICK-HYMAN)"
       footer={
         <>
           <span>
             • Ngưỡng an toàn (Cowan): <strong className="text-emerald-600 dark:text-emerald-400">{"<= 4 khối thông tin"}</strong>
           </span>
           <span>
-            • Mặc định hiện tại (trend_pullback): <strong className="text-amber-600 dark:text-amber-400">6 lớp · ~10 khối</strong>
+            • Mặc định hiện tại (trend_pullback): <strong className="text-amber-600 dark:text-amber-400">6 lớp (~10 khối)</strong>
           </span>
           <span>
-            • Cấu hình đề xuất (2/9 hoặc 0/9): <strong className="text-emerald-600 dark:text-emerald-400">2–3 khối · Đọc trong 60 giây</strong>
+            • Cấu hình đề xuất (2/9 hoặc 0/9): <strong className="text-emerald-600 dark:text-emerald-400">2–3 khối, đọc trong 60 giây</strong>
           </span>
         </>
       }
@@ -79,7 +79,7 @@ export function SimplifyIndicatorOverloadChart() {
         <BarChart.YAxis format={(v) => `${v}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.profile} — ${d.desc}`}
+          formatX={(d) => `${d.profile}: ${d.desc}`}
           formatValue={(v, key) =>
             key === "activeLayers" ? `${v} / 9 công tắc` : `${v} khối thông tin`
           }

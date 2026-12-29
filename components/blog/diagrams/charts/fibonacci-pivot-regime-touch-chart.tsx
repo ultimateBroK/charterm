@@ -43,9 +43,9 @@ const REGIME_TOUCH_DATA: BarChartDatum[] = [
 ];
 
 const SERIES_LABELS: Record<string, string> = {
-  compressed: "Ngày sau phiên Nén (PrevRange < 0,70 ADR20 · n=768)",
-  normal: "Ngày sau phiên Chuẩn (0,70–1,30 ADR20 · n=1.685)",
-  expanded: "Ngày sau phiên Giãn mạnh (PrevRange > 1,30 ADR20 · n=653)",
+  compressed: "Ngày sau phiên Nén (PrevRange < 0,70 ADR20, n=768)",
+  normal: "Ngày sau phiên Chuẩn (0,70–1,30 ADR20, n=1.685)",
+  expanded: "Ngày sau phiên Giãn mạnh (PrevRange > 1,30 ADR20, n=653)",
 };
 
 export function FibonacciPivotRegimeTouchChart() {
@@ -53,9 +53,9 @@ export function FibonacciPivotRegimeTouchChart() {
     <BlogChartFrame
       tone="info"
       icon={BarChart3Icon}
-      title="Phân bố chạm mức Fibonacci Pivot theo Regime Biến động (XAUUSD D1 · 3.106 ngày)"
+      title="Phân bố chạm mức Fibonacci Pivot theo Regime Biến động (XAUUSD D1, 3.106 ngày)"
       description="Cùng công thức 0,382 / 0,618 / 1,000 nhưng xác suất đảo ngược hoàn toàn theo độ rộng phiên trước: sau ngày Nén (< 0,70 ADR20), 90,9% phiên tiếp theo phá qua R2/S2 và 67,4% chạm tới R3/S3. Ngược lại, sau ngày Giãn mạnh (> 1,30 ADR20), 59,4% phiên bị nhốt gọn trong [S2, R2] và chỉ 12,1% chạm R3/S3."
-      badge="THỰC NGHIỆM D1 · 3.106 NGÀY XAUUSD"
+      badge="THỰC NGHIỆM D1 (3.106 NGÀY XAUUSD)"
       footer={
         <>
           <span>
@@ -89,7 +89,7 @@ export function FibonacciPivotRegimeTouchChart() {
         <BarChart.YAxis format={(v) => `${v.toFixed(0)}%`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.level} · ${d.note}`}
+          formatX={(d) => `${d.level}: ${d.note}`}
           formatValue={(v) => `${v.toFixed(1)}% số ngày`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

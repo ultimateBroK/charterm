@@ -53,8 +53,8 @@ export function Mt5EquityShadowChart() {
       tone="warning"
       icon={TrendingUpIcon}
       title="Đường cong Equity 114 lệnh MT5: Thực tế vs. Shadow Counterfactual (15/10 – 02/12/2026)"
-      description="Tài khoản Goat Funded 2-Step Phase 1 ($10.000 · Login 476790922) — Shadow vượt mục tiêu $10.800 ngay tại lệnh #74 (18/11)"
-      badge="EQUITY CURVE · SHADOW AUDIT"
+      description="Tài khoản Goat Funded 2-Step Phase 1 ($10.000, Login 476790922): Shadow vượt mục tiêu $10.800 ngay tại lệnh #74 (18/11)."
+      badge="EQUITY CURVE (SHADOW AUDIT)"
       footer={
         <>
           <span>

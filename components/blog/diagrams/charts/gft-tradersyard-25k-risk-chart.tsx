@@ -10,28 +10,28 @@ const RISK_25K_DATA: BarChartDatum[] = [
     maxDd: 2500,
     targetP1: 2000,
     guardLimit: 500,
-    note: "Phí ~$158 ($79 sale) · Vòng 2 +$1.500 · Daily DD $1.000",
+    note: "Phí ~$158 ($79 sale), Vòng 2 +$1.500, Daily DD $1.000",
   },
   {
     model: "GFT 1-Step",
     maxDd: 1500,
     targetP1: 2500,
     guardLimit: 500,
-    note: "Phí ~$213 ($149 sale) · Daily DD $750 (3%)",
+    note: "Phí ~$213 ($149 sale), Daily DD $750 (3%)",
   },
   {
     model: "TY Standard",
     maxDd: 750,
     targetP1: 1250,
     guardLimit: 750,
-    note: "Phí $49 ($0/tháng) · $0 Daily DD · EoD khóa 0%",
+    note: "Phí $49 ($0/tháng), $0 Daily DD, EoD khóa 0%",
   },
   {
     model: "TY Premium",
     maxDd: 1000,
     targetP1: 1500,
     guardLimit: 1000,
-    note: "Phí $109 ($0/tháng) · $0 Daily DD · Gấp đôi contract",
+    note: "Phí $109 ($0/tháng), $0 Daily DD, Gấp đôi contract",
   },
 ];
 
@@ -48,7 +48,7 @@ export function GftTradersyard25kRiskChart() {
       icon={ShieldAlertIcon}
       title="Đối chiếu Rủi ro thực (Max DD), Target Vòng 1 & Goat Guard trên Tài khoản $25.000"
       description="GFT 2-Step GOAT có đệm lỗ rộng nhất ($2.500 Static), nhưng tài khoản Funded bị khống chế bởi Goat Guard 2% (-$500 floating loss)."
-      badge="ĐỐI CHIẾU RỦI RO · $25K"
+      badge="ĐỐI CHIẾU RỦI RO ($25K)"
       footer={
         <>
           <span>
@@ -58,7 +58,7 @@ export function GftTradersyard25kRiskChart() {
             • GFT Goat Guard: <strong className="text-amber-600 dark:text-amber-400">-$500 (2% floating)</strong>
           </span>
           <span>
-            • TradersYard Standard: <strong className="text-emerald-600 dark:text-emerald-400">$750 EoD · 0% Daily</strong>
+            • TradersYard Standard: <strong className="text-emerald-600 dark:text-emerald-400">$750 EoD, 0% Daily</strong>
           </span>
         </>
       }
@@ -79,7 +79,7 @@ export function GftTradersyard25kRiskChart() {
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.model} · ${d.note}`}
+          formatX={(d) => `${d.model}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

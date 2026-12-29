@@ -20,8 +20,8 @@ export function TransitInfrastructureChart() {
       tone="info"
       icon={GlobeIcon}
       title="So Sánh Năng Lực Hạ Tầng Giao Thông: Hà Nội vs Bắc Kinh vs London vs Paris"
-      description="Thang điểm chuẩn hóa 0 - 100 — Sự chênh lệch khổng lồ giữa cấm cưỡng chế và chuẩn bị hạ tầng"
-      badge="ĐỐI SÁNH HẠ TẦNG • ĐÔ THỊ"
+      description="Thang điểm chuẩn hóa 0 - 100: sự chênh lệch lớn giữa cấm cưỡng chế và chuẩn bị hạ tầng"
+      badge="ĐỐI SÁNH HẠ TẦNG (ĐÔ THỊ)"
     >
       <div className="grid grid-cols-1 @min-[48rem]:grid-cols-12 gap-5 items-center">
         <div className="@min-[48rem]:col-span-8 flex justify-center">

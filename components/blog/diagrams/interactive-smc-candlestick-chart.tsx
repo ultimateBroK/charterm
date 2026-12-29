@@ -64,7 +64,7 @@ export const InteractiveSmcCandlestickChart = memo(
             <span>Biểu Đồ Nến Tương Tác SMC (PanelUI Candlestick)</span>
           </Frame.Title>
           <Frame.Description className="text-micro font-mono">
-            Kịch Bản Thực Chiến: EUR/USD • H1 Order Flow Delivery
+            Kịch Bản Thực Chiến: EUR/USD (H1 Order Flow Delivery)
           </Frame.Description>
           <Frame.Action>
             <ButtonGroup aria-label="Lớp phủ biểu đồ SMC">

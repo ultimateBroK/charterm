@@ -42,8 +42,8 @@ export function Mt5OvertradingCliffChart() {
       tone="destructive"
       icon={ActivityIcon}
       title="Vách đá Overtrading: Lợi nhuận ròng theo số lệnh mở trong ngày"
-      description="Phân nhóm 35 ngày giao dịch (114 lệnh XAUUSD.X) — Ngưỡng 5+ lệnh/ngày xóa sạch phần lớn thành quả kỷ luật"
-      badge="TẦN SUẤT GIAO DỊCH · OVERTRADING"
+      description="Phân nhóm 35 ngày giao dịch (114 lệnh XAUUSD.X): ngưỡng 5+ lệnh/ngày xóa sạch phần lớn thành quả kỷ luật."
+      badge="TẦN SUẤT GIAO DỊCH (OVERTRADING)"
       footer={
         <>
           <span>
@@ -73,7 +73,7 @@ export function Mt5OvertradingCliffChart() {
         <BarChart.YAxis format={(v) => `${v >= 0 ? "+" : ""}$${v}`} />
         <BarChart.Tooltip
           labels={FREQUENCY_LABELS}
-          formatX={(d) => `${d.bucket} · ${d.days} ngày / ${d.trades} lệnh (WR ${d.wr})`}
+          formatX={(d) => `${d.bucket}: ${d.days} ngày / ${d.trades} lệnh (WR ${d.wr})`}
           formatValue={(v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`}
         />
         <BarChart.Legend labels={FREQUENCY_LABELS} />

@@ -60,7 +60,7 @@ const RESTRUCTURE_OBJECTIVES = [
   },
   {
     num: "3",
-    title: "Siết Tuyệt Đối Mọi Nguồn Thu Thuế",
+    title: "Siết Chặt Mọi Nguồn Thu Thuế",
     action: "Loại bỏ cấp trung gian, hóa đơn điện tử kết nối thuế theo thời gian thực, truy quét hộ kinh doanh nhỏ lẻ.",
     essence: "Ngăn chặn 'sứ quân' địa phương giữ lại tiền; gom từng đồng thuế tươi về trực tiếp Trung ương.",
   },
@@ -75,7 +75,7 @@ export function FourEnginesChart() {
       icon={CoinsIcon}
       title="Khảo Cứu Sức Khỏe 4 Động Cơ Kinh Tế & Cơ Chế Tái Cấu Trúc Nợ"
       description="Nguyên nhân cốt tử của cuộc đại phẫu: Cỗ máy kinh tế cạn kiệt nhiên liệu và quả bom nợ rình rập"
-      badge="PHÂN TÍCH TÀI CHÍNH • ĐỘNG CƠ KINH TẾ"
+      badge="PHÂN TÍCH TÀI CHÍNH: ĐỘNG CƠ KINH TẾ"
       footer={
         <>
           <span>Động cơ BĐS vốn chiếm 70% tài sản thế chấp hệ thống bank đang tê liệt</span>
@@ -157,7 +157,7 @@ export function FourEnginesChart() {
               >
                 <div className="space-y-2">
                   <Badge variant="warning" size="sm" className="font-mono">
-                    Mục tiêu 0{item.num}
+                    Mục tiêu {item.num}
                   </Badge>
                   <div className="font-semibold text-sm text-foreground font-mono">
                     {item.title}

@@ -48,7 +48,7 @@ export function PropBudgetPayoutExpectancyChart() {
       icon={CoinsIcon}
       title="Bài toán dòng tiền 'rau dưa' thực nhận mỗi tháng (USD sau chia lãi 80/20)"
       description="Ước tính số tiền thực nhận về ví ở tỷ lệ chia mặc định 80% (chưa tính phí rút 3,5% của The5ers hoặc 2,5% của Hola Prime; FTMO/Propr/Breakout phí nền tảng $0). Đánh chậm 3–5%/tháng trên $5K–$10K bền hơn hẳn việc cố ép 15%/tháng trên $2.5K."
-      badge="DÒNG TIỀN RAU DƯA · NET 80% SPLIT"
+      badge="DÒNG TIỀN RAU DƯA (NET 80% SPLIT)"
       footer={
         <>
           <span>
@@ -60,7 +60,7 @@ export function PropBudgetPayoutExpectancyChart() {
           <span>
             • Lưu ý sàn rút tối thiểu:{" "}
             <strong className="text-amber-600 dark:text-amber-400">
-              FTMO/Maven/Propr $20 · Hyro $25 · Breakout $50 · The5ers $150
+              FTMO/Maven/Propr $20, Hyro $25, Breakout $50, The5ers $150
             </strong>
           </span>
           <span>
@@ -88,7 +88,7 @@ export function PropBudgetPayoutExpectancyChart() {
         <BarChart.YAxis format={(v) => `$${v}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `Cỡ ${d.size} · ${d.note}`}
+          formatX={(d) => `Cỡ ${d.size}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")} net / tháng`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

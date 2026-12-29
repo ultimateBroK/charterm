@@ -10,14 +10,14 @@ const ORDER_BOOK_PROFILE_DATA: AreaChartDatum[] = [
     restingLimits: 18,
     stopCluster: 6,
     displacementPressure: 12,
-    note: "Vùng Discount dưới kháng cự — thanh khoản thưa, giá trượt nhanh qua khoảng trống FVG",
+    note: "Vùng Discount dưới kháng cự: thanh khoản thưa, giá trượt nhanh qua khoảng trống FVG",
   },
   {
     offsetAtr: "-0,5 ATR",
     restingLimits: 36,
     stopCluster: 10,
     displacementPressure: 20,
-    note: "Đệm Mean Threshold / CE 50% trước vùng kháng cự — dòng lệnh cân bằng dần",
+    note: "Đệm Mean Threshold / CE 50% trước vùng kháng cự: dòng lệnh cân bằng dần",
   },
   {
     offsetAtr: "-0,2 ATR",
@@ -67,9 +67,9 @@ export function OrderBookSrSmcMechanicsChart() {
     <BlogChartFrame
       tone="info"
       icon={LayersIcon}
-      title="Mô hình vi mô sổ lệnh quanh một vùng Kháng cự (0,0 ATR): Vì sao S/R, PA và SMC nhìn cùng một bức tranh?"
+      title="Mô hình vi mô sổ lệnh quanh một vùng Kháng cự (0,0 ATR): Vì sao S/R, PA và SMC nhìn cùng một cấu trúc?"
       description="Biểu đồ mô hình hóa tổng hợp cơ chế theo Osler (2003) và Kavajecz–Odders-White (2004): Limit Orders tập trung tại tâm S/R (0,0 ATR), trong khi cụm Stop-Loss của phe bán sớm và Buy-Stop của phe đánh Breakout lại dồn ngay phía trên (+0,25 đến +0,50 ATR) tạo vùng quét thanh khoản."
-      badge="MÔ HÌNH VI MÔ · SỔ LỆNH"
+      badge="MÔ HÌNH VI MÔ (SỔ LỆNH)"
       footer={
         <>
           <span>
@@ -102,7 +102,7 @@ export function OrderBookSrSmcMechanicsChart() {
         <AreaChart.YAxis format={(v) => `${v.toFixed(0)} đv`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.offsetAtr} · ${d.note}`}
+          formatX={(d) => `${d.offsetAtr}: ${d.note}`}
           formatValue={(v) => `${Number(v).toFixed(0)} đơn vị mật độ`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

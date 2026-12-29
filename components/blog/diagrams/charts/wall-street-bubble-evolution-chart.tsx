@@ -25,7 +25,7 @@ export function WallStreetBubbleEvolutionChart() {
       tone="success"
       icon={BombIcon}
       title="Quy Mô Nợ Độc Hại: CDO Subprime (2003-2008) vs CLO & Private Credit (2016-2024)"
-      description="Đơn vị: Tỷ USD — Quả bom nợ CLO ngày nay đã lớn gấp 1.5 lần đỉnh bong bóng 2008"
+      description="Đơn vị: Tỷ USD. Quả bom nợ CLO ngày nay đã lớn gấp 1.5 lần đỉnh bong bóng 2008"
       badge="TIẾN HÓA CỖ MÁY SẢN XUẤT NỢ"
       footer={
         <>
@@ -55,7 +55,7 @@ export function WallStreetBubbleEvolutionChart() {
         <BarChart.YAxis format={(v) => `$${v}B`} />
         <BarChart.Tooltip
           labels={BUBBLE_LABELS}
-          formatX={(d) => `${d.period} · Fed ${d.fedRate}%`}
+          formatX={(d) => `${d.period} (Fed ${d.fedRate}%)`}
           formatValue={(v) => `$${v}B`}
         />
         <BarChart.Legend labels={BUBBLE_LABELS} />

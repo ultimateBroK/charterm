@@ -5,10 +5,10 @@ import { BarChart, type BarChartDatum } from "@/components/panelui/bar-chart";
 import { BlogChartFrame } from "../blog-chart-frame";
 
 const XAUUSD_HOURLY_VOLATILITY: BarChartDatum[] = [
-  { hour: "00h", avgRange: 5.7, avgBody: 2.82, note: "Mở ngày Á (07h VN) · Thanh khoản mỏng" },
+  { hour: "00h", avgRange: 5.7, avgBody: 2.82, note: "Mở ngày Á (07h VN), thanh khoản mỏng" },
   { hour: "01h", avgRange: 7.95, avgBody: 3.91, note: "Mở cửa Tokyo / Thượng Hải (08h VN)" },
   { hour: "02h", avgRange: 8.68, avgBody: 4.41, note: "Đỉnh biến động sáng Á (09h VN)" },
-  { hour: "04h", avgRange: 5.03, avgBody: 2.35, note: "Trưa Á (11h VN) · Đáy thanh khoản ban ngày" },
+  { hour: "04h", avgRange: 5.03, avgBody: 2.35, note: "Trưa Á (11h VN), đáy thanh khoản ban ngày" },
   { hour: "05h", avgRange: 5.34, avgBody: 2.7, note: "Cuối phiên Á (12h VN)" },
   { hour: "07h", avgRange: 7.27, avgBody: 3.54, note: "Mở cửa Frankfurt / London (14h VN)" },
   { hour: "08h", avgRange: 7.69, avgBody: 3.65, note: "Giờ khớp lệnh London Killzone (15h VN)" },
@@ -18,9 +18,9 @@ const XAUUSD_HOURLY_VOLATILITY: BarChartDatum[] = [
   { hour: "14h", avgRange: 12.88, avgBody: 6.22, note: "Đỉnh giao thoa London–NY (21h VN)" },
   { hour: "15h", avgRange: 12.63, avgBody: 6.13, note: "Chốt London Fix & Chứng khoán Mỹ (22h VN)" },
   { hour: "16h", avgRange: 9.44, avgBody: 4.55, note: "Đóng cửa London (23h VN)" },
-  { hour: "17h", avgRange: 7.3, avgBody: 3.48, note: "Cuối phiên Mỹ (00h VN) · Đà xu hướng giảm" },
+  { hour: "17h", avgRange: 7.3, avgBody: 3.48, note: "Cuối phiên Mỹ (00h VN), đà xu hướng giảm" },
   { hour: "20h", avgRange: 6.35, avgBody: 3.21, note: "Đóng cửa New York (03h VN)" },
-  { hour: "21h", avgRange: 4.37, avgBody: 2.08, note: "Rollover cuối ngày · Thanh khoản thấp nhất" },
+  { hour: "21h", avgRange: 4.37, avgBody: 2.08, note: "Rollover cuối ngày, thanh khoản thấp nhất" },
 ];
 
 const SERIES_LABELS: Record<string, string> = {
@@ -33,9 +33,9 @@ export function SessionHourlyVolatilityChart() {
     <BlogChartFrame
       tone="warning"
       icon={ClockIcon}
-      title="Bản đồ biến động theo từng giờ UTC trên XAUUSD (46.152 nến H1 · 2018–2026)"
+      title="Bản đồ biến động theo từng giờ UTC trên XAUUSD (46.152 nến H1, 2018–2026)"
       description="Biên độ giờ mở cửa New York và giao thoa Âu–Mỹ (13:00–15:00 UTC) đạt 12,20–12,88 USD/giờ, gấp hơn 2,4 lần vùng trũng trưa Á (04:00–05:00 UTC, chỉ 5,03–5,34 USD/giờ)."
-      badge="XAUUSD · 46.152 NẾN H1"
+      badge="XAUUSD (46.152 NẾN H1)"
       footer={
         <>
           <span>
@@ -68,7 +68,7 @@ export function SessionHourlyVolatilityChart() {
         <BarChart.YAxis format={(v) => `$${v.toFixed(0)}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.hour} UTC · ${d.note}`}
+          formatX={(d) => `${d.hour} UTC: ${d.note}`}
           formatValue={(v) => `$${v.toFixed(2)}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

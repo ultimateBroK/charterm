@@ -22,8 +22,8 @@ export function VinhomesFinancialChart() {
       tone="destructive"
       icon={TrendingDownIcon}
       title="Báo Cáo Tài Chính Vinhomes: Q1/2024 vs Q1/2025 (Bò Sữa Khô Máu)"
-      description="Đơn vị: Tỷ VNĐ / % — Lợi nhuận sụp đổ 95%, chi phí lãi vay tăng 73% (đốt 900 tỷ/tháng)"
-      badge="BÁO CÁO TÀI CHÍNH • KHỦNG HOẢNG DÒNG TIỀN"
+      description="Đơn vị: Tỷ VNĐ / %. Lợi nhuận sụp đổ 95%, chi phí lãi vay tăng 73% (đốt 900 tỷ/tháng)"
+      badge="BÁO CÁO TÀI CHÍNH (KHỦNG HOẢNG DÒNG TIỀN)"
     >
       <BarChart
         data={FINANCIAL_DATA}

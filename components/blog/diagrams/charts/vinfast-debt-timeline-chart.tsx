@@ -25,8 +25,8 @@ export function VinfastDebtTimelineChart() {
       tone="warning"
       icon={ShieldAlertIcon}
       title="Bức Tường Nợ & Lỗ Lũy Kế VinFast / Vingroup (2021 - 2025)"
-      description="Đơn vị: Tỷ VNĐ — Lỗ lũy kế chạm mốc 190.502 tỷ (~7.5 tỷ USD), tổng nợ vay vọt lên 222.400 tỷ"
-      badge="PHÂN TÍCH TÀI CHÍNH • DÒNG TIỀN"
+      description="Đơn vị: Tỷ VNĐ. Lỗ lũy kế chạm mốc 190.502 tỷ (~7.5 tỷ USD), tổng nợ vay vọt lên 222.400 tỷ"
+      badge="PHÂN TÍCH TÀI CHÍNH (DÒNG TIỀN)"
       footer={
         <>
           <span>Báo cáo tài chính hợp nhất 2021 – Q1/2025</span>

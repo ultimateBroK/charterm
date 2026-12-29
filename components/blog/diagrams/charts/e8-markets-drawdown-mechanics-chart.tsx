@@ -50,9 +50,9 @@ const DRAWDOWN_MECHANICS_DATA: AreaChartDatum[] = [
 ];
 
 const SERIES_LABELS: Record<string, string> = {
-  oneDynamic6: "E8 One · Dynamic 6% (bám closed balance, khóa tại $100K)",
-  proStatic8: "E8 Pro · Static 8% (đứng yên $92K, nhảy lên $100K sau Payout 1)",
-  classicStatic4: "E8 Classic v.2 · Static 4% (cố định $96K vĩnh viễn)",
+  oneDynamic6: "E8 One: Dynamic 6% (bám closed balance, khóa tại $100K)",
+  proStatic8: "E8 Pro: Static 8% (đứng yên $92K, nhảy lên $100K sau Payout 1)",
+  classicStatic4: "E8 Classic v.2: Static 4% (cố định $96K vĩnh viễn)",
 };
 
 export function E8MarketsDrawdownMechanicsChart() {
@@ -62,7 +62,7 @@ export function E8MarketsDrawdownMechanicsChart() {
       icon={ShieldCheckIcon}
       title="Mô phỏng dịch chuyển Loss Level trên $100.000: E8 One vs. E8 Pro vs. E8 Classic (v.2)"
       description="Số liệu kiểm chứng từ các trang Dynamic Drawdown và Static Drawdown của help.e8markets.com/en/: E8 One kéo theo lãi đóng rồi khóa ở $100K; E8 Pro chỉ nhảy lên $100K sau lệnh rút đầu tiên; E8 Classic v.2 cố định vĩnh viễn."
-      badge="LOSS LEVEL · $100K SIMFI"
+      badge="LOSS LEVEL ($100K SIMFI)"
       footer={
         <>
           <span>
@@ -98,7 +98,7 @@ export function E8MarketsDrawdownMechanicsChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.stage} · ${d.note}`}
+          formatX={(d) => `${d.stage}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

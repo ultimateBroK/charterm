@@ -76,7 +76,7 @@ export function XauusdRealRangeVwapChart() {
       <Frame.Header>
         <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
           <CandlestickIcon className="size-3.5 text-primary shrink-0" />
-          <span>Chart thực tế #3 · XAUUSD M30 ngày 26/11/2026 (11:00 → 22:00 VN) — Combo 3 · Biên VWAP</span>
+          <span>Chart thực tế #3: XAUUSD M30 ngày 26/11/2026 (11:00 → 22:00 VN), Combo 3 Biên VWAP</span>
         </Frame.Title>
         <Frame.Description className="text-micro font-mono">
           Phiên đi ngang chuẩn mực ($55,84 D1 range): đánh hồi quy 2 đầu từ biên ±1,5σ VWAP về trục giữa khi thị trường không có xu hướng
@@ -139,7 +139,7 @@ export function XauusdRealRangeVwapChart() {
                   {activeBar.close.toFixed(2)}
                 </strong>
               </span>
-              <span className="text-muted-foreground">· {activeBar.phase}</span>
+              <span className="text-muted-foreground">({activeBar.phase})</span>
             </div>
           ) : (
             <span>Rê chuột hoặc chạm vào từng cây nến M30 ngày 26/11 để xem giá bị hút ngược về trục VWAP sau khi rướn khỏi dải ±1,5σ.</span>
@@ -244,15 +244,15 @@ export function XauusdRealRangeVwapChart() {
       <Frame.Footer className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-micro font-mono tabular-nums">
         <div className="p-2 rounded-lg bg-info/10 border border-info/25">
           <span className="text-info block">1. Bối cảnh đi ngang</span>
-          <strong className="text-foreground">Biên ngày $55,84 · MTF xung đột</strong>
+          <strong className="text-foreground">Biên ngày $55,84, MTF xung đột</strong>
         </div>
         <div className="p-2 rounded-lg bg-destructive/10 border border-destructive/25">
           <span className="text-destructive block">2. Kèo 3A (Short biên trên)</span>
-          <strong className="text-foreground">3583.50 · SL 3606.50 → TP 3561.50</strong>
+          <strong className="text-foreground">3583.50, SL 3606.50 → TP 3561.50</strong>
         </div>
         <div className="p-2 rounded-lg bg-success/10 border border-success/25">
           <span className="text-success block">3. Kèo 3B (Long biên dưới)</span>
-          <strong className="text-foreground">3566.59 · SL 3550.50 → TP 3586.00</strong>
+          <strong className="text-foreground">3566.59, SL 3550.50 → TP 3586.00</strong>
         </div>
         <div className="p-2 rounded-lg bg-card border border-border-subtle">
           <span className="text-muted-foreground block">4. Bài học sống còn</span>

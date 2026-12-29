@@ -6,42 +6,42 @@ import { BlogChartFrame } from "../blog-chart-frame";
 
 const DELTA_DIVERGENCE_DATA: AreaChartDatum[] = [
   {
-    phase: "P1 · Trong VA",
+    phase: "P1: Trong VA",
     priceIndex: 100,
     cvdAbsorption: 100,
     cvdInitiative: 100,
-    note: "Giá dao động quanh VPOC — hai phe mua/bán cân bằng",
+    note: "Giá dao động quanh VPOC, hai phe mua/bán cân bằng",
   },
   {
-    phase: "P2 · Chạm VAH",
+    phase: "P2: Chạm VAH",
     priceIndex: 104,
     cvdAbsorption: 106,
     cvdInitiative: 108,
     note: "Lực mua chủ động (hit Ask) đẩy giá chạm biên trên VAH",
   },
   {
-    phase: "P3 · Quét VAH+",
+    phase: "P3: Quét VAH+",
     priceIndex: 107,
     cvdAbsorption: 115,
     cvdInitiative: 118,
     note: "Bứt nhẹ qua VAH: Điểm phân tách giữa Bẫy Hấp thụ và Breakout thật",
   },
   {
-    phase: "P4 · Điểm kẹt",
+    phase: "P4: Điểm kẹt",
     priceIndex: 108,
     cvdAbsorption: 121,
     cvdInitiative: 129,
     note: "Kịch bản A: CVD tăng vọt (+21%) nhưng giá chỉ nhích +1 đv do Limit Sell hấp thụ",
   },
   {
-    phase: "P5 · Phản ứng",
+    phase: "P5: Phản ứng",
     priceIndex: 104,
     cvdAbsorption: 109,
     cvdInitiative: 138,
     note: "Kịch bản A: Giá sập lại vào VA kéo phe mua kẹt cắt lỗ; Kịch bản B: CVD +38% mở rộng",
   },
   {
-    phase: "P6 · Kết quả",
+    phase: "P6: Kết quả",
     priceIndex: 100,
     cvdAbsorption: 96,
     cvdInitiative: 146,
@@ -97,7 +97,7 @@ export function DeltaAbsorptionVsBreakoutChart() {
         <AreaChart.YAxis format={(v) => `${v.toFixed(0)}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.phase} · ${d.note}`}
+          formatX={(d) => `${d.phase}: ${d.note}`}
           formatValue={(v) => `${Number(v).toFixed(0)} điểm chuẩn hóa`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

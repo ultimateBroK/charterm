@@ -195,12 +195,12 @@ describe("Blog diagram components (SSR safety & PanelUI compliance)", () => {
   it("renders Futures CFD XAUUSD transition guide charts with PanelUI Frame under SSR", () => {
     const riskHtml = renderToString(<FuturesRiskUnitComparisonChart />);
     expect(riskHtml).toContain('data-slot="frame"');
-    expect(riskHtml).toContain("VỐN RỦI RO THỰC · $25K");
+    expect(riskHtml).toContain("VỐN RỦI RO THỰC ($25K)");
     expect(riskHtml).toContain("$65,3 ($49)");
 
     const costHtml = renderToString(<FuturesGoldCostComparisonChart />);
     expect(costHtml).toContain('data-slot="frame"');
-    expect(costHtml).toContain("CHI PHÍ MA SÁT · 0,10 LOT VS 1 MGC");
+    expect(costHtml).toContain("CHI PHÍ MA SÁT (0,10 LOT VS 1 MGC)");
     expect(costHtml).toContain("$200 / 100 lệnh");
 
     const passHtml = renderToString(<Futures25kPassTrajectoryChart />);

@@ -32,9 +32,9 @@ export function XauusdVolatilityRegimeChart() {
     <BlogChartFrame
       tone="warning"
       icon={ActivityIcon}
-      title="Biên độ dao động thực tế XAUUSD 16 phiên gần nhất (12/11 → 03/12/2026 · Dữ liệu SQLite)"
-      description="Trung bình 20 phiên D1 đạt $107,99/ngày (11/20 phiên vượt $100), nến H1 trung bình $21,25 và M15 trung bình $9,13 — giải thích vì sao SL $3–$5 liên tục bị nhiễu quét."
-      badge="DỮ LIỆU THỰC · D1 TRUNG BÌNH $107,99"
+      title="Biên độ dao động thực tế XAUUSD 16 phiên gần nhất (12/11 → 03/12/2026, dữ liệu SQLite)"
+      description="Trung bình 20 phiên D1 đạt $107,99/ngày (11/20 phiên vượt $100), nến H1 trung bình $21,25 và M15 trung bình $9,13, giải thích vì sao SL $3–$5 liên tục bị nhiễu quét."
+      badge="DỮ LIỆU THỰC (D1 TRUNG BÌNH $107,99)"
       footer={
         <>
           <span>
@@ -47,7 +47,7 @@ export function XauusdVolatilityRegimeChart() {
           </span>
           <span>
             • Nhiễu nền M15 / H1:{" "}
-            <strong className="text-info">$9,13 / 15p · $21,25 / giờ</strong>
+            <strong className="text-info">$9,13 / 15p, $21,25 / giờ</strong>
           </span>
         </>
       }
@@ -66,7 +66,7 @@ export function XauusdVolatilityRegimeChart() {
         <BarChart.YAxis format={(v) => `$${Number(v).toFixed(0)}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `Ngày ${d.session} · ${d.note}`}
+          formatX={(d) => `Ngày ${d.session}: ${d.note}`}
           formatValue={(v) => `$${Number(v).toFixed(1)}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

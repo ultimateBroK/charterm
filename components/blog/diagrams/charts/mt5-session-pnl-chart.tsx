@@ -26,17 +26,17 @@ export function Mt5SessionPnlChart() {
       icon={ClockIcon}
       title="Phân bổ lợi nhuận theo khung giờ mở lệnh (Giờ Server MT5)"
       description="Hai hố đen H06–07 (Pre-London) và H15–16 (NY Open Sweep) đốt -$729,59 thực tế với Win Rate chỉ 9,1% và 15,0%"
-      badge="KHUNG GIỜ PHIÊN · TIME-OF-DAY EDGE"
+      badge="KHUNG GIỜ PHIÊN (TIME-OF-DAY EDGE)"
       footer={
         <>
           <span>
             • Khung vàng H10–14 (London Core): <strong className="text-emerald-600 dark:text-emerald-400">+$709,20 (WR 46,4%)</strong>
           </span>
           <span>
-            • Hố đen H06–07 + H15–16: <strong className="text-red-600 dark:text-red-400">-$729,59 (31 lệnh · 4W)</strong>
+            • Hố đen H06–07 + H15–16: <strong className="text-red-600 dark:text-red-400">-$729,59 (31 lệnh, 4W)</strong>
           </span>
           <span>
-            • Nghịch lý H08–09: <strong className="text-amber-600 dark:text-amber-400">-$80,52 thực tế vs +$313,36 Shadow</strong>
+            • Chênh lệch H08–09: <strong className="text-amber-600 dark:text-amber-400">-$80,52 thực tế vs +$313,36 Shadow</strong>
           </span>
         </>
       }
@@ -56,7 +56,7 @@ export function Mt5SessionPnlChart() {
         <BarChart.YAxis format={(v) => `${v >= 0 ? "+" : ""}$${v}`} />
         <BarChart.Tooltip
           labels={SESSION_LABELS}
-          formatX={(d) => `${d.window} (${d.vnTime}) · ${d.trades} lệnh · WR ${d.wr}`}
+          formatX={(d) => `${d.window} (${d.vnTime}): ${d.trades} lệnh, WR ${d.wr}`}
           formatValue={(v) => `${v >= 0 ? "+" : "-"}$${Math.abs(v).toFixed(2)}`}
         />
         <BarChart.Legend labels={SESSION_LABELS} />

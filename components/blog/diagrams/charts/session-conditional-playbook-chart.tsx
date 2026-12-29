@@ -67,13 +67,13 @@ export function SessionConditionalPlaybookChart() {
           <span>
             • Lợi thế dương:{" "}
             <strong className="text-emerald-600 dark:text-emerald-400">
-              Á rộng + Lon phá (56,5%) · Judas đáy Á (58,1%) · Đỉnh 20N BTC (58,4%)
+              Á rộng + Lon phá (56,5%), Judas đáy Á (58,1%), Đỉnh 20N BTC (58,4%)
             </strong>
           </span>
           <span>
             • Bẫy ngẫu nhiên / âm:{" "}
             <strong className="text-destructive">
-              Á nén + Lon phá (49,2%) · Sau 17h UTC (49,3%) · Đáy 20N Vàng (42,0%)
+              Á nén + Lon phá (49,2%), Sau 17h UTC (49,3%), Đáy 20N Vàng (42,0%)
             </strong>
           </span>
         </>
@@ -94,7 +94,7 @@ export function SessionConditionalPlaybookChart() {
         <BarChart.YAxis format={(v) => `${v.toFixed(0)}%`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.scenario} · ${d.note}`}
+          formatX={(d) => `${d.scenario}: ${d.note}`}
           formatValue={(v) => `${v.toFixed(1)}%`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />
