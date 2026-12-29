@@ -60,7 +60,7 @@ describe("TrendSignalsHud", () => {
     );
 
     expect(html).toContain('data-testid="trend-signals-hud"');
-    expect(html).toContain("UY TÍN TÍN HIỆU");
+    expect(html).toContain("Uy tín tín hiệu");
     expect(html).toContain("TP1 (1R)");
     expect(html).toContain("TP2 (2R)");
     expect(html).toContain("TP3 (3R)");

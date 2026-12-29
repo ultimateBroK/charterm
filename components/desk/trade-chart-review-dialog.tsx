@@ -678,7 +678,7 @@ export function TradeChartReviewDialog({
                           {SMC_TAG_CATEGORIES.map((group) => (
                             <Combobox.Group
                               key={group.id}
-                              label={isVi ? `${group.badge} · ${group.nameVi}` : `${group.badge} · ${group.nameEn}`}
+                              label={isVi ? `${group.badge}: ${group.nameVi}` : `${group.badge}: ${group.nameEn}`}
                             >
                               {group.tags.map((t) => (
                                 <Combobox.Item

@@ -548,7 +548,7 @@ export function usePriceActionStrategy({
     const isTp1Hit = signal.executionStatus === "in_profit";
     const isSlHit = signal.executionStatus === "invalidated";
 
-    // Reward projection box (Emerald green — subtle AMOLED glass)
+    // Reward projection box (emerald glass)
     const riskUsdFmt = signal.riskUsd.toFixed(2);
     result.push({
       id: `pa-box-profit-${signal.timestamp}`,
@@ -575,7 +575,7 @@ export function usePriceActionStrategy({
       labelColor: isTp1Hit ? "#00ffb4" : "#34d399",
     });
 
-    // Risk zone box (Rose red — subtle AMOLED glass)
+    // Risk zone box (rose glass)
     result.push({
       id: `pa-box-risk-${signal.timestamp}`,
       top: Math.max(signal.entryPrice, signal.stopLoss),

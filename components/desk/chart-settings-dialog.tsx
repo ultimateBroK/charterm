@@ -388,7 +388,7 @@ export function ChartSettingsDialog({
                     {([
                       ["gate", "Gate TradFi WS", "~250 ms"],
                       ["mt5", "MetaTrader 5", isVi ? "Giá từ broker" : "Broker quotes"],
-                      ["propr", "Propr Live", "Hyperliquid · ~4 Hz"],
+                      ["propr", "Propr Live", "Hyperliquid, ~4 Hz"],
                     ] as const).map(([source, name, detail]) => (
                       <button
                         key={source}

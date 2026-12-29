@@ -107,7 +107,7 @@ describe("TradeChartReviewDialog", () => {
       }).not.toThrow();
     });
     it("does not violate hooks order when transitioning from null to active trade and back to null", () => {
-      // Step 1: null mount
+      // Null mount
       expect(() => {
         renderToString(
           React.createElement(TradeChartReviewDialog, {
@@ -118,7 +118,7 @@ describe("TradeChartReviewDialog", () => {
         );
       }).not.toThrow();
 
-      // Step 2: open closed trade
+      // Open closed trade
       expect(() => {
         renderToString(
           React.createElement(TradeChartReviewDialog, {
@@ -129,7 +129,7 @@ describe("TradeChartReviewDialog", () => {
         );
       }).not.toThrow();
 
-      // Step 3: transition to open position
+      // Transition to open position
       expect(() => {
         renderToString(
           React.createElement(TradeChartReviewDialog, {
@@ -140,7 +140,7 @@ describe("TradeChartReviewDialog", () => {
         );
       }).not.toThrow();
 
-      // Step 4: close back to null
+      // Close back to null
       expect(() => {
         renderToString(
           React.createElement(TradeChartReviewDialog, {

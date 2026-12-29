@@ -63,7 +63,7 @@ export type EnrichedCalendarEvent = CalendarEventRow & {
 
 type Enriched = EnrichedCalendarEvent;
 
-/** G7 + CHF + CNY — desk majors (non-majors stripped server-side) */
+/** G7 + CHF + CNY desk majors (non-majors stripped server-side). */
 export const MAJOR_CURRENCIES = [
   "USD",
   "EUR",
@@ -366,7 +366,7 @@ function resolveSessionTag(isoAt: string): string | null {
     sessionInfo.sessions.includes("London") &&
     sessionInfo.sessions.includes("New York")
   ) {
-    return "LDN·NY";
+    return "LDN/NY";
   }
   if (sessionInfo.sessions.includes("New York")) return "NY";
   if (sessionInfo.sessions.includes("London")) return "LDN";
@@ -498,7 +498,6 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
               {dual ? (
                 <>
                   <span className="text-muted-foreground">{dual.utc7Date}</span>
-                  <span className="text-muted-foreground/45">·</span>
                   <span className="text-primary font-semibold">
                     {dual.utc7Time} {LABEL_UTC7}
                   </span>
@@ -540,8 +539,8 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
           {isMissingActualStale ? (
             <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-micro leading-snug text-warn">
               {isVi
-                ? "Nguồn chưa cập nhật số thực tế (sự kiện có thể đã dời lịch nghỉ lễ — thử đổi nguồn FXEmpire trong Bộ lọc)."
-                : "No actual reported by source (event may have been rescheduled for a holiday — try FXEmpire in Filters)."}
+                ? "Nguồn chưa cập nhật số thực tế (sự kiện có thể đã dời lịch nghỉ lễ; thử đổi nguồn FXEmpire trong Bộ lọc)."
+                : "No actual reported by source (event may have been rescheduled for a holiday; try FXEmpire in Filters)."}
             </p>
           ) : null}
           {sessionTag ? (
@@ -877,7 +876,7 @@ export function CalendarTimeline({
         </span>
         {g.highCount > 0 ? (
           <span className="ml-2 font-semibold text-bear">
-            · <RollingNumber value={g.highCount} /> {t.calendar.impactHigh}
+            <RollingNumber value={g.highCount} /> {t.calendar.impactHigh}
           </span>
         ) : null}
       </div>

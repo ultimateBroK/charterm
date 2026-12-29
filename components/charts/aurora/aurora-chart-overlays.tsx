@@ -238,7 +238,7 @@ export function AuroraChartOverlays({
         </div>
       </div>
 
-      {/* Canvas Stage — containerRef stays strictly here so ResizeObserver & kinematics match 1:1 */}
+      {/* Canvas stage: containerRef stays here so ResizeObserver & kinematics match 1:1 */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -255,7 +255,7 @@ export function AuroraChartOverlays({
         onContextMenu={handleContainerContextMenu}
         onKeyDown={handleContainerKeyDown}
         onKeyUp={handleContainerKeyUp}
-        className="relative min-h-0 w-full flex-1 overflow-hidden [contain:layout_style_paint] outline-none"
+        className="relative min-h-0 w-full flex-1 overflow-hidden [contain:layout_style_paint] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring/40"
         style={{
           backgroundColor: theme.background,
           touchAction: "none",
@@ -382,7 +382,6 @@ export function AuroraChartOverlays({
                           {g.date !== "—" && (
                             <div className="flex items-center gap-1.5 font-mono tabular-nums text-micro text-muted-foreground/85 px-0.5">
                               <span>{g.date}</span>
-                              <span className="opacity-45">·</span>
                               <span className="text-foreground/90 font-semibold">{s.time}</span>
                             </div>
                           )}

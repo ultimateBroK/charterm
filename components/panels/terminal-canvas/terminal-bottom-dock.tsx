@@ -241,9 +241,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
     if (!header || !dock || !probe) return;
 
     const measure = () => {
-      const border = dock.offsetHeight - dock.clientHeight;
-      if (probe.offsetHeight > 0) {
-        onMeasuredDefaultHeightChange(border + header.offsetHeight + probe.offsetHeight);
+      const border = dock.getBoundingClientRect().height - dock.clientHeight;
+      const probeHeight = probe.getBoundingClientRect().height;
+      const headerHeight = header.getBoundingClientRect().height;
+      if (probeHeight > 0) {
+        onMeasuredDefaultHeightChange(Math.ceil(border + headerHeight + probeHeight));
       }
     };
     measure();
@@ -708,9 +710,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     duration={320}
                   />
                   {dockVolumeSummary.formatted && (
-                    <span className="hidden lg:inline-flex items-center gap-1.5 font-sans text-micro font-medium text-muted-foreground/90">
-                      <span className="opacity-45" aria-hidden="true">·</span>
-                      <span className="font-mono">{dockVolumeSummary.formatted}</span>
+                    <span className="hidden lg:inline-flex items-center font-mono text-micro font-medium text-muted-foreground/90">
+                      {dockVolumeSummary.formatted}
                     </span>
                   )}
                 </button>
@@ -739,7 +740,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       shortCount > 0 ? `${shortCount} ${isVi ? "Bán" : "Short"}` : null,
                     ]
                       .filter(Boolean)
-                      .join(" · "),
+                      .join(", "),
                     `${isPropr ? (isVi ? "Khối lượng" : "Size") : (isVi ? "Khối lượng" : "Volume")} ${dockVolumeSummary.formatted}`,
                     isPropr && dockPositionsValue > 0
                       ? `${isVi ? "Giá trị vị thế" : "Position Value"} $${dockPositionsValue.toLocaleString("en-US", {
@@ -752,7 +753,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                       : null,
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join(", ")}
                   className="inline-flex h-5 items-center gap-1 px-2 font-mono text-micro leading-none font-semibold tabular-nums shrink-0"
                 >
                   <RollingNumber
@@ -796,7 +797,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           </span>
                         )}
                       </span>
-                      <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                     </>
                   )}
                   <span className="font-medium leading-none text-foreground/90">{dockVolumeSummary.formatted}</span>
@@ -856,7 +856,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                     <span>
                       Limit <strong className="text-foreground font-semibold">{openOrdersLimitCount}</strong>
                     </span>
-                    <span className="text-muted-foreground/45" aria-hidden="true">·</span>
                     <span>
                       {demo?"Stop":"TP/SL"} <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
                     </span>
@@ -1404,7 +1403,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <span className="font-mono tabular-nums text-muted-foreground shrink-0">
                     {signals.length}
                   </span>
-                  <span className="text-border/60 shrink-0">·</span>
                   <span className="font-mono tabular-nums truncate">{symbol}</span>
                 </div>
                 <Button
@@ -1448,7 +1446,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                           ? "Tất cả"
                           : "All"}
                   </span>
-                  <span className="text-border/60 shrink-0">·</span>
                   <span className="font-mono tabular-nums truncate">{symbol}</span>
                 </div>
                 <Button
@@ -1477,14 +1474,13 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                             {longCount} {isVi ? "Mua" : "Long"}
                           </span>
                         )}
-                        {longCount > 0 && shortCount > 0 && " · "}
+                        {longCount > 0 && shortCount > 0 && ", "}
                         {shortCount > 0 && (
                           <span className="text-bear">
                             {shortCount} {isVi ? "Bán" : "Short"}
                           </span>
                         )}
                       </span>
-                      <span className="text-muted-foreground/50">·</span>
                     </span>
                   )}
                   {filteredPositions.length === 0 ? (
@@ -1572,7 +1568,6 @@ export const TerminalBottomDock = memo(function TerminalBottomDock({
                   <span>
                     {isVi ? "Limit" : "Limit"} {openOrdersLimitCount}
                   </span>
-                  <span className="text-muted-foreground/50">·</span>
                   <span>
                     {demo ? "Stop" : isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
                   </span>

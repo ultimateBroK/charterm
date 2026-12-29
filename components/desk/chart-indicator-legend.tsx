@@ -873,7 +873,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                 <span>{isVi ? "Bộ chỉ báo" : "Indicators"}</span>
                 <span className="font-mono tabular-nums text-muted-foreground">
                   {visibleCount}/{activeCount}
-                  {autoHiddenCount > 0 ? ` · ${autoHiddenCount} ${isVi ? "tự ẩn" : "auto"}` : ""}
+                  {autoHiddenCount > 0 ? ` (${autoHiddenCount} ${isVi ? "tự ẩn" : "auto"})` : ""}
                 </span>
               </Button>
             )}
@@ -885,6 +885,15 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
               data-testid="indicator-legend-collapse-btn"
               aria-expanded={!collapsed}
               onClick={() => onCollapsedChange(!collapsed)}
+              aria-label={
+                collapsed
+                  ? isVi
+                    ? `Mở danh sách chỉ báo (${visibleCount}/${activeCount})`
+                    : `Expand indicator legend (${visibleCount}/${activeCount})`
+                  : isVi
+                    ? "Thu gọn danh sách chỉ báo"
+                    : "Collapse indicator legend"
+              }
               title={
                 collapsed
                   ? isVi
@@ -914,7 +923,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   {visibleCount}/{activeCount}
                   {autoHiddenCount > 0 ? (
                     <span className="ml-1 font-normal text-muted-foreground">
-                      · {autoHiddenCount} {isVi ? "tự ẩn" : "auto"}
+                      ({autoHiddenCount} {isVi ? "tự ẩn" : "auto"})
                     </span>
                   ) : null}
                 </span>
@@ -982,9 +991,9 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                     {(
                       [
                         { id: "balanced", vi: "Cân bằng (Tất cả)", en: "Balanced (All)" },
-                        { id: "trend", vi: "1 · Xu hướng", en: "1 · Trend" },
-                        { id: "levels", vi: "2 · Vùng giá", en: "2 · Levels" },
-                        { id: "naked", vi: "3 · Nến trơn", en: "3 · Naked" },
+                        { id: "trend", vi: "1. Xu hướng", en: "1. Trend" },
+                        { id: "levels", vi: "2. Vùng giá", en: "2. Levels" },
+                        { id: "naked", vi: "3. Nến trơn", en: "3. Naked" },
                       ] as const
                     ).map((lens) => {
                       const active = calmMode.focusLens === lens.id;
@@ -1141,6 +1150,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                         variant="ghost"
                         size="xs"
                         data-testid="indicator-legend-add-btn"
+                        aria-label={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
                         title={isVi ? "Thêm chỉ báo lên biểu đồ" : "Add indicator to chart"}
                         className="h-6 w-6 sm:h-5 sm:w-5 p-0 rounded-md justify-center font-mono text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] focus-visible:ring-0"
                       >
@@ -1530,19 +1540,19 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                   <Tabs.List className="h-7 gap-2.5 p-0 border-b-0">
                     <Tabs.Trigger
                       value="inputs"
-                      className="h-7 px-1.5 text-micro font-semibold focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
+                      className="h-7 px-1.5 text-micro font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {isVi ? "Thông số" : "Inputs"}
                     </Tabs.Trigger>
                     <Tabs.Trigger
                       value="style"
-                      className="h-7 px-1.5 text-micro font-semibold focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
+                      className="h-7 px-1.5 text-micro font-semibold focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {isVi ? "Hiển thị & Kiểu" : "Style & Visibility"}
                     </Tabs.Trigger>
                     <Tabs.Trigger
                       value="source"
-                      className="h-7 px-1.5 text-micro font-semibold gap-1 focus-visible:ring-0 focus-visible:ring-transparent focus-visible:outline-none outline-none"
+                      className="h-7 px-1.5 text-micro font-semibold gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <BracesIcon className="size-2.5" />
                       <span>JSON</span>

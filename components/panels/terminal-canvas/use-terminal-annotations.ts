@@ -203,7 +203,7 @@ export function useTerminalAnnotations({
     [suiteBars],
   );
 
-  // Structural bar signature changes only on bar open/close or history prepend — never on intra-bar price ticks
+  // Structural bar signature changes only on bar open/close or history prepend, never on intra-bar ticks.
   const structuralBarSig =
     indicatorCandles.length > 0
       ? `${indicatorCandles.length}:${indicatorCandles[0]!.time}:${indicatorCandles[indicatorCandles.length - 2]?.time ?? 0}:${indicatorCandles[indicatorCandles.length - 1]!.time}`

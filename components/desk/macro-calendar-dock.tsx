@@ -121,7 +121,7 @@ export function MacroCatalystSidebarSection({
                         : "bg-info",
                   )}
                 />
-                {briefing.spotlight.currency} · {briefing.spotlight.impact === "high"
+                {briefing.spotlight.currency}: {briefing.spotlight.impact === "high"
                   ? t.calendar.impactHigh
                   : briefing.spotlight.impact === "medium"
                     ? t.calendar.impactMed
@@ -157,7 +157,6 @@ export function MacroCatalystSidebarSection({
                           {LABEL_UTC7}
                         </span>
                       </span>
-                      <span aria-hidden className="text-muted-foreground/70">·</span>
                       <span className="text-micro text-muted-foreground">
                         {spotlightTime.utc7Date}
                       </span>
@@ -205,11 +204,11 @@ export function MacroCatalystSidebarSection({
               <div className="flex items-center justify-between gap-3 border-t border-border/50 dark:border-white/[0.08] px-4 py-3">
                 {briefing.nextHigh ? (
                   <span className="min-w-0 text-xs font-medium leading-snug text-destructive [overflow-wrap:anywhere]">
-                    {t.calendar.impactHigh} · {briefing.nextHigh.currency} {briefing.nextHigh.title}
+                    {t.calendar.impactHigh}: {briefing.nextHigh.currency} {briefing.nextHigh.title}
                   </span>
                 ) : (
                   <span className="truncate text-xs text-muted-foreground">
-                    {spotlightSession?.sessions.join(" · ") || ""}
+                    {spotlightSession?.sessions.join(", ") || ""}
                   </span>
                 )}
                 <Button
@@ -501,7 +500,7 @@ export function MacroCalendarDock({
               disabled={loading}
               title={
                 weekOffset === 0
-                  ? `${t.calendar.thisWeek} · ${weekRangeLabel}`
+                  ? `${t.calendar.thisWeek} (${weekRangeLabel})`
                   : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
               }
               className="px-1 sm:px-2.5 font-mono text-micro sm:text-xs font-semibold tabular-nums"
@@ -556,7 +555,7 @@ export function MacroCalendarDock({
                     <span className="hidden @min-[760px]/dock:inline">{isVi ? "Bộ lọc" : "Filters"}</span>
                     <span className="hidden sm:inline font-mono tabular-nums">
                       {sessionFilter !== "all"
-                        ? `${sessionFilter.toUpperCase()} · ${ccySelected.size}`
+                        ? `${sessionFilter.toUpperCase()} (${ccySelected.size})`
                         : `${ccySelected.size}/${currencies.length}`}
                     </span>
                   </Button>
@@ -716,7 +715,7 @@ export function MacroCalendarDock({
       <div className="shrink-0 grid grid-cols-7 gap-0.5 border-b border-border/60 px-1 py-1 sm:px-2">
         {weekStrip.map((d) => {
           const active = selectedDay === d.key;
-          const label = !data ? `${d.short} ${d.dayNum}` : `${d.short} ${d.dayNum} · ${d.total} ${isVi ? "sự kiện" : "events"} · ${d.high} ${t.calendar.impactHigh}`;
+          const label = !data ? `${d.short} ${d.dayNum}` : `${d.short} ${d.dayNum}, ${d.total} ${isVi ? "sự kiện" : "events"}, ${d.high} ${t.calendar.impactHigh}`;
           return (
             <button
               key={d.key}
@@ -745,7 +744,7 @@ export function MacroCalendarDock({
               <span className="hidden font-mono @min-[480px]/dock:inline">
                 {data && d.total ? d.total : "–"}
                 {d.high > 0 && (
-                  <span className="text-bear"> · {d.high}</span>
+                  <span className="text-bear ml-1">({d.high})</span>
                 )}
               </span>
               {d.total > 0 && (
@@ -794,7 +793,7 @@ export function MacroCalendarDock({
         <span className="ml-auto text-right text-muted-foreground text-micro">
           {data && (data.source === "fxempire" ? t.calendar.sourceFx : t.calendar.sourceBq)}
           {data?.stale ? (
-            <span className="ml-1.5 text-warn font-medium">· {t.calendar.stale}</span>
+            <span className="ml-1.5 text-warn font-medium">({t.calendar.stale})</span>
           ) : null}
         </span>
       </div>

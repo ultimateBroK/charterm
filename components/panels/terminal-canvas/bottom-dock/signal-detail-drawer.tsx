@@ -188,7 +188,7 @@ export function SignalDetailDrawer({
           }
           description={
             signal
-              ? `${setupLabel} · ${signal.score}/${signal.maxScore} · R:R ${signal.rr.toFixed(1)} · ${signal.status}`
+              ? `${setupLabel} (${signal.score}/${signal.maxScore}, R:R ${signal.rr.toFixed(1)}, ${signal.status})`
               : undefined
           }
         />
@@ -225,7 +225,7 @@ export function SignalDetailDrawer({
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-medium text-muted-foreground">
                     {signal.snapshotTimeframe
-                      ? `${isVi ? "Ảnh nến tại mốc tín hiệu" : "Milestone snapshot"} · ${signal.snapshotTimeframe.toUpperCase()}`
+                      ? `${isVi ? "Ảnh nến tại mốc tín hiệu" : "Milestone snapshot"} (${signal.snapshotTimeframe.toUpperCase()})`
                       : isVi ? "Ảnh chụp nến xác nhận" : "Confirmation Snapshot"}
                   </h3>
                   <span className="font-mono text-micro text-muted-foreground">
@@ -301,7 +301,7 @@ export function SignalDetailDrawer({
                       </Badge>
                     ) : hasVenueLink ? (
                       <Badge variant="info" size="sm" className="text-micro">
-                        {isVi ? "Linked · Unverified" : "Linked · Unverified"}
+                        {isVi ? "Linked (Unverified)" : "Linked (Unverified)"}
                       </Badge>
                     ) : (
                       <Badge variant="warning" size="sm" className="text-micro">
@@ -374,7 +374,7 @@ export function SignalDetailDrawer({
                       {formatSignalPrice(signal.simulatedFillPrice, signal.symbol)}
                     </div>
                     <div className="text-micro text-muted-foreground">
-                      {isVi ? "Shadow · không trộn PnL thật" : "Shadow only · isolated from live PnL"}
+                      {isVi ? "Shadow, không trộn PnL thật" : "Shadow only, isolated from live PnL"}
                     </div>
                   </div>
                   <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2 space-y-0.5">
@@ -387,15 +387,15 @@ export function SignalDetailDrawer({
                     <div className="text-micro font-mono text-muted-foreground break-all">
                       {signal.executionVenueOrderId
                         ? signal.mt5Ticket !== null
-                          ? `${signal.executionVenueOrderId} · MT5 #${signal.mt5Ticket}`
+                          ? `${signal.executionVenueOrderId}, MT5 #${signal.mt5Ticket}`
                           : signal.executionVenueOrderId
                         : signal.mt5Ticket !== null
                           ? `MT5 #${signal.mt5Ticket}`
                           : isVi
                             ? "Chưa liên kết lệnh thật"
                             : "Unlinked"}
-                      {signal.slippagePoints != null ? ` · slip ${signal.slippagePoints.toFixed(2)}` : ""}
-                      {signal.sourceDivergenceBps != null ? ` · div ${signal.sourceDivergenceBps.toFixed(1)}bps` : ""}
+                      {signal.slippagePoints != null ? `, slip ${signal.slippagePoints.toFixed(2)}` : ""}
+                      {signal.sourceDivergenceBps != null ? `, div ${signal.sourceDivergenceBps.toFixed(1)}bps` : ""}
                     </div>
                   </div>
                 </div>

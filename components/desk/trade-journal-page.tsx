@@ -534,7 +534,7 @@ export function TradeJournalPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label={isVi ? "Tìm giao dịch" : "Search trades"}
               placeholder={isVi ? "Tìm ticket, giá, ghi chú…" : "Search ticket, price, notes…"}
-              className="w-full h-9 sm:h-8 pl-8 pr-3 text-xs bg-background/70 dark:bg-black/45 border border-border/70 dark:border-white/[0.10] rounded-lg text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/55 focus:ring-1 focus:ring-primary/20 transition-colors"
+              className="w-full h-9 sm:h-8 pl-8 pr-3 text-xs bg-background/70 dark:bg-black/45 border border-border/70 dark:border-white/[0.10] rounded-lg text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:border-primary/55 focus-visible:ring-1 focus-visible:ring-ring transition-colors"
             />
           </div>
 
@@ -651,7 +651,7 @@ export function TradeJournalPage() {
                     value={newViewName}
                     onChange={(e) => setNewViewName(e.target.value)}
                     placeholder={isVi ? "Tên khung nhìn…" : "View name…"}
-                    className="min-w-0 flex-1 h-8 px-2 text-xs rounded border border-border/50 bg-background/60 focus:outline-none focus:border-primary/50"
+                    className="min-w-0 flex-1 h-8 px-2 text-xs rounded border border-border/50 bg-background/60 focus-visible:outline-none focus-visible:border-primary/50 focus-visible:ring-1 focus-visible:ring-ring"
                   />
                   <Button size="xs" variant="outline" onClick={handleSaveView}>
                     {isVi ? "Lưu" : "Save"}
@@ -889,11 +889,11 @@ export function TradeJournalPage() {
             <div className="flex items-center gap-3 flex-wrap text-micro">
               <span className="inline-flex items-center gap-1 text-bull">
                 <CheckIcon className="size-3" />
-                {isVi ? "Lãi · đúng luật" : "Win · disciplined"}
+                {isVi ? "Lãi, đúng luật" : "Win (disciplined)"}
               </span>
               <span className="inline-flex items-center gap-1 text-warn font-semibold">
                 <AlertTriangleIcon className="size-3" />
-                {isVi ? "Lãi · phạm luật" : "Win · violated"}
+                {isVi ? "Lãi, phạm luật" : "Win (violated)"}
               </span>
               <span className="inline-flex items-center gap-1 text-bear">
                 <span>−</span>
@@ -941,7 +941,7 @@ export function TradeJournalPage() {
                 <button
                   key={cell.dateKey}
                   type="button"
-                  aria-label={`${cell.dateKey} · ${fmtUsd(cell.netPnl, true)} · ${violations} ${isVi ? "vi phạm" : "violations"}`}
+                  aria-label={`${cell.dateKey}, ${fmtUsd(cell.netPnl, true)}, ${violations} ${isVi ? "vi phạm" : "violations"}`}
                   disabled={!hasTrades}
                   onClick={() => {
                     if (!hasTrades) return;
@@ -973,7 +973,7 @@ export function TradeJournalPage() {
                       <span className="text-muted-foreground">—</span>
                     ) : state === "win-violated" ? (
                       <span className="text-warn font-semibold">
-                        {fmtUsd(cell.netPnl, true)} · {violations} {isVi ? "vi phạm" : "viol"}
+                        {fmtUsd(cell.netPnl, true)} ({violations} {isVi ? "vi phạm" : "viol"})
                       </span>
                     ) : (
                       <span className={cn("font-semibold", state === "win-clean" ? "text-bull" : "text-bear")}>
@@ -988,7 +988,7 @@ export function TradeJournalPage() {
         </div>
       ) : filteredTrades.length === 0 ? (
         <div className={cn("border-dashed p-10 text-center rounded-xl space-y-2", FROSTED_CARD_SURFACE)}>
-          <BookOpenIcon className="size-7 text-muted-foreground/60 mx-auto" />
+          <BookOpenIcon className="size-7 text-muted-foreground mx-auto" />
           <div className="text-sm font-medium text-foreground">
             {isVi ? "Không tìm thấy lệnh nào phù hợp" : "No matching trades found"}
           </div>
@@ -1006,7 +1006,7 @@ export function TradeJournalPage() {
               <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-1 px-3 py-2 rounded-lg bg-muted border border-border text-micro font-mono">
                 <span className="font-sans text-muted-foreground">
                   <strong className="font-semibold text-foreground">{formatJournalDayGroupLabel(group.dateKey, isVi)}</strong>
-                  {" · "}
+                  {", "}
                   {group.trades.length} {isVi ? "lệnh" : "tr"}
                 </span>
                 <span className={cn("font-bold tabular-nums", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
@@ -1035,8 +1035,16 @@ export function TradeJournalPage() {
                   <div
                     key={trade.ticket}
                     data-trade-card="true"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handleOpenTradeReview(trade)}
-                    className={cn("hover:border-primary/50 rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors", FROSTED_CARD_SURFACE)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleOpenTradeReview(trade);
+                      }
+                    }}
+                    className={cn("hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors", FROSTED_CARD_SURFACE)}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-mono">
                       <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -1086,7 +1094,7 @@ export function TradeJournalPage() {
           ))}
         </div>
       ) : (
-        /* DESKTOP GROUPED TABLE VIEW (>= 768px) — zero data-trade-card */
+        /* Desktop grouped table view (>= 768px) */
         <div className={cn("rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-0", FROSTED_CARD_SURFACE)}>
           <Table
             density="compact"
@@ -1211,7 +1219,7 @@ function DayGroupRows({
               <strong className="font-semibold text-foreground">
                 {formatJournalDayGroupLabel(group.dateKey, isVi)}
               </strong>
-              {" · "}
+              {", "}
               {group.trades.length} {isVi ? "lệnh" : group.trades.length === 1 ? "trade" : "trades"}
             </span>
             <div className="flex items-center gap-3 font-mono tabular-nums">
@@ -1266,8 +1274,15 @@ function DayGroupRows({
           <TableRow
             key={trade.ticket}
             data-trade-row="true"
+            tabIndex={0}
             onClick={() => onRowClick(trade)}
-            className="group/row border-0 [&>td]:border-b [&>td]:border-border/45 dark:[&>td]:border-white/[0.055] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.045] cursor-pointer transition-colors"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onRowClick(trade);
+              }
+            }}
+            className="group/row border-0 [&>td]:border-b [&>td]:border-border/45 dark:[&>td]:border-white/[0.055] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer transition-colors"
           >
             <TableCell
               className="sticky left-0 z-10 bg-[rgb(248_250_252/0.96)] dark:bg-[rgb(6_6_6/0.97)] group-hover/row:bg-[rgb(238_243_249/0.98)] dark:group-hover/row:bg-[rgb(20_20_20/0.98)] py-1.5 px-3 text-muted-foreground tabular-nums whitespace-nowrap transition-colors"
@@ -1307,7 +1322,7 @@ function DayGroupRows({
                     {entry.grade}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground/50">—</span>
+                  <span className="text-muted-foreground">—</span>
                 )}
               </TableCell>
             )}

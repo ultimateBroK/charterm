@@ -94,7 +94,7 @@ export function ChartMarketStatusBadge({
     off_hours: { label: isVi ? "Ngoài giờ" : "Off hours", icon: ClockIcon, tone: "text-muted-foreground", variant: "secondary" },
   } as const satisfies Record<MarketStatusKind, unknown>;
   const { label, icon: StatusIcon, tone, variant } = presentation[scheduledStatus];
-  const reason = quote ? `Gate CFD · ${symbol} · ${label}` : (isVi ? status.localeReason.vi : status.localeReason.en) ??
+  const reason = quote ? `Gate CFD (${symbol}): ${label}` : (isVi ? status.localeReason.vi : status.localeReason.en) ??
     (isVi ? `Thị trường đang mở (${profile.exchange})` : `Market open (${profile.exchange})`);
 
   const handleToggleBreaks = (checked: boolean) => {
@@ -117,7 +117,7 @@ export function ChartMarketStatusBadge({
               className,
             )}
             title={reason}
-            aria-label={isVi ? `Lịch giao dịch · ${label}` : `Market hours · ${label}`}
+            aria-label={isVi ? `Lịch giao dịch: ${label}` : `Market hours: ${label}`}
           >
             {StatusIcon ? (
               <StatusIcon aria-hidden="true" className="size-3.5 shrink-0" />

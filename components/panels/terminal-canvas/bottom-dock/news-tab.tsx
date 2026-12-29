@@ -59,7 +59,7 @@ export function NewsTab({
                   : "No economic events matching current filter"}
               </p>
               <p className="text-micro text-muted-foreground/85 leading-snug">
-                <span className="font-mono">{symbol} / USD</span> ·{" "}
+                <span className="font-mono">{symbol} / USD</span>:{" "}
                 {tradeOverlayConfig.newsPriorityFilter === "high"
                   ? isVi
                     ? "Đang lọc chỉ Tin đỏ"
@@ -230,19 +230,19 @@ export function NewsTab({
                               <div className="flex items-center gap-2.5 text-micro shrink-0">
                                 {ev.actual && (
                                   <span className="text-bull font-semibold">
-                                    <span className="text-muted-foreground/60 font-normal mr-1">Act</span>
+                                    <span className="text-muted-foreground font-normal mr-1">Act</span>
                                     <span className="font-mono tabular-nums">{ev.actual}</span>
                                   </span>
                                 )}
                                 {ev.forecast && (
                                   <span className="text-foreground/85">
-                                    <span className="text-muted-foreground/60 mr-1">Fcst</span>
+                                    <span className="text-muted-foreground mr-1">Fcst</span>
                                     <span className="font-mono tabular-nums">{ev.forecast}</span>
                                   </span>
                                 )}
                                 {ev.previous && (
                                   <span className="hidden md:inline text-muted-foreground">
-                                    <span className="text-muted-foreground/55 mr-1">Prev</span>
+                                    <span className="text-muted-foreground mr-1">Prev</span>
                                     <span className="font-mono tabular-nums">{ev.previous}</span>
                                   </span>
                                 )}

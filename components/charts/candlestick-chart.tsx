@@ -57,8 +57,8 @@ export type CandlestickChartProps = {
   downColor?: string;
   height?: number;
   /**
-   * `card` — standalone chrome (chat tools).
-   * `bare` — plot only, for embedding inside DeskCard (no double borders).
+   * `card`: standalone chrome (chat tools).
+   * `bare`: plot only, for embedding inside DeskCard (no double borders).
    */
   variant?: "card" | "bare";
   /** Horizontal reference lines (pivot, S/R, liquidity…) */

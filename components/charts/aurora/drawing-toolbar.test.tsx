@@ -317,7 +317,7 @@ describe("AuroraDrawingToolbar layout & VI/EN localization", () => {
     );
     expect(managerHtml).toContain("Danh sách hình vẽ (2)");
     expect(managerHtml).toContain("Hiện hình vẽ");
-    expect(managerHtml).toContain("Ngang · Key");
+    expect(managerHtml).toContain("Ngang: Key");
 
     const propsHtml = renderToString(
       <DrawingPropertiesPopover

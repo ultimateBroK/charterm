@@ -209,8 +209,9 @@ export function TerminalChartSyncBadge({
       )}
     >
       <Spinner size="sm" variant="dither" />
-      <span className="font-semibold text-foreground">
-        {`${symbol} · ${timeframe.toUpperCase()}`}
+      <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+        <span>{symbol}</span>
+        <span>{timeframe.toUpperCase()}</span>
       </span>
       <span className="font-sans">{t.chart.syncingData}</span>
     </div>

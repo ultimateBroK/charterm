@@ -210,13 +210,13 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
               compact ? "text-[0.65625rem]" : "text-[0.6875rem]",
             )}
           >
-            {isVi ? "UY TÍN TÍN HIỆU" : "SIGNAL STATS"}
+            {isVi ? "Uy tín tín hiệu" : "Signal stats"}
           </span>
           {!expanded ? (
             <span className="flex items-center gap-1 font-mono text-micro tabular-nums whitespace-nowrap">
               <span className={cn("font-bold", netColor)}>{formatSignedR(stats.netR)}</span>
               <span className="text-muted-foreground font-semibold">
-                {stats.winRatePct}% · {stats.totalSignals}
+                {stats.winRatePct}%, {stats.totalSignals}
               </span>
             </span>
           ) : (
@@ -396,7 +396,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                   <div className="flex items-center justify-between gap-1 whitespace-nowrap">
                     <span className="text-muted-foreground font-medium">{isVi ? "Lọc" : "Eng"}</span>
                     <span className="font-semibold text-foreground truncate">
-                      {engineMeta.short} · {params.sensitivity.toFixed(1)}x
+                      {engineMeta.short} ({params.sensitivity.toFixed(1)}x)
                     </span>
                   </div>
                 </div>
@@ -439,12 +439,11 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                             : currentTrade.exitReason.toUpperCase()}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span className="text-foreground">
                       <span className="text-muted-foreground font-medium">E</span>{" "}
                       <strong className="font-bold">{fmtPx(currentTrade.entryPrice)}</strong>
                     </span>
-                    <span className="text-border-strong" aria-hidden="true">·</span>
                     <span className="text-bear font-bold">
                       SL {fmtPx(currentTrade.slPrice)}
                     </span>

@@ -42,7 +42,7 @@ export function AuroraChartMarkModal({
 
             const headerTag =
               hasBothColumns
-                ? `Sự kiện & Lệnh · ${selectedMarkCluster.length} mục`
+                ? `Sự kiện & Lệnh (${selectedMarkCluster.length} mục)`
                 : newsList.length > 0
                   ? newsList.length === 1
                     ? "Tin Tức Kinh Tế"
@@ -74,7 +74,6 @@ export function AuroraChartMarkModal({
                     {anchorTimeParts && (
                       <span className="inline-flex items-center gap-1.5 font-mono text-micro tabular-nums shrink-0">
                         <span className="text-muted-foreground">{anchorTimeParts.date}</span>
-                        <span className="text-muted-foreground/45">·</span>
                         <span className="text-foreground font-semibold">{anchorTimeParts.time}</span>
                       </span>
                     )}

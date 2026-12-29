@@ -408,7 +408,7 @@ function TimeframeBarImpl({
                                   : "text-primary opacity-100"
                                 : isActive
                                   ? "text-primary-foreground/70 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:not-disabled:bg-primary-foreground/15 hover:not-disabled:text-primary-foreground"
-                                  : "text-muted-foreground/60 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                                  : "text-muted-foreground opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                             )}
                           >
                             <IconMorph

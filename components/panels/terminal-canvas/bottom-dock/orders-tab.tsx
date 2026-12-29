@@ -314,7 +314,7 @@ export function OrdersTab({
           orderCardClassName,
         )}
       >
-        {/* Mobile / Tablet Balanced Layout (< xl) — matches Position card height & rhythm */}
+        {/* Mobile / Tablet Balanced Layout (< xl) */}
         <div className="xl:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
           {/* Row 1: Identity + Hero Outcome/Target */}
           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
@@ -392,7 +392,7 @@ export function OrdersTab({
                   ? hasLinkedEntry
                     ? isStopLoss
                       ? `${absDiffPrice.toFixed(dec)} pts`
-                      : `${linkedProgressPct >= 0 ? `${Math.round(Math.min(100, linkedProgressPct))}% · ` : ""}${absDiffPrice.toFixed(dec)} pts`
+                      : `${linkedProgressPct >= 0 ? `${Math.round(Math.min(100, linkedProgressPct))}%, ` : ""}${absDiffPrice.toFixed(dec)} pts`
                     : `${diffPrice >= 0 ? "+" : ""}${diffPrice.toFixed(dec)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`
                   : isVi ? "Đang chờ" : "Waiting"}
               </span>
@@ -555,7 +555,7 @@ export function OrdersTab({
                     linkedProgressPct <= 0 ? (
                       <span className="text-muted-foreground">
                         <span className="font-sans">
-                          {isVi ? "Vùng an toàn · Cách " : "Safe buffer · "}
+                          {isVi ? "Vùng an toàn, cách " : "Safe buffer: "}
                         </span>
                         <strong className="text-foreground">
                           {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
@@ -567,7 +567,7 @@ export function OrdersTab({
                           {Math.round(Math.min(100, linkedProgressPct))}%
                         </strong>{" "}
                         <span className="font-sans">
-                          {isVi ? "tới Cắt lỗ · Còn" : "to Stop Loss ·"}{" "}
+                          {isVi ? "tới Cắt lỗ, còn" : "to Stop Loss,"}{" "}
                           {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
                         </span>
                       </span>
@@ -580,13 +580,13 @@ export function OrdersTab({
                             {Math.round(Math.min(100, linkedProgressPct))}%
                           </strong>{" "}
                           <span className="font-sans">
-                            {isVi ? "tới Chốt lời · Còn" : "to Take Profit ·"}{" "}
+                            {isVi ? "tới Chốt lời, còn" : "to Take Profit,"}{" "}
                             {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
                           </span>
                         </>
                       ) : (
                         <span className="font-sans">
-                          {isVi ? "Cách Chốt lời " : "Away from target · "}
+                          {isVi ? "Cách Chốt lời " : "Away from target: "}
                           <strong className="font-mono text-foreground">
                             {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
                           </strong>

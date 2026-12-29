@@ -65,9 +65,7 @@ export function useTerminalProprStream({
     { refreshIntervalMs: 60_000 }
   );
 
-  // Fetch MT5 live account + positions through the shared hook
-  // (auto-refresh, abort-on-unmount, request de-dup) — replaces the
-  // hand-rolled setInterval + mock fallback from P1.
+  // Shared hook handles polling, abort-on-unmount, and request dedup.
   const {
     autoRefreshSec,
     setAutoRefreshSec,

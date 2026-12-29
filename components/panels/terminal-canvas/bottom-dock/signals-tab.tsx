@@ -118,13 +118,13 @@ export function SignalsTab({
         >
           <span>
             Live <strong className="font-mono font-medium text-foreground">{executionSplit.liveLinkedCount}</strong>
-            {executionSplit.liveWinRate !== null && ` · ${isVi ? "Thực" : "Real"} WR ${liveWrLabel}`}
-            {executionSplit.signalWinRate != null && ` · ${isVi ? "Tín hiệu" : "Signal"} WR ${signalWrLabel}`}
+            {executionSplit.liveWinRate !== null && `, ${isVi ? "Thực" : "Real"} WR ${liveWrLabel}`}
+            {executionSplit.signalWinRate != null && `, ${isVi ? "Tín hiệu" : "Signal"} WR ${signalWrLabel}`}
           </span>
           <span>
             Shadow <strong className="font-mono font-medium text-foreground">{executionSplit.shadowOnlyCount}</strong>
             {isVi ? " (mô phỏng)" : " (simulated)"}
-            {executionSplit.shadowWinRate !== null && ` · WR ${shadowWrLabel}`}
+            {executionSplit.shadowWinRate !== null && `, WR ${shadowWrLabel}`}
           </span>
           {executionSplit.avgLiveSlippagePoints !== null && (
             <span>
@@ -222,24 +222,34 @@ export function SignalsTab({
           )}
         </div>
       ) : filteredSignals.length === 0 ? (
-        <div className="flex-1 min-h-0 overflow-auto text-center text-xs text-muted-foreground">
-          <p className="mt-2">
-            <span className="font-mono">{symbol}</span> ·{" "}
+        <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-2 px-4 py-3 text-center text-xs text-muted-foreground">
+          <p>
+            <span className="font-mono text-foreground">{symbol}</span>:{" "}
             {signals.length === 0
-              ? (isVi ? "Chưa có tín hiệu" : "No signals yet")
-              : (isVi ? "Không có tín hiệu khớp bộ lọc" : "No matching signals")}
+              ? (isVi ? "Chưa có tín hiệu được ghi nhận. Làm mới hoặc chờ setup xác nhận." : "No signals recorded yet. Refresh or wait for a confirmed setup.")
+              : (isVi ? "Không có tín hiệu khớp bộ lọc hiện tại." : "No signals match the current filter.")}
           </p>
-          {filterMode !== "all" && (
+          {filterMode !== "all" ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
               onClick={() => setFilterMode("all")}
-              className="mt-0.5 h-6 px-2.5 text-micro"
+              className="h-6 px-2.5 text-micro"
             >
               {isVi ? "Hiện tất cả" : "Show all"}
             </Button>
-          )}
+          ) : onRefresh ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={onRefresh}
+              className="h-6 px-2.5 text-micro"
+            >
+              {isVi ? "Làm mới" : "Refresh"}
+            </Button>
+          ) : null}
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col sm:px-2 sm:py-1.5 overflow-hidden">

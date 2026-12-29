@@ -457,7 +457,7 @@ export function DeskSymbolPickerPanel({
                 ? "Tìm mã (XAUUSD, EURUSD, BTC...)"
                 : "Search symbol (XAUUSD, EURUSD, BTC...)"
           }
-          className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/75"
+          className="h-full min-w-0 flex-1 rounded bg-transparent px-1 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:font-sans placeholder:text-muted-foreground/75"
           autoFocus
         />
         {query ? (
@@ -554,7 +554,7 @@ export function DeskSymbolPickerPanel({
                     {isVi ? ASSET_LABELS[group.assetClass].vi : ASSET_LABELS[group.assetClass].en}
                   </span>
                   <span className="h-px flex-1 bg-border/45" aria-hidden="true" />
-                  <span className="font-mono text-micro tabular-nums text-muted-foreground/60">
+                  <span className="font-mono text-micro tabular-nums text-muted-foreground">
                     {group.totalCount}
                   </span>
                 </div>
@@ -598,8 +598,8 @@ export function DeskSymbolPickerPanel({
                   ) : (
                     <p className="px-2 py-1 text-center text-micro text-muted-foreground/75">
                       {isVi
-                        ? `Đang hiển thị ${group.items.length}/${group.totalCount} — nhập từ khóa để lọc thêm`
-                        : `Showing ${group.items.length}/${group.totalCount} — type to filter more`}
+                        ? `Đang hiển thị ${group.items.length}/${group.totalCount}; nhập từ khóa để lọc thêm`
+                        : `Showing ${group.items.length}/${group.totalCount}; type to filter more`}
                     </p>
                   )
                 ) : null}

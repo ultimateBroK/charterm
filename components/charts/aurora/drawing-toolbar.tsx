@@ -538,8 +538,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!openFlyoutGroup) return;
+    if (!openFlyoutGroup && !defaultPaletteOpen && !objectManagerOpen && !propertiesOpen && !quickColorOpen) return;
     const onPointerDown = (e: PointerEvent) => {
+      if (!openFlyoutGroup) return;
       const target = e.target as Node | null;
       if (!target) return;
       if (flyoutRef.current?.contains(target)) return;
@@ -549,6 +550,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpenFlyoutGroup(null);
+        setDefaultPaletteOpen(false);
+        setObjectManagerOpen(false);
+        setPropertiesOpen(false);
+        setQuickColorOpen(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -557,7 +562,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [openFlyoutGroup]);
+  }, [openFlyoutGroup, defaultPaletteOpen, objectManagerOpen, propertiesOpen, quickColorOpen]);
 
   useEffect(() => {
     setPortalTarget(
@@ -915,8 +920,8 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       <Toolbar.Button
         label={
           isVi
-            ? `Hút nến OHLC: ${magnetLabel} (Alt+M · giữ Ctrl)`
-            : `OHLC Magnet: ${magnetLabel} (Alt+M · hold Ctrl)`
+            ? `Hút nến OHLC: ${magnetLabel} (Alt+M, giữ Ctrl)`
+            : `OHLC Magnet: ${magnetLabel} (Alt+M, hold Ctrl)`
         }
         aria-pressed={magnetMode !== "off"}
         onClick={onCycleMagnet}
@@ -1457,6 +1462,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
                     })
                   }
                   aria-pressed={allArrowEnd}
+                  aria-label={isVi ? "Đầu mũi tên" : "Toggle arrowhead"}
                   title={isVi ? "Đầu mũi tên" : "Arrowhead"}
                   className="h-6 w-6 shrink-0 rounded-lg p-0 text-micro"
                 >

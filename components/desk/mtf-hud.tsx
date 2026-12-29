@@ -355,7 +355,7 @@ function MtfHudImpl({
       ? "HTF ↑"
       : mtf.htfBias === "bear"
         ? "HTF ↓"
-        : "HTF ·"
+        : "HTF"
     : null;
 
   const isTopDocked = position.startsWith("top-");
@@ -417,10 +417,15 @@ function MtfHudImpl({
           type="button"
           onClick={() => setForcedOpen((v) => !v)}
           aria-expanded={isOpen}
+          aria-label={
+            isOpen
+              ? `${ratingLabel}: ${isVi ? "Thu gọn ma trận đa khung" : "Collapse timeframe matrix"}`
+              : `${ratingLabel}${htfSummary ? ` (${htfSummary})` : ""}: ${isVi ? "Mở ma trận đa khung" : "Expand timeframe matrix"}`
+          }
           title={
             isOpen
-              ? `${ratingLabel} — ${isVi ? "Bấm để thu gọn" : "Click to collapse"}`
-              : `${ratingLabel}${htfSummary ? ` · ${htfSummary}` : ""} — ${isVi ? "Bấm để mở ma trận đa khung" : "Click to expand timeframe matrix"}`
+              ? `${ratingLabel}: ${isVi ? "Bấm để thu gọn" : "Click to collapse"}`
+              : `${ratingLabel}${htfSummary ? ` (${htfSummary})` : ""}: ${isVi ? "Bấm để mở ma trận đa khung" : "Click to expand timeframe matrix"}`
           }
           className="flex-1 min-w-0 h-full flex items-center gap-1 sm:gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
@@ -601,7 +606,7 @@ function MtfHudImpl({
               <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-micro font-mono text-muted-foreground">
                 <span>{isVi ? "Phiên" : "ICT"}</span>
                 <span className="font-semibold text-info tabular-nums">
-                  {currentKz.name} · Δ {currentKz.range}
+                  {currentKz.name} (Δ {currentKz.range})
                 </span>
               </div>
             )}

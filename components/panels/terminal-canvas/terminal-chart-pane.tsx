@@ -578,8 +578,8 @@ export function TerminalChartPane({
             ? `Đã xác nhận quét ${entry.sideLabel} @ ${entry.levelText}`
             : `Confirmed ${entry.sideLabel} sweep @ ${entry.levelText}`,
           description: isVi
-            ? `${symbol} ${timeframe.toUpperCase()} · Nến đã đóng rút râu`
-            : `${symbol} ${timeframe.toUpperCase()} · Candle closed with rejection`,
+            ? `${symbol} ${timeframe.toUpperCase()}: Nến đã đóng rút râu`
+            : `${symbol} ${timeframe.toUpperCase()}: Candle closed with rejection`,
           type: "success",
           timeout: 4500,
         });
@@ -602,8 +602,8 @@ export function TerminalChartPane({
           ? `Đang quét ${sideLabel} @ ${levelText}`
           : `Sweeping ${sideLabel} @ ${levelText}`,
         description: isVi
-          ? `${symbol} ${timeframe.toUpperCase()} · Chờ đóng nến xác nhận`
-          : `${symbol} ${timeframe.toUpperCase()} · Wait for candle close`,
+          ? `${symbol} ${timeframe.toUpperCase()}: Chờ đóng nến xác nhận`
+          : `${symbol} ${timeframe.toUpperCase()}: Wait for candle close`,
         type: "warning",
         timeout: 6500,
         data: { effect: "timer" },
@@ -1087,7 +1087,7 @@ export function TerminalChartPane({
             {layoutControlSlot}
             <Toolbar.Button
               label={
-                demo ? (isVi ? "Cài đặt biểu đồ · Gate CFD" : "Chart settings · Gate CFD") : isVi
+                demo ? (isVi ? "Cài đặt biểu đồ (Gate CFD)" : "Chart settings (Gate CFD)") : isVi
                   ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
                   : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
               }
@@ -1149,7 +1149,7 @@ export function TerminalChartPane({
                       <span className="truncate sm:hidden">
                         {isVi
                           ? `SL #${activeSlWarning.ticket} sát ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-                          : `SL #${activeSlWarning.ticket} · ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
+                          : `SL #${activeSlWarning.ticket} (${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
                       </span>
                       <span className="hidden sm:inline truncate">
                         {isVi

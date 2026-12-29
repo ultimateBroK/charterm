@@ -96,7 +96,8 @@ describe("TerminalChartLoading, Trader Vault Doors & locale sync", () => {
       </I18nProvider>,
     );
     expect(enHtml).toContain('data-slot="terminal-chart-sync-badge"');
-    expect(enHtml).toContain("GBPUSD · M5");
+    expect(enHtml).toContain("GBPUSD");
+    expect(enHtml).toContain("M5");
     expect(enHtml).toContain("Syncing candles…");
 
     const viHtml = renderToString(

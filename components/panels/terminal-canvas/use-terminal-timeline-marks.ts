@@ -77,7 +77,7 @@ export function useTerminalTimelineMarks({
               label: isHigh ? "!" : "N",
             },
             title: `[${ev.currency}] ${ev.title}`,
-            tooltip: `Độ ảnh hưởng: ${ev.impact.toUpperCase()}${ev.forecast ? ` | Dự báo: ${ev.forecast}` : ""}${ev.actual ? ` | Thực tế: ${ev.actual}` : ""}`,
+            tooltip: `Độ ảnh hưởng: ${ev.impact.toUpperCase()}${ev.forecast ? `, Dự báo: ${ev.forecast}` : ""}${ev.actual ? `, Thực tế: ${ev.actual}` : ""}`,
             detail: `Tiền tệ: ${ev.currency}\nThời gian: ${formatDateTimeSeparated(ev.at)}\nTrước đó: ${ev.previous || "N/A"}\nDự báo: ${ev.forecast || "N/A"}\nThực tế: ${ev.actual || "Chưa công bố"}`,
             data: {
               currency: ev.currency,
@@ -117,7 +117,7 @@ export function useTerminalTimelineMarks({
               label: isBuy ? "B" : "S",
             },
             title: `Lệnh #${h.ticket} (${h.type} ${titleVolDisplay})`,
-            tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice.toFixed(decimals)}`,
+            tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$, Giá vào: ${h.openPrice.toFixed(decimals)}`,
             detail: `Mã vé: #${h.ticket}\nKhối lượng: ${volDisplay}\nGiá mở: ${h.openPrice.toFixed(decimals)}\nGiá đóng: ${h.closePrice ? h.closePrice.toFixed(decimals) : "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
             data: {
               ticket: h.ticket,

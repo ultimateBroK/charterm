@@ -286,8 +286,8 @@ export function SplitChartHeaderIslands({
                 data-testid="split-fx-calm-trigger"
                 title={
                   isVi
-                    ? `Chỉ báo & Calm (${visibleCount}/${activeIndicatorCount}) — ${isLeft ? "Trái" : "Phải"}`
-                    : `Indicators & Calm (${visibleCount}/${activeIndicatorCount}) — ${isLeft ? "Left" : "Right"}`
+                    ? `Chỉ báo & Calm (${visibleCount}/${activeIndicatorCount}): ${isLeft ? "Trái" : "Phải"}`
+                    : `Indicators & Calm (${visibleCount}/${activeIndicatorCount}): ${isLeft ? "Left" : "Right"}`
                 }
                 aria-label={isVi ? "Chỉ báo và chế độ Calm" : "Indicators and Calm mode"}
                 className="gap-1 px-2 h-7 rounded-lg border border-transparent bg-transparent font-mono text-xs text-foreground/90 hover:not-disabled:bg-foreground/[0.06] dark:hover:not-disabled:bg-white/[0.08]"
@@ -318,8 +318,8 @@ export function SplitChartHeaderIslands({
             <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/60">
               <span className="text-xs font-semibold">
                 {isVi
-                  ? `Chỉ báo · ${isLeft ? "Trái" : "Phải"} (${timeframe.toUpperCase()})`
-                  : `Indicators · ${isLeft ? "Left" : "Right"} (${timeframe.toUpperCase()})`}
+                  ? `Chỉ báo (${isLeft ? "Trái" : "Phải"}, ${timeframe.toUpperCase()})`
+                  : `Indicators (${isLeft ? "Left" : "Right"}, ${timeframe.toUpperCase()})`}
               </span>
               <span className="font-mono text-micro text-muted-foreground tabular-nums">
                 Calm {calmActiveCount}/7
