@@ -44,7 +44,7 @@ export const ForexAnalyzeRender = createToolRenderer<
     const tfStr = data?.timeframe ?? args?.timeframe;
     const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
     const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex";
-    return `${isVi ? "Biểu đồ" : "Price chart"} · ${sym}${tfLabel}`;
+    return `${isVi ? "Biểu đồ" : "Price chart"}: ${sym}${tfLabel}`;
   },
   badge: ({ data, isVi }) => {
     const change = data?.snapshot?.changePct;
@@ -53,7 +53,7 @@ export const ForexAnalyzeRender = createToolRenderer<
       data?.source?.toUpperCase(),
       bars && `${bars} ${isVi ? "nến" : "bars"}`,
       change != null && `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`,
-    ].filter(Boolean).join(" · ");
+    ].filter(Boolean).join(", ");
   },
   loadingMessage: ({ isVi }) =>
     isVi
@@ -106,13 +106,13 @@ export const ForexInterpretRender = createToolRenderer<
     const tf = data?.timeframe?.toUpperCase() ?? args?.timeframe?.toUpperCase();
     const tfLabel = tf ? ` (${tf})` : "";
     return isVi
-      ? `Điểm hợp lưu · ${sym}${tfLabel}`
-      : `Confluence score · ${sym}${tfLabel}`;
+      ? `Điểm hợp lưu: ${sym}${tfLabel}`
+      : `Confluence score: ${sym}${tfLabel}`;
   },
   badge: ({ isVi, data }) => {
     if (!data?.signal) return isVi ? "Confluence" : "Confluence";
     const sig = data.signal.toUpperCase();
-    return data.score != null ? `${sig} · ${data.score}/100` : sig;
+    return data.score != null ? `${sig} (${data.score}/100)` : sig;
   },
   loadingMessage: ({ isVi }) =>
     isVi
@@ -162,9 +162,9 @@ export const ForexSessionRender = createToolRenderer<
 >({
   title: ({ isVi, data, args }) => {
     const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "";
-    return `${isVi ? "Phiên giao dịch" : "Trading sessions"} · ${sym}`;
+    return sym ? `${isVi ? "Phiên giao dịch" : "Trading sessions"}: ${sym}` : (isVi ? "Phiên giao dịch" : "Trading sessions");
   },
-  badge: ({ data }) => data && [...data.activeSessions, ...data.activeKillzones].join(" · "),
+  badge: ({ data }) => data && [...data.activeSessions, ...data.activeKillzones].join(", "),
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang phân tích phiên giao dịch…" : "Analyzing trading sessions…",
   render: ({ data }) => hasSession(data) ? <SessionPanel {...data} /> : null,
@@ -179,14 +179,14 @@ export const ForexSmcRender = createToolRenderer<
     const tfStr = data?.timeframe ?? args?.timeframe;
     const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
     return isVi
-      ? `Cấu trúc SMC · ${sym}${tfLabel}`
-      : `SMC structure · ${sym}${tfLabel}`;
+      ? `Cấu trúc SMC: ${sym}${tfLabel}`
+      : `SMC structure: ${sym}${tfLabel}`;
   },
   badge: ({ data, isVi }) => {
     const zone = data?.premiumDiscount;
     const bias = data?.mtf?.ltfBias?.toLowerCase();
     const direction = isVi && bias ? ({ bullish: "Tăng", bearish: "Giảm", neutral: "Trung tính" }[bias] || bias) : bias;
-    return [direction, zone && `${zone.zone} ${Math.round(zone.position * 100)}%`].filter(Boolean).join(" · ");
+    return [direction, zone && `${zone.zone} ${Math.round(zone.position * 100)}%`].filter(Boolean).join(", ");
   },
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang phân tích cấu trúc SMC…" : "Analyzing SMC market structure…",
@@ -226,11 +226,11 @@ export const ForexFullRender = createToolRenderer<
   { symbol?: string; timeframe?: string }
 >({
   title: ({ isVi, data, args }) =>
-    [isVi ? "ICT đa khung" : "Multi-timeframe ICT", data?.symbol || args?.symbol].filter(Boolean).join(" · "),
+    [isVi ? "ICT đa khung" : "Multi-timeframe ICT", data?.symbol || args?.symbol].filter(Boolean).join(": "),
   badge: ({ data }) => data && [
     data.source?.toUpperCase(),
     ...analysisFrames(data).map(frame => frame.id),
-  ].filter(Boolean).join(" · "),
+  ].filter(Boolean).join(", "),
   loadingMessage: ({ isVi }) => isVi ? "Đang phân tích các khung thời gian…" : "Analyzing timeframes…",
   render: ({ data, isVi }) => fullAnalysisBody(data, isVi),
 });
@@ -243,12 +243,12 @@ export const ForexPaRender = createToolRenderer<
     const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "";
     const tfStr = data?.timeframe ?? args?.timeframe;
     const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
-    return isVi ? `Price Action & S/R · ${sym}${tfLabel}` : `Price Action & S/R · ${sym}${tfLabel}`;
+    return isVi ? `Price Action & S/R: ${sym}${tfLabel}` : `Price Action & S/R: ${sym}${tfLabel}`;
   },
   badge: ({ data, isVi }) => {
     const bias = data?.swingBias?.toLowerCase();
     const dir = isVi && bias ? ({ bullish: "Tăng", bearish: "Giảm", neutral: "Đi ngang" }[bias] || bias) : bias;
-    return [dir, data?.swingPattern].filter(Boolean).join(" · ") || undefined;
+    return [dir, data?.swingPattern].filter(Boolean).join(", ") || undefined;
   },
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang phân tích Price Action & vùng S/R…" : "Analyzing Price Action & S/R zones…",
@@ -262,7 +262,7 @@ export const ForexPlanFullRender = createToolRenderer<
   title: ({ isVi, data, args }) =>
     [isVi ? "Kế hoạch PA & S/R" : "PA & S/R plan", data?.symbol?.toUpperCase() || args?.symbol?.toUpperCase()]
       .filter(Boolean)
-      .join(" · "),
+      .join(": "),
   badge: ({ data }) =>
     data &&
     [
@@ -270,7 +270,7 @@ export const ForexPlanFullRender = createToolRenderer<
       ...paFrames(data).map((frame) => frame.id),
     ]
       .filter(Boolean)
-      .join(" · "),
+      .join(", "),
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang phân tích đa khung H4–M5, S/R, Pivot & lịch…" : "Analyzing multi-TF PA, S/R, Pivot & calendar…",
   render: ({ data, isVi }) => paPlanBody(data, isVi),
@@ -299,7 +299,7 @@ export const ForexWebAnalysisRender = createToolRenderer<
   },
   { query?: string; symbol?: string }
 >({
-  title: ({ isVi, args }) => [isVi ? "Tin thị trường" : "Market news", args?.symbol].filter(Boolean).join(" · "),
+  title: ({ isVi, args }) => [isVi ? "Tin thị trường" : "Market news", args?.symbol].filter(Boolean).join(": "),
   badge: ({ isVi, data }) => {
     const total = data?.totalArticles ?? (Array.isArray(data?.articles) ? data.articles.length : 0);
     const failed =
@@ -307,7 +307,7 @@ export const ForexWebAnalysisRender = createToolRenderer<
       (Array.isArray(data?.failedSources) ? data.failedSources.length : 0);
     const countText = isVi ? `${total} bài` : `${total} ${total === 1 ? "article" : "articles"}`;
     return failed > 0
-      ? `${countText} · ${isVi ? `${failed} nguồn lỗi` : `${failed} failed`}`
+      ? `${countText} (${isVi ? `${failed} nguồn lỗi` : `${failed} failed`})`
       : countText;
   },
   loadingMessage: ({ isVi }) =>
@@ -357,13 +357,13 @@ export const ForexWebAnalysisRender = createToolRenderer<
             <summary className="cursor-pointer select-none hover:text-foreground">
               {totalSources != null
                 ? isVi
-                  ? `${activeCount}/${totalSources} nguồn hoạt động · ${failedList.length} nguồn lỗi`
-                  : `${activeCount}/${totalSources} sources active · ${failedList.length} failed`
+                  ? `${activeCount}/${totalSources} nguồn hoạt động, ${failedList.length} nguồn lỗi`
+                  : `${activeCount}/${totalSources} sources active, ${failedList.length} failed`
                 : isVi
                   ? `${failedList.length} nguồn lỗi`
                   : `${failedList.length} failed sources`}
             </summary>
-            <ul className="mt-1 space-y-0.5 pl-3 font-mono text-[10px]">
+            <ul className="mt-1 space-y-0.5 pl-3 font-mono text-micro">
               {failedList.slice(0, 8).map((s, idx) => (
                 <li key={`${s.name}-${idx}`}>
                   {s.name}: {s.status}
@@ -427,7 +427,7 @@ export const BatchScanWorkflowRender = createToolRenderer<
           <div className="overflow-x-auto rounded-xl border border-border/40 bg-card/60 p-2 shadow-sm">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">
+                <tr className="border-b border-border/40 text-micro uppercase text-muted-foreground">
                   <th className="p-2">{isVi ? "Cặp" : "Pair"}</th>
                   <th className="p-2">TF</th>
                   <th className="p-2">{isVi ? "Hướng" : "Bias"}</th>
@@ -450,7 +450,7 @@ export const BatchScanWorkflowRender = createToolRenderer<
                       <td className="p-2">
                         <span
                           className={cn(
-                            "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
+                            "px-1.5 py-0.5 rounded text-micro font-bold uppercase",
                             isBull && "bg-bull/15 text-bull border border-bull/30",
                             isBear && "bg-bear/15 text-bear border border-bear/30",
                             !isBull && !isBear && "bg-muted text-muted-foreground",
@@ -480,16 +480,16 @@ export const BatchScanWorkflowRender = createToolRenderer<
         )}
 
         {discarded.length > 0 && (
-          <div className="rounded-xl border border-border/30 bg-muted/10 p-2.5 space-y-1 text-[11px] text-muted-foreground">
-            <div className="font-semibold text-foreground text-[10px] uppercase">
-              {isVi ? "Các cặp bị loại bỏ:" : "Filtered Out:"}
+          <div className="rounded-xl border border-border/30 bg-muted/10 p-2.5 space-y-1 text-micro text-muted-foreground">
+            <div className="font-semibold text-foreground text-micro">
+              {isVi ? "Các cặp bị loại bỏ:" : "Filtered out:"}
             </div>
             {discarded.map((d, i) => (
               <div key={i} className="flex items-center justify-between">
                 <span>
                   <strong className="text-foreground">{d.symbol}</strong> ({d.timeframe.toUpperCase()}): {d.reason}
                 </span>
-                <span className="text-[10px] font-mono">{d.confluenceScore}%</span>
+                <span className="text-micro font-mono">{d.confluenceScore}%</span>
               </div>
             ))}
           </div>

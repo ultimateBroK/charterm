@@ -163,7 +163,7 @@ export const PaPanel = memo(function PaPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-semibold text-foreground">
-            {symbol} · {timeframe.toUpperCase()}
+            {symbol} {timeframe.toUpperCase()}
           </span>
           <span className={cn("rounded border px-1.5 py-0.5 text-[11px] font-medium", bMeta.cls)}>
             {bMeta.label} {swingPattern ? `(${swingPattern})` : ""}
@@ -188,38 +188,38 @@ export const PaPanel = memo(function PaPanel({
       {/* Candle PA + ATR + Nearest S/R summary strip (flat, hairline divided) */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border/50 pb-2.5 @[520px]/tool:grid-cols-4">
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground">ATR (14)</div>
+          <div className="text-micro text-muted-foreground">ATR (14)</div>
           <div className="mt-0.5 font-mono font-medium tabular-nums text-foreground">
             {fmt(atr?.value, decimals)}
             {atr?.pct != null ? (
-              <span className="ml-1 text-[10px] text-muted-foreground">({atr.pct.toFixed(2)}%)</span>
+              <span className="ml-1 text-micro text-muted-foreground">({atr.pct.toFixed(2)}%)</span>
             ) : null}
           </div>
         </div>
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground">{isVi ? "Nến hiện tại" : "Candle"}</div>
+          <div className="text-micro text-muted-foreground">{isVi ? "Nến hiện tại" : "Candle"}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-1 text-foreground">
             <span className="font-medium">{closeThirdLabel(candle?.closeThird, isVi)}</span>
             {candle?.relativeAtr != null ? (
-              <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+              <span className="font-mono text-micro text-muted-foreground tabular-nums">
                 {candle.relativeAtr.toFixed(1)}x ATR
               </span>
             ) : null}
             {candle?.isDisplacement ? (
-              <span className="rounded bg-primary/15 px-1 py-px text-[9px] font-semibold text-primary">
+              <span className="rounded bg-primary/15 px-1 py-px text-micro font-semibold text-primary">
                 {isVi ? "Xung lực" : "Disp"}
               </span>
             ) : null}
           </div>
         </div>
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground">{isVi ? "Hỗ trợ gần nhất" : "Nearest support"}</div>
+          <div className="text-micro text-muted-foreground">{isVi ? "Hỗ trợ gần nhất" : "Nearest support"}</div>
           <div className="mt-0.5 font-mono font-medium tabular-nums text-bull">
             {fmt(nearestLevels?.support ?? sr?.supports?.[0], decimals)}
           </div>
         </div>
         <div className="min-w-0">
-          <div className="text-[10px] text-muted-foreground">{isVi ? "Kháng cự gần nhất" : "Nearest resistance"}</div>
+          <div className="text-micro text-muted-foreground">{isVi ? "Kháng cự gần nhất" : "Nearest resistance"}</div>
           <div className="mt-0.5 font-mono font-medium tabular-nums text-bear">
             {fmt(nearestLevels?.resistance ?? sr?.resistances?.[0], decimals)}
           </div>
@@ -229,14 +229,14 @@ export const PaPanel = memo(function PaPanel({
       {/* Key S/R Zones Table */}
       {zones.length > 0 ? (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+          <div className="flex items-center justify-between text-micro font-medium text-muted-foreground">
             <span>{isVi ? "Vùng Hỗ trợ / Kháng cự (S/R)" : "Support & Resistance zones"}</span>
-            <span className="font-mono text-[10px] tabular-nums">{zones.length}</span>
+            <span className="font-mono text-micro tabular-nums">{zones.length}</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-[11px]">
+            <table className="w-full border-collapse text-left text-micro">
               <thead>
-                <tr className="border-b border-border/50 text-[10px] text-muted-foreground">
+                <tr className="border-b border-border/50 text-micro text-muted-foreground">
                   <th className="py-1 pr-2 font-medium">{isVi ? "Loại" : "Side"}</th>
                   <th className="py-1 px-2 font-medium">{isVi ? "Vùng giá" : "Zone"}</th>
                   <th className="py-1 px-2 text-right font-medium">{isVi ? "Chạm" : "Touches"}</th>
@@ -269,9 +269,9 @@ export const PaPanel = memo(function PaPanel({
                       </td>
                       <td className="py-1.5 pl-2">
                         {flags.length > 0 ? (
-                          <span className="text-muted-foreground">{flags.join(" · ")}</span>
+                          <span className="text-muted-foreground">{flags.join(", ")}</span>
                         ) : (
-                          <span className="text-muted-foreground/50">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )}
                       </td>
                     </tr>
@@ -289,8 +289,8 @@ export const PaPanel = memo(function PaPanel({
 
       {/* Compact Pivot Fib row */}
       {pivot && pivot.pivot != null ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/50 pt-2 font-mono text-[11px] tabular-nums">
-          <span className="font-sans text-[10px] font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/50 pt-2 font-mono text-micro tabular-nums">
+          <span className="font-sans text-micro font-medium text-muted-foreground">
             Pivot {pivot.anchor ? `(${pivot.anchor})` : ""}
           </span>
           <span className="text-bear">R2 {fmt(pivot.r2, decimals)}</span>
@@ -303,12 +303,12 @@ export const PaPanel = memo(function PaPanel({
 
       {/* Recent Swings */}
       {lastSwings.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-2 text-[11px]">
-          <span className="text-[10px] text-muted-foreground">{isVi ? "Swing gần:" : "Swings:"}</span>
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-2 text-micro">
+          <span className="text-micro text-muted-foreground">{isVi ? "Swing gần:" : "Swings:"}</span>
           {lastSwings.slice(-5).map((sw, idx) => (
             <span
               key={`${sw.label}-${idx}`}
-              className="inline-flex items-center gap-1 rounded bg-muted/40 px-1.5 py-0.5 font-mono tabular-nums text-[10px]"
+              className="inline-flex items-center gap-1 rounded bg-muted/40 px-1.5 py-0.5 font-mono tabular-nums text-micro"
             >
               <span className={sw.kind === "high" ? "text-bear" : "text-bull"}>{sw.label}</span>
               <span className="text-foreground/85">{fmt(sw.price, decimals)}</span>
@@ -321,16 +321,16 @@ export const PaPanel = memo(function PaPanel({
       {setup ? (
         <div
           className={cn(
-            "border-l-2 py-1 pl-3",
-            setup.direction?.toUpperCase() === "BUY" ? "border-bull" : "border-bear",
+            "rounded-lg border p-2.5",
+            setup.direction?.toUpperCase() === "BUY" ? "border-bull/35 bg-bull/5" : "border-bear/35 bg-bear/5",
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-foreground">
-              {setup.direction?.toUpperCase()} · {setupLabel(setup.setup, isVi)}
+              {setup.direction?.toUpperCase()} ({setupLabel(setup.setup, isVi)})
               {setup.grade ? (
-                <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">
-                  [{setup.grade}{setup.totalScore != null ? ` · ${setup.totalScore}/9` : ""}]
+                <span className="ml-1.5 font-mono text-micro text-muted-foreground">
+                  [{setup.grade}{setup.totalScore != null ? ` ${setup.totalScore}/9` : ""}]
                 </span>
               ) : null}
             </span>
@@ -432,7 +432,7 @@ export function paPlanBody(data: PaPlanFull, isVi: boolean) {
     <div className="min-w-0 space-y-2.5">
       {missing.length > 0 ? (
         <p className="text-xs text-warn [overflow-wrap:anywhere]">
-          {isVi ? "Thiếu dữ liệu" : "Unavailable"} · {missing.join(" · ")}
+          {isVi ? "Thiếu dữ liệu" : "Unavailable"}: {missing.join(", ")}
         </p>
       ) : null}
       {sections.length <= 1 ? (

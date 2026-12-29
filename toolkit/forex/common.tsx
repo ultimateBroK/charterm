@@ -193,7 +193,7 @@ export function ChartFromResult({ result }: { result: unknown }) {
       {snap ? <ForexSnapshot {...snap} /> : null}
       {paRaw?.swingBias ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 pb-2 text-[11px]">
-          <span className="text-[10px] font-medium text-muted-foreground">Swing</span>
+          <span className="text-micro font-medium text-muted-foreground">Swing</span>
           <span
             className={cn(
               "font-mono font-semibold",
@@ -208,7 +208,7 @@ export function ChartFromResult({ result }: { result: unknown }) {
             </span>
           ) : null}
           {paRaw.isDisplacement ? (
-            <span className="text-[10px] font-semibold text-primary">Displacement</span>
+            <span className="text-micro font-semibold text-primary">Displacement</span>
           ) : null}
         </div>
       ) : null}

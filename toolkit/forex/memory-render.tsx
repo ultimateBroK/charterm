@@ -6,8 +6,8 @@ import {
   CheckCircle2Icon,
   XCircleIcon,
   ClockIcon,
+  HistoryIcon,
   ShieldAlertIcon,
-  SparklesIcon,
   TrendingUpIcon,
   FlameIcon,
 } from "lucide-react";
@@ -58,7 +58,7 @@ export const TradeMemoryRender = createToolRenderer<
 >({
   title: ({ isVi, data, args }) => {
     const sym = (args?.symbol || data?.symbol || "FX").toUpperCase();
-    return isVi ? `Bộ nhớ giao dịch · ${sym}` : `Trade memory · ${sym}`;
+    return isVi ? `Bộ nhớ giao dịch (${sym})` : `Trade memory (${sym})`;
   },
   badge: ({ isVi, data }) => {
     if (data?.totalMemories != null) {
@@ -85,28 +85,28 @@ export const TradeMemoryRender = createToolRenderer<
         {data.kind === "trade_memory_overview" && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border/50 pb-2.5 sm:grid-cols-4">
             <div>
-              <span className="text-[10px] text-muted-foreground">{isVi ? "Tổng bản ghi" : "Total"}</span>
+              <span className="text-micro text-muted-foreground">{isVi ? "Tổng bản ghi" : "Total"}</span>
               <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                 {data.totalMemories ?? 0}
               </div>
             </div>
             <div>
-              <span className="text-[10px] text-muted-foreground">{isVi ? "Thắng / Thua" : "W / L"}</span>
+              <span className="text-micro text-muted-foreground">{isVi ? "Thắng / Thua" : "W / L"}</span>
               <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums">
                 <span className="text-bull">{data.winCount ?? 0}W</span>
-                <span className="mx-1 text-muted-foreground/50">/</span>
+                <span className="mx-1 text-muted-foreground">/</span>
                 <span className="text-bear">{data.lossCount ?? 0}L</span>
               </div>
             </div>
             <div>
-              <span className="text-[10px] text-muted-foreground">Win Rate</span>
+              <span className="text-micro text-muted-foreground">Win Rate</span>
               <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-primary">
                 {data.winRate != null ? `${data.winRate}%` : "—"}
               </div>
             </div>
             <div>
-              <span className="text-[10px] text-muted-foreground">{isVi ? "Phản tư" : "Learning"}</span>
-              <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-info">
+              <span className="text-micro text-muted-foreground">{isVi ? "Phản tư" : "Learning"}</span>
+              <div className="mt-1 flex items-center gap-1 text-micro font-medium text-info">
                 <BrainIcon className="size-3.5" /> Auto-Reflection
               </div>
             </div>
@@ -114,15 +114,15 @@ export const TradeMemoryRender = createToolRenderer<
         )}
 
         {data.kind === "trade_memory_recorded" && (
-          <p className="border-l-2 border-bull pl-2.5 text-[11px] text-foreground">
+          <p className="rounded-lg border border-bull/35 bg-bull/10 px-2.5 py-1.5 text-micro text-foreground">
             {isVi ? "Đã lưu thiết lập vào bộ nhớ giao dịch." : "Setup recorded to trade memory."}
           </p>
         )}
 
         {Array.isArray(data.memories) && data.memories.length > 0 && (
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-              <SparklesIcon className="size-3 text-warn" />
+            <div className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">
+              <HistoryIcon className="size-3 text-warn" />
               <span>{isVi ? "Bài học gần nhất" : "Recent lessons"}</span>
             </div>
             <div className="divide-y divide-border/40 border-y border-border/50">
@@ -134,32 +134,34 @@ export const TradeMemoryRender = createToolRenderer<
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isWin ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-bull">
+                          <span className="inline-flex items-center gap-1 text-micro font-semibold text-bull">
                             <CheckCircle2Icon className="size-3" /> WIN {m.pnlPips && m.pnlPips > 0 ? `+${m.pnlPips}p` : ""}
                           </span>
                         ) : isLoss ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-bear">
+                          <span className="inline-flex items-center gap-1 text-micro font-semibold text-bear">
                             <XCircleIcon className="size-3" /> LOSS {m.pnlPips != null ? `${m.pnlPips}p` : ""}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-warn">
+                          <span className="inline-flex items-center gap-1 text-micro font-semibold text-warn">
                             <ClockIcon className="size-3" /> PENDING
                           </span>
                         )}
                         <span className="font-semibold">{m.direction} {m.symbol}</span>
-                        <span className="font-mono text-[10px] uppercase text-muted-foreground">{m.timeframe}</span>
+                        <span className="font-mono text-micro uppercase text-muted-foreground">{m.timeframe}</span>
                       </div>
-                      <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                        E {m.entryPrice} · SL {m.stopLoss} · TP {m.takeProfit}
+                      <span className="flex flex-wrap items-center gap-x-2 font-mono text-micro tabular-nums text-muted-foreground">
+                        <span>E {m.entryPrice}</span>
+                        <span>SL {m.stopLoss}</span>
+                        <span>TP {m.takeProfit}</span>
                       </span>
                     </div>
                     {m.lesson ? (
-                      <p className="border-l-2 border-primary/50 pl-2 text-[11px] text-foreground/90">
+                      <p className="text-micro text-foreground/90">
                         {isVi ? "Bài học: " : "Lesson: "}
                         {m.lesson}
                       </p>
                     ) : m.setupReason ? (
-                      <p className="pl-2 text-[11px] text-muted-foreground">
+                      <p className="text-micro text-muted-foreground">
                         {isVi ? "Lý do: " : "Reason: "}
                         {m.setupReason}
                       </p>
@@ -173,7 +175,7 @@ export const TradeMemoryRender = createToolRenderer<
 
         {Array.isArray(data.patterns) && data.patterns.length > 0 && (
           <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-micro font-medium text-muted-foreground">
               <TrendingUpIcon className="size-3 text-info" />
               <span>{isVi ? "Xác suất mẫu hình theo phiên" : "Session pattern probabilities"}</span>
             </div>
@@ -182,11 +184,11 @@ export const TradeMemoryRender = createToolRenderer<
                 <div key={p.patternId} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <div>
                     <div className="font-medium text-foreground">{p.name}</div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {p.session} · {p.sessionTimeUtc7}
+                    <div className="text-micro text-muted-foreground">
+                      {p.session} ({p.sessionTimeUtc7})
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center gap-3 font-mono text-micro tabular-nums">
                     <span className="font-semibold text-bull">WR {p.winRate}%</span>
                     <span className="text-muted-foreground">1:{p.avgRr}</span>
                     <span className="text-info">+{p.expectancy}R</span>
@@ -198,25 +200,25 @@ export const TradeMemoryRender = createToolRenderer<
         )}
 
         {data.profile && (
-          <div className="space-y-1.5 border-l-2 border-warn pl-3">
+          <div className="space-y-1.5 rounded-lg border border-border/60 p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-semibold text-foreground">
                 <FlameIcon className="size-3.5 text-warn" />
-                {data.profile.symbol} · {data.profile.name}
+                {data.profile.symbol} ({data.profile.name})
               </span>
-              <span className="font-mono text-[10px] text-warn tabular-nums">
+              <span className="font-mono text-micro text-warn tabular-nums">
                 {isVi ? "Đệm SL ≥" : "SL buffer ≥"} {data.profile.minSlBufferPips}p
               </span>
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-micro leading-relaxed text-muted-foreground">
               {data.profile.personalityRules}
             </p>
             {Array.isArray(data.profile.knownTraps) && data.profile.knownTraps.length > 0 && (
               <div className="space-y-0.5 pt-1">
-                <span className="flex items-center gap-1 text-[10px] font-medium text-bear">
+                <span className="flex items-center gap-1 text-micro font-medium text-bear">
                   <ShieldAlertIcon className="size-3" /> {isVi ? "Cạm bẫy cần tránh" : "Known traps"}
                 </span>
-                <ul className="list-inside list-disc text-[10px] text-muted-foreground">
+                <ul className="list-inside list-disc text-micro text-muted-foreground">
                   {data.profile.knownTraps.map((trap, idx) => (
                     <li key={idx}>{trap}</li>
                   ))}

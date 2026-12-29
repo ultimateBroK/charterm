@@ -93,7 +93,7 @@ export const ProprAccountRender = createToolRenderer<
 >({
   title: ({ isVi, data }) => {
     const label = data?.selectedAccount?.label ?? "Propr Prop Firm";
-    return isVi ? `Soi Tài Khoản Quỹ ${label}` : `Propr Account Inspector · ${label}`;
+    return isVi ? `Soi Tài Khoản Quỹ ${label}` : `Propr Account Inspector (${label})`;
   },
   badge: ({ data }) => {
     const tone = data?.risk?.statusTone;
@@ -144,11 +144,12 @@ export const ProprAccountRender = createToolRenderer<
             />
             <div>
               <div className="font-semibold text-foreground">
-                {sel.label} · {sel.phaseName ?? sel.kind}
+                {sel.label} ({sel.phaseName ?? sel.kind})
               </div>
-              <div className="text-[11px] text-muted-foreground">
-                {data.env?.toUpperCase()} · {sel.drawdownType.toUpperCase()} DD ·{" "}
-                {isVi ? "Tài khoản" : "Accounts"}: {accounts.length}
+              <div className="flex flex-wrap items-center gap-x-2 text-micro text-muted-foreground">
+                <span>{data.env?.toUpperCase()}</span>
+                <span>{sel.drawdownType.toUpperCase()} DD</span>
+                <span>{isVi ? "Tài khoản" : "Accounts"}: {accounts.length}</span>
               </div>
             </div>
           </div>
@@ -171,15 +172,15 @@ export const ProprAccountRender = createToolRenderer<
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border/50 pb-2.5 sm:grid-cols-4">
           <div>
-            <div className="text-[10px] text-muted-foreground">Balance</div>
+            <div className="text-micro text-muted-foreground">Balance</div>
             <div className="text-sm font-semibold tabular-nums text-foreground">${risk.balance.toFixed(2)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-muted-foreground">Equity</div>
+            <div className="text-micro text-muted-foreground">Equity</div>
             <div className="text-sm font-semibold tabular-nums text-foreground">${risk.equity.toFixed(2)}</div>
           </div>
           <div>
-            <div className="text-[10px] text-muted-foreground">Unrealized PnL</div>
+            <div className="text-micro text-muted-foreground">Unrealized PnL</div>
             <div
               className={cn(
                 "text-sm font-semibold tabular-nums",
@@ -190,7 +191,7 @@ export const ProprAccountRender = createToolRenderer<
             </div>
           </div>
           <div>
-            <div className="text-[10px] text-muted-foreground">
+            <div className="text-micro text-muted-foreground">
               {risk.profitTargetEquity != null ? "Profit Target" : "Available"}
             </div>
             <div className="text-sm font-semibold tabular-nums text-info">
@@ -247,7 +248,7 @@ export const ProprAccountRender = createToolRenderer<
           <div className={cn("overflow-x-auto rounded-xl p-2", FROSTED_PANEL_CARD)}>
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">
+                <tr className="border-b border-border/40 text-micro uppercase text-muted-foreground">
                   <th className="p-1.5">Asset</th>
                   <th className="p-1.5">Side</th>
                   <th className="p-1.5">Qty</th>
@@ -264,7 +265,7 @@ export const ProprAccountRender = createToolRenderer<
                     <td className="p-1.5">
                       <span
                         className={cn(
-                          "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
+                          "px-1.5 py-0.5 rounded text-micro font-bold uppercase",
                           p.positionSide === "long"
                             ? "bg-bull/15 text-bull"
                             : "bg-bear/15 text-bear",
@@ -304,12 +305,15 @@ export const ProprAccountRender = createToolRenderer<
               {isVi ? "Lệnh chờ" : "Open orders"}: <strong className="text-foreground">{orders.length}</strong>
             </span>
             {ts && (
-              <span>
-                {isVi ? "Đã đóng" : "Closed"}: <strong className="text-foreground">{ts.closedCount}</strong> · WR{" "}
-                <strong className="text-foreground">{ts.winRate}%</strong> · Realized{" "}
-                <strong className={ts.totalRealizedPnl >= 0 ? "text-bull" : "text-bear"}>
-                  ${ts.totalRealizedPnl.toFixed(2)}
-                </strong>
+              <span className="flex flex-wrap items-center gap-x-2">
+                <span>{isVi ? "Đã đóng" : "Closed"}: <strong className="text-foreground">{ts.closedCount}</strong></span>
+                <span>WR <strong className="text-foreground">{ts.winRate}%</strong></span>
+                <span>
+                  Realized{" "}
+                  <strong className={ts.totalRealizedPnl >= 0 ? "text-bull" : "text-bear"}>
+                    ${ts.totalRealizedPnl.toFixed(2)}
+                  </strong>
+                </span>
               </span>
             )}
           </div>

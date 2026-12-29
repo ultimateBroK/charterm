@@ -27,8 +27,8 @@ export type CalendarPanelProps = {
   cached?: boolean;
   className?: string;
   /**
-   * table — desk research columns (Actual / Forecast / Previous)
-   * compact — chat tool card with 3 labeled metric cells
+   * table: desk research columns (Actual / Forecast / Previous)
+   * compact: chat tool card with 3 labeled metric cells
    */
   variant?: "table" | "compact";
   maxHeightClassName?: string;
@@ -56,7 +56,7 @@ function formatWhenDual(iso: string) {
   return (
     <span className="block text-primary font-mono tabular-nums">
       {p.utc7}{" "}
-      <span className="text-muted-foreground/70">{LABEL_UTC7}</span>
+      <span className="text-muted-foreground">{LABEL_UTC7}</span>
     </span>
   );
 }
@@ -64,9 +64,9 @@ function formatWhenDual(iso: string) {
 function formatTimeShortDual(iso: string) {
   const p = formatEventTimeShortPair(iso);
   return (
-    <span className="block font-mono text-[11px] leading-tight tabular-nums text-primary">
+    <span className="block font-mono text-micro leading-tight tabular-nums text-primary">
       {p.utc7}{" "}
-      <span className="text-[10px] tracking-wide text-muted-foreground">
+      <span className="text-micro text-muted-foreground">
         {LABEL_UTC7}
       </span>
     </span>
@@ -98,14 +98,14 @@ function MetricCell({
           : "border-border/40 bg-muted/20",
       )}
     >
-      <div className="text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
+      <div className="text-micro font-medium text-muted-foreground">
         {label}
       </div>
       <div
         className={cn(
           "mt-0.5 font-mono text-xs tabular-nums",
           empty
-            ? "text-muted-foreground/70"
+            ? "text-muted-foreground"
             : emphasis
               ? "font-semibold text-primary"
               : "text-foreground/90",
@@ -128,29 +128,20 @@ function HeaderBar({
 >) {
   const { t } = useI18n();
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-2 px-0.5 text-[11px] text-muted-foreground">
+    <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-0.5 text-micro text-muted-foreground">
       <span className="font-medium text-foreground">{t.calendar.panelTitle}</span>
       {highImpactCount != null ? (
-        <>
-          <span className="opacity-40">·</span>
-          <span className="text-bear">
-            {t.calendar.highCount.replace("{n}", String(highImpactCount))}
-          </span>
-        </>
+        <span className="text-bear">
+          {t.calendar.highCount.replace("{n}", String(highImpactCount))}
+        </span>
       ) : null}
       {from && to ? (
-        <>
-          <span className="opacity-40">·</span>
-          <span>
-            {from.slice(0, 10)} → {to.slice(0, 10)}
-          </span>
-        </>
+        <span>
+          {from.slice(0, 10)} → {to.slice(0, 10)}
+        </span>
       ) : null}
       {cached ? (
-        <>
-          <span className="opacity-40">·</span>
-          <span className="text-primary">{t.snapshot.cache}</span>
-        </>
+        <span className="text-primary">{t.snapshot.cache}</span>
       ) : null}
     </div>
   );
@@ -196,20 +187,20 @@ function CompactList({
             <div className="flex flex-wrap items-start gap-1.5">
               <span
                 className={cn(
-                  "shrink-0 rounded border px-1.5 py-px text-[9px] font-semibold tracking-wide uppercase",
+                  "shrink-0 rounded border px-1.5 py-px text-micro font-semibold uppercase",
                   impactClass(e.impact),
                 )}
               >
                 {e.impact}
               </span>
-              <span className="w-8 shrink-0 text-[11px] font-semibold text-foreground">
+              <span className="w-8 shrink-0 text-micro font-semibold text-foreground">
                 {e.currency}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[12px] font-medium leading-snug text-foreground/90">
+                <div className="truncate text-xs font-medium leading-snug text-foreground/90">
                   {e.title}
                 </div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-micro text-muted-foreground">
                   {formatWhenDual(e.at)}
                 </div>
               </div>
@@ -253,7 +244,7 @@ function TableView({
       >
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <thead className="glass-nav sticky top-0 z-[1]">
-            <tr className="border-b border-border/50 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            <tr className="border-b border-border/50 text-micro font-medium text-muted-foreground">
               <th className="px-2 py-2.5 font-medium">
                 {t.calendar.colTime} ({LABEL_UTC7})
               </th>
@@ -290,7 +281,7 @@ function TableView({
                   <td className="px-2 py-2.5">
                     <span
                       className={cn(
-                        "inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+                        "inline-block rounded border px-1.5 py-0.5 text-micro font-semibold uppercase",
                         impactClass(e.impact),
                       )}
                     >
@@ -364,7 +355,7 @@ function EmptyCalendarMessage() {
 }
 
 /**
- * Economic calendar panel — desk table or compact chat card.
+ * Economic calendar panel: desk table or compact chat card.
  * Actual / Forecast / Previous always labeled (never only a/f/p).
  */
 export const CalendarPanel = memo(function CalendarPanel({

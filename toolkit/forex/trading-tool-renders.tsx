@@ -89,17 +89,22 @@ export const RiskExposureRender = createToolRenderer<
             {riskLevel === "WARNING" && <AlertTriangleIcon className="size-5 text-warn shrink-0" />}
             {riskLevel === "CRITICAL" && <ShieldAlertIcon className="size-5 text-bear shrink-0" />}
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider">
+              <div className="text-xs font-bold">
                 {isVi
                   ? riskLevel === "HEALTHY"
-                    ? "Tài khoản An toàn"
+                    ? "Tài khoản an toàn"
                     : riskLevel === "WARNING"
-                    ? "Cảnh báo Rủi ro"
-                    : "Rủi ro Nguy hiểm!"
-                  : `Account Status: ${riskLevel}`}
+                    ? "Cảnh báo rủi ro"
+                    : "Rủi ro nguy hiểm"
+                  : `Account status: ${riskLevel}`}
               </div>
-              <div className="text-[11px] text-foreground/80">
-                {acc ? `Balance: $${(acc.balance ?? 0).toLocaleString()} · Equity: $${(acc.equity ?? 0).toLocaleString()}` : ""}
+              <div className="flex flex-wrap items-center gap-x-2 text-micro text-foreground/80">
+                {acc ? (
+                  <>
+                    <span>Balance: ${(acc.balance ?? 0).toLocaleString()}</span>
+                    <span>Equity: ${(acc.equity ?? 0).toLocaleString()}</span>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>
@@ -116,28 +121,28 @@ export const RiskExposureRender = createToolRenderer<
         {acc && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Margin Level</div>
+              <div className="text-micro text-muted-foreground font-semibold">Margin Level</div>
               <div className={cn("text-base font-extrabold tabular-nums", (acc.marginLevel ?? 0) < 150 ? "text-bear" : (acc.marginLevel ?? 0) < 300 ? "text-warn" : "text-bull")}>
                 {(acc.marginLevel ?? 0) > 0 ? `${(acc.marginLevel ?? 0).toFixed(1)}%` : "N/A"}
               </div>
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Floating PnL</div>
+              <div className="text-micro text-muted-foreground font-semibold">Floating PnL</div>
               <div className={cn("text-base font-extrabold tabular-nums", (acc.floatingProfit ?? 0) >= 0 ? "text-bull" : "text-bear")}>
                 {(acc.floatingProfit ?? 0) >= 0 ? "+" : ""}${(acc.floatingProfit ?? 0).toFixed(2)}
               </div>
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Tổng Lot Đang Mở</div>
+              <div className="text-micro text-muted-foreground font-semibold">Tổng Lot Đang Mở</div>
               <div className="text-base font-extrabold tabular-nums text-foreground">
                 {(res.totalOpenLots ?? 0).toFixed(2)} Lot ({res.totalOpenPositions ?? 0} lệnh)
               </div>
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Drawdown (%)</div>
+              <div className="text-micro text-muted-foreground font-semibold">Drawdown (%)</div>
               <div className={cn("text-base font-extrabold tabular-nums", Math.abs(res.floatingDdPercent ?? 0) > 10 ? "text-bear" : "text-foreground")}>
                 {res.floatingDdPercent ?? 0}%
               </div>
@@ -157,8 +162,8 @@ export const RiskExposureRender = createToolRenderer<
                   <div key={s.symbol} className={cn("flex items-center justify-between rounded-md px-3 py-1.5 text-xs", FROSTED_PANEL_SUBCARD)}>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-foreground">{s.symbol}</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        ({s.count ?? 0} lệnh · {s.totalLots ?? 0} Lot)
+                      <span className="text-micro text-muted-foreground">
+                        ({s.count ?? 0} lệnh, {s.totalLots ?? 0} Lot)
                       </span>
                     </div>
                     <div className={cn("font-semibold tabular-nums", isPos ? "text-bull" : "text-bear")}>
@@ -177,7 +182,7 @@ export const RiskExposureRender = createToolRenderer<
             <div className="text-xs font-semibold text-muted-foreground">Chi tiết các vị thế đang mở ({positions.length})</div>
             <div className={cn("overflow-x-auto rounded-lg", FROSTED_PANEL_CARD)}>
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-border/60 bg-muted/50 text-[10px] uppercase text-muted-foreground font-semibold">
+                <thead className="border-b border-border/60 bg-muted/50 text-micro text-muted-foreground font-semibold">
                   <tr>
                     <th className="py-2 px-3">Ticket</th>
                     <th className="py-2 px-2">Cặp</th>
@@ -194,12 +199,12 @@ export const RiskExposureRender = createToolRenderer<
                     const isPos = prof >= 0;
                     return (
                       <tr key={p.ticket} className="hover:bg-muted/30 transition-colors">
-                        <td className="py-2 px-3 font-mono text-[11px] text-muted-foreground">#{p.ticket}</td>
+                        <td className="py-2 px-3 font-mono text-micro text-muted-foreground">#{p.ticket}</td>
                         <td className="py-2 px-2 font-bold text-foreground">{p.symbol}</td>
                         <td className="py-2 px-2">
                           <span
                             className={cn(
-                              "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
+                              "inline-flex items-center px-1.5 py-0.5 rounded text-micro font-bold uppercase",
                               p.type === "BUY" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
                             )}
                           >
@@ -207,8 +212,8 @@ export const RiskExposureRender = createToolRenderer<
                           </span>
                         </td>
                         <td className="py-2 px-2 text-right font-medium tabular-nums">{p.volume} Lot</td>
-                        <td className="py-2 px-2 text-right font-mono text-[11px] tabular-nums">{p.openPrice}</td>
-                        <td className="py-2 px-2 text-right font-mono text-[10px] text-muted-foreground tabular-nums">
+                        <td className="py-2 px-2 text-right font-mono text-micro tabular-nums">{p.openPrice}</td>
+                        <td className="py-2 px-2 text-right font-mono text-micro text-muted-foreground tabular-nums">
                           {(p.sl ?? 0) > 0 ? p.sl : "—"} / {(p.tp ?? 0) > 0 ? p.tp : "—"}
                         </td>
                         <td className={cn("py-2 px-3 text-right font-bold tabular-nums", isPos ? "text-bull" : "text-bear")}>
@@ -285,7 +290,7 @@ export const CalculatePositionSizeRender = createToolRenderer<
       ? "Khối lượng lệnh"
       : "Position size";
     if (data?.scenarios && data.scenarios.length > 1 && sym) {
-      return `${base} · ${sym}`;
+      return `${base}: ${sym}`;
     }
     const dir =
       data?.direction ||
@@ -294,7 +299,7 @@ export const CalculatePositionSizeRender = createToolRenderer<
           ? "BUY"
           : "SELL"
         : "");
-    return sym ? `${base} · ${sym}${dir ? ` ${dir}` : ""}` : base;
+    return sym ? `${base}: ${sym}${dir ? ` ${dir}` : ""}` : base;
   },
   badge: ({ isVi, data }) => {
     if (data?.scenarios && data.scenarios.length > 1) {
@@ -327,10 +332,10 @@ export const CalculatePositionSizeRender = createToolRenderer<
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={cn("text-[11px] font-bold uppercase tracking-wider", isSell ? "text-bear" : "text-bull")}>
-                      {sc.label || sc.direction} · {res.symbol || "—"}
+                    <span className={cn("text-micro font-bold", isSell ? "text-bear" : "text-bull")}>
+                      {sc.label || sc.direction} ({res.symbol || "—"})
                     </span>
-                    <Badge variant={isSell ? "destructive" : "success"} size="sm" className="font-mono text-[10px]">
+                    <Badge variant={isSell ? "destructive" : "success"} size="sm" className="font-mono text-micro">
                       {sc.distancePips} pips
                     </Badge>
                   </div>
@@ -340,9 +345,12 @@ export const CalculatePositionSizeRender = createToolRenderer<
                     </span>
                     <span className="text-xs font-semibold text-muted-foreground">Lot</span>
                   </div>
-                  <div className="text-[11px] text-muted-foreground font-mono tabular-nums">
-                    {sc.entryPrice} → {sc.slPrice} · {isVi ? "Rủi ro" : "Risk"}:{" "}
-                    <strong className="text-foreground">-${sc.actualRiskUsd.toFixed(2)}</strong> ({sc.actualRiskPercent.toFixed(2)}%)
+                  <div className="flex flex-wrap items-center gap-x-2 text-micro text-muted-foreground font-mono tabular-nums">
+                    <span>{sc.entryPrice} → {sc.slPrice}</span>
+                    <span>
+                      {isVi ? "Rủi ro" : "Risk"}:{" "}
+                      <strong className="text-foreground">-${sc.actualRiskUsd.toFixed(2)}</strong> ({sc.actualRiskPercent.toFixed(2)}%)
+                    </span>
                   </div>
                 </div>
               );
@@ -363,8 +371,8 @@ export const CalculatePositionSizeRender = createToolRenderer<
         {/* Recommended Lot Size Highlight Hero */}
         <div className="rounded-xl border border-bull/35 bg-bull/[0.08] p-4 flex items-center justify-between shadow-xs">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-bull">
-              {isVi ? "Khối lượng lệnh đề xuất" : "Recommended Position Size"}
+            <div className="text-micro font-bold text-bull">
+              {isVi ? "Khối lượng lệnh đề xuất" : "Recommended position size"}
             </div>
             <div className="text-3xl font-black tabular-nums text-foreground tracking-tight flex items-baseline gap-1.5 mt-0.5">
               <span className="text-bull">
@@ -386,19 +394,19 @@ export const CalculatePositionSizeRender = createToolRenderer<
         {/* Risk Detail Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-            <div className="text-[10px] text-muted-foreground uppercase font-semibold">Sản phẩm</div>
+            <div className="text-micro text-muted-foreground font-semibold">Sản phẩm</div>
             <div className="text-sm font-bold text-foreground">{res.symbol || "—"}</div>
           </div>
           <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-            <div className="text-[10px] text-muted-foreground uppercase font-semibold">Khoảng SL (Pips)</div>
+            <div className="text-micro text-muted-foreground font-semibold">Khoảng SL (Pips)</div>
             <div className="text-sm font-bold tabular-nums text-foreground">{res.distancePips ?? 0} pips</div>
           </div>
           <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-            <div className="text-[10px] text-muted-foreground uppercase font-semibold">Rủi ro / 1 Lot</div>
+            <div className="text-micro text-muted-foreground font-semibold">Rủi ro / 1 Lot</div>
             <div className="text-sm font-bold tabular-nums text-foreground">${(res.lossPerLot ?? 0).toLocaleString()}</div>
           </div>
           <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-            <div className="text-[10px] text-muted-foreground uppercase font-semibold">Mức lỗ tối đa</div>
+            <div className="text-micro text-muted-foreground font-semibold">Mức lỗ tối đa</div>
             <div className="text-sm font-bold tabular-nums text-bear">-${(res.targetRiskDollars ?? 0).toFixed(2)}</div>
           </div>
         </div>
@@ -466,17 +474,17 @@ export const TradeAnalyticsRender = createToolRenderer<
         {/* PnL & Winrate Banner */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div className={cn("rounded-xl border p-3 flex flex-col justify-between", isProfitable ? "border-bull/30 bg-bull/10" : "border-bear/30 bg-bear/10")}>
-            <div className="text-[10px] uppercase font-bold text-muted-foreground">Tổng Lợi Nhuận (Net PnL)</div>
+            <div className="text-micro font-bold text-muted-foreground">Tổng Lợi Nhuận (Net PnL)</div>
             <div className={cn("text-2xl font-black tabular-nums mt-1", isProfitable ? "text-bull" : "text-bear")}>
               {isProfitable ? "+" : ""}${totalPnl.toFixed(2)}
             </div>
-            <div className="text-[10px] text-muted-foreground mt-1">
+            <div className="text-micro text-muted-foreground mt-1">
               Đã chốt trên {st?.totalTrades ?? res?.totalTrades ?? 0} giao dịch
             </div>
           </div>
 
           <div className={cn("rounded-xl p-3 flex flex-col justify-between", FROSTED_PANEL_CARD)}>
-            <div className="text-[10px] uppercase font-bold text-muted-foreground">Tỷ Lệ Thắng (Win Rate)</div>
+            <div className="text-micro font-bold text-muted-foreground">Tỷ Lệ Thắng (Win Rate)</div>
             <div className="text-2xl font-black tabular-nums text-foreground mt-1 flex items-baseline gap-1">
               <span>{winRate.toFixed(1)}%</span>
               <span className="text-xs font-normal text-muted-foreground">
@@ -491,12 +499,13 @@ export const TradeAnalyticsRender = createToolRenderer<
           </div>
 
           <div className={cn("rounded-xl p-3 flex flex-col justify-between", FROSTED_PANEL_CARD)}>
-            <div className="text-[10px] uppercase font-bold text-muted-foreground">Profit Factor</div>
+            <div className="text-micro font-bold text-muted-foreground">Profit Factor</div>
             <div className="text-2xl font-black tabular-nums text-foreground mt-1">
               {st?.profitFactor && st.profitFactor > 0 ? st.profitFactor.toFixed(2) : "—"}
             </div>
-            <div className="text-[10px] text-muted-foreground mt-1">
-              Tổng thắng: <strong className="text-bull">+${(st?.grossProfit ?? 0).toFixed(0)}</strong> · Lỗ: <strong className="text-bear">-${Math.abs(st?.grossLoss ?? 0).toFixed(0)}</strong>
+            <div className="flex flex-wrap items-center gap-x-2 text-micro text-muted-foreground mt-1">
+              <span>Tổng thắng: <strong className="text-bull">+${(st?.grossProfit ?? 0).toFixed(0)}</strong></span>
+              <span>Lỗ: <strong className="text-bear">-${Math.abs(st?.grossLoss ?? 0).toFixed(0)}</strong></span>
             </div>
           </div>
         </div>
@@ -511,25 +520,25 @@ export const TradeAnalyticsRender = createToolRenderer<
           return (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
-                <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thắng TB</div>
+                <div className="text-micro text-muted-foreground font-semibold">Lệnh thắng TB</div>
                 <div className="font-bold text-bull tabular-nums">+${(st.avgWin ?? 0).toFixed(2)}</div>
               </div>
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
-                <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thua TB</div>
+                <div className="text-micro text-muted-foreground font-semibold">Lệnh thua TB</div>
                 <div className="font-bold text-bear tabular-nums">-${Math.abs(st.avgLoss ?? 0).toFixed(2)}</div>
               </div>
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
-                <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thắng lớn nhất</div>
+                <div className="text-micro text-muted-foreground font-semibold">Lệnh thắng lớn nhất</div>
                 <div className="font-bold text-bull tabular-nums">
                   +${bestVal.toFixed(2)}
-                  {bestSym ? <span className="text-[9px] font-normal text-muted-foreground ml-1">({bestSym})</span> : null}
+                  {bestSym ? <span className="text-micro font-normal text-muted-foreground ml-1">({bestSym})</span> : null}
                 </div>
               </div>
               <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
-                <div className="text-[10px] text-muted-foreground font-semibold">Lệnh thua lớn nhất</div>
+                <div className="text-micro text-muted-foreground font-semibold">Lệnh thua lớn nhất</div>
                 <div className="font-bold text-bear tabular-nums">
                   -${Math.abs(worstVal).toFixed(2)}
-                  {worstSym ? <span className="text-[9px] font-normal text-muted-foreground ml-1">({worstSym})</span> : null}
+                  {worstSym ? <span className="text-micro font-normal text-muted-foreground ml-1">({worstSym})</span> : null}
                 </div>
               </div>
             </div>
@@ -550,7 +559,7 @@ export const TradeAnalyticsRender = createToolRenderer<
                   <div key={sb.symbol} className={cn("flex items-center justify-between rounded-md px-3 py-1.5 text-xs", FROSTED_PANEL_SUBCARD)}>
                     <div>
                       <span className="font-bold text-foreground">{sb.symbol}</span>
-                      <span className="text-[10px] text-muted-foreground ml-1.5">({tradeCount} lệnh · Win {winRatio})</span>
+                      <span className="text-micro text-muted-foreground ml-1.5">({tradeCount} lệnh, Win {winRatio})</span>
                     </div>
                     <div className={cn("font-semibold tabular-nums", isPos ? "text-bull" : "text-bear")}>
                       {isPos ? "+" : ""}${pnl.toFixed(2)}
@@ -613,9 +622,10 @@ export const ExportTradeJournalRender = createToolRenderer<
         {/* Header Summary */}
         <div className={cn("flex items-center justify-between rounded-xl p-3", FROSTED_PANEL_CARD)}>
           <div>
-            <div className="text-[10px] text-muted-foreground uppercase font-bold">Tổng kết Nhật ký ({res.period || "Kỳ"})</div>
-            <div className="text-sm font-semibold text-foreground mt-0.5">
-              Đã ghi nhận <strong className="text-primary">{totalTrades}</strong> giao dịch · Winrate: <strong className="text-bull">{res.winRate ?? 0}%</strong>
+            <div className="text-micro text-muted-foreground font-bold">Tổng kết Nhật ký ({res.period || "Kỳ"})</div>
+            <div className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground mt-0.5">
+              <span>Đã ghi nhận <strong className="text-primary">{totalTrades}</strong> giao dịch</span>
+              <span>Winrate: <strong className="text-bull">{res.winRate ?? 0}%</strong></span>
             </div>
           </div>
           <div className={cn("text-lg font-black tabular-nums", isProfitable ? "text-bull" : "text-bear")}>
@@ -627,7 +637,7 @@ export const ExportTradeJournalRender = createToolRenderer<
         {trades.length > 0 && (
           <div className={cn("overflow-x-auto rounded-lg", FROSTED_PANEL_CARD)}>
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border/60 bg-muted/50 text-[10px] uppercase text-muted-foreground font-semibold">
+              <thead className="border-b border-border/60 bg-muted/50 text-micro text-muted-foreground font-semibold">
                 <tr>
                   <th className="py-2 px-3">Ticket</th>
                   <th className="py-2 px-2">Cặp</th>
@@ -644,12 +654,12 @@ export const ExportTradeJournalRender = createToolRenderer<
                   const isPos = prof >= 0;
                   return (
                     <tr key={t.ticket} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-2 px-3 font-mono text-[11px] text-muted-foreground">#{t.ticket}</td>
+                      <td className="py-2 px-3 font-mono text-micro text-muted-foreground">#{t.ticket}</td>
                       <td className="py-2 px-2 font-bold text-foreground">{t.symbol}</td>
                       <td className="py-2 px-2">
                         <span
                           className={cn(
-                            "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
+                            "inline-flex items-center px-1.5 py-0.5 rounded text-micro font-bold uppercase",
                             t.type === "BUY" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
                           )}
                         >
@@ -787,7 +797,7 @@ export const EvaluatePlanRender = createToolRenderer<
             {isSlHit && <XCircleIcon className="size-6 text-bear shrink-0" />}
             {isOpen && <ClockIcon className="size-6 text-info shrink-0" />}
             <div>
-              <div className="text-sm font-bold uppercase tracking-wider">
+              <div className="text-sm font-bold">
                 {isTpHit
                   ? isVi
                     ? "Đã Chạm Take Profit (TP Hit)"
@@ -800,10 +810,11 @@ export const EvaluatePlanRender = createToolRenderer<
                   ? "Kế Hoạch Đang Chạy (Running)"
                   : "Position Running"}
               </div>
-              <div className="text-xs text-foreground/80 mt-0.5">
-                {res.symbol?.toUpperCase()} {res.timeframe ? `· ${res.timeframe.toUpperCase()}` : ""}{" "}
-                {pos?.currentPrice != null ? `· Giá hiện tại: ${pos.currentPrice}` : ""}
-                {pos?.hitPrice != null ? ` (Chạm tại: ${pos.hitPrice})` : ""}
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-foreground/80 mt-0.5">
+                {res.symbol ? <span>{res.symbol.toUpperCase()}</span> : null}
+                {res.timeframe ? <span>{res.timeframe.toUpperCase()}</span> : null}
+                {pos?.currentPrice != null ? <span>Giá hiện tại: {pos.currentPrice}</span> : null}
+                {pos?.hitPrice != null ? <span>(Chạm tại: {pos.hitPrice})</span> : null}
               </div>
             </div>
           </div>
@@ -819,12 +830,12 @@ export const EvaluatePlanRender = createToolRenderer<
         {pos && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Giá Hiện Tại</div>
+              <div className="text-micro text-muted-foreground font-semibold">Giá Hiện Tại</div>
               <div className="text-sm font-bold tabular-nums text-foreground mt-0.5">{pos.currentPrice}</div>
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">PnL Tạm Tính</div>
+              <div className="text-micro text-muted-foreground font-semibold">PnL Tạm Tính</div>
               <div
                 className={cn(
                   "text-sm font-bold tabular-nums mt-0.5",
@@ -836,7 +847,7 @@ export const EvaluatePlanRender = createToolRenderer<
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Cực Trị High / Low</div>
+              <div className="text-micro text-muted-foreground font-semibold">Cực Trị High / Low</div>
               <div className="text-xs font-bold tabular-nums text-foreground mt-0.5">
                 <span className="text-bull font-mono">{pos.highestHigh}</span> /{" "}
                 <span className="text-bear font-mono">{pos.lowestLow}</span>
@@ -844,7 +855,7 @@ export const EvaluatePlanRender = createToolRenderer<
             </div>
 
             <div className={cn("rounded-lg p-2.5", FROSTED_PANEL_SUBCARD)}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Cách TP / SL</div>
+              <div className="text-micro text-muted-foreground font-semibold">Cách TP / SL</div>
               <div className="text-xs font-medium tabular-nums text-muted-foreground mt-0.5">
                 {pos.distanceToTpPips != null ? `${pos.distanceToTpPips}p to TP` : "—"} /{" "}
                 {pos.distanceToSlPips != null ? `${pos.distanceToSlPips}p to SL` : "—"}
@@ -880,7 +891,7 @@ export const EvaluatePlanRender = createToolRenderer<
                     )}
                   >
                     {p.name}
-                    <span className="opacity-70 text-[9px]">({p.strength})</span>
+                    <span className="opacity-75 text-micro">({p.strength})</span>
                   </span>
                 ))}
               </div>
