@@ -248,6 +248,6 @@ export function correlationModelBrief(m: CorrelationMatrix): string {
         ? `${p.a}/${p.b}=n/a`
         : `${p.a}/${p.b}=${p.pearson}`,
     )
-    .join(" · ");
+    .join(", ");
   return `Correlation ${m.symbols.join(",")} n=${m.alignedBars} | ${top}`;
 }

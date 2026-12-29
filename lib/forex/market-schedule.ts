@@ -142,7 +142,7 @@ export interface MarketBreakBox {
   labelAlign?: "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "center";
 }
 
-// ── HOLIDAY CALENDARS (2026–2027) ──────────────────────────────────────────
+// Holiday calendars (2026-2027)
 
 interface RawHoliday {
   date: string;
@@ -254,7 +254,7 @@ const GER_HOLIDAYS: RawHoliday[] = [
   { date: "2027-12-31", nameVi: "Giao Thừa (Silvester)", nameEn: "New Year's Eve" },
 ];
 
-// ── SYMBOL CLASSIFICATION & PROFILES ───────────────────────────────────────
+// Symbol classification and profiles
 
 function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
   const rawUpper = symbolInput.trim().toUpperCase();
@@ -292,8 +292,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "America/New_York",
       descriptionVi: "Kim loại quý CME: Giao dịch 23/5, mở cửa 18:00 CN đến 17:00 T6 ET. Nghỉ bảo trì 17:00-18:00 ET từ T2-T5.",
       descriptionEn: "Precious Metals on CME Globex: 23/5 trading, opens Sun 18:00 ET to Fri 17:00 ET. Daily halt 17:00-18:00 ET Mon-Thu.",
-      scheduleSummaryVi: "23/5 · Mở 18:00 CN - Đóng 17:00 T6 ET · Bảo trì 17:00-18:00 ET",
-      scheduleSummaryEn: "23/5 · Sun 18:00 to Fri 17:00 ET · Daily break 17:00-18:00 ET",
+      scheduleSummaryVi: "23/5: Mở 18:00 CN - Đóng 17:00 T6 ET (Bảo trì 17:00-18:00 ET)",
+      scheduleSummaryEn: "23/5: Sun 18:00 to Fri 17:00 ET (Daily break 17:00-18:00 ET)",
     };
   }
 
@@ -307,8 +307,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "America/New_York",
       descriptionVi: "Năng lượng & Dầu thô: Giao dịch 23/5, mở cửa 18:00 CN đến 17:00 T6 ET. Nghỉ bảo trì 17:00-18:00 ET từ T2-T5.",
       descriptionEn: "Crude Oil Energy: 23/5 trading, opens Sun 18:00 ET to Fri 17:00 ET. Daily maintenance halt 17:00-18:00 ET Mon-Thu.",
-      scheduleSummaryVi: "23/5 · Mở 18:00 CN - Đóng 17:00 T6 ET · Bảo trì 17:00-18:00 ET",
-      scheduleSummaryEn: "23/5 · Sun 18:00 to Fri 17:00 ET · Daily break 17:00-18:00 ET",
+      scheduleSummaryVi: "23/5: Mở 18:00 CN - Đóng 17:00 T6 ET (Bảo trì 17:00-18:00 ET)",
+      scheduleSummaryEn: "23/5: Sun 18:00 to Fri 17:00 ET (Daily break 17:00-18:00 ET)",
     };
   }
 
@@ -322,8 +322,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "America/New_York",
       descriptionVi: "Chỉ số chứng khoán Mỹ CME Globex: Giao dịch 23/5 từ 18:00 CN đến 17:00 T6 ET. Nghỉ kỹ thuật 17:00-18:00 ET.",
       descriptionEn: "US Equity Index Futures on CME Globex: 23/5 trading from Sun 18:00 to Fri 17:00 ET. Daily break 17:00-18:00 ET.",
-      scheduleSummaryVi: "23/5 · Mở 18:00 CN - Đóng 17:00 T6 ET · Bảo trì 17:00-18:00 ET",
-      scheduleSummaryEn: "23/5 · Sun 18:00 to Fri 17:00 ET · Daily break 17:00-18:00 ET",
+      scheduleSummaryVi: "23/5: Mở 18:00 CN - Đóng 17:00 T6 ET (Bảo trì 17:00-18:00 ET)",
+      scheduleSummaryEn: "23/5: Sun 18:00 to Fri 17:00 ET (Daily break 17:00-18:00 ET)",
     };
   }
 
@@ -337,8 +337,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "Europe/Berlin",
       descriptionVi: "Chỉ số DAX 40 Đức: Phiên CFD mở cửa 02:15 - 22:00 CET (T2-T6). Nghỉ đêm 22:00-02:15 CET và đóng cửa cuối tuần từ 22:00 T6 đến 02:15 T2 CET.",
       descriptionEn: "German DAX 40: CFD trading hours 02:15 - 22:00 CET (Mon-Fri). Overnight off-hours 22:00-02:15 CET and weekend close Fri 22:00 to Mon 02:15 CET.",
-      scheduleSummaryVi: "T2-T6 02:15 - 22:00 CET · Nghỉ đêm 22:00 - 02:15 CET",
-      scheduleSummaryEn: "Mon-Fri 02:15 - 22:00 CET · Overnight break 22:00 - 02:15 CET",
+      scheduleSummaryVi: "T2-T6 02:15 - 22:00 CET (Nghỉ đêm 22:00 - 02:15 CET)",
+      scheduleSummaryEn: "Mon-Fri 02:15 - 22:00 CET (Overnight break 22:00 - 02:15 CET)",
     };
   }
 
@@ -352,8 +352,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "Europe/London",
       descriptionVi: "Chỉ số FTSE 100 Anh: Phiên CFD mở cửa 01:00 - 21:00 London (T2-T6). Nghỉ ngoài phiên 21:00-01:00 và đóng cửa cuối tuần từ 21:00 T6 đến 01:00 T2 London.",
       descriptionEn: "UK FTSE 100: CFD trading hours 01:00 - 21:00 London (Mon-Fri). Off-hours 21:00-01:00 and weekend close Fri 21:00 to Mon 01:00 London.",
-      scheduleSummaryVi: "T2-T6 01:00 - 21:00 London · Nghỉ đêm 21:00 - 01:00 London",
-      scheduleSummaryEn: "Mon-Fri 01:00 - 21:00 London · Overnight break 21:00 - 01:00 London",
+      scheduleSummaryVi: "T2-T6 01:00 - 21:00 London (Nghỉ đêm 21:00 - 01:00 London)",
+      scheduleSummaryEn: "Mon-Fri 01:00 - 21:00 London (Overnight break 21:00 - 01:00 London)",
     };
   }
 
@@ -367,8 +367,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "America/New_York",
       descriptionVi: "Chỉ số Nikkei 225 Nhật: Giao dịch 23/5 CME Nikkei mở cửa 18:00 CN đến 17:00 T6 ET. Nghỉ kỹ thuật 17:00-18:00 ET.",
       descriptionEn: "Nikkei 225 Futures on CME: 23/5 trading Sun 18:00 to Fri 17:00 ET. Daily break 17:00-18:00 ET.",
-      scheduleSummaryVi: "23/5 · Mở 18:00 CN - Đóng 17:00 T6 ET · Bảo trì 17:00-18:00 ET",
-      scheduleSummaryEn: "23/5 · Sun 18:00 to Fri 17:00 ET · Daily break 17:00-18:00 ET",
+      scheduleSummaryVi: "23/5: Mở 18:00 CN - Đóng 17:00 T6 ET (Bảo trì 17:00-18:00 ET)",
+      scheduleSummaryEn: "23/5: Sun 18:00 to Fri 17:00 ET (Daily break 17:00-18:00 ET)",
     };
   }
 
@@ -382,8 +382,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
       timezone: "America/New_York",
       descriptionVi: "Chỉ số US Dollar Index (DXY): Giao dịch 23/5 từ 18:00 CN đến 17:00 T6 ET. Nghỉ bảo trì 17:00-18:00 ET từ T2-T5.",
       descriptionEn: "US Dollar Index (DXY) ICE Futures: 23/5 trading from Sun 18:00 to Fri 17:00 ET. Daily halt 17:00-18:00 ET Mon-Thu.",
-      scheduleSummaryVi: "23/5 · Mở 18:00 CN - Đóng 17:00 T6 ET · Bảo trì 17:00-18:00 ET",
-      scheduleSummaryEn: "23/5 · Sun 18:00 to Fri 17:00 ET · Daily break 17:00-18:00 ET",
+      scheduleSummaryVi: "23/5: Mở 18:00 CN - Đóng 17:00 T6 ET (Bảo trì 17:00-18:00 ET)",
+      scheduleSummaryEn: "23/5: Sun 18:00 to Fri 17:00 ET (Daily break 17:00-18:00 ET)",
     };
   }
 
@@ -396,8 +396,8 @@ function buildBaseSymbolProfile(symbolInput: string): SymbolMarketProfile {
     timezone: "America/New_York",
     descriptionVi: "Thị trường Ngoại hối Liên ngân hàng 24/5: Mở cửa 17:00 CN (giờ New York) và đóng cửa 17:00 T6 (giờ New York). Không nghỉ giữa ngày.",
     descriptionEn: "24/5 Global Interbank Forex: Opens Sun 17:00 NY and closes Fri 17:00 NY. Continuous trading without daily breaks.",
-    scheduleSummaryVi: "24/5 liên tục · Mở 17:00 CN - Đóng 17:00 T6 New York",
-    scheduleSummaryEn: "24/5 continuous · Sun 17:00 to Fri 17:00 New York",
+    scheduleSummaryVi: "24/5 liên tục: Mở 17:00 CN - Đóng 17:00 T6 New York",
+    scheduleSummaryEn: "24/5 continuous: Sun 17:00 to Fri 17:00 New York",
   };
 }
 
@@ -409,21 +409,21 @@ export function getSymbolProfile(
   if (isPerp247Source(source)) {
     return {
       ...base,
-      exchange: "Propr · Hyperliquid Perp (24/7)",
+      exchange: "Propr (Hyperliquid Perp 24/7)",
       timezone: "UTC",
       isContinuous247: true,
       descriptionVi:
         "Hợp đồng tương lai vĩnh cửu (Perp) trên Hyperliquid HIP-3 giao dịch liên tục 24/7/365. Khi sàn truyền thống đóng cửa cuối tuần/ngày lễ, giá chuyển sang định giá nội bộ (Internal Pricing).",
       descriptionEn:
         "Hyperliquid HIP-3 perpetual futures trade continuously 24/7/365. During traditional market closures/weekends, pricing switches to internal order-book EMA discovery.",
-      scheduleSummaryVi: "Perp 24/7/365 · Không đóng cửa (Internal Pricing cuối tuần)",
-      scheduleSummaryEn: "Perp 24/7/365 · Always open (Internal weekend pricing)",
+      scheduleSummaryVi: "Perp 24/7/365, không đóng cửa (Internal Pricing cuối tuần)",
+      scheduleSummaryEn: "Perp 24/7/365, always open (Internal weekend pricing)",
     };
   }
   return base;
 }
 
-// ── TIMEZONE & DATE EXTRACTION ─────────────────────────────────────────────
+// Timezone and date extraction
 
 interface ParsedTzTime {
   weekdayShort: "Sun" | "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat";
@@ -512,7 +512,7 @@ function parseTimeInTz(date: Date, timeZone: string): ParsedTzTime {
   };
 }
 
-// ── HOLIDAY LOOKUP ─────────────────────────────────────────────────────────
+// Holiday lookup
 
 function getHolidaysForAssetClass(assetClass: AssetClass, symbol: string): RawHoliday[] {
   if (assetClass === "crypto") return [];
@@ -529,7 +529,7 @@ function findHoliday(symbol: string, dateKey: string): RawHoliday | null {
   return list.find((h) => h.date === dateKey) ?? null;
 }
 
-// ── STATUS EVALUATION ──────────────────────────────────────────────────────
+// Status evaluation
 
 export function isSymbolMarketClosed(
   symbolInput: string,
@@ -562,18 +562,18 @@ export function isSymbolMarketClosed(
   // 2. Weekend rules take precedence so Sat/Sun or Fri >= close never evaluate as open
   if (profile.assetClass === "forex") {
     if (day === 5 && m >= 1020) {
-      const vi = "Tối Thứ Sáu — Thị trường Forex đóng cửa nghỉ cuối tuần (17:00 New York)";
-      const en = "Friday evening — Forex market closed for weekend (17:00 NY)";
+      const vi = "Tối Thứ Sáu: Thị trường Forex đóng cửa nghỉ cuối tuần (17:00 New York)";
+      const en = "Friday evening: Forex market closed for weekend (17:00 NY)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 6) {
-      const vi = "Thứ Bảy — Thị trường Forex đóng cửa nghỉ cuối tuần";
-      const en = "Saturday — Forex market closed for weekend";
+      const vi = "Thứ Bảy: Thị trường Forex đóng cửa nghỉ cuối tuần";
+      const en = "Saturday: Forex market closed for weekend";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 7 && m < 1020) {
-      const vi = "Chủ Nhật — Thị trường Forex chưa mở cửa (Mở lúc 17:00 New York)";
-      const en = "Sunday — Forex market closed (Opens at 17:00 NY)";
+      const vi = "Chủ Nhật: Thị trường Forex chưa mở cửa (Mở lúc 17:00 New York)";
+      const en = "Sunday: Forex market closed (Opens at 17:00 NY)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
   } else if (
@@ -584,50 +584,50 @@ export function isSymbolMarketClosed(
     profile.assetClass === "index_currency"
   ) {
     if (day === 5 && m >= 1020) {
-      const vi = `Tối Thứ Sáu — ${profile.name} đóng cửa nghỉ cuối tuần (17:00 New York)`;
-      const en = `Friday evening — ${profile.name} closed for weekend (17:00 NY)`;
+      const vi = `Tối Thứ Sáu: ${profile.name} đóng cửa nghỉ cuối tuần (17:00 New York)`;
+      const en = `Friday evening: ${profile.name} closed for weekend (17:00 NY)`;
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 6) {
-      const vi = `Thứ Bảy — ${profile.name} đóng cửa nghỉ cuối tuần`;
-      const en = `Saturday — ${profile.name} closed for weekend`;
+      const vi = `Thứ Bảy: ${profile.name} đóng cửa nghỉ cuối tuần`;
+      const en = `Saturday: ${profile.name} closed for weekend`;
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 7 && m < 1080) {
-      const vi = `Chủ Nhật — ${profile.name} chưa mở cửa (Mở lúc 18:00 New York)`;
-      const en = `Sunday — ${profile.name} closed (Opens at 18:00 NY)`;
+      const vi = `Chủ Nhật: ${profile.name} chưa mở cửa (Mở lúc 18:00 New York)`;
+      const en = `Sunday: ${profile.name} closed (Opens at 18:00 NY)`;
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
   } else if (profile.symbol === "GER40") {
     if (day === 5 && m >= 1320) {
-      const vi = "Tối Thứ Sáu — GER40 đóng cửa nghỉ cuối tuần (22:00 Frankfurt)";
-      const en = "Friday evening — GER40 closed for weekend (22:00 Frankfurt)";
+      const vi = "Tối Thứ Sáu: GER40 đóng cửa nghỉ cuối tuần (22:00 Frankfurt)";
+      const en = "Friday evening: GER40 closed for weekend (22:00 Frankfurt)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 6 || day === 7) {
-      const vi = "Cuối Tuần — GER40 đóng cửa nghỉ cuối tuần";
-      const en = "Weekend — GER40 closed for weekend";
+      const vi = "Cuối Tuần: GER40 đóng cửa nghỉ cuối tuần";
+      const en = "Weekend: GER40 closed for weekend";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 1 && m < 135) {
-      const vi = "Sáng Thứ Hai — GER40 chưa mở cửa phiên tuần mới (02:15 Frankfurt)";
-      const en = "Monday morning — GER40 closed before weekly open (02:15 Frankfurt)";
+      const vi = "Sáng Thứ Hai: GER40 chưa mở cửa phiên tuần mới (02:15 Frankfurt)";
+      const en = "Monday morning: GER40 closed before weekly open (02:15 Frankfurt)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
   } else if (profile.symbol === "UK100") {
     if (day === 5 && m >= 1260) {
-      const vi = "Tối Thứ Sáu — UK100 đóng cửa nghỉ cuối tuần (21:00 London)";
-      const en = "Friday evening — UK100 closed for weekend (21:00 London)";
+      const vi = "Tối Thứ Sáu: UK100 đóng cửa nghỉ cuối tuần (21:00 London)";
+      const en = "Friday evening: UK100 closed for weekend (21:00 London)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 6 || day === 7) {
-      const vi = "Cuối Tuần — UK100 đóng cửa nghỉ cuối tuần";
-      const en = "Weekend — UK100 closed for weekend";
+      const vi = "Cuối Tuần: UK100 đóng cửa nghỉ cuối tuần";
+      const en = "Weekend: UK100 closed for weekend";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
     if (day === 1 && m < 60) {
-      const vi = "Sáng Thứ Hai — UK100 chưa mở cửa phiên tuần mới (01:00 London)";
-      const en = "Monday morning — UK100 closed before weekly open (01:00 London)";
+      const vi = "Sáng Thứ Hai: UK100 chưa mở cửa phiên tuần mới (01:00 London)";
+      const en = "Monday morning: UK100 closed before weekly open (01:00 London)";
       return { isClosed: true, status: "weekend_closed", reason: vi, localeReason: { vi, en } };
     }
   }
@@ -656,8 +656,8 @@ export function isSymbolMarketClosed(
       : holiday.earlyCloseMin;
 
     if (cutoffMin === undefined) {
-      const vi = `Nghỉ lễ khu vực ${t.dateKey} (${holiday.nameVi}) — Thanh khoản mỏng`;
-      const en = `Regional Holiday ${t.dateKey} (${holiday.nameEn}) — Thin Liquidity`;
+      const vi = `Nghỉ lễ khu vực ${t.dateKey} (${holiday.nameVi}): Thanh khoản mỏng`;
+      const en = `Regional Holiday ${t.dateKey} (${holiday.nameEn}): Thin Liquidity`;
       return {
         isClosed: false,
         status: "holiday_early_close",
@@ -668,8 +668,8 @@ export function isSymbolMarketClosed(
 
     const cutoffStr = formatTime(cutoffMin);
     if (m < cutoffMin) {
-      const vi = `Lễ ${holiday.nameVi} — Đóng sớm ${cutoffStr} NY (Thanh khoản mỏng)`;
-      const en = `${holiday.nameEn} — Early Close ${cutoffStr} NY (Thin Liquidity)`;
+      const vi = `Lễ ${holiday.nameVi}: Đóng sớm ${cutoffStr} NY (Thanh khoản mỏng)`;
+      const en = `${holiday.nameEn}: Early Close ${cutoffStr} NY (Thin Liquidity)`;
       return {
         isClosed: false,
         status: "holiday_early_close",
@@ -679,8 +679,8 @@ export function isSymbolMarketClosed(
     }
 
     if (holiday.reopenMin === undefined || m < holiday.reopenMin) {
-      const vi = `Nghỉ Lễ ${t.dateKey} (${holiday.nameVi}) — Tạm đóng sớm từ ${cutoffStr} NY`;
-      const en = `Market Holiday ${t.dateKey} (${holiday.nameEn}) — Early Close Halt (${cutoffStr} NY)`;
+      const vi = `Nghỉ Lễ ${t.dateKey} (${holiday.nameVi}): Tạm đóng sớm từ ${cutoffStr} NY`;
+      const en = `Market Holiday ${t.dateKey} (${holiday.nameEn}): Early Close Halt (${cutoffStr} NY)`;
       return {
         isClosed: true,
         status: "holiday_closed",
@@ -813,7 +813,7 @@ export function isCandleIntervalHardClosed(
   );
 }
 
-// ── COUNTDOWN TO NEXT EVENT ────────────────────────────────────────────────
+// Countdown to next event
 
 function findNextTransition(
   symbol: string,
@@ -939,7 +939,7 @@ export function getSymbolMarketStatus(
   };
 }
 
-// ── 7-DAY WEEKLY SCHEDULE GENERATOR ────────────────────────────────────────
+// 7-day weekly schedule generator
 
 const DAY_NAMES = [
   { day: 1, vi: "Thứ Hai", en: "Monday", shortVi: "T2", shortEn: "Mon" },
@@ -969,7 +969,7 @@ function getSegmentLabels(
     case "open":
       return { labelVi: `Mở cửa giao dịch (${span})`, labelEn: `Market Open (${span})` };
     case "holiday_early_close":
-      return { labelVi: `Nghỉ lễ · Đóng sớm (${span})`, labelEn: `Holiday · Early Close (${span})` };
+      return { labelVi: `Nghỉ lễ: Đóng sớm (${span})`, labelEn: `Holiday: Early Close (${span})` };
     case "daily_break":
       return { labelVi: `Bảo trì kỹ thuật (${span})`, labelEn: `Daily Maintenance (${span})` };
     case "weekend_closed":
@@ -1124,7 +1124,7 @@ function getTzOffsetMs(date: Date, timeZone: string): number {
   return localUtcMs - date.getTime();
 }
 
-// ── UPCOMING HOLIDAYS ──────────────────────────────────────────────────────
+// Upcoming holidays
 
 export function getSymbolUpcomingHolidays(
   symbolInput: string,
@@ -1168,7 +1168,7 @@ export function getSymbolUpcomingHolidays(
   return result;
 }
 
-// ── CANDLESTICK CHART BREAK OVERLAY BOXES ───────────────────────────────────
+// Candlestick chart break overlay boxes
 
 export function getSymbolMarketBreakBoxes(options: {
   symbol: string;

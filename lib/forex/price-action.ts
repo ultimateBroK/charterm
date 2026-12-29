@@ -165,7 +165,7 @@ export function analyzePriceAction(
         type: "bullish",
         strength: closeThird === "top_third" || lowerShadow >= body * 2.5 ? "strong" : "medium",
         detail: `Bullish rejection pinbar with ${Math.round(lowerPct * 100)}% lower shadow (closed ${closeThird})`,
-        detailVi: `Nến Pinbar rút chân dưới (${Math.round(lowerPct * 100)}% nến) — đóng cửa ở ${closeThird === "top_third" ? "1/3 trên cùng" : "vùng an toàn"}`,
+        detailVi: `Nến Pinbar rút chân dưới (${Math.round(lowerPct * 100)}% nến), đóng cửa ở ${closeThird === "top_third" ? "1/3 trên cùng" : "vùng an toàn"}`,
       });
     }
 
@@ -178,7 +178,7 @@ export function analyzePriceAction(
         type: "bearish",
         strength: closeThird === "bottom_third" || upperShadow >= body * 2.5 ? "strong" : "medium",
         detail: `Bearish rejection pinbar with ${Math.round(upperPct * 100)}% upper shadow (closed ${closeThird})`,
-        detailVi: `Nến Pinbar rút chân trên (${Math.round(upperPct * 100)}% nến) — đóng cửa ở ${closeThird === "bottom_third" ? "1/3 đáy nến" : "vùng an toàn"}`,
+        detailVi: `Nến Pinbar rút chân trên (${Math.round(upperPct * 100)}% nến), đóng cửa ở ${closeThird === "bottom_third" ? "1/3 đáy nến" : "vùng an toàn"}`,
       });
     }
 
@@ -199,7 +199,7 @@ export function analyzePriceAction(
         type: "bullish",
         strength: isDisplacement ? "strong" : "medium",
         detail: `Bullish engulfing candle covering previous bearish body${isDisplacement ? " with displacement" : ""}`,
-        detailVi: `Nến tăng lớn nhấn chìm hoàn toàn nến giảm trước${isDisplacement ? " kèm xung lực mạnh (>1.2 ATR)" : ""} — bên Mua kiểm soát hoàn toàn`,
+        detailVi: `Nến tăng lớn nhấn chìm hoàn toàn nến giảm trước${isDisplacement ? " kèm xung lực mạnh (>1.2 ATR)" : ""}, bên Mua kiểm soát hoàn toàn`,
       });
     }
 
@@ -219,7 +219,7 @@ export function analyzePriceAction(
         type: "bearish",
         strength: isDisplacement ? "strong" : "medium",
         detail: `Bearish engulfing candle covering previous bullish body${isDisplacement ? " with displacement" : ""}`,
-        detailVi: `Nến giảm lớn nhấn chìm hoàn toàn nến tăng trước${isDisplacement ? " kèm xung lực mạnh (>1.2 ATR)" : ""} — bên Bán kiểm soát hoàn toàn`,
+        detailVi: `Nến giảm lớn nhấn chìm hoàn toàn nến tăng trước${isDisplacement ? " kèm xung lực mạnh (>1.2 ATR)" : ""}, bên Bán kiểm soát hoàn toàn`,
       });
     }
 
@@ -231,8 +231,8 @@ export function analyzePriceAction(
         nameVi: "Nến Inside Bar (Tích luỹ)",
         type: "neutral",
         strength: isCompression ? "strong" : "medium",
-        detail: `Inside bar pattern — range contained within previous bar${isCompression ? " (compression < 0.5 ATR)" : ""}`,
-        detailVi: `Nến biến động hẹp nằm gọn trong nến trước${isCompression ? " — độ nén cực đại (< 0.5 ATR)" : " — thị trường tích luỹ nén lực"}`,
+        detail: `Inside bar pattern: range contained within previous bar${isCompression ? " (compression < 0.5 ATR)" : ""}`,
+        detailVi: `Nến biến động hẹp nằm gọn trong nến trước${isCompression ? ", độ nén cực đại (< 0.5 ATR)" : ", thị trường tích luỹ nén lực"}`,
       });
     }
 
@@ -258,7 +258,7 @@ export function analyzePriceAction(
         type: "bullish",
         strength: "strong",
         detail: "Strong bullish marubozu indicating complete buyer dominance",
-        detailVi: "Nến Marubozu tăng mạnh, thân nến dài hầu như không có bóng — bên Mua hoàn toàn áp đảo",
+        detailVi: "Nến Marubozu tăng mạnh, thân nến dài hầu như không có bóng. Bên Mua hoàn toàn áp đảo",
       });
     } else if (!isBullish && bodyPct >= 0.85 && upperPct <= 0.08 && lowerPct <= 0.08) {
       patterns.push({
@@ -268,7 +268,7 @@ export function analyzePriceAction(
         type: "bearish",
         strength: "strong",
         detail: "Strong bearish marubozu indicating complete seller dominance",
-        detailVi: "Nến Marubozu giảm mạnh, thân nến dài hầu như không có bóng — bên Bán hoàn toàn áp đảo",
+        detailVi: "Nến Marubozu giảm mạnh, thân nến dài hầu như không có bóng. Bên Bán hoàn toàn áp đảo",
       });
     }
 
@@ -394,7 +394,7 @@ export function analyzePriceAction(
         type: "bearish",
         strength: "strong",
         detail: `Price swept swing high (${sh.high}) but closed back below it`,
-        detailVi: `Nến quét qua đỉnh cũ (${sh.high}) rồi rút râu đóng cửa bên dưới — bẫy thanh khoản BSL`,
+        detailVi: `Nến quét qua đỉnh cũ (${sh.high}) rồi rút râu đóng cửa bên dưới (bẫy thanh khoản BSL)`,
       });
       break;
     }
@@ -417,7 +417,7 @@ export function analyzePriceAction(
         type: "bullish",
         strength: "strong",
         detail: `Price swept swing low (${sl.low}) but closed back above it`,
-        detailVi: `Nến quét qua đáy cũ (${sl.low}) rồi rút râu đóng cửa bên trên — bẫy thanh khoản SSL`,
+        detailVi: `Nến quét qua đáy cũ (${sl.low}) rồi rút râu đóng cửa bên trên (bẫy thanh khoản SSL)`,
       });
       break;
     }
@@ -438,9 +438,9 @@ export function analyzePriceAction(
 
   const descVi =
     structureBias === "bullish"
-      ? "Cấu trúc Price Action tạo Đỉnh/Đáy sau cao hơn (HH/HL — Tăng giá)"
+      ? "Cấu trúc Price Action tạo Đỉnh/Đáy sau cao hơn (HH/HL, Tăng giá)"
       : structureBias === "bearish"
-        ? "Cấu trúc Price Action tạo Đỉnh/Đáy sau thấp hơn (LH/LL — Giảm giá)"
+        ? "Cấu trúc Price Action tạo Đỉnh/Đáy sau thấp hơn (LH/LL, Giảm giá)"
         : "Cấu trúc Price Action đi ngang / tích luỹ trong biên độ";
 
   const summaryVi = patterns.length

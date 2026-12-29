@@ -163,16 +163,16 @@ export function marketClosedReason(
     const weekdayStr = nyParts.find((p) => p.type === "weekday")?.value;
     if (isEn) {
       return weekdayStr === "Sun"
-        ? "Sunday — Market closed for weekend"
+        ? "Sunday: Market closed for weekend"
         : weekdayStr === "Sat"
-          ? "Saturday — Market closed for weekend"
-          : "Friday evening — Market closed for weekend";
+          ? "Saturday: Market closed for weekend"
+          : "Friday evening: Market closed for weekend";
     }
     return weekdayStr === "Sun"
-      ? "Chủ Nhật — Thị trường đóng cửa nghỉ cuối tuần"
+      ? "Chủ Nhật: Thị trường đóng cửa nghỉ cuối tuần"
       : weekdayStr === "Sat"
-        ? "Thứ Bảy — Thị trường đóng cửa nghỉ cuối tuần"
-        : "Tối Thứ Sáu — Thị trường đóng cửa nghỉ cuối tuần";
+        ? "Thứ Bảy: Thị trường đóng cửa nghỉ cuối tuần"
+        : "Tối Thứ Sáu: Thị trường đóng cửa nghỉ cuối tuần";
   }
   return null;
 }
@@ -295,22 +295,22 @@ export function getMarketStatusInfo(
   const reopenTimeStr =
     !weekendClosed && symCountdownTimeVN ? symCountdownTimeVN : defaultWeekendReopen;
 
-  let statusLabel = "🟢 ĐANG MỞ CỬA GIAO DỊCH BÌNH THƯỜNG";
+  let statusLabel = "[OPEN] ĐANG MỞ CỬA GIAO DỊCH BÌNH THƯỜNG";
   let reason: string | null = null;
 
   if (symBreak) {
     reason = "Đang trong giờ nghỉ bảo trì kỹ thuật hàng ngày";
-    statusLabel = "🟡 ĐANG NGHỈ BẢO TRÌ KỸ THUẬT";
+    statusLabel = "[MAINT] ĐANG NGHỈ BẢO TRÌ KỸ THUẬT";
   } else if (holidayClosed) {
     reason = `Nghỉ Lễ (${holidayName || key})`;
-    statusLabel = `🔴 ĐANG NGHỈ LỄ (${holidayName || key})`;
+    statusLabel = `[CLOSED] ĐANG NGHỈ LỄ (${holidayName || key})`;
   } else if (weekendClosed) {
     reason = "Đang nghỉ cuối tuần (Thị trường đóng cửa)";
-    statusLabel = "🔴 ĐANG NGHỈ CUỐI TUẦN (Thị trường đóng cửa)";
+    statusLabel = "[CLOSED] ĐANG NGHỈ CUỐI TUẦN (Thị trường đóng cửa)";
   } else if (isHolidayNotice && holidayName) {
-    statusLabel = `🟡 ĐANG MỞ CỬA — NGHỈ LỄ KHU VỰC (${holidayName}) · Thanh khoản mỏng`;
+    statusLabel = `[LIMITED] ĐANG MỞ CỬA: NGHỈ LỄ KHU VỰC (${holidayName}), thanh khoản mỏng`;
   } else if (isFridayClosingSoon && !symbol?.toUpperCase().includes("BTC") && !symbol?.toUpperCase().includes("ETH")) {
-    statusLabel = `🟡 SẮP ĐÓNG CỬA TUẦN (Còn ~${closingHoursLeft} tiếng ${closingMinsLeft} phút - Đóng cửa lúc ${closingTimeStr})`;
+    statusLabel = `[CLOSING] SẮP ĐÓNG CỬA TUẦN (Còn ~${closingHoursLeft} tiếng ${closingMinsLeft} phút, đóng cửa lúc ${closingTimeStr})`;
   }
 
   const promptLines: string[] = [
@@ -322,22 +322,22 @@ export function getMarketStatusInfo(
   if (weekendClosed) {
     promptLines.push(
       `  Thị trường đã đóng cửa từ ${closingTimeStr} và dự kiến MỞ CỬA TRỞ LẠI lúc ${reopenTimeStr}.`,
-      `  ⚠️ QUY TẮC BẮT BUỘC KHI PHẢN HỒI:`,
+      `  QUY TẮC BẮT BUỘC KHI PHẢN HỒI:`,
       `  1. TUYỆT ĐỐI KHÔNG ghi "Còn X tiếng đóng cửa tuần" (vì hôm nay là ${dayOfWeekVN}, thị trường ĐÃ ĐÓNG CỬA nghỉ cuối tuần rồi).`,
       `  2. KHÔNG đưa ra tín hiệu khuyên vào lệnh live ngay lúc này cho Forex/Vàng. Nêu rõ kế hoạch/phân tích là dành cho khi thị trường mở cửa lại vào Thứ Hai.`,
       `  3. Tiền điện tử (Crypto: BTCUSD, ETHUSD) vẫn giao dịch 24/7 bình thường không nghỉ cuối tuần.`,
     );
   } else if (holidayClosed) {
     promptLines.push(
-      `  ⚠️ QUY TẮC BẮT BUỘC: Nêu rõ thị trường đang NGHỈ LỄ (${holidayName || key}), dự kiến mở lại lúc ${reopenTimeStr}. Crypto (BTCUSD, ETHUSD) vẫn giao dịch 24/7.`,
+      `  QUY TẮC BẮT BUỘC: Nêu rõ thị trường đang NGHỈ LỄ (${holidayName || key}), dự kiến mở lại lúc ${reopenTimeStr}. Crypto (BTCUSD, ETHUSD) vẫn giao dịch 24/7.`,
     );
   } else if (isHolidayNotice && holidayName) {
     promptLines.push(
-      `  ⚠️ LƯU Ý NGHỈ LỄ KHU VỰC: Thị trường VẪN ĐANG MỞ CỬA nhưng có lịch nghỉ lễ (${holidayName}) — thanh khoản phiên Mỹ có thể mỏng và CME có thể đóng cửa sớm.`,
+      `  LƯU Ý NGHỈ LỄ KHU VỰC: Thị trường VẪN ĐANG MỞ CỬA nhưng có lịch nghỉ lễ (${holidayName}), thanh khoản phiên Mỹ có thể mỏng và CME có thể đóng cửa sớm.`,
     );
   } else if (isFridayClosingSoon) {
     promptLines.push(
-      `  ⚠️ QUY TẮC BẮT BUỘC: Nhắc nhở người dùng hạn chế mở lệnh mới gần giờ đóng cửa tuần (${closingTimeStr}), tránh giữ lệnh qua cuối tuần (rủi ro gap).`,
+      `  QUY TẮC BẮT BUỘC: Nhắc nhở người dùng hạn chế mở lệnh mới gần giờ đóng cửa tuần (${closingTimeStr}), tránh giữ lệnh qua cuối tuần (rủi ro gap).`,
     );
   }
 

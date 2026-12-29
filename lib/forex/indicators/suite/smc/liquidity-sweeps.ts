@@ -620,8 +620,8 @@ export function checkPositionSlExposure(params: {
           poolSource: exposed.source,
           distanceAtr: distAtr,
           suggestedSafeSl: safeSl,
-          reasonVi: `SL lệnh BUY #${pos.ticket} (${sl.toFixed(decimals)}) nằm sát vùng SSL ${exposed.level.toFixed(decimals)} — dễ bị quét râu! Nên dời dưới ${safeSl.toFixed(decimals)}.`,
-          reasonEn: `BUY #${pos.ticket} SL (${sl.toFixed(decimals)}) sits exposed near SSL ${exposed.level.toFixed(decimals)} — consider moving below ${safeSl.toFixed(decimals)}.`,
+          reasonVi: `SL lệnh BUY #${pos.ticket} (${sl.toFixed(decimals)}) nằm sát vùng SSL ${exposed.level.toFixed(decimals)}, dễ bị quét râu! Nên dời dưới ${safeSl.toFixed(decimals)}.`,
+          reasonEn: `BUY #${pos.ticket} SL (${sl.toFixed(decimals)}) sits exposed near SSL ${exposed.level.toFixed(decimals)}. Consider moving below ${safeSl.toFixed(decimals)}.`,
         });
       }
     } else {
@@ -640,8 +640,8 @@ export function checkPositionSlExposure(params: {
           poolSource: exposed.source,
           distanceAtr: distAtr,
           suggestedSafeSl: safeSl,
-          reasonVi: `SL lệnh SELL #${pos.ticket} (${sl.toFixed(decimals)}) nằm sát vùng BSL ${exposed.level.toFixed(decimals)} — dễ bị quét râu! Nên dời trên ${safeSl.toFixed(decimals)}.`,
-          reasonEn: `SELL #${pos.ticket} SL (${sl.toFixed(decimals)}) sits exposed near BSL ${exposed.level.toFixed(decimals)} — consider moving above ${safeSl.toFixed(decimals)}.`,
+          reasonVi: `SL lệnh SELL #${pos.ticket} (${sl.toFixed(decimals)}) nằm sát vùng BSL ${exposed.level.toFixed(decimals)}, dễ bị quét râu! Nên dời trên ${safeSl.toFixed(decimals)}.`,
+          reasonEn: `SELL #${pos.ticket} SL (${sl.toFixed(decimals)}) sits exposed near BSL ${exposed.level.toFixed(decimals)}. Consider moving above ${safeSl.toFixed(decimals)}.`,
         });
       }
     }

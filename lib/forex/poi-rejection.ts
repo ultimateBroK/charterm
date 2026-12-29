@@ -126,10 +126,10 @@ export function detectPoiRejections(
       strength: hit?.strength ?? "moderate",
       candle: hit?.candle ?? null,
       detailVi: hit
-        ? `Giá vừa bật khỏi ${typeLabel(zone.type)} ${dirLabelVi} [${f(zone.bottom)} – ${f(zone.top)}] (${hit.strength === "strong" ? "mạnh — đóng cửa ngoài vùng" : "vừa — pinbar tại vùng"}, cách ${distanceAtr} ATR)`
+        ? `Giá vừa bật khỏi ${typeLabel(zone.type)} ${dirLabelVi} [${f(zone.bottom)} – ${f(zone.top)}] (${hit.strength === "strong" ? "mạnh: đóng cửa ngoài vùng" : "vừa: pinbar tại vùng"}, cách ${distanceAtr} ATR)`
         : `${typeLabel(zone.type)} ${dirLabelVi} [${f(zone.bottom)} – ${f(zone.top)}] trong tầm ${distanceAtr} ATR nhưng chưa có nến bật`,
       detailEn: hit
-        ? `Price just rejected from ${typeLabel(zone.type)} ${dirLabelEn} zone [${f(zone.bottom)} – ${f(zone.top)}] (${hit.strength === "strong" ? "strong — closed back outside" : "moderate — pinbar at zone"}, ${distanceAtr} ATR away)`
+        ? `Price just rejected from ${typeLabel(zone.type)} ${dirLabelEn} zone [${f(zone.bottom)} – ${f(zone.top)}] (${hit.strength === "strong" ? "strong: closed back outside" : "moderate: pinbar at zone"}, ${distanceAtr} ATR away)`
         : `${typeLabel(zone.type)} ${dirLabelEn} zone [${f(zone.bottom)} – ${f(zone.top)}] within ${distanceAtr} ATR but no rejection candle yet`,
     });
   }

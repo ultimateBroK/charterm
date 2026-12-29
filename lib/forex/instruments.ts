@@ -77,7 +77,7 @@ export const FOREX_PAIRS = {
     label: "Silver / USD",
     decimals: 3,
   },
-  // ── Gate TradFi CFDs ──────────────────────────────────
+  // Gate TradFi CFDs
   EURCHF: {
     symbol: "EURCHF",
     instrument: "eurchf",

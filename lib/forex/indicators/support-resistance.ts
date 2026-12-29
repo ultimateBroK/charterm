@@ -421,7 +421,7 @@ export function detectAioSrZones(bars: OhlcBar[]): AioZone[] {
     const range34 = maxH34 - minL34;
     const bodyOpen2 = Math.abs(b1.close - b2.open);
 
-    // --- Resistance ---
+    // Resistance
     const rawR2 =
       range34 > 0 &&
       b0.high < minL34 - range34 &&
@@ -435,7 +435,7 @@ export function detectAioSrZones(bars: OhlcBar[]): AioZone[] {
     // no r2 in last 4 including current
     const r1 = rawR1 && noRecentIn(r2Flags, i, 4);
 
-    // --- Support ---
+    // Support
     const rawS2 =
       range34 > 0 &&
       b0.low > maxH34 + range34 &&

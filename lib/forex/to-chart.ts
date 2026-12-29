@@ -60,8 +60,8 @@ export function seriesToCandleChart(
     id:
       options?.id ??
       `candle-${series.symbol}-${series.timeframe}-${Date.now()}`,
-    title: `${series.symbol} · ${series.label}`,
-    description: `${series.timeframe.toUpperCase()} candles · ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} · Gate${series.cached ? " · cached" : ""}`,
+    title: `${series.symbol} (${series.label})`,
+    description: `${series.timeframe.toUpperCase()} candles, ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} (Gate${series.cached ? ", cached" : ""})`,
     data,
   };
 }
@@ -80,8 +80,8 @@ export function seriesToCloseChart(
     id: options?.id ?? `chart-${series.symbol}-${series.timeframe}-${Date.now()}`,
     role: "information",
     type: "line",
-    title: `${series.symbol} · ${series.label}`,
-    description: `${series.timeframe.toUpperCase()} close · ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} · Gate${series.cached ? " · cached" : ""}`,
+    title: `${series.symbol} (${series.label})`,
+    description: `${series.timeframe.toUpperCase()} close, ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} (Gate${series.cached ? ", cached" : ""})`,
     data,
     xKey: "t",
     series: [{ key: "close", label: "Close", color: EMERALD_PALETTE[0] }],
@@ -113,7 +113,7 @@ export function seriesToOhlcRangeChart(
     role: "information",
     type: "line",
     title: `${series.symbol} high / low / close`,
-    description: `${series.timeframe.toUpperCase()} range · Gate`,
+    description: `${series.timeframe.toUpperCase()} range (Gate)`,
     data,
     xKey: "t",
     series: [
@@ -183,8 +183,8 @@ export function multiSeriesNormalizedChart(
     id: options?.id ?? `chart-compare-${Date.now()}`,
     role: "information",
     type: "line",
-    title: `So sánh ${seriesList.map((s) => s.symbol).join(" · ")}`,
-    description: `Chuẩn hoá 100 tại điểm đầu · ${commonTs.length} bars timestamp-aligned · Gate`,
+    title: `So sánh ${seriesList.map((s) => s.symbol).join(", ")}`,
+    description: `Chuẩn hoá 100 tại điểm đầu, ${commonTs.length} bars timestamp-aligned (Gate)`,
     data,
     xKey: "t",
     series: seriesList.map((s, i) => ({
