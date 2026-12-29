@@ -596,7 +596,7 @@ export class HUDController {
       }
     }
 
-    // 2. Interactive Zone Hover Highlight (OB / Breaker / Killzone) — skipped during active zoom/pan
+    // Interactive zone hover highlight (OB / Breaker / Killzone), skipped during zoom/pan
     if (
       !fastPass &&
       boxes &&
@@ -686,12 +686,12 @@ export class HUDController {
           } else if (hoveredBox.subKind === "killzone") {
             const rangeLabel = hoveredBox.rangeText || `Δ ${spanVal.toFixed(this.decimals)}`;
             infoText = hoveredBox.midline
-              ? `${baseTag} · ${rangeLabel} · 50% ${midVal.toFixed(this.decimals)}`
-              : `${baseTag} · ${rangeLabel}`;
+              ? `${baseTag}, ${rangeLabel}, 50% ${midVal.toFixed(this.decimals)}`
+              : `${baseTag}, ${rangeLabel}`;
           } else {
             infoText = hoveredBox.midline
-              ? `${baseTag} · 50% ${midVal.toFixed(this.decimals)}`
-              : `${baseTag} · Δ ${spanVal.toFixed(this.decimals)}`;
+              ? `${baseTag}, 50% ${midVal.toFixed(this.decimals)}`
+              : `${baseTag}, Δ ${spanVal.toFixed(this.decimals)}`;
           }
           if (typeof ctx.measureText === "function") {
             ctx.font = LABEL_FONT;
@@ -741,7 +741,7 @@ export class HUDController {
       }
     }
 
-    // 2.5 Hover-to-Reveal for closed history trade segments — skipped during active zoom/pan
+    // Hover-to-reveal for closed history trade segments, skipped during zoom/pan
     if (
       !fastPass &&
       segments &&

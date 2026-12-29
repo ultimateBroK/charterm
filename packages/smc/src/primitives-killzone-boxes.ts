@@ -137,14 +137,14 @@ export function renderSessionBox(
               b.label.includes("Daily Maintenance") ||
               b.label.includes("Weekend Break")));
         const defaultTitle = isEn
-          ? "MARKET CLOSED · WEEKEND BREAK"
-          : "THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
+          ? "Market Closed (Weekend Break)"
+          : "THỊ TRƯỜNG ĐÓNG CỬA (NGHỈ CUỐI TUẦN)";
         const title = (b.label || defaultTitle).replace(/^[🔴\s]+/u, "");
 
         const reopenPrefix = isEn ? "Reopens" : "Mở lại";
         const defaultReopenStr = isEn
           ? "Reopens: 05:00 Monday (UTC+7)"
-          : "Mở lại: 05:00 Thứ Hai (VN · UTC+7)";
+          : "Mở lại: 05:00 Thứ Hai (UTC+7)";
 
         let reopenStr = defaultReopenStr;
         if (b.reopenTimeStr) {

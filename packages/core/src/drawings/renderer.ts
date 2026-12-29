@@ -141,8 +141,8 @@ export function renderMeasureOverlay(
 
   // Floating Obsidian Glass readout card
   const sign = stats.priceDelta >= 0 ? "+" : "";
-  const line1 = `${sign}${stats.priceDelta.toFixed(decimals)} (${sign}${stats.percentDelta.toFixed(2)}%) · ${sign}${stats.pointsDelta.toFixed(0)} pts`;
-  const line2 = `${stats.barsCount} bars · ${stats.durationStr}`;
+  const line1 = `${sign}${stats.priceDelta.toFixed(decimals)} (${sign}${stats.percentDelta.toFixed(2)}%), ${sign}${stats.pointsDelta.toFixed(0)} pts`;
+  const line2 = `${stats.barsCount} bars, ${stats.durationStr}`;
   ctx.font = `600 11px ${LABEL_FONT_FAMILY}`;
   const tw1 = ctx.measureText(line1).width;
   ctx.font = `500 11px ${LABEL_FONT_FAMILY}`;
@@ -231,7 +231,7 @@ function renderTrendlineReadout(
   const sign = stats.priceDelta >= 0 ? "+" : "";
   const rawAngle = Math.round((Math.atan2(-(y2 - y1), x2 - x1) * 180) / Math.PI);
   const angleDeg = rawAngle === 0 ? 0 : rawAngle;
-  const text = `${sign}${stats.priceDelta.toFixed(decimals)} (${sign}${stats.percentDelta.toFixed(2)}%) · ${stats.barsCount} bars · ${angleDeg}°`;
+  const text = `${sign}${stats.priceDelta.toFixed(decimals)} (${sign}${stats.percentDelta.toFixed(2)}%), ${stats.barsCount} bars, ${angleDeg}°`;
   drawCompactHudPill(ctx, text, x2, y2, plotWidth, plotHeight, accent, theme);
 }
 
@@ -251,7 +251,7 @@ function renderFvgReadout(
   const bottom = Math.min(p1, p2);
   const ce = (top + bottom) / 2;
   const delta = top - bottom;
-  const text = `Δ ${delta.toFixed(decimals)} · CE ${ce.toFixed(decimals)}`;
+  const text = `Δ ${delta.toFixed(decimals)}, CE ${ce.toFixed(decimals)}`;
   drawCompactHudPill(ctx, text, x2, y2, plotWidth, plotHeight, accent, theme);
 }
 
@@ -583,7 +583,7 @@ function renderLiveDrawingGeometry(
     ctx.setLineDash([]);
 
     const labelText = drawing.label
-      ? `${drawing.label} · ${drawing.p1.toFixed(decimals)}`
+      ? `${drawing.label} ${drawing.p1.toFixed(decimals)}`
       : drawing.p1.toFixed(decimals);
     drawCompactHudPill(ctx, labelText, plotWidth, snappedY, plotWidth, plotHeight, accent, theme, true);
     ctx.restore();
@@ -616,7 +616,7 @@ function renderLiveDrawingGeometry(
     ctx.stroke();
 
     const labelText = drawing.label
-      ? `${drawing.label} · ${drawing.p1.toFixed(decimals)}`
+      ? `${drawing.label} ${drawing.p1.toFixed(decimals)}`
       : `R ${drawing.p1.toFixed(decimals)}`;
     drawCompactHudPill(ctx, labelText, plotWidth, snappedY, plotWidth, plotHeight, accent, theme, true);
     ctx.restore();
@@ -665,7 +665,7 @@ function renderLiveDrawingGeometry(
     ctx.setLineDash([]);
 
     const labelText = drawing.label
-      ? `${drawing.label} · ${drawing.p1.toFixed(decimals)}`
+      ? `${drawing.label} ${drawing.p1.toFixed(decimals)}`
       : drawing.p1.toFixed(decimals);
     drawCompactHudPill(ctx, labelText, plotWidth, snappedY, plotWidth, plotHeight, accent, theme, true);
     ctx.restore();
@@ -720,7 +720,7 @@ function renderLiveDrawingGeometry(
     const ratio = riskDist > 0 ? rewardDist / riskDist : 0;
     const ptsFactor = computePointsFactor(decimals);
     const pipsGain = rewardDist * ptsFactor;
-    const rrText = `R:R 1:${ratio.toFixed(2)} (+${pipsGain.toFixed(0)}p) · E ${entry.toFixed(decimals)} · SL ${stop.toFixed(decimals)} · TP ${target.toFixed(decimals)}`;
+    const rrText = `R:R 1:${ratio.toFixed(2)} (+${pipsGain.toFixed(0)}p), E ${entry.toFixed(decimals)}, SL ${stop.toFixed(decimals)}, TP ${target.toFixed(decimals)}`;
     drawCompactHudPill(ctx, rrText, Math.min(plotWidth - 16, minX + w), y1, plotWidth, plotHeight, bullAccent, theme);
     ctx.restore();
     return;
@@ -1074,7 +1074,7 @@ export function renderDrawingHud(
           if (confirmedCount >= 2) {
             drawCompactHudPill(
               ctx,
-              `${confirmedCount} pts · Enter / DblClick`,
+              `${confirmedCount} pts, Enter / DblClick`,
               b.x,
               b.y,
               plotWidth,

@@ -8,9 +8,7 @@ import type { ChartDrawing } from "./drawings/types";
 
 export type AuroraLocale = "en" | "vi";
 
-// ---------------------------------------------------------------------------
 // 1. Storage Adapter
-// ---------------------------------------------------------------------------
 
 export interface StorageAdapter {
   getItem(key: string): string | null;
@@ -64,9 +62,7 @@ export function createMemoryStorageAdapter(initial?: Record<string, string>): St
 
 export const defaultBrowserStorage: StorageAdapter = createBrowserStorageAdapter();
 
-// ---------------------------------------------------------------------------
 // 2. Crosshair Sync Adapter
-// ---------------------------------------------------------------------------
 
 export type CrosshairSyncEvent = {
   sourcePaneId: string;
@@ -105,9 +101,7 @@ export class CrosshairBus implements CrosshairSyncAdapter {
 
 export const auroraCrosshairBus = new CrosshairBus();
 
-// ---------------------------------------------------------------------------
 // 2b. Viewport Sync Adapter (Time & Date Range)
-// ---------------------------------------------------------------------------
 
 export type ViewportSyncEvent = {
   sourcePaneId: string;
@@ -190,9 +184,7 @@ export function computeSyncedLogicalRange(params: {
   return { from: center - span / 2, to: center + span / 2 };
 }
 
-// ---------------------------------------------------------------------------
 // 2c. Drawing Sync Adapter (Live multi-pane drawing sync)
-// ---------------------------------------------------------------------------
 
 export type DrawingSyncEvent = {
   sourcePaneId: string;
@@ -230,9 +222,7 @@ export class DrawingSyncBus implements DrawingSyncAdapter {
 
 export const auroraDrawingBus = new DrawingSyncBus();
 
-// ---------------------------------------------------------------------------
 // 3. Countdown Adapter
-// ---------------------------------------------------------------------------
 
 export type CountdownTarget = {
   timeframe: string;
@@ -303,9 +293,7 @@ export const defaultCountdownProvider: CountdownProvider = (target, nowMs = Date
   };
 };
 
-// ---------------------------------------------------------------------------
 // 4. Coordinated GPU Layout Glide Protocol
-// ---------------------------------------------------------------------------
 
 export type ChartLayoutGlideDetail = {
   axis: "x" | "y" | "xy";
