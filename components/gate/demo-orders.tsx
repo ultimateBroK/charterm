@@ -1,4 +1,5 @@
 "use client";
+import { formatUsd } from "@charterm/ui/format";
 import { useId, useMemo, useState } from "react";
 import {
   ListOrderedIcon,
@@ -43,12 +44,8 @@ function formatTicks(d: number, value: number | null) {
   return value === null ? "" : (value / 10 ** d).toFixed(d);
 }
 
-function formatSignedUsd(cents: number) {
-  const abs = Math.abs(cents / 100).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return cents < 0 ? `-$${abs}` : `+$${abs}`;
+function formatSignedCents(cents: number) {
+  return formatUsd(cents / 100, { locale: "en-US", sign: "always" });
 }
 
 export function EditDemoOrder({
@@ -700,7 +697,7 @@ export function EditDemoOrder({
                         estSlCents >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
-                      {formatSignedUsd(estSlCents)}
+                      {formatSignedCents(estSlCents)}
                       {equityCents > 0
                         ? ` (${((estSlCents / equityCents) * 100).toFixed(2)}%)`
                         : ""}
@@ -851,7 +848,7 @@ export function EditDemoOrder({
                         estTpCents >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
-                      {formatSignedUsd(estTpCents)}
+                      {formatSignedCents(estTpCents)}
                       {equityCents > 0
                         ? ` (${((estTpCents / equityCents) * 100).toFixed(2)}%)`
                         : ""}
