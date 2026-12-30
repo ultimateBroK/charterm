@@ -151,6 +151,7 @@ TableRoot.displayName = 'Table';
 /** The header row group. Pinned while the body scrolls, when the table has a `maxHeight`. */
 function TableHeader({ className, render, ...props }: ComponentProps<'thead'> & RenderProp<'thead'>) {
   const slots = tableVariants();
+  const hasStickyBg = typeof className === 'string' && /(?:^|\s)(?:in-data-\[sticky\]:)?bg-/.test(className);
   return useRender({
     defaultTagName: 'thead',
     render,
@@ -159,7 +160,8 @@ function TableHeader({ className, render, ...props }: ComponentProps<'thead'> & 
         'data-slot': 'table-header',
         className: slots.header({
           className: [
-            'in-data-[sticky]:sticky in-data-[sticky]:top-0 in-data-[sticky]:z-10 in-data-[sticky]:bg-background',
+            'in-data-[sticky]:sticky in-data-[sticky]:top-0 in-data-[sticky]:z-10',
+            !hasStickyBg && 'in-data-[sticky]:bg-background',
             className,
           ],
         }),

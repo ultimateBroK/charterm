@@ -11,11 +11,11 @@ export const FROSTED_DOCK_SURFACE =
 
 /** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (flat hairline surface). */
 export const FROSTED_COCKPIT_ISLAND =
-  "border border-border-strong/85 dark:border-white/[0.11] bg-[rgb(245_248_252/0.90)] dark:bg-card/95 backdrop-blur-md shadow-none";
+  "border border-border-strong/80 dark:border-white/[0.11] bg-card/95 dark:bg-card/95 backdrop-blur-md shadow-none";
 
 /** Frosted chart HUD card & floating inspector surface over live candlesticks (flat hairline surface). */
 export const FROSTED_CHART_HUD_CARD =
-  "frosted-host border border-border-strong/85 dark:border-white/[0.11] bg-[rgb(246_249_253/0.92)] dark:bg-popover/90 text-popover-foreground backdrop-blur-md shadow-none";
+  "frosted-host border border-border-strong/80 dark:border-white/[0.11] bg-card/92 dark:bg-popover/90 text-popover-foreground backdrop-blur-md shadow-none";
 
 /** Standalone cards: Card, TiltCard, Frame panels, inline Command/Combobox, feature cards. */
 export const FROSTED_CARD_SURFACE =
@@ -46,7 +46,7 @@ export const FROSTED_TOOLTIP_SURFACE =
   "border border-border-strong/75 bg-card/72 dark:bg-popover/68 text-popover-foreground backdrop-blur-md backdrop-saturate-150 shadow-[var(--btn-frosted-shadow)]";
 
 /** Header/tab/footer/rail chrome band inside frosted windows & cockpit shells. */
-export const FROSTED_PANEL_CHROME = "bg-[rgb(236_241_248/0.62)] dark:bg-muted/85";
+export const FROSTED_PANEL_CHROME = "bg-muted/85 dark:bg-muted/85";
 
 /** Uniform static inner card inside frosted windows & glass shells (clears nested blur, crisp light hairline). */
 export const FROSTED_PANEL_CARD =

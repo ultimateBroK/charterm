@@ -738,7 +738,7 @@ export function ChuHeoChanCuuArticle() {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     Điểm chết người: {PERSONAS[selectedPersona].fatalFlaw}
                   </p>
-                  <p className="font-serif italic text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 border-s-2 border-emerald-500/60 ps-3 py-1 bg-emerald-500/5 rounded-e">
+                  <p className="rounded-lg border border-border-subtle bg-muted/40 px-3.5 py-2 font-serif italic text-xs sm:text-sm text-foreground/85">
                     “{PERSONAS[selectedPersona].quote}”
                   </p>
                 </motion.div>
