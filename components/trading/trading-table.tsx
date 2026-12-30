@@ -16,6 +16,38 @@ import {
 
 const TEXT_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
+/**
+ * Only virtualize tables above this row count so normal trading tables
+ * (positions, orders, history) measure all rows together with zero column drift.
+ */
+export const TRADING_TABLE_VIRTUALIZE_THRESHOLD = 150;
+
+/**
+ * Monotonically preserves locked pixel column widths during virtual scrolling
+ * so unmounting wider rows never shrinks and shifts neighboring columns.
+ */
+export function mergeLockedColumnWidths(
+  prev: number[] | null,
+  measured: number[],
+): { next: number[]; changed: boolean } {
+  if (measured.length === 0 || measured.some((w) => !Number.isFinite(w) || w <= 0)) {
+    return { next: prev ?? [], changed: false };
+  }
+  const rounded = measured.map((w) => Math.ceil(w));
+  if (!prev || prev.length !== rounded.length) {
+    return { next: rounded, changed: true };
+  }
+  let changed = false;
+  const next = prev.map((oldW, i) => {
+    if (rounded[i] > oldW + 0.5) {
+      changed = true;
+      return rounded[i];
+    }
+    return oldW;
+  });
+  return { next: changed ? next : prev, changed };
+}
+
 export interface ColumnDef<T> {
   id: string;
   header:
@@ -32,6 +64,8 @@ export interface ColumnDef<T> {
   headerClassName?: string;
   /** Optional layout hint when rendered in narrow compact accordion rows. */
   compactLayout?: "full" | "actions";
+  /** Optional CSS width applied via `<colgroup>` so columns fill the frame cleanly. */
+  width?: string;
 }
 
 export interface TradingTableProps<T> {
@@ -48,8 +82,19 @@ export interface TradingTableProps<T> {
   stickyHeader?: boolean;
   maxHeight?: React.CSSProperties["maxHeight"];
   scrollLabel?: string;
+  /** Tighten outer cell margins from 16px (`ps-4`/`pe-4`) to 12px (`ps-3`/`pe-3`) flush with Frame headers. */
+  flushPadding?: boolean;
+  /** CSS table-layout mode. Defaults to `"auto"`. */
+  tableLayout?: "auto" | "fixed";
   /** Lead with the two key fields when the available panel is narrower than the table. */
-  compact?: { fields: [string, string]; below: number; isVi: boolean };
+  compact?: {
+    fields: [string, string];
+    below: number;
+    isVi: boolean;
+    /** Keep these fields and actions in the summary when the panel has room. */
+    summaryFields?: string[];
+    fitContent?: boolean;
+  };
 }
 
 function toTableAlign(align?: "left" | "center" | "right"): TableAlign {
@@ -72,6 +117,8 @@ export function TradingTable<T>({
   stickyHeader = false,
   maxHeight,
   scrollLabel,
+  flushPadding = false,
+  tableLayout = "auto",
   compact,
 }: TradingTableProps<T>) {
   const [sortField, setSortField] = React.useState<string | null>(
@@ -124,29 +171,62 @@ export function TradingTable<T>({
   const resolvedMaxHeight = maxHeight ?? (stickyHeader ? "100%" : undefined);
   const isPinned = resolvedMaxHeight != null;
   const tableRef = React.useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = React.useState(false);
+  const [layout, setLayout] = React.useState<"table" | "summary" | "compact">("table");
+  const narrow = layout !== "table";
   const breakpoint = compact?.below;
-  React.useEffect(() => {
+  const fitContent = compact?.fitContent;
+  const requiredWidth = React.useRef(0);
+  React.useLayoutEffect(() => {
     const node = tableRef.current;
     if (!node || !breakpoint || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      setNarrow(entry.contentRect.width < breakpoint);
-    });
+    const scroller = scrollContainerRef.current;
+    const table = scroller?.querySelector("table");
+    const measure = () => {
+      const available = node.clientWidth;
+      if (!available) return;
+      if (fitContent && scroller && table) {
+        // Include the vertical scrollbar gutter. Remember the minimum while
+        // compact rows are mounted so the two layouts don't oscillate.
+        requiredWidth.current = scroller.scrollWidth > scroller.clientWidth + 1
+          ? available + scroller.scrollWidth - scroller.clientWidth
+          : 0;
+      }
+      const fits = available >= Math.max(breakpoint, fitContent ? requiredWidth.current : 0);
+      setLayout(fits ? "table" : available >= 720 ? "summary" : "compact");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(node);
+    if (fitContent && table) observer.observe(table);
     return () => observer.disconnect();
-  }, [breakpoint]);
+  }, [breakpoint, fitContent, narrow]);
 
   const first = narrow && compact && columns.find((col) => col.id === compact.fields[0]);
   const second = narrow && compact && columns.find((col) => col.id === compact.fields[1]);
   const showList = Boolean(first && second);
-  const shouldVirtualize = !showList && isPinned && resolvedMaxHeight !== "none" && sortedData.length > 30;
+  const shouldVirtualize =
+    !showList &&
+    isPinned &&
+    resolvedMaxHeight !== "none" &&
+    sortedData.length > TRADING_TABLE_VIRTUALIZE_THRESHOLD;
 
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const tableHeaderRowRef = React.useRef<HTMLTableRowElement>(null);
   const tableBodyRef = React.useRef<HTMLTableSectionElement>(null);
   const [scrollTop, setScrollTop] = React.useState(0);
   const [viewportHeight, setViewportHeight] = React.useState(0);
   const [rowHeight, setRowHeight] = React.useState(isTerminal ? 29 : 34);
   const scrollRafRef = React.useRef<number | null>(null);
+  const hasExplicitColWidths = columns.some((col) => Boolean(col.width));
+  const columnKey = React.useMemo(() => columns.map((c) => c.id).join("|"), [columns]);
+  const [lockedColWidths, setLockedColWidths] = React.useState<number[] | null>(null);
+  const lockedContainerWidthRef = React.useRef<number>(0);
+
+  // Reset locked virtual column widths only when column set or viewport width changes
+  React.useEffect(() => {
+    setLockedColWidths(null);
+    lockedContainerWidthRef.current = 0;
+  }, [columnKey, shouldVirtualize]);
 
   React.useEffect(() => {
     if (!shouldVirtualize) return;
@@ -155,8 +235,14 @@ export function TradingTable<T>({
 
     const measureViewport = () => {
       const nextH = container.clientHeight;
+      const nextW = container.clientWidth;
       if (nextH > 0) {
         setViewportHeight((prev) => (Math.abs(prev - nextH) > 4 ? nextH : prev));
+      }
+      if (nextW > 0 && Math.abs(nextW - lockedContainerWidthRef.current) > 2) {
+        const hadPrev = lockedContainerWidthRef.current > 0;
+        lockedContainerWidthRef.current = nextW;
+        if (hadPrev) setLockedColWidths(null);
       }
     };
     measureViewport();
@@ -207,6 +293,25 @@ export function TradingTable<T>({
   );
 
   const isVirtualActive = shouldVirtualize && viewportHeight > 0;
+  const shouldAutoLockCols =
+    isVirtualActive && !hasExplicitColWidths && tableLayout !== "fixed";
+
+  // Lock natural measured widths into <colgroup> on virtualized tables so scrolling never shifts columns
+  React.useLayoutEffect(() => {
+    if (!shouldAutoLockCols || lockedColWidths !== null) return;
+    const headerRow = tableHeaderRowRef.current;
+    if (!headerRow || sortedData.length === 0) return;
+    const cells = Array.from(headerRow.querySelectorAll<HTMLTableCellElement>(":scope > th"));
+    if (cells.length !== columns.length) return;
+    const measured = cells.map((cell) => cell.getBoundingClientRect().width);
+    setLockedColWidths((prev) => {
+      const { next, changed } = mergeLockedColumnWidths(prev, measured);
+      return changed ? next : prev;
+    });
+  }, [shouldAutoLockCols, columns.length, sortedData.length, viewportHeight, lockedColWidths]);
+
+  const effectiveTableFixed =
+    tableLayout === "fixed" || (shouldAutoLockCols && lockedColWidths !== null && lockedColWidths.length === columns.length);
   const maxStartIdx = isVirtualActive
     ? Math.max(0, sortedData.length - Math.ceil(viewportHeight / rowHeight) - 8)
     : 0;
@@ -228,6 +333,7 @@ export function TradingTable<T>({
     <div
       ref={tableRef}
       data-slot="trading-table-container"
+      data-flush={flushPadding ? "" : undefined}
       className={cn(
         "relative flex flex-col w-full min-h-0 overflow-hidden [contain:layout_style]",
         isTerminal
@@ -241,6 +347,7 @@ export function TradingTable<T>({
           data={sortedData}
           columns={columns}
           rowKey={rowKey}
+          summaryFields={layout === "summary" ? compact.summaryFields : undefined}
           first={first}
           second={second}
           isVi={compact.isVi}
@@ -270,8 +377,21 @@ export function TradingTable<T>({
           role: scrollLabel ? "region" : undefined,
           "aria-label": scrollLabel,
         }}
-        className={cn(isPinned && "border-separate border-spacing-0", className)}
+        className={cn(
+          "tabular-nums",
+          isPinned && "border-separate border-spacing-0",
+          effectiveTableFixed && "table-fixed",
+          className,
+        )}
       >
+        {(hasExplicitColWidths || (shouldAutoLockCols && lockedColWidths !== null && lockedColWidths.length === columns.length)) && (
+          <colgroup>
+            {columns.map((col, idx) => {
+              const width = col.width ?? (lockedColWidths ? `${lockedColWidths[idx]}px` : undefined);
+              return <col key={col.id} style={width ? { width } : undefined} />;
+            })}
+          </colgroup>
+        )}
         <TableHeader
           className={cn(
             isPinned && "sticky top-0 z-30",
@@ -280,7 +400,7 @@ export function TradingTable<T>({
               : cn("border-b border-border/60", isPinned ? "bg-card" : "bg-muted/50"),
           )}
         >
-          <TableRow className="hover:bg-transparent border-0">
+          <TableRow ref={tableHeaderRowRef} className="hover:bg-transparent border-0">
             {columns.map((col) => {
               const isSorted = sortField === col.id;
               const panelAlign = toTableAlign(col.align);
@@ -303,7 +423,11 @@ export function TradingTable<T>({
                   className={cn(
                     "select-none font-sans font-medium text-muted-foreground",
                     isTerminal ? "h-6 text-micro" : "h-7.5 text-micro",
-                    col.sortable ? "p-0" : isTerminal ? "px-2 py-0" : "px-3 py-1",
+                    col.sortable
+                      ? "p-0 in-data-[framed]:first:ps-0 in-data-[framed]:last:pe-0"
+                      : isTerminal
+                        ? cn("px-2 py-0", flushPadding ? "in-data-[framed]:first:ps-3 in-data-[framed]:last:pe-3" : "in-data-[framed]:first:ps-4 in-data-[framed]:last:pe-4")
+                        : cn("px-2.5 py-1", flushPadding ? "in-data-[framed]:first:ps-3 in-data-[framed]:last:pe-3" : "in-data-[framed]:first:ps-4 in-data-[framed]:last:pe-4"),
                     col.headerClassName,
                   )}
                 >
@@ -315,8 +439,8 @@ export function TradingTable<T>({
                         buttonVariants({ variant: "ghost", size: "xs" }),
                         "h-auto w-full min-h-6 gap-1.5 rounded-none font-sans font-medium text-muted-foreground hover:not-disabled:bg-transparent hover:not-disabled:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
                         isTerminal
-                          ? "px-2 py-0.5 in-data-[framed]:[th:first-child>&]:ps-4 in-data-[framed]:[th:last-child>&]:pe-4"
-                          : "px-3 py-1 in-data-[framed]:[th:first-child>&]:ps-4 in-data-[framed]:[th:last-child>&]:pe-4",
+                          ? cn("px-2 py-0.5", flushPadding ? "in-data-[framed]:[th:first-child>&]:ps-3 in-data-[framed]:[th:last-child>&]:pe-3" : "in-data-[framed]:[th:first-child>&]:ps-4 in-data-[framed]:[th:last-child>&]:pe-4")
+                          : cn("px-2.5 py-1", flushPadding ? "in-data-[framed]:[th:first-child>&]:ps-3 in-data-[framed]:[th:last-child>&]:pe-3" : "in-data-[framed]:[th:first-child>&]:ps-4 in-data-[framed]:[th:last-child>&]:pe-4"),
                         col.align === "right"
                           ? "justify-end"
                           : col.align === "center"
@@ -327,9 +451,9 @@ export function TradingTable<T>({
                       <span>{headerContent}</span>
                       <span aria-hidden="true" className="shrink-0 text-muted-foreground/60">
                         {isSorted && sortDirection === "asc" ? (
-                          <ChevronUp className="size-3 text-primary" />
+                          <ChevronUp className="size-3" />
                         ) : isSorted && sortDirection === "desc" ? (
-                          <ChevronDown className="size-3 text-primary" />
+                          <ChevronDown className="size-3" />
                         ) : (
                           <ArrowUpDown className="size-2.5 opacity-70 hover:opacity-100" />
                         )}
@@ -383,16 +507,34 @@ export function TradingTable<T>({
                 const index = startIdx + localIdx;
                 const key = rowKey(row, index);
                 const isClickable = Boolean(onRowClick);
+                const hasActionCol = columns.some(
+                  (c) => c.id === "action" || c.id === "actions" || c.compactLayout === "actions",
+                );
+                const isInteractiveTarget = (target: EventTarget | null) =>
+                  target instanceof Element &&
+                  Boolean(
+                    target.closest(
+                      'button, a, input, select, textarea, [role="button"], [role="combobox"], [role="menuitem"]',
+                    ),
+                  );
 
                 return (
                   <TableRow
                     key={key}
-                    onClick={isClickable ? () => onRowClick?.(row) : undefined}
-                    tabIndex={isClickable ? 0 : undefined}
-                    role={isClickable ? "button" : undefined}
-                    onKeyDown={
+                    onClick={
                       isClickable
                         ? (e) => {
+                            if (isInteractiveTarget(e.target)) return;
+                            onRowClick?.(row);
+                          }
+                        : undefined
+                    }
+                    tabIndex={isClickable && !hasActionCol ? 0 : undefined}
+                    role={isClickable && !hasActionCol ? "button" : undefined}
+                    onKeyDown={
+                      isClickable && !hasActionCol
+                        ? (e) => {
+                            if (isInteractiveTarget(e.target)) return;
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
                               onRowClick?.(row);
@@ -415,7 +557,9 @@ export function TradingTable<T>({
                         align={toTableAlign(col.align)}
                         className={cn(
                           col.align === "right" ? "font-mono tabular-nums" : "font-sans",
-                          isTerminal ? "py-1 px-2 text-xs" : "py-1.5 px-2.5 text-xs",
+                          isTerminal
+                            ? cn("py-1.5 px-2 text-xs", flushPadding ? "in-data-[framed]:first:ps-3 in-data-[framed]:last:pe-3" : "in-data-[framed]:first:ps-4 in-data-[framed]:last:pe-4")
+                            : cn("py-2 px-2.5 text-xs", flushPadding ? "in-data-[framed]:first:ps-3 in-data-[framed]:last:pe-3" : "in-data-[framed]:first:ps-4 in-data-[framed]:last:pe-4"),
                           col.className,
                         )}
                       >
@@ -441,6 +585,7 @@ export function TradingTable<T>({
 type CompactRowsProps<T> = Pick<TradingTableProps<T>,
   "data" | "columns" | "rowKey" | "maxHeight" | "scrollLabel" | "emptyText" | "emptyAction"
 > & {
+  summaryFields?: string[];
   first: ColumnDef<T>;
   second: ColumnDef<T>;
   isVi: boolean;
@@ -450,15 +595,17 @@ type CompactRowsProps<T> = Pick<TradingTableProps<T>,
 };
 
 function CompactRows<T>({
-  data, columns, first, second, rowKey, maxHeight, scrollLabel, emptyText,
+  data, columns, first, second, summaryFields, rowKey, maxHeight, scrollLabel, emptyText,
   emptyAction, isVi, sortField, sortDirection, onSort,
 }: CompactRowsProps<T>) {
   const [limit, setLimit] = React.useState(50);
   const [openKeys, setOpenKeys] = React.useState<ReadonlySet<string>>(() => new Set());
-  const remaining = columns.filter((col) => col !== first && col !== second);
+  const summary = columns.filter((col) => summaryFields?.includes(col.id));
+  const remaining = columns.filter((col) => col !== first && col !== second && !summary.includes(col));
   const gridCols = remaining.filter((col) => !col.compactLayout);
   const fullCols = remaining.filter((col) => col.compactLayout === "full");
   const actionCols = remaining.filter((col) => col.compactLayout === "actions");
+  const inlineActions = summary.length > 0 && actionCols.length > 0;
   const sortable = columns.filter((col) => col.sortable && col.accessorKey);
   const title = (col: ColumnDef<T>) => typeof col.header === "function"
     ? col.header({ isSorted: col.id === sortField, sortDirection })
@@ -494,10 +641,10 @@ function CompactRows<T>({
   const renderSortIcon = (col: ColumnDef<T>) => {
     if (!col.sortable || !col.accessorKey) return null;
     if (sortField === col.id && sortDirection === "asc") {
-      return <ArrowUp aria-hidden="true" className="size-3 shrink-0 text-primary" />;
+      return <ArrowUp aria-hidden="true" className="size-3 shrink-0" />;
     }
     if (sortField === col.id && sortDirection === "desc") {
-      return <ArrowDown aria-hidden="true" className="size-3 shrink-0 text-primary" />;
+      return <ArrowDown aria-hidden="true" className="size-3 shrink-0" />;
     }
     return <ArrowUpDown aria-hidden="true" className="size-2.5 shrink-0 text-muted-foreground/80" />;
   };
@@ -546,12 +693,17 @@ function CompactRows<T>({
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-thin text-xs tabular-nums"
     >
       <div className="sticky top-0 z-10 flex h-8.5 items-center justify-between gap-2 border-b border-border/60 bg-card px-2.5">
-        <div className="flex min-w-0 items-center ps-5">
-          {renderHeaderLabel(first, "start")}
+        <div className="flex min-w-0 flex-1 items-center gap-2 ps-7">
+          <div className="min-w-0 flex-1">{renderHeaderLabel(first, "start")}</div>
+          {summary.map((col) => (
+            <div key={col.id} className="min-w-0 flex-1">{renderHeaderLabel(col, "start")}</div>
+          ))}
+          {summary.length > 0 && <div className="flex flex-1 justify-end">{renderHeaderLabel(second, "end")}</div>}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {renderHeaderLabel(second, "end")}
+          {!summary.length && renderHeaderLabel(second, "end")}
+          {inlineActions && <span className="w-20 text-center text-micro text-muted-foreground">{title(actionCols[0])}</span>}
 
           {sortable.length > 0 && (
             <Menu>
@@ -567,9 +719,9 @@ function CompactRows<T>({
                 )}
               >
                 {activeSortCol && sortDirection === "asc" ? (
-                  <ArrowUp aria-hidden="true" className="size-3 text-primary" />
+                  <ArrowUp aria-hidden="true" className="size-3" />
                 ) : activeSortCol && sortDirection === "desc" ? (
-                  <ArrowDown aria-hidden="true" className="size-3 text-primary" />
+                  <ArrowDown aria-hidden="true" className="size-3" />
                 ) : (
                   <ArrowUpDown aria-hidden="true" className="size-3" />
                 )}
@@ -606,11 +758,11 @@ function CompactRows<T>({
                           {isSelected ? (
                             <>
                               {sortDirection === "asc" ? (
-                                <ArrowUp aria-hidden="true" className="size-3.5 text-primary" />
+                                <ArrowUp aria-hidden="true" className="size-3.5" />
                               ) : (
-                                <ArrowDown aria-hidden="true" className="size-3.5 text-primary" />
+                                <ArrowDown aria-hidden="true" className="size-3.5" />
                               )}
-                              <Check aria-hidden="true" className="size-3.5 text-primary" />
+                              <Check aria-hidden="true" className="size-3.5" />
                             </>
                           ) : null}
                         </span>
@@ -698,9 +850,17 @@ function CompactRows<T>({
                   />
                 </button>
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-2 [overflow-wrap:anywhere] [&>div]:min-w-0 [&>div]:max-w-full">
-                  <div className="min-w-0 truncate">{first.cell(row, index)}</div>
-                  <div className="shrink-0 text-right">{second.cell(row, index)}</div>
+                  <div className="min-w-0 flex-1 truncate">{first.cell(row, index)}</div>
+                  {summary.map((col) => (
+                    <div key={col.id} className="flex-1">{col.cell(row, index)}</div>
+                  ))}
+                  <div className={cn("shrink-0 text-right", summary.length > 0 && "flex-1")}>
+                    {second.cell(row, index)}
+                  </div>
                 </div>
+                {inlineActions && actionCols.map((col) => (
+                  <div key={col.id} className="flex shrink-0">{col.cell(row, index)}</div>
+                ))}
               </div>
 
               <CollapsibleContent open={isOpen} fast keepMountedAfterOpen>
@@ -709,7 +869,7 @@ function CompactRows<T>({
                   className="space-y-2 border-t border-border/40 bg-muted/15 px-3 py-2"
                 >
                   {gridCols.length > 0 && (
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                    <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-1.5", summary.length > 0 && "grid-cols-4")}>
                       {gridCols.map((col) => (
                         <div key={col.id} className="min-w-0 flex flex-col gap-px">
                           <dt className="truncate text-micro font-medium leading-tight text-muted-foreground">
@@ -731,13 +891,13 @@ function CompactRows<T>({
                       <span className="text-micro font-medium leading-tight text-muted-foreground">
                         {title(col)}
                       </span>
-                      <div className="min-w-0 w-full [&>[data-slot=position-corridor]]:w-full [&>[data-slot=position-corridor]]:max-w-none [&_[data-slot=trade-chronometer]]:w-full [&_[data-slot=trade-chronometer]]:flex-row [&_[data-slot=trade-chronometer]]:items-center [&_[data-slot=trade-chronometer]]:justify-between [&_[data-slot=trade-chronometer]]:gap-2">
+                      <div className="min-w-0 w-full [&_[data-slot=trade-chronometer]]:flex-wrap [&>[data-slot=position-corridor]]:w-full [&>[data-slot=position-corridor]]:max-w-none [&_[data-slot=trade-chronometer]]:w-full [&_[data-slot=trade-chronometer]]:flex-row [&_[data-slot=trade-chronometer]]:items-center [&_[data-slot=trade-chronometer]]:justify-between [&_[data-slot=trade-chronometer]]:gap-2">
                         {col.cell(row, index)}
                       </div>
                     </div>
                   ))}
 
-                  {actionCols.map((col) => (
+                  {!inlineActions && actionCols.map((col) => (
                     <div
                       key={col.id}
                       className="flex w-full items-center gap-2 border-t border-border/40 pt-2"

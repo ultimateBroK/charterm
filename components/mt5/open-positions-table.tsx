@@ -3,14 +3,16 @@
 import { EditDemoOrder } from "@/components/gate/demo-orders";
 import { useDemo } from "@/lib/gate/use-demo";
 import {
+  canSetDemoBreakEven,
   contractCents,
+  demoBreakEvenTicks,
   demoSpecFor,
   digits as demoDigits,
   estimateDemoLiqPrice,
   leverage as resolveDemoLeverage,
 } from "@/lib/gate/demo";
-import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
-import { SearchIcon, LayersIcon, ArrowRightIcon, ScissorsIcon } from "lucide-react";
+import { useState, useMemo, useEffect, memo } from "react";
+import { SearchIcon, LayersIcon, ArrowRightIcon, CircleXIcon, ScissorsIcon, ScaleIcon, ShieldCheckIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
 import type {
   ProprAccountSummary,
@@ -23,10 +25,16 @@ import { hashProprIdToNumber, toChartermDisplaySymbol } from "@/lib/propr/mt5-ad
 import { getProprBaseUnit, isProprAccount, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import { formatToLocalDateTime, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
+import { Badge } from "@/components/panelui/badge";
+import { ActionIcon } from "@/components/trading/action-icon";
 import { Button } from "@/components/panelui/button";
+import { Frame } from "@/components/panelui/frame";
+import { Input } from "@/components/panelui/input";
+import { Kpi } from "@/components/panelui/kpi";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/panelui/popover";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { StatBandCard } from "@/components/panelui/stat-band-card";
 import { FOREX_PAIRS, resolveForexSymbol } from "@/lib/forex/instruments";
 import { cn } from "@/lib/utils";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
@@ -43,6 +51,12 @@ import {
 } from "@/components/trading/position-range-corridor";
 import { ProprPositionActions } from "@/components/mt5/propr-position-actions";
 import { DockViewTransition } from "@/components/panels/terminal-canvas/dock-view-transition";
+import {
+  resolveDeckStepScrollTop,
+  useDeckStepScroll,
+} from "@/components/panels/terminal-canvas/bottom-dock/use-deck-step-scroll";
+
+export { resolveDeckStepScrollTop };
 
 export type PositionsViewMode = "deck" | "table";
 
@@ -77,38 +91,6 @@ function getSignedPriceDelta(pos: Mt5Position): number {
   return isBuy ? pos.currentPrice - pos.openPrice : pos.openPrice - pos.currentPrice;
 }
 
-export function resolveDeckStepScrollTop(params: {
-  snapTops: number[];
-  currentTop: number;
-  maxScroll: number;
-  direction: 1 | -1;
-}): number | null {
-  const { snapTops, currentTop, maxScroll, direction } = params;
-  if (maxScroll <= 1 || snapTops.length < 2) return null;
-  const clamped = snapTops.map((t) => Math.min(maxScroll, Math.max(0, t)));
-  let currentIdx = 0;
-  for (let i = 0; i < clamped.length; i++) {
-    if (clamped[i] <= currentTop + 4) {
-      currentIdx = i;
-    } else {
-      break;
-    }
-  }
-  const targetIdx =
-    direction > 0
-      ? clamped.findIndex((t, i) => i > currentIdx && t > currentTop + 2)
-      : (() => {
-          for (let i = currentIdx; i >= 0; i--) {
-            if (clamped[i] < currentTop - 2) return i;
-          }
-          return -1;
-        })();
-  if (targetIdx === -1) {
-    return direction > 0 ? maxScroll : 0;
-  }
-  return clamped[targetIdx];
-}
-
 export const OpenPositionsTable = memo(function OpenPositionsTable({
   positions,
   account,
@@ -131,7 +113,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   const locale = externalLocale ?? hookLocale;
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
-  const demo=useDemo();
+  const demo = useDemo();
   const precision=(pos:Mt5Position,price:number)=>demo?.snapshot?.account.positions.find(p=>p.id===pos.ticket)?.digits??getPositionDecimals(pos.symbol,price);
   const isPropr = isProprAccount(account) || Boolean(proprAccountId && proprPositions);
   const canManageProprPositions = Boolean(
@@ -164,11 +146,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   const [sortField] = useState<keyof Mt5Position>("profit");
   const [sortAsc] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const deckScrollRef = useRef<HTMLDivElement | null>(null);
-  const deckWheelLockRef = useRef<{ until: number; lastDir: 1 | -1 | 0 }>({
-    until: 0,
-    lastDir: 0,
-  });
 
   const effectiveViewMode: PositionsViewMode =
     variant === "terminal" ? (viewMode ?? "deck") : "table";
@@ -220,86 +197,15 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     });
   }, [filteredPositions, sortField, sortAsc, serverOffsetHours]);
 
-  const hasMultipleDeckPositions = sortedPositions.length >= 2;
-
-  const stepDeckScroll = useCallback((direction: 1 | -1): boolean => {
-    const el = deckScrollRef.current;
-    if (!el) return false;
-    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-    if (maxScroll <= 1) return false;
-    const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-slot="position-deck-row"]'));
-    if (cards.length < 2) return false;
-    const containerTop = el.getBoundingClientRect().top;
-    const padTop = Number.parseFloat(getComputedStyle(el).paddingTop) || 0;
-    const snapTops = cards.map((card) => card.getBoundingClientRect().top - containerTop + el.scrollTop - padTop);
-    const nextTop = resolveDeckStepScrollTop({
-      snapTops,
-      currentTop: el.scrollTop,
-      maxScroll,
-      direction,
-    });
-    if (nextTop === null) return false;
-    const reduced =
-      typeof window !== "undefined" &&
-      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    el.scrollTo({ top: nextTop, behavior: reduced ? "auto" : "smooth" });
-    return true;
-  }, []);
-
-  useEffect(() => {
-    if (variant !== "terminal" || effectiveViewMode !== "deck") return;
-    const el = deckScrollRef.current;
-    if (!el) return;
-    if (!hasMultipleDeckPositions) {
-      el.scrollTop = 0;
-      deckWheelLockRef.current = { until: 0, lastDir: 0 };
-      return;
-    }
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-      if (maxScroll <= 1) return;
-      const dy =
-        e.deltaMode === 1
-          ? e.deltaY * 16
-          : e.deltaMode === 2
-            ? e.deltaY * el.clientHeight
-            : e.deltaY;
-      if (Math.abs(dy) < 2) return;
-      e.preventDefault();
-      const direction: 1 | -1 = dy > 0 ? 1 : -1;
-      const now = performance.now();
-      const lock = deckWheelLockRef.current;
-      if (now < lock.until && direction === lock.lastDir) return;
-      lock.until = now + 260;
-      lock.lastDir = direction;
-      stepDeckScroll(direction);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      el.removeEventListener("wheel", onWheel);
-    };
-  }, [variant, effectiveViewMode, hasMultipleDeckPositions, stepDeckScroll]);
-
-  const handleDeckKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!hasMultipleDeckPositions || e.target !== e.currentTarget) return;
-      const el = deckScrollRef.current;
-      if (!el) return;
-      if (e.key === "ArrowDown" || e.key === "PageDown") {
-        if (stepDeckScroll(1)) e.preventDefault();
-      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
-        if (stepDeckScroll(-1)) e.preventDefault();
-      } else if (e.key === "Home") {
-        e.preventDefault();
-        el.scrollTo({ top: 0, behavior: "smooth" });
-      } else if (e.key === "End") {
-        e.preventDefault();
-        el.scrollTo({ top: Math.max(0, el.scrollHeight - el.clientHeight), behavior: "smooth" });
-      }
-    },
-    [hasMultipleDeckPositions, stepDeckScroll],
-  );
+  const {
+    scrollRef: deckScrollRef,
+    isMulti: hasMultipleDeckPositions,
+    onKeyDown: handleDeckKeyDown,
+  } = useDeckStepScroll({
+    enabled: variant === "terminal" && effectiveViewMode === "deck",
+    itemSelector: '[data-slot="position-deck-row"]',
+    itemCount: sortedPositions.length,
+  });
 
   const { totalVolume, totalProfit } = useMemo(() => {
     let vol = 0;
@@ -373,71 +279,55 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
   const columns = useMemo<ColumnDef<Mt5Position>[]>(() => {
     const isTerminal = variant === "terminal";
+    const sizeUnitFor = (symbol: string) =>
+      isPropr ? getProprBaseUnit(symbol) : "Lots";
 
     const baseCols: ColumnDef<Mt5Position>[] = [
-      ...(!demo
-        ? [
-            {
-              id: "ticket",
-              header: m.ticket,
-              accessorKey: "ticket" as const,
-              sortable: true,
-              cell: (pos: Mt5Position) => (
-                <span className="font-mono text-muted-foreground text-micro tabular-nums">
-                  #{pos.ticket}
-                </span>
-              ),
-            },
-          ]
-        : []),
       {
         id: "symbol",
-        header: m.symbol,
+        header: isVi ? "Mã lệnh" : "Instrument",
         accessorKey: "symbol",
         sortable: true,
+        width: "11%",
+        headerClassName: "whitespace-nowrap",
         cell: (pos) => (
-          <div className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+          <div className="flex flex-col items-start gap-0.5 leading-tight whitespace-nowrap">
             {onSelectSymbol ? (
               <Button
                 type="button"
                 variant="link"
                 size="sm"
                 onClick={() => onSelectSymbol(pos.symbol)}
-                className="h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary"
+                className="h-auto p-0 font-mono text-xs font-bold text-foreground hover:not-disabled:text-primary"
               >
                 {pos.symbol}
               </Button>
             ) : (
-              <span className="font-mono font-bold text-foreground">{pos.symbol}</span>
+              <span className="font-mono text-xs font-bold text-foreground">{pos.symbol}</span>
             )}
-            {demo && (
-              <span className="font-mono text-micro text-muted-foreground tabular-nums">
-                #{pos.ticket}
-              </span>
-            )}
+            <span className="font-mono text-micro text-muted-foreground tabular-nums">
+              #{pos.ticket}
+            </span>
           </div>
         ),
       },
       {
         id: "type",
-        header: m.type,
-        accessorKey: "type",
-        sortable: true,
-        cell: (pos) => <DirectionBadge type={pos.type} size="sm" />,
-      },
-      {
-        id: "volume",
-        header: demo ? (isVi ? "Khối lg" : "Size") : isPropr ? (isVi ? "Khối lượng" : "Size") : m.volume,
+        header: isVi ? "Hướng & Khối lượng" : "Side & Size",
         accessorKey: "volume",
         sortable: true,
+        width: "11%",
         headerClassName: "whitespace-nowrap",
         cell: (pos) => (
-          <VolumeDisplay
-            volume={pos.volume}
-            unit={isPropr ? getProprBaseUnit(pos.symbol) : isTerminal ? "L" : "Lot"}
-            size="sm"
-            className="font-semibold"
-          />
+          <div className="inline-flex items-center gap-2 whitespace-nowrap @max-[72rem]/positions:flex-col @max-[72rem]/positions:gap-1">
+            <DirectionBadge type={pos.type} size="sm" />
+            <VolumeDisplay
+              volume={pos.volume}
+              unit={sizeUnitFor(pos.symbol)}
+              size="sm"
+              className="font-semibold"
+            />
+          </div>
         ),
       },
       ...(isPropr
@@ -445,6 +335,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             {
               id: "positionValue",
               header: isVi ? "Giá trị vị thế" : "Position Value",
+              width: "11%",
               headerClassName: "whitespace-nowrap",
               cell: (pos: Mt5Position) => {
                 const proprPos = proprMatchByTicket.get(pos.ticket);
@@ -457,15 +348,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 const lev = proprPos ? toFiniteNumber(proprPos.leverage, 0) : 0;
                 const margin = proprPos ? toFiniteNumber(proprPos.marginUsed, 0) : 0;
                 return (
-                  <div
-                    className="inline-flex flex-col items-start font-mono tabular-nums leading-tight"
-                    title={
-                      margin > 0 && lev > 0
-                        ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)}, ${lev}x`
-                        : undefined
-                    }
-                  >
-                    <span className="font-semibold text-foreground text-micro">
+                  <div className="inline-flex flex-col items-start font-mono tabular-nums leading-tight whitespace-nowrap">
+                    <span className="font-semibold text-foreground text-xs">
                       <RollingNumber
                         value={val}
                         format={{
@@ -479,8 +363,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     </span>
                     {(margin > 0 || lev > 0) && (
                       <span className="text-micro text-muted-foreground">
-                        {margin > 0 ? `${isVi ? "Ký quỹ" : "Margin"} $${margin.toFixed(2)}` : ""}
-                        {margin > 0 && lev > 0 ? ", " : ""}
+                        {margin > 0 ? `$${margin.toFixed(2)}` : ""}
+                        {margin > 0 && lev > 0 ? " · " : ""}
                         {lev > 0 ? `${lev}x` : ""}
                       </span>
                     )}
@@ -491,133 +375,77 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           ]
         : []),
       {
-        id: "openPrice",
-        header: demo ? (isVi ? "Vào" : "Entry") : m.openPrice,
+        id: "priceLadder",
+        header: isVi ? "Giá vào → Hiện tại" : "Entry → Mark",
         accessorKey: "openPrice",
-        headerClassName: isTerminal ? "whitespace-nowrap" : "hidden sm:table-cell",
-        className: isTerminal ? undefined : "hidden sm:table-cell",
+        compactLayout: "full",
+        width: "13%",
+        headerClassName: "whitespace-nowrap",
+        className: "whitespace-nowrap",
         cell: (pos) => {
-          const dec = precision(pos, pos.openPrice);
+          const openDec = precision(pos, pos.openPrice);
+          const markDec = precision(pos, pos.currentPrice);
           return (
-            <span className="font-mono text-muted-foreground text-micro tabular-nums">
-              {pos.openPrice.toFixed(dec)}
-            </span>
+            <div className="inline-flex items-center gap-1.5 font-mono text-micro tabular-nums whitespace-nowrap @max-[72rem]/positions:flex-col @max-[72rem]/positions:items-start @max-[72rem]/positions:gap-0.5 @max-[72rem]/positions:[&>svg]:hidden">
+              <span className="text-muted-foreground">{pos.openPrice.toFixed(openDec)}</span>
+              <ArrowRightIcon className="size-3 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-foreground text-xs">
+                <RollingNumber
+                  value={pos.currentPrice}
+                  format={{
+                    minimumFractionDigits: markDec,
+                    maximumFractionDigits: markDec,
+                    useGrouping: false,
+                  }}
+                  duration={280}
+                />
+              </span>
+            </div>
           );
         },
       },
       {
-        id: "currentPrice",
-        header: demo ? (isVi ? "Giá TT" : "Mark") : m.currentPrice,
-        accessorKey: "currentPrice",
-        headerClassName: demo ? "whitespace-nowrap" : undefined,
+        id: "targets",
+        header: isVi ? "Cắt lỗ & Chốt lời" : "Price Targets",
+        compactLayout: "full",
+        headerClassName: "whitespace-nowrap",
         cell: (pos) => {
           const dec = precision(pos, pos.currentPrice);
+          const { estSlPnl, estTpPnl } = isPropr
+            ? computeEstimatedSlTpPnl(pos)
+            : { estSlPnl: null, estTpPnl: null };
           return (
-            <span className="font-mono font-semibold text-foreground text-micro tabular-nums">
-              <RollingNumber
-                value={pos.currentPrice}
-                format={{
-                  minimumFractionDigits: dec,
-                  maximumFractionDigits: dec,
-                  useGrouping: false,
-                }}
-                duration={280}
+            <div className="flex w-full min-w-[160px] flex-col gap-1">
+              <PositionRangeCorridor
+                className="max-w-none"
+                position={pos}
+                decimals={dec}
+                locale={locale}
+                compact
               />
-            </span>
+              <div className="flex items-center justify-between gap-2 font-mono text-micro tabular-nums leading-none whitespace-nowrap">
+                <span className={pos.sl > 0 ? "text-bear/90" : "text-muted-foreground/60"}>
+                  {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
+                </span>
+                <span className={pos.tp > 0 ? "text-bull/90" : "text-muted-foreground/60"}>
+                  {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
+                </span>
+              </div>
+              {(estSlPnl !== null || estTpPnl !== null) && (
+                <div className="flex items-center justify-between gap-2 font-mono text-micro tabular-nums leading-none whitespace-nowrap opacity-85">
+                  <span className={estSlPnl !== null && estSlPnl >= 0 ? "text-bull/85" : "text-bear/85"}>
+                    {estSlPnl !== null ? formatEstimatedPnlUsd(estSlPnl) : ""}
+                  </span>
+                  <span className={estTpPnl !== null && estTpPnl >= 0 ? "text-bull/85" : "text-bear/85"}>
+                    {estTpPnl !== null ? formatEstimatedPnlUsd(estTpPnl) : ""}
+                  </span>
+                </div>
+              )}
+            </div>
           );
         },
       },
-      ...(demo
-        ? [
-            {
-              id: "sltp",
-              header: "SL / TP",
-              headerClassName: "whitespace-nowrap",
-              cell: (pos: Mt5Position) => {
-                const dec = precision(pos, pos.openPrice);
-                return (
-                  <div className="inline-flex flex-col font-mono tabular-nums leading-tight text-micro whitespace-nowrap">
-                    <span className="text-bear/85">
-                      {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
-                    </span>
-                    <span className="text-bull/85">
-                      {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
-                    </span>
-                  </div>
-                );
-              },
-            } satisfies ColumnDef<Mt5Position>,
-          ]
-        : [
-            {
-              id: "sl",
-              header: m.sl,
-              accessorKey: "sl" as const,
-              headerClassName: isTerminal ? undefined : "hidden md:table-cell",
-              className: isTerminal ? undefined : "hidden md:table-cell",
-              cell: (pos: Mt5Position) => {
-                const dec = precision(pos, pos.openPrice);
-                const { estSlPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estSlPnl: null };
-                return (
-                  <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
-                    <span className="text-bear/85 text-micro">
-                      {pos.sl > 0 ? pos.sl.toFixed(dec) : "—"}
-                    </span>
-                    {estSlPnl !== null && (
-                      <span className={cn("text-micro", estSlPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
-                        {formatEstimatedPnlUsd(estSlPnl)}
-                      </span>
-                    )}
-                  </div>
-                );
-              },
-            },
-            {
-              id: "tp",
-              header: m.tp,
-              accessorKey: "tp" as const,
-              headerClassName: isTerminal ? undefined : "hidden md:table-cell",
-              className: isTerminal ? undefined : "hidden md:table-cell",
-              cell: (pos: Mt5Position) => {
-                const dec = precision(pos, pos.openPrice);
-                const { estTpPnl } = isPropr ? computeEstimatedSlTpPnl(pos) : { estTpPnl: null };
-                return (
-                  <div className="inline-flex flex-col font-mono tabular-nums leading-tight">
-                    <span className="text-bull/85 text-micro">
-                      {pos.tp > 0 ? pos.tp.toFixed(dec) : "—"}
-                    </span>
-                    {estTpPnl !== null && (
-                      <span className={cn("text-micro", estTpPnl >= 0 ? "text-bull/80" : "text-bear/75")}>
-                        {formatEstimatedPnlUsd(estTpPnl)}
-                      </span>
-                    )}
-                  </div>
-                );
-              },
-            },
-          ]),
     ];
-
-    if (isTerminal && !demo) {
-      baseCols.push({
-        id: "corridor",
-        header: isVi ? "SL / TP" : "Corridor",
-        compactLayout: "full",
-        headerClassName: "hidden lg:table-cell whitespace-nowrap",
-        className: "hidden lg:table-cell",
-        cell: (pos) => {
-          const dec = precision(pos, pos.currentPrice);
-          return (
-            <PositionRangeCorridor
-              position={pos}
-              decimals={dec}
-              locale={locale}
-              compact
-            />
-          );
-        },
-      });
-    }
 
     baseCols.push(
       {
@@ -626,8 +454,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         accessorKey: "openTime",
         sortable: true,
         compactLayout: "full",
-        headerClassName: demo ? "hidden 2xl:table-cell whitespace-nowrap" : "whitespace-nowrap",
-        className: demo ? "hidden 2xl:table-cell" : undefined,
+        width: "12%",
+        headerClassName: "whitespace-nowrap",
         cell: (pos) => (
           <TradeChronometer
             openTime={pos.openTime}
@@ -637,20 +465,36 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             locale={locale}
             showOpenTime
             showPhase={!isTerminal}
-            compact={isTerminal}
+            compact
           />
         ),
       },
       {
         id: "profit",
-        header: demo ? (isVi ? "Lãi/Lỗ" : "PnL") : m.floatingPnl,
+        header: demo ? (isVi ? "Lãi tạm tính" : "Profit") : m.floatingPnl,
         accessorKey: "profit",
         sortable: true,
         align: "right",
+        width: "11%",
         headerClassName: "whitespace-nowrap",
         cell: (pos) => {
           const pct = equityBase ? (pos.profit / equityBase) * 100 : null;
-          return <PnlDisplay value={pos.profit} percent={pct} size="sm" animated />;
+          return (
+            <div className="inline-flex flex-col items-end gap-0.5 font-mono tabular-nums leading-none whitespace-nowrap">
+              <PnlDisplay value={pos.profit} size="sm" showIcon={false} animated />
+              {pct !== null && (
+                <span
+                  className={cn(
+                    "text-micro leading-none",
+                    pos.profit > 0 ? "text-bull/85" : pos.profit < 0 ? "text-bear/85" : "text-muted-foreground",
+                  )}
+                >
+                  {pct >= 0 ? "+" : ""}
+                  {pct.toFixed(2)}%
+                </span>
+              )}
+            </div>
+          );
         },
       },
     );
@@ -660,6 +504,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         {
           id: "margin",
           header: isVi ? "Ký quỹ" : "Margin",
+          width: "8%",
           headerClassName: "whitespace-nowrap",
           cell: (pos) => {
             const dm = resolveDemoMetrics(pos);
@@ -676,14 +521,27 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         },
         {
           id: "liqPrice",
-          header: isVi ? "Thanh lý" : "Est. Liq.",
+          header: isVi ? "Thanh lý" : "Liquidation",
+          width: "8%",
           headerClassName: "whitespace-nowrap",
           cell: (pos) => {
             const dm = resolveDemoMetrics(pos);
+            const hasLiq = Boolean(dm?.liqPrice);
             return (
               <span
-                className="font-mono text-micro tabular-nums text-bear whitespace-nowrap"
-                title={isVi ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)" : "Estimated counterparty price at 50% Stop-Out"}
+                className={cn(
+                  "font-mono text-micro tabular-nums whitespace-nowrap",
+                  hasLiq ? "text-bear" : "text-muted-foreground/50",
+                )}
+                title={
+                  hasLiq
+                    ? isVi
+                      ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)"
+                      : "Estimated counterparty price at 50% Stop-Out"
+                    : isVi
+                      ? "Không có mức thanh lý thực tế ở khối lượng/vốn hiện tại (giá lý thuyết ≤ 0)"
+                      : "No realistic liquidation price at current size/equity (theoretical price ≤ 0)"
+                }
               >
                 {dm?.liqPrice ?? "—"}
               </span>
@@ -692,7 +550,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         },
         {
           id: "swapFees",
-          header: isVi ? "Swap / Phí" : "Swap / Fees",
+          header: isVi ? "Phí qua đêm & Phí" : "Swap & Fees",
+          width: "8%",
           headerClassName: "whitespace-nowrap",
           cell: (pos) => {
             const realizedPos = pos.swap + pos.commission;
@@ -710,11 +569,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         },
         {
           id: "actions",
-          header: isVi ? "Thao tác" : "Action",
+          header: isVi ? "Thao tác" : "Actions",
           align: "right",
+          width: "9%",
           compactLayout: "actions",
-          headerClassName: "sticky right-0 z-30 bg-background border-l border-border/40 whitespace-nowrap",
-          className: "sticky right-0 z-10 bg-background border-l border-border/40 whitespace-nowrap",
+          headerClassName: "whitespace-nowrap",
           cell: (pos) => <DemoClose id={pos.ticket} vi={isVi} />,
         },
       );
@@ -724,7 +583,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
         id: "actions",
         header: isVi ? "Thao tác" : "Actions",
         align: "right",
+        width: "9%",
         compactLayout: "actions",
+        headerClassName: "whitespace-nowrap",
+        className: "whitespace-nowrap",
         cell: (pos) => {
           const proprPos = proprMatchByTicket.get(pos.ticket);
           if (!proprPos) return null;
@@ -739,8 +601,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               allProprPositions={proprPositions}
               account={account}
               isVi={isVi}
-              compact
-              stretch
               onUpdated={onRefreshPropr}
             />
           );
@@ -1076,8 +936,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                             allProprPositions={proprPositions}
                             account={account}
                             isVi={isVi}
-                            stretch
-                            short
                             onUpdated={onRefreshPropr}
                           />
                         </div>
@@ -1184,7 +1042,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                                     {isVi ? "Thanh lý" : "Est. Liq."}
                                   </div>
                                   <div
-                                    className="font-mono text-xs tabular-nums font-semibold text-bear truncate"
+                                    className={cn(
+                                      "font-mono text-xs tabular-nums font-semibold truncate",
+                                      demoMetrics.liqPrice ? "text-bear" : "text-muted-foreground/50",
+                                    )}
                                     title={
                                       demoMetrics.liqPrice
                                         ? isVi
@@ -1268,8 +1129,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         allProprPositions={proprPositions}
                         account={account}
                         isVi={isVi}
-                        stretch
-                        short
                         onUpdated={onRefreshPropr}
                       />
                     </div>
@@ -1341,19 +1200,21 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       )}
                     </div>
                   ) : (
-                    /* Compact Table Mode (responsive scroll on narrow viewports) */
+                    /* Table and expandable summaries share the available dock width. */
                     <TradingTable
                       variant="terminal"
                       stickyHeader
+                      flushPadding
                       maxHeight="100%"
                       scrollLabel={m.openPositionsTitle}
-                      compact={{ fields: ["symbol", "profit"], below: 760, isVi }}
+                      compact={{ fields: ["symbol", "profit"], below: 900, isVi, fitContent: true, summaryFields: ["type", "priceLadder"] }}
                       data={sortedPositions}
                       columns={columns}
                       rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
                       onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
                       emptyText={m.noPositions}
-                      containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
+                      className="@max-[72rem]/positions:[&_th]:whitespace-normal @max-[72rem]/positions:[&_th>button]:whitespace-normal [&_td]:px-2 [&_th]:px-2 [&_th>button]:px-2"
+                      containerClassName="@container/positions flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
                     />
                   )}
                 </DockViewTransition>
@@ -1365,99 +1226,415 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     );
   }
 
-  /* Portfolio / MT5 Dashboard Card Variant */
+  /* Portfolio / MT5 Dashboard Card Variant — PanelUI Frame + KPI + Complementary Analytical Row */
+  const totalRiskAtSl = (() => {
+    let sum = 0;
+    let count = 0;
+    for (const p of positions) {
+      if (p.sl <= 0) continue;
+      const { estSlPnl } = computeEstimatedSlTpPnl(p);
+      if (estSlPnl !== null) {
+        sum += estSlPnl;
+        count++;
+      }
+    }
+    return count > 0 ? sum : null;
+  })();
+
+  const totalMarginUsed = (() => {
+    if (isPropr) {
+      let sum = 0;
+      for (const p of positions) {
+        const matched = proprMatchByTicket.get(p.ticket);
+        sum += matched ? toFiniteNumber(matched.marginUsed, 0) : 0;
+      }
+      if (sum > 0) return sum;
+    }
+    return account && Number.isFinite(account.margin) && account.margin > 0 ? account.margin : 0;
+  })();
+
+  const marginUsedPct =
+    equityBase && totalMarginUsed > 0 ? Math.min(100, (totalMarginUsed / equityBase) * 100) : 0;
+  const freeMarginVal =
+    account && Number.isFinite(account.freeMargin) && account.freeMargin > 0
+      ? account.freeMargin
+      : equityBase
+        ? Math.max(0, equityBase - totalMarginUsed)
+        : 0;
+  const floatingPct = equityBase ? (totalProfit / equityBase) * 100 : 0;
+  const showComplementaryRow = sortedPositions.length > 0 && sortedPositions.length < 6;
+  const positionWord = isVi
+    ? "vị thế"
+    : positions.length === 1
+      ? "position"
+      : "positions";
+
+  const exposureRows = positions.map((p) => {
+    const matched = proprMatchByTicket.get(p.ticket);
+    const val = isPropr
+      ? resolveProprPositionValue({
+          quantity: p.volume,
+          markPrice: p.currentPrice,
+          entryPrice: p.openPrice,
+          fallbackNotional: matched?.notionalValue,
+        })
+      : p.volume;
+    return { pos: p, val };
+  });
+  const totalExposureUnit = exposureRows.reduce((acc, item) => acc + item.val, 0) || 1;
+
   return (
     <div
       className={cn(
-        "rounded-2xl p-3 sm:p-4 transition-colors duration-200 flex flex-col min-w-0 lg:min-h-0 lg:overflow-hidden",
-        FROSTED_CARD_SURFACE,
+        "flex flex-col gap-3 min-w-0 lg:overflow-y-auto scrollbar-thin pb-1",
         className,
       )}
     >
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-border shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="hidden sm:block text-muted-foreground">
-            <LayersIcon className="size-4 sm:size-5" />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-base font-semibold text-foreground">
-              {m.openPositionsTitle}
-            </h3>
-            <p className="text-xs text-muted-foreground">
+      {/* 4-Cell Executive Positions KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0 [&_[data-slot=frame-title]]:whitespace-normal">
+        <StatBandCard
+          compact
+          title={isVi ? "Quy mô đang mở" : "Open Exposure"}
+          action={`${positions.length} ${positionWord}`}
+          label={isPropr ? (isVi ? "Giá trị vị thế" : "Position Value") : m.totalLots}
+          value={
+            isPropr ? (
               <RollingNumber
-                value={positions.length}
-                format={{ maximumFractionDigits: 0 }}
-                duration={240}
-              />{" "}
-              {isVi ? "vị thế" : "positions"} | {isPropr ? (isVi ? "Tổng khối lượng" : "Total Size") : m.totalLots}:{" "}
-              <VolumeDisplay
-                volume={totalVolume}
-                unit={volumeSummary.unitLabel || "none"}
-                trimZeros={isPropr}
-                size="sm"
-                animated
-                className="font-semibold text-foreground"
+                value={totalPositionValue}
+                format={{
+                  style: "currency",
+                  currency: "USD",
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                }}
+                duration={260}
               />
-              {isPropr && positions.length > 0 && (
-                <>
-                  {" "}
-                  | {isVi ? "Giá trị vị thế" : "Position Value"}:{" "}
-                  <span className="font-mono font-semibold text-foreground tabular-nums">
-                    <RollingNumber
-                      value={totalPositionValue}
-                      format={{
-                        style: "currency",
-                        currency: "USD",
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      }}
-                      duration={260}
-                    />
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative max-sm:w-full sm:flex-none">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              aria-label={m.searchPlaceholder}
-              placeholder={m.searchPlaceholder}
-              value={effectiveSearchTerm}
-              onChange={(e) => setInternalSearchTerm(e.target.value)}
-              className="bg-muted/50 border border-border h-8 w-full sm:w-52 rounded-xl pl-8 pr-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-
-          <div className="max-sm:w-full max-sm:justify-between sm:px-2 py-1 text-xs font-semibold font-mono flex items-center gap-1.5 shrink-0">
-            <span className="font-sans font-medium text-muted-foreground">
-              {m.totalPnl}:
-            </span>
-            <PnlDisplay value={totalProfit} size="sm" showIcon={false} animated />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-2.5 flex-1 min-h-0 flex flex-col">
-        <TradingTable
-          variant="surface"
-          stickyHeader
-          maxHeight="480px"
-          scrollLabel={m.openPositionsTitle}
-          compact={{ fields: ["symbol", "profit"], below: 760, isVi }}
-          data={sortedPositions}
-          columns={columns}
-          rowKey={(p, idx) =>
-            p.ticket ? `ticket-${p.ticket}-${idx}` : `pos-${idx}`
+            ) : (
+              <span className="font-mono tabular-nums">
+                {totalVolume.toFixed(2)}{" "}
+                <span className="text-sm font-sans font-medium text-muted-foreground">
+                  {volumeSummary.unitLabel || "Lots"}
+                </span>
+              </span>
+            )
           }
-          emptyText={m.noPositions}
-          containerClassName="lg:flex-1 lg:min-h-0 [&>[data-slot=table-container]]:lg:max-h-full!"
+          footer={
+            <>
+              <span>{isVi ? "Số vị thế mở" : "Active Tickets"}</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {positions.length}
+              </span>
+            </>
+          }
         />
+
+        <StatBandCard
+          compact
+          title={isVi ? "Lợi nhuận tạm tính" : "Floating Profit"}
+          action={<Kpi.Trend value={floatingPct} variant="badge" />}
+          label={isVi ? "Lãi lỗ chưa chốt" : "Unrealized Return"}
+          value={<PnlDisplay value={totalProfit} size="md" showIcon={false} animated />}
+          valueClassName={totalProfit > 0 ? "text-bull" : totalProfit < 0 ? "text-bear" : "text-foreground"}
+          footer={
+            <>
+              <span>{isVi ? "So với tài sản ròng" : "Share of Equity"}</span>
+              <span className="font-mono font-semibold text-foreground">
+                {equityBase ? `${floatingPct >= 0 ? "+" : ""}${floatingPct.toFixed(2)}%` : "—"}
+              </span>
+            </>
+          }
+        />
+
+        <StatBandCard
+          compact
+          title={isVi ? "Rủi ro tại cắt lỗ" : "Risk at Stop Loss"}
+          action={
+            <Badge
+              variant={totalRiskAtSl === null ? "secondary" : totalRiskAtSl < 0 ? "warning" : "success"}
+              size="sm"
+            >
+              {totalRiskAtSl === null
+                ? isVi
+                  ? "Chưa đặt"
+                  : "Not set"
+                : equityBase
+                  ? `${((Math.abs(totalRiskAtSl) / equityBase) * 100).toFixed(2)}%`
+                  : "—"}
+            </Badge>
+          }
+          label={isVi ? "Ước tính khi chạm cắt lỗ" : "Estimated at Stop Loss"}
+          value={totalRiskAtSl !== null ? formatEstimatedPnlUsd(totalRiskAtSl) : "—"}
+          valueClassName={
+            totalRiskAtSl === null
+              ? "text-muted-foreground"
+              : totalRiskAtSl >= 0
+                ? "text-bull"
+                : "text-bear"
+          }
+          footer={
+            <>
+              <span>{isVi ? "Số lệnh có cắt lỗ" : "Protected Positions"}</span>
+              <span className="font-mono font-semibold text-foreground">
+                {positions.filter((p) => p.sl > 0).length}/{positions.length}
+              </span>
+            </>
+          }
+        />
+
+        <StatBandCard
+          compact
+          title={isVi ? "Ký quỹ sử dụng" : "Margin Used"}
+          action={account?.leverage ? `1:${account.leverage}` : undefined}
+          label={isVi ? "Đang khóa ký quỹ" : "Locked Margin"}
+          value={
+            <RollingNumber
+              value={totalMarginUsed}
+              format={{
+                style: "currency",
+                currency: "USD",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }}
+              duration={260}
+            />
+          }
+          footer={
+            <>
+              <span>{isVi ? "Ký quỹ trống" : "Free Margin"}</span>
+              <span className="font-mono font-semibold text-foreground">
+                ${freeMarginVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </>
+          }
+        >
+          <Progress
+            size="xs"
+            value={marginUsedPct}
+            color={marginUsedPct > 70 ? "destructive" : marginUsedPct > 40 ? "warning" : "info"}
+            aria-label={isVi ? "Tỷ lệ ký quỹ sử dụng" : "Margin utilization"}
+          />
+        </StatBandCard>
       </div>
+
+      {/* Primary Open Positions Table — self-sizing height (no empty white box) */}
+      <Frame variant="band" className="min-w-0 shrink-0">
+        <Frame.Header className="!flex flex-wrap items-center justify-between gap-2.5 px-3 py-2">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            <LayersIcon className="size-4 shrink-0" />
+            <Frame.Title className="text-sm font-semibold text-foreground">
+              {m.openPositionsTitle}
+            </Frame.Title>
+            <Badge variant="secondary" size="sm" className="font-mono tabular-nums">
+              {positions.length}
+            </Badge>
+            <span className="text-micro text-muted-foreground hidden sm:inline">
+              {positions.length} {positionWord}
+              {isPropr && positions.length > 0
+                ? ` · ${isVi ? "Tổng giá trị" : "Total Value"} $${totalPositionValue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                : ""}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <Input.Group className="flex-1 min-w-[160px] sm:flex-none sm:w-52">
+              <Input.Addon align="start" className="ps-2">
+                <SearchIcon className="size-3.5 text-muted-foreground" />
+              </Input.Addon>
+              <Input
+                size="sm"
+                type="text"
+                aria-label={m.searchPlaceholder}
+                placeholder={m.searchPlaceholder}
+                value={effectiveSearchTerm}
+                onChange={(e) => setInternalSearchTerm(e.target.value)}
+                className="h-7 text-micro"
+              />
+            </Input.Group>
+          </div>
+        </Frame.Header>
+
+        <Frame.Panel className="p-0 overflow-hidden">
+          <TradingTable
+            variant="surface"
+            flushPadding
+            className="[&_td]:px-2 [&_th:not(:has(button))]:px-2 [&_th>button]:px-2 @max-[72rem]/positions:[&_th]:whitespace-normal @max-[72rem]/positions:[&_th>button]:whitespace-normal"
+            stickyHeader={positions.length > 5}
+            maxHeight={positions.length > 5 ? "420px" : undefined}
+            scrollLabel={m.openPositionsTitle}
+            compact={{ fields: ["symbol", "profit"], below: 900, isVi, fitContent: true, summaryFields: ["type", "priceLadder"] }}
+            data={sortedPositions}
+            columns={columns}
+            rowKey={(p, idx) =>
+              p.ticket ? `ticket-${p.ticket}-${idx}` : `pos-${idx}`
+            }
+            emptyText={
+              effectiveSearchTerm.trim().length > 0
+                ? m.noPositions
+                : isVi
+                  ? "Hiện chưa có vị thế đang mở. Quay lại biểu đồ Terminal để đặt hoặc theo dõi lệnh."
+                  : "No open positions right now. Return to the Terminal chart to place or monitor trades."
+            }
+            containerClassName="@container/positions border-0 rounded-none bg-transparent"
+          />
+        </Frame.Panel>
+      </Frame>
+
+      {/* Complementary 2-Column Analytical Row when few positions are open */}
+      {showComplementaryRow && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch min-w-0 shrink-0">
+          <Frame variant="band" className="xl:col-span-7 min-w-0 flex flex-col">
+            <Frame.Header className="px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <ScaleIcon className="size-4 shrink-0" />
+                <Frame.Title className="text-sm font-semibold text-foreground">
+                  {isVi ? "Thang giá và Mục tiêu Rủi ro" : "Price Targets and Risk Ladder"}
+                </Frame.Title>
+              </div>
+              <Frame.Action className="text-micro font-mono">
+                {sortedPositions.length} {positionWord}
+              </Frame.Action>
+            </Frame.Header>
+
+            <Frame.Panel className="p-3 flex flex-col gap-3">
+              {sortedPositions.map((pos, idx) => {
+                const dec = precision(pos, pos.currentPrice);
+                const delta = getSignedPriceDelta(pos);
+                const ptsLabel = isVi ? "điểm" : "points";
+                return (
+                  <div
+                    key={`ladder-${pos.ticket || idx}-${idx}`}
+                    className="rounded-xl border border-border/60 bg-muted/20 p-3 flex flex-col gap-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm font-bold text-foreground">
+                          {pos.symbol}
+                        </span>
+                        <DirectionBadge type={pos.type} size="sm" />
+                        <span className="font-mono text-micro text-muted-foreground">
+                          #{pos.ticket}
+                        </span>
+                      </div>
+                      <PnlDisplay
+                        value={pos.profit}
+                        percent={equityBase ? (pos.profit / equityBase) * 100 : null}
+                        size="sm"
+                      />
+                    </div>
+                    <PositionRangeCorridor
+                      position={pos}
+                      decimals={dec}
+                      locale={locale}
+                      showEstimatedPnl={isPropr}
+                      layout="pro"
+                      headerLead={
+                        <span className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums">
+                          <span className="font-sans text-muted-foreground">
+                            {isVi ? "Giá vào" : "Entry"}
+                          </span>
+                          <span className="font-medium text-foreground">
+                            {pos.openPrice.toFixed(dec)}
+                          </span>
+                          <ArrowRightIcon className="size-3 text-muted-foreground/70" aria-hidden="true" />
+                          <span className="font-bold text-foreground">
+                            {pos.currentPrice.toFixed(dec)}
+                          </span>
+                          <span className={cn("font-medium", delta > 0 ? "text-bull" : delta < 0 ? "text-bear" : "text-muted-foreground")}>
+                            ({delta >= 0 ? "+" : ""}
+                            {delta.toFixed(dec)} {ptsLabel})
+                          </span>
+                        </span>
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </Frame.Panel>
+          </Frame>
+
+          <Frame variant="band" className="xl:col-span-5 min-w-0 flex flex-col">
+            <Frame.Header className="px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheckIcon className="size-4 shrink-0" />
+                <Frame.Title className="text-sm font-semibold text-foreground">
+                  {isVi ? "Phân bổ & Ký quỹ" : "Exposure and Margin Usage"}
+                </Frame.Title>
+              </div>
+              <Frame.Action className="text-micro font-mono tabular-nums">
+                {marginUsedPct.toFixed(1)}% {isVi ? "đã dùng" : "used"}
+              </Frame.Action>
+            </Frame.Header>
+
+            <Frame.Panel className="p-3.5 flex flex-col justify-between gap-4 flex-1">
+              <div className="space-y-2.5">
+                <div className="text-micro font-medium text-muted-foreground">
+                  {isVi ? "Tỷ trọng theo từng mã" : "Concentration by Instrument"}
+                </div>
+                {exposureRows.map(({ pos, val }) => {
+                  const sharePct = Math.min(100, (val / totalExposureUnit) * 100);
+                  return (
+                    <div key={`exp-${pos.ticket}-${pos.symbol}`} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                        <span className="font-semibold text-foreground">
+                          {pos.symbol}{" "}
+                          <span className="font-sans font-normal text-muted-foreground">
+                            ({pos.type === "BUY" ? (isVi ? "Mua" : "Buy") : (isVi ? "Bán" : "Sell")})
+                          </span>
+                        </span>
+                        <span className="text-muted-foreground">
+                          {isPropr
+                            ? `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            : `${pos.volume.toFixed(2)} ${isVi ? "lô" : "lots"}`}{" "}
+                          · {sharePct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <Progress
+                        size="sm"
+                        value={sharePct}
+                        color={pos.type === "BUY" ? "success" : "destructive"}
+                        aria-label={`${pos.symbol} exposure`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-2 border-t border-border/60 pt-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isVi ? "Tài sản ròng" : "Account Equity"}
+                  </span>
+                  <span className="font-mono font-semibold text-foreground tabular-nums">
+                    {equityBase ? `$${equityBase.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isVi ? "Ký quỹ đang khóa" : "Margin Used"}
+                  </span>
+                  <span className="font-mono font-semibold text-foreground tabular-nums">
+                    ${totalMarginUsed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
+                  </span>
+                  <span className="font-mono font-semibold text-bull tabular-nums">
+                    ${freeMarginVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <Progress
+                  size="sm"
+                  value={marginUsedPct}
+                  color={marginUsedPct > 70 ? "destructive" : marginUsedPct > 40 ? "warning" : "info"}
+                  aria-label={isVi ? "Tỷ lệ ký quỹ đang dùng" : "Margin utilization"}
+                />
+              </div>
+            </Frame.Panel>
+          </Frame>
+        </div>
+      )}
     </div>
   );
 });
@@ -1491,15 +1668,10 @@ function DemoClose({ id, vi }: { id: number; vi: boolean }) {
   const isLive = Boolean(mark?.live ?? snap?.live);
   const canAct = !demo.pending && !demo.offline && isLive;
 
-  const isBuy = pos?.side === "buy";
-  const minDist = Math.max(1, spec?.distance ?? 1);
-  const canBreakEven = Boolean(
-    canAct &&
-      pos &&
-      mark &&
-      pos.sl !== pos.entry &&
-      (mark.exit - pos.entry) * (isBuy ? 1 : -1) >= minDist,
-  );
+  const breakEven = pos && spec ? demoBreakEvenTicks(spec, pos) : null;
+  const canBreakEven = canAct && pos && mark && spec &&
+    canSetDemoBreakEven(pos, breakEven, mark.exit, spec.distance);
+  const decimals = spec?.digits ?? pos?.digits ?? demoDigits(pos?.symbol ?? "");
   const canPartial = Boolean(canAct && pos && spec && pos.size >= spec.min * 2);
   const partialSizes = (pct: number) => {
     if (!pos || !spec) return 0;
@@ -1510,96 +1682,79 @@ function DemoClose({ id, vi }: { id: number; vi: boolean }) {
   };
 
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-0.5" onClick={(event) => event.stopPropagation()}>
       <EditDemoOrder vi={vi} id={id} />
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
+      <ActionIcon
+        label={vi ? "Hòa vốn" : "Break-even"}
+        tone="protect"
         disabled={!canBreakEven}
-        title={
-          canBreakEven
-            ? vi
-              ? "Dời SL về hoà vốn (Entry)"
-              : "Move SL to Break-even (Entry)"
-            : vi
-              ? "Chỉ khả dụng khi lệnh đang lãi đủ khoảng cách"
-              : "Available once trade is in profit past min distance"
-        }
-        className="h-6 px-1.5 font-mono text-micro font-semibold border-border/70 text-muted-foreground hover:not-disabled:text-foreground"
+        hint={pos?.be_swap != null && !canBreakEven
+          ? vi ? "Đang tự điều chỉnh SL theo swap" : "Auto-adjusting SL for swap"
+          : canBreakEven
+          ? `SL → ${(breakEven / 10 ** decimals).toFixed(decimals)} · ${vi ? "Đã tính phí và swap" : "Includes fees and swap"}`
+          : vi ? "Chưa đủ khoảng cách hoặc SL đã tốt hơn" : "Too close to market or already protected"}
         onClick={(event) => {
           event.stopPropagation();
-          if (!pos) return;
+          if (!canBreakEven) return;
           void demo.send({
             action: "modify",
             id,
             limit: null,
-            sl: pos.entry,
+            sl: breakEven,
             tp: pos.tp,
           });
         }}
       >
-        BE
-      </Button>
-      {canPartial && (
-        <Popover open={partialOpen} onOpenChange={setPartialOpen}>
-          <PopoverTrigger
-            render={
+        <ShieldCheckIcon />
+      </ActionIcon>
+      <Popover open={partialOpen} onOpenChange={setPartialOpen}>
+        <PopoverTrigger
+          render={
+            <ActionIcon
+              tone="reduce"
+              disabled={!canPartial}
+              label={vi ? "Đóng một phần" : "Partial close"}
+            />
+          }
+        >
+          <ScissorsIcon />
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-auto p-1.5 flex items-center gap-1"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {([25, 50, 75] as const).map((pct) => {
+            const sz = partialSizes(pct);
+            return (
               <Button
+                key={pct}
                 type="button"
+                size="xs"
                 variant="outline"
-                size="icon-xs"
-                disabled={!canPartial}
-                aria-label={vi ? "Đóng 1 phần" : "Partial close"}
-                title={vi ? "Đóng 1 phần" : "Partial close"}
-                onClick={(event) => event.stopPropagation()}
-                className="size-6 border-border/70 text-muted-foreground hover:not-disabled:text-foreground"
-              />
-            }
-          >
-            <ScissorsIcon className="size-3" />
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-auto p-1.5 flex items-center gap-1"
-            onClick={(event) => event.stopPropagation()}
-          >
-            {([25, 50, 75] as const).map((pct) => {
-              const sz = partialSizes(pct);
-              return (
-                <Button
-                  key={pct}
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  disabled={!sz || !canAct}
-                  className="h-6 px-2 font-mono text-micro tabular-nums"
-                  onClick={() => {
-                    if (!sz) return;
-                    setPartialOpen(false);
-                    void demo.send({ action: "partial_close", id, size: sz });
-                  }}
-                >
-                  {pct}%
-                </Button>
-              );
-            })}
-          </PopoverContent>
-        </Popover>
-      )}
-      <Button
-        type="button"
-        variant="outline"
-        size="xs"
+                disabled={!sz || !canAct}
+                className="h-6 px-2 font-mono text-micro tabular-nums"
+                onClick={() => {
+                  if (!sz) return;
+                  setPartialOpen(false);
+                  void demo.send({ action: "partial_close", id, size: sz });
+                }}
+              >
+                {pct}%
+              </Button>
+            );
+          })}
+        </PopoverContent>
+      </Popover>
+      <ActionIcon
+        tone="close"
+        label={vi ? "Đóng" : "Close"}
+        hint={vi ? "Đóng toàn bộ vị thế" : "Close entire position"}
         disabled={!canAct}
-        className="h-6 px-2.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60"
-        onClick={(event) => {
-          event.stopPropagation();
-          void demo.send({ action: "close", id });
-        }}
+        onClick={() => void demo.send({ action: "close", id })}
       >
-        {vi ? "Đóng" : "Close"}
-      </Button>
+        <CircleXIcon />
+      </ActionIcon>
     </span>
   );
 }

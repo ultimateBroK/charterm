@@ -15,9 +15,10 @@ export function EntirePositionEditor({ model }: { model: TpSlEditorModel }) {
   const {
     tabContentClass, isCompact, state, assetMeta, numericInputClass, entireTpMetrics, isPos,
     hasValidSlRisk, entireRrRatio, applyRMultiplePreset, refPrice, quantityBase, equityUsd,
-    applyEquityPreset, entireSlMetrics, canBreakEven, isVi, renderRiskRewardLadder, activeSlNum,
+    applyEquityPreset, entireSlMetrics, estimatedNetSl, breakEvenPrice, breakEvenHint, isVi, renderRiskRewardLadder, activeSlNum,
     activeTpNum,
   } = model;
+  const displayedSlPnl = estimatedNetSl ?? entireSlMetrics?.estPnl ?? 0;
 
   return (
     <>
@@ -262,11 +263,11 @@ export function EntirePositionEditor({ model }: { model: TpSlEditorModel }) {
                     data-slot="sl-est-pnl"
                     className={cn(
                       "text-micro font-semibold tabular-nums leading-none",
-                      entireSlMetrics.estPnl > 0 ? "text-bull" : "text-bear",
+                      Math.abs(displayedSlPnl) < 0.005 ? "text-muted-foreground" : displayedSlPnl > 0 ? "text-bull" : "text-bear",
                     )}
                   >
                     {state.slOffsetUnit === "percent"
-                      ? formatSignedUsd(entireSlMetrics.estPnl)
+                      ? `${estimatedNetSl == null ? "" : isVi ? "Ròng " : "Net "}${formatSignedUsd(displayedSlPnl)}`
                       : `${entireSlMetrics.distancePct >= 0 ? "+" : ""}${entireSlMetrics.distancePct.toFixed(2)}%`}
                   </span>
                 ) : undefined
@@ -342,19 +343,15 @@ export function EntirePositionEditor({ model }: { model: TpSlEditorModel }) {
                 type="button"
                 size="xs"
                 variant="outline"
-                disabled={!canBreakEven}
-                onClick={() =>
-                  state.handleSlTriggerChange(refPrice.toFixed(assetMeta.priceDecimals))
-                }
-                title={
-                  canBreakEven
-                    ? isVi
-                      ? "Dời SL về hòa vốn"
-                      : "Move SL to break-even"
-                    : isVi
-                      ? "Chỉ khả dụng khi lệnh đang có lãi"
-                      : "Available when trade is in profit"
-                }
+                disabled={breakEvenPrice === null}
+                onClick={() => {
+                  if (breakEvenPrice === null) return;
+                  model.onBreakEven?.(breakEvenPrice);
+                  state.setSlAddLimit(false);
+                  state.setSlLimitInput("");
+                  state.handleSlTriggerChange(breakEvenPrice.toFixed(assetMeta.priceDecimals));
+                }}
+                title={breakEvenHint}
                 className="h-6 rounded-md px-2 font-mono text-micro text-muted-foreground hover:text-foreground"
               >
                 BE

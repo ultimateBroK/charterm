@@ -261,7 +261,7 @@ export function SvgReplayViewer({
       {/* Viewer Action Toolbar */}
       <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border/40 bg-muted/40 shrink-0 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <BarChart3 className="size-4 text-primary shrink-0" />
+          <BarChart3 className="size-4 shrink-0" />
           <span className="text-xs font-semibold text-foreground truncate">
             <span className="sm:hidden">{isVi ? "Nến M30" : "M30 Review"}</span>
             <span className="hidden sm:inline">{resolvedTitle}</span>
@@ -336,7 +336,7 @@ export function SvgReplayViewer({
               title={isVi ? "Sao chép mã SVG" : "Copy SVG markup"}
             >
               {copied ? (
-                <Check className="size-3.5 text-bull" />
+                <Check className="size-3.5" />
               ) : (
                 <Copy className="size-3.5" />
               )}
@@ -376,7 +376,7 @@ export function SvgReplayViewer({
           </div>
         ) : error ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center max-w-sm mx-auto p-6">
-            <AlertTriangle className="size-8 text-warn" />
+            <AlertTriangle className="size-8" />
             <p className="text-xs text-muted-foreground font-sans">{error}</p>
             {onReload && (
               <Button type="button" variant="outline" size="xs" onClick={onReload} className="font-sans">

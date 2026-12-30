@@ -56,7 +56,7 @@ describe("OpenPositionsTable", () => {
     const rawHtml = renderToString(<OpenPositionsTable positions={[]} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain("Không có vị thế nào");
+    expect(html).toContain("chưa có vị thế đang mở");
     expect(html).toContain("sticky left-0");
   });
 
@@ -262,5 +262,39 @@ describe("OpenPositionsTable", () => {
     expect(
       resolveDeckStepScrollTop({ snapTops: [0], currentTop: 0, maxScroll: 20, direction: 1 }),
     ).toBeNull();
+  });
+
+  it("renders balanced proportional columns and flush right-aligned actions without cramped target width", () => {
+    const proprAccount: Mt5AccountSummary = {
+      ...mockAccount,
+      broker: "Propr (Hyperliquid)",
+      server: "Propr-Challenge-Live",
+      currency: "USDC",
+    };
+    const cardHtml = renderToString(
+      <OpenPositionsTable
+        positions={[mockPositions[0]]}
+        account={proprAccount}
+        variant="card"
+        locale="en"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(cardHtml).toContain("<colgroup>");
+    expect(cardHtml).not.toContain("max-w-[192px]");
+    expect(cardHtml).toContain('data-flush=""');
+    expect(cardHtml).not.toContain("first:ps-4");
+
+    const terminalHtml = renderToString(
+      <OpenPositionsTable
+        positions={[mockPositions[0]]}
+        account={proprAccount}
+        variant="terminal"
+        viewMode="table"
+        locale="en"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(terminalHtml).toContain("<colgroup>");
+    expect(terminalHtml).toContain('data-flush=""');
+    expect(terminalHtml).not.toContain("max-w-[192px]");
   });
 });

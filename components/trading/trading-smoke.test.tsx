@@ -110,14 +110,14 @@ describe("Trading UI Smoke Test", () => {
       </I18nProvider>,
     );
 
-    expect(html).toContain("Floating P/L");
+    expect(html).toContain("Floating Profit");
     expect(html).toContain("Margin Level");
     expect(html).not.toContain("border-bull/40");
     expect(html).not.toContain("border-bear/40");
     expect(html).not.toContain("border-warn/40");
   });
 
-  it("renders HistoryTradesTable workbench with fluid Growth Curve stage, scrollable table without pagination, and sticky header", () => {
+  it("renders HistoryTradesTable workbench with Growth Curve, Outcome Summary, and PanelUI pagination", () => {
     const manyTrades = Array.from({ length: 15 }, (_, idx) => ({
       ...MOCK_DEMO_HISTORY[idx % MOCK_DEMO_HISTORY.length],
       ticket: 900000 + idx,
@@ -129,16 +129,71 @@ describe("Trading UI Smoke Test", () => {
     );
 
     expect(html).toContain("Growth Curve");
+    expect(html).toContain("Outcome Summary");
     expect(html).not.toContain("lg:grid-rows-[minmax(0,1fr)]");
     expect(html).toContain("lg:grid-cols-6");
     expect(html).toContain('role="region"');
-    expect(html).toContain("sticky top-0");
+    expect(html).toContain('data-slot="pagination"');
+    expect(html).toContain("lg:overflow-hidden");
+    expect(html).not.toContain("lg:overflow-y-auto");
+    expect(html).toContain('data-sticky=""');
     expect(html).toContain("max-height:100%");
-    expect(html).not.toContain('data-slot="pagination"');
+    expect(html).toContain('aria-label="Rows per page"');
     expect(html).toContain("900000");
-    expect(html).toContain("900014");
-    expect(html).toContain("Wins");
-    expect(html).toContain("Losses");
+    expect(html).toContain("900009");
+    expect(html).toContain("wins");
+    expect(html).toContain("losses");
+  });
+
+  it("formats high-balance HistoryTradesTable and AccountGrowthChart with grouping and clean scale bounds", () => {
+    const highBalanceAccount = {
+      ...MOCK_DEMO_ACCOUNT,
+      balance: 10_122_983.75,
+      equity: 10_122_983.75,
+      initialBalance: 10_000_000,
+    };
+    const highTrades = [
+      { ...MOCK_DEMO_HISTORY[0]!, ticket: 27, profit: 68_100, swap: 0, commission: -120 },
+      { ...MOCK_DEMO_HISTORY[0]!, ticket: 28, profit: 39_150, swap: 0, commission: -67.5 },
+      { ...MOCK_DEMO_HISTORY[0]!, ticket: 29, profit: 6_858.75, swap: 0, commission: -22.5 },
+      { ...MOCK_DEMO_HISTORY[0]!, ticket: 30, profit: 9_115, swap: 0, commission: -30 },
+    ];
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <HistoryTradesTable history={highTrades} account={highBalanceAccount} />
+      </I18nProvider>,
+    );
+
+    expect(html).toContain("+$122,983.75");
+    expect(html).toContain("+$30,745.94");
+    expect(html).toContain("+$67,980.00");
+    expect(html).toContain("+$6,836.25");
+    expect(html).not.toContain("+$122983.75");
+    expect(html).not.toContain("-$0.00");
+  });
+
+  it("omits pagination and page-size selector when history has 10 or fewer trades", () => {
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <HistoryTradesTable history={MOCK_DEMO_HISTORY.slice(0, 4)} account={MOCK_DEMO_ACCOUNT} />
+      </I18nProvider>,
+    );
+    expect(html).not.toContain('data-slot="pagination"');
+    expect(html).not.toContain('aria-label="Rows per page"');
+  });
+
+  it("formats verbose Propr exit reasons cleanly in card table mode", () => {
+    const proprTrade = {
+      ...MOCK_DEMO_HISTORY[0],
+      comment: "Propr ISOLATED 8x · xyz:GOLD (user_requested)",
+    };
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <HistoryTradesTable history={[proprTrade]} account={MOCK_DEMO_ACCOUNT} />
+      </I18nProvider>,
+    );
+    expect(html).toContain("Manual");
+    expect(html).toContain("ISOLATED 8x · xyz:GOLD");
   });
 
   it("renders HistoryTradesTable cleanly with empty history without clipped or bloated layout", () => {
@@ -148,7 +203,7 @@ describe("Trading UI Smoke Test", () => {
       </I18nProvider>,
     );
 
-    expect(html).toContain("Đường Tăng Trưởng");
+    expect(html).toContain("Đường tăng trưởng");
     expect(html).toContain("Chưa có lệnh đã đóng");
     expect(html).toContain("Thắng");
     expect(html).toContain("Thua");
@@ -253,7 +308,8 @@ describe("Trading UI Smoke Test", () => {
         <OpenPositionsTable positions={MOCK_DEMO_POSITIONS} className="lg:flex-1 lg:min-h-0" />
       </I18nProvider>,
     );
-    expect(posHtml).toContain("sticky top-0");
+    expect(posHtml).toContain("Price Targets and Risk Ladder");
+    expect(posHtml).toContain("Exposure and Margin Usage");
   });
 
   it("renders PanelUI CandlestickChart wrapper and SvgReplayViewer with interactive bars", () => {

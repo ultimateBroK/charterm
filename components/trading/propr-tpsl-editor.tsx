@@ -7,6 +7,7 @@ import { PartialPositionEditor } from "./partial-position-editor";
 import { memo, useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import type { ProprTpSlMode } from "@/lib/propr/order-builder";
+import { proprNetPnl, type ProprExitCosts } from "@/lib/propr/position-actions";
 import type { ProprOrderSide } from "@/lib/propr/types";
 import { computeTpSlEstimatedPnl } from "@/components/shell/context-rail/propr-order-math";
 import { Badge } from "@/components/panelui/badge";
@@ -68,7 +69,10 @@ function useTpSlEditorModel({
   quantityBase,
   assetMeta,
   equityUsd = 0,
-  markPrice = 0,
+  breakEvenPrice = null,
+  breakEvenHint,
+  onBreakEven,
+  exitCosts,
   isVi = false,
 }: {
   state: ProprTpSlState;
@@ -78,7 +82,10 @@ function useTpSlEditorModel({
   quantityBase: number;
   assetMeta: ProprTpSlAssetMeta;
   equityUsd?: number;
-  markPrice?: number;
+  breakEvenPrice?: number | null;
+  breakEvenHint?: string;
+  onBreakEven?: (price: number) => void;
+  exitCosts?: ProprExitCosts | null;
   isVi?: boolean;
 }) {
   const isBuy = side === "buy";
@@ -120,11 +127,9 @@ function useTpSlEditorModel({
     Number.isFinite(activeSlNum) &&
     activeSlNum > 0 &&
     (refPrice - activeSlNum) * dir > 0;
-  const canBreakEven =
-    isPos &&
-    refPrice > 0 &&
-    markPrice > 0 &&
-    (markPrice - refPrice) * dir > Math.pow(10, -assetMeta.priceDecimals);
+  const estimatedNetSl = entireSlMetrics && exitCosts
+    ? proprNetPnl(entireSlMetrics.estPnl, activeSlNum * quantityBase, exitCosts)
+    : null;
 
   const entireRrRatio =
     entireSlMetrics &&
@@ -291,8 +296,8 @@ function useTpSlEditorModel({
   return {
     tabContentClass, isCompact, state, assetMeta, numericInputClass, entireTpMetrics, isPos,
     hasValidSlRisk, entireRrRatio, applyRMultiplePreset, refPrice, quantityBase, equityUsd,
-    applyEquityPreset, entireSlMetrics, canBreakEven, isVi, renderRiskRewardLadder, activeSlNum,
-    activeTpNum, cachedPartialDrafts, side, isBuy, shouldReduceMotion, smoothEase,
+    applyEquityPreset, entireSlMetrics, estimatedNetSl, breakEvenPrice, breakEvenHint, isVi, renderRiskRewardLadder, activeSlNum,
+    activeTpNum, cachedPartialDrafts, side, isBuy, shouldReduceMotion, smoothEase, onBreakEven,
   } as const;
 }
 
