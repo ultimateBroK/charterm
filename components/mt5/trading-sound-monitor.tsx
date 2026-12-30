@@ -37,7 +37,11 @@ import {
 } from "@/lib/propr/trade-sound-events";
 import type { ProprWsEvent } from "@/lib/propr/types";
 import { formatTradeVolume } from "@/lib/propr/volume-unit";
-import { useToast, type ToastType } from "@/components/panelui/toast";
+import {
+  useToast,
+  type ToastMotionVariant,
+  type ToastType,
+} from "@/components/panelui/toast";
 import { useI18n } from "@/lib/i18n";
 
 const CHANNEL_NAME = "charterm:trading-sound";
@@ -92,6 +96,30 @@ function formatToastSignedUsd(amount: number): string {
     maximumFractionDigits: 2,
   });
   return normalized > 0 ? `+$${abs}` : normalized < 0 ? `-$${abs}` : `$${abs}`;
+}
+
+export function resolveTradeToastMotion(
+  event: Mt5TradeEvent,
+  spec: Pick<TradeToastSpec, "isCloseEvent" | "profitPositive" | "isLong">,
+): ToastMotionVariant {
+  if (event.kind === "tp_hit" || event.kind === "manual_close_profit") {
+    return "close-profit";
+  }
+  if (event.kind === "sl_hit" || event.kind === "manual_close_loss") {
+    return "close-loss";
+  }
+  if (event.kind === "manual_close_be" || event.orderStatus === "cancelled") {
+    return "close-cancel";
+  }
+  if (event.kind === "partial_close" || spec.isCloseEvent) {
+    if (spec.profitPositive === true) return "close-profit";
+    if (spec.profitPositive === false) return "close-loss";
+    return "close-cancel";
+  }
+  if (event.kind === "sl_tp_modify" || event.orderStatus === "open") {
+    return "pending";
+  }
+  return spec.isLong ? "open-long" : "open-short";
 }
 
 export interface TradeToastSpec {
@@ -160,10 +188,15 @@ export function buildTradeToastSpec(
       : event.kind;
 
   let type: ToastType = "info";
+  const hasProfit = typeof event.profit === "number" && Number.isFinite(event.profit);
   if (event.kind === "tp_hit" || event.kind === "manual_close_profit") {
     type = "success";
   } else if (event.kind === "sl_hit" || event.kind === "manual_close_loss") {
     type = "destructive";
+  } else if (event.kind === "partial_close") {
+    if (hasProfit && event.profit! > 0.005) type = "success";
+    else if (hasProfit && event.profit! < -0.005) type = "destructive";
+    else type = "default";
   } else if (
     event.kind === "manual_close_be" ||
     event.orderStatus === "open" ||
@@ -172,7 +205,6 @@ export function buildTradeToastSpec(
     type = "default";
   }
 
-  const hasProfit = typeof event.profit === "number" && Number.isFinite(event.profit);
   const profitText = hasProfit ? formatToastSignedUsd(event.profit!) : null;
   const profitPositive = hasProfit
     ? event.profit! > 0.005
@@ -286,6 +318,84 @@ export function buildTradeToastSpec(
   };
 }
 
+export function resolveTradeToastAccent(
+  event: Mt5TradeEvent,
+  spec: Pick<TradeToastSpec, "type" | "isCloseEvent" | "isLong" | "profitPositive">,
+): string {
+  if (spec.type === "success") return "var(--bull)";
+  if (spec.type === "destructive") return "var(--bear)";
+  if (spec.type === "warning") return "var(--warning)";
+  if (event.orderStatus === "open") return "var(--warning)";
+  if (event.orderStatus === "cancelled" || event.kind === "manual_close_be") {
+    return "var(--muted-foreground)";
+  }
+  if (event.kind === "sl_tp_modify") return "var(--info)";
+  return spec.isLong ? "var(--bull)" : "var(--bear)";
+}
+
+export function TradeToastGlyph({
+  event,
+  spec,
+}: {
+  event: Mt5TradeEvent;
+  spec: Pick<TradeToastSpec, "type" | "isLong">;
+}) {
+  if (event.orderStatus === "cancelled") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+        <path d="M5 5l6 6m0-6-6 6" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (event.kind === "sl_tp_modify") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+        <path d="M3 5.5h9.5m0 0L10 3m2.5 2.5L10 8" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M13 10.5H3.5m0 0L6 8m-2.5 2.5L6 13" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (event.kind === "order_open" && event.orderStatus === "open") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+        <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth={1.6} />
+        <path d="M8 5.25V8l2 1.25" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (event.kind === "tp_hit" || event.kind === "manual_close_profit") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+        <path d="M3.5 8.25 6.5 11.25 12.5 4.75" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (event.kind === "sl_hit" || event.kind === "manual_close_loss") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+        <path d="M5 5l6 6m0-6-6 6" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (event.kind === "manual_close_be") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+        <path d="M4 8h8" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      </svg>
+    );
+  }
+  // Filled entries & directional closes: crisp directional execution arrow
+  return spec.isLong ? (
+    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+      <path d="M4.5 11.5 11.5 4.5m0 0H6m5.5 0V10" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" className="size-3.5">
+      <path d="M4.5 4.5 11.5 11.5m0 0H6m5.5 0V6" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function TradeToastPnlBadge({
   profitText,
   profitPositive,
@@ -295,7 +405,7 @@ export function TradeToastPnlBadge({
 }) {
   return (
     <span
-      className={`shrink-0 whitespace-nowrap font-mono text-body font-semibold leading-5 tabular-nums ${
+      className={`shrink-0 whitespace-nowrap font-mono text-body font-bold leading-5 tabular-nums ${
         profitPositive === true
           ? "text-bull"
           : profitPositive === false
@@ -309,29 +419,30 @@ export function TradeToastPnlBadge({
 }
 
 export function TradeToastHeader({ spec }: { spec: TradeToastSpec }) {
+  const isCancelled = spec.orderStatus === "cancelled";
   return (
-    <span className="flex min-w-0 items-baseline justify-between gap-4">
-      <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="font-semibold tracking-[-0.01em] text-foreground">
+    <span className="flex min-w-0 items-center justify-between gap-3">
+      <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <span className="truncate font-mono text-heading font-bold leading-5 tracking-[-0.02em] text-foreground">
           {spec.symbol}
         </span>
         <span
-          className={`text-micro font-semibold ${
-            spec.isLong ? "text-bull" : "text-bear"
+          className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 font-mono text-micro font-bold leading-none ${
+            isCancelled
+              ? "bg-muted/80 text-muted-foreground"
+              : spec.isLong
+                ? "bg-bull/12 text-bull"
+                : "bg-bear/12 text-bear"
           }`}
         >
-          {spec.directionLabel}
+          <span>{spec.directionLabel}</span>
+          {spec.orderTypeBadge ? (
+            <>
+              <span aria-hidden="true" className="opacity-45">·</span>
+              <span className="font-semibold opacity-90">{spec.orderTypeBadge}</span>
+            </>
+          ) : null}
         </span>
-        {spec.orderTypeBadge ? (
-          <span className="rounded px-1 py-0.5 text-micro font-semibold bg-muted/65 text-muted-foreground">
-            {spec.orderTypeBadge}
-          </span>
-        ) : null}
-        {spec.sizeText ? (
-          <span className="font-mono text-xs font-medium tabular-nums text-foreground/85">
-            {spec.sizeText}
-          </span>
-        ) : null}
       </span>
       {spec.profitText ? (
         <TradeToastPnlBadge
@@ -339,7 +450,7 @@ export function TradeToastHeader({ spec }: { spec: TradeToastSpec }) {
           profitPositive={spec.profitPositive}
         />
       ) : !spec.isCloseEvent && spec.priceValueText ? (
-        <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-foreground/85">
+        <span className="shrink-0 whitespace-nowrap font-mono text-heading font-semibold leading-5 tabular-nums text-foreground">
           {spec.priceValueText}
         </span>
       ) : null}
@@ -354,56 +465,56 @@ export function TradeToastDescription({ spec }: { spec: TradeToastSpec }) {
   const exitPrefix = spec.isVi ? "Chốt" : "Exit";
 
   return (
-    <span className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 text-caption leading-4 text-muted-foreground">
-      <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className="font-medium text-foreground/75">{spec.actionLabel}</span>
-        <span className="text-micro font-semibold text-muted-foreground">
+    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-caption leading-4 text-muted-foreground">
+      <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="truncate font-medium text-foreground/80">{spec.actionLabel}</span>
+        <span className="shrink-0 rounded border border-border/75 bg-muted/70 px-1 py-px font-mono text-micro font-semibold leading-none text-muted-foreground">
           {spec.venueLabel}
         </span>
       </span>
 
-      {spec.isCloseEvent && spec.priceValueText && !hasTargetsOrCleared ? (
-        <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-          <span>{exitPrefix}</span>
-          <span className="font-mono tabular-nums text-foreground/80">
-            {spec.priceValueText}
+      <span className="inline-flex flex-wrap items-center justify-end gap-x-2.5 gap-y-0.5 font-mono text-micro tabular-nums">
+        {spec.sizeText ? (
+          <span className="whitespace-nowrap font-medium text-foreground/85">
+            {spec.sizeText}
           </span>
-        </span>
-      ) : null}
+        ) : null}
 
-      {hasTargetsOrCleared ? (
-        <span className="inline-flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono text-micro tabular-nums">
-          {spec.isCloseEvent && spec.priceValueText ? (
-            <span className="inline-flex items-baseline gap-1 font-sans text-caption text-muted-foreground">
-              <span>{exitPrefix}</span>
-              <span className="font-mono tabular-nums text-foreground/80">
-                {spec.priceValueText}
+        {spec.isCloseEvent && spec.priceValueText ? (
+          <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-muted-foreground">
+            <span className="font-sans text-micro">{exitPrefix}</span>
+            <span className="font-medium text-foreground/85">
+              {spec.priceValueText}
+            </span>
+          </span>
+        ) : null}
+
+        {hasTargetsOrCleared ? (
+          <>
+            {spec.tpValueText ? (
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-bull">
+                <span className="text-micro font-bold uppercase opacity-75">
+                  TP
+                </span>
+                <span className="font-medium">{spec.tpValueText}</span>
               </span>
-            </span>
-          ) : null}
-          {spec.tpValueText ? (
-            <span className="inline-flex items-baseline gap-1 text-bull/90">
-              <span className="text-micro font-semibold uppercase opacity-75">
-                TP
+            ) : null}
+            {spec.slValueText ? (
+              <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-bear">
+                <span className="text-micro font-bold uppercase opacity-75">
+                  SL
+                </span>
+                <span className="font-medium">{spec.slValueText}</span>
               </span>
-              <span>{spec.tpValueText}</span>
-            </span>
-          ) : null}
-          {spec.slValueText ? (
-            <span className="inline-flex items-baseline gap-1 text-bear/90">
-              <span className="text-micro font-semibold uppercase opacity-75">
-                SL
+            ) : null}
+            {spec.showClearedFooter && spec.clearedText ? (
+              <span className="font-sans text-micro text-muted-foreground">
+                {spec.clearedText}
               </span>
-              <span>{spec.slValueText}</span>
-            </span>
-          ) : null}
-          {spec.showClearedFooter && spec.clearedText ? (
-            <span className="font-sans text-micro text-muted-foreground">
-              {spec.clearedText}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
+            ) : null}
+          </>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -559,6 +670,8 @@ export function TradingSoundMonitor({
 
     const pushToast = (evt: Mt5TradeEvent) => {
       const spec = buildTradeToastSpec(evt, isViRef.current);
+      const motion = resolveTradeToastMotion(evt, spec);
+      const accentColor = resolveTradeToastAccent(evt, spec);
       toastRef.current.add({
         type: spec.type,
         priority: spec.priority,
@@ -566,6 +679,10 @@ export function TradingSoundMonitor({
         title: <TradeToastHeader spec={spec} />,
         data: {
           dither: false,
+          layout: "ticket",
+          accentColor,
+          icon: <TradeToastGlyph event={evt} spec={spec} />,
+          motion,
         },
         description: <TradeToastDescription spec={spec} />,
       });

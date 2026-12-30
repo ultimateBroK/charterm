@@ -103,6 +103,7 @@ function RootComponent() {
               position="top-center"
               effect="timer"
               toastManager={appToaster}
+              topOffsetClassName="[--toast-top-offset:calc(2.875rem+env(safe-area-inset-top,0px))] md:[--toast-top-offset:calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:[--toast-top-offset:calc(2rem+env(safe-area-inset-top,0px))]"
             >
               {/* The prerendered SPA shell has no page content, even on warm deep links. */}
               <ClientOnly>

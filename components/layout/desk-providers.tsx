@@ -165,7 +165,13 @@ export function DeskProviders({
       locale={settings.locale}
       onLocaleChange={onLocaleChange}
     >
-      <Toast.Provider position="top-right" effect="timer" timeout={4500} limit={3}>
+      <Toast.Provider
+        position="top-right"
+        effect="timer"
+        timeout={4500}
+        limit={3}
+        topOffsetClassName="[--toast-top-offset:calc(2.875rem+env(safe-area-inset-top,0px))] md:[--toast-top-offset:calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:[--toast-top-offset:calc(2rem+env(safe-area-inset-top,0px))]"
+      >
         <TradingSoundMonitor settings={settings} mode={demo ? "demo" : "live"} />
         <DeskContext.Provider value={deskContextValue}>
           <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
