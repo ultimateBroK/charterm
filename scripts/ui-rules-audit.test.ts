@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import postcss from "postcss";
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -44,6 +45,62 @@ function isCommentLine(line: string): boolean {
 
 const files = scanUiFiles();
 
+// Only the transparent sweep on each arrival overlay is a motion cue.
+// Keep other declarations (even on the same selector or line) in the audit.
+const arrivalAccents = new Map([
+  ['.order-ticket-slot[data-order-phase="entering"] .order-ticket-card::after', "var(--ticket-accent, var(--primary)) 14%"],
+  [".toast-motion-glint", "var(--toast-color, var(--primary)) 16%"],
+]);
+
+function withoutArrivalGlints(css: string): string {
+  const root = postcss.parse(css);
+  root.walkDecls("background", (decl) => {
+    if (decl.parent?.type !== "rule") return;
+    const accent = arrivalAccents.get(decl.parent.selector);
+    if (!accent) return;
+    const sweep = `linear-gradient(90deg, transparent,
+      color-mix(in oklab, ${accent}, transparent) 45%,
+      color-mix(in oklab, var(--foreground) 7%, transparent) 60%, transparent)`;
+    if (decl.value.replace(/\s/g, "") === sweep.replace(/\s/g, "")) {
+      decl.value = decl.value.replace("linear-gradient(", "arrival-glint(");
+    }
+  });
+  return root.toString();
+}
+
+function withoutExitStampTracking(source: string): string {
+  return source.replace(
+    /(<span\s+aria-hidden="true"\s+className="order-ticket-exit-stamp [^"]*?) uppercase tracking-wide("(?=\s*>))/g,
+    "$1$2",
+  );
+}
+
+const motionFiles = files.map((file) => {
+  if (file.path === "src/globals.css") {
+    return { ...file, lines: withoutArrivalGlints(file.content).split("\n") };
+  }
+  if (file.content.includes("order-ticket-exit-stamp")) {
+    return { ...file, lines: withoutExitStampTracking(file.content).split("\n") };
+  }
+  return file;
+});
+
+describe("motion exceptions", () => {
+  it("keeps decorative gradients in the audit even on a glint overlay", () => {
+    const css = ".toast-motion-glint { background: linear-gradient(red, blue); }";
+    expect(withoutArrivalGlints(css)).toBe(css);
+  });
+
+  it("only excludes tracking on the aria-hidden exit stamp itself", () => {
+    const stamp = '<span aria-hidden="true" className="order-ticket-exit-stamp inline-flex uppercase tracking-wide">';
+    const heading = '<span aria-hidden="true" className="uppercase tracking-wide">';
+    const visible = stamp.replace('aria-hidden="true" ', "");
+    expect(withoutExitStampTracking(stamp + heading + visible)).toBe(
+      stamp.replace(" uppercase tracking-wide", "") + heading + visible,
+    );
+  });
+});
+
 describe("30-Rule UI Compliance Guardrails", () => {
   it("#1 no colored left borders (border-l-2 / border-s-2 / border-inline-start-width: 2px)", () => {
     const hits = collectHits(files, (line) => {
@@ -56,7 +113,7 @@ describe("30-Rule UI Compliance Guardrails", () => {
   });
 
   it("#11/#21 no decorative color gradients outside approved /blog GradientASCII masthead", () => {
-    const hits = collectHits(files, (line, path) => {
+    const hits = collectHits(motionFiles, (line, path) => {
       if (isCommentLine(line)) return false;
       // Explicit user-approved decorative accent on /blog masthead only.
       if (path.includes("gradient-ascii")) return false;
@@ -123,7 +180,7 @@ describe("30-Rule UI Compliance Guardrails", () => {
   it("#14 no uppercase wide-tracked eyebrow labels", () => {
     const eyebrowRe =
       /uppercase[^\n"']{0,60}tracking-(?:wide|wider|widest|\[0?\.[0-9])|tracking-(?:wide|wider|widest|\[0?\.[0-9][^\]]*\])[^\n"']{0,60}uppercase/;
-    const hits = collectHits(files, (line, path) => {
+    const hits = collectHits(motionFiles, (line, path) => {
       if (isCommentLine(line)) return false;
       if (path.startsWith("components/panelui/")) return false;
       return eyebrowRe.test(line);

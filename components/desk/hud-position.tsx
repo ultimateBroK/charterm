@@ -180,13 +180,14 @@ export function getHudPositionClasses(
 /**
  * Persisted dockable HUD position with smooth FLIP glide and Escape/outside-click dismiss.
  */
-export function useDockableHudPosition(
+export function useDockableHudPosition<T extends HTMLElement = HTMLElement>(
   storageKey: string,
   defaultPosition: HudPosition,
+  glideDelayMs = 110,
 ) {
   const [position, setPosition] = useState<HudPosition>(defaultPosition);
   const [posMenuOpen, setPosMenuOpen] = useState(false);
-  const hudRef = useRef<HTMLElement>(null);
+  const hudRef = useRef<T>(null);
   const flipRectRef = useRef<DOMRect | null>(null);
   const activeAnimRef = useRef<Animation | null>(null);
   const glideTimerRef = useRef<number | null>(null);
@@ -298,7 +299,7 @@ export function useDockableHudPosition(
     glideTimerRef.current = window.setTimeout(() => {
       glideTimerRef.current = null;
       commitGlide();
-    }, 110);
+    }, glideDelayMs);
   };
 
   return {

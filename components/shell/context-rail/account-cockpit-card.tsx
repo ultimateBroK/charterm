@@ -1,5 +1,6 @@
 "use client";
 
+import { selectRiskPhase } from "@charterm/risk";
 import React, { memo, useState, useCallback, useEffect } from "react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
@@ -12,10 +13,8 @@ import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import {
   DEFAULT_RISK_GUARD_CONFIG,
-  PROP_FIRM_MODELS,
   getFirmDisplayName,
   getPresetDisplayName,
-  type RiskGuardConfig,
   type RiskPhaseId,
 } from "@/lib/mt5/risk-calc";
 import {
@@ -113,7 +112,6 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
   // Prop Firm Phase & Model Recognition
   const currentPhase: RiskPhaseId =
     (risk?.config?.phase as RiskPhaseId) || "phase1";
-  const isFunded = currentPhase === "funded";
 
   const phaseMeta: { label: string; shortLabel: string; variant: BadgeVariant } = (() => {
     switch (currentPhase) {
@@ -162,44 +160,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
   const handleSwitchPhase = useCallback(
     (targetPhase: RiskPhaseId) => {
       const currentConfig = risk?.config || DEFAULT_RISK_GUARD_CONFIG;
-      const activeModel =
-        (currentConfig.modelId && PROP_FIRM_MODELS[currentConfig.modelId]) ||
-        PROP_FIRM_MODELS["goat_2step_goat"];
-
-      let targetPct = 0;
-      if (targetPhase === "phase1") {
-        targetPct = activeModel ? activeModel.profitTargetPhase1Percent : 10;
-      } else if (targetPhase === "phase2") {
-        targetPct = activeModel
-          ? (activeModel.profitTargetPhase2Percent ??
-            activeModel.profitTargetPhase1Percent)
-          : 5;
-      } else if (targetPhase === "phase3") {
-        targetPct = activeModel
-          ? (activeModel.profitTargetPhase3Percent ??
-            activeModel.profitTargetPhase1Percent)
-          : 5;
-      } else {
-        targetPct = 0;
-      }
-
-      const phaseLabel =
-        targetPhase === "phase1"
-          ? "Phase 1"
-          : targetPhase === "phase2"
-            ? "Phase 2"
-            : targetPhase === "phase3"
-              ? "Phase 3"
-              : "Funded";
-
-      const updatedConfig: RiskGuardConfig = {
-        ...currentConfig,
-        phase: targetPhase,
-        profitTargetPercent: targetPct,
-        presetName: `${activeModel?.name || currentConfig.firm} - ${phaseLabel}`,
-        customProfitTargetAmount: null,
-        customProfitTargetPercent: null,
-      };
+      const updatedConfig = selectRiskPhase(currentConfig, targetPhase);
 
       saveRiskGuardConfigToStorage(updatedConfig, account?.login);
       saveRiskGuardConfigToServer(updatedConfig, account?.login).catch(

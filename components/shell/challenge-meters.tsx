@@ -163,7 +163,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
     hasDailyLimit && !isDailyBreached && !isDailyDanger && risk.daily.status === "warning";
 
   const phase = risk.config?.phase || "phase1";
-  const isFunded = phase === "funded" || risk.profitTarget.targetPercent === 0;
+  const hasNoTarget = phase === "funded" || risk.profitTarget.targetPercent === 0;
 
   const phaseBadge = (() => {
     switch (phase) {
@@ -252,7 +252,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               {modelDisplayName}
             </span>
             <div className="flex items-center gap-1 text-micro shrink-0">
-              {isFunded ? (
+              {hasNoTarget ? (
                 <span className="text-bull font-medium whitespace-nowrap">
                   {isVi ? "Không áp target" : "No Target"}
                 </span>
@@ -266,17 +266,17 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
           {/* 1. Asymmetric Hero Avionics Telemetry Pod: Calibrated 230° Dial + Pointer + LED Tick Ring */}
           {(() => {
-            const heroAccent = isFunded
+            const heroAccent = hasNoTarget
               ? risk.profitTarget.currentProfit >= 0
                 ? "var(--bull)"
                 : "var(--bear)"
               : "var(--primary)";
-            const heroStartColor = isFunded
+            const heroStartColor = hasNoTarget
               ? risk.profitTarget.currentProfit >= 0
                 ? "color-mix(in oklab, var(--bull) 62%, var(--info))"
                 : "color-mix(in oklab, var(--bear) 68%, var(--warn))"
               : "color-mix(in oklab, var(--primary) 65%, var(--info))";
-            const progressRatioLabel = isFunded
+            const progressRatioLabel = hasNoTarget
               ? (isVi ? "Tài khoản thật, không áp target" : "Live Account, no target")
               : `${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`;
 
@@ -285,7 +285,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 {/* Left: 230° Calibrated Precision Dial */}
                 <div className="w-full max-w-[8rem] h-[5.75rem] relative flex items-center justify-center shrink-0">
                   <Gauge
-                    value={isFunded ? (risk.profitTarget.currentProfit >= 0 ? 100 : 0) : targetPct}
+                    value={hasNoTarget ? (risk.profitTarget.currentProfit >= 0 ? 100 : 0) : targetPct}
                     min={0}
                     max={100}
                     startAngle={65}
@@ -294,7 +294,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                     padding={42}
                     transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
                     className="w-full h-full"
-                    aria-label={isFunded ? (isVi ? "Lợi nhuận ròng" : "Net P&L") : (isVi ? "Tiến độ mục tiêu lợi nhuận" : "Profit target progress")}
+                    aria-label={hasNoTarget ? (isVi ? "Lợi nhuận ròng" : "Net P&L") : (isVi ? "Tiến độ mục tiêu lợi nhuận" : "Profit target progress")}
                   >
                     <defs>
                       <linearGradient id={heroGradId} x1="0%" y1="100%" x2="100%" y2="0%">
@@ -355,19 +355,19 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
                     <GaugeValue
                       y={-14}
-                      fontSize={isFunded ? 54 : 74}
+                      fontSize={hasNoTarget ? 54 : 74}
                       weight="bold"
                       font="mono"
                       className={cn(
                         "font-bold tracking-tight tabular-nums",
-                        isFunded
+                        hasNoTarget
                           ? risk.profitTarget.currentProfit >= 0
                             ? "fill-bull"
                             : "fill-bear"
                           : "fill-foreground"
                       )}
                       format={(v) => {
-                        if (isFunded) {
+                        if (hasNoTarget) {
                           return risk.profitTarget.currentProfit >= 0
                             ? `+${fmtMoney(risk.profitTarget.currentProfit)}`
                             : `-${fmtMoney(risk.profitTarget.currentProfit)}`;
@@ -380,7 +380,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                       fontSize={38}
                       className="fill-muted-foreground font-semibold tracking-wider"
                     >
-                      {isFunded
+                      {hasNoTarget
                         ? (isVi ? "LIVE" : "LIVE")
                         : (isVi ? "MỤC TIÊU" : "TARGET")}
                     </GaugeText>
@@ -392,12 +392,12 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                       {() => (
                         <div className="flex flex-col gap-0.5 text-micro">
                           <span className="text-micro font-semibold text-muted-foreground">
-                            {isFunded
+                            {hasNoTarget
                               ? (isVi ? "Lợi nhuận ròng" : "Net P&L")
                               : (isVi ? "Mục tiêu lợi nhuận" : "Profit Target")}
                           </span>
                           <span className="font-mono font-semibold tabular-nums">
-                            {isFunded
+                            {hasNoTarget
                               ? `${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)}`
                               : `${targetPct.toFixed(1)}% (${risk.profitTarget.currentProfit >= 0 ? "+" : "-"}${fmtMoney(risk.profitTarget.currentProfit)} / ${fmtMoney(risk.profitTarget.targetAmount)})`}
                           </span>
@@ -412,7 +412,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   <div className="flex items-center gap-1 text-micro font-semibold text-muted-foreground">
                     <TargetIcon className="size-3 text-muted-foreground shrink-0" />
                     <span className="truncate">
-                      {isFunded
+                      {hasNoTarget
                         ? (isVi ? "Lợi Nhuận Ròng" : "Net Profit & Loss")
                         : (isVi ? "Mục Tiêu" : "Profit Target")}
                     </span>
@@ -421,13 +421,13 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   <div
                     className={cn(
                       "font-medium text-muted-foreground leading-tight",
-                      isFunded ? "text-xs" : "text-micro font-mono tabular-nums whitespace-nowrap"
+                      hasNoTarget ? "text-xs" : "text-micro font-mono tabular-nums whitespace-nowrap"
                     )}
                   >
                     {progressRatioLabel}
                   </div>
 
-                  {!isFunded && (
+                  {!hasNoTarget && (
                     <div className="relative h-1 w-full rounded-full bg-muted/80 dark:bg-white/[0.07] overflow-hidden" aria-hidden="true">
                       <span
                         className="block h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
@@ -440,7 +440,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                   <div className="flex flex-col gap-1 pt-1.5 border-t border-border/50 text-xs">
                     <div className="flex items-center justify-between gap-1 min-w-0">
                       <span className="text-micro text-muted-foreground truncate">
-                        {isFunded ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
+                        {hasNoTarget ? (isVi ? "Lợi nhuận:" : "Net P&L:") : (isVi ? "Đạt:" : "Achieved:")}
                       </span>
                       <span
                         className={cn(
@@ -463,15 +463,15 @@ export const ChallengeMeters = memo(function ChallengeMeters({
 
                     <div className="flex items-center justify-between gap-1 min-w-0">
                       <span className="text-micro text-muted-foreground truncate">
-                        {isFunded ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
+                        {hasNoTarget ? (isVi ? "Trạng thái:" : "Status:") : (isVi ? "Thiếu:" : "Remaining:")}
                       </span>
                       <span
                         className={cn(
                           "font-bold text-xs whitespace-nowrap shrink-0",
-                          isFunded ? "text-bull font-semibold" : "font-mono tabular-nums text-foreground"
+                          hasNoTarget ? "text-bull font-semibold" : "font-mono tabular-nums text-foreground"
                         )}
                       >
-                        {isFunded ? (
+                        {hasNoTarget ? (
                           isVi ? "Tài khoản thật" : "Live Account"
                         ) : (
                           <RollingNumber

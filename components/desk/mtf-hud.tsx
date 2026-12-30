@@ -1,9 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useRef, memo } from "react";
-
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+import { useState, useRef, memo } from "react";
 import {
   AlertTriangleIcon,
   ZapIcon,
@@ -24,6 +21,7 @@ import {
   HudPositionGrid,
   HudPositionMiniIcon,
   useIndicatorPresence,
+  useDockableHudPosition,
   type HudPosition,
 } from "@/components/desk/hud-position";
 
@@ -184,123 +182,8 @@ function MtfHudImpl({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const [forcedOpen, setForcedOpen] = useState<boolean>(false);
-  const [position, setPosition] = useState<MtfHudPosition>("top-right");
-  const [posMenuOpen, setPosMenuOpen] = useState<boolean>(false);
-  const hudRef = useRef<HTMLDivElement>(null);
-  const flipRectRef = useRef<DOMRect | null>(null);
-  const activeAnimRef = useRef<Animation | null>(null);
-  const glideTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(MTF_HUD_POSITION_KEY);
-      if (isMtfHudPosition(saved)) {
-        setPosition(saved);
-      }
-    } catch {
-      /* ignore storage access errors */
-    }
-    return () => {
-      if (glideTimerRef.current !== null && typeof window !== "undefined") {
-        window.clearTimeout(glideTimerRef.current);
-        glideTimerRef.current = null;
-      }
-      activeAnimRef.current?.cancel();
-      activeAnimRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!posMenuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (target && hudRef.current?.contains(target)) return;
-      setPosMenuOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPosMenuOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [posMenuOpen]);
-
-  useIsomorphicLayoutEffect(() => {
-    const prev = flipRectRef.current;
-    flipRectRef.current = null;
-    const el = hudRef.current;
-    if (!prev || !el) return;
-
-    activeAnimRef.current?.cancel();
-    activeAnimRef.current = null;
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    if (prefersReduced || typeof el.animate !== "function") return;
-
-    const next = el.getBoundingClientRect();
-    const dx = prev.left - next.left;
-    const dy = prev.top - next.top;
-    if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) return;
-
-    const anim = el.animate(
-      [
-        { transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.975)` },
-        { transform: "translate3d(0, 0, 0) scale(1)" },
-      ],
-      {
-        duration: 360,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      },
-    );
-    activeAnimRef.current = anim;
-    const clear = () => {
-      if (activeAnimRef.current === anim) {
-        activeAnimRef.current = null;
-      }
-    };
-    anim.onfinish = clear;
-    anim.oncancel = clear;
-  }, [position]);
-
-  const handleSelectPosition = (nextPos: MtfHudPosition) => {
-    if (glideTimerRef.current !== null && typeof window !== "undefined") {
-      window.clearTimeout(glideTimerRef.current);
-      glideTimerRef.current = null;
-    }
-    setPosMenuOpen(false);
-    if (nextPos === position) return;
-
-    const commitGlide = () => {
-      flipRectRef.current = hudRef.current?.getBoundingClientRect() ?? null;
-      setPosition(nextPos);
-      try {
-        window.localStorage.setItem(MTF_HUD_POSITION_KEY, nextPos);
-      } catch {
-        /* ignore */
-      }
-    };
-
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    if (prefersReduced || typeof window === "undefined") {
-      commitGlide();
-      return;
-    }
-
-    // Let the inline position selector close cleanly before gliding the panel
-    glideTimerRef.current = window.setTimeout(() => {
-      glideTimerRef.current = null;
-      commitGlide();
-    }, 135);
-  };
+  const { hudRef, position, posMenuOpen, setPosMenuOpen, selectPosition: handleSelectPosition } =
+    useDockableHudPosition<HTMLDivElement>(MTF_HUD_POSITION_KEY, "top-right", 135);
 
   const isVisible = Boolean(suite && showMtfDash && suite.mtfDashboard);
   const lastSuiteRef = useRef<DeskIndicatorSuite | undefined>(isVisible ? suite : undefined);

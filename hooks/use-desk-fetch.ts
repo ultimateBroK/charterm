@@ -3,7 +3,9 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { DeskSessionResponse } from "@/lib/desk/types";
-import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import type { Mt5AccountResponse } from "@/lib/mt5/account-client";
+export type { Mt5AccountResponse } from "@/lib/mt5/account-client";
 import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
 import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 import {
@@ -149,16 +151,6 @@ export function useDeskSmcQuery<T = unknown>(
     options,
   );
 }
-
-export type Mt5AccountResponse = {
-  success: boolean;
-  account?: Mt5AccountSummary;
-  positions?: Mt5Position[];
-  history?: Mt5HistoryTrade[];
-  connected?: boolean;
-  source?: string;
-  error?: string;
-};
 
 export function useDeskSessionQuery(
   options?: UseDeskFetchOptions & { symbol?: string; source?: string },
