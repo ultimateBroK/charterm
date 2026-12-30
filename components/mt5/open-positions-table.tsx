@@ -11,7 +11,7 @@ import {
   estimateDemoLiqPrice,
   leverage as resolveDemoLeverage,
 } from "@/lib/gate/demo";
-import { useState, useMemo, useEffect, memo } from "react";
+import { useState, useMemo, useEffect, useCallback, memo } from "react";
 import { SearchIcon, LayersIcon, ArrowRightIcon, CircleXIcon, ScissorsIcon, ScaleIcon, ShieldCheckIcon } from "lucide-react";
 import type { Mt5AccountSummary, Mt5Position } from "@/lib/mt5/types";
 import type {
@@ -55,6 +55,10 @@ import {
   resolveDeckStepScrollTop,
   useDeckStepScroll,
 } from "@/components/panels/terminal-canvas/bottom-dock/use-deck-step-scroll";
+import {
+  useAnimatedOrderList,
+  type OrderMotionPhase,
+} from "@/hooks/use-animated-order-list";
 
 export { resolveDeckStepScrollTop };
 
@@ -197,6 +201,41 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     });
   }, [filteredPositions, sortField, sortAsc, serverOffsetHours]);
 
+  const getPositionKey = useCallback(
+    (p: Mt5Position) => (p.ticket ? String(p.ticket) : `${p.symbol}-${p.type}-${p.openTime}`),
+    [],
+  );
+
+  const animatedPositions = useAnimatedOrderList({
+    items: sortedPositions,
+    getKey: getPositionKey,
+    resetKey: `${effectiveSearchTerm.trim().toLowerCase()}|${effectiveViewMode}|${variant}`,
+    enterMs: 680,
+    exitMs: 460,
+  });
+
+  const renderedPositions = useMemo(
+    () => animatedPositions.entries.map((e) => e.item),
+    [animatedPositions.entries],
+  );
+
+  const getPositionRowMeta = useCallback(
+    (pos: Mt5Position) => {
+      const entry = animatedPositions.metaByKey.get(getPositionKey(pos));
+      if (!entry || entry.phase === "idle") return undefined;
+      return {
+        phase: entry.phase,
+        tone: (pos.type.toUpperCase() === "BUY" ? "buy" : "sell") as "buy" | "sell",
+        exitTone: (pos.profit > 0 ? "profit" : pos.profit < 0 ? "loss" : "neutral") as
+          | "profit"
+          | "loss"
+          | "neutral",
+        delayMs: entry.delayMs,
+      };
+    },
+    [animatedPositions.metaByKey, getPositionKey],
+  );
+
   const {
     scrollRef: deckScrollRef,
     isMulti: hasMultipleDeckPositions,
@@ -204,7 +243,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   } = useDeckStepScroll({
     enabled: variant === "terminal" && effectiveViewMode === "deck",
     itemSelector: '[data-slot="position-deck-row"]',
-    itemCount: sortedPositions.length,
+    itemCount: animatedPositions.entries.length,
   });
 
   const { totalVolume, totalProfit } = useMemo(() => {
@@ -710,10 +749,16 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               pos: Mt5Position,
               idx: number,
               keyPrefix: "m" | "d" | "p",
+              phase: OrderMotionPhase = "idle",
+              delayMs = 0,
             ) => {
               const isProbe = keyPrefix === "p";
+              const isExiting = phase === "exiting";
               const dec = precision(pos, pos.currentPrice);
               const isBuy = pos.type.toUpperCase() === "BUY";
+              const exitTone: "profit" | "loss" | "neutral" =
+                pos.profit > 0 ? "profit" : pos.profit < 0 ? "loss" : "neutral";
+              const enterTone: "buy" | "sell" = isBuy ? "buy" : "sell";
               const delta = getSignedPriceDelta(pos);
               const equityPct = equityBase ? (pos.profit / equityBase) : isProbe ? 0.002 : null;
               const equityPctDisplay = equityPct !== null ? equityPct * 100 : null;
@@ -787,23 +832,24 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 </span>
               );
 
-              return (
+              const cardElement = (
                 <article
                   key={
                     isProbe
                       ? "p-pos-probe"
                       : pos.ticket
-                        ? `${keyPrefix}-pos-${pos.ticket}-${idx}`
+                        ? `${keyPrefix}-pos-${pos.ticket}`
                         : `${keyPrefix}-pos-${idx}`
                   }
                   data-slot={isProbe ? undefined : "position-deck-row"}
                   data-dock-probe-card={isProbe ? "true" : undefined}
                   data-layout="two-tier"
-                  onClick={!isProbe && onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
+                  onClick={!isProbe && !isExiting && onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                   className={cn(
                     "group relative shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150",
-                    !isProbe && "snap-start snap-always",
-                    !isProbe && onSelectSymbol && "cursor-pointer hover:border-border-strong hover:bg-card",
+                    !isProbe && "order-ticket-card",
+                    !isProbe && !isExiting && "snap-start snap-always",
+                    !isProbe && !isExiting && onSelectSymbol && "cursor-pointer hover:border-border-strong hover:bg-card",
                   )}
                 >
                   {/* Tier 1: Command Header */}
@@ -919,12 +965,19 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                             </span>
                           </span>
                         </div>
+                      ) : isExiting ? (
+                        <span
+                          aria-hidden="true"
+                          className="order-ticket-exit-stamp hidden sm:inline-flex h-7 shrink-0 items-center rounded-md px-2.5 font-mono text-micro font-semibold uppercase tracking-wide"
+                        >
+                          {isVi ? "Đã đóng" : "Closed"}
+                        </span>
                       ) : demo ? (
                         <div className="hidden sm:block shrink-0">
                           <DemoClose id={pos.ticket} vi={isVi} />
                         </div>
                       ) : null}
-                      {!isProbe && canManageProprPositions && proprAccountId && matchedProprPos && (
+                      {!isProbe && !isExiting && canManageProprPositions && proprAccountId && matchedProprPos && (
                         <div className="hidden sm:block">
                           <ProprPositionActions
                             position={pos}
@@ -1112,12 +1165,21 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         </span>
                       </span>
                     </div>
+                  ) : isExiting ? (
+                    <div className="sm:hidden border-t border-border/60 px-2.5 py-1.5 flex justify-end">
+                      <span
+                        aria-hidden="true"
+                        className="order-ticket-exit-stamp inline-flex h-7 items-center rounded-md px-2.5 font-mono text-micro font-semibold uppercase tracking-wide"
+                      >
+                        {isVi ? "Đã đóng" : "Closed"}
+                      </span>
+                    </div>
                   ) : demo ? (
                     <div className="sm:hidden border-t border-border/60 px-2.5 py-1.5">
                       <DemoClose id={pos.ticket} vi={isVi} />
                     </div>
                   ) : null}
-                  {!isProbe && canManageProprPositions && proprAccountId && matchedProprPos && (
+                  {!isProbe && !isExiting && canManageProprPositions && proprAccountId && matchedProprPos && (
                     <div className="sm:hidden border-t border-border/60 px-2.5 py-1.5">
                       <ProprPositionActions
                         position={pos}
@@ -1134,6 +1196,28 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     </div>
                   )}
                 </article>
+              );
+
+              if (isProbe) return cardElement;
+
+              return (
+                <div
+                  key={`${keyPrefix}-slot-${getPositionKey(pos)}`}
+                  data-slot="order-ticket-slot"
+                  data-order-phase={phase !== "idle" ? phase : undefined}
+                  data-order-tone={phase === "entering" ? enterTone : undefined}
+                  data-order-exit-tone={phase === "exiting" ? exitTone : undefined}
+                  style={
+                    phase !== "idle" && delayMs > 0
+                      ? ({ "--ticket-delay": `${delayMs}ms` } as React.CSSProperties)
+                      : undefined
+                  }
+                  aria-hidden={isExiting || undefined}
+                  inert={isExiting || undefined}
+                  className="order-ticket-slot"
+                >
+                  <div className="order-ticket-slot-inner">{cardElement}</div>
+                </div>
               );
             };
 
@@ -1171,7 +1255,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       data-slot="positions-execution-deck"
                       className="relative flex flex-1 min-h-0 flex-col overflow-hidden md:[container:positions/size]"
                     >
-                      {sortedPositions.length === 0 ? (
+                      {animatedPositions.entries.length === 0 ? (
                         <TerminalEmptyPositions
                           hasFilter={effectiveSearchTerm.trim().length > 0}
                           emptyText={m.noPositions}
@@ -1191,9 +1275,15 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                               : "overflow-y-hidden",
                           )}
                         >
-                          <div className="flex flex-col gap-2">
-                            {sortedPositions.map((pos, idx) =>
-                              renderPositionSpectrumCard(pos, idx, "d"),
+                          <div className="flex flex-col">
+                            {animatedPositions.entries.map((entry, idx) =>
+                              renderPositionSpectrumCard(
+                                entry.item,
+                                idx,
+                                "d",
+                                entry.phase,
+                                entry.delayMs,
+                              ),
                             )}
                           </div>
                         </div>
@@ -1208,9 +1298,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                       maxHeight="100%"
                       scrollLabel={m.openPositionsTitle}
                       compact={{ fields: ["symbol", "profit"], below: 900, isVi, fitContent: true, summaryFields: ["type", "priceLadder"] }}
-                      data={sortedPositions}
+                      data={renderedPositions}
                       columns={columns}
-                      rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
+                      rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}` : `pos-${idx}`)}
+                      getRowMeta={getPositionRowMeta}
                       onRowClick={onSelectSymbol ? (p) => onSelectSymbol(p.symbol) : undefined}
                       emptyText={m.noPositions}
                       className="@max-[72rem]/positions:[&_th]:whitespace-normal @max-[72rem]/positions:[&_th>button]:whitespace-normal [&_td]:px-2 [&_th]:px-2 [&_th>button]:px-2"
@@ -1462,11 +1553,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             maxHeight={positions.length > 5 ? "420px" : undefined}
             scrollLabel={m.openPositionsTitle}
             compact={{ fields: ["symbol", "profit"], below: 900, isVi, fitContent: true, summaryFields: ["type", "priceLadder"] }}
-            data={sortedPositions}
+            data={renderedPositions}
             columns={columns}
             rowKey={(p, idx) =>
-              p.ticket ? `ticket-${p.ticket}-${idx}` : `pos-${idx}`
+              p.ticket ? `ticket-${p.ticket}` : `pos-${idx}`
             }
+            getRowMeta={getPositionRowMeta}
             emptyText={
               effectiveSearchTerm.trim().length > 0
                 ? m.noPositions

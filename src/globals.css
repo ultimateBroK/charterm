@@ -173,26 +173,26 @@
   /* Chat column + embedded tool panels */
   --thread-max-width: 56rem;
 
-  --background: oklch(0.964 0.005 240);
+  --background: oklch(0.946 0.006 240);
   --foreground: oklch(0.17 0.025 240);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.17 0.025 240);
-  --popover: oklch(0.975 0.005 240);
+  --popover: oklch(0.985 0.003 240);
   --popover-foreground: oklch(0.17 0.025 240);
 
   --primary: oklch(0.44 0.125 165);
   --primary-foreground: oklch(0.985 0.003 240);
-  --secondary: oklch(0.935 0.007 240);
+  --secondary: oklch(0.930 0.007 240);
   --secondary-foreground: oklch(0.17 0.025 240);
-  --muted: oklch(0.935 0.007 240);
-  --muted-foreground: oklch(0.30 0.022 240);
-  --accent: oklch(0.915 0.011 240);
+  --muted: oklch(0.962 0.004 240);
+  --muted-foreground: oklch(0.45 0.016 240);
+  --accent: oklch(0.910 0.009 240);
   --accent-foreground: oklch(0.17 0.025 240);
   --destructive: oklch(0.50 0.195 25);
   --destructive-foreground: oklch(0.98 0.005 25);
-  --border-subtle: oklch(0.885 0.009 240);
-  --border: oklch(0.82 0.011 240);
-  --border-strong: oklch(0.71 0.015 240);
+  --border-subtle: oklch(0.895 0.007 240);
+  --border: oklch(0.835 0.010 240);
+  --border-strong: oklch(0.74 0.013 240);
   --input: oklch(0.63 0.014 240);
   --ring: oklch(0.46 0.12 165);
 
@@ -363,17 +363,17 @@
 
   --primary: oklch(0.44 0.125 165);
   --primary-foreground: oklch(0.985 0.003 240);
-  --secondary: oklch(0.935 0.007 240);
+  --secondary: oklch(0.930 0.007 240);
   --secondary-foreground: oklch(0.17 0.025 240);
-  --muted: oklch(0.935 0.007 240);
-  --muted-foreground: oklch(0.30 0.022 240);
-  --accent: oklch(0.915 0.011 240);
+  --muted: oklch(0.962 0.004 240);
+  --muted-foreground: oklch(0.45 0.016 240);
+  --accent: oklch(0.910 0.009 240);
   --accent-foreground: oklch(0.17 0.025 240);
   --destructive: oklch(0.50 0.195 25);
   --destructive-foreground: oklch(0.98 0.005 25);
-  --border-subtle: oklch(0.885 0.009 240);
-  --border: oklch(0.82 0.011 240);
-  --border-strong: oklch(0.71 0.015 240);
+  --border-subtle: oklch(0.895 0.007 240);
+  --border: oklch(0.835 0.010 240);
+  --border-strong: oklch(0.74 0.013 240);
   --input: oklch(0.63 0.014 240);
   --ring: oklch(0.46 0.12 165);
 
@@ -1410,6 +1410,665 @@ main[data-chart-fullscreen="true"],
   }
 }
 
+/* Execution Ticket Slide — open (Lock-In) & close (Two-Beat Dispatch).
+   Pure GPU compositor motion (`transform`/`translate`/`scale`/`opacity`) for 120–240Hz displays. */
+@keyframes charterm-ticket-slot-open {
+  0% {
+    grid-template-rows: 0fr;
+    margin-bottom: 0px;
+  }
+  100% {
+    grid-template-rows: 1fr;
+    margin-bottom: var(--ticket-gap, 8px);
+  }
+}
+
+@keyframes charterm-ticket-slot-collapse {
+  0%,
+  36% {
+    grid-template-rows: 1fr;
+    margin-bottom: var(--ticket-gap, 8px);
+  }
+  100% {
+    grid-template-rows: 0fr;
+    margin-bottom: 0px;
+  }
+}
+
+@keyframes charterm-ticket-slide-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-34px, 0, 0) scale(0.986);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(3px, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-ticket-rail-pulse {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.18);
+  }
+  20% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  72% {
+    opacity: 0.72;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes charterm-ticket-glint {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0) skewX(-16deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(260%, 0, 0) skewX(-16deg);
+  }
+}
+
+@keyframes charterm-ticket-slide-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  22% {
+    opacity: 1;
+    transform: translate3d(-7px, 0, 0) scale(0.994);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(104%, 0, 0) scale(0.984);
+  }
+}
+
+@keyframes charterm-ticket-stamp-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(6px, 0, 0) scale(0.92);
+  }
+  30%,
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes charterm-order-row-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0);
+  }
+  46% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-order-row-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  24% {
+    opacity: 0.96;
+    transform: translate3d(-5px, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(42px, 0, 0);
+  }
+}
+
+.order-ticket-slot {
+  --ticket-gap: 0.5rem;
+  --ticket-delay: 0ms;
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-bottom: var(--ticket-gap);
+  flex-shrink: 0;
+  contain: layout style;
+}
+
+.order-ticket-slot:last-child {
+  --ticket-gap: 0px;
+  margin-bottom: 0px;
+}
+
+.order-ticket-slot-inner {
+  min-height: 0;
+}
+
+.order-ticket-slot[data-order-phase="entering"] > .order-ticket-slot-inner,
+.order-ticket-slot[data-order-phase="exiting"] > .order-ticket-slot-inner {
+  overflow: hidden;
+}
+
+[data-order-tone="buy"],
+[data-order-exit-tone="profit"] {
+  --ticket-accent: var(--bull);
+}
+
+[data-order-tone="sell"],
+[data-order-exit-tone="loss"] {
+  --ticket-accent: var(--bear);
+}
+
+[data-order-tone="pending"] {
+  --ticket-accent: var(--primary);
+}
+
+[data-order-exit-tone="neutral"] {
+  --ticket-accent: var(--muted-foreground);
+}
+
+.order-ticket-slot[data-order-phase="entering"] {
+  animation: charterm-ticket-slot-open 260ms var(--ticket-delay) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.order-ticket-slot[data-order-phase="entering"] .order-ticket-card {
+  position: relative;
+  contain: layout paint style;
+  will-change: transform, opacity;
+  animation: charterm-ticket-slide-in 440ms var(--ticket-delay) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.order-ticket-slot[data-order-phase="entering"] .order-ticket-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 3px;
+  background: var(--ticket-accent, var(--primary));
+  pointer-events: none;
+  z-index: 20;
+  transform-origin: center;
+  animation: charterm-ticket-rail-pulse 620ms var(--ticket-delay) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.order-ticket-slot[data-order-phase="entering"] .order-ticket-card::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--ticket-accent, var(--primary)) 14%, transparent) 45%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 60%,
+    transparent
+  );
+  pointer-events: none;
+  z-index: 15;
+  animation: charterm-ticket-glint 480ms calc(var(--ticket-delay) + 80ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.order-ticket-slot[data-order-phase="exiting"] {
+  pointer-events: none;
+  animation: charterm-ticket-slot-collapse 420ms var(--ticket-delay) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.order-ticket-slot[data-order-phase="exiting"] .order-ticket-card {
+  position: relative;
+  contain: layout paint style;
+  border-color: color-mix(in oklab, var(--ticket-accent, var(--muted-foreground)) 55%, var(--border));
+  background-color: color-mix(in oklab, var(--ticket-accent, var(--muted-foreground)) 9%, var(--card));
+  will-change: transform, opacity;
+  animation: charterm-ticket-slide-out 400ms var(--ticket-delay) cubic-bezier(0.62, 0, 0.84, 0) both;
+}
+
+.order-ticket-slot[data-order-phase="exiting"] .order-ticket-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 3px;
+  background: var(--ticket-accent, var(--muted-foreground));
+  pointer-events: none;
+  z-index: 20;
+}
+
+.order-ticket-exit-stamp {
+  animation: charterm-ticket-stamp-in 200ms var(--ticket-delay) cubic-bezier(0.22, 1, 0.36, 1) both;
+  border: 1px solid color-mix(in oklab, var(--ticket-accent, var(--muted-foreground)) 52%, transparent);
+  background: color-mix(in oklab, var(--card) 92%, var(--ticket-accent, var(--muted-foreground)) 8%);
+  color: var(--ticket-accent, var(--foreground));
+}
+
+/* Table & Compact Accordion Row animations — GPU compositor-only with staggered bursts */
+[data-slot="table-row"][data-order-phase="entering"],
+[data-slot="compact-row"][data-order-phase="entering"] {
+  will-change: transform, opacity;
+  background-color: color-mix(in oklab, var(--ticket-accent, var(--primary)) 8%, transparent);
+  animation: charterm-order-row-in 520ms var(--ticket-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="table-row"][data-order-phase="exiting"],
+[data-slot="compact-row"][data-order-phase="exiting"] {
+  pointer-events: none;
+  will-change: transform, opacity;
+  background-color: color-mix(in oklab, var(--ticket-accent, var(--muted-foreground)) 10%, transparent);
+  animation: charterm-order-row-out 360ms var(--ticket-delay, 0ms) cubic-bezier(0.62, 0, 0.84, 0) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-ticket-slot[data-order-phase="entering"],
+  .order-ticket-slot[data-order-phase="exiting"] {
+    animation: none;
+  }
+  .order-ticket-slot[data-order-phase="entering"] .order-ticket-card {
+    animation: charterm-page-enter-fade 160ms ease-out both;
+  }
+  .order-ticket-slot[data-order-phase="entering"] .order-ticket-card::before,
+  .order-ticket-slot[data-order-phase="entering"] .order-ticket-card::after {
+    display: none;
+  }
+  .order-ticket-slot[data-order-phase="exiting"] .order-ticket-card {
+    animation: none;
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+  }
+  [data-slot="table-row"][data-order-phase="entering"],
+  [data-slot="compact-row"][data-order-phase="entering"],
+  [data-slot="table-row"][data-order-phase="exiting"],
+  [data-slot="compact-row"][data-order-phase="exiting"] {
+    animation: none;
+  }
+}
+
+/* Position-aware semantic Toast choreography synced with Execution Ticket Slide.
+   100% GPU compositor-only (`transform`/`translate`/`scale`/`opacity`) — zero `backdrop-blur` repaint. */
+[data-slot="toast"][data-position$="right"] {
+  --toast-entry-x: calc(100% + var(--toast-inset, 1.25rem));
+  --toast-exit-x: calc(100% + var(--toast-inset, 1.25rem));
+  --toast-exit-y: 0px;
+  --toast-dir-x: 1;
+}
+
+[data-slot="toast"][data-position$="left"] {
+  --toast-entry-x: calc(-100% - var(--toast-inset, 1.25rem));
+  --toast-exit-x: calc(-100% - var(--toast-inset, 1.25rem));
+  --toast-exit-y: 0px;
+  --toast-dir-x: -1;
+}
+
+[data-slot="toast"][data-position="top-center"] {
+  --toast-entry-x: 0px;
+  --toast-exit-x: 0px;
+  --toast-exit-y: calc(-100% - var(--toast-inset, 1.25rem));
+  --toast-dir-x: 0;
+}
+
+[data-slot="toast"][data-position="bottom-center"] {
+  --toast-entry-x: 0px;
+  --toast-exit-x: 0px;
+  --toast-exit-y: calc(100% + var(--toast-inset, 1.25rem));
+  --toast-dir-x: 0;
+}
+
+/* Evicted overflow toasts drop cleanly without lingering rail/glint flashes */
+[data-slot="toast"][data-limited] .toast-motion-rail,
+[data-slot="toast"][data-limited] .toast-motion-glint,
+[data-slot="toast"][data-limited] .toast-motion-ring {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* Override Base UI resting transform cleanly during entry so edge-slide wins on every corner */
+[data-slot="toast"][data-position$="right"][data-starting-style] {
+  transform: translate3d(calc(100% + var(--toast-inset, 1.25rem)), 0, 0) scale(0.985) !important;
+}
+
+[data-slot="toast"][data-position$="left"][data-starting-style] {
+  transform: translate3d(calc(-100% - var(--toast-inset, 1.25rem)), 0, 0) scale(0.985) !important;
+}
+
+[data-slot="toast"][data-position="top-center"][data-starting-style] {
+  transform: translate3d(0, calc(-100% - var(--toast-inset, 1.25rem)), 0) scale(0.96) !important;
+}
+
+[data-slot="toast"][data-position="bottom-center"][data-starting-style] {
+  transform: translate3d(0, calc(100% + var(--toast-inset, 1.25rem)), 0) scale(0.96) !important;
+}
+
+/* Compositor-only ring flash overlay (replaces border-color animation over backdrop-blur) */
+.toast-motion-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid color-mix(in oklab, var(--toast-color, var(--primary)) 72%, var(--border-strong));
+  pointer-events: none;
+  opacity: 0;
+  z-index: 12;
+}
+
+/* Leading-edge accent rail positioned on the edge facing the workspace */
+.toast-motion-rail {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--toast-color, var(--primary));
+  z-index: 10;
+}
+
+[data-slot="toast"][data-position$="right"] .toast-motion-rail {
+  inset-block: 0;
+  left: 0;
+  width: 3px;
+  transform-origin: center;
+}
+
+[data-slot="toast"][data-position$="left"] .toast-motion-rail {
+  inset-block: 0;
+  right: 0;
+  width: 3px;
+  transform-origin: center;
+}
+
+[data-slot="toast"][data-position="top-center"] .toast-motion-rail {
+  inset-inline: 0;
+  top: 0;
+  height: 2.5px;
+  transform-origin: center;
+}
+
+[data-slot="toast"][data-position="bottom-center"] .toast-motion-rail {
+  inset-inline: 0;
+  bottom: 0;
+  height: 2.5px;
+  transform-origin: center;
+}
+
+.toast-motion-glint {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 44%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--toast-color, var(--primary)) 16%, transparent) 45%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 60%,
+    transparent
+  );
+}
+
+[data-slot="toast"][data-position$="right"] .toast-motion-glint {
+  left: auto;
+  right: 0;
+}
+
+/* Semantic arrival accents on the inner ring, rail, glint, and content */
+@keyframes charterm-toast-rail-x {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.18);
+  }
+  20% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  72% {
+    opacity: 0.72;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes charterm-toast-rail-y {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.12);
+  }
+  22% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  72% {
+    opacity: 0.72;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes charterm-toast-glint-ltr {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0) skewX(-16deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(260%, 0, 0) skewX(-16deg);
+  }
+}
+
+@keyframes charterm-toast-glint-rtl {
+  0% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0) skewX(16deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-260%, 0, 0) skewX(16deg);
+  }
+}
+
+@keyframes charterm-toast-ring-fade {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Profit arrival: subtle buoyant settle; Loss arrival: taut 2-beat mechanical detent */
+@keyframes charterm-toast-content-profit {
+  0% {
+    transform: translate3d(0, 7px, 0);
+  }
+  65% {
+    transform: translate3d(0, -1px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes charterm-toast-content-loss {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  28% {
+    transform: translate3d(calc(var(--toast-dir-x, 1) * -4px), 0, 0);
+  }
+  56% {
+    transform: translate3d(calc(var(--toast-dir-x, 1) * 3px), 0, 0);
+  }
+  80% {
+    transform: translate3d(calc(var(--toast-dir-x, 1) * -1px), 0, 0);
+  }
+}
+
+/* Scoped strictly to `data-toast-arriving` so promoted `data-behind` toasts never replay */
+[data-slot="toast"][data-toast-arriving]:not([data-toast-motion="close-cancel"]) .toast-motion-ring {
+  will-change: opacity;
+  animation: charterm-toast-ring-fade 740ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="toast"][data-toast-arriving][data-position$="right"]:not([data-toast-motion="close-cancel"]) .toast-motion-rail,
+[data-slot="toast"][data-toast-arriving][data-position$="left"]:not([data-toast-motion="close-cancel"]) .toast-motion-rail {
+  will-change: transform, opacity;
+  animation: charterm-toast-rail-x 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="toast"][data-toast-arriving][data-position$="center"]:not([data-toast-motion="close-cancel"]) .toast-motion-rail {
+  will-change: transform, opacity;
+  animation: charterm-toast-rail-y 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="toast"][data-toast-arriving][data-position$="right"]:is([data-toast-motion="open-long"], [data-toast-motion="open-short"], [data-toast-motion="close-profit"]) .toast-motion-glint {
+  will-change: transform, opacity;
+  animation: charterm-toast-glint-rtl 520ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="toast"][data-toast-arriving]:not([data-position$="right"]):is([data-toast-motion="open-long"], [data-toast-motion="open-short"], [data-toast-motion="close-profit"]) .toast-motion-glint {
+  will-change: transform, opacity;
+  animation: charterm-toast-glint-ltr 520ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="toast"][data-toast-arriving][data-toast-motion="close-profit"] .toast-motion-content {
+  will-change: transform;
+  animation: charterm-toast-content-profit 400ms 50ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-slot="toast"][data-toast-arriving][data-toast-motion="close-loss"] .toast-motion-content {
+  will-change: transform;
+  animation: charterm-toast-content-loss 340ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Distinct exit choreography per outcome (skipped when user swipes or uses materialize).
+   Uses individual `translate`/`scale`/`opacity` only — zero blur repaint, composes on top of Base UI stack `transform`. */
+@keyframes charterm-toast-exit-edge {
+  0% {
+    opacity: 1;
+    translate: 0px 0px 0px;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: var(--toast-exit-x, 0px) var(--toast-exit-y, -100%) 0px;
+    scale: 0.975;
+  }
+}
+
+/* Profit / TP exit: buoyant upward receipt release */
+@keyframes charterm-toast-exit-profit {
+  0% {
+    opacity: 1;
+    translate: 0px 0px 0px;
+    scale: 1;
+  }
+  30% {
+    opacity: 1;
+    translate: calc(var(--toast-dir-x, 0) * 6px) -6px 0px;
+    scale: 1.008;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--toast-dir-x, 0) * 28px) -24px 0px;
+    scale: 0.964;
+  }
+}
+
+/* Loss / SL exit: taut inward stop-detent then heavier drop outward */
+@keyframes charterm-toast-exit-loss {
+  0% {
+    opacity: 1;
+    translate: 0px 0px 0px;
+    scale: 1;
+  }
+  24% {
+    opacity: 1;
+    translate: calc(var(--toast-dir-x, 0) * -6px) -2px 0px;
+    scale: 0.992;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--toast-dir-x, 0) * 36px) 20px 0px;
+    scale: 0.955;
+  }
+}
+
+/* Cancel / BE exit: quiet aperture fold in place */
+@keyframes charterm-toast-exit-cancel {
+  0% {
+    opacity: 1;
+    scale: 1 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.93 0.96;
+  }
+}
+
+[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"]):is([data-toast-motion="open-long"], [data-toast-motion="open-short"], [data-toast-motion="pending"]) {
+  will-change: translate, scale, opacity;
+  animation: charterm-toast-exit-edge 300ms cubic-bezier(0.62, 0, 0.84, 0) forwards !important;
+}
+
+[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"])[data-toast-motion="close-profit"] {
+  will-change: translate, scale, opacity;
+  animation: charterm-toast-exit-profit 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+}
+
+[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"])[data-toast-motion="close-loss"] {
+  will-change: translate, scale, opacity;
+  animation: charterm-toast-exit-loss 360ms cubic-bezier(0.62, 0, 0.84, 0) forwards !important;
+}
+
+[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"])[data-toast-motion="close-cancel"] {
+  will-change: scale, opacity;
+  animation: charterm-toast-exit-cancel 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="toast"][data-starting-style] {
+    transform: none !important;
+  }
+  [data-slot="toast"][data-ending-style]:not([data-swipe-direction]) {
+    animation: none !important;
+  }
+  .toast-motion-ring,
+  .toast-motion-rail,
+  .toast-motion-glint,
+  .toast-motion-content {
+    animation: none !important;
+  }
+  .toast-motion-ring,
+  .toast-motion-rail,
+  .toast-motion-glint {
+    display: none;
+  }
+}
+
 @keyframes charterm-cockpit-reveal {
   0% {
     opacity: 0;
@@ -2071,7 +2730,6 @@ main[data-chart-fullscreen="true"],
   background-color: color-mix(in srgb, var(--pu-tone, var(--primary)) 4%, rgb(4 4 4 / 0.88));
   background-image: none;
   border-color: rgb(255 255 255 / 0.06);
-  border-inline-start-color: color-mix(in srgb, var(--pu-tone, var(--primary)) 68%, transparent);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035);
   backdrop-filter: blur(12px) saturate(125%);
   -webkit-backdrop-filter: blur(12px) saturate(125%);

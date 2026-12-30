@@ -68,11 +68,20 @@ export interface ColumnDef<T> {
   width?: string;
 }
 
+export interface TradingTableRowMeta {
+  phase?: "idle" | "entering" | "exiting";
+  tone?: "buy" | "sell" | "pending";
+  exitTone?: "profit" | "loss" | "neutral";
+  delayMs?: number;
+}
+
 export interface TradingTableProps<T> {
   data: T[];
   columns: ColumnDef<T>[];
   variant?: "terminal" | "surface";
   rowKey: (row: T, index: number) => string;
+  /** Optional animation metadata for live row enter/exit transitions. */
+  getRowMeta?: (row: T, index: number) => TradingTableRowMeta | undefined;
   onRowClick?: (row: T) => void;
   emptyText?: string;
   emptyAction?: React.ReactNode;
@@ -108,6 +117,7 @@ export function TradingTable<T>({
   columns,
   variant = "surface",
   rowKey,
+  getRowMeta,
   onRowClick,
   emptyText = "No records found",
   emptyAction,
@@ -337,7 +347,7 @@ export function TradingTable<T>({
       className={cn(
         "relative flex flex-col w-full min-h-0 overflow-hidden [contain:layout_style]",
         isTerminal
-          ? "border border-border/30 bg-background"
+          ? "border border-border/40 bg-card"
           : "rounded-md border border-border/60 bg-card",
         containerClassName,
       )}
@@ -347,6 +357,7 @@ export function TradingTable<T>({
           data={sortedData}
           columns={columns}
           rowKey={rowKey}
+          getRowMeta={getRowMeta}
           summaryFields={layout === "summary" ? compact.summaryFields : undefined}
           first={first}
           second={second}
@@ -367,8 +378,10 @@ export function TradingTable<T>({
         framed
         maxHeight={resolvedMaxHeight}
         containerClassName={cn(
-          "flex-1 min-h-0 scrollbar-thin",
-          isPinned && "overscroll-contain [scrollbar-gutter:stable]",
+          sortedData.length === 0
+            ? "shrink-0 overflow-x-auto scrollbar-none"
+            : "flex-1 min-h-0 scrollbar-thin",
+          isPinned && sortedData.length > 0 && "overscroll-contain [scrollbar-gutter:stable]",
         )}
         containerProps={{
           ref: scrollContainerRef,
@@ -396,8 +409,11 @@ export function TradingTable<T>({
           className={cn(
             isPinned && "sticky top-0 z-30",
             isTerminal
-              ? cn("border-b border-border/40 [&_tr]:border-b-0", isPinned ? "bg-background" : "bg-muted/30")
-              : cn("border-b border-border/60", isPinned ? "bg-card" : "bg-muted/50"),
+              ? cn(
+                  "border-b-0 [&_tr]:border-b-0 [&_tr]:shadow-[inset_0_-1px_0_var(--border)]",
+                  isPinned ? "bg-card in-data-[sticky]:bg-card" : "bg-muted/60",
+                )
+              : cn("border-b border-border/60", isPinned ? "bg-card in-data-[sticky]:bg-card" : "bg-muted/50"),
           )}
         >
           <TableRow ref={tableHeaderRowRef} className="hover:bg-transparent border-0">
@@ -449,13 +465,21 @@ export function TradingTable<T>({
                       )}
                     >
                       <span>{headerContent}</span>
-                      <span aria-hidden="true" className="shrink-0 text-muted-foreground/60">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "shrink-0 transition-colors",
+                          isSorted && sortDirection
+                            ? "text-foreground"
+                            : "text-muted-foreground/80",
+                        )}
+                      >
                         {isSorted && sortDirection === "asc" ? (
                           <ChevronUp className="size-3" />
                         ) : isSorted && sortDirection === "desc" ? (
                           <ChevronDown className="size-3" />
                         ) : (
-                          <ArrowUpDown className="size-2.5 opacity-70 hover:opacity-100" />
+                          <ArrowUpDown className="size-3" />
                         )}
                       </span>
                     </button>
@@ -480,23 +504,7 @@ export function TradingTable<T>({
         </TableHeader>
 
         <TableBody ref={tableBodyRef} className={cn(isPinned && "relative z-0")}>
-          {sortedData.length === 0 ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={columns.length}
-                align="center"
-                className={cn(
-                  "font-sans text-muted-foreground py-8 px-4",
-                  isTerminal ? "text-xs py-6" : "text-sm",
-                )}
-              >
-                <div className="sticky left-0 inline-flex flex-col items-center justify-center gap-2 max-w-[calc(100vw-3rem)] text-center whitespace-normal">
-                  <span>{emptyText}</span>
-                  {emptyAction && <div>{emptyAction}</div>}
-                </div>
-              </TableCell>
-            </TableRow>
-          ) : (
+          {sortedData.length === 0 ? null : (
             <>
               {topSpacerH > 0 && (
                 <tr aria-hidden="true" data-virtual-spacer="top" className="border-0">
@@ -506,7 +514,9 @@ export function TradingTable<T>({
               {visibleRows.map((row, localIdx) => {
                 const index = startIdx + localIdx;
                 const key = rowKey(row, index);
-                const isClickable = Boolean(onRowClick);
+                const meta = getRowMeta?.(row, index);
+                const isExiting = meta?.phase === "exiting";
+                const isClickable = Boolean(onRowClick) && !isExiting;
                 const hasActionCol = columns.some(
                   (c) => c.id === "action" || c.id === "actions" || c.compactLayout === "actions",
                 );
@@ -521,6 +531,16 @@ export function TradingTable<T>({
                 return (
                   <TableRow
                     key={key}
+                    data-order-phase={meta?.phase && meta.phase !== "idle" ? meta.phase : undefined}
+                    data-order-tone={meta?.phase === "entering" ? meta.tone : undefined}
+                    data-order-exit-tone={meta?.phase === "exiting" ? meta.exitTone : undefined}
+                    style={
+                      meta?.phase && meta.phase !== "idle" && meta.delayMs
+                        ? ({ "--ticket-delay": `${meta.delayMs}ms` } as React.CSSProperties)
+                        : undefined
+                    }
+                    aria-hidden={isExiting || undefined}
+                    inert={isExiting || undefined}
                     onClick={
                       isClickable
                         ? (e) => {
@@ -578,12 +598,24 @@ export function TradingTable<T>({
           )}
         </TableBody>
       </Table>}
+      {!showList && sortedData.length === 0 && (
+        <div
+          role="status"
+          className={cn(
+            "flex flex-1 min-h-0 flex-col items-center justify-center gap-2 px-4 text-center font-sans text-muted-foreground",
+            isTerminal ? "py-6 text-xs" : "py-8 text-sm",
+          )}
+        >
+          <span className="max-w-[calc(100vw-3rem)] whitespace-normal">{emptyText}</span>
+          {emptyAction && <div>{emptyAction}</div>}
+        </div>
+      )}
     </div>
   );
 }
 
 type CompactRowsProps<T> = Pick<TradingTableProps<T>,
-  "data" | "columns" | "rowKey" | "maxHeight" | "scrollLabel" | "emptyText" | "emptyAction"
+  "data" | "columns" | "rowKey" | "getRowMeta" | "maxHeight" | "scrollLabel" | "emptyText" | "emptyAction"
 > & {
   summaryFields?: string[];
   first: ColumnDef<T>;
@@ -595,7 +627,7 @@ type CompactRowsProps<T> = Pick<TradingTableProps<T>,
 };
 
 function CompactRows<T>({
-  data, columns, first, second, summaryFields, rowKey, maxHeight, scrollLabel, emptyText,
+  data, columns, first, second, summaryFields, rowKey, getRowMeta, maxHeight, scrollLabel, emptyText,
   emptyAction, isVi, sortField, sortDirection, onSort,
 }: CompactRowsProps<T>) {
   const [limit, setLimit] = React.useState(50);
@@ -676,11 +708,12 @@ function CompactRows<T>({
   };
 
   if (!data.length) return (
-    <div className="p-4 text-center text-xs text-muted-foreground">
-      <div className="flex flex-col items-center gap-2">
-        <span>{emptyText}</span>
-        {emptyAction}
-      </div>
+    <div
+      role="status"
+      className="flex flex-1 min-h-0 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-muted-foreground"
+    >
+      <span>{emptyText}</span>
+      {emptyAction}
     </div>
   );
 
@@ -820,10 +853,26 @@ function CompactRows<T>({
       <div className="divide-y divide-border/50">
         {data.slice(0, limit).map((row, index) => {
           const key = rowKey(row, index);
+          const meta = getRowMeta?.(row, index);
+          const isExiting = meta?.phase === "exiting";
           const isOpen = openKeys.has(key);
           const panelId = `compact-row-${key}`;
           return (
-            <div key={key} data-slot="compact-row" data-open={isOpen ? "true" : "false"}>
+            <div
+              key={key}
+              data-slot="compact-row"
+              data-open={isOpen ? "true" : "false"}
+              data-order-phase={meta?.phase && meta.phase !== "idle" ? meta.phase : undefined}
+              data-order-tone={meta?.phase === "entering" ? meta.tone : undefined}
+              data-order-exit-tone={meta?.phase === "exiting" ? meta.exitTone : undefined}
+              style={
+                meta?.phase && meta.phase !== "idle" && meta.delayMs
+                  ? ({ "--ticket-delay": `${meta.delayMs}ms` } as React.CSSProperties)
+                  : undefined
+              }
+              aria-hidden={isExiting || undefined}
+              inert={isExiting || undefined}
+            >
               <div
                 onClick={(event) => {
                   const target = event.target as HTMLElement | null;

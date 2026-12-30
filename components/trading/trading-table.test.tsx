@@ -56,7 +56,7 @@ describe("TradingTable", () => {
     expect(html).toContain("-$120.00");
   });
 
-  it("renders empty text when data is empty", () => {
+  it("renders empty text centered below the header without a table row divider", () => {
     const html = renderToString(
       <TradingTable
         data={[]}
@@ -67,6 +67,8 @@ describe("TradingTable", () => {
     );
 
     expect(html).toContain("No active positions found");
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain('colSpan="2"');
   });
 
   it("supports terminal variant", () => {
@@ -79,7 +81,7 @@ describe("TradingTable", () => {
       />,
     );
 
-    expect(html).toContain("bg-background");
+    expect(html).toContain("bg-card");
   });
 
   it("uses PanelUI Table with accessible sortable buttons, aria-sort, and compact density", () => {

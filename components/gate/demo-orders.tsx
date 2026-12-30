@@ -1,6 +1,6 @@
 "use client";
 import { formatUsd } from "@charterm/ui/format";
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import {
   ListOrderedIcon,
   PencilIcon,
@@ -28,6 +28,10 @@ import {
 } from "@/components/trading/trading-table";
 import { DockViewTransition } from "@/components/panels/terminal-canvas/dock-view-transition";
 import { useDeckStepScroll } from "@/components/panels/terminal-canvas/bottom-dock/use-deck-step-scroll";
+import {
+  useAnimatedOrderList,
+  type OrderMotionPhase,
+} from "@/hooks/use-animated-order-list";
 import {
   canSetDemoBreakEven,
   contractCents,
@@ -1153,6 +1157,31 @@ export function DemoOrders({
       snapshot?.account.pending.filter((o) => ids.includes(String(o.id))) ?? [],
     [snapshot?.account.pending, ids],
   );
+  const getOrderKey = useCallback((o: Order) => String(o.id), []);
+  const animatedOrders = useAnimatedOrderList({
+    items: orders,
+    getKey: getOrderKey,
+    resetKey: `${deck ? "deck" : "table"}`,
+    enterMs: 680,
+    exitMs: 460,
+  });
+  const renderedOrders = useMemo(
+    () => animatedOrders.entries.map((e) => e.item),
+    [animatedOrders.entries],
+  );
+  const getOrderRowMeta = useCallback(
+    (o: Order) => {
+      const entry = animatedOrders.metaByKey.get(getOrderKey(o));
+      if (!entry || entry.phase === "idle") return undefined;
+      return {
+        phase: entry.phase,
+        tone: "pending" as const,
+        exitTone: "neutral" as const,
+        delayMs: entry.delayMs,
+      };
+    },
+    [animatedOrders.metaByKey, getOrderKey],
+  );
   const {
     scrollRef: deckScrollRef,
     isMulti: hasMultipleDeckOrders,
@@ -1160,7 +1189,7 @@ export function DemoOrders({
   } = useDeckStepScroll({
     enabled: deck && !disableInnerScroll,
     itemSelector: '[data-slot="order-deck-row"]',
-    itemCount: orders.length,
+    itemCount: animatedOrders.entries.length,
   });
 
   // Columns aligned to Gate CFD Open Orders tray (Pairs, Side, Price, Size, TP/SL, Creation Time, Order ID, Action)
@@ -1232,11 +1261,11 @@ export function DemoOrders({
           const d = o.digits ?? digits(o.symbol);
           return (
             <span className="font-mono text-micro whitespace-nowrap tabular-nums text-muted-foreground">
-              <span className={o.tp ? "text-bull/85" : "text-muted-foreground/50"}>
+              <span className={o.tp ? "text-bull/85" : "text-muted-foreground/75"}>
                 {formatTicks(d, o.tp) || "—"}
               </span>
               {" / "}
-              <span className={o.sl ? "text-bear/85" : "text-muted-foreground/50"}>
+              <span className={o.sl ? "text-bear/85" : "text-muted-foreground/75"}>
                 {formatTicks(d, o.sl) || "—"}
               </span>
             </span>
@@ -1246,8 +1275,8 @@ export function DemoOrders({
       {
         id: "placed",
         header: vi ? "Thời gian tạo" : "Creation Time",
-        headerClassName: "hidden lg:table-cell whitespace-nowrap",
-        className: "hidden lg:table-cell",
+        headerClassName: "hidden lg:table-cell whitespace-nowrap pl-6",
+        className: "hidden lg:table-cell pl-6",
         cell: (o) => (
           <span className="font-mono text-micro whitespace-nowrap tabular-nums text-muted-foreground">
             {new Date(o.placed).toLocaleString(vi ? "vi-VN" : "en-GB", {
@@ -1301,7 +1330,21 @@ export function DemoOrders({
     [vi, demo, select],
   );
 
-  const renderOrderCard = (o: Order) => {
+  const renderOrderCard = (
+    o: Order,
+    phase: OrderMotionPhase = "idle",
+    delayMs = 0,
+  ) => {
+    const isExiting = phase === "exiting";
+    const isFilled = isExiting && Boolean(snapshot?.account.positions.some((p) => p.id === o.id));
+    const exitLabel = isFilled
+      ? vi
+        ? "Đã khớp"
+        : "Filled"
+      : vi
+        ? "Đã hủy"
+        : "Cancelled";
+    const exitTone: "profit" | "neutral" = isFilled ? "profit" : "neutral";
     const dec = o.digits ?? digits(o.symbol);
     const isBuy = o.side === "buy";
     const targetTicks = o.limit ?? 0;
@@ -1346,17 +1389,34 @@ export function DemoOrders({
     const dotColor = o.stop ? "bg-warn" : "bg-primary";
 
     return (
-      <article
-        key={`d-demo-ord-${o.id}`}
-        data-slot="order-deck-row"
-        data-layout="two-tier"
-        onClick={() => select(o.symbol)}
-        className={cn(
-          "group relative shrink-0 snap-start snap-always overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150 cursor-pointer hover:border-border-strong hover:bg-card",
-          "flex flex-col h-[var(--dock-card-h,auto)]",
-        )}
+      <div
+        key={`d-demo-ord-slot-${o.id}`}
+        data-slot="order-ticket-slot"
+        data-order-phase={phase !== "idle" ? phase : undefined}
+        data-order-tone={phase === "entering" ? "pending" : undefined}
+        data-order-exit-tone={phase === "exiting" ? exitTone : undefined}
+        style={
+          phase !== "idle" && delayMs > 0
+            ? ({ "--ticket-delay": `${delayMs}ms` } as React.CSSProperties)
+            : undefined
+        }
+        aria-hidden={isExiting || undefined}
+        inert={isExiting || undefined}
+        className="order-ticket-slot"
       >
-        {/* Tier 1: Command Header */}
+        <div className="order-ticket-slot-inner">
+          <article
+            key={`d-demo-ord-${o.id}`}
+            data-slot="order-deck-row"
+            data-layout="two-tier"
+            onClick={isExiting ? undefined : () => select(o.symbol)}
+            className={cn(
+              "order-ticket-card group relative shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150",
+              !isExiting && "snap-start snap-always cursor-pointer hover:border-border-strong hover:bg-card",
+              "flex flex-col h-[var(--dock-card-h,auto)]",
+            )}
+          >
+            {/* Tier 1: Command Header */}
         <div
           data-slot="order-tier-header"
           className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1 px-2.5 py-1.5 sm:px-4 sm:py-2 border-b border-border/60 min-w-0 shrink-0"
@@ -1407,23 +1467,32 @@ export function DemoOrders({
               </div>
             </div>
 
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-              <EditDemoOrder vi={vi} id={o.id} pending />
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={demo.pending || demo.offline}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void demo.send({ action: "cancel", id: o.id });
-                }}
-                className="h-7 px-2.5 gap-1.5 text-xs font-medium border-border/70 text-muted-foreground hover:not-disabled:border-bear/45 hover:not-disabled:bg-bear/10 hover:not-disabled:text-bear shrink-0"
+            {isExiting ? (
+              <span
+                aria-hidden="true"
+                className="order-ticket-exit-stamp hidden sm:inline-flex h-7 shrink-0 items-center rounded-md px-2.5 font-mono text-micro font-semibold uppercase tracking-wide"
               >
-                <Trash2Icon className="size-3.5" />
-                <span>{vi ? "Hủy lệnh" : "Cancel"}</span>
-              </Button>
-            </div>
+                {exitLabel}
+              </span>
+            ) : (
+              <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                <EditDemoOrder vi={vi} id={o.id} pending />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={demo.pending || demo.offline}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void demo.send({ action: "cancel", id: o.id });
+                  }}
+                  className="h-7 px-2.5 gap-1.5 text-xs font-medium border-border/70 text-muted-foreground hover:not-disabled:border-bear/45 hover:not-disabled:bg-bear/10 hover:not-disabled:text-bear shrink-0"
+                >
+                  <Trash2Icon className="size-3.5" />
+                  <span>{vi ? "Hủy lệnh" : "Cancel"}</span>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1554,25 +1623,36 @@ export function DemoOrders({
           <span className="font-mono text-micro text-muted-foreground tabular-nums truncate">
             {createdStr} · GTC
           </span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <EditDemoOrder vi={vi} id={o.id} pending />
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={demo.pending || demo.offline}
-              onClick={(e) => {
-                e.stopPropagation();
-                void demo.send({ action: "cancel", id: o.id });
-              }}
-              className="h-7 px-2.5 gap-1 text-micro font-medium border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 shrink-0"
+          {isExiting ? (
+            <span
+              aria-hidden="true"
+              className="order-ticket-exit-stamp inline-flex h-7 shrink-0 items-center rounded-md px-2.5 font-mono text-micro font-semibold uppercase tracking-wide"
             >
-              <Trash2Icon className="size-3" />
-              <span>{vi ? "Hủy lệnh" : "Cancel"}</span>
-            </Button>
-          </div>
+              {exitLabel}
+            </span>
+          ) : (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <EditDemoOrder vi={vi} id={o.id} pending />
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={demo.pending || demo.offline}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void demo.send({ action: "cancel", id: o.id });
+                }}
+                className="h-7 px-2.5 gap-1 text-micro font-medium border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 shrink-0"
+              >
+                <Trash2Icon className="size-3" />
+                <span>{vi ? "Hủy lệnh" : "Cancel"}</span>
+              </Button>
+            </div>
+          )}
         </div>
-      </article>
+          </article>
+        </div>
+      </div>
     );
   };
 
@@ -1600,7 +1680,7 @@ export function DemoOrders({
             data-slot="orders-execution-deck"
             className="flex flex-1 min-h-0 flex-col overflow-hidden"
           >
-            {orders.length === 0 ? (
+            {animatedOrders.entries.length === 0 ? (
               <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
                 <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
                   <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
@@ -1625,8 +1705,10 @@ export function DemoOrders({
                     : "overflow-y-hidden",
                 )}
               >
-                <div data-dock-measure="true" className="flex flex-col gap-2">
-                  {orders.map(renderOrderCard)}
+                <div data-dock-measure="true" className="flex flex-col">
+                  {animatedOrders.entries.map((entry) =>
+                    renderOrderCard(entry.item, entry.phase, entry.delayMs),
+                  )}
                 </div>
               </div>
             )}
@@ -1635,13 +1717,16 @@ export function DemoOrders({
           <TradingTable
             variant="terminal"
             stickyHeader
+            flushPadding
             maxHeight="100%"
             scrollLabel={vi ? "Lệnh chờ đang mở" : "Open orders"}
-            data={orders}
+            data={renderedOrders}
             columns={columns}
             rowKey={(o) => String(o.id)}
+            getRowMeta={getOrderRowMeta}
             onRowClick={(o) => select(o.symbol)}
             emptyText={vi ? "Không có lệnh chờ" : "No pending orders"}
+            containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
           />
         )}
       </DockViewTransition>

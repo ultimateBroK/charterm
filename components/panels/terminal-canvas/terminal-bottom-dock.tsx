@@ -477,7 +477,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
           "flex flex-col shrink-0 text-xs select-none transition-colors duration-200",
           isChartMaximized
             ? "h-full bg-transparent"
-            : cn("border-b border-border/65 dark:border-white/[0.08]", FROSTED_PANEL_CHROME),
+            : cn("border-b border-border/75 dark:border-white/[0.08]", FROSTED_PANEL_CHROME),
         )}
       >
         <div
@@ -503,7 +503,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
               <Tabs.List
                 aria-label={isVi ? "Mục bảng điều khiển lệnh" : "Dock tabs"}
                 className={cn(
-                  "h-full w-fit max-w-full gap-0.5 shadow-none overflow-x-auto scrollbar-none",
+                  "h-full w-fit max-w-full gap-0.5 shadow-none data-[orientation=horizontal]:shadow-none! overflow-x-auto scrollbar-none",
                   isChartMaximized &&
                     "shadow-none! items-center gap-1 [&_[data-slot=tabs-indicator]]:hidden",
                 )}
@@ -534,9 +534,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                           "hidden min-[520px]:inline-block size-3.5 shrink-0 transition-colors",
                           isActive
                             ? "text-foreground"
-                            : isChartMaximized
-                              ? "text-muted-foreground/70"
-                              : "text-muted-foreground/75",
+                            : "text-muted-foreground",
                         )}
                       />
                       <span>{tab.labelShort}</span>
@@ -635,7 +633,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                 aria-pressed={positionsViewMode === "table"}
                 className={cn(
                   "hidden sm:inline-flex size-7 pointer-fine:size-5 rounded-md text-muted-foreground hover:not-disabled:text-foreground active:scale-[0.92] transition-[transform,color,background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50",
-                  positionsViewMode === "table" && "bg-muted/70 text-foreground",
+                  positionsViewMode === "table" &&
+                    "bg-card text-foreground ring-1 ring-border/75 dark:bg-white/[0.10] dark:ring-white/[0.12]",
                 )}
                 title={
                   positionsViewMode === "deck"

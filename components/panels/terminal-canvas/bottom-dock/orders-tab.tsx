@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ListOrderedIcon, Trash2Icon } from "lucide-react";
 import type { Mt5Position } from "@/lib/mt5/types";
 import type { ProprOrder } from "@/lib/propr/types";
@@ -23,6 +23,10 @@ import { TradingTable, type ColumnDef } from "@/components/trading/trading-table
 import { cn } from "@/lib/utils";
 import { DockViewTransition } from "../dock-view-transition";
 import { useDeckStepScroll } from "./use-deck-step-scroll";
+import {
+  useAnimatedOrderList,
+  type OrderMotionPhase,
+} from "@/hooks/use-animated-order-list";
 
 function formatOrderKindLabel(rawType: string, isVi: boolean): string {
   const t = String(rawType || "").toLowerCase();
@@ -75,6 +79,31 @@ export function OrdersTab({
   orderCardClassName,
   disableInnerScroll = false,
 }: OrdersTabProps) {
+  const getOrderKey = useCallback((ord: ProprOrder) => ord.orderId, []);
+  const animatedOrders = useAnimatedOrderList({
+    items: filteredOpenOrders,
+    getKey: getOrderKey,
+    resetKey: viewMode,
+    enterMs: 680,
+    exitMs: 460,
+  });
+  const renderedOrders = useMemo(
+    () => animatedOrders.entries.map((e) => e.item),
+    [animatedOrders.entries],
+  );
+  const getOrderRowMeta = useCallback(
+    (ord: ProprOrder) => {
+      const entry = animatedOrders.metaByKey.get(getOrderKey(ord));
+      if (!entry || entry.phase === "idle") return undefined;
+      return {
+        phase: entry.phase,
+        tone: "pending" as const,
+        exitTone: "neutral" as const,
+        delayMs: entry.delayMs,
+      };
+    },
+    [animatedOrders.metaByKey, getOrderKey],
+  );
   const {
     scrollRef: deckScrollRef,
     isMulti: hasMultipleDeckOrders,
@@ -82,7 +111,7 @@ export function OrdersTab({
   } = useDeckStepScroll({
     enabled: viewMode === "deck" && !disableInnerScroll,
     itemSelector: '[data-slot="order-deck-row"]',
-    itemCount: filteredOpenOrders.length,
+    itemCount: animatedOrders.entries.length,
   });
 
   const openOrderColumns = useMemo<ColumnDef<ProprOrder>[]>(
@@ -201,7 +230,13 @@ export function OrdersTab({
     [isVi, cancellingOrderId, proprAccountId, onSelectSymbol, onCancelOrder],
   );
 
-  const renderOrderSpectrumCard = (ord: ProprOrder, keyPrefix: "m" | "d") => {
+  const renderOrderSpectrumCard = (
+    ord: ProprOrder,
+    keyPrefix: "m" | "d",
+    phase: OrderMotionPhase = "idle",
+    delayMs = 0,
+  ) => {
+    const isExiting = phase === "exiting";
     const displaySym = toChartermDisplaySymbol(ord.asset, ord.base);
     const assetMeta = resolveProprAsset(ord.asset || displaySym);
     const dec = assetMeta.priceDecimals;
@@ -412,17 +447,34 @@ export function OrdersTab({
       tone === "bull" ? "bg-bull" : tone === "bear" ? "bg-bear" : "bg-muted-foreground/70";
 
     return (
-      <article
-        key={`${keyPrefix}-ord-${ord.orderId}`}
-        data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
-        data-layout="two-tier"
-        onClick={() => onSelectSymbol(displaySym)}
-        className={cn(
-          "group relative shrink-0 snap-start snap-always overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150 cursor-pointer hover:border-border-strong hover:bg-card",
-          "flex flex-col h-[var(--dock-card-h,auto)]",
-        )}
+      <div
+        key={`${keyPrefix}-ord-slot-${ord.orderId}`}
+        data-slot="order-ticket-slot"
+        data-order-phase={phase !== "idle" ? phase : undefined}
+        data-order-tone={phase === "entering" ? "pending" : undefined}
+        data-order-exit-tone={phase === "exiting" ? "neutral" : undefined}
+        style={
+          phase !== "idle" && delayMs > 0
+            ? ({ "--ticket-delay": `${delayMs}ms` } as React.CSSProperties)
+            : undefined
+        }
+        aria-hidden={isExiting || undefined}
+        inert={isExiting || undefined}
+        className="order-ticket-slot"
       >
-        {/* Tier 1: Command Header (matches Position card) */}
+        <div className="order-ticket-slot-inner">
+          <article
+            key={`${keyPrefix}-ord-${ord.orderId}`}
+            data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
+            data-layout="two-tier"
+            onClick={isExiting ? undefined : () => onSelectSymbol(displaySym)}
+            className={cn(
+              "order-ticket-card group relative shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150",
+              !isExiting && "snap-start snap-always cursor-pointer hover:border-border-strong hover:bg-card",
+              "flex flex-col h-[var(--dock-card-h,auto)]",
+            )}
+          >
+            {/* Tier 1: Command Header (matches Position card) */}
         <div
           data-slot="order-tier-header"
           className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1 px-2.5 py-1.5 sm:px-4 sm:py-2 border-b border-border/60 min-w-0 shrink-0"
@@ -499,20 +551,29 @@ export function OrdersTab({
               </div>
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={cancellingOrderId === ord.orderId || !proprAccountId}
-              onClick={(e) => {
-                e.stopPropagation();
-                void onCancelOrder(ord.orderId);
-              }}
-              className="hidden sm:inline-flex h-7 px-2.5 gap-1.5 text-xs font-medium border-border/70 text-muted-foreground hover:not-disabled:border-bear/45 hover:not-disabled:bg-bear/10 hover:not-disabled:text-bear shrink-0"
-            >
-              <Trash2Icon className="size-3.5" />
-              <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
-            </Button>
+            {isExiting ? (
+              <span
+                aria-hidden="true"
+                className="order-ticket-exit-stamp hidden sm:inline-flex h-7 shrink-0 items-center rounded-md px-2.5 font-mono text-micro font-semibold uppercase tracking-wide"
+              >
+                {isVi ? "Đã hủy" : "Cancelled"}
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onCancelOrder(ord.orderId);
+                }}
+                className="hidden sm:inline-flex h-7 px-2.5 gap-1.5 text-xs font-medium border-border/70 text-muted-foreground hover:not-disabled:border-bear/45 hover:not-disabled:bg-bear/10 hover:not-disabled:text-bear shrink-0"
+              >
+                <Trash2Icon className="size-3.5" />
+                <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
+              </Button>
+            )}
           </div>
         </div>
 
@@ -706,22 +767,33 @@ export function OrdersTab({
           <span className="font-mono text-micro text-muted-foreground tabular-nums truncate">
             {ord.reduceOnly ? reduceOnlyLabel : tifLabel}
           </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={cancellingOrderId === ord.orderId || !proprAccountId}
-            onClick={(e) => {
-              e.stopPropagation();
-              void onCancelOrder(ord.orderId);
-            }}
-            className="h-7 px-3 gap-1.5 text-micro font-medium border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 shrink-0"
-          >
-            <Trash2Icon className="size-3" />
-            <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
-          </Button>
+          {isExiting ? (
+            <span
+              aria-hidden="true"
+              className="order-ticket-exit-stamp inline-flex h-7 shrink-0 items-center rounded-md px-2.5 font-mono text-micro font-semibold uppercase tracking-wide"
+            >
+              {isVi ? "Đã hủy" : "Cancelled"}
+            </span>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+              onClick={(e) => {
+                e.stopPropagation();
+                void onCancelOrder(ord.orderId);
+              }}
+              className="h-7 px-3 gap-1.5 text-micro font-medium border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 shrink-0"
+            >
+              <Trash2Icon className="size-3" />
+              <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
+            </Button>
+          )}
         </div>
-      </article>
+          </article>
+        </div>
+      </div>
     );
   };
 
@@ -745,7 +817,7 @@ export function OrdersTab({
             data-slot="orders-execution-deck"
             className="flex flex-1 min-h-0 flex-col overflow-hidden"
           >
-            {filteredOpenOrders.length === 0 ? (
+            {animatedOrders.entries.length === 0 ? (
               <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain scrollbar-thin px-4 py-2.5 text-center">
                 <div className="m-auto flex flex-col items-center gap-1.5 max-w-md shrink-0">
                   <div className="size-7 rounded-lg border border-border/60 bg-card/70 flex items-center justify-center text-muted-foreground/75 shrink-0">
@@ -770,8 +842,10 @@ export function OrdersTab({
                     : "overflow-y-hidden",
                 )}
               >
-                <div data-dock-measure="true" className="flex flex-col gap-2">
-                  {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
+                <div data-dock-measure="true" className="flex flex-col">
+                  {animatedOrders.entries.map((entry) =>
+                    renderOrderSpectrumCard(entry.item, "d", entry.phase, entry.delayMs),
+                  )}
                 </div>
               </div>
             )}
@@ -782,9 +856,10 @@ export function OrdersTab({
             stickyHeader
             maxHeight="100%"
             scrollLabel={isVi ? "Lệnh chờ đang mở" : "Open orders"}
-            data={filteredOpenOrders}
+            data={renderedOrders}
             columns={openOrderColumns}
             rowKey={(ord) => ord.orderId}
+            getRowMeta={getOrderRowMeta}
             onRowClick={(ord) => onSelectSymbol(toChartermDisplaySymbol(ord.asset, ord.base))}
             emptyText={isVi ? "Không có lệnh chờ nào đang mở" : "No open orders"}
             containerClassName="flex flex-1 min-h-0 border-0 rounded-none bg-transparent"
