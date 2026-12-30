@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod charts;
+mod crypto;
 pub mod db;
 pub mod demo;
 pub mod env_loader;

@@ -200,6 +200,7 @@ dependencies = [
  "futures-util",
  "parking_lot",
  "reqwest",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",

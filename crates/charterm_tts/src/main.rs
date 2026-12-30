@@ -1,6 +1,7 @@
 //! Native Rust persistent NDJSON neural TTS worker (Kokoro-82M EN + Piper VITS VI).
 
 mod audio;
+mod dynlib;
 mod espeak_ffi;
 mod ort_ffi;
 mod tokenizer;
