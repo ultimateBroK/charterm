@@ -262,26 +262,26 @@
   --hud-glass-sheen: none;
   --hud-tile-sheen: none;
 
-  --card: oklch(0.13 0 0);
+  --card: oklch(0.175 0 0);
   --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.15 0 0);
+  --popover: oklch(0.22 0 0);
   --popover-foreground: oklch(0.96 0 0);
-  /* Primary Accent: Electric Mint Emerald */
-  --primary: oklch(0.78 0.145 160);
-  --primary-foreground: oklch(0.12 0.02 160);
-  --secondary: oklch(0.15 0 0);
+  /* Primary Accent: Calmed Emerald (Option A — distinct from vivid trading bull green) */
+  --primary: oklch(0.72 0.12 162);
+  --primary-foreground: oklch(0.11 0.02 162);
+  --secondary: oklch(0.205 0 0);
   --secondary-foreground: oklch(0.93 0 0);
-  --muted: oklch(0.09 0 0);
-  --muted-foreground: oklch(0.78 0 0);
-  --accent: oklch(0.17 0 0);
+  --muted: oklch(0.145 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --accent: oklch(0.205 0 0);
   --accent-foreground: oklch(0.96 0 0);
   --destructive: oklch(0.68 0.205 24);
   --destructive-foreground: oklch(0.98 0.005 24);
-  --border-subtle: oklch(1 0 0 / 0.065);
-  --border: oklch(1 0 0 / 0.095);
-  --border-strong: oklch(1 0 0 / 0.15);
-  --input: oklch(1 0 0 / 0.12);
-  --ring: oklch(0.78 0.145 160 / 0.8);
+  --border-subtle: oklch(1 0 0 / 0.07);
+  --border: oklch(1 0 0 / 0.11);
+  --border-strong: oklch(1 0 0 / 0.17);
+  --input: oklch(1 0 0 / 0.13);
+  --ring: oklch(0.72 0.12 162 / 0.75);
 
   /* Semantic Trading Market Indicators */
   --bull: oklch(0.75 0.155 158);
@@ -1638,9 +1638,9 @@ main[data-chart-fullscreen="true"],
 
 /* Unified pure-AMOLED neutral obsidian surfaces across Portfolio tabs (Live Account, Trade Journal, Shadow & Biases, Gate Finance) in dark mode. */
 .dark [data-amoled-cards] {
-  --card: rgb(8 8 8);
-  --secondary: rgb(255 255 255 / 0.045);
-  --muted: rgb(255 255 255 / 0.03);
+  --card: rgb(16 16 16);
+  --secondary: rgb(255 255 255 / 0.06);
+  --muted: rgb(10 10 10);
 }
 
 .dark [data-amoled-cards] :is(
@@ -1650,56 +1650,56 @@ main[data-chart-fullscreen="true"],
   .frosted-card,
   [data-slot="trading-table-container"]
 ) {
-  background-color: rgb(8 8 8 / 0.80);
+  background-color: rgb(16 16 16 / 0.90);
   backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border-color: rgb(255 255 255 / 0.085);
+  border-color: rgb(255 255 255 / 0.11);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.065),
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
     0 10px 28px -12px rgb(0 0 0 / 0.85);
 }
 
-/* Nested table wells drop blur and sit on pure 0-nit black to prevent double-slab wash. */
+/* Nested table wells drop blur and sit one step recessed (#0A0A0A) inside #101010 cards. */
 .dark [data-amoled-cards] :is([data-slot="card"], [data-slot="frame"], .frosted-card) [data-slot="trading-table-container"] {
-  background-color: rgb(0 0 0 / 0.92);
+  background-color: rgb(10 10 10 / 0.96);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-color: rgb(255 255 255 / 0.075);
+  border-color: rgb(255 255 255 / 0.08);
   box-shadow: none;
 }
 
-/* Clear nested backdrop-filter inside frosted frames/cards and keep inner panels pure AMOLED black. */
+/* Clear nested backdrop-filter inside frosted frames/cards and step inner panels cleanly (#0A0A0A). */
 .dark [data-amoled-cards] [data-slot="frame"] > [data-slot="frame-panel"] {
-  background-color: rgb(0 0 0 / 0.92);
+  background-color: rgb(10 10 10 / 0.96);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-color: rgb(255 255 255 / 0.075);
+  border-color: rgb(255 255 255 / 0.08);
   box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="default"] > [data-slot="frame-panel"] {
-  border-top-color: rgb(255 255 255 / 0.08);
+  border-top-color: rgb(255 255 255 / 0.09);
 }
 
 /* Keep Frame band outer tray clean & single-depth without any color cast. */
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] {
-  background-color: rgb(8 8 8 / 0.80);
-  border-color: rgb(255 255 255 / 0.085);
+  background-color: rgb(16 16 16 / 0.90);
+  border-color: rgb(255 255 255 / 0.11);
 }
 
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] > [data-slot="frame-panel"] {
-  background-color: rgb(0 0 0 / 0.94);
-  border-color: rgb(255 255 255 / 0.065);
+  background-color: rgb(10 10 10 / 0.96);
+  border-color: rgb(255 255 255 / 0.075);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
 }
 
-/* Frame header & footer chrome strips step slightly above pure black (neutral obsidian). */
+/* Frame header & footer chrome strips step gently between well (#0A0A0A) and card (#101010). */
 .dark [data-amoled-cards] :is(
   [data-slot="frame-header"],
   [data-slot="frame-footer"],
   [data-slot="card-footer"]
 ) {
-  background-color: rgb(10 10 10 / 0.72);
+  background-color: rgb(14 14 14 / 0.85);
 }
 
 .dark [data-amoled-cards] [data-slot="frame-footer"],

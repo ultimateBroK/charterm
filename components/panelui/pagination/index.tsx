@@ -67,6 +67,7 @@
  * announced as disabled and stays in place, so the row does not rearrange
  * under the pointer.
  */
+import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
 import { Children, createContext, useCallback, useContext, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { tv } from '@/lib/utils';
 import { cn } from '@/lib/utils';
@@ -676,30 +677,12 @@ function PaginationStatus({
 PaginationStatus.displayName = 'Pagination.Status';
 
 function Chevron({ direction, className }: { direction: 'left' | 'right'; className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={cn('rtl:-scale-x-100', className)}
-    >
-      <path d={direction === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
-    </svg>
-  );
+  const Icon = direction === 'left' ? ChevronLeft : ChevronRight;
+  return <Icon aria-hidden="true" className={cn('rtl:-scale-x-100', className)} />;
 }
 
 function EllipsisGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={className}>
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  );
+  return <Ellipsis aria-hidden="true" className={className} />;
 }
 
 export const Pagination = Object.assign(PaginationRoot, {

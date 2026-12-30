@@ -106,7 +106,7 @@ const tabsVariants = tv({
           'data-[orientation=vertical]:shadow-[inset_-1px_0_0_var(--border)]',
         ],
         trigger: [
-          'h-10 px-3',
+          'h-10 rounded-md px-3',
           'group-data-[orientation=vertical]/tabs:h-9 group-data-[orientation=vertical]/tabs:pe-5',
           'data-active:text-foreground data-active:font-semibold data-active:[&_svg]:text-primary',
           // The hover fill sits inside the row, clear of the line.

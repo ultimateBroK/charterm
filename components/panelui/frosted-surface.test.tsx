@@ -87,7 +87,6 @@ const CONSUMER_FROSTED_SURFACE_FILES = [
   "components/desk/trade-journal-page.tsx",
   "components/desk/correlation-panel.tsx",
   "components/desk/session-timeline.tsx",
-  "components/mt5/open-positions-table.tsx",
   "components/mt5/history-trades-table.tsx",
   "components/mt5/mt5-dashboard.tsx",
   "components/shell/desk-shell.tsx",

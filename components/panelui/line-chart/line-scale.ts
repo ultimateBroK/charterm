@@ -36,8 +36,14 @@ export function lineDomain(
     if (value > max) max = value;
   }
   if (min === Infinity) return [0, 1];
-  const pad = (min === max ? Math.abs(min) || 1 : max - min) * 0.1;
-  const [low, high] = scaleLinear([min - pad, max + pad], [0, 1]).nice(ticks).domain();
+  const span = min === max ? Math.abs(min) || 1 : max - min;
+  const pad = span * 0.1;
+  const rawLow = min - pad;
+  const rawHigh = max + pad;
+  // Keep single-sided series anchored cleanly at 0 instead of snapping to -50k / +50k.
+  const lowBound = min >= 0 && min !== max ? Math.max(0, rawLow) : rawLow;
+  const highBound = max <= 0 && min !== max ? Math.min(0, rawHigh) : rawHigh;
+  const [low, high] = scaleLinear([lowBound, highBound], [0, 1]).nice(ticks).domain();
   return [low, high];
 }
 

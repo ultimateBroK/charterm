@@ -12,8 +12,11 @@ export interface CorridorPosition {
   tp: number;
 }
 
+export type SlProtectionState = "none" | "risk" | "be" | "profit_lock";
+
 export interface PositionCorridorMetrics {
   hasSl: boolean;
+  slState: SlProtectionState;
   hasTp: boolean;
   /** Signed favorable move in price units (> 0 means in profit). */
   signedMove: number;
@@ -42,10 +45,11 @@ export function computeEstimatedSlTpPnl(
     return { estSlPnl: null, estTpPnl: null };
   }
   const dir = pos.type.toUpperCase() === "BUY" ? 1 : -1;
-  const hasSl = Number.isFinite(pos.sl) && pos.sl > 0 && Math.abs(pos.openPrice - pos.sl) > 1e-9;
+  const hasSl = Number.isFinite(pos.sl) && pos.sl > 0;
   const hasTp = Number.isFinite(pos.tp) && pos.tp > 0 && Math.abs(pos.tp - pos.openPrice) > 1e-9;
+  const slPnl = hasSl ? dir * (pos.sl - pos.openPrice) * qty : null;
   return {
-    estSlPnl: hasSl ? dir * (pos.sl - pos.openPrice) * qty : null,
+    estSlPnl: slPnl !== null && Math.abs(slPnl) <= 1e-9 ? 0 : slPnl,
     estTpPnl: hasTp ? dir * (pos.tp - pos.openPrice) * qty : null,
   };
 }
@@ -73,26 +77,31 @@ export function computePositionCorridor(
   const signedMove = (pos.currentPrice - pos.openPrice) * dir;
   const isFavorable = signedMove >= 0;
 
-  const hasSl = Number.isFinite(pos.sl) && pos.sl > 0 && Math.abs(pos.openPrice - pos.sl) > 1e-9;
+  const slSet = Number.isFinite(pos.sl) && pos.sl > 0;
   const hasTp = Number.isFinite(pos.tp) && pos.tp > 0 && Math.abs(pos.tp - pos.openPrice) > 1e-9;
 
-  // Risk distance (positive when SL is on the loss side of entry)
-  const riskDist = hasSl ? (pos.openPrice - pos.sl) * dir : 0;
+  // Signed risk distance (positive when SL is on the loss side, ~0 at BE, negative when locked in profit)
+  const rawRiskDist = slSet ? (pos.openPrice - pos.sl) * dir : 0;
+  const slState: SlProtectionState = !slSet
+    ? "none"
+    : Math.abs(rawRiskDist) <= 1e-9
+      ? "be"
+      : rawRiskDist > 0
+        ? "risk"
+        : "profit_lock";
+  const hasSl = slState !== "none";
+  const riskDist = slState === "risk" ? rawRiskDist : 0;
   // Reward distance (positive when TP is on the profit side of entry)
   const rewardDist = hasTp ? (pos.tp - pos.openPrice) * dir : 0;
 
   const rMultiple =
-    hasSl && Math.abs(riskDist) > 1e-9
-      ? riskDist > 0
-        ? signedMove / riskDist
-        : null
-      : null;
+    slState === "risk" && riskDist > 1e-9 ? signedMove / riskDist : null;
 
   const tpProgressPct =
     hasTp && rewardDist > 1e-9 ? (signedMove / rewardDist) * 100 : null;
 
   const plannedRr =
-    hasSl && hasTp && riskDist > 1e-9 && rewardDist > 1e-9
+    slState === "risk" && hasTp && riskDist > 1e-9 && rewardDist > 1e-9
       ? rewardDist / riskDist
       : null;
 
@@ -116,6 +125,7 @@ export function computePositionCorridor(
 
   return {
     hasSl,
+    slState,
     hasTp,
     signedMove,
     rMultiple,
@@ -194,6 +204,44 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
     : isVi
       ? "Không SL"
       : "No SL";
+  const slStateBadgeText =
+    m.slState === "profit_lock"
+      ? fullLabels
+        ? isVi
+          ? "Đã khóa lãi (BE+)"
+          : "Profit Lock (BE+)"
+        : "BE+"
+      : m.slState === "be"
+        ? fullLabels
+          ? isVi
+            ? "Hòa vốn (BE)"
+            : "Break-Even (BE)"
+          : "BE"
+        : noSlText;
+  const slStateTitle =
+    m.slState === "profit_lock"
+      ? isVi
+        ? "Cắt lỗ đã dời qua điểm hòa vốn để khóa lãi"
+        : "Stop Loss moved past entry to lock in profit"
+      : m.slState === "be"
+        ? isVi
+          ? "Cắt lỗ đang đặt tại giá hòa vốn"
+          : "Stop Loss placed at break-even entry price"
+        : undefined;
+  const slToneClass =
+    m.slState === "profit_lock"
+      ? "text-bull"
+      : m.slState === "be"
+        ? "text-foreground/85"
+        : m.hasSl
+          ? "text-bear"
+          : "text-muted-foreground";
+  const slLabelToneClass =
+    m.slState === "profit_lock"
+      ? "text-bull/80"
+      : m.slState === "be"
+        ? "text-muted-foreground"
+        : "text-bear/80";
   const openTpText = fullLabels
     ? isVi
       ? "Chưa đặt Chốt lời"
@@ -228,8 +276,25 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               {rLabel}
             </span>
           ) : (
-            <span className="text-muted-foreground">
-              {m.hasSl ? "SL" : isVi ? "Không SL" : "No SL"}
+            <span
+              className={cn(
+                m.slState === "profit_lock"
+                  ? "font-semibold text-bull"
+                  : m.slState === "be"
+                    ? "font-semibold text-foreground/85"
+                    : "text-muted-foreground",
+              )}
+              title={slStateTitle}
+            >
+              {m.slState === "profit_lock"
+                ? "BE+"
+                : m.slState === "be"
+                  ? "BE"
+                  : m.hasSl
+                    ? "SL"
+                    : isVi
+                      ? "Không SL"
+                      : "No SL"}
             </span>
           )}
           {tpLabel ? (
@@ -246,6 +311,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
             currentRatio={m.currentRatio}
             isFavorable={m.isFavorable}
             hasSl={m.hasSl}
+            slState={m.slState}
             compact
           />
         ) : (
@@ -285,6 +351,21 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 />
                 {rLabel}
               </span>
+            ) : m.slState === "profit_lock" ? (
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-semibold bg-bull/12 text-bull"
+                title={slStateTitle}
+              >
+                <span className="size-1.5 rounded-full shrink-0 bg-bull" aria-hidden="true" />
+                {slStateBadgeText}
+              </span>
+            ) : m.slState === "be" ? (
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-semibold bg-muted/60 text-foreground/85"
+                title={slStateTitle}
+              >
+                {slStateBadgeText}
+              </span>
             ) : (
               <span className="px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
                 {noSlText}
@@ -318,6 +399,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
             currentRatio={m.currentRatio}
             isFavorable={m.isFavorable}
             hasSl={m.hasSl}
+            slState={m.slState}
             plannedRr={m.plannedRr}
             pro
           />
@@ -339,7 +421,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
                 : undefined
             }
           >
-            <span className={cn("font-semibold", m.hasSl ? "text-bear" : "text-muted-foreground")}>
+            <span className={cn("font-semibold", slToneClass)}>
               {slText} {formatPx(position.sl)}
             </span>
             {(estSlPnl !== null || slDistLabel) && (
@@ -399,6 +481,20 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
       )}
     >
       {rLabel}
+    </span>
+  ) : m.slState === "profit_lock" ? (
+    <span
+      className="px-1.5 py-0.5 rounded-sm font-semibold border bg-bull/10 text-bull border-bull/25"
+      title={slStateTitle}
+    >
+      {slStateBadgeText}
+    </span>
+  ) : m.slState === "be" ? (
+    <span
+      className="px-1.5 py-0.5 rounded-sm font-semibold border border-border/60 bg-muted/40 text-foreground/85"
+      title={slStateTitle}
+    >
+      {slStateBadgeText}
     </span>
   ) : (
     <span className="px-1.5 py-0.5 rounded-sm border border-border/50 bg-muted/20 text-micro text-muted-foreground">
@@ -466,6 +562,7 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
           currentRatio={m.currentRatio}
           isFavorable={m.isFavorable}
           hasSl={m.hasSl}
+          slState={m.slState}
         />
       ) : (
         <div className="relative h-3 flex items-center">
@@ -486,8 +583,8 @@ export const PositionRangeCorridor = React.memo(function PositionRangeCorridor({
               : undefined
           }
         >
-          <span className="text-micro tracking-wide text-bear/80">{slText}</span>
-          <span className={cn("font-medium", m.hasSl ? "text-bear/95" : "text-muted-foreground")}>
+          <span className={cn("text-micro tracking-wide", slLabelToneClass)}>{slText}</span>
+          <span className={cn("font-medium", slToneClass)}>
             {formatPx(position.sl)}
           </span>
           {estSlPnl !== null && (
@@ -540,6 +637,7 @@ function CorridorBar({
   currentRatio,
   isFavorable,
   hasSl,
+  slState,
   plannedRr = null,
   compact = false,
   pro = false,
@@ -548,10 +646,12 @@ function CorridorBar({
   currentRatio: number;
   isFavorable: boolean;
   hasSl: boolean;
+  slState?: SlProtectionState;
   plannedRr?: number | null;
   compact?: boolean;
   pro?: boolean;
 }) {
+  const effectiveSlState: SlProtectionState = slState ?? (hasSl ? "risk" : "none");
   const fillLeft = Math.min(entryRatio, currentRatio) * 100;
   const fillWidth = Math.max(0.8, Math.abs(currentRatio - entryRatio) * 100);
   const entryPct = entryRatio * 100;
@@ -586,8 +686,8 @@ function CorridorBar({
               : "h-[5px] bg-muted/55 border border-border/40",
         )}
       >
-        {/* Subtle risk zone tint left of entry (SL -> Entry) */}
-        {hasSl && (
+        {/* Subtle risk zone tint left of entry (SL -> Entry) only when SL still carries loss risk */}
+        {effectiveSlState === "risk" && (
           <div
             className="absolute inset-y-0 left-0 bg-bear/[0.12]"
             style={{ width: `${entryPct}%` }}
@@ -628,7 +728,18 @@ function CorridorBar({
       {/* SL & TP endpoint hairline caps (pro layout) */}
       {pro && (
         <>
-          <span className="absolute left-0 w-[2px] h-3 rounded-full bg-bear/80 pointer-events-none" />
+          <span
+            className={cn(
+              "absolute left-0 w-[2px] h-3 rounded-full pointer-events-none",
+              effectiveSlState === "profit_lock"
+                ? "bg-bull/80"
+                : effectiveSlState === "be"
+                  ? "bg-foreground/60"
+                  : effectiveSlState === "risk"
+                    ? "bg-bear/80"
+                    : "bg-border/70",
+            )}
+          />
           <span className="absolute right-0 w-[2px] h-3 rounded-full bg-bull/80 pointer-events-none" />
         </>
       )}
