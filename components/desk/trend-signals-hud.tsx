@@ -203,7 +203,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
           className="flex items-center gap-1.5 min-w-0 text-left touch-manipulation cursor-pointer"
         >
           <span className={cn("size-1.5 rounded-full shrink-0", cred.dotClass)} aria-hidden="true" />
-          <CompassIcon className={cn("text-info shrink-0", compact ? "size-3" : "size-3.5")} aria-hidden="true" />
+          <CompassIcon className={cn("shrink-0", compact ?"size-3" :"size-3.5")} aria-hidden="true" />
           <span
             className={cn(
               "font-mono font-bold tracking-tight text-foreground truncate",

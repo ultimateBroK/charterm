@@ -161,7 +161,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
           className="flex items-center gap-1.5 min-w-0 text-left touch-manipulation"
         >
           <span className={cn("size-1.5 rounded-full shrink-0", phaseDotClass)} aria-hidden="true" />
-          <TargetIcon className="size-3.5 text-warn shrink-0" aria-hidden="true" />
+          <TargetIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground truncate">
             ORB + FVG
           </span>

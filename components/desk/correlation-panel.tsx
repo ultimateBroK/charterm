@@ -1282,7 +1282,7 @@ export function CorrelationPanel({
             </>
           ) : (
             <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-              <InfoIcon className="size-4 text-primary shrink-0" />
+              <InfoIcon className="size-4 shrink-0" />
               <span>
                 {isVi
                   ? "Nhấp vào ô trên ma trận để xem chi tiết cặp."

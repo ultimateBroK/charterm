@@ -620,7 +620,7 @@ export function TradeChartReviewDialog({
                   <Frame className={cn("flex-1 min-h-0 rounded-2xl", FROSTED_PANEL_CARD)}>
                     <Frame.Header className={cn("px-4 py-2.5 border-b border-border/60", FROSTED_PANEL_CHROME)}>
                       <Frame.Title className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                        <FileTextIcon className="size-3.5 text-info" />
+                        <FileTextIcon className="size-3.5" />
                         <span>{isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}</span>
                       </Frame.Title>
                       <Frame.Action className="flex items-center gap-1.5">
@@ -647,7 +647,7 @@ export function TradeChartReviewDialog({
                       <Frame.Section className="p-3.5 space-y-2.5 divide-y-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                            <TagIcon className="size-3.5 text-primary" />
+                            <TagIcon className="size-3.5" />
                             <span>SMC / ICT Setup Tags</span>
                           </span>
                           {tags.length > 0 && (
@@ -745,7 +745,7 @@ export function TradeChartReviewDialog({
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                              <AwardIcon className="size-3.5 text-bull" />
+                              <AwardIcon className="size-3.5" />
                               <span>{isVi ? "Đánh Giá Thực Thi (Grade)" : "Execution Grade"}</span>
                             </span>
                             {grade && (
@@ -800,7 +800,7 @@ export function TradeChartReviewDialog({
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                              <HeartIcon className="size-3.5 text-bear" />
+                              <HeartIcon className="size-3.5" />
                               <span>{isVi ? "Trạng Thái Tâm Lý" : "Psychological State"}</span>
                             </span>
                             {emotion && (
@@ -882,7 +882,7 @@ export function TradeChartReviewDialog({
                       <Frame.Section className="p-3.5 flex-1 min-h-[170px] flex flex-col divide-y-0">
                         <Field className="flex-1 min-h-0 flex flex-col gap-1.5">
                           <Field.Label>
-                            <FileTextIcon className="size-3.5 text-info shrink-0" />
+                            <FileTextIcon className="size-3.5 shrink-0" />
                             <Label.Text className="text-xs font-semibold">
                               {isVi ? "Ghi Chú Phản Tư & Bài Học" : "Reflections & Lessons"}
                             </Label.Text>

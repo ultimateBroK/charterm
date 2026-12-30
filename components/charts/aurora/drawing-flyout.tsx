@@ -120,7 +120,7 @@ export function DrawingFlyout({ model }: { model: DrawingToolbarModel }) {
                           </kbd>
                         )}
                         {isSelected && (
-                          <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+                          <CheckIcon className="size-3.5" aria-hidden="true" />
                         )}
                       </span>
                     </button>

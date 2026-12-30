@@ -292,7 +292,7 @@ export function DrawingObjectManagerPopover({
                   className="h-5 w-5 p-0 shrink-0"
                 >
                   {isHidden ? (
-                    <EyeOffIcon className="size-3 text-warn" aria-hidden="true" />
+                    <EyeOffIcon className="size-3" aria-hidden="true" />
                   ) : (
                     <EyeIcon className="size-3 text-muted-foreground" aria-hidden="true" />
                   )}
@@ -307,7 +307,7 @@ export function DrawingObjectManagerPopover({
                   className="h-5 w-5 p-0 shrink-0"
                 >
                   {d.locked ? (
-                    <LockIcon className="size-3 text-warn" aria-hidden="true" />
+                    <LockIcon className="size-3" aria-hidden="true" />
                   ) : (
                     <UnlockIcon className="size-3 text-muted-foreground" aria-hidden="true" />
                   )}

@@ -1359,7 +1359,8 @@ export function TerminalChartPane({
                   <div className="mt-1.5 flex justify-center">
                     <ReplayPaperBar
                       symbol={symbol}
-                      contractSize={demo.snapshot?.spec.contract ?? 100}
+                      contractSize={demo.snapshot?.spec.symbol === symbol.toUpperCase() ? demo.snapshot.spec.contract : 100}
+                      fx={demo.snapshot?.spec.symbol === symbol.toUpperCase() && demo.snapshot.spec.fx ? demo.snapshot.spec.fx / 1e8 : 1}
                       initialUsd={(demo.snapshot?.totals?.balance ?? demo.snapshot?.account.initial ?? 1_000_000) / 100}
                       currentBar={barReplay.currentReplayCandle}
                       vi={locale === "vi"}

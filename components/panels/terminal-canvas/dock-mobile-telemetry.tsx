@@ -286,7 +286,7 @@ export function DockMobileTelemetry({ model }: { model: DockModel }) {
                     );
                   })}
                 </ButtonGroup>
-                <span className="hidden min-[380px]:inline font-mono tabular-nums text-micro shrink-0">
+                <span className="hidden min-[440px]:inline font-mono tabular-nums text-micro truncate">
                   {isVi ? "Tỷ lệ thắng" : "Win Rate"}{" "}
                   <span className="font-semibold text-bull">{dockHistoryWinRate.toFixed(1)}%</span>
                 </span>

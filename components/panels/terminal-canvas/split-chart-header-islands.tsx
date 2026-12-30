@@ -380,7 +380,7 @@ export function SplitChartHeaderIslands({
                         </span>
                       </span>
                       {isMuted ? (
-                        <EyeOffIcon className="size-3.5 shrink-0 text-warn" />
+                        <EyeOffIcon className="size-3.5 shrink-0" />
                       ) : (
                         <EyeIcon className="size-3.5 shrink-0 text-muted-foreground" />
                       )}

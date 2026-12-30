@@ -175,7 +175,7 @@ export function DockDesktopTelemetry({ model }: { model: DockModel }) {
                   ? "Khoá chiều cao khi có vị thế mở"
                   : "Dock height locked to open trades"
               }
-              className="hidden sm:inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-primary/85 bg-primary/10 border border-primary/25 shrink-0"
+              className="hidden sm:inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-muted-foreground bg-secondary/80 border border-border/70 shrink-0"
             >
               <LockIcon className="size-2.5 shrink-0" aria-hidden="true" />
             </span>
@@ -204,7 +204,7 @@ export function DockDesktopTelemetry({ model }: { model: DockModel }) {
                   ? "Khoá chiều cao khi có lệnh chờ"
                   : "Dock height locked to open orders"
               }
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-primary/85 bg-primary/10 border border-primary/25 shrink-0"
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium text-muted-foreground bg-secondary/80 border border-border/70 shrink-0"
             >
               <LockIcon className="size-2.5 shrink-0" aria-hidden="true" />
             </span>

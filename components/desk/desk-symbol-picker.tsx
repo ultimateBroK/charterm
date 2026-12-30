@@ -174,7 +174,7 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
         </span>
         <span className="w-4 shrink-0 flex items-center justify-center">
           {isSelected ? (
-            <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+            <CheckIcon className="size-3.5" aria-hidden="true" />
           ) : null}
         </span>
       </button>

@@ -225,7 +225,7 @@ export function ChartMarketStatusBadge({
         {onShowMarketBreaksChange && (
           <div className="flex items-center justify-between p-2 rounded-lg border border-border/60 bg-muted/20 hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-2 min-w-0 pr-2">
-              <LayersIcon className="size-3.5 text-primary shrink-0" />
+              <LayersIcon className="size-3.5 shrink-0" />
               <div>
                 <div className="text-xs font-semibold text-foreground">
                   {isVi ? "Giờ nghỉ trên biểu đồ" : "Market breaks on chart"}
@@ -292,7 +292,7 @@ export function ChartMarketStatusBadge({
         {!profile.isContinuous247 && profile.assetClass !== "crypto" && holidays.length > 0 && (
           <div className="space-y-1.5 pt-1 border-t border-border/40">
             <div className="text-micro font-medium text-foreground flex items-center gap-1.5">
-              <CalendarIcon className="size-3 text-info" />
+              <CalendarIcon className="size-3" />
               <span>{isVi ? "Ngày nghỉ sắp tới" : "Upcoming holidays"}</span>
             </div>
 

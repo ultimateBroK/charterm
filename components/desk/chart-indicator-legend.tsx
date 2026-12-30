@@ -1608,7 +1608,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
                           >
                             {copiedJson ? (
                               <>
-                                <CheckIcon className="size-3 text-bull" />
+                                <CheckIcon className="size-3" />
                                 <span>{isVi ? "Đã chép" : "Copied"}</span>
                               </>
                             ) : (

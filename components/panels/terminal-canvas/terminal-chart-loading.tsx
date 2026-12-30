@@ -247,7 +247,7 @@ export function TerminalChartEmptyState({
     >
       <div className="size-9 rounded-lg border border-border bg-muted/50 flex items-center justify-center text-muted-foreground">
         {localizedErr ? (
-          <AlertTriangleIcon className="size-4 text-warn" aria-hidden="true" />
+          <AlertTriangleIcon className="size-4" aria-hidden="true" />
         ) : (
           <CandlestickChartIcon className="size-4" aria-hidden="true" />
         )}

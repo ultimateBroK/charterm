@@ -249,7 +249,7 @@ export function ChartStyleButton({
                       {renderSeriesStyleIcon(item.id, "size-4 shrink-0")}
                       <span className="truncate">{label}</span>
                     </span>
-                    {isSelected && <CheckIcon className="size-3.5 text-primary shrink-0" />}
+                    {isSelected && <CheckIcon className="size-3.5 shrink-0" />}
                   </Button>
                 );
               })}

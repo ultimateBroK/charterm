@@ -460,7 +460,7 @@ function MtfHudImpl({
                 ))}
               </span>
               {hasConflict && (
-                <AlertTriangleIcon className="size-2.5 text-warn shrink-0" aria-hidden />
+                <AlertTriangleIcon className="size-2.5 shrink-0" aria-hidden />
               )}
             </span>
 
@@ -571,9 +571,9 @@ function MtfHudImpl({
                   >
                     <span>{t.name}</span>
                     {t.isBull ? (
-                      <ArrowUpIcon className="size-2.5 shrink-0 text-bull" />
+                      <ArrowUpIcon className="size-2.5 shrink-0" />
                     ) : (
-                      <ArrowDownIcon className="size-2.5 shrink-0 text-bear" />
+                      <ArrowDownIcon className="size-2.5 shrink-0" />
                     )}
                   </button>
                 );
@@ -584,7 +584,7 @@ function MtfHudImpl({
             {hasConflict && (
               <div className="mx-1.5 mb-1.5 flex items-center justify-between gap-1.5 rounded bg-warn/12 px-1.5 py-0.5 text-micro text-warn">
                 <div className="flex items-center gap-1 min-w-0">
-                  <AlertTriangleIcon className="size-2.5 text-warn shrink-0" />
+                  <AlertTriangleIcon className="size-2.5 shrink-0" />
                   <span className="font-medium truncate">{conflictMessage}</span>
                 </div>
                 {onSelectTimeframe && (

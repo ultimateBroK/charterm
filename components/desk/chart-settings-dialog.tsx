@@ -401,7 +401,7 @@ export function ChartSettingsDialog({
                           <span className="block text-xs font-semibold">{name}</span>
                           <span className="text-caption text-muted-foreground">{detail}</span>
                         </span>
-                        {source === dataSource && <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />}
+                        {source === dataSource && <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />}
                       </button>
                     ))}
                   </div>
@@ -459,7 +459,7 @@ export function ChartSettingsDialog({
                   </p>
                 </section>
                 <div className="flex items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                  <CheckIcon aria-hidden className="size-4 shrink-0 text-primary" />
+                  <CheckIcon aria-hidden className="size-4 shrink-0" />
                   {isVi ? "Tự bù nến bị thiếu khi bạn quay lại tab." : "Missing candles are restored when you return to this tab."}
                 </div>
               </div>
@@ -768,7 +768,7 @@ export function ChartSettingsDialog({
                                 {isVi ? tpl.descVi : tpl.descEn}
                               </p>
                             </div>
-                            {selected && <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />}
+                            {selected && <CheckIcon className="size-3.5 shrink-0 mt-0.5" />}
                           </div>
 
                           {/* Mini Candle Preview */}

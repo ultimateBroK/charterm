@@ -561,7 +561,7 @@ export function MarketScheduleChart({
               </div>
             ) : (
               <div className="flex items-center gap-2 rounded-xl border border-bull/30 bg-bull/[0.09] px-3 py-2">
-                <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
+                <CheckCircle2Icon className="size-3.5 shrink-0" />
                 <span className="text-xs font-semibold text-bull">
                   {isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}
                 </span>
@@ -570,7 +570,7 @@ export function MarketScheduleChart({
 
             <div className="border-t border-border/35 dark:border-white/[0.07] pt-2.5 text-micro text-muted-foreground space-y-1">
               <div className="flex items-start gap-2">
-                <InfoIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
+                <InfoIcon className="size-3.5 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">
                   {isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}
                 </span>
@@ -590,7 +590,7 @@ export function MarketScheduleChart({
           >
             <div className="flex items-start justify-between gap-2 mb-2.5 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <CalendarIcon className="size-3.5 text-info shrink-0" />
+                <CalendarIcon className="size-3.5 shrink-0" />
                 <div className="min-w-0">
                   <h4 className="text-micro font-semibold text-foreground leading-tight">
                     {t.marketSchedule.upcomingHolidaysTitle}
@@ -604,7 +604,7 @@ export function MarketScheduleChart({
 
             {profile.assetClass === "crypto" ? (
               <div className="flex items-start gap-2 rounded-xl border border-bull/30 bg-bull/[0.08] p-3">
-                <ActivityIcon className="size-4 text-bull shrink-0 mt-0.5" />
+                <ActivityIcon className="size-4 shrink-0 mt-0.5" />
                 <p className="text-micro leading-relaxed text-muted-foreground">
                   {t.marketSchedule.cryptoContinuousDesc}
                 </p>

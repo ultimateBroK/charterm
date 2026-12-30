@@ -11,6 +11,7 @@ import { useDemo } from "@/lib/gate/use-demo";
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import {
   ActivityIcon,
+  ListXIcon,
   HistoryIcon,
   LayersIcon,
   ListOrderedIcon,
@@ -33,7 +34,9 @@ import { isProprAccount, summarizeVenueVolume } from "@/lib/propr/volume-unit";
 import type { DeskCalendarEvent } from "@/lib/desk/types";
 import type { TradeOverlayConfig } from "@/lib/desk/trade-overlays";
 import type { PositionsViewMode } from "@/components/mt5/open-positions-table";
+import { ActionIcon } from "@/components/trading/action-icon";
 import { Button } from "@/components/panelui/button";
+import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { Tabs } from "@/components/panelui/tabs";
 import {
@@ -132,6 +135,7 @@ function useDockModel({
   const isDemoMode = Boolean(demo);
   const [demoClearHistoryOpen, setDemoClearHistoryOpen] = useState(false);
   const [demoStatsOpen, setDemoStatsOpen] = useState(false);
+  const [demoBulkAction, setDemoBulkAction] = useState<"close_all" | "cancel_all" | null>(null);
   const prevDemoModeRef = useRef(isDemoMode);
   const [modeEnterTick, setModeEnterTick] = useState(0);
   useEffect(() => {
@@ -433,7 +437,7 @@ function useDockModel({
     newsNowMs, executionSplit, signalsLoading, signalsError, handleRefreshSignals,
     handleOpenSignalDetail, signalDetailOpen, setSignalDetailOpen, selectedSignal, signalEvents,
     signalDetailLoading, signalDetailError, handleSignalExecutionLinked, demoStatsOpen,
-    demoClearHistoryOpen,
+    demoClearHistoryOpen, demoBulkAction, setDemoBulkAction,
   } as const;
 }
 
@@ -454,6 +458,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
     executionSplit, signalsLoading, signalsError, handleRefreshSignals, handleOpenSignalDetail,
     signalDetailOpen, setSignalDetailOpen, selectedSignal, signalEvents, signalDetailLoading,
     signalDetailError, handleSignalExecutionLinked, demoStatsOpen, demoClearHistoryOpen,
+    demoBulkAction, setDemoBulkAction,
   } = model;
 
   return (
@@ -520,7 +525,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                       className={cn(
                         isChartMaximized
                           ? "h-6 min-h-0 shrink-0 px-1 max-[359px]:px-0.5 sm:px-2 rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
-                          : `h-full shrink-0 px-1 max-[359px]:px-0.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-micro gap-1 sm:gap-1.5`,
+                          : `h-full shrink-0 rounded-md px-1 max-[359px]:px-0.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-micro gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
                     >
@@ -528,7 +533,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                         className={cn(
                           "hidden min-[520px]:inline-block size-3.5 shrink-0 transition-colors",
                           isActive
-                            ? "text-primary"
+                            ? "text-foreground"
                             : isChartMaximized
                               ? "text-muted-foreground/70"
                               : "text-muted-foreground/75",
@@ -562,17 +567,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
               demo?.snapshot &&
               activeTab === "positions" &&
               demo.snapshot.account.positions.length > 1 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
+                <ActionIcon
+                  label={isVi ? "Đóng toàn bộ vị thế mở" : "Close all open positions"}
                   disabled={demo.pending || demo.offline}
-                  onClick={() => void demo.send({ action: "close_all" })}
-                  className="hidden sm:inline-flex h-5 px-1.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20"
-                  title={isVi ? "Đóng toàn bộ vị thế mở" : "Close all open positions"}
+                  onClick={() => setDemoBulkAction("close_all")}
+                  className="size-6 hover:text-destructive"
                 >
-                  {isVi ? "Đóng hết" : "Close all"}
-                </Button>
+                  <ListXIcon />
+                </ActionIcon>
               )}
             {!isChartMaximized &&
               demo?.snapshot &&
@@ -583,8 +585,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                   variant="outline"
                   size="xs"
                   disabled={demo.pending || demo.offline}
-                  onClick={() => void demo.send({ action: "cancel_all" })}
-                  className="hidden sm:inline-flex h-5 px-1.5 text-micro font-semibold border-bear/35 text-bear hover:not-disabled:bg-bear/15"
+                  onClick={() => setDemoBulkAction("cancel_all")}
+                  className="inline-flex h-5 px-1.5 text-micro font-semibold border-border/75 text-muted-foreground hover:not-disabled:border-bear/50 hover:not-disabled:bg-bear/12 hover:not-disabled:text-bear shrink-0"
                   title={isVi ? "Huỷ toàn bộ lệnh chờ" : "Cancel all pending orders"}
                 >
                   {isVi ? "Huỷ hết" : "Cancel all"}
@@ -968,6 +970,70 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
             data={demo.snapshot}
             vi={isVi}
           />
+          <Dialog
+            open={demoBulkAction !== null}
+            onOpenChange={(open) => {
+              if (!open) setDemoBulkAction(null);
+            }}
+          >
+            <Dialog.Content
+              variant="inset"
+              size="sm"
+              aria-label={
+                demoBulkAction === "close_all"
+                  ? isVi
+                    ? "Xác nhận đóng toàn bộ vị thế"
+                    : "Confirm close all positions"
+                  : isVi
+                    ? "Xác nhận huỷ toàn bộ lệnh chờ"
+                    : "Confirm cancel all orders"
+              }
+            >
+              <Dialog.Header
+                title={
+                  demoBulkAction === "close_all"
+                    ? isVi
+                      ? `Đóng toàn bộ ${demo.snapshot.account.positions.length} vị thế?`
+                      : `Close all ${demo.snapshot.account.positions.length} open positions?`
+                    : isVi
+                      ? `Huỷ toàn bộ ${demo.snapshot.account.pending.length} lệnh chờ?`
+                      : `Cancel all ${demo.snapshot.account.pending.length} pending orders?`
+                }
+                description={
+                  demoBulkAction === "close_all"
+                    ? isVi
+                      ? "Các vị thế đang ở phiên mở sẽ được đóng ngay theo giá thị trường. Mã đang đóng phiên/giá cũ sẽ được giữ nguyên."
+                      : "Positions with live quotes will close immediately at market. Closed/stale symbols remain open."
+                    : isVi
+                      ? "Toàn bộ lệnh Limit và Stop đang chờ khớp sẽ bị huỷ."
+                      : "All open Limit and Stop pending orders will be cancelled."
+                }
+              />
+              <Dialog.Footer>
+                <Dialog.Close render={<Button variant="secondary" />}>
+                  {isVi ? "Không" : "Cancel"}
+                </Dialog.Close>
+                <Button
+                  variant="destructive"
+                  loading={demo.pending}
+                  onClick={async () => {
+                    const action = demoBulkAction;
+                    if (!action) return;
+                    const ok = await demo.send({ action });
+                    if (ok) setDemoBulkAction(null);
+                  }}
+                >
+                  {demoBulkAction === "close_all"
+                    ? isVi
+                      ? "Đóng hết"
+                      : "Close all"
+                    : isVi
+                      ? "Huỷ hết"
+                      : "Cancel all"}
+                </Button>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog>
         </>
       )}
     </div>
