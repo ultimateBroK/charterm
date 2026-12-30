@@ -400,12 +400,13 @@ pub fn evaluate_market_counterfactual(
         || bars.is_empty()
         || (sl.is_none() && tp.is_none())
     {
-        return build_disciplined(
-            actual_pnl,
-            close_px,
-            "Lệnh không có mức SL/TP xác định hoặc không có dữ liệu nến hậu thoát lệnh.",
-            "Trade had no predefined SL/TP or no post-exit candlestick data available.",
-        );
+        let missing_stops = sl.is_none() && tp.is_none();
+        let (msg_vi, msg_en) = if missing_stops {
+            ("Chưa đặt cắt lỗ hoặc chốt lời.", "No stop loss set.")
+        } else {
+            ("Thiếu dữ liệu nến sau khi đóng lệnh.", "No post-exit candle data.")
+        };
+        return build_disciplined(actual_pnl, close_px, msg_vi, msg_en);
     }
 
     let norm_sym = normalize_mt5_symbol(&trade.symbol);

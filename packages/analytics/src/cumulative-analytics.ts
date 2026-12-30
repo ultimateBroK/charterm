@@ -182,6 +182,14 @@ export function calculateCumulativeAnalytics(
   const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
   const intercept = n > 0 ? (sumY - slope * sumX) / n : 0;
 
+  const cumulativeValsForScale = points.map((p) => p.cumulativePnl);
+  const totalCumRange =
+    cumulativeValsForScale.length > 0
+      ? Math.max(...cumulativeValsForScale) - Math.min(...cumulativeValsForScale)
+      : 0;
+  const regimeMinDiff = Math.max(50, totalCumRange * 0.06);
+  const regimeMinRange = Math.max(60, totalCumRange * 0.08);
+
   // Standard Deviation of Cumulative P&L
   const meanY = n > 0 ? sumY / n : 0;
   const varianceY =
@@ -308,9 +316,8 @@ export function calculateCumulativeAnalytics(
     }
 
     const dayPnl = p.pnl || 0;
-    const dayPnlPos = dayPnl > 0 ? Math.max(50, Math.min(130, dayPnl * 2)) : 0;
-    const dayPnlNeg =
-      dayPnl < 0 ? -Math.max(50, Math.min(130, Math.abs(dayPnl * 2))) : 0;
+    const dayPnlPos = dayPnl > 0 ? Number(dayPnl.toFixed(2)) : 0;
+    const dayPnlNeg = dayPnl < 0 ? Number(dayPnl.toFixed(2)) : 0;
 
     return {
       ...p,
@@ -355,9 +362,9 @@ export function calculateCumulativeAnalytics(
     const range = maxVal - minVal;
 
     let r: "Uptrend" | "Downtrend" | "Sideways" = "Sideways";
-    if (diff > 50 && range > 60) {
+    if (diff > regimeMinDiff && range > regimeMinRange) {
       r = "Uptrend";
-    } else if (diff < -50 && range > 60) {
+    } else if (diff < -regimeMinDiff && range > regimeMinRange) {
       r = "Downtrend";
     } else {
       r = "Sideways";
@@ -454,13 +461,21 @@ export function calculateCumulativeYAxis(
   }
 
   const diff = maxVal - minVal;
-  const step = diff > 350 ? 100 : diff > 150 ? 50 : 25;
-  const floorMin = Math.floor((minVal - step * 0.35) / step) * step;
-  const ceilMax = Math.ceil((maxVal + step * 0.35) / step) * step;
+  const targetTicks = 6;
+  const rawStep = Math.max(1, diff / Math.max(1, targetTicks - 1));
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const residual = rawStep / magnitude;
+  const niceFactor = residual <= 1.5 ? 1 : residual <= 3 ? 2 : residual <= 7 ? 5 : 10;
+  const step = Math.max(1, niceFactor * magnitude);
+
+  const rawFloor = Math.floor((minVal - step * 0.35) / step) * step;
+  const floorMin = minVal >= 0 ? Math.max(0, rawFloor) : rawFloor;
+  const rawCeil = Math.ceil((maxVal + step * 0.35) / step) * step;
+  const ceilMax = maxVal <= 0 ? Math.min(0, rawCeil) : rawCeil;
 
   const ticks: number[] = [];
-  for (let v = floorMin; v <= ceilMax; v += step) {
-    ticks.push(v);
+  for (let v = floorMin; v <= ceilMax + step * 0.001 && ticks.length < 16; v += step) {
+    ticks.push(Math.round(v * 100) / 100);
   }
 
   let zeroPerc = 50;

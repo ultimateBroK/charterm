@@ -101,6 +101,35 @@ describe("CumulativeAnalytics", () => {
     expect(calendar.monthDividers).toEqual([{ date: "01/11", label: "Nov" }]);
   });
 
+  it("keeps cumulative Y-axis ticks bounded and readable for large balances ($122k, $10M+)", () => {
+    const mid = calculateCumulativeYAxis([
+      { cumulativePnl: 0 },
+      { cumulativePnl: 122_983.75 },
+    ]);
+    expect(mid.cumYDomain[0]).toBe(0);
+    expect(mid.cumYDomain[1]).toBeGreaterThanOrEqual(122_983.75);
+    expect(mid.cumYTicks).toBeDefined();
+    expect(mid.cumYTicks!.length).toBeGreaterThanOrEqual(3);
+    expect(mid.cumYTicks!.length).toBeLessThanOrEqual(10);
+
+    const huge = calculateCumulativeYAxis([
+      { cumulativePnl: 0 },
+      { cumulativePnl: 10_122_983.75 },
+    ]);
+    expect(huge.cumYDomain[0]).toBe(0);
+    expect(huge.cumYDomain[1]).toBeGreaterThanOrEqual(10_122_983.75);
+    expect(huge.cumYTicks).toBeDefined();
+    expect(huge.cumYTicks!.length).toBeGreaterThanOrEqual(3);
+    expect(huge.cumYTicks!.length).toBeLessThanOrEqual(10);
+
+    const negOnly = calculateCumulativeYAxis([
+      { cumulativePnl: -250_000 },
+      { cumulativePnl: 0 },
+    ]);
+    expect(negOnly.cumYDomain[1]).toBe(0);
+    expect(negOnly.cumYDomain[0]).toBeLessThanOrEqual(-250_000);
+  });
+
   it("keeps Best Day above top and Worst Day below bottom with clear padding instead of flipping into bar bodies", () => {
     const best = resolveChartDotLabelProps({
       value: "Best Day",

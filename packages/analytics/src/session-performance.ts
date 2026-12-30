@@ -7,10 +7,10 @@ export function sessionPerformance(ordered: readonly AnalyticsTrade[], baseBalan
   // Sessions (UTC hours)
   type SessionKey = "london" | "newYork" | "asia" | "outside";
   const SESSION_META: Record<SessionKey, { name: string; timeRange: string; timeRangeUtc7: string; flag: string }> = {
-    london: { name: "London", timeRange: "7 AM – 1 PM UTC", timeRangeUtc7: "14:00 – 20:00 (UTC+7)", flag: "🇬🇧" },
-    newYork: { name: "New York", timeRange: "1 PM – 10 PM UTC", timeRangeUtc7: "20:00 – 05:00 (UTC+7)", flag: "🇺🇸" },
-    asia: { name: "Asia", timeRange: "12 AM – 6 AM UTC", timeRangeUtc7: "07:00 – 13:00 (UTC+7)", flag: "🇯🇵" },
-    outside: { name: "Outside", timeRange: "Other", timeRangeUtc7: "Khác", flag: "🌐" },
+    london: { name: "London", timeRange: "7 AM – 1 PM UTC", timeRangeUtc7: "14:00 – 20:00 (UTC+7)", flag: "" },
+    newYork: { name: "New York", timeRange: "1 PM – 10 PM UTC", timeRangeUtc7: "20:00 – 05:00 (UTC+7)", flag: "" },
+    asia: { name: "Asia", timeRange: "12 AM – 6 AM UTC", timeRangeUtc7: "07:00 – 13:00 (UTC+7)", flag: "" },
+    outside: { name: "Outside", timeRange: "Other", timeRangeUtc7: "Khác", flag: "" },
   };
   const sessionOf = (ts: number): SessionKey => {
     const h = new Date(ts).getUTCHours();

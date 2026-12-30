@@ -48,7 +48,24 @@ function esc(s: string | number): string {
 
 function fmtAxisPnl(val: number): string {
   if (Math.abs(val) < 0.01) return "$0";
-  return val > 0 ? `+$${val.toFixed(0)}` : `-$${Math.abs(val).toFixed(0)}`;
+  const sign = val > 0 ? "+" : "-";
+  const abs = Math.abs(val);
+  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(abs >= 1e10 ? 1 : 2)}B`;
+  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2)}M`;
+  if (abs >= 1e4) return `${sign}$${(abs / 1e3).toFixed(abs >= 1e5 ? 0 : 1)}k`;
+  return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
+}
+
+function fmtCardUsd(val: number, showSign = false): string {
+  const safe = Number.isFinite(val) ? val : 0;
+  const abs = Math.abs(safe);
+  const formatted = abs.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  if (safe < -0.005) return `-$${formatted}`;
+  if (showSign && safe > 0.005) return `+$${formatted}`;
+  return `$${formatted}`;
 }
 
 /**
@@ -315,7 +332,11 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   parts.push(`  <text x="80" y="106" font-family="${GROWTH_CHART_FONT}" font-size="18" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(subText)}</text>`);
 
   // Right Header: Net PnL & %
-  const pnlStr = `${netPnL >= 0 ? "+" : ""}${netPnL.toFixed(2)} USD`;
+  const netPnlFormatted = Math.abs(netPnL).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const pnlStr = `${netPnL >= 0 ? "+" : "-"}${netPnlFormatted} USD`;
   const pctStr = `(${netPnLPercent >= 0 ? "+" : ""}${netPnLPercent.toFixed(2)}%)`;
   parts.push(`  <text text-anchor="end" x="1520" y="74" font-family="${GROWTH_CHART_FONT}" font-size="32" font-weight="bold" fill="${themeColor}">${esc(pnlStr)}</text>`);
   parts.push(`  <text text-anchor="end" x="1520" y="106" font-family="${GROWTH_CHART_FONT}" font-size="20" font-weight="semibold" fill="${themeColor}">${esc(pctStr)}</text>`);
@@ -346,7 +367,7 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   parts.push(`  <g transform="translate(1140, 126)">`);
   parts.push(`    <rect width="380" height="82" rx="10" fill="${GROWTH_CHART_COLORS.bg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1"/>`);
   parts.push(`    <text x="18" y="30" font-family="${GROWTH_CHART_FONT}" font-size="13" font-weight="bold" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(isVi ? "SỤT GIẢM TỐI ĐA (MAX DD)" : "MAX DRAWDOWN")}</text>`);
-  parts.push(`    <text x="18" y="62" font-family="${GROWTH_CHART_FONT}" font-size="22" font-weight="bold" fill="${GROWTH_CHART_COLORS.down}">-$${maxDrawdown.toFixed(2)} <tspan font-size="14" font-weight="normal" fill="${GROWTH_CHART_COLORS.headerMuted}">(-${maxDrawdownPct.toFixed(2)}%)</tspan></text>`);
+  parts.push(`    <text x="18" y="62" font-family="${GROWTH_CHART_FONT}" font-size="22" font-weight="bold" fill="${GROWTH_CHART_COLORS.down}">${esc(maxDrawdown > 0 ? fmtCardUsd(-maxDrawdown) : "$0.00")} <tspan font-size="14" font-weight="normal" fill="${GROWTH_CHART_COLORS.headerMuted}">(-${maxDrawdownPct.toFixed(2)}%)</tspan></text>`);
   parts.push(`  </g>`);
 
   // MAIN CHART CONTAINER (Height 615, y=245..860)
@@ -389,7 +410,7 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
     const px = getX(peakIdx);
     const py = getY(chartData[peakIdx].pnl);
     const labelY = Math.max(cTop + 24, py - 20);
-    const peakText = `PEAK +$${chartData[peakIdx].pnl.toFixed(0)}`;
+    const peakText = `PEAK ${fmtAxisPnl(chartData[peakIdx].pnl)}`;
     const badgeW = peakText.length * 11 + 24;
 
     const badgeOffsetX = px > cRight - 100 ? -badgeW / 2 - 20 : px < cLeft + 100 ? badgeW / 2 + 20 : 0;
@@ -405,7 +426,7 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   if (chartData.length >= 2 && troughIdx !== peakIdx && chartData[troughIdx].pnl < 0) {
     const tx = getX(troughIdx);
     const ty = getY(chartData[troughIdx].pnl);
-    const troughText = `LOW -$${Math.abs(chartData[troughIdx].pnl).toFixed(0)}`;
+    const troughText = `LOW ${fmtAxisPnl(chartData[troughIdx].pnl)}`;
     const badgeW = troughText.length * 11 + 24;
 
     const labelY = troughIdx === lastIdx ? Math.max(cTop + 24, ty - 28) : Math.min(cBottom - 10, ty + 24);
