@@ -17,6 +17,7 @@ export type RiskPresetId =
   | "ftmo_funded"
   | "the5ers_p1"
   | "the5ers_p2"
+  | "the5ers_p3"
   | "the5ers_funded"
   | "e8_p1"
   | "e8_p2"

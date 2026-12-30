@@ -22,7 +22,8 @@ console.log(result.daily.bufferRemaining);
 ## Notes & boundaries
 
 - Pass `balance`, `equity`, and `initialBalance` in the same currency, closed trades in any order, and an explicit `now` clock + account timezone for reproducible comparisons across resets.
-- Omitting `rules` retains Charterm account detection and preset defaults.
+- Omitting `rules` retains Charterm account detection and preset defaults. The5ers Phase 3 resolves to `the5ers_p3` (Bootcamp).
+- Use `selectRiskModel(config, model)` for a model change and `selectRiskPhase(config, phase)` to keep the current firm. Model-based selections reset the custom target. Persist the returned config in the host.
 
 > [!NOTE]
 > Computes metrics only — does not authorize orders or replace server-side execution checks. Themes and display labels live in `lib/mt5/risk-calc.ts`.

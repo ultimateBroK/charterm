@@ -1,3 +1,4 @@
+import { resampleBars } from "@charterm/market-data";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type {
   BoxOverlay,
@@ -117,26 +118,11 @@ function aggregateOhlcBarsToTarget(
   targetTfMs: number,
 ): OhlcBar[] {
   if (bars.length === 0 || targetTfMs <= sourceTfMs) return bars;
-  const buckets: OhlcBar[] = [];
-  for (const b of bars) {
-    const bucketTs = Math.floor(b.timestamp / targetTfMs) * targetTfMs;
-    const last = buckets.at(-1);
-    if (!last || last.timestamp !== bucketTs) {
-      buckets.push({
-        timestamp: bucketTs,
-        open: b.open,
-        high: b.high,
-        low: b.low,
-        close: b.close,
-        volume: b.volume ?? 0,
-      });
-    } else {
-      if (b.high > last.high) last.high = b.high;
-      if (b.low < last.low) last.low = b.low;
-      last.close = b.close;
-      last.volume = (last.volume ?? 0) + (b.volume ?? 0);
-    }
-  }
+  const buckets = resampleBars(bars, {
+    time: bar => bar.timestamp,
+    bucketStart: t => Math.floor(t / targetTfMs) * targetTfMs,
+    missingVolume: "zero",
+  });
   const lastSource = bars.at(-1);
   const lastBucket = buckets.at(-1);
   if (lastSource && lastBucket && lastSource.timestamp + sourceTfMs < lastBucket.timestamp + targetTfMs) {

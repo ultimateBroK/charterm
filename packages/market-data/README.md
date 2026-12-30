@@ -15,6 +15,20 @@ const bar = getBucketTimes(Date.now(), normalizeTimeframe("15m"));
 console.log(bar.bucketSec);
 ```
 
+For historical data, pass one feed at a time to `resampleBars`. Both callbacks use the same time unit. Choose `missingVolume: "preserve"` to distinguish unreported volume from zero. The caller decides whether to keep the last incomplete candle.
+
+```ts
+import { getBucketTimes, resampleBars } from "@charterm/market-data";
+
+const aggregateH4 = (bars: Array<{ timestamp: number; open: number; high: number; low: number; close: number; volume?: number }>) =>
+  resampleBars(bars, {
+    time: bar => bar.timestamp,
+    bucketStart: ms => getBucketTimes(ms, "h4", "XAUUSD", "propr").bucketMs,
+    missingVolume: "preserve",
+    sanitize: true,
+  });
+```
+
 ## Subpaths & notes
 
 - **Subpaths:** `/candle`, `/candle-aggregator`, `/instruments`, `/market-schedule`, and `/holiday-utils` (all relative to `@charterm/market-data`).

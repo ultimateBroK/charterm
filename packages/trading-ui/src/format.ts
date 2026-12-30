@@ -137,3 +137,14 @@ export function formatPrice(val: number, decimals: number): string {
     maximumFractionDigits: decimals,
   });
 }
+
+export function formatProfitFactor(
+  pf: number | undefined,
+  trades: number,
+  wins: number,
+  losses: number,
+): string {
+  if (trades <= 0) return "—";
+  if ((losses === 0 && wins > 0) || (pf ?? 0) >= 99) return "∞";
+  return (pf ?? 0).toFixed(2);
+}

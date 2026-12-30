@@ -12,6 +12,8 @@ import {
   RISK_GUARD_PRESETS,
   type PropFirmAccountModel,
   getDefaultModelIdForFirm,
+  riskPresetId,
+  modelPhaseRules,
 } from "./rules";
 import {
   parseTradeDate,
@@ -203,9 +205,9 @@ export function autoDetectPropFirm(account: RiskAccount): AutoDetectionResult {
     phase = "phase1";
   }
 
-  const presetKey = `${firm}_${phase === "phase1" ? "p1" : phase === "phase2" ? "p2" : "funded"}` as RiskPresetId;
-  const targetPreset = RISK_GUARD_PRESETS[presetKey] ? presetKey : (`${firm}_p1` as RiskPresetId);
+  const targetPreset = riskPresetId(firm, phase);
   let suggestedModelId = getDefaultModelIdForFirm(firm);
+  if (targetPreset === "the5ers_p3") suggestedModelId = "the5ers_bootcamp";
   if (firm === "propr") {
     if (cleanName.includes("turbo")) suggestedModelId = "propr_turbo_1step";
     else if (/\bpro\b/i.test(cleanName)) suggestedModelId = "propr_pro_1step";
@@ -288,11 +290,10 @@ export function calculateRisk({
   const activeFirm = customConfig?.firm ?? preset?.firm ?? model?.firmId ??
     (autoDet.isAutoDetected ? autoDet.firm : "goat");
   const phase = customConfig?.phase;
-  const suffix = phase === "funded" ? "funded" : phase === "phase2" ? "p2" : "p1";
   const fallback: RiskPresetId = activeFirm === "custom" ? "custom"
     : !phase && autoDet.isAutoDetected && autoDet.firm === activeFirm ? autoDet.presetId
     : !phase && !customConfig?.firm && !model ? "goat_p2"
-    : `${activeFirm}_${suffix}`;
+    : riskPresetId(activeFirm, phase ?? "phase1");
   const presetBaseline = preset?.firm === activeFirm ? preset : RISK_GUARD_PRESETS[fallback];
   const selectedModel: PropFirmAccountModel | undefined = activeFirm === "custom" ? undefined
     : model?.firmId === activeFirm ? model
@@ -304,31 +305,16 @@ export function calculateRisk({
     ...customConfig,
     preset: presetBaseline.preset,
     firm: activeFirm,
-    modelId: selectedModel?.id ?? selectedModelId,
+    modelId: selectedModelId,
   };
 
   // Derive model rules from selected prop firm model
   if (selectedModel) {
-    if (customConfig?.maxDailyLossPercent === undefined) {
-      if (selectedModelId === "the5ers_bootcamp" && baseConfig.phase !== "funded") {
-        baseConfig.maxDailyLossPercent = 0; // Bootcamp evaluation has no daily loss limit
-      } else {
-        baseConfig.maxDailyLossPercent = selectedModel.maxDailyLossPercent;
-      }
-    }
-    if (customConfig?.maxTotalLossPercent === undefined) {
-      if (selectedModelId === "the5ers_bootcamp" && baseConfig.phase === "funded") {
-        baseConfig.maxTotalLossPercent = 4.0; // Bootcamp funded max loss is 4%
-      } else {
-        baseConfig.maxTotalLossPercent = selectedModel.maxTotalLossPercent;
-      }
-    }
-    if (customConfig?.drawdownType === undefined) {
-      baseConfig.drawdownType = selectedModel.drawdownType;
-    }
-    if (customConfig?.minTradingDays === undefined) {
-      baseConfig.minTradingDays = selectedModel.minTradingDays;
-    }
+    const defaults = modelPhaseRules(selectedModel, baseConfig.phase);
+    baseConfig.maxDailyLossPercent = customConfig?.maxDailyLossPercent ?? defaults.maxDailyLossPercent;
+    baseConfig.maxTotalLossPercent = customConfig?.maxTotalLossPercent ?? defaults.maxTotalLossPercent;
+    baseConfig.drawdownType = customConfig?.drawdownType ?? defaults.drawdownType;
+    baseConfig.minTradingDays = customConfig?.minTradingDays ?? defaults.minTradingDays;
 
     // Profit target derived according to detected/selected phase
     const preserveExplicitTarget =
@@ -340,33 +326,10 @@ export function calculateRisk({
       customConfig?.customProfitTargetAmount === undefined &&
       !preserveExplicitTarget
     ) {
-      if (baseConfig.phase === "phase1") {
-        baseConfig.profitTargetPercent = selectedModel.profitTargetPhase1Percent;
-      } else if (baseConfig.phase === "phase2") {
-        baseConfig.profitTargetPercent =
-          selectedModel.profitTargetPhase2Percent !== undefined
-            ? selectedModel.profitTargetPhase2Percent
-            : selectedModel.profitTargetPhase1Percent;
-      } else if (baseConfig.phase === "phase3") {
-        baseConfig.profitTargetPercent =
-          selectedModel.profitTargetPhase3Percent !== undefined
-            ? selectedModel.profitTargetPhase3Percent
-            : selectedModel.profitTargetPhase1Percent;
-      } else {
-        baseConfig.profitTargetPercent = 0; // Funded accounts don't have evaluation profit targets
-      }
+      baseConfig.profitTargetPercent = defaults.profitTargetPercent;
     }
-
-    const phaseLabel =
-      baseConfig.phase === "phase1"
-        ? "Phase 1"
-        : baseConfig.phase === "phase2"
-        ? "Phase 2"
-        : baseConfig.phase === "phase3"
-        ? "Phase 3"
-        : "Funded";
     if (!(activeFirm === "propr" && customConfig?.presetName)) {
-      baseConfig.presetName = `${selectedModel.name} · ${phaseLabel}`;
+      baseConfig.presetName = defaults.presetName;
     }
   }
 

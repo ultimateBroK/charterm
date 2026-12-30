@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   formatCompactSignedUsd,
+  formatProfitFactor,
   formatCompactUsdCell,
   formatUsdAxisTick,
 } from "./format";
@@ -38,4 +39,10 @@ describe("trading-ui formatters at high balances", () => {
     // Billions
     expect(formatUsdAxisTick(1_500_000_000, { span: 500_000_000, ticks: 4 })).toBe("$1.5B");
   });
+});
+
+it("formats empty, lossless and finite profit factors consistently", () => {
+  expect(formatProfitFactor(undefined, 0, 0, 0)).toBe("—");
+  expect(formatProfitFactor(99, 1, 1, 0)).toBe("∞");
+  expect(formatProfitFactor(1.5, 3, 2, 1)).toBe("1.50");
 });

@@ -7,3 +7,4 @@ export * from "./r-distribution";
 export * from "./duration-analysis";
 export * from "./drawdown";
 export * from "./trade-metrics";
+export { overviewSessionName } from "./session-performance";

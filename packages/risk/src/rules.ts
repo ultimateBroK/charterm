@@ -1,5 +1,6 @@
 import type {
   RiskFirmId,
+  RiskPhaseId,
   PropFirmAccountModel,
   RiskPresetId,
   RiskGuardConfig,
@@ -607,6 +608,70 @@ export function getDefaultModelIdForFirm(firmId: RiskFirmId): string {
   }
 }
 
+export function riskPresetId(firm: RiskFirmId, phase: RiskPhaseId): RiskPresetId {
+  if (firm === "custom") return "custom";
+  if (phase === "phase3" && firm === "the5ers") return "the5ers_p3";
+  const suffix = phase === "funded" ? "funded" : phase === "phase2" ? "p2" : "p1";
+  return `${firm}_${suffix}`;
+}
+
+const PHASE_LABELS = { phase1: "Phase 1", phase2: "Phase 2", phase3: "Phase 3", funded: "Funded" };
+
+export function modelPhaseRules(model: PropFirmAccountModel, phase: RiskPhaseId) {
+  const bootcamp = model.id === "the5ers_bootcamp";
+  const profitTargetPercent = {
+    phase1: model.profitTargetPhase1Percent,
+    phase2: model.profitTargetPhase2Percent ?? model.profitTargetPhase1Percent,
+    phase3: model.profitTargetPhase3Percent ?? model.profitTargetPhase1Percent,
+    funded: 0,
+  }[phase];
+  return {
+    presetName: `${model.name} · ${PHASE_LABELS[phase]}`,
+    profitTargetPercent,
+    maxDailyLossPercent: bootcamp && phase !== "funded" ? 0 : model.maxDailyLossPercent,
+    maxTotalLossPercent: bootcamp && phase === "funded" ? 4 : model.maxTotalLossPercent,
+    drawdownType: model.drawdownType,
+    minTradingDays: model.minTradingDays,
+  };
+}
+
+/** Explicit model/phase selection resets only the target and model-derived defaults. */
+export function selectRiskModel(
+  config: RiskGuardConfig,
+  model: PropFirmAccountModel,
+  requested: RiskPhaseId = config.phase,
+): RiskGuardConfig {
+  const phase = model.totalSteps === 0 ? "funded"
+    : requested === "funded" ? requested
+    : model.totalSteps === 1 ? "phase1"
+    : model.totalSteps === 2 && requested === "phase3" ? "phase2" : requested;
+  const defaults = modelPhaseRules(model, phase);
+  if (config.modelId === model.id) {
+    const previous = modelPhaseRules(model, config.phase);
+    for (const key of ["maxDailyLossPercent", "maxTotalLossPercent", "minTradingDays"] as const) {
+      if (config[key] !== previous[key]) defaults[key] = config[key];
+    }
+    if (config.drawdownType) defaults.drawdownType = config.drawdownType;
+  }
+  return {
+    ...config, ...defaults, phase, firm: model.firmId, modelId: model.id,
+    preset: riskPresetId(model.firmId, phase),
+    customProfitTargetAmount: null, customProfitTargetPercent: null,
+  };
+}
+
+/** Switching phase alone must not assign a different firm to a custom account. */
+export function selectRiskPhase(config: RiskGuardConfig, phase: RiskPhaseId): RiskGuardConfig {
+  if (config.firm === "custom") return { ...config, phase };
+  const explicit = config.modelId && PROP_FIRM_MODELS[config.modelId];
+  const preset = RISK_GUARD_PRESETS[config.preset];
+  const modelId = preset?.firm === config.firm ? preset.modelId : undefined;
+  const model = explicit && explicit.firmId === config.firm
+    ? explicit
+    : PROP_FIRM_MODELS[modelId ?? getDefaultModelIdForFirm(config.firm)];
+  return model ? selectRiskModel(config, model, phase) : config;
+}
+
 // Presets for Propr, Goat Funded Trader, FTMO, The5ers, E8 Markets
 
 export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
@@ -773,6 +838,16 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
     minTradingDays: 3,
     oneRAmount: 0,
     activeAssetClass: "forex",
+  },
+  the5ers_p3: {
+    preset: "the5ers_p3",
+    firm: "the5ers",
+    phase: "phase3",
+    modelId: "the5ers_bootcamp",
+    initialBalance: 0,
+    oneRAmount: 0,
+    activeAssetClass: "forex",
+    ...modelPhaseRules(PROP_FIRM_MODELS.the5ers_bootcamp!, "phase3"),
   },
   the5ers_funded: {
     preset: "the5ers_funded",

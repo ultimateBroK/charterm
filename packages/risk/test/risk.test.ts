@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { calculateRisk } from "../src";
+import { autoDetectPropFirm, calculateRisk, RISK_GUARD_PRESETS, PROP_FIRM_MODELS, selectRiskModel, selectRiskPhase } from "../src";
 
 test("a broker-neutral snapshot supports deterministic daily and total limits", () => {
   const result = calculateRisk({
@@ -49,4 +49,39 @@ test("trailing follows close timestamps, EOD ignores intraday peaks", () => {
 test("net PnL accepts cost aliases once", () => {
   const trade = { closeTime: now.toISOString(), profit: 100, commission: 0, swap: 0, fee: -2, storage: -1 };
   expect(calculateRisk({ account, now, history: [trade], rules: {firm: "propr"} }).daily.closedPnlToday).toBe(97);
+});
+
+test("automatic and UI preset paths preserve The5ers Bootcamp Phase 3", () => {
+  const bootcamp = { ...account, broker: "The5ers", name: "Bootcamp Phase 3" };
+  const detected = autoDetectPropFirm(bootcamp);
+  expect(detected.phase).toBe("phase3");
+  for (const rules of [undefined, RISK_GUARD_PRESETS[detected.presetId]]) {
+    const result = calculateRisk({ account: bootcamp, now, rules });
+    expect(result.config.phase).toBe("phase3");
+    expect(result.config.modelId).toBe("the5ers_bootcamp");
+    expect(result.profitTarget.targetPercent).toBe(6);
+    expect(result.config.maxDailyLossPercent).toBe(0);
+  }
+});
+
+test("model changes respect evaluation steps and Bootcamp phase limits", () => {
+  const config = RISK_GUARD_PRESETS.the5ers_p3;
+  for (const model of Object.values(PROP_FIRM_MODELS)) {
+    const next = selectRiskModel(config, model);
+    expect(next.phase).toBe(["funded", "phase1", "phase2", "phase3"][model.totalSteps]);
+    expect(next.firm).toBe(model.firmId);
+  }
+  const funded = selectRiskPhase(config, "funded");
+  expect([funded.maxDailyLossPercent, funded.maxTotalLossPercent, funded.profitTargetPercent]).toEqual([3, 4, 0]);
+  const back = selectRiskPhase({ ...funded, maxTotalLossPercent: 2 }, "phase3");
+  expect([back.maxDailyLossPercent, back.maxTotalLossPercent, back.profitTargetPercent]).toEqual([0, 2, 6]);
+  expect(calculateRisk({ account, rules: { ...back, customProfitTargetPercent: 7 } }).profitTarget.targetPercent).toBeCloseTo(7, 10);
+  expect(calculateRisk({ account, rules: { ...back, customProfitTargetAmount: 800 } }).profitTarget.targetPercent).toBeCloseTo(8, 10);
+});
+
+test("changing phase without a model keeps the account's own firm and limits", () => {
+  const custom = { ...RISK_GUARD_PRESETS.custom, customProfitTargetAmount: 200, maxDailyLossPercent: 2 };
+  expect(selectRiskPhase(custom, "phase2")).toEqual({ ...custom, phase: "phase2" });
+  const legacy = { ...RISK_GUARD_PRESETS.ftmo_p1, modelId: undefined };
+  expect(selectRiskPhase(legacy, "phase2").firm).toBe("ftmo");
 });

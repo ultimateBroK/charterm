@@ -2,23 +2,26 @@ import { fmtDuration } from "./format";
 import type { SessionPerformance, AnalyticsTrade } from "./overview-types";
 import { round2 } from "./round";
 
-export function sessionPerformance(ordered: readonly AnalyticsTrade[], baseBalance: number) {
+type SessionKey = "london" | "newYork" | "asia" | "outside";
+const SESSION_META: Record<SessionKey, { name: string; timeRange: string; timeRangeUtc7: string; flag: string }> = {
+  london: { name: "London", timeRange: "7 AM – 1 PM UTC", timeRangeUtc7: "14:00 – 20:00 (UTC+7)", flag: "" },
+  newYork: { name: "New York", timeRange: "1 PM – 10 PM UTC", timeRangeUtc7: "20:00 – 05:00 (UTC+7)", flag: "" },
+  asia: { name: "Asia", timeRange: "12 AM – 7 AM UTC", timeRangeUtc7: "07:00 – 14:00 (UTC+7)", flag: "" },
+  outside: { name: "Outside", timeRange: "Other", timeRangeUtc7: "Khác", flag: "" },
+};
 
-  // Sessions (UTC hours)
-  type SessionKey = "london" | "newYork" | "asia" | "outside";
-  const SESSION_META: Record<SessionKey, { name: string; timeRange: string; timeRangeUtc7: string; flag: string }> = {
-    london: { name: "London", timeRange: "7 AM – 1 PM UTC", timeRangeUtc7: "14:00 – 20:00 (UTC+7)", flag: "" },
-    newYork: { name: "New York", timeRange: "1 PM – 10 PM UTC", timeRangeUtc7: "20:00 – 05:00 (UTC+7)", flag: "" },
-    asia: { name: "Asia", timeRange: "12 AM – 6 AM UTC", timeRangeUtc7: "07:00 – 13:00 (UTC+7)", flag: "" },
-    outside: { name: "Outside", timeRange: "Other", timeRangeUtc7: "Khác", flag: "" },
-  };
-  const sessionOf = (ts: number): SessionKey => {
-    const h = new Date(ts).getUTCHours();
-    if (h < 7) return "asia";
-    if (h < 13) return "london";
-    if (h < 22) return "newYork";
-    return "outside";
-  };
+function sessionKey(hour: number): SessionKey {
+  if (hour < 7) return "asia";
+  if (hour < 13) return "london";
+  if (hour < 22) return "newYork";
+  return "outside";
+}
+
+export function overviewSessionName(utcHour: number) {
+  return SESSION_META[sessionKey(utcHour)].name;
+}
+
+export function sessionPerformance(ordered: readonly AnalyticsTrade[], baseBalance: number) {
   const sessionAgg = new Map<
     SessionKey,
     { pnl: number; grossProfit: number; grossLoss: number; trades: number; wins: number; losses: number; durationsMs: number[] }
@@ -30,7 +33,7 @@ export function sessionPerformance(ordered: readonly AnalyticsTrade[], baseBalan
   );
   for (const trade of ordered) {
     const pnl = trade.netPnl;
-    const agg = sessionAgg.get(sessionOf(trade.closeTime))!;
+    const agg = sessionAgg.get(sessionKey(new Date(trade.closeTime).getUTCHours()))!;
     agg.pnl += pnl;
     agg.trades++;
     if (pnl > 0.01) {

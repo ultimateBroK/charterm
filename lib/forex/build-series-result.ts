@@ -1,9 +1,9 @@
+import { resampleBars } from "@charterm/market-data";
 import {
   analyzeBars,
   formatPrice,
   type OhlcBar,
 } from "./analyze";
-import { sanitizeOhlcValues } from "./candle";
 import {
   getBucketTimes,
   isCanonicalSessionBar,
@@ -136,57 +136,13 @@ export function aggregateOhlcBars(
   source?: ForexDataSource,
 ): OhlcBar[] {
   if (bars.length === 0 || periodMs <= 0) return [];
-  const sorted = [...bars].sort((a, b) => a.timestamp - b.timestamp);
-  const groups = new Map<number, OhlcBar[]>();
-  const sessionTf = symbol ? PERIOD_MS_TO_TF[periodMs] : undefined;
-
-  for (const bar of sorted) {
-    const clean = sanitizeOhlcValues(bar.open, bar.high, bar.low, bar.close);
-    if (!clean) continue;
-    const bucket = sessionTf
-      ? getBucketTimes(bar.timestamp, sessionTf, symbol, source).bucketMs
-      : Math.floor(bar.timestamp / periodMs) * periodMs;
-    const normalizedBar: OhlcBar = {
-      ...bar,
-      open: clean.open,
-      high: clean.high,
-      low: clean.low,
-      close: clean.close,
-    };
-    const list = groups.get(bucket);
-    if (list) list.push(normalizedBar);
-    else groups.set(bucket, [normalizedBar]);
-  }
-
-  const out: OhlcBar[] = [];
-  for (const [bucket, group] of [...groups.entries()].sort(
-    (a, b) => a[0] - b[0],
-  )) {
-    if (group.length === 0) continue;
-    const first = group[0]!;
-    const last = group[group.length - 1]!;
-    let high = first.high;
-    let low = first.low;
-    let volume = 0;
-    let hasVol = false;
-    for (const g of group) {
-      if (g.high > high) high = g.high;
-      if (g.low < low) low = g.low;
-      if (typeof g.volume === "number") {
-        volume += g.volume;
-        hasVol = true;
-      }
-    }
-    out.push({
-      timestamp: bucket,
-      open: first.open,
-      high,
-      low,
-      close: last.close,
-      volume: hasVol ? volume : undefined,
-    });
-  }
-  return out;
+  const tf = symbol ? PERIOD_MS_TO_TF[periodMs] : undefined;
+  return resampleBars(bars, {
+    time: bar => bar.timestamp,
+    bucketStart: t => tf ? getBucketTimes(t, tf, symbol, source).bucketMs : Math.floor(t / periodMs) * periodMs,
+    missingVolume: "preserve",
+    sanitize: true,
+  });
 }
 
 /**

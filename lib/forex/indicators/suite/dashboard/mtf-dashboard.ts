@@ -1,3 +1,4 @@
+import { resampleBars } from "@charterm/market-data";
 import { normalizeTimeframe, TIMEFRAME_SECONDS } from "@charterm/market-data/candle-aggregator";
 import type { SuiteBar } from "../types";
 import { getBarTime } from "../types";
@@ -81,79 +82,12 @@ function computeEmaSeries(
 }
 
 function aggregateBars(bars: SuiteBar[], periodSec: number): SuiteBar[] {
-  const n = bars.length;
-  if (n === 0 || periodSec <= 0) return [];
-
-  // Single-pass O(N) streaming aggregator for monotonic time-ordered bars
-  const out: SuiteBar[] = [];
-  let currentBucket = -1;
-  let currentAgg: SuiteBar | null = null;
-  let prevBucket = -Infinity;
-  let isMonotonic = true;
-
-  for (let i = 0; i < n; i++) {
-    const bar = bars[i]!;
-    const t = getBarTime(bar);
-    const bucket = Math.floor(t / periodSec) * periodSec;
-    if (bucket < prevBucket) {
-      isMonotonic = false;
-      break;
-    }
-    prevBucket = bucket;
-
-    if (currentAgg !== null && bucket === currentBucket) {
-      if (bar.high > currentAgg.high) currentAgg.high = bar.high;
-      if (bar.low < currentAgg.low) currentAgg.low = bar.low;
-      currentAgg.close = bar.close;
-      if (typeof bar.volume === "number") {
-        currentAgg.volume = (currentAgg.volume ?? 0) + bar.volume;
-      }
-    } else {
-      currentBucket = bucket;
-      currentAgg = {
-        time: bucket,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: typeof bar.volume === "number" ? bar.volume : 0,
-      };
-      out.push(currentAgg);
-    }
-  }
-
-  if (isMonotonic) {
-    return out;
-  }
-
-  // Fallback for out-of-order bars
-  const groups = new Map<number, SuiteBar>();
-  for (let i = 0; i < n; i++) {
-    const bar = bars[i]!;
-    const t = getBarTime(bar);
-    const bucket = Math.floor(t / periodSec) * periodSec;
-    const agg = groups.get(bucket);
-    if (agg) {
-      if (bar.high > agg.high) agg.high = bar.high;
-      if (bar.low < agg.low) agg.low = bar.low;
-      agg.close = bar.close;
-      if (typeof bar.volume === "number") {
-        agg.volume = (agg.volume ?? 0) + bar.volume;
-      }
-    } else {
-      groups.set(bucket, {
-        time: bucket,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: typeof bar.volume === "number" ? bar.volume : 0,
-      });
-    }
-  }
-
-  const sortedBuckets = [...groups.keys()].sort((a, b) => a - b);
-  return sortedBuckets.map((bucket) => groups.get(bucket)!);
+  if (periodSec <= 0) return [];
+  return resampleBars(bars, {
+    time: getBarTime,
+    bucketStart: t => Math.floor(t / periodSec) * periodSec,
+    missingVolume: "zero",
+  }).map(({ timestamp, ...prices }) => ({ time: timestamp, ...prices }));
 }
 
 /**
