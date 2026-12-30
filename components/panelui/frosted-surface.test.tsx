@@ -391,8 +391,8 @@ describe("Shared frosted-glass window surface framework", () => {
       "utf8",
     );
     expect(commandBarSrc).toContain("dark:bg-[rgb(0_0_0/0.84)]");
-    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_8_8/0.88)]");
-    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_8_8/0.88)]");
-    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-black/48");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-card/95");
+    expect(FROSTED_PANEL_CARD).toContain("dark:bg-card");
+    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-muted/90");
   });
 });

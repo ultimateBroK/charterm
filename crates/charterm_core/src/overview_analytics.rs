@@ -619,10 +619,10 @@ pub fn calculate_overview_packed(
 
     // Sessions (0=london, 1=newYork, 2=asia, 3=outside)
     let session_defs = [
-        ("London", "7 AM – 1 PM UTC", "14:00 – 20:00 (UTC+7)", "🇬🇧"),
-        ("New York", "1 PM – 10 PM UTC", "20:00 – 05:00 (UTC+7)", "🇺🇸"),
-        ("Asia", "12 AM – 6 AM UTC", "07:00 – 13:00 (UTC+7)", "🇯🇵"),
-        ("Outside", "Other", "Khác", "🌐"),
+        ("London", "7 AM – 1 PM UTC", "14:00 – 20:00 (UTC+7)", ""),
+        ("New York", "1 PM – 10 PM UTC", "20:00 – 05:00 (UTC+7)", ""),
+        ("Asia", "12 AM – 6 AM UTC", "07:00 – 13:00 (UTC+7)", ""),
+        ("Outside", "Other", "Khác", ""),
     ];
     let mut s_pnl = [0.0f64; 4];
     let mut s_gp = [0.0f64; 4];
