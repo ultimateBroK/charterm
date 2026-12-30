@@ -1,0 +1,12 @@
+{
+  "setups": {
+    "trend_pullback": { "code": 0, "priority": 4 },
+    "breakout_retest": { "code": 1, "priority": 2 },
+    "liquidity_sweep_reversal": { "code": 2, "priority": 5 },
+    "range_fade": { "code": 3, "priority": 1 },
+    "false_breakout": { "code": 4, "priority": 3 }
+  },
+  "execution": { "confirmation": 0, "retest": 1, "limit_ce": 2 },
+  "minExecutableScore": 8,
+  "minRewardRisk": 1.95
+}

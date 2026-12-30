@@ -464,13 +464,8 @@ pub fn run_pa_backtest(
     for t in &trades {
         by_setup.entry(t.setup).or_default().push(t);
     }
-    let setups = [
-        PaSetupType::LiquiditySweepReversal,
-        PaSetupType::TrendPullback,
-        PaSetupType::FalseBreakout,
-        PaSetupType::BreakoutRetest,
-        PaSetupType::RangeFade,
-    ];
+    let mut setups = super::types::SETUPS;
+    setups.sort_unstable_by_key(|s| std::cmp::Reverse(s.priority()));
     let setup_breakdown = setups
         .iter()
         .map(|s| {

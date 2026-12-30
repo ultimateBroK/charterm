@@ -775,7 +775,7 @@ pub(super) fn evaluate_rolling_bar(
     let lot_size = compute_lot_size(cfg.symbol_class, entry, sl, risk_usd);
     let current_price = eval.signal_candle_close;
 
-    let is_a_qualified = grade == 'A' && total_score >= 8 && htf_score >= 1 && actual_rr >= 1.95 && !eval.has_news;
+    let is_a_qualified = super::scoring::qualifies_for_execution(grade, total_score, htf_score, actual_rr) && !eval.has_news;
     let mut can_execute = false;
     if is_a_qualified {
         match bc.direction {

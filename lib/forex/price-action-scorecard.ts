@@ -17,6 +17,7 @@
  * - < 5 pts: Grade C -> Loại bỏ hoàn toàn (Đóng chart)
  */
 
+import { MIN_REWARD_RISK } from "@/lib/signals/price-action-contract";
 import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 
 export type ZoneFreshness = "untested" | "tested_once" | "tested_multiple";
@@ -199,7 +200,7 @@ export function scorePriceActionSetup(
 
   // 7. Tỉ lệ R:R >= 2 tính đến vùng đối ứng gần nhất (Max 1)
   const rr = input.riskRewardRatio ?? 0;
-  const rrMet = rr >= 1.95; // Hysteresis band for 2.0R to avoid float rounding flicker
+  const rrMet = rr >= MIN_REWARD_RISK; // Hysteresis band for 2.0R to avoid float rounding flicker
   items.push({
     id: "risk_reward",
     name: "Risk:Reward Ratio (≥ 2.0R)",

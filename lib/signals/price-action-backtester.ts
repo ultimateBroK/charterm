@@ -24,7 +24,8 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
 import { currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 import { getAssetContractSpec } from "@/lib/market/contract-spec";
-import { FOREX_PAIRS, getPipSize } from "@/lib/forex/instruments";
+import { priceActionParameters, RANKED_SETUPS } from "./price-action-contract";
+import { getPipSize } from "@/lib/forex/instruments";
 import { callRustJsonFree, getChartermCore, packBarsToFloat64 } from "@/lib/forex/native-core";
 export type BacktestSessionBucket = "asia" | "london" | "ny_am" | "ny_pm";
 
@@ -189,30 +190,6 @@ function getPointInTimeHtfBars(
 
 const DUMMY_F64 = new Float64Array(1);
 
-function resolvePaDecimalsAndClass(symbol: string, userDecimals?: number): {
-  decimals: number;
-  symbolClass: number;
-} {
-  const clean = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  let decimals = userDecimals;
-  if (typeof decimals !== "number") {
-    const pairInfo = (FOREX_PAIRS as Record<string, { decimals?: number }>)[clean];
-    if (pairInfo?.decimals !== undefined) decimals = pairInfo.decimals;
-    else if (clean.includes("XAU") || clean.includes("GOLD") || clean.includes("BTC") || clean.includes("ETH")) decimals = 2;
-    else if (clean.includes("JPY")) decimals = 3;
-    else decimals = 5;
-  }
-  const symbolClass =
-    clean.includes("XAU") || clean.includes("GOLD")
-      ? 1
-      : clean.includes("BTC") || clean.includes("ETH")
-      ? 3
-      : clean.includes("JPY")
-      ? 2
-      : 0;
-  return { decimals, symbolClass };
-}
-
 interface RustPaBacktestRaw {
   error?: string;
   totalCandles: number;
@@ -294,18 +271,10 @@ function tryNativePriceActionBacktest(
 
   const assetSpec = getAssetContractSpec(symbol);
   const spreadPoints = typeof options.spreadPoints === "number" ? options.spreadPoints : assetSpec.defaultSpread;
-  const pipSize = getPipSize(symbol);
+  const { symbolClass, decimals, pipSize, execCode, ltfSwingLen, isIntradayTf } =
+    priceActionParameters(symbol, options.timeframe ?? "m15", executionModel, options.decimals);
   const slippagePoints = typeof options.slippagePoints === "number" ? options.slippagePoints : 0.5 * pipSize;
-  const { decimals, symbolClass } = resolvePaDecimalsAndClass(symbol, options.decimals);
-
-  const tf = (options.timeframe ?? "m15").toLowerCase().trim();
-  const ltfSwingLen =
-    tf === "m1" || tf === "m2" || tf === "m3" || tf === "m5" || tf === "m10" || tf === "m15" || tf === "m30" || tf === "m45" || tf === "h1"
-      ? 5
-      : 6;
-  const isIntradayTf = tf.startsWith("m") || tf === "h1" || tf === "h2" || tf === "h4";
   const htfTfMs = TIMEFRAME_MS[(options.htfTimeframe ?? "h1").toLowerCase()] ?? 60 * 60 * 1000;
-  const execCode = executionModel === "retest" ? 1 : executionModel === "limit_ce" ? 2 : 0;
 
   const ltfPacked = packBarsToFloat64(options.ltfBars);
   const htfBars = options.htfBars ?? [];
@@ -946,15 +915,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
       : 0;
 
   // Setup Breakdown
-  const setups: PriceActionSetupType[] = [
-    "liquidity_sweep_reversal",
-    "trend_pullback",
-    "false_breakout",
-    "breakout_retest",
-    "range_fade",
-  ];
-
-  const setupBreakdown: SetupStat[] = setups.map((st) => {
+  const setupBreakdown: SetupStat[] = RANKED_SETUPS.map((st) => {
     const sTrades = trades.filter((t) => t.setup === st);
     const count = sTrades.length;
     const wins = sTrades.filter((t) => t.pnlR > 0).length;

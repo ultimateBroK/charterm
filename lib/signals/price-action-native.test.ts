@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { getChartermCore } from "@/lib/forex/native-core";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { runPriceActionBacktest } from "./price-action-backtester";
+import { generatePriceActionSignal, type PriceActionSignal } from "./price-action-engine";
+import { RANKED_SETUPS, SETUPS, priceActionParameters } from "./price-action-contract";
 
 function withForcedTs<T>(fn: () => T): T {
   const prev = process.env.CHARTERM_FORCE_TS;
@@ -130,5 +132,48 @@ describe("Native Rust Pure Price Action Rolling Backtester (1B-3)", () => {
     const noHtfRust = runPriceActionBacktest({ symbol: "XAUUSD", ltfBars: noHtfBars, initialBalance: Number.POSITIVE_INFINITY });
     expect(Number.isFinite(noHtfRust.finalBalance)).toBe(true);
     expect(noHtfRust.totalCandles).toBe(120);
+  });
+});
+
+describe("Price action contract", () => {
+  it("preserves the FFI codes independently of ranking and user decimals", () => {
+    expect(RANKED_SETUPS.map(id => SETUPS[id].code)).toEqual([2, 0, 4, 1, 3]);
+    expect(priceActionParameters("XAU/USD", "M15", "confirmation", 4)).toMatchObject({
+      symbolClass: 1, decimals: 4, execCode: 0, ltfSwingLen: 5, isIntradayTf: true,
+    });
+    expect(priceActionParameters("USDJPY", "h4", "retest")).toMatchObject({
+      symbolClass: 2, decimals: 3, execCode: 1, ltfSwingLen: 6, isIntradayTf: true,
+    });
+    expect(priceActionParameters("BTCUSD", "d1", "limit_ce")).toMatchObject({
+      symbolClass: 3, execCode: 2, ltfSwingLen: 6, isIntradayTf: false,
+    });
+  });
+
+  it("matches live winners, alternatives and closed-bar anchors across rolling windows", () => {
+    expect(typeof getChartermCore()?.symbols.charterm_pa_signal_binary).toBe("function");
+    const ltf = makeRealisticSeries(320, 900_000, 2650, 4.5);
+    const htf = makeRealisticSeries(80, 3_600_000, 2650, 9);
+    const fields = (s: PriceActionSignal) => ({
+      setup: s.setup, stance: s.stance, time: s.confirmedBarTime, entry: s.entryPrice,
+      stop: s.stopLoss, tp1: s.takeProfit1, tp2: s.takeProfit2,
+      executable: s.executable, score: s.scorecard.totalScore,
+    });
+    let executable = 0;
+    let withAlternatives = 0;
+    for (let end = 60; end <= ltf.length; end++) {
+      const input = {
+        symbol: "XAUUSD", timeframe: "m15", htfTimeframe: "h1",
+        ltfBars: ltf.slice(0, end), htfBars: htf.slice(0, Math.floor(end / 4)),
+        isKillzone: true, isLiveBarUnclosed: false,
+      };
+      const native = generatePriceActionSignal(input);
+      const reference = withForcedTs(() => generatePriceActionSignal(input));
+      expect(fields(native)).toEqual(fields(reference));
+      expect(native.alternatives?.map(fields) ?? []).toEqual(reference.alternatives?.map(fields) ?? []);
+      if (native.executable) executable++;
+      if (native.alternatives?.length) withAlternatives++;
+    }
+    expect(executable).toBe(23);
+    expect(withAlternatives).toBe(6);
   });
 });

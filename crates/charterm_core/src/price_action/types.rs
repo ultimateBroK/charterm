@@ -25,7 +25,7 @@ pub(super) enum StructureBias {
     Neutral,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PaSetupType {
     LiquiditySweepReversal,
     TrendPullback,
@@ -35,27 +35,29 @@ pub enum PaSetupType {
     None,
 }
 
+include!(concat!(env!("OUT_DIR"), "/pa_contract.rs"));
+
 impl PaSetupType {
+    pub fn parse(id: &str) -> Option<Self> {
+        ALL_PA_SETUPS.iter().position(|name| name.eq_ignore_ascii_case(id)).map(|i| SETUPS[i])
+    }
+
     pub(super) fn as_str(self) -> &'static str {
-        match self {
-            PaSetupType::LiquiditySweepReversal => "liquidity_sweep_reversal",
-            PaSetupType::TrendPullback => "trend_pullback",
-            PaSetupType::FalseBreakout => "false_breakout",
-            PaSetupType::BreakoutRetest => "breakout_retest",
-            PaSetupType::RangeFade => "range_fade",
-            PaSetupType::None => "none",
-        }
+        SETUPS.iter().position(|s| *s == self).map_or("none", |i| ALL_PA_SETUPS[i])
     }
 
     pub(super) fn priority(self) -> i32 {
-        match self {
-            PaSetupType::LiquiditySweepReversal => 5,
-            PaSetupType::TrendPullback => 4,
-            PaSetupType::FalseBreakout => 3,
-            PaSetupType::BreakoutRetest => 2,
-            PaSetupType::RangeFade => 1,
-            PaSetupType::None => 0,
-        }
+        SETUPS.iter().position(|s| *s == self).map_or(0, |i| PRIORITIES[i])
+    }
+}
+
+impl ExecModel {
+    pub fn parse(id: &str) -> Option<Self> {
+        MODEL_NAMES.iter().position(|name| name.eq_ignore_ascii_case(id)).map(|i| MODELS[i])
+    }
+
+    pub(super) fn from_code(code: i32) -> Self {
+        MODELS.get(code as usize).copied().unwrap_or(Self::Confirmation)
     }
 }
 
@@ -287,4 +289,22 @@ pub(super) struct BarCandidatesEval {
     pub(super) has_news: bool,
     pub(super) signal_candle_close: f64,
     pub(super) candidates: Vec<CandidateSetup>,
+}
+
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+
+    #[test]
+    fn setup_codes_round_trip_and_preserve_ranking() {
+        assert_eq!(SETUPS.map(|s| s.priority()), [4, 2, 5, 1, 3]);
+        for setup in SETUPS {
+            assert_eq!(PaSetupType::parse(setup.as_str()), Some(setup));
+        }
+        assert_eq!(PaSetupType::parse("none"), None);
+        assert_eq!(ExecModel::from_code(0), ExecModel::Confirmation);
+        assert_eq!(ExecModel::from_code(1), ExecModel::Retest);
+        assert_eq!(ExecModel::from_code(2), ExecModel::LimitCe);
+        assert_eq!(ExecModel::from_code(-1), ExecModel::Confirmation);
+    }
 }

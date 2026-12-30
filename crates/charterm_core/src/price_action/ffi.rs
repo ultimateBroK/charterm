@@ -3,7 +3,7 @@ use std::ffi::CString;
 use std::os::raw::c_char;
 use super::backtest::run_pa_backtest;
 use super::candidates::evaluate_live_pa_signal;
-use super::types::{ExecModel, PaBacktestConfig, PaBar, PaSetupType};
+use super::types::{ExecModel, PaBacktestConfig, PaBar, SETUPS};
 
 fn decode_pa_bars(ptr: *const f64, count: usize) -> Result<Vec<PaBar>, String> {
     if count == 0 {
@@ -92,11 +92,7 @@ pub unsafe extern "C" fn charterm_pa_backtest_binary(
         slippage_points: clean_nonneg(opts[4], 0.0),
         initial_balance: clean_pos(opts[5], 10_000.0),
         risk_percent: clean_pos(opts[6], 0.5),
-        exec_model: match opts[7] as i32 {
-            1 => ExecModel::Retest,
-            2 => ExecModel::LimitCe,
-            _ => ExecModel::Confirmation,
-        },
+        exec_model: ExecModel::from_code(opts[7] as i32),
         min_window_size: if opts[8].is_finite() { (opts[8].max(15.0)) as usize } else { 20 },
         max_trades: if opts[9].is_finite() && opts[9] > 0.0 { opts[9] as usize } else { 0 },
         max_pending_bars: if opts[10].is_finite() && opts[10] >= 0.0 { opts[10] as usize } else { 10 },
@@ -154,11 +150,7 @@ pub unsafe extern "C" fn charterm_pa_signal_binary(
         slippage_points: 0.0,
         initial_balance: account_balance,
         risk_percent: clean_pos(opts[4], 0.5),
-        exec_model: match opts[5] as i32 {
-            1 => ExecModel::Retest,
-            2 => ExecModel::LimitCe,
-            _ => ExecModel::Confirmation,
-        },
+        exec_model: ExecModel::from_code(opts[5] as i32),
         min_window_size: 10,
         max_trades: 0,
         max_pending_bars: 10,
@@ -170,15 +162,7 @@ pub unsafe extern "C" fn charterm_pa_signal_binary(
     };
     let in_kz = opts[8].is_finite() && opts[8] >= 0.5;
     let has_news = opts[9].is_finite() && opts[9] >= 0.5;
-    let only_setup = match opts[10] as i32 {
-        0 => Some(PaSetupType::TrendPullback),
-        1 => Some(PaSetupType::BreakoutRetest),
-        2 => Some(PaSetupType::LiquiditySweepReversal),
-        3 => Some(PaSetupType::RangeFade),
-        4 => Some(PaSetupType::FalseBreakout),
-        _ => None,
-    };
-
+    let only_setup = SETUPS.get(opts[10] as i32 as usize).copied();
     let result = evaluate_live_pa_signal(&ltf, &htf, account_balance, &cfg, in_kz, has_news, only_setup);
     match serde_json::to_string(&result) {
         Ok(s) => CString::new(s)

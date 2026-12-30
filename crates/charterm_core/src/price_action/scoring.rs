@@ -1,7 +1,7 @@
 use super::indicators::{round_dec, PaSummary};
 use super::types::{
     BarCandidatesEval, CandidateSetup, CloseThird, Direction, PaBacktestConfig,
-    PaCandidateSignalOut, StructureBias, ZoneFreshness,
+    PaCandidateSignalOut, StructureBias, ZoneFreshness, MIN_EXECUTABLE_SCORE, MIN_REWARD_RISK,
 };
 
 #[inline]
@@ -70,7 +70,7 @@ pub(super) fn score_setup(
     let liq_score = if has_liq_or_dol { 1 } else { 0 };
     let kz_score = if in_kz { 1 } else { 0 };
     let news_score = if has_news { 0 } else { 1 };
-    let rr_score = if rr >= 1.95 { 1 } else { 0 };
+    let rr_score = if rr >= MIN_REWARD_RISK { 1 } else { 0 };
 
     let total = htf_score + zone_score + candle_score + liq_score + kz_score + news_score + rr_score;
     (total, htf_score)
@@ -95,6 +95,10 @@ pub(super) fn compute_lot_size(symbol_class: u32, entry: f64, sl: f64, risk_usd:
     let raw_lot = risk_usd / loss_per_lot;
     let floored = ((raw_lot + 1e-9) * 100.0).floor() / 100.0;
     if floored >= 0.01 { round_dec(floored, 2) } else { 0.0 }
+}
+
+pub(super) fn qualifies_for_execution(grade: char, score: i32, htf: i32, rr: f64) -> bool {
+    grade == 'A' && score >= MIN_EXECUTABLE_SCORE && htf >= 1 && rr >= MIN_REWARD_RISK
 }
 
 pub(super) fn score_and_pick_best<'a>(
@@ -131,8 +135,8 @@ pub(super) fn score_and_pick_best<'a>(
         let replace = match best {
             None => true,
             Some((bc, bscore, _bgrade, bhtf, brr, _)) => {
-                let cur_a = grade == 'A' && total_score >= 8 && rr >= 1.95 && htf_score >= 1;
-                let best_a = _bgrade == 'A' && bscore >= 8 && brr >= 1.95 && bhtf >= 1;
+                let cur_a = qualifies_for_execution(grade, total_score, htf_score, rr);
+                let best_a = qualifies_for_execution(_bgrade, bscore, bhtf, brr);
                 if cur_a != best_a {
                     cur_a
                 } else if total_score != bscore {

@@ -1,3 +1,4 @@
+import { resampleBars } from "@charterm/market-data";
 import type { Candle } from "@/lib/charts/types";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { sanitizeOhlcValues, toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
@@ -155,43 +156,19 @@ export function resampleOhlcBars(
   bars: readonly OhlcBar[],
   targetTimeframe: string,
   symbol?: string,
+  source?: string,
 ): OhlcBar[] {
   if (bars.length === 0) return [];
   const normTf = normalizeTimeframe(targetTimeframe);
-  const sorted = [...bars]
-    .map((bar) => ({
-      ...bar,
-      timestamp: toUnixMillis(bar.timestamp),
-    }))
-    .filter((bar) => bar.timestamp > 0 && isPlausibleCandle(bar))
-    .sort((a, b) => a.timestamp - b.timestamp);
-
-  if (sorted.length === 0) return [];
-
-  const buckets = new Map<number, OhlcBar>();
-  for (const bar of sorted) {
-    const clean = sanitizeOhlcValues(bar.open, bar.high, bar.low, bar.close);
-    if (!clean) continue;
-    const { bucketMs } = getBucketTimes(bar.timestamp, normTf, symbol);
-    const prev = buckets.get(bucketMs);
-    if (!prev) {
-      buckets.set(bucketMs, {
-        timestamp: bucketMs,
-        open: clean.open,
-        high: clean.high,
-        low: clean.low,
-        close: clean.close,
-        volume: bar.volume ?? 0,
-      });
-    } else {
-      prev.high = Math.max(prev.high, clean.high);
-      prev.low = Math.min(prev.low, clean.low);
-      prev.close = clean.close;
-      prev.volume = (prev.volume ?? 0) + (bar.volume ?? 0);
-    }
-  }
-
-  return Array.from(buckets.values()).sort((a, b) => a.timestamp - b.timestamp);
+  const valid = bars
+    .map(bar => ({ ...bar, timestamp: toUnixMillis(bar.timestamp) }))
+    .filter(bar => bar.timestamp > 0 && isPlausibleCandle(bar));
+  return resampleBars(valid, {
+    time: bar => bar.timestamp,
+    bucketStart: t => getBucketTimes(t, normTf, symbol, source).bucketMs,
+    missingVolume: "zero",
+    sanitize: true,
+  });
 }
 
 /**

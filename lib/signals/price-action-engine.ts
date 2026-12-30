@@ -19,6 +19,15 @@
  *    and exact stop loss distance (Section 8.5).
  */
 
+import {
+  type PriceActionSetupType,
+  type ExecutionModel,
+  MIN_EXECUTABLE_SCORE,
+  SETUPS,
+  priceActionParameters,
+  qualifiesForExecution,
+} from "./price-action-contract";
+export { type PriceActionSetupType, type ExecutionModel, MIN_EXECUTABLE_SCORE } from "./price-action-contract";
 import { analyzePriceAction, type PriceActionAnalysis } from "@/lib/forex/price-action";
 import { analyzeSmc, type SmcAnalysisExtended } from "@/lib/forex/smc/run";
 import {
@@ -26,7 +35,7 @@ import {
   type PriceActionScorecardResult,
   type ZoneFreshness,
 } from "@/lib/forex/price-action-scorecard";
-import { calculateLossPerLot, FOREX_PAIRS, getPipSize } from "@/lib/forex/instruments";
+import { calculateLossPerLot, getPipSize } from "@/lib/forex/instruments";
 import { getPipMetrics } from "@/lib/common/formatting";
 import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 import { ICT_KILLZONES, isInSessionWindow } from "@/lib/forex/sessions";
@@ -49,7 +58,6 @@ export const FIXED_A_PLUS_SL_PIPS = 100;  // Default Gold (XAUUSD = 10.00 / 10 g
 export const FIXED_A_PLUS_TP1_PIPS = 200; // 2.0R
 export const FIXED_A_PLUS_TP2_PIPS = 300; // 3.0R
 export const FIXED_LOT_PER_10K = 0.05;    // 10k -> 0.05, 25k -> 0.125, 50k -> 0.25, 100k -> 0.50
-export const MIN_EXECUTABLE_SCORE = 8;    // Strict A+ execution gate (>= 8/9)
 
 export interface APlusRiskProfile {
   slPips: number;
@@ -270,15 +278,6 @@ export type ExecutionStatus =
   | "invalidated"
   | "expired"
   | "none";
-export type PriceActionSetupType =
-  | "trend_pullback"
-  | "breakout_retest"
-  | "liquidity_sweep_reversal"
-  | "range_fade"
-  | "false_breakout"
-  | "none";
-
-export type ExecutionModel = "confirmation" | "retest" | "limit_ce";
 
 export type SignalOutcomeStatus =
   | "TP1_HIT"
@@ -389,29 +388,7 @@ export const SETUP_METADATA: Record<
   },
 };
 
-/**
- * Determine instrument decimals.
- */
-function resolveDecimals(symbol: string, userDecimals?: number): number {
-  if (typeof userDecimals === "number") return userDecimals;
-  const clean = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const pairInfo = (FOREX_PAIRS as Record<string, { decimals?: number }>)[clean];
-  if (pairInfo?.decimals !== undefined) return pairInfo.decimals;
-  if (clean.includes("XAU") || clean.includes("GOLD") || clean.includes("BTC") || clean.includes("ETH")) return 2;
-  if (clean.includes("JPY")) return 3;
-  return 5;
-}
-
 const DUMMY_PA_F64 = new Float64Array(1);
-
-const SETUP_CODE_MAP: Record<PriceActionSetupType, number> = {
-  trend_pullback: 0,
-  breakout_retest: 1,
-  liquidity_sweep_reversal: 2,
-  range_fade: 3,
-  false_breakout: 4,
-  none: -1,
-};
 
 interface RustPaCandidateRaw {
   setup: PriceActionSetupType;
@@ -672,10 +649,7 @@ function finalizeSignalCandidate(params: FinalizeSignalInput): PriceActionSignal
   const lotSize = computeRiskBasedLotSize(symbol, entryPrice, stopLoss, riskUsd);
 
   const isAQualified =
-    scorecard.grade === "A" &&
-    scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
-    htfScore >= 1 &&
-    actualRr >= 1.95 &&
+    qualifiesForExecution(scorecard.grade, scorecard.totalScore, htfScore, actualRr) &&
     !params.hasHighImpactNewsSoon;
 
   let executionStatus: ExecutionStatus = "none";
@@ -895,7 +869,13 @@ function finalizeRustSignalCandidate(
   });
 }
 
+function isExecutableAlternative(signal: PriceActionSignal) {
+  return signal.executable && signal.scorecard.grade === "A" &&
+    signal.scorecard.totalScore >= MIN_EXECUTABLE_SCORE && signal.setup !== "none";
+}
+
 function tryNativePriceActionSignal(params: {
+  parameters: ReturnType<typeof priceActionParameters>;
   symbol: string;
   timeframe: string;
   htfTimeframe: string;
@@ -923,31 +903,8 @@ function tryNativePriceActionSignal(params: {
   if (!core?.symbols.charterm_pa_signal_binary) return null;
 
   try {
-    const clean = params.symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const symbolClass =
-      clean.includes("XAU") || clean.includes("GOLD")
-        ? 1
-        : clean.includes("BTC") || clean.includes("ETH")
-        ? 3
-        : clean.includes("JPY")
-        ? 2
-        : 0;
-    const pipSize = getPipSize(params.symbol);
-    const execCode = params.executionModel === "retest" ? 1 : params.executionModel === "limit_ce" ? 2 : 0;
-    const ltfSwingLen =
-      params.timeframe === "m1" ||
-      params.timeframe === "m2" ||
-      params.timeframe === "m3" ||
-      params.timeframe === "m5" ||
-      params.timeframe === "m10" ||
-      params.timeframe === "m15" ||
-      params.timeframe === "m30" ||
-      params.timeframe === "m45" ||
-      params.timeframe === "h1"
-        ? 5
-        : 6;
-    const isIntradayTf = params.timeframe.startsWith("m") || params.timeframe === "h1" || params.timeframe === "h2" || params.timeframe === "h4";
-    const onlyCode = params.onlySetup ? (SETUP_CODE_MAP[params.onlySetup] ?? -1) : -1;
+    const { symbolClass, pipSize, execCode, ltfSwingLen, isIntradayTf } = params.parameters;
+    const onlyCode = params.onlySetup ? SETUPS[params.onlySetup]?.code ?? -1 : -1;
 
     const ltfPacked = packBarsToFloat64(params.confirmedBars);
     const htfList = params.htfBars ?? [];
@@ -1044,13 +1001,7 @@ function tryNativePriceActionSignal(params: {
     if (!params.onlySetup && raw.alternatives.length > 0) {
       const alternatives = raw.alternatives
         .map((alt) => finalizeRustSignalCandidate(alt, raw, finCtx))
-        .filter(
-          (a) =>
-            a.executable &&
-            a.scorecard.grade === "A" &&
-            a.scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
-            a.setup !== "none",
-        );
+        .filter(isExecutableAlternative);
       if (alternatives.length > 0) result.alternatives = alternatives;
     }
     return result;
@@ -1070,7 +1021,8 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const riskPercent = input.riskPercent ?? 0.5; // Default 0.5% per Playbook 8.3 & 8.5
   const executionModel: ExecutionModel = input.executionModel ?? "confirmation";
   const now = input.now ?? (input.ltfBars.length ? input.ltfBars[input.ltfBars.length - 1]!.timestamp : Date.now());
-  const decimals = resolveDecimals(symbol, input.decimals);
+  const parameters = priceActionParameters(symbol, timeframe, executionModel, input.decimals);
+  const { decimals } = parameters;
 
   const rawBars = input.ltfBars ?? [];
   const rawLastBar = rawBars.length ? rawBars[rawBars.length - 1]! : null;
@@ -1161,6 +1113,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   const earlyNewsCheck = isNewsSuppressed(input.calendarEvents ?? [], currenciesForPair(symbol), now, 30);
 
   const nativeSignal = tryNativePriceActionSignal({
+    parameters,
     symbol,
     timeframe,
     htfTimeframe,
@@ -1427,15 +1380,6 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     );
   }
 
-  const SETUP_PRIORITY: Record<PriceActionSetupType, number> = {
-    liquidity_sweep_reversal: 5,
-    trend_pullback: 4,
-    false_breakout: 3,
-    breakout_retest: 2,
-    range_fade: 1,
-    none: 0,
-  };
-
   // Evaluate all candidates using actual ATR-adaptive 1R:2R:3R levels BEFORE scoring
   // Rank order: (1) HTF-aligned Grade A -> (2) Total Score -> (3) HTF Alignment -> (4) R:R -> (5) Setup Priority tiebreaker
   let bestCandidate: Candidate | null = null;
@@ -1479,16 +1423,8 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     }
 
     // 1. Qualified Grade A+ (requires score >= 8/9 and HTF aligned or neutral — blocks strictly counter-trend)
-    const isCurrentA =
-      scorecard.grade === "A" &&
-      scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
-      rr >= 1.95 &&
-      htfScore >= 1;
-    const isBestA =
-      bestScorecard.grade === "A" &&
-      bestScorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
-      bestRr >= 1.95 &&
-      bestHtfScore >= 1;
+    const isCurrentA = qualifiesForExecution(scorecard.grade, scorecard.totalScore, htfScore, rr);
+    const isBestA = qualifiesForExecution(bestScorecard.grade, bestScorecard.totalScore, bestHtfScore, bestRr);
     if (isCurrentA && !isBestA) {
       bestCandidate = c;
       bestScorecard = scorecard;
@@ -1541,8 +1477,8 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     }
 
     // 5. Setup Priority tiebreaker (6.6 > 6.3 > 6.1 > 6.5 > 6.2 > 6.4)
-    const currentPrio = SETUP_PRIORITY[c.setup] ?? 0;
-    const bestPrio = SETUP_PRIORITY[bestCandidate.setup] ?? 0;
+    const currentPrio = SETUPS[c.setup].priority;
+    const bestPrio = SETUPS[bestCandidate.setup].priority;
     if (currentPrio > bestPrio) {
       bestCandidate = c;
       bestScorecard = scorecard;
@@ -1606,13 +1542,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     const losers = [...new Set(candidates.map((c) => c.setup))].filter((x) => x !== winnerSetup);
     const alternatives = losers
       .map((setup) => generatePriceActionSignal({ ...input, onlySetup: setup }))
-      .filter(
-        (a) =>
-          a.executable &&
-          a.scorecard.grade === "A" &&
-          a.scorecard.totalScore >= MIN_EXECUTABLE_SCORE &&
-          a.setup !== "none",
-      );
+      .filter(isExecutableAlternative);
     if (alternatives.length > 0) result.alternatives = alternatives;
   }
   return result;

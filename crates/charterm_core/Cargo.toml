@@ -14,3 +14,6 @@ wasm-bindgen = { version = "0.2", optional = true }
 [features]
 default = []
 wasm = ["wasm-bindgen"]
+
+[build-dependencies]
+serde_json = "1.0"

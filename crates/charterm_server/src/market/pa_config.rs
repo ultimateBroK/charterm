@@ -43,23 +43,11 @@ pub fn desk_analyze_lookback(tf: &str) -> i64 {
 }
 
 pub fn parse_exec_model(raw: Option<&str>, fallback: ExecModel) -> ExecModel {
-    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
-        Some("retest") => ExecModel::Retest,
-        Some("limit_ce") => ExecModel::LimitCe,
-        Some("confirmation") => ExecModel::Confirmation,
-        _ => fallback,
-    }
+    raw.and_then(|s| ExecModel::parse(s.trim())).unwrap_or(fallback)
 }
 
 pub fn parse_setup_type(raw: Option<&str>) -> Option<PaSetupType> {
-    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
-        Some("liquidity_sweep_reversal") => Some(PaSetupType::LiquiditySweepReversal),
-        Some("trend_pullback") => Some(PaSetupType::TrendPullback),
-        Some("false_breakout") => Some(PaSetupType::FalseBreakout),
-        Some("breakout_retest") => Some(PaSetupType::BreakoutRetest),
-        Some("range_fade") => Some(PaSetupType::RangeFade),
-        _ => None,
-    }
+    PaSetupType::parse(raw?.trim())
 }
 
 pub fn setup_metadata(setup: &str) -> (&'static str, &'static str) {

@@ -185,3 +185,12 @@ describe("signal-snapshot engine", () => {
     expect(sliced.candles).toHaveLength(60);
   });
 });
+
+it("uses each source's H4 grid and retains snapshot zero-volume semantics", () => {
+  const bars = [{ timestamp: Date.UTC(2026, 10, 16, 13, 30), open: 2650, high: 2653, low: 2649, close: 2651 }];
+  const gate = resampleOhlcBars(bars, "h4", "XAUUSD", "gate");
+  const propr = resampleOhlcBars(bars, "h4", "XAUUSD", "propr");
+  expect(gate[0]!.timestamp).toBe(Date.UTC(2026, 10, 16, 10));
+  expect(propr[0]!.timestamp).toBe(Date.UTC(2026, 10, 16, 12));
+  expect(gate[0]!.volume).toBe(0);
+});

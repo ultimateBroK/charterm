@@ -4,13 +4,7 @@ use super::types::{ExecModel, PaBacktestConfig, PaBacktestTradeOut, PaBar};
 use serde::Serialize;
 use std::collections::HashSet;
 
-pub const ALL_PA_SETUPS: [&str; 5] = [
-    "trend_pullback",
-    "breakout_retest",
-    "liquidity_sweep_reversal",
-    "range_fade",
-    "false_breakout",
-];
+pub use super::types::ALL_PA_SETUPS;
 
 pub const ALL_VALIDATION_SESSIONS: [&str; 4] = ["asia", "london", "ny", "off"];
 
