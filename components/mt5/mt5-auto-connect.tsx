@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { fetchMt5Account } from "@/lib/mt5/account-client";
 import {
   DEFAULT_TRACKING_ACCOUNT,
   loadLabSettings,
@@ -26,51 +26,8 @@ export function Mt5AutoConnect() {
         loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
       );
       if (tracking.mode === "propr") return;
-      let mcpEndpoint = "http://127.0.0.1:22346/mcp";
-      let apiKey = "";
-
-      const savedMcp = getMigratedLocalStorageItem(
-        "charterm:mt5-mcp-config",
-        "chat-lab:mt5-mcp-config",
-      );
-      if (savedMcp) {
-        const parsed = JSON.parse(savedMcp);
-        if (parsed.endpoint) mcpEndpoint = parsed.endpoint;
-        if (
-          parsed.apiKey &&
-          typeof parsed.apiKey === "string" &&
-          !/^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(parsed.apiKey.trim())
-        ) {
-          apiKey = parsed.apiKey;
-        }
-      }
-
-      const savedRefresh = getMigratedLocalStorageItem(
-        "charterm:mt5-auto-refresh",
-        "chat-lab:mt5-auto-refresh",
-      );
-      const savedTg = getMigratedLocalStorageItem(
-        "charterm:telegram-config",
-        "chat-lab:telegram-config",
-      );
-
-      const url = new URL("/api/mt5/account", window.location.href);
-      url.searchParams.set("mcpEndpoint", mcpEndpoint);
-      if (savedRefresh !== null) {
-        url.searchParams.set("autoRefreshSec", savedRefresh);
-      }
-
-      const headers: Record<string, string> = {};
-      if (apiKey) {
-        headers["x-mcp-api-key"] = apiKey;
-      }
-      if (savedTg) {
-        headers["x-telegram-config"] = savedTg;
-      }
-
-      // Silent trigger to initialize background worker & auto-detection on server
-      fetch(url.toString(), { headers }).catch(() => {
-        // Ignore silent background connection errors on cold startup
+      void fetchMt5Account().catch(() => {
+        // Ignore silent background connection errors on cold startup.
       });
     } catch (e) {
       // Ignore client-side storage access errors

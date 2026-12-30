@@ -57,7 +57,8 @@ describe("OpenPositionsTable", () => {
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
     expect(html).toContain("chưa có vị thế đang mở");
-    expect(html).toContain("sticky left-0");
+    // The empty status is a sibling of the horizontal scroller.
+    expect(html).toMatch(/<\/table><\/div><div role="status"[^>]*><span[^>]*whitespace-normal[^>]*>[^<]*chưa có vị thế đang mở/);
   });
 
   it("renders Execution Deck by default in terminal variant with SL-TP corridor and TradeChronometer (no emoji)", () => {

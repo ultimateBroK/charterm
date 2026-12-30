@@ -1,5 +1,6 @@
 "use client";
 
+import { selectRiskModel } from "@charterm/risk";
 import { SlidersHorizontalIcon, RotateCcwIcon } from "lucide-react";
 import {
   DEFAULT_RISK_GUARD_CONFIG,
@@ -75,33 +76,7 @@ export function RiskSettings({ model }: { model: RiskCardModel }) {
                   if (!val) return;
                   const m = PROP_FIRM_MODELS[val];
                   if (m) {
-                    const targetPct =
-                      tempConfig.phase === "phase1"
-                        ? m.profitTargetPhase1Percent
-                        : tempConfig.phase === "phase2"
-                        ? (m.profitTargetPhase2Percent ?? m.profitTargetPhase1Percent)
-                        : tempConfig.phase === "phase3"
-                        ? (m.profitTargetPhase3Percent ?? m.profitTargetPhase1Percent)
-                        : 0;
-                    const phaseLabel =
-                      tempConfig.phase === "phase1"
-                        ? "Phase 1"
-                        : tempConfig.phase === "phase2"
-                          ? "Phase 2"
-                          : tempConfig.phase === "phase3"
-                            ? "Phase 3"
-                            : "Funded";
-                    updateTempConfigAndAutoSave({
-                      ...tempConfig,
-                      firm: m.firmId,
-                      modelId: m.id,
-                      maxDailyLossPercent: m.maxDailyLossPercent,
-                      maxTotalLossPercent: m.maxTotalLossPercent,
-                      drawdownType: m.drawdownType,
-                      minTradingDays: m.minTradingDays,
-                      profitTargetPercent: targetPct,
-                      presetName: `${m.name} (${phaseLabel})`,
-                    }, true);
+                    updateTempConfigAndAutoSave(selectRiskModel(tempConfig, m), true);
                   }
                 }}
               >

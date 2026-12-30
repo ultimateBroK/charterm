@@ -1,5 +1,6 @@
 "use client";
 
+import { selectRiskModel, selectRiskPhase } from "@charterm/risk";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
@@ -187,86 +188,11 @@ export function useRiskGuardEditor(
     const model = PROP_FIRM_MODELS[modelId];
     if (!model) return;
 
-    const nextPhase: RiskPhaseId =
-      model.totalSteps === 0
-        ? "funded"
-        : model.totalSteps === 1 && (config.phase === "phase2" || config.phase === "phase3")
-          ? "phase1"
-          : model.totalSteps === 2 && config.phase === "phase3"
-            ? "phase2"
-            : config.phase;
-
-    let targetPct = 0;
-    if (nextPhase === "phase1") {
-      targetPct = model.profitTargetPhase1Percent;
-    } else if (nextPhase === "phase2") {
-      targetPct = model.profitTargetPhase2Percent ?? model.profitTargetPhase1Percent;
-    } else if (nextPhase === "phase3") {
-      targetPct = model.profitTargetPhase3Percent ?? model.profitTargetPhase1Percent;
-    } else {
-      targetPct = 0;
-    }
-
-    const phaseLabel =
-      nextPhase === "phase1"
-        ? "Phase 1"
-        : nextPhase === "phase2"
-        ? "Phase 2"
-        : nextPhase === "phase3"
-        ? "Phase 3"
-        : "Funded";
-
-    const updated: RiskGuardConfig = {
-      ...config,
-      firm: model.firmId,
-      phase: nextPhase,
-      modelId: model.id,
-      presetName: `${model.name} (${phaseLabel})`,
-      maxDailyLossPercent: model.maxDailyLossPercent,
-      maxTotalLossPercent: model.maxTotalLossPercent,
-      profitTargetPercent: targetPct,
-      drawdownType: model.drawdownType,
-      minTradingDays: model.minTradingDays,
-      customProfitTargetAmount: null,
-      customProfitTargetPercent: null,
-    };
-    handleSaveConfig(updated);
+    handleSaveConfig(selectRiskModel(config, model));
   };
 
   const handleSelectPhase = (phase: RiskPhaseId) => {
-    const activeModel =
-      PROP_FIRM_MODELS[config.modelId || ""] ||
-      PROP_FIRM_MODELS["goat_2step_goat"];
-
-    let targetPct = 0;
-    if (phase === "phase1") {
-      targetPct = activeModel ? activeModel.profitTargetPhase1Percent : 10;
-    } else if (phase === "phase2") {
-      targetPct = activeModel ? (activeModel.profitTargetPhase2Percent ?? activeModel.profitTargetPhase1Percent) : 5;
-    } else if (phase === "phase3") {
-      targetPct = activeModel ? (activeModel.profitTargetPhase3Percent ?? activeModel.profitTargetPhase1Percent) : 5;
-    } else {
-      targetPct = 0;
-    }
-
-    const phaseLabel =
-      phase === "phase1"
-        ? "Phase 1"
-        : phase === "phase2"
-        ? "Phase 2"
-        : phase === "phase3"
-        ? "Phase 3"
-        : "Funded";
-
-    const updated: RiskGuardConfig = {
-      ...config,
-      phase,
-      profitTargetPercent: targetPct,
-      presetName: `${activeModel?.name || config.firm} (${phaseLabel})`,
-      customProfitTargetAmount: null,
-      customProfitTargetPercent: null,
-    };
-    handleSaveConfig(updated);
+    handleSaveConfig(selectRiskPhase(config, phase));
   };
 
   const handleSelectAssetClass = (asset: RiskAssetCategory) => {

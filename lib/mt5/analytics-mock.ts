@@ -59,8 +59,8 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
     },
     asia: {
       name: "Asia",
-      timeRange: "12 AM – 6 AM UTC",
-      timeRangeUtc7: "07:00 – 13:00 (UTC+7)",
+      timeRange: "12 AM – 7 AM UTC",
+      timeRangeUtc7: "07:00 – 14:00 (UTC+7)",
       flag: "🇯🇵",
       profitPercent: -1.94,
       trades: 2,
@@ -411,8 +411,8 @@ export const EMPTY_OVERVIEW: TradingOverviewData = {
     },
     asia: {
       name: "Asia",
-      timeRange: "12 AM – 6 AM UTC",
-      timeRangeUtc7: "07:00 – 13:00 (UTC+7)",
+      timeRange: "12 AM – 7 AM UTC",
+      timeRangeUtc7: "07:00 – 14:00 (UTC+7)",
       flag: "🇯🇵",
       profitPercent: 0,
       trades: 0,

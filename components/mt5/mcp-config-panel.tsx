@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchMt5Account, type DetectedEndpoint } from "@/lib/mt5/account-client";
 import { clearMt5PausedForPropr, isMt5Enabled, setMt5Enabled, subscribeMt5Enabled } from "@/lib/mt5/enabled";
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -35,12 +36,6 @@ import { IconMorph } from "@/components/ui/icon-morph";
 const STORAGE_KEY = "charterm:mt5-mcp-config";
 const LEGACY_STORAGE_KEY = "chat-lab:mt5-mcp-config";
 const CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350] as const;
-
-type DetectedEndpoint = {
-  endpoint: string;
-  port?: number;
-  online?: boolean;
-};
 
 type McpConfigPanelProps = {
   onConnected?: () => void;
@@ -177,17 +172,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
     setTesting(true);
     setStatus(null);
     try {
-      const url = new URL("/api/mt5/account", window.location.href);
-      url.searchParams.set("mcpEndpoint", config.endpoint);
-
-      // API key via header, never in the URL
-      const headers: Record<string, string> = {};
-      if (config.apiKey) {
-        headers["x-mcp-api-key"] = config.apiKey;
-      }
-
-      const res = await fetch(url.toString(), { headers });
-      const data = await res.json();
+      const { data } = await fetchMt5Account(config);
 
       if (data.detectedEndpoints && Array.isArray(data.detectedEndpoints)) {
         setDetectedEndpoints(data.detectedEndpoints);

@@ -9,7 +9,7 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { QueryClientContext } from "@tanstack/react-query";
 import { PROPR_CONFIG_CHANGED, readProprAccount } from "@/lib/propr/account-query";
 import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
-import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { fetchMt5Account } from "@/lib/mt5/account-client";
 import { calculateRiskGuard, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { getJournalEntries, type TradeJournalEntry } from "@/lib/desk/trade-journal-storage";
@@ -42,11 +42,6 @@ import type {
   ProprPortfolioSnapshot,
   ProprWsEvent,
 } from "@/lib/propr/types";
-
-const MCP_STORAGE_KEY = "charterm:mt5-mcp-config";
-const LEGACY_MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
-const TG_STORAGE_KEY = "charterm:telegram-config";
-const LEGACY_TG_STORAGE_KEY = "chat-lab:telegram-config";
 
 const PROPR_MUTATION_EVENTS = new Set([
   "account.updated",
@@ -267,8 +262,6 @@ export function PortfolioMt5Provider({
   const lastHydratedSignatureRef = useRef<string>("");
 
   const { autoRefreshSec, setAutoRefreshSec: setStoredRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
-  const autoRefreshSecRef = useRef(autoRefreshSec);
-  autoRefreshSecRef.current = autoRefreshSec;
 
   const reloadJournal = useCallback(() => {
     setJournalEntries(getJournalEntries());
@@ -345,7 +338,7 @@ export function PortfolioMt5Provider({
   }, [fetchProprData]);
 
   // MT5 fetcher
-  const fetchMt5Data = useCallback(async (silent = false) => {
+  const fetchMt5Data = useCallback(async () => {
     const trackingMode = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
     ).mode;
@@ -356,45 +349,7 @@ export function PortfolioMt5Provider({
     if (mt5Busy.current) return;
     mt5Busy.current = true;
     try {
-      let endpoint = "http://127.0.0.1:22346/mcp";
-      let apiKey = "";
-      try {
-        const savedMcp = getMigratedLocalStorageItem(MCP_STORAGE_KEY, LEGACY_MCP_STORAGE_KEY);
-        if (savedMcp) {
-          const parsed = JSON.parse(savedMcp);
-          if (parsed.endpoint) endpoint = parsed.endpoint;
-          if (parsed.apiKey) apiKey = parsed.apiKey;
-        }
-      } catch {
-        // ignore storage parse error
-      }
-
-      let tgStr = "";
-      try {
-        const savedTg = getMigratedLocalStorageItem(TG_STORAGE_KEY, LEGACY_TG_STORAGE_KEY);
-        if (savedTg) tgStr = savedTg;
-      } catch {
-        // ignore storage error
-      }
-
-      const url = new URL("/api/mt5/account", window.location.href);
-      url.searchParams.set("mcpEndpoint", endpoint);
-      if (!silent) {
-        url.searchParams.set("autoRefreshSec", String(autoRefreshSecRef.current));
-        url.searchParams.set("forceDetect", "1");
-      }
-
-      const headers: Record<string, string> = {};
-      if (apiKey) headers["x-mcp-api-key"] = apiKey;
-      if (tgStr) headers["x-telegram-config"] = tgStr;
-
-      const reqStart = typeof performance !== "undefined" ? performance.now() : 0;
-      const res = await fetch(url.toString(), { headers });
-      const elapsed =
-        typeof performance !== "undefined"
-          ? Math.max(0, Math.round(performance.now() - reqStart))
-          : undefined;
-      const data = await res.json();
+      const { data, elapsed } = await fetchMt5Account();
       if (!isMt5Enabled()) return;
 
       nextMt5Probe.current = 0;
@@ -417,11 +372,12 @@ export function PortfolioMt5Provider({
         }
         const nextPositions = Array.isArray(data.positions) ? data.positions : [];
         const nextHistory = Array.isArray(data.history) ? data.history : [];
-        setMt5Account((prev) => (isSameAccount(prev, data.account) ? prev : data.account));
+        const nextAccount = data.account;
+        setMt5Account((prev) => (isSameAccount(prev, nextAccount) ? prev : nextAccount));
         setMt5Positions((prev) => (isSamePositions(prev, nextPositions) ? prev : nextPositions));
         setMt5History((prev) => (isSameHistory(prev, nextHistory) ? prev : nextHistory));
         if (typeof data.serverOffsetHours === "number" && Number.isFinite(data.serverOffsetHours)) {
-          setServerOffsetHours((prev) => (prev === data.serverOffsetHours ? prev : data.serverOffsetHours));
+          setServerOffsetHours(data.serverOffsetHours);
         }
         setMt5Connected((prev) => (prev === Boolean(data.connected) ? prev : Boolean(data.connected)));
         const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
@@ -499,7 +455,7 @@ export function PortfolioMt5Provider({
       const pollMt5 = trackingMode !== "propr" && (!silent || now >= nextMt5Probe.current);
       try {
         await Promise.all([
-          pollMt5 && fetchMt5Data(silent),
+          pollMt5 && fetchMt5Data(),
           (manual || pollPropr) && fetchProprData({ force: manual }),
         ]);
       } finally {
@@ -511,7 +467,6 @@ export function PortfolioMt5Provider({
 
   const setAutoRefreshSec = useCallback(
     (sec: number) => {
-      autoRefreshSecRef.current = sec;
       setStoredRefreshSec(sec);
       if (sec > 0) {
         void refresh(true);
@@ -581,7 +536,7 @@ export function PortfolioMt5Provider({
     if (isUsingDemo) return;
     if (mt5Enabled) {
       nextMt5Probe.current = 0;
-      if (enabled && mt5Checked && !mt5Connected) void fetchMt5Data(true);
+      if (enabled && mt5Checked && !mt5Connected) void fetchMt5Data();
     } else {
       setMt5Connected(false);
       setMt5Source("disconnected");

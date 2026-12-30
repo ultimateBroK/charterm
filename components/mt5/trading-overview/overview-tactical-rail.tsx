@@ -1,6 +1,7 @@
 "use client";
 
-import { formatCompactSignedUsd } from "@charterm/ui/format";
+import { overviewSessionName } from "@charterm/analytics";
+import { formatProfitFactor, formatCompactSignedUsd } from "@charterm/ui/format";
 
 import React, { useMemo } from "react";
 import {
@@ -39,25 +40,6 @@ const SESSION_META: Record<string, { code: string; color: ProgressColor }> = {
   Outside: { code: "OTH", color: "muted" },
 };
 
-function getLiveSessionKey(utcHour: number): "Asia" | "London" | "New York" | "Outside" {
-  if (utcHour < 7) return "Asia";
-  if (utcHour < 13) return "London";
-  if (utcHour < 22) return "New York";
-  return "Outside";
-}
-
-
-function formatProfitFactor(
-  pf: number | undefined,
-  trades: number,
-  wins: number,
-  losses: number,
-): string {
-  if (trades <= 0) return "—";
-  if ((losses === 0 && wins > 0) || (pf ?? 0) >= 99) return "∞";
-  return (pf ?? 0).toFixed(2);
-}
-
 export function OverviewTacticalRail({
   positions,
   biasReport,
@@ -68,7 +50,7 @@ export function OverviewTacticalRail({
   onOpenShadow,
   className,
 }: OverviewTacticalRailProps) {
-  const liveSessionName = getLiveSessionKey(new Date().getUTCHours());
+  const liveSessionName = overviewSessionName(new Date().getUTCHours());
 
   const sessionSummary = useMemo(() => {
     const ordered = [

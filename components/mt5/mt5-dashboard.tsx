@@ -1,7 +1,7 @@
 "use client";
 
 import { isMt5Enabled, useMt5Enabled } from "@/lib/mt5/enabled";
-import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
   RefreshCwIcon,
   ShieldCheckIcon,
@@ -48,15 +48,10 @@ import { Tabs } from "@/components/panelui/tabs";
 import { Usage } from "@/components/panelui/usage";
 import { IconMorph } from "@/components/ui/icon-morph";
 import { cn } from "@/lib/utils";
-import { getMigratedLocalStorageItem } from "@/lib/common/storage";
+import { fetchMt5Account } from "@/lib/mt5/account-client";
 import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
 import { buildProprRiskGuardConfig } from "@/lib/propr/mt5-adapter";
-
-const MCP_STORAGE_KEY = "charterm:mt5-mcp-config";
-const LEGACY_MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
-const TG_STORAGE_KEY = "charterm:telegram-config";
-const LEGACY_TG_STORAGE_KEY = "chat-lab:telegram-config";
 
 type DashboardTab =
   | "overview"
@@ -146,8 +141,6 @@ export function Mt5Dashboard({
     setAutoRefreshSec: setLocalAutoRefreshSec,
     refreshIntervalMs,
   } = useMt5AutoRefresh();
-  const autoRefreshSecRef = useRef(localAutoRefreshSec);
-  autoRefreshSecRef.current = localAutoRefreshSec;
 
   const [activeTab, setActiveTab] = useState<DashboardTab>(() => parseSubtab(searchParams));
   const [analyticsLens, setAnalyticsLens] = useState<AnalyticsLens>(() =>
@@ -206,39 +199,7 @@ export function Mt5Dashboard({
     if (!isMt5Enabled()) return;
     if (!silent) setLocalLoading(true);
     try {
-      let endpoint = "http://127.0.0.1:22346/mcp";
-      let apiKey = "";
-      try {
-        const savedMcp = getMigratedLocalStorageItem(MCP_STORAGE_KEY, LEGACY_MCP_STORAGE_KEY);
-        if (savedMcp) {
-          const parsed = JSON.parse(savedMcp);
-          if (parsed.endpoint) endpoint = parsed.endpoint;
-          if (parsed.apiKey) apiKey = parsed.apiKey;
-        }
-      } catch {
-        // ignore
-      }
-
-      let tgStr = "";
-      try {
-        const savedTg = getMigratedLocalStorageItem(TG_STORAGE_KEY, LEGACY_TG_STORAGE_KEY);
-        if (savedTg) tgStr = savedTg;
-      } catch {
-        // ignore
-      }
-
-      const url = new URL("/api/mt5/account", window.location.href);
-      url.searchParams.set("mcpEndpoint", endpoint);
-      if (!silent) {
-        url.searchParams.set("autoRefreshSec", String(autoRefreshSecRef.current));
-      }
-
-      const headers: Record<string, string> = {};
-      if (apiKey) headers["x-mcp-api-key"] = apiKey;
-      if (tgStr) headers["x-telegram-config"] = tgStr;
-
-      const res = await fetch(url.toString(), { headers });
-      const data = await res.json();
+      const { data } = await fetchMt5Account();
       if (!isMt5Enabled()) return;
 
       if (data.success && data.account) {
@@ -301,17 +262,14 @@ export function Mt5Dashboard({
     ? shared.isLiveConnected
     : source === "mt5-mcp" || source === "live";
 
-  const fallbackRisk = useMemo(
-    () => calculateRiskGuard(account, history, positions, undefined, locale),
-    [account, history, positions, locale],
+  const effectiveRisk = useMemo(
+    () => shared?.risk ?? calculateRiskGuard(account, history, positions, undefined, locale),
+    [shared?.risk, account, history, positions, locale],
   );
-  const effectiveRisk = shared?.risk ?? fallbackRisk;
-
-  const fallbackBiasReport = useMemo(
-    () => analyzeBehavioralBiases(history, {}),
-    [history],
+  const effectiveBiasReport = useMemo(
+    () => shared?.biasReport ?? analyzeBehavioralBiases(history, {}),
+    [shared?.biasReport, history],
   );
-  const effectiveBiasReport = shared?.biasReport ?? fallbackBiasReport;
 
   const propBufferVm = useMemo(
     () => derivePropBufferViewModel(effectiveRisk),
@@ -343,7 +301,6 @@ export function Mt5Dashboard({
     if (shared) {
       shared.setAutoRefreshSec(sec);
     } else {
-      autoRefreshSecRef.current = sec;
       setLocalAutoRefreshSec(sec);
       if (sec > 0) void loadLocalMt5Data(true);
     }
