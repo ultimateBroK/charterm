@@ -187,3 +187,19 @@ describe("Propr Read-Only HTTP Client", () => {
     expect(requests.some((r) => r.method === "PUT" && r.url.endsWith("/margin-config/cfg_btc"))).toBe(true);
   });
 });
+
+test("trading errors preserve the read client's error class and URL override", async () => {
+  const calls: string[] = [];
+  const trading = createProprTradingClient(TEST_CREDS, {
+    baseUrl: "https://example.test/v1///",
+    fetchImpl: (async (url) => {
+      calls.push(String(url));
+      return Response.json({ code: "busy", message: "Slow down" }, { status: 429 });
+    }) as typeof fetch,
+  });
+  const error = await trading.cancelOrder("test", "1").catch(err => err);
+  expect(error).toBeInstanceOf(ProprApiError);
+  expect(error.isRateLimited).toBe(true);
+  expect(error.code).toBe("busy");
+  expect(calls).toEqual(["https://example.test/v1/accounts/test/orders/1/cancel"]);
+});

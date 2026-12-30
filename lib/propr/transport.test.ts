@@ -108,6 +108,25 @@ describe("Propr Cloudflare-resilient transport", () => {
     });
   });
 
+  test("mutation requests are never replayed after an HTML 403", async () => {
+    let calls = 0;
+    const srv = createServer((_req, res) => {
+      calls++;
+      res.writeHead(403, { server: "cloudflare", "content-type": "text/html" });
+      res.end("<html><head><title>403 Forbidden</title></head></html>");
+    });
+    servers.push(srv);
+    await new Promise<void>(resolve => srv.listen(0, "127.0.0.1", resolve));
+    const address = srv.address();
+    if (!address || typeof address === "string") throw new Error("Missing local port");
+    for (const method of ["POST", "PUT"]) {
+      const response = await proprFetch(`http://127.0.0.1:${address.port}/orders`, { method, headers: {} });
+      expect(response.status).toBe(403);
+      await response.text();
+    }
+    expect(calls).toBe(2);
+  });
+
   test("proprFetch falls back to curl on Cloudflare 403 HTML and caches curl preference for host", async () => {
     let requestCount = 0;
     const srv = createServer((req, res) => {

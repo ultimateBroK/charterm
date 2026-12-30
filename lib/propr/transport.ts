@@ -206,7 +206,7 @@ export interface ProprFetchInit {
  * when Node/Bun `fetch` is blocked at the Cloudflare edge by TLS fingerprinting,
  * and retries transient idempotent GET/HEAD failures once with jitter.
  */
-async function executeSingleProprFetch(url: string, init: ProprFetchInit): Promise<Response> {
+async function executeSingleProprFetch(url: string, init: ProprFetchInit, canRetry: boolean): Promise<Response> {
   const hostKey = getHostKey(url);
   if (shouldPreferCurl(hostKey)) {
     return execCurlFetch(url, init);
@@ -219,7 +219,7 @@ async function executeSingleProprFetch(url: string, init: ProprFetchInit): Promi
     signal: AbortSignal.timeout(init.timeoutMs ?? DEFAULT_CURL_TIMEOUT_MS),
   });
 
-  if (res.status !== 403) {
+  if (!canRetry || res.status !== 403) {
     return res;
   }
 
@@ -281,15 +281,15 @@ export async function proprFetch(url: string, init: ProprFetchInit): Promise<Res
   const canRetry = method === "GET" || method === "HEAD";
 
   try {
-    const res = await executeSingleProprFetch(url, init);
+    const res = await executeSingleProprFetch(url, init, canRetry);
     if (canRetry && RETRYABLE_HTTP_STATUSES.has(res.status)) {
       await new Promise((r) => setTimeout(r, resolveRetryDelayMs(res)));
-      return executeSingleProprFetch(url, init);
+      return executeSingleProprFetch(url, init, canRetry);
     }
     return res;
   } catch (err) {
     if (!canRetry) throw err;
     await new Promise((r) => setTimeout(r, resolveRetryDelayMs()));
-    return executeSingleProprFetch(url, init);
+    return executeSingleProprFetch(url, init, canRetry);
   }
 }

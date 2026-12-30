@@ -1,10 +1,11 @@
 import {
   buildProprHeaders,
   ProprApiError,
+  parseProprResponse,
+  proprApiUrl,
   type ProprRequestOptions,
-} from "./client";
+} from "./http";
 import { generateUlid } from "./order-builder";
-import { resolveProprUrls } from "./runtime-config";
 import { proprFetch } from "./transport";
 import type {
   ProprCreateOrderInput,
@@ -16,49 +17,6 @@ import type {
 
 const DEFAULT_WRITE_TIMEOUT_MS = 10_000;
 
-function resolveBaseUrl(
-  creds: Pick<ProprCredentials, "env" | "baseUrl"> | null,
-  overrideBaseUrl?: string,
-): string {
-  if (overrideBaseUrl) return overrideBaseUrl.replace(/\/+$/, "");
-  if (creds) {
-    return resolveProprUrls(creds.env, { baseUrl: creds.baseUrl }).baseUrl;
-  }
-  return resolveProprUrls("live").baseUrl;
-}
-
-async function parseWriteResponse<T>(res: Response): Promise<T> {
-  const text = await res.text();
-  let parsed: unknown = null;
-  try {
-    parsed = text ? JSON.parse(text) : null;
-  } catch {
-    parsed = text;
-  }
-
-  if (!res.ok) {
-    const obj =
-      parsed && typeof parsed === "object"
-        ? (parsed as Record<string, unknown>)
-        : null;
-    const code =
-      typeof obj?.code === "number" || typeof obj?.code === "string"
-        ? obj.code
-        : null;
-    const message =
-      typeof obj?.message === "string" && obj.message
-        ? obj.message
-        : typeof obj?.error === "string" && obj.error
-          ? obj.error
-          : typeof parsed === "string" && parsed
-            ? parsed.slice(0, 240)
-            : res.statusText || `Propr API HTTP ${res.status}`;
-    throw new ProprApiError(res.status, message, code, parsed);
-  }
-
-  return parsed as T;
-}
-
 async function proprWriteRequest<T>(
   method: "GET" | "POST" | "PUT",
   apiPath: string,
@@ -66,9 +24,7 @@ async function proprWriteRequest<T>(
   body?: unknown,
   options?: ProprRequestOptions,
 ): Promise<T> {
-  const baseUrl = resolveBaseUrl(creds, options?.baseUrl);
-  const normalizedPath = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
-  const url = `${baseUrl}${normalizedPath}`;
+  const url = proprApiUrl(apiPath, creds, options?.baseUrl);
   const timeoutMs = options?.timeoutMs ?? DEFAULT_WRITE_TIMEOUT_MS;
 
   const headers: Record<string, string> = {
@@ -83,7 +39,7 @@ async function proprWriteRequest<T>(
     timeoutMs,
     fetchImpl: options?.fetchImpl,
   });
-  return parseWriteResponse<T>(res);
+  return parseProprResponse<T>(res);
 }
 
 /**
