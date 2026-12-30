@@ -48,7 +48,7 @@ import type {
   ProprPortfolioSnapshot,
 } from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
-import { SETTINGS_OPTION, SETTINGS_SECTION } from "../settings-styles";
+import { SETTINGS_OPTION, SETTINGS_SECTION, SETTINGS_WELL } from "../settings-styles";
 import { FROSTED_PANEL_CHIP } from "@/components/panelui/frosted-surface";
 
 const FEED_STATUS_LABELS = {
@@ -227,19 +227,19 @@ export function DeskDisplayDeck({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 sm:space-y-4">
       {/* 1. Price Data Source Selector */}
       <section
         data-setting-section="desk-datasource"
         className={cn(
           "space-y-3",
           SETTINGS_SECTION,
-          highlightedSection === "desk-datasource" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+          highlightedSection === "desk-datasource" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h3 className="text-sm font-semibold">
+            <h3 className="text-sm font-semibold text-foreground">
               {isVi ? "Nguồn giá" : "Price source"}
             </h3>
           </div>
@@ -261,13 +261,13 @@ export function DeskDisplayDeck({
                   aria-checked={active}
                   onClick={() => void handleSelectDataSource(opt.id)}
                   className={cn(
-                    "flex flex-col items-stretch justify-start gap-1.5 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex flex-col items-stretch justify-start gap-1.5 p-3 text-left cursor-pointer touch-manipulation outline-none",
                     SETTINGS_OPTION,
                   )}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-semibold text-foreground">{opt.title}</span>
-                    {active && <CheckIcon className="size-3.5 shrink-0" />}
+                    {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
                   </div>
                   <p className="text-caption text-muted-foreground leading-snug">
                     {isVi ? opt.descVi : opt.descEn}
@@ -278,8 +278,8 @@ export function DeskDisplayDeck({
           </div>
         </div>
 
-        {/* Live Feed Status & Diagnostics (moved off StatusBar & chart canvas) */}
-        <div className="rounded-lg bg-muted/50 p-3">
+        {/* Live Feed Status & Diagnostics (recessed instrument well) */}
+        <div className={cn("p-3 sm:px-3.5", SETTINGS_WELL)}>
           {dataQuality ? (() => {
             const isFeedLive = dataQuality.status === "LIVE";
             const isFeedWarn =
@@ -314,8 +314,8 @@ export function DeskDisplayDeck({
                   </span>
                   <span className="font-mono text-caption text-foreground">{shortSource} / {dataQuality.symbol}</span>
                 </div>
-                <div className="grid grid-cols-2 @md:grid-cols-4 gap-3 text-caption font-mono tabular-nums">
-                <div>
+                <div className="grid grid-cols-2 @md:grid-cols-4 gap-y-2.5 gap-x-3 @md:gap-x-0 @md:divide-x @md:divide-border-subtle text-caption font-mono tabular-nums">
+                <div className="@md:pr-3">
                   <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Chênh broker (Δ)" : "Broker Δ (vs MT5)"}
                   </div>
@@ -323,7 +323,7 @@ export function DeskDisplayDeck({
                     {deltaText ?? "—"}
                   </div>
                 </div>
-                <div>
+                <div className="@md:px-3">
                   <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Độ trễ tick" : "Tick age"}
                   </div>
@@ -334,7 +334,7 @@ export function DeskDisplayDeck({
                     </span>
                   </div>
                 </div>
-                <div>
+                <div className="@md:px-3">
                   <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Trễ UI" : "UI lag"}
                   </div>
@@ -344,7 +344,7 @@ export function DeskDisplayDeck({
                       : "—"}
                   </div>
                 </div>
-                <div>
+                <div className="@md:pl-3">
                   <div className="font-sans text-micro text-muted-foreground">
                     {isVi ? "Lịch sử nến" : "Candles"}
                   </div>
@@ -372,7 +372,7 @@ export function DeskDisplayDeck({
         className={cn(
           "space-y-3",
           SETTINGS_SECTION,
-          highlightedSection === "desk-account" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+          highlightedSection === "desk-account" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -413,7 +413,7 @@ export function DeskDisplayDeck({
               aria-checked={trackingAccount.mode === "auto"}
               onClick={() => handleSelectTrackingAccount({ mode: "auto", proprAccountId: trackingAccount.proprAccountId })}
               className={cn(
-                "flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex items-start justify-between gap-2 p-3 text-left cursor-pointer touch-manipulation outline-none",
                 SETTINGS_OPTION,
               )}
             >
@@ -430,7 +430,7 @@ export function DeskDisplayDeck({
                 </p>
               </div>
               {trackingAccount.mode === "auto" && (
-                <CheckIcon className="size-3.5 shrink-0 mt-0.5" />
+                <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-primary" />
               )}
             </button>
 
@@ -441,7 +441,7 @@ export function DeskDisplayDeck({
               aria-checked={trackingAccount.mode === "mt5"}
               onClick={() => handleSelectTrackingAccount({ mode: "mt5", proprAccountId: trackingAccount.proprAccountId })}
               className={cn(
-                "flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex items-start justify-between gap-2 p-3 text-left cursor-pointer touch-manipulation outline-none",
                 SETTINGS_OPTION,
               )}
             >
@@ -459,14 +459,14 @@ export function DeskDisplayDeck({
                 </div>
                 <p className="text-caption text-muted-foreground [overflow-wrap:anywhere]">
                   {discovered.mt5Account
-                    ? `#${discovered.mt5Account.login}, $${discovered.mt5Account.balance.toFixed(2)}, ${discovered.mt5Account.broker}`
+                    ? `#${discovered.mt5Account.login}, $${discovered.mt5Account.balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, ${discovered.mt5Account.broker}`
                     : isVi
                       ? "Chưa kết nối MT5 trên máy này"
                       : "No local MT5 connection"}
                 </p>
               </div>
               {trackingAccount.mode === "mt5" && (
-                <CheckIcon className="size-3.5 shrink-0 mt-0.5" />
+                <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-primary" />
               )}
             </button>
 
@@ -494,7 +494,7 @@ export function DeskDisplayDeck({
                     })
                   }
                   className={cn(
-                    "flex items-start justify-between gap-2 rounded-lg border p-3 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex items-start justify-between gap-2 p-3 text-left cursor-pointer touch-manipulation outline-none",
                     SETTINGS_OPTION,
                   )}
                 >
@@ -514,10 +514,10 @@ export function DeskDisplayDeck({
                       </Badge>
                     </div>
                     <p className="font-mono text-micro text-muted-foreground [overflow-wrap:anywhere]">
-                      ${acc.balance.toFixed(2)} {safeCurrency}, DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
+                      ${acc.balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {safeCurrency} · DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
                     </p>
                   </div>
-                  {isSelected && <CheckIcon className="size-3.5 shrink-0 mt-0.5" />}
+                  {isSelected && <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-primary" />}
                 </button>
               );
             })}
@@ -528,10 +528,12 @@ export function DeskDisplayDeck({
               {isVi ? "Không có tài khoản Propr Challenge hoặc Funded đang hoạt động." : "No active Propr Challenge or Funded accounts."}
             </p>
           )}
-          <ProprConfigSection
-            configStatus={discovered.proprConfigStatus}
-            onSave={handleSaveProprConfig}
-          />
+          <div className="border-t border-border-subtle pt-3 mt-1">
+            <ProprConfigSection
+              configStatus={discovered.proprConfigStatus}
+              onSave={handleSaveProprConfig}
+            />
+          </div>
         </div>
       </section>
 
@@ -541,7 +543,7 @@ export function DeskDisplayDeck({
         className={cn(
           "space-y-3",
           SETTINGS_SECTION,
-          highlightedSection === "desk-appearance" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+          highlightedSection === "desk-appearance" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
         <h3 className="text-sm font-semibold text-foreground">{t.settings.appearance}</h3>
@@ -563,10 +565,18 @@ export function DeskDisplayDeck({
                 <ChoiceCards.Item
                   key={theme}
                   value={theme}
-                  className="rounded-lg shadow-none dark:shadow-none data-checked:outline-none data-checked:bg-muted/60 dark:data-checked:bg-muted/60"
+                  className={cn(
+                    "rounded-xl border shadow-none dark:shadow-none data-checked:outline-none p-2 transition-[border-color,background-color] duration-150",
+                    currentTheme === theme
+                      ? "border-primary/55 bg-primary/[0.07] dark:bg-primary/[0.09]"
+                      : "border-border-subtle bg-card/45 hover:border-border dark:bg-foreground/[0.02] dark:hover:bg-foreground/[0.05]",
+                  )}
                   onClick={(event) => { lastThemePointerEventRef.current = event; }}
                 >
-                  <ChoiceCards.Media className="h-16 rounded-md group-data-checked/choice:[&>*]:scale-100 [&>*]:transition-none" style={{ backgroundColor: colors.background }}>
+                  <ChoiceCards.Media
+                    className="h-16 rounded-lg ring-1 ring-inset ring-border group-data-checked/choice:[&>*]:scale-100 [&>*]:transition-none"
+                    style={{ backgroundColor: theme === "light" ? "#EDF1F5" : colors.background }}
+                  >
                     <svg aria-hidden="true" viewBox="0 0 216 56" preserveAspectRatio="none" className="size-full">
                       {[14, 28, 42].map((y) => (
                         <path key={y} d={`M0 ${y}h216`} stroke={theme === "dark" ? "white" : "black"} opacity=".1" />
@@ -585,8 +595,8 @@ export function DeskDisplayDeck({
                       })}
                     </svg>
                   </ChoiceCards.Media>
-                  <ChoiceCards.Label className="whitespace-normal text-caption leading-snug">
-                    {theme === "dark" ? "AMOLED Obsidian" : isVi ? "Bone Paper sáng" : "Bone Paper Light"}
+                  <ChoiceCards.Label className="mt-1.5 flex items-center justify-between gap-2 whitespace-normal text-caption font-medium leading-snug">
+                    <span>{theme === "dark" ? "AMOLED Obsidian" : isVi ? "Bone Paper sáng" : "Bone Paper Light"}</span>
                   </ChoiceCards.Label>
                 </ChoiceCards.Item>
               );
@@ -601,7 +611,7 @@ export function DeskDisplayDeck({
         className={cn(
           "space-y-3",
           SETTINGS_SECTION,
-          highlightedSection === "desk-text-scale" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+          highlightedSection === "desk-text-scale" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
         <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -641,13 +651,13 @@ export function DeskDisplayDeck({
       </section>
 
       {/* 4. Language & Live Clock Row */}
-      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-5 border-b border-border pb-5 [&>section]:border-b-0 [&>section]:pb-0">
+      <div className="grid grid-cols-1 @xl:grid-cols-2 gap-3.5 sm:gap-4">
         <section
           data-setting-section="desk-language"
           className={cn(
             "space-y-3",
             SETTINGS_SECTION,
-            highlightedSection === "desk-language" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+            highlightedSection === "desk-language" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
           )}
         >
           <div>
@@ -680,7 +690,7 @@ export function DeskDisplayDeck({
                       })
                     }
                     className={cn(
-                      "flex min-h-[44px] sm:min-h-[40px] items-center justify-between gap-1 rounded-lg border px-2 py-2 text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "flex min-h-[44px] sm:min-h-[40px] items-center justify-between gap-1.5 px-3 py-2 text-left cursor-pointer touch-manipulation outline-none",
                       SETTINGS_OPTION,
                     )}
                   >
@@ -688,11 +698,11 @@ export function DeskDisplayDeck({
                       <span className="block text-xs font-semibold">
                         {LOCALE_LABEL[loc]}
                       </span>
-                      <span className="font-mono text-micro uppercase opacity-70">
+                      <span className="font-mono text-micro uppercase text-muted-foreground">
                         {loc}
                       </span>
                     </div>
-                    {active && <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />}
+                    {active && <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -705,7 +715,7 @@ export function DeskDisplayDeck({
           className={cn(
             "flex flex-col gap-3",
             SETTINGS_SECTION,
-            highlightedSection === "desk-clock" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+            highlightedSection === "desk-clock" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
           )}
         >
           <div className="flex items-center justify-between gap-2">
@@ -726,7 +736,7 @@ export function DeskDisplayDeck({
         data-setting-section="desk-pwa"
         className={cn(
           SETTINGS_SECTION,
-          highlightedSection === "desk-pwa" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+          highlightedSection === "desk-pwa" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
         <InstallAppSection />
@@ -737,7 +747,7 @@ export function DeskDisplayDeck({
         data-setting-section="desk-tools"
         className={cn(
           SETTINGS_SECTION,
-          highlightedSection === "desk-tools" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-4 ring-offset-background",
+          highlightedSection === "desk-tools" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
         <div>

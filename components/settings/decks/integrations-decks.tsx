@@ -7,6 +7,7 @@ import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { ProprConfigSection } from "@/components/propr/propr-config-dialog";
 import type { ProprConfigStatus, ProprEnvironment } from "@/lib/propr/types";
 import { cn } from "@/lib/utils";
+import { SETTINGS_SECTION } from "../settings-styles";
 
 const integrationPanel =
   "rounded-none border-0 bg-transparent shadow-none dark:bg-transparent dark:shadow-none [&>div]:px-0 [&>div:first-child]:pt-0";
@@ -55,18 +56,18 @@ export function Mt5BridgeDeck({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5 sm:space-y-4">
       <div
         data-setting-section="mt5-mcp"
         className={cn(
-          "rounded-2xl transition-shadow",
+          SETTINGS_SECTION,
           highlightedSection === "mt5-mcp" && "ring-2 ring-primary/60",
         )}
       >
         <McpConfigPanel className={integrationPanel} />
       </div>
 
-      <section className="border-t border-border pt-3">
+      <section className={SETTINGS_SECTION}>
         <ProprConfigSection configStatus={proprConfig} onSave={handleSavePropr} />
       </section>
     </div>
@@ -84,7 +85,7 @@ export function TelegramBotDeck({
     <div
       data-setting-section="telegram-bot"
       className={cn(
-        "rounded-2xl transition-shadow",
+        SETTINGS_SECTION,
         highlightedSection === "telegram-bot" && "ring-2 ring-primary/60",
       )}
     >

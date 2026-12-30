@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Dialog } from "@/components/panelui/dialog";
 import {
-  FROSTED_PANEL_CHROME,
   FROSTED_WINDOW_SURFACE,
 } from "@/components/panelui/frosted-surface";
 import { ScrollArea } from "@/components/panelui/scroll-area";
@@ -12,7 +11,7 @@ import { Sheet } from "@/components/panelui/sheet";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
-import { SETTINGS_DRAWER } from "@/components/settings/settings-styles";
+import { SETTINGS_CHROME, SETTINGS_DRAWER } from "@/components/settings/settings-styles";
 import {
   resolveInitialDeck,
   type SettingsDeckId,
@@ -155,7 +154,7 @@ export function SettingsShell({
       {showBottomGrabber && (
         <div
           aria-hidden="true"
-          className={cn("flex shrink-0 justify-center pt-2 pb-1", FROSTED_PANEL_CHROME)}
+          className={cn("flex shrink-0 justify-center pt-2 pb-1", SETTINGS_CHROME)}
         >
           <span className="h-1 w-10 rounded-full bg-muted-foreground/35" />
         </div>

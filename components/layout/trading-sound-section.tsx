@@ -51,7 +51,7 @@ import {
   type TtsPlaybackStatus,
 } from "@/lib/audio/trading-sound";
 import { cn } from "@/lib/utils";
-import { SETTINGS_OPTION, SETTINGS_SEGMENT } from "@/components/settings/settings-styles";
+import { SETTINGS_OPTION, SETTINGS_SECTION, SETTINGS_SEGMENT } from "@/components/settings/settings-styles";
 import {
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
@@ -420,8 +420,8 @@ export function TradingSoundSection({
 
       {/* Main Audio Console Body */}
       <AudioConsoleCard enabled={sound.enabled}>
-        {/* 1. Platform Sound Pack Grid (7 packs) */}
-        <div className="space-y-2">
+        {/* 1. Platform Sound Pack Grid (7 packs) + Volume */}
+        <div className={cn("space-y-3", SETTINGS_SECTION)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Label className="w-auto text-xs font-semibold text-foreground">
               {isVi ? "Gói âm thanh" : "Sound pack"}
@@ -484,7 +484,7 @@ export function TradingSoundSection({
                   disabled={!sound.enabled}
                   onClick={() => handleSelectPack(packMeta.id)}
                   className={cn(
-                    "flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg border px-3 py-2 text-left transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-3 py-2 text-left touch-manipulation cursor-pointer outline-none",
                     SETTINGS_OPTION,
                   )}
                 >
@@ -502,28 +502,30 @@ export function TradingSoundSection({
           <p className="text-micro text-muted-foreground leading-snug">
             {isVi ? activePackMeta.descVi : activePackMeta.descEn}
           </p>
+
+          {/* 2. Volume Slider */}
+          <div className="border-t border-border-subtle pt-3">
+            <Slider
+              variant="fill"
+              size="md"
+              color="primary"
+              value={volumePct}
+              min={0}
+              max={100}
+              step={5}
+              disabled={!sound.enabled}
+              label={isVi ? "Âm lượng" : "Volume"}
+              format={(v) => `${v}%`}
+              onValueChange={(val) => {
+                const next = Array.isArray(val) ? (val[0] ?? 0) : val;
+                updateSound({ volume: next / 100 });
+              }}
+            />
+          </div>
         </div>
 
-        {/* 2. Volume Slider */}
-        <Slider
-          variant="fill"
-          size="md"
-          color="primary"
-          value={volumePct}
-          min={0}
-          max={100}
-          step={5}
-          disabled={!sound.enabled}
-          label={isVi ? "Âm lượng" : "Volume"}
-          format={(v) => `${v}%`}
-          onValueChange={(val) => {
-            const next = Array.isArray(val) ? (val[0] ?? 0) : val;
-            updateSound({ volume: next / 100 });
-          }}
-        />
-
         {/* 3. Voice Synthesis Rack (container-responsive, zero overflow at 320px+) */}
-        <div className="border-t border-border pt-4 space-y-3 min-w-0">
+        <div className={cn("space-y-3 min-w-0", SETTINGS_SECTION)}>
           {sound.pack !== "voice" && (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -895,7 +897,7 @@ export function TradingSoundSection({
         </div>
 
         {/* 4. Collapsible 8 Per-Event Toggles */}
-        <div className="border-t border-border-subtle pt-3 space-y-2">
+        <div className={cn("space-y-2", SETTINGS_SECTION)}>
           <button
             type="button"
             onClick={() => setEventsExpanded((v) => !v)}
@@ -953,7 +955,7 @@ export function TradingSoundSection({
         </div>
 
         {/* 5. Collapsible Native Platform WAV Importer */}
-        <div className="border-t border-border-subtle pt-3 space-y-2">
+        <div className={cn("space-y-2", SETTINGS_SECTION)}>
           <button
             type="button"
             onClick={() => setImportExpanded((v) => !v)}

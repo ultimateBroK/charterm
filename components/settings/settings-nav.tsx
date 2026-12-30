@@ -18,7 +18,7 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
-import { FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
+import { SETTINGS_CHROME, SETTINGS_NAV_ACTIVE } from "./settings-styles";
 import type { SettingsDeckId } from "./settings-types";
 
 export type DeckNavItem = {
@@ -111,8 +111,8 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
       className={cn(
-        "hidden lg:flex w-[13rem] overflow-y-auto shrink-0 flex-col justify-between border-r border-border/80 p-2.5",
-        FROSTED_PANEL_CHROME,
+        "hidden lg:flex w-[13.5rem] overflow-y-auto shrink-0 flex-col justify-between border-r border-border-subtle p-3",
+        SETTINGS_CHROME,
       )}
     >
       <div className="space-y-1">
@@ -126,20 +126,30 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
               onClick={() => onSelect(item.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group relative w-full flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer outline-none",
+                "group relative w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,color,box-shadow] duration-150 cursor-pointer outline-none",
                 "focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "border-transparent bg-muted text-foreground"
+                  ? SETTINGS_NAV_ACTIVE
                   : "border-transparent text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
               )}
             >
-              <Icon className={cn("size-4 shrink-0", active )} aria-hidden />
+              <Icon
+                className={cn("size-4 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")}
+                aria-hidden
+              />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center justify-between gap-1.5">
                   <span className="text-xs font-semibold truncate">
                     {isVi ? item.labelVi : item.labelEn}
                   </span>
-                  <kbd className="font-mono text-micro text-muted-foreground">
+                  <kbd
+                    className={cn(
+                      "inline-flex size-4 shrink-0 items-center justify-center rounded font-mono text-micro transition-colors",
+                      active
+                        ? "bg-primary/15 text-primary"
+                        : "text-muted-foreground/80",
+                    )}
+                  >
                     {item.shortcut}
                   </kbd>
                 </div>
@@ -153,18 +163,18 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
       </div>
 
       {/* Keyboard cheat footer */}
-      <div className="mt-3 border-t border-border px-2 pt-3 text-micro text-muted-foreground space-y-1.5">
+      <div className="mt-4 border-t border-border-subtle px-2 pt-3 text-micro text-muted-foreground space-y-2">
         <div className="flex items-center justify-between">
           <span>{isVi ? "Mở nhanh" : "Toggle"}</span>
-          <kbd className="font-mono text-foreground/80">Ctrl + ,</kbd>
+          <kbd className="rounded border border-border-subtle bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-foreground/85">Ctrl + ,</kbd>
         </div>
         <div className="flex items-center justify-between">
           <span>{isVi ? "Tìm kiếm" : "Search"}</span>
-          <kbd className="font-mono text-foreground/80">/</kbd>
+          <kbd className="rounded border border-border-subtle bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-foreground/85">/</kbd>
         </div>
         <div className="flex items-center justify-between">
           <span>{isVi ? "Chuyển mục" : "Switch section"}</span>
-          <kbd className="font-mono text-foreground/80">1 - 5</kbd>
+          <kbd className="rounded border border-border-subtle bg-foreground/[0.04] px-1.5 py-0.5 font-mono text-foreground/85">1 - 5</kbd>
         </div>
       </div>
     </nav>
@@ -180,8 +190,8 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
       className={cn(
-        "hidden sm:grid sm:grid-cols-5 lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border/80 px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        FROSTED_PANEL_CHROME,
+        "hidden sm:grid sm:grid-cols-5 lg:hidden shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border-subtle px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        SETTINGS_CHROME,
       )}
     >
       {items.map((item) => {
@@ -194,10 +204,10 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
             onClick={() => onSelect(item.id)}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex items-center justify-center gap-2 rounded-md border px-1 py-2 text-caption font-medium transition-colors cursor-pointer min-h-[38px] touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex items-center justify-center gap-2 rounded-lg border px-2 py-2 text-caption font-medium transition-colors cursor-pointer min-h-[38px] touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active
-                ? "border-transparent bg-muted text-foreground"
-                : "border-transparent text-muted-foreground hover:bg-muted/60",
+                ? SETTINGS_NAV_ACTIVE
+                : "border-transparent text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
             )}
           >
             <Icon
@@ -222,8 +232,8 @@ export function SettingsMobileDock({ items, activeDeck, onSelect }: NavProps) {
     <nav
       aria-label={isVi ? "Danh mục cài đặt" : "Settings categories"}
       className={cn(
-        "sm:hidden shrink-0 border-t border-border/80 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]",
-        FROSTED_PANEL_CHROME,
+        "sm:hidden shrink-0 border-t border-border-subtle px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]",
+        SETTINGS_CHROME,
       )}
     >
       <div className="grid grid-cols-5 gap-1">
@@ -237,10 +247,10 @@ export function SettingsMobileDock({ items, activeDeck, onSelect }: NavProps) {
               onClick={() => onSelect(item.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-micro font-medium transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-micro font-medium transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-muted text-primary"
-                  : "text-muted-foreground active:bg-muted/60",
+                  ? "border-border bg-card/85 text-primary dark:bg-foreground/[0.09]"
+                  : "border-transparent text-muted-foreground active:bg-foreground/[0.05]",
               )}
             >
               <Icon className="size-4" aria-hidden />

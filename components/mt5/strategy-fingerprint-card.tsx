@@ -959,16 +959,10 @@ export function StrategyFingerprintCard({
                   className={cn(
                     "relative w-full text-left py-2.5 px-2.5 rounded-lg transition-colors flex flex-col gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
                     isSelected
-                      ? "bg-primary/[0.08]"
+                      ? "bg-primary/[0.08] ring-1 ring-inset ring-primary/35"
                       : "hover:bg-muted/25",
                   )}
                 >
-                  {isSelected && (
-                    <span
-                      className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-primary"
-                      aria-hidden="true"
-                    />
-                  )}
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex items-center gap-2">
                       <span className="text-caption font-semibold text-foreground truncate">

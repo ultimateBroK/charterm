@@ -13,10 +13,8 @@ import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { Label } from "@/components/panelui/label";
 import { Switch } from "@/components/panelui/switch";
-import {
-  FROSTED_PANEL_SUBCARD,
-} from "@/components/panelui/frosted-surface";
 import { cn } from "@/lib/utils";
+import { SETTINGS_SECTION, SETTINGS_WELL } from "../settings-styles";
 
 export function AudioMasterCard({
   id,
@@ -35,7 +33,7 @@ export function AudioMasterCard({
 }) {
   return (
     <div
-      className="flex items-center justify-between gap-3 border-b border-border pb-4"
+      className={cn("flex items-center justify-between gap-3", SETTINGS_SECTION)}
     >
       <div className="flex items-center gap-2.5 min-w-0">
         {audible ? (
@@ -72,7 +70,7 @@ export function AudioConsoleCard({
   return (
     <div
       className={cn(
-        "space-y-4 transition-opacity min-w-0",
+        "space-y-3.5 sm:space-y-4 transition-opacity min-w-0",
         !enabled && "opacity-55",
         className,
       )}
@@ -128,8 +126,8 @@ export function AudioEventRow({
   return (
     <div
       className={cn(
-        "grid @md:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-3 py-2",
-        FROSTED_PANEL_SUBCARD,
+        "grid @md:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2",
+        SETTINGS_WELL,
       )}
     >
       <div className="min-w-0 [overflow-wrap:anywhere]">

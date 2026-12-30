@@ -24,10 +24,9 @@ import { stopAllTradingSounds, unlockTradingAudio } from "@/lib/audio/trading-so
 import { cn } from "@/lib/utils";
 import {
   FROSTED_PANEL_CHIP,
-  FROSTED_PANEL_CHROME,
-  FROSTED_PANEL_SUBCARD,
   FROSTED_POPOVER_SURFACE,
 } from "@/components/panelui/frosted-surface";
+import { SETTINGS_CHROME, SETTINGS_WELL } from "./settings-styles";
 import {
   searchSettingsIndex,
   type SettingsDeckId,
@@ -119,19 +118,22 @@ export function SettingsHeader({
   return (
     <header
       className={cn(
-        "relative z-20 shrink-0 border-b border-border/80 px-3.5 py-2 sm:px-4 sm:py-2.5",
-        FROSTED_PANEL_CHROME,
+        "relative z-20 shrink-0 border-b border-border-subtle px-4 py-2.5 sm:px-5 lg:px-0 lg:py-2.5",
+        SETTINGS_CHROME,
       )}
     >
-      <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3">
-        <h2 className="text-base font-semibold text-foreground md:w-36">
-          {isVi ? "Cài đặt" : "Settings"}
-        </h2>
-        {/* Center: Instant Search Bar (inline on md+, full-width row 2 on < md) */}
-        <div className="relative order-3 md:order-2 w-full md:flex-1 md:max-w-[380px] min-w-0">
+      <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 md:gap-3 lg:gap-0">
+        <div className="flex items-center lg:w-[13.5rem] lg:shrink-0 lg:px-5">
+          <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
+            {isVi ? "Cài đặt" : "Settings"}
+          </h2>
+        </div>
+        {/* Center: Instant Search Bar aligned flush with the content column on desktop */}
+        <div className="relative order-3 md:order-2 w-full md:flex-1 lg:px-6 min-w-0">
+          <div className="max-w-[460px] lg:mx-auto lg:max-w-[940px]">
           <Input.Group
             size={isMobile ? "md" : "sm"}
-            className={cn("rounded-lg", FROSTED_PANEL_SUBCARD)}
+            className={cn("rounded-xl max-w-[420px]", SETTINGS_WELL)}
           >
             <Input.Addon align="start">
               <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -185,7 +187,7 @@ export function SettingsHeader({
                   <XIcon className="size-3.5" aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="hidden sm:inline-flex items-center font-mono text-micro text-muted-foreground">
+                <kbd className="hidden sm:inline-flex h-5 min-w-5 items-center justify-center rounded border border-border-subtle bg-foreground/[0.04] px-1 font-mono text-micro text-muted-foreground">
                   /
                 </kbd>
               )}
@@ -199,9 +201,8 @@ export function SettingsHeader({
               role="listbox"
               aria-label={isVi ? "Kết quả tìm kiếm cài đặt" : "Settings search results"}
               className={cn(
-                "absolute inset-x-0 top-full mt-1.5 z-40 max-h-[min(18rem,55dvh)] overflow-y-auto rounded-lg p-1.5 origin-top animate-[charterm-panel-enter_150ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+                "absolute left-0 top-full mt-1.5 z-40 w-full max-w-[420px] max-h-[min(18rem,55dvh)] overflow-y-auto rounded-xl p-1.5 origin-top animate-[charterm-panel-enter_150ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
                 FROSTED_POPOVER_SURFACE,
-                "bg-popover dark:bg-popover shadow-none",
               )}
             >
               {results.length === 0 ? (
@@ -256,9 +257,10 @@ export function SettingsHeader({
               )}
             </div>
           )}
+          </div>
         </div>
 
-        <div className="order-2 md:order-3 flex items-center justify-end gap-1 shrink-0 md:w-36">
+        <div className="order-2 md:order-3 flex items-center justify-end gap-1.5 shrink-0 lg:pe-4">
           <Button
             type="button"
             variant="ghost"
