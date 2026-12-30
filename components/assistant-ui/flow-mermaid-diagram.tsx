@@ -138,7 +138,7 @@ const CustomMermaidNode: FC<NodeProps<MermaidFlowNode>> = memo(
             <polygon points="50,0 100,50 50,100 0,50" />
           </svg>
           <div className="relative z-10 flex flex-col items-center justify-center px-4 py-2 text-center">
-            <HelpCircle className="text-warn mb-1 size-3.5 opacity-80" />
+            <HelpCircle className="mb-1 size-3.5 opacity-80" />
             <div className="text-card-foreground font-sans text-xs font-semibold whitespace-pre-wrap">
               {label}
             </div>

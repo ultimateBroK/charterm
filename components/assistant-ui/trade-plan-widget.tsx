@@ -272,7 +272,7 @@ function ScenarioCard({
                 aria-label={isVi ? `Chép giá Entry ${entryText}` : `Copy entry price ${entryText}`}
                 className="size-5 rounded text-muted-foreground hover:text-foreground"
               >
-                {copied ? <CheckIcon className="size-3 text-bull" /> : <CopyIcon className="size-3" />}
+                {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
               </Button>
             ) : null}
           </dd>

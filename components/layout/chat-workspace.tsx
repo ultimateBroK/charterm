@@ -556,7 +556,7 @@ const CollapsedRailNewChat: FC = () => {
       title={t.chat.newChat}
       className="hidden size-7 rounded-md md:flex p-0 justify-center"
     >
-      <PlusIcon className="size-3.5 shrink-0 text-primary" />
+      <PlusIcon className="size-3.5 shrink-0" />
       <span className="sr-only">{t.chat.newChat}</span>
     </ThreadListNew>
   );
@@ -879,7 +879,7 @@ function ChatInner({
           title={t.chat.newChat}
           className="size-9 rounded-md p-0 justify-center"
         >
-          <PlusIcon className="size-3.5 shrink-0 text-primary" />
+          <PlusIcon className="size-3.5 shrink-0" />
           <span className="sr-only">{t.chat.newChat}</span>
         </ThreadListNew>
       </div>

@@ -555,7 +555,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
             isRevealed ? "pointer-events-none" : "pointer-events-auto",
           )}
         >
-          <ActiveIcon className="size-3 text-primary shrink-0" aria-hidden="true" />
+          <ActiveIcon className="size-3 shrink-0" aria-hidden="true" />
           <span className="inline-flex items-center gap-1" aria-hidden="true">
             {SHELL_HUBS.map((hub) => {
               const isCurrent = hub.key === activeHubMeta.hub.key;

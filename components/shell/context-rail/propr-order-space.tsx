@@ -1106,7 +1106,7 @@ export const ProprOrderSpace = memo(function ProprOrderSpace(props: ProprOrderSp
           <CollapsibleContent open={orderKind === "chase"} keepMountedAfterOpen fast className="shrink-0">
             <div className="flex items-center justify-between px-0.5 text-micro leading-4">
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <ZapIcon className="size-3.5 text-warn" />
+                <ZapIcon className="size-3.5" />
                 <span>Chase Price ({isBuy ? "Bid" : "Ask"})</span>
               </span>
               <span className="font-sans font-semibold tabular-nums lining-nums text-foreground">

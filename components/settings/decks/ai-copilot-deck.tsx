@@ -223,7 +223,7 @@ export function AiCopilotDeck({
                       <span className="text-micro text-muted-foreground">{isVi ? "Đã lưu khóa" : "Key saved"}</span>
                     )}
                   </span>
-                  {active && <CheckIcon className="size-4 shrink-0 text-primary" aria-hidden />}
+                  {active && <CheckIcon className="size-4 shrink-0" aria-hidden />}
                 </button>
               );
             })}
@@ -346,7 +346,7 @@ export function AiCopilotDeck({
                                 Vision
                               </span>
                             )}
-                            {active && <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />}
+                            {active && <CheckIcon className="size-3.5" aria-hidden="true" />}
                           </div>
                         </button>
                       );
@@ -406,7 +406,7 @@ export function AiCopilotDeck({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <KeyIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
+            <KeyIcon className="size-4 shrink-0" aria-hidden="true" />
             <Label htmlFor="settings-api-key-input" className="text-xs font-semibold">
               {provider?.label ?? settings.provider} API Key
             </Label>

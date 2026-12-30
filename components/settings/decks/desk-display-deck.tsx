@@ -267,7 +267,7 @@ export function DeskDisplayDeck({
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-semibold text-foreground">{opt.title}</span>
-                    {active && <CheckIcon className="size-3.5 text-primary shrink-0" />}
+                    {active && <CheckIcon className="size-3.5 shrink-0" />}
                   </div>
                   <p className="text-caption text-muted-foreground leading-snug">
                     {isVi ? opt.descVi : opt.descEn}
@@ -430,7 +430,7 @@ export function DeskDisplayDeck({
                 </p>
               </div>
               {trackingAccount.mode === "auto" && (
-                <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
+                <CheckIcon className="size-3.5 shrink-0 mt-0.5" />
               )}
             </button>
 
@@ -466,7 +466,7 @@ export function DeskDisplayDeck({
                 </p>
               </div>
               {trackingAccount.mode === "mt5" && (
-                <CheckIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
+                <CheckIcon className="size-3.5 shrink-0 mt-0.5" />
               )}
             </button>
 
@@ -517,7 +517,7 @@ export function DeskDisplayDeck({
                       ${acc.balance.toFixed(2)} {safeCurrency}, DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
                     </p>
                   </div>
-                  {isSelected && <CheckIcon className="size-3.5 text-bull shrink-0 mt-0.5" />}
+                  {isSelected && <CheckIcon className="size-3.5 shrink-0 mt-0.5" />}
                 </button>
               );
             })}
@@ -692,7 +692,7 @@ export function DeskDisplayDeck({
                         {loc}
                       </span>
                     </div>
-                    {active && <CheckIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />}
+                    {active && <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />}
                   </button>
                 );
               })}

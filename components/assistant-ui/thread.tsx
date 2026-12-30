@@ -556,7 +556,7 @@ const Composer: FC = () => {
             </>
           ) : prefilledPrompt ? (
             <>
-              <LineChartIcon className="text-primary shrink-0" />
+              <LineChartIcon className="shrink-0" />
               <div className="min-w-0 flex-1 basis-44 text-xs">
                 <span className="font-medium text-primary">{t.chat.fromDesk}: </span>
                 <span className="line-clamp-2 [overflow-wrap:anywhere] text-muted-foreground" title={prefilledPrompt}>{prefilledPrompt}</span>

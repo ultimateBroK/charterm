@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { ClockIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
+import { useDemo } from "@/lib/gate/use-demo";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc-types";
 import { useI18n } from "@/lib/i18n";
@@ -140,7 +141,9 @@ export const StatusBar = memo(function StatusBar({
   const isVi = locale === "vi";
   const displayRiskPerTrade = riskPerTrade ?? (isVi ? "0,5% / lệnh" : "0.5% / trade");
   const displayMaxDailyRisk = maxDailyRisk ?? (isVi ? "Max 2,0R" : "Max 2.0R");
-  const { isConnected, pingMs, account, provider } = useMt5Connection();
+  const demo = useDemo();
+  const { isConnected, pingMs: connectionPingMs, account, provider } = useMt5Connection();
+  const pingMs = demo ? demo.latencyMs : connectionPingMs;
   const isProprProvider = provider === "propr" || account?.broker?.toLowerCase().includes("propr");
   const [clocks, setClocks] = useState<ClockSnapshot | null>(null);
   const [primaryTz, setPrimaryTz] = useState<PrimaryTimezone>("h7");

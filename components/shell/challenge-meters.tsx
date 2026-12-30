@@ -923,7 +923,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
                 title={`1R = ${fmtMoney(risk.config.oneRAmount)}`}
               >
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <AlertTriangleIcon className="size-3.5 text-warn shrink-0" />
+                  <AlertTriangleIcon className="size-3.5 shrink-0" />
                   <span className="whitespace-nowrap">{isVi ? "Còn lại hôm nay:" : "Remaining today:"}</span>
                 </div>
                 <span className="text-warn font-medium tabular-nums whitespace-nowrap shrink-0">
@@ -953,7 +953,7 @@ export const ChallengeMeters = memo(function ChallengeMeters({
               className={cn("w-full h-auto px-2 py-1 rounded-lg justify-between text-caption hover:not-disabled:text-foreground text-left font-sans transition-colors duration-150", FROSTED_PANEL_CHIP)}
             >
               <div className="flex items-center gap-1.5 font-medium min-w-0">
-                <AlertOctagonIcon className="size-3.5 text-warn shrink-0" />
+                <AlertOctagonIcon className="size-3.5 shrink-0" />
                 <span className="truncate">{isVi ? "Không nhồi lệnh lỗ (Mục 8.7)" : "No averaging down (Rule 8.7)"}</span>
               </div>
               <ToggleChevron open={showDcaInfo} className="size-3.5 text-muted-foreground shrink-0" />

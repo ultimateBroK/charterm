@@ -133,7 +133,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
                   : "border-transparent text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
               )}
             >
-              <Icon className={cn("size-4 shrink-0", active && "text-primary")} aria-hidden />
+              <Icon className={cn("size-4 shrink-0", active )} aria-hidden />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-semibold truncate">

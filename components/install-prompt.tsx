@@ -80,7 +80,7 @@ export function InstallAppSection() {
     <div className="flex items-center justify-between gap-3">
       <div className="space-y-0.5 min-w-0">
         <div className="flex items-center gap-1.5">
-          <DownloadIcon className="size-3.5 text-primary shrink-0" />
+          <DownloadIcon className="size-3.5 shrink-0" />
           <span className="text-xs font-semibold">
             {isVi ? "Cài ứng dụng (PWA)" : "Install App (PWA)"}
           </span>
@@ -110,7 +110,7 @@ export function InstallAppSection() {
           size="sm"
           className="gap-1 shrink-0"
         >
-          <CheckIcon className="size-3 text-bull" />
+          <CheckIcon className="size-3" />
           {isVi ? "Đã cài" : "Installed"}
         </Badge>
       ) : deferred ? (

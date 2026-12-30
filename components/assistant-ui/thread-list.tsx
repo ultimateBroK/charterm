@@ -390,7 +390,7 @@ export const ThreadListItem: FC = () => {
         data-slot="aui_thread-list-item-trigger"
         className="focus-visible:ring-2 focus-visible:ring-ring flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md py-2 pe-8 text-start outline-none"
       >
-        <MessageSquareIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary group-data-active:text-primary transition-colors" />
+        <MessageSquareIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
         <span className="min-w-0 flex-1">
           <span
             data-slot="aui_thread-list-item-title"

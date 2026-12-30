@@ -331,7 +331,7 @@ export const NewsRadarCard = memo(function NewsRadarCard({
             </div>
           ) : (
             <div className="py-2.5 px-2 rounded-lg bg-muted/25 border border-border-subtle flex items-center justify-center gap-1.5 text-center text-micro text-muted-foreground font-mono">
-              <ShieldCheckIcon className="w-3.5 h-3.5 text-bull" />
+              <ShieldCheckIcon className="w-3.5 h-3.5" />
               <span>
                 {isVi
                   ? isOnlyHigh

@@ -216,7 +216,7 @@ const AttachmentUI: FC = () => {
                   aria-hidden="true"
                   className="aui-attachment-tile-error bg-destructive/10 absolute inset-0 flex items-center justify-center"
                 >
-                  <AlertCircleIcon className="text-destructive size-5" />
+                  <AlertCircleIcon className="size-5" />
                 </div>
               )}
             </Tooltip.Trigger>

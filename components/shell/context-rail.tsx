@@ -619,7 +619,7 @@ function ContextRailImpl({
           if (e.target === e.currentTarget) setModeEnterTick(0);
         }}
         className={cn(
-          "relative flex-1 min-h-0 overflow-hidden",
+          "relative flex-1 min-h-0 overflow-clip",
           modeEnterTick > 0 &&
             "animate-[charterm-mode-enter_240ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
         )}
@@ -678,7 +678,7 @@ function ContextRailImpl({
               }
             }}
             className={cn(
-              "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] flex flex-col overflow-hidden [contain:layout_style_paint]",
+              "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] flex flex-col overflow-clip [contain:layout_style_paint]",
               "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isProprSpace && proprLayerReady

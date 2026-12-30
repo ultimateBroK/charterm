@@ -68,7 +68,7 @@ export function MessageTiming() {
       >
         <div className="flex items-center justify-between border-b border-border/40 pb-1.5 font-medium text-foreground">
           <span className="flex items-center gap-1.5 text-micro text-muted-foreground font-mono">
-            <Activity className="size-3.5 text-primary" />
+            <Activity className="size-3.5" />
             {locale === "vi" ? "Chỉ số phản hồi" : "Performance Stats"}
           </span>
           <span className="text-micro font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">
@@ -80,7 +80,7 @@ export function MessageTiming() {
           {firstTokenTime !== undefined && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Zap className="size-3 text-warn/80" />
+                <Zap className="size-3" />
                 <span>TTFT (First Token):</span>
               </span>
               <span className="font-mono font-semibold text-foreground inline-flex items-baseline">
@@ -93,7 +93,7 @@ export function MessageTiming() {
           {totalStreamTime !== undefined && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Clock className="size-3 text-bull/80" />
+                <Clock className="size-3" />
                 <span>{locale === "vi" ? "Tổng thời gian:" : "Total Time:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
@@ -105,7 +105,7 @@ export function MessageTiming() {
           {tokensPerSecond !== undefined && tokensPerSecond > 0 && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Gauge className="size-3 text-info/80" />
+                <Gauge className="size-3" />
                 <span>{locale === "vi" ? "Tốc độ:" : "Speed:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground inline-flex items-baseline gap-0.5">
@@ -118,7 +118,7 @@ export function MessageTiming() {
           {toolCallCount !== undefined && toolCallCount > 0 && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Wrench className="size-3 text-primary/80" />
+                <Wrench className="size-3" />
                 <span>{locale === "vi" ? "Công cụ gọi:" : "Tool Calls:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
