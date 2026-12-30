@@ -737,7 +737,26 @@ pub async fn fetch_propr_snapshot(
             if let Some(pid) = p["positionId"].as_str() {
                 open_pos_ids.insert(pid.to_string());
             }
-            open_positions.push(p.clone());
+            let mut open = p.clone();
+            if let (Some(aid), Some(pid)) = (selected_id.as_deref(), p["positionId"].as_str()) {
+                open["autoBreakEven"] =
+                    json!(super::break_even::tracked(state, &creds.env, aid, pid));
+                // Only a taker fill on this position is relevant to a market exit.
+                // The position's own tradingFeeRate could be a maker rate.
+                if let Some(fill) = trades
+                    .iter()
+                    .filter(|t| {
+                        t["positionId"] == pid
+                            && t["liquidityType"] == "taker"
+                            && t["asset"] == p["asset"]
+                            && (0.0..1.0).contains(&to_f64(&t["feeRate"], f64::NAN))
+                    })
+                    .max_by_key(|t| t["executedAt"].as_str())
+                {
+                    open["lastTakerRate"] = fill["feeRate"].clone();
+                }
+            }
+            open_positions.push(open);
         }
     }
     let closed_positions: Vec<Value> = all_positions

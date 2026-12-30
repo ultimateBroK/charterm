@@ -215,6 +215,8 @@ export interface ProprMarginConfig {
 }
 
 export interface ProprPosition {
+  autoBreakEven?: boolean;
+  lastTakerRate?: string | number;
   positionId: string;
   userId?: string;
   accountId: string;
