@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installMockApi } from "./fixtures/mock-api";
 
-async function mockGoldDemo(page: Page) {
+async function mockGoldDemo(page: Page, withBreakEvenMark = false) {
   const at = Date.now();
   const account = {
     initial: 1000000,
@@ -13,6 +13,7 @@ async function mockGoldDemo(page: Page) {
     history: [] as object[],
   };
   const commands: string[] = [];
+  const modifications: { id: number; sl: number; tp: number }[] = [];
   const market = { open: true };
   await page.route("**/api/gate/demo?*", async (route) => {
     const r = route.request();
@@ -32,6 +33,9 @@ async function mockGoldDemo(page: Page) {
             fee: 6,
             swap: 0,
           });
+      } else if (body.action === "modify") {
+        modifications.push(body);
+        Object.assign(account.positions[0], { sl: body.sl, tp: body.tp });
       } else if (body.action === "close") {
         account.history.push({
           ...account.positions[0],
@@ -46,6 +50,7 @@ async function mockGoldDemo(page: Page) {
     return route.fulfill({
       json: {
         account,
+        marks: withBreakEvenMark ? { 1: { exit: 300000, gross: 300, live: market.open } } : undefined,
         spec: {
           symbol: "XAUUSD",
           leverage: 500,
@@ -82,7 +87,7 @@ async function mockGoldDemo(page: Page) {
       },
     });
   });
-  return { commands, market };
+  return { commands, market, account, modifications };
 }
 
 test("demo reuses Terminal, routes orders to the simulator only and respects closed sessions", async ({
@@ -368,3 +373,28 @@ for (const mode of ["deck", "table"]) {
     expect(await tracker.evaluate((stop) => stop())).toBeLessThanOrEqual(1);
   });
 }
+
+test("Gate Demo BE matches the editor and preserves TP after commission and swap", async ({ page }) => {
+  await installMockApi(page);
+  await page.setViewportSize({ width: 1880, height: 960 });
+  await page.addInitScript(() => {
+    localStorage.setItem("charterm:locale", "en");
+    localStorage.setItem("charterm:dock-positions-view", "table");
+  });
+  const { account, modifications } = await mockGoldDemo(page, true);
+  account.positions.push({
+    id: 1, symbol: "XAUUSD", digits: 2, side: "buy", entry: 299700, size: 1, fee: 6, swap: -12,
+    opened: Date.now() - 60_000, tp: 301000, sl: null, limit: null,
+  });
+  await page.goto("/demo?symbol=XAUUSD");
+  const dock = page.locator('[data-slot="terminal-bottom-dock"]');
+  await dock.getByRole("button", { name: "TP/SL" }).click();
+  const dialog = page.getByRole("dialog", { name: "TP / SL #1" });
+  await dialog.getByRole("button", { name: "BE", exact: true }).click();
+  await expect(dialog.getByPlaceholder("Enter stop loss price")).toHaveValue("2997.18");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  const be = dock.getByRole("button", { name: "Break-even" });
+  await be.click();
+  await expect.poll(() => modifications[0]).toMatchObject({ id: 1, sl: 299718, tp: 301000 });
+  await expect(be).toBeDisabled();
+});
