@@ -80,9 +80,7 @@ export function digitGlyph(character: string, fill: 'outline' | 'solid'): Glyph 
   return fill === 'solid' ? solid : outlineOf(solid);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Icons                                                                       */
-/* -------------------------------------------------------------------------- */
+/* Icons */
 
 /** Distance from a point to the segment from a to b. */
 function toSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {

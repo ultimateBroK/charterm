@@ -38,7 +38,7 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
     <Card as="section" className="overflow-hidden min-w-0">
       <header className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-border/75">
         <h4 className="text-micro font-semibold text-muted-foreground truncate">
-          {isVi ? "Phiên · UTC+7" : "Sessions · UTC+7"}
+          {isVi ? "Phiên (UTC+7)" : "Sessions (UTC+7)"}
         </h4>
         <span className="text-micro text-muted-foreground/80 shrink-0">
           {isVi ? "tích luỹ" : "cumulative"}
@@ -69,7 +69,7 @@ export function SessionListCard({ sessions, isVi }: SessionListCardProps) {
                 {sess.profitPercent.toFixed(2)}%
               </span>
               <span className="font-mono text-muted-foreground text-right tabular-nums whitespace-nowrap">
-                {sess.trades}tr · {sess.winRate.toFixed(0)}%
+                {sess.trades}tr ({sess.winRate.toFixed(0)}%)
               </span>
             </div>
           );

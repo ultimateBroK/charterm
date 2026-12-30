@@ -245,7 +245,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
       title={
         <span className="inline-flex items-center gap-1.5">
           {vm.tone === "danger" || vm.tone === "warn" ? (
-            <AlertTriangleIcon className={cn("size-3.5 shrink-0", vm.tone === "danger" ? "text-bear" : "text-warn")} />
+            <AlertTriangleIcon className={cn("size-3.5 shrink-0", vm.tone ==="danger" ?"" :"")} />
           ) : null}
           <span className="sm:hidden">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
           <span className="hidden sm:inline">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
@@ -264,7 +264,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 {isVi ? "Cần" : "Need"} {fmtUsd(risk.profitTarget.remainingAmount)}
               </span>
             ) : (
-              <span>Funded · {vm.bindingMetric.bufferPercent.toFixed(0)}%</span>
+              <span>Funded ({vm.bindingMetric.bufferPercent.toFixed(0)}%)</span>
             )}
           </span>
         </>
@@ -327,7 +327,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 {getPresetDisplayName(risk, isVi ? "vi" : "en")}
               </span>
               <span className="px-1.5 py-0.5 rounded text-micro border border-border/60 bg-muted/40 text-muted-foreground shrink-0">
-                {ddTypeLabel} · <span className="font-mono">{risk.safetyScore}%</span>
+                {ddTypeLabel} (<span className="font-mono">{risk.safetyScore}%</span>)
               </span>
             </div>
 
@@ -342,10 +342,10 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 >
                   <span className="text-muted-foreground">
                     {isVi ? "Ngày" : "Daily"} ({risk.daily.limitPercent}%)
-                    {vm.bindingSource === "daily" ? " · *" : ""}
+                    {vm.bindingSource === "daily" ? " *" : ""}
                   </span>
                   <span className="tabular-nums text-foreground">
-                    {fmtUsd(risk.daily.bufferRemaining)} ({risk.daily.remainingInR.toFixed(1)}R) ·{" "}
+                    {fmtUsd(risk.daily.bufferRemaining)} ({risk.daily.remainingInR.toFixed(1)}R),{" "}
                     {isVi ? "sàn" : "floor"} {fmtUsd(risk.daily.breachThresholdLevel)}
                   </span>
                 </div>
@@ -363,11 +363,11 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 )}
               >
                 <span className="text-muted-foreground">
-                  Max DD ({risk.maxDrawdown.limitPercent}%)
-                  {vm.bindingSource === "max" ? " · *" : ""}
+                  {isVi ? "Sụt giảm tối đa" : "Max Drawdown"} ({risk.maxDrawdown.limitPercent}%)
+                  {vm.bindingSource === "max" ? " *" : ""}
                 </span>
                 <span className="tabular-nums text-foreground">
-                  {fmtUsd(risk.maxDrawdown.bufferRemaining)} ({risk.maxDrawdown.remainingInR.toFixed(1)}R) ·{" "}
+                  {fmtUsd(risk.maxDrawdown.bufferRemaining)} ({risk.maxDrawdown.remainingInR.toFixed(1)}R),{" "}
                   {isVi ? "sàn" : "floor"} {fmtUsd(risk.maxDrawdown.breachThresholdLevel)}
                 </span>
               </div>
@@ -380,7 +380,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 </span>
                 <span className="tabular-nums text-foreground">
                   {vm.hasTarget
-                    ? `${vm.targetProgressPct.toFixed(0)}% · ${fmtUsd(vm.targetEquityFloor)} (${isVi ? "còn" : "left"} ${fmtUsd(risk.profitTarget.remainingAmount)})`
+                    ? `${vm.targetProgressPct.toFixed(0)}% / ${fmtUsd(vm.targetEquityFloor)} (${isVi ? "còn" : "left"} ${fmtUsd(risk.profitTarget.remainingAmount)})`
                     : isVi
                       ? "Không áp target"
                       : "No target"}

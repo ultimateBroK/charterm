@@ -829,9 +829,7 @@ export class ChartEngine {
     this.stageEl.remove();
   }
 
-  // -------------------------------------------------------------------------
   // Internals
-  // -------------------------------------------------------------------------
 
   private getTargetHeight(): number {
     return this.fitContainerHeight

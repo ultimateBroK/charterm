@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TerminalCanvas } from "@/components/panels/terminal-canvas";
 import {
   DEFAULT_ANALYZE_SYMBOL,
   DEFAULT_ANALYZE_TF,
@@ -47,5 +46,5 @@ export const Route = createFileRoute("/_desk/")({
       })
       .catch(() => {});
   },
-  component: TerminalCanvas,
+  component: () => null,
 });

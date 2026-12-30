@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import {
   useCallback,
   useEffect,
@@ -56,6 +57,9 @@ export function DeskProviders({
   children: ReactNode;
   initialLocale?: Locale;
 }) {
+  const demo = useDemo();
+  const isDemoMode = Boolean(demo);
+  const serverPrefsSyncedRef = useRef(false);
   const [settings, setSettings] = useState<LabSettings>(() => ({
     ...DEFAULT_LAB_SETTINGS,
     locale:
@@ -79,11 +83,13 @@ export function DeskProviders({
     persistLocale(local.locale);
   }, []);
   useEffect(() => {
+    if (isDemoMode || serverPrefsSyncedRef.current) return;
     // Sync with server prefs for market data provider outside React state updaters
     // so saveLabSettings event dispatches never mutate sibling components mid-render.
     let cancelled = false;
     void fetchServerDataSource().then((dataSource) => {
       if (cancelled) return;
+      serverPrefsSyncedRef.current = true;
       const current = settingsRef.current;
       if (current.dataSource === dataSource) return;
       const next = { ...current, dataSource };
@@ -94,7 +100,7 @@ export function DeskProviders({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isDemoMode]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleSettingsChanged = (e: Event) => {
@@ -126,9 +132,6 @@ export function DeskProviders({
     const scaleKey = normalizeUiTextScale(settings.textScale);
     const rootPx = UI_TEXT_SCALE_CONFIG[scaleKey].rootFontPx;
     document.documentElement.style.fontSize = `${rootPx}px`;
-    return () => {
-      document.documentElement.style.fontSize = "";
-    };
   }, [settings.textScale]);
 
 
@@ -163,7 +166,7 @@ export function DeskProviders({
       onLocaleChange={onLocaleChange}
     >
       <Toast.Provider position="top-right" effect="timer" timeout={4500} limit={3}>
-        <TradingSoundMonitor settings={settings} />
+        <TradingSoundMonitor settings={settings} mode={demo ? "demo" : "live"} />
         <DeskContext.Provider value={deskContextValue}>
           <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
             {children}

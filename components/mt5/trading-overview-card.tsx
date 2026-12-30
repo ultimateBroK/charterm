@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   InfoIcon,
   ChevronDownIcon,
@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Tabs } from "@/components/panelui/tabs";
+import { formatUsdAxisTick } from "@charterm/ui/format";
 import { formatCurrency } from "@/lib/mt5/format";
 import {
   Popover,
@@ -48,6 +49,7 @@ import {
   QuantEdgeStrip,
   DirectionAndDurationPanel,
 } from "./trading-overview";
+import { useContainerHeight } from "./trading-overview/use-container-height";
 
 export type OverviewLens = "summary" | "charts" | "calendar" | "performance" | "radars";
 
@@ -63,7 +65,7 @@ interface TradingOverviewCardProps {
   hideLensBar?: boolean;
   className?: string;
 }
-// Theme-aware chart palettes (light / dark) — synced with the desk design tokens
+// Theme-aware chart palettes (light / dark) synced with the desk design tokens
 
 const EMERALD = { light: ["#03624c"], dark: ["#00df81"] }; // primary / profit (Pinterest Bangladesh Green / Caribbean Green)
 const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] }; // loss
@@ -71,10 +73,10 @@ const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] }; // overview-tab accent
 const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] }; // integrations accent
 const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 
-// Shared card surface — reuses the frosted overview card pattern
+// Shared card surface reusing the frosted overview card pattern
 const CARD = SHARED_CARD;
 
-const DAILY_CHART_MARGIN = { top: 24, right: 20, left: 4, bottom: 24 };
+const DAILY_CHART_MARGIN = { top: 18, right: 18, left: 54, bottom: 24 };
 
 function formatDailyPnlTooltip(
   datum: Record<string, unknown>,
@@ -243,8 +245,8 @@ export function TradingOverviewCard({
   const accountBaseInitial = account.initialBalance;
   const accountBaseBalance = account.balance;
 
-  // Recompute overview analytics only when closed history, base capital, or open-position count/fees change —
-  // avoids tearing & Recharts re-renders on every 0.5s floating equity/price tick.
+  // Recompute overview analytics only when closed history, base capital, or open-position count/fees change
+  // to avoid tearing on every 0.5s floating equity/price tick.
   const data = React.useMemo(
     () =>
       calculateTradingOverview(
@@ -319,6 +321,8 @@ export function TradingOverviewCard({
   );
 
   // Overlay dropdown states for Section 5 (Net Daily P&L)
+  const dailyChartWrapRef = useRef<HTMLDivElement>(null);
+  const dailyChartHeight = useContainerHeight(dailyChartWrapRef, 220, 180);
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
   const [showMa7, setShowMa7] = useState(true);
   const [showMa30, setShowMa30] = useState(true);
@@ -343,11 +347,6 @@ export function TradingOverviewCard({
     (val: string | number) => dailyAxisLabelMap.get(String(val)) ?? String(val),
     [dailyAxisLabelMap],
   );
-  const formatDailyYAxisTick = useCallback(
-    (val: number) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`),
-    [],
-  );
-
   const dailyYDomain = React.useMemo<[number, number]>(() => {
     let yMin = 0;
     let yMax = 0;
@@ -358,6 +357,15 @@ export function TradingOverviewCard({
     }
     return [Math.min(0, Math.floor(yMin * 1.18)), Math.max(0, Math.ceil(yMax * 1.18))];
   }, [computedDailyPnlData.points]);
+
+  const formatDailyYAxisTick = useCallback(
+    (val: number) =>
+      formatUsdAxisTick(val, {
+        span: dailyYDomain[1] - dailyYDomain[0],
+        ticks: 4,
+      }),
+    [dailyYDomain],
+  );
 
   // Compute Long / Short / All statistics dynamically based on directionFilter
   const computedLongShortStats = React.useMemo(() => {
@@ -482,7 +490,7 @@ export function TradingOverviewCard({
 
   return (
     <div className={cn("flex flex-col gap-1.5 min-w-0 lg:min-h-0 lg:overflow-hidden text-foreground font-sans selection:bg-bull/20", className)}>
-      {/* Viewport-locked Overview Lens Bar — slim level-3 strip distinct from parent MT5 tabs */}
+      {/* Viewport-locked Overview Lens Bar */}
       {!hideLensBar && (
         <div
           className={cn(
@@ -521,14 +529,13 @@ export function TradingOverviewCard({
               onClick={() => onNavigateTab("positions")}
               className="text-xs font-semibold gap-1.5"
             >
-              <LayersIcon className="size-3.5 text-bull" />
+              <LayersIcon className="size-3.5" />
               <span>{positions.length} {isVi ? "vị thế mở" : "open"}</span>
               <ArrowRightIcon className="size-3 text-muted-foreground" />
             </Button>
           )}
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-muted/40 border border-border/60 text-muted-foreground">
+          <span className="hidden sm:inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-muted/40 border border-border/60 text-muted-foreground">
             <span><strong className="font-mono text-foreground/90">{data.tradingActivity.totalTrades}</strong> {isVi ? "lệnh" : "trades"}</span>
-            <span className="opacity-45">·</span>
             <span>PF <strong className="font-mono text-foreground/90">{data.profitFactor.toFixed(2)}</strong></span>
           </span>
         </div>
@@ -558,7 +565,7 @@ export function TradingOverviewCard({
           <div className="flex items-center gap-2 text-base font-bold text-foreground min-w-0">
             <span className="size-2 rounded-full bg-bull shadow-xs shrink-0" />
             <span className="truncate">Net Daily P&L</span>
-            <InfoIcon className="size-4 opacity-50 hover:opacity-100 transition-opacity shrink-0" />
+            <InfoIcon className="size-4 opacity-75 hover:opacity-100 transition-opacity shrink-0" />
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -707,11 +714,11 @@ export function TradingOverviewCard({
           </div>
         </div>
 
-        <div className="h-56 lg:h-auto lg:flex-1 lg:min-h-[150px] w-full">
+        <div ref={dailyChartWrapRef} className="h-[220px] lg:h-auto lg:flex-1 lg:min-h-[210px] w-full flex items-center">
           <ComposedChart
             data={computedDailyPnlData.points.map((pt) => ({ ...pt }))}
             xDataKey="axisKey"
-            height={224}
+            height={dailyChartHeight}
             className="w-full"
             margin={DAILY_CHART_MARGIN}
             yDomain={dailyYDomain}
@@ -774,9 +781,7 @@ export function TradingOverviewCard({
             <ComposedChart.ReferenceLine
               y={0}
               strokeDasharray="3 3"
-              stroke="#9ca3af"
-              label="Breakeven"
-              labelColor="#6b7280"
+              stroke="rgba(156, 163, 175, 0.5)"
             />
             {showMonthlyDividers &&
               computedDailyPnlData.monthDividers.map((div) => (
@@ -838,12 +843,12 @@ export function TradingOverviewCard({
 
       {overviewLens === "performance" && (
       <div className="flex flex-col gap-2 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
-      <div className={cn(CARD, "shrink-0 p-3")}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+      <div className={cn(CARD, "shrink-0 p-2.5")}>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
           <h3 className="text-sm font-semibold">{isVi ? "Kết quả giao dịch" : "Trading results"}</h3>
           <span className="text-xs font-mono tabular-nums text-muted-foreground">
             {data.tradingActivity.totalTrades} {isVi ? "lệnh đã đóng" : data.tradingActivity.totalTrades === 1 ? "closed trade" : "closed trades"}
-            {" · "}
+            {", "}
             {data.tradingActivity.tradingDays} {isVi ? "ngày giao dịch" : data.tradingActivity.tradingDays === 1 ? "trading day" : "trading days"}
           </span>
         </div>
@@ -947,7 +952,7 @@ export function TradingOverviewCard({
             </div>
             <div className="pt-1 border-t border-border flex items-center justify-between text-micro text-muted-foreground font-mono">
               <span>{isVi ? "Phân bổ lệnh:" : "Trade split:"}</span>
-              <span><strong className="text-bull">{data.winsCount}W</strong> · <strong className="text-bear">{data.lossesCount}L</strong> · {data.beCount || 0}BE</span>
+              <span><strong className="text-bull">{data.winsCount}W</strong>, <strong className="text-bear">{data.lossesCount}L</strong>, {data.beCount || 0}BE</span>
             </div>
           </div>
 
@@ -1052,7 +1057,7 @@ export function TradingOverviewCard({
       </div>
 
       {/* Section 6: Long/short & hold-time edge + Execution & Positions Hub */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-auto lg:shrink-0 lg:min-h-[24rem]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-stretch lg:flex-1 lg:min-h-0">
         <div className="lg:col-span-7 min-w-0 lg:h-full">
           <DirectionAndDurationPanel
             directionFilter={directionFilter}
@@ -1081,12 +1086,11 @@ export function TradingOverviewCard({
           {positions.length > 0 ? (
             <div className="relative z-10 shrink-0 bg-muted/50 border border-border px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <LayersIcon className="size-3.5 text-primary shrink-0" />
-                <div className="min-w-0 flex flex-wrap items-center">
+                <LayersIcon className="size-3.5 shrink-0" />
+                <div className="min-w-0 flex flex-wrap items-center gap-x-2">
                   <span className="font-medium text-foreground">
                     {positions.length} {isVi ? "lệnh mở" : "open"}
                   </span>
-                  <span className="text-muted-foreground mx-1.5">·</span>
                   <span
                     className={cn(
                       "font-mono font-bold tabular-nums",
@@ -1105,7 +1109,7 @@ export function TradingOverviewCard({
                   className="h-6 px-2 text-micro font-semibold gap-1"
                 >
                   <span>{isVi ? "Quản lý" : "Manage"}</span>
-                  <ArrowRightIcon className="size-3 text-bull" />
+                  <ArrowRightIcon className="size-3" />
                 </Button>
               )}
             </div>
@@ -1155,7 +1159,7 @@ export function TradingOverviewCard({
                 >
                   {sharedPortfolio?.biasReport
                     ? sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount > 0
-                      ? `${sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount} alerts`
+                      ? `${sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount} ${sharedPortfolio.biasReport.biasMetrics.revenge.incidentCount === 1 ? "alert" : "alerts"}`
                       : "Clean"
                     : "100% Cash"}
                 </span>
@@ -1167,7 +1171,7 @@ export function TradingOverviewCard({
           <div className="relative z-10 flex-1 min-h-0 flex flex-col bg-muted/50 border border-border p-2.5 rounded-xl gap-1.5">
             <div className="flex items-center justify-between gap-2 text-xs shrink-0">
               <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-                <HistoryIcon className="size-3.5 text-info" />
+                <HistoryIcon className="size-3.5" />
                 {isVi ? "Lệnh đã đóng gần đây" : "Recent trades"}
               </span>
               <div className="flex items-center gap-1.5">
@@ -1237,7 +1241,7 @@ export function TradingOverviewCard({
             )}
           </div>
 
-          {/* Pinned Bottom Action CTA — always visible outside scrollable feed */}
+          {/* Pinned Bottom Action CTA */}
           {onNavigateTab && (
             <Button
               variant="outline"
@@ -1247,7 +1251,7 @@ export function TradingOverviewCard({
               className="relative z-10 text-xs font-semibold gap-1.5 shrink-0"
             >
               <span>{isVi ? "Xem lịch sử lệnh" : "View trade history"}</span>
-              <ArrowRightIcon className="size-3 text-primary" />
+              <ArrowRightIcon className="size-3" />
             </Button>
           )}
 
@@ -1258,7 +1262,7 @@ export function TradingOverviewCard({
 
       {overviewLens === "radars" && (
       /* SECTION 8: 3 RADAR CHART CARDS ROW (tách sang trading-radar-cards.tsx) */
-      <TradingRadarCards radars={stableRadars} overviewData={data} isVi={isVi} className="lg:flex-1 lg:min-h-0" />
+      <TradingRadarCards radars={stableRadars} overviewData={data} isPropr={isPropr} isVi={isVi} className="lg:flex-1 lg:min-h-0" />
       )}
       </div>
     </div>

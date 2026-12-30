@@ -29,6 +29,9 @@ export interface Candle extends Ohlc {
 /** The closest two period labels may sit, in pixels, so they read as a calm row of times. */
 const MIN_LABEL_SPACING = 96;
 
+/** Half-width budget reserved at the left/right edges so centered X labels never bleed into the Y gutter. */
+const X_LABEL_HALF_WIDTH_PX = 42;
+
 /**
  * A row's four prices, or `null` if any of them is missing. A candle cannot be
  * drawn from some of them, unlike a point on a line.
@@ -95,34 +98,67 @@ export function candleExtent(
 }
 
 /**
- * Evenly spaced prices from the top of the axis to the bottom, `count` intervals
- * of them. Even rather than rounded, because the domain's ends are not round.
+ * Nice rounded price ticks inside `[min, max]` using 1 / 2 / 2.5 / 5 steps so
+ * axes read like a trading terminal (`3610`, `3600`, `3590`) rather than raw
+ * fractional divisions (`3616.49`, `3607.09`). Falls back to even division when
+ * the domain is too narrow for multiple nice values.
  */
 export function priceTicks([min, max]: readonly [number, number], count: number): number[] {
   const intervals = Math.max(1, Math.round(count));
-  return Array.from({ length: intervals + 1 }, (_unused, index) => max - ((max - min) * index) / intervals);
+  const span = max - min;
+  if (!Number.isFinite(span) || span <= 0) {
+    return Array.from({ length: intervals + 1 }, (_unused, index) => max - (span * index) / intervals);
+  }
+
+  const rawStep = span / intervals;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const candidates = [1, 2, 2.5, 5, 10];
+  let step = rawStep;
+  for (const factor of candidates) {
+    const candidate = factor * magnitude;
+    if (candidate >= rawStep * 0.72) {
+      step = candidate;
+      break;
+    }
+  }
+
+  const eps = step * 1e-6;
+  const first = Math.ceil((min + eps) / step) * step;
+  const nice: number[] = [];
+  for (let v = first; v <= max - eps; v += step) {
+    nice.push(Number(v.toPrecision(12)));
+  }
+
+  // Keep the chart readable if nice rounding leaves too few ticks.
+  if (nice.length >= Math.max(2, intervals - 1) && nice.length <= intervals + 2) {
+    return nice.reverse();
+  }
+  return Array.from({ length: intervals + 1 }, (_unused, index) => max - (span * index) / intervals);
 }
 
 /**
- * Which periods get a label: every nth, starting at the first. `ticks` asks for a
- * count, and otherwise the width decides how many fit.
+ * Which periods get a label: evenly spaced integer strides inside a width-aware
+ * safe band so centered labels neither collide with each other nor hang into the
+ * Y-axis gutter.
  */
 export function labelledPeriods(total: number, width: number, ticks?: number): number[] {
   if (total <= 0) return [];
-  const room = Math.max(1, Math.floor(width / MIN_LABEL_SPACING));
+  const safeWidth = Math.max(width, MIN_LABEL_SPACING);
+  const room = Math.max(1, Math.floor(safeWidth / MIN_LABEL_SPACING));
   const count = Math.max(1, Math.min(ticks ?? room, total));
   if (total >= 6 && count >= 2) {
-    const insetStart = Math.max(1, Math.floor(total * 0.08));
-    const insetEnd = Math.min(total - 2, Math.floor(total * 0.92));
+    const edgeRatio = Math.min(0.18, Math.max(0.06, X_LABEL_HALF_WIDTH_PX / safeWidth));
+    const insetStart = Math.max(1, Math.ceil((total - 1) * edgeRatio));
+    const insetEnd = Math.min(total - 2, Math.floor((total - 1) * (1 - edgeRatio)));
     if (insetEnd > insetStart) {
-      const indices: number[] = [];
-      for (let i = 0; i < count; i++) {
-        const idx = Math.round(insetStart + ((insetEnd - insetStart) * i) / (count - 1));
-        if (indices[indices.length - 1] !== idx) {
-          indices.push(idx);
-        }
-      }
-      return indices;
+      const span = insetEnd - insetStart;
+      // Uniform integer stride avoids uneven visual gaps like 01:00 -> 02:45.
+      const stride = Math.max(1, Math.floor(span / (count - 1)));
+      const actualCount = Math.min(count, Math.floor(span / stride) + 1);
+      const usedSpan = stride * (actualCount - 1);
+      const offset = Math.floor((span - usedSpan) / 2);
+      const start = insetStart + offset;
+      return Array.from({ length: actualCount }, (_unused, i) => start + i * stride);
     }
   }
   const stride = Math.ceil(total / count);

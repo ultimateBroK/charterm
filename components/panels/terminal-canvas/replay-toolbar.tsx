@@ -87,7 +87,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
     >
       {/* Controls row (top row on mobile, left group on desktop) */}
       <div className="flex items-center gap-1.5 px-2 py-1.5 sm:py-1 sm:pl-2 sm:pr-1.5 sm:gap-1.5 shrink-0">
-        {/* Quiet mode marker — no heavy nested pill */}
+        {/* Quiet mode marker */}
         <div
           className="flex items-center gap-1.5 pr-1.5 border-r border-foreground/12 select-none shrink-0"
           title={isVi ? "Chế độ phát lại nến" : "Bar Replay mode"}
@@ -233,9 +233,6 @@ export const ReplayToolbar = memo(function ReplayToolbar({
               <span className="font-semibold">{timeParts.time}</span>
             </span>
           )}
-          <span aria-hidden="true" className="text-muted-foreground/50">
-            ·
-          </span>
           <span
             className="inline-flex items-baseline text-muted-foreground"
             title={isVi ? `${cursorIndex + 1} / ${totalBars} nến` : `${cursorIndex + 1} / ${totalBars} bars`}

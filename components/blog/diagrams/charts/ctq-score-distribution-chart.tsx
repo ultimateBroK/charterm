@@ -72,7 +72,7 @@ export function CtqScoreDistributionChart() {
           </Tabs.Trigger>
           <Tabs.Trigger value="paradox" className="text-xs font-mono">
             <ClockIcon className="size-3.5" />
-            <span>3. Nghịch Lý 24 Mã Đề</span>
+            <span>3. Bất Khả Thi 24 Mã Đề</span>
           </Tabs.Trigger>
         </Tabs.List>
 
@@ -125,9 +125,9 @@ export function CtqScoreDistributionChart() {
         <Tabs.Content value="social" className="space-y-4 pt-1">
           <Alert tone="warning" variant="plain">
             <Alert.Icon />
-            <Alert.Title>Nghịch lý Ban Xã hội</Alert.Title>
+            <Alert.Title>Bất thường Ban Xã hội</Alert.Title>
             <Alert.Description className="text-xs leading-relaxed">
-              Có 148 học sinh chuyên Sử, Địa, GDCD (không học chuyên sâu Lý, Hóa) nhưng điểm trung bình môn Toán vẫn đạt <strong>9,0 điểm</strong>. 123/148 em (~83%) đạt từ 9.0 đến 10.0 điểm Toán trong một đề thi có độ phân hóa cao nhất lịch sử.
+              Có 148 học sinh chuyên Sử, Địa, GDCD (không học chuyên Lý, Hóa) nhưng điểm trung bình môn Toán vẫn đạt <strong>9,0 điểm</strong>. 123/148 em (~83%) đạt từ 9.0 đến 10.0 điểm Toán trong một đề thi có độ phân hóa cao nhất lịch sử.
             </Alert.Description>
           </Alert>
 

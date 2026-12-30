@@ -12,6 +12,8 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { IconMorph } from "@/components/ui/icon-morph";
+import { formatUsdAxisTick } from "@charterm/ui/format";
+import { formatCurrency } from "@/lib/mt5/format";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { formatToLocalDateTime, parseTimeToUtcMs } from "@/lib/telegram/formatters";
@@ -166,6 +168,12 @@ export function AccountGrowthChart({
   }, [account, currentNetPnl]);
 
   const netPnlPct = baseBalance > 0 ? (currentNetPnl / baseBalance) * 100 : 0;
+  const formattedNetPnlPct =
+    Math.abs(netPnlPct) < 0.005
+      ? "0.0%"
+      : Math.abs(netPnlPct) < 1
+        ? `${netPnlPct > 0 ? "+" : ""}${netPnlPct.toFixed(2)}%`
+        : `${netPnlPct > 0 ? "+" : ""}${netPnlPct.toFixed(1)}%`;
 
   const peakPnl = useMemo(
     () => Math.max(...chartData.map((d) => d.cumulativePnl)),
@@ -188,6 +196,12 @@ export function AccountGrowthChart({
     return Math.round(maxDd * 100) / 100;
   }, [chartData]);
   const maxDrawdownPct = baseBalance > 0 ? (maxDrawdown / baseBalance) * 100 : 0;
+  const formattedMaxDdPct =
+    maxDrawdownPct < 0.005
+      ? "0.0%"
+      : maxDrawdownPct < 1
+        ? `-${maxDrawdownPct.toFixed(2)}%`
+        : `-${maxDrawdownPct.toFixed(1)}%`;
 
   const { totalTrades, winCount, winRate } = useMemo(() => {
     const total = history?.length ?? 0;
@@ -203,48 +217,43 @@ export function AccountGrowthChart({
     };
   }, [history]);
 
-  const tickFormatter = (val: number) => {
-    if (mode === "pnl") {
-      if (val === 0) return "$0";
-      const isNegative = val < 0;
-      const absVal = Math.abs(val);
-      const formattedNum =
-        absVal >= 1000
-          ? `${(absVal / 1000).toFixed(1)}k`
-          : absVal % 1 !== 0
-            ? absVal.toFixed(0)
-            : absVal.toFixed(0);
-      return isNegative ? `-$${formattedNum}` : `$${formattedNum}`;
-    }
-    if (Math.abs(val) >= 1000) {
-      const kVal = val / 1000;
-      const decimals = Math.abs(kVal * 10 - Math.round(kVal * 10)) > 0.05 ? 2 : 1;
-      return `$${kVal.toFixed(decimals)}k`;
-    }
-    return `$${val.toFixed(0)}`;
-  };
+  const equityBounds = useMemo(() => {
+    const vals = chartData.map((d) => d.equity).filter(Number.isFinite);
+    if (baseBalance > 0) vals.push(baseBalance);
+    if (vals.length === 0) return { min: 0, max: 1, span: 1 };
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    return { min, max, span: max - min };
+  }, [chartData, baseBalance]);
 
-  const tooltipValueFormatter = (val: number) => {
-    if (mode === "pnl") {
-      const sign = val > 0 ? "+" : val < 0 ? "-" : "";
-      return `${sign}$${Math.abs(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-    return `$${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
+  const pnlSpan = useMemo(() => {
+    const min = Math.min(0, troughPnl);
+    const max = Math.max(0, peakPnl);
+    return max - min;
+  }, [peakPnl, troughPnl]);
+
+  const tickFormatter = (val: number) =>
+    formatUsdAxisTick(val, {
+      span: mode === "pnl" ? pnlSpan : equityBounds.span,
+      ticks: 4,
+    });
+
+  const tooltipValueFormatter = (val: number) =>
+    formatCurrency(val, {
+      showSign: mode === "pnl",
+      currencySymbol: "$",
+    });
 
   const chartHeight = compact ? 145 : isExpanded ? 245 : 150;
   const hasTrades = (history?.length ?? 0) > 0;
 
   return (
     <Frame variant="band" className={cn("min-w-0", className)}>
-      <Frame.Header className="!flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <Frame.Header className="!flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <ActivityIcon
-            className={cn("size-3.5 shrink-0", isPositive ? "text-bull" : "text-bear")}
-            aria-hidden="true"
-          />
+          <ActivityIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <Frame.Title className="text-xs font-bold text-foreground">
-            {isVi ? "Đường Tăng Trưởng" : "Growth Curve"}
+            {isVi ? "Đường tăng trưởng" : "Growth Curve"}
           </Frame.Title>
           <span
             className={cn(
@@ -252,10 +261,9 @@ export function AccountGrowthChart({
               isPositive ? "bg-bull/12 text-bull" : "bg-bear/12 text-bear",
             )}
           >
-            {isPositive ? "+" : "-"}${Math.abs(currentNetPnl).toFixed(2)}
+            {formatCurrency(currentNetPnl, { showSign: true, currencySymbol: "$" })}
             <span className="opacity-80">
-              ({isPositive ? "+" : ""}
-              {netPnlPct.toFixed(1)}%)
+              ({formattedNetPnlPct})
             </span>
           </span>
         </div>
@@ -270,7 +278,7 @@ export function AccountGrowthChart({
               onClick={() => setMode("pnl")}
               className="h-6 px-2.5 text-micro font-medium"
             >
-              PnL
+              {isVi ? "Lợi nhuận" : "Profit"}
             </Button>
             <Button
               type="button"
@@ -326,8 +334,8 @@ export function AccountGrowthChart({
         <div
           className={cn(
             "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6",
-            "border-b border-border/60",
-            "[&>*]:px-3 [&>*]:py-1.5 [&>*]:min-w-0",
+            "border-b border-border/60 bg-muted/15 dark:bg-white/[0.015]",
+            "[&>*]:px-3.5 [&>*]:py-2 [&>*]:min-w-0",
             "[&>*]:border-border/50",
             "[&>*:nth-child(n+3)]:border-t sm:[&>*:nth-child(n+3)]:border-t-0",
             "sm:[&>*:nth-child(n+4)]:border-t lg:[&>*:nth-child(n+4)]:border-t-0",
@@ -338,15 +346,16 @@ export function AccountGrowthChart({
         >
           <div>
             <div className="text-micro font-semibold text-muted-foreground truncate">
-              {isVi ? "Lợi nhuận ròng" : "Net PnL"}
+              {isVi ? "Lợi nhuận ròng" : "Net Profit"}
             </div>
             <div
               className={cn(
                 "text-xs sm:text-sm font-bold font-mono tabular-nums mt-0.5 truncate",
                 isPositive ? "text-bull" : "text-bear",
               )}
+              title={formatCurrency(currentNetPnl, { showSign: true, currencySymbol: "$" })}
             >
-              {isPositive ? "+" : "-"}${Math.abs(currentNetPnl).toFixed(2)}
+              {formatCurrency(currentNetPnl, { showSign: true, currencySymbol: "$" })}
             </div>
           </div>
 
@@ -383,8 +392,11 @@ export function AccountGrowthChart({
             <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Đỉnh lãi" : "Peak"}
             </div>
-            <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bull mt-0.5 truncate">
-              +${peakPnl.toFixed(2)}
+            <div
+              className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bull mt-0.5 truncate"
+              title={formatCurrency(peakPnl, { showSign: true, currencySymbol: "$" })}
+            >
+              {formatCurrency(peakPnl, { showSign: true, currencySymbol: "$" })}
             </div>
           </div>
 
@@ -392,28 +404,30 @@ export function AccountGrowthChart({
             <div className="text-micro font-semibold text-muted-foreground truncate">
               {isVi ? "Đáy thấp" : "Lowest"}
             </div>
-            <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bear mt-0.5 truncate">
-              {troughPnl < 0
-                ? `-$${Math.abs(troughPnl).toFixed(2)}`
-                : troughPnl > 0
-                  ? `+$${troughPnl.toFixed(2)}`
-                  : "$0.00"}
+            <div
+              className="text-xs sm:text-sm font-bold font-mono tabular-nums text-bear mt-0.5 truncate"
+              title={formatCurrency(troughPnl, { showSign: true, currencySymbol: "$" })}
+            >
+              {formatCurrency(troughPnl, { showSign: true, currencySymbol: "$" })}
             </div>
           </div>
 
           <div>
             <div className="text-micro font-semibold text-muted-foreground truncate">
-              Max DD
+              {isVi ? "Sụt giảm tối đa" : "Max Drawdown"}
             </div>
-            <div className="text-xs sm:text-sm font-bold font-mono tabular-nums text-warn mt-0.5 truncate">
-              -${maxDrawdown.toFixed(2)}
-              <span className="text-micro opacity-80 ml-1">(-{maxDrawdownPct.toFixed(1)}%)</span>
+            <div
+              className="text-xs sm:text-sm font-bold font-mono tabular-nums text-warn mt-0.5 truncate"
+              title={formatCurrency(maxDrawdown > 0 ? -maxDrawdown : 0, { currencySymbol: "$" })}
+            >
+              {formatCurrency(maxDrawdown > 0 ? -maxDrawdown : 0, { currencySymbol: "$" })}
+              <span className="text-micro opacity-80 ml-1">({formattedMaxDdPct})</span>
             </div>
           </div>
         </div>
 
         {/* Full-width horizontal trajectory plot */}
-        <div className="px-3 pt-2 pb-1.5">
+        <div className="px-3.5 pt-2.5 pb-2">
           {hasTrades ? (
             <LineChart
               data={chartData}
@@ -448,7 +462,7 @@ export function AccountGrowthChart({
               <LineChart.Tooltip
                 labels={{ [seriesKey]: seriesLabel }}
                 formatX={(datum) =>
-                  datum.symbol ? `${datum.label} · ${datum.symbol}` : String(datum.label ?? "")
+                  datum.symbol ? `${datum.label} (${datum.symbol})` : String(datum.label ?? "")
                 }
                 formatValue={tooltipValueFormatter}
               />

@@ -1,7 +1,9 @@
-# 📘 Vest Markets — Cẩm nang toàn tập
+# Vest Markets: Cẩm nang toàn tập
 
-> **Chủ đề:** Perpetual Futures • **Ký quỹ:** USDC Collateral (Base / Arbitrum)  
-> **Cơ chế:** Cross Margin toàn sàn • **Chương trình:** Vest Capital (Evaluation & Instant) • **Cập nhật:** 24/10/2026
+**Bản lưu ngày 24/10/2026.** Các bảng phí, giới hạn, ví dụ và công cụ tính trong bài dùng quy tắc tại ngày thu thập. Đã kiểm tra đường dẫn tới [tài liệu Vest](https://docs.vestmarkets.com/) ngày 30/12/2026. Hãy đối chiếu phiên bản điều khoản áp dụng cho tài khoản của bạn.
+
+> **Chủ đề:** Perpetual Futures | **Ký quỹ:** USDC Collateral (Base / Arbitrum)  
+> **Cơ chế:** Cross Margin toàn sàn | **Chương trình:** Vest Capital (Evaluation & Instant) | **Cập nhật:** 24/10/2026
 
 **Nguồn:** `docs.vestmarkets.com` (24 trang tài liệu chính thức) + `next.vestmarkets.com/faq` (63 câu hỏi) + Terms of Service & Prop Terms of Service.  
 **Ngày thu thập:** 24/10/2026. Mọi con số dưới đây lấy nguyên từ tài liệu của Vest; chỗ nào tài liệu tự mâu thuẫn thì ghi rõ cả hai.
@@ -12,14 +14,14 @@
 
 | Điều cần biết | Con số / Sự thật |
 |:---|:---|
-| Vest bán cái gì | Perpetual futures (hợp đồng vĩnh viễn) trên cổ phiếu Mỹ, ETF, crypto, hàng hoá, FX, chỉ số — thanh toán bằng USDC |
+| Vest bán cái gì | Perpetual futures (hợp đồng vĩnh viễn) trên cổ phiếu Mỹ, ETF, crypto, hàng hoá, FX, chỉ số, thanh toán bằng USDC |
 | Ký quỹ | Cross margin duy nhất, không có isolated margin. Toàn bộ số dư gánh mọi vị thế |
 | Đòn bẩy | Primary tới **100x** (FX), ES 75x; Funded tới **75x** theo docs (FAQ lại ghi 50x) |
 | Phí | Maker **0 bps**. Taker **0,0025%** (index/hàng hoá) hoặc **0,01%** (mọi thị trường khác) |
 | Funding | Trả theo giờ, không phải phí sàn; crypto 10,95%/năm, CME index 0% |
 | Vest Capital | Chương trình "funded": mua tài khoản một lần, giữ **80–95%** lợi nhuận |
 | Max. Drawdown | **6%** cố định (đường eval), **2–4%** (Instant, luôn bằng đúng tiền bạn trả) |
-| Daily Loss Limit | 3%, 4%, hoặc không — chọn lúc mua, reset **20:00 ET**, chỉ có trên đường eval |
+| Daily Loss Limit | 3%, 4%, hoặc không (chọn lúc mua, reset **20:00 ET**, chỉ có trên đường eval) |
 | Vi phạm | Đóng tài khoản **ngay và vĩnh viễn**. Không cảnh báo, không ân hạn |
 
 > [!CAUTION]
@@ -34,7 +36,7 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 
 Đơn vị vận hành: **Vest Exchange Inc.**, công ty Panama. Vest Labs (đội xây dựng) có nền tảng market making độc quyền và được đầu tư bởi Coinbase, Jane Street, Selini, Amber, QCP, BBH, IVC, cùng lãnh đạo từ Citadel, BlackRock và HRT. Smart contract được kiểm toán bởi **OtterSec**.
 
-### Mô hình giao dịch — bốn trụ
+### Mô hình giao dịch: bốn trụ
 
 - **Cross margin toàn sàn.** Không có isolated margin ở bất kỳ thị trường nào, bất kỳ mức đòn bẩy nào. Lãi vị thế này bù lỗ vị thế kia.
 
@@ -62,21 +64,21 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 | Position limits | Không giới hạn khối lượng vị thế hay khối lượng lệnh |
 | Margin requirement | Theo từng thị trường |
 | Maintenance margin | **Bằng một nửa** initial margin |
-| Ngày đáo hạn | Không có — giữ vô hạn, funding giữ giá bám spot |
+| Ngày đáo hạn | Không có (giữ vô hạn, funding giữ giá bám spot) |
 
 ---
 
 ## 2. Hai loại tài khoản: Primary và Funded
 
-Đây là chỗ dễ nhầm nhất. **Primary Account** là tài khoản tiền thật của bạn (nạp/rút USDC). **Funded Account** là tài khoản thuộc chương trình Vest Capital — bạn trả phí một lần, Vest cấp vốn danh nghĩa, bạn ăn chia lợi nhuận.
+Đây là chỗ dễ nhầm nhất. **Primary Account** là tài khoản tiền thật của bạn (nạp/rút USDC). **Funded Account** là tài khoản thuộc chương trình Vest Capital: bạn trả phí một lần, Vest cấp vốn danh nghĩa, bạn ăn chia lợi nhuận.
 
 | Tiêu chí | Primary Account | Funded Account |
 |:---|:---|:---|
 | Nguồn vốn | USDC bạn nạp | Vest Capital cấp |
-| Nạp thêm | Có (min 1 USDC) | **Không** — tài khoản funded không nhận nạp |
+| Nạp thêm | Có (min 1 USDC) | **Không** (tài khoản funded không nhận nạp) |
 | Đòn bẩy tối đa | 100x (tuỳ thị trường) | 75x theo docs (FAQ ghi 50x); ES 75x, NQ 50x |
 | Mua được bằng tiền trong tài khoản? | — | Không. Phải trả qua Stripe, hoặc dùng Payout Balance |
-| Rút tiền | Rút USDC ra ví ngoài | Không rút trực tiếp — phải **Claim Profit** về Primary trước |
+| Rút tiền | Rút USDC ra ví ngoài | Không rút trực tiếp; phải **Claim Profit** về Primary trước |
 | Phí giao dịch | Maker 0 / taker 0,0025–0,01% | Giống hệt Primary |
 | Giới hạn | Không | Tối đa **10** tài khoản Live, **100** tài khoản Evaluation |
 | API | Có | **Không** (cả Evaluation lẫn Live) |
@@ -90,8 +92,8 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 
 Không có username/password truyền thống. Chỉ có:
 
-- **Email** hoặc **Google** — nhanh nhất, không cần ví; nạp qua onramp Coinbase hoặc chuyển USDC trực tiếp trên Base / Arbitrum One.
-- **Ví (wallet)** — MetaMask, Rabby, Coinbase Wallet… hơn **500 ví** được hỗ trợ; nạp USDC từ ví trên chuỗi được hỗ trợ. Không cần email. Tài khoản ví vẫn mua được Vest Capital.
+- **Email** hoặc **Google**: nhanh nhất, không cần ví; nạp qua onramp Coinbase hoặc chuyển USDC trực tiếp trên Base / Arbitrum One.
+- **Ví (wallet)**: MetaMask, Rabby, Coinbase Wallet… hơn **500 ví** được hỗ trợ; nạp USDC từ ví trên chuỗi được hỗ trợ. Không cần email. Tài khoản ví vẫn mua được Vest Capital.
 - Thời gian đăng ký: **dưới một phút**.
 
 ### 3.2 Nạp tiền
@@ -116,10 +118,10 @@ Nạp **chỉ bằng USDC**, và **chỉ vào Primary Account**.
 - Bạn phải **tự nhập** địa chỉ ví, chọn chuỗi và số lượng. Nền tảng **không** tự route về địa chỉ bạn đã nạp.
 - Lệnh rút **không thể đảo ngược hay thu hồi** sau khi gửi.
 - Giới hạn **50.000 USD rolling 24 giờ**. Trong hạn mức: xử lý tức thời. Vượt hạn mức: lệnh đó bị giữ **24 giờ**.
-- Tài liệu Withdrawals ghi: *"hiện tại có thời gian xử lý 24 giờ cho mọi lệnh rút"* — đọc kỹ trước khi cần tiền gấp.
+- Tài liệu Withdrawals ghi: *"hiện tại có thời gian xử lý 24 giờ cho mọi lệnh rút"*, cần đọc kỹ trước khi cần tiền gấp.
 - Chain: email/Google → Base và Arbitrum One; wallet → chuỗi hiện trên màn hình rút.
 - Lịch sử: tab **Withdrawals** ở Portfolio (loại, số USDC, trạng thái, ngày giờ, txID on-chain).
-- Lần rút đầu tiên không cần gì thêm — giống hệt các lần sau.
+- Lần rút đầu tiên không cần gì thêm, giống hệt các lần sau.
 
 ### 3.4 Claim Profit ≠ Withdrawal
 
@@ -131,7 +133,7 @@ Nạp **chỉ bằng USDC**, và **chỉ vào Primary Account**.
 | Đi tới | Primary Account | Ví ngoài |
 | Thời gian | **24 giờ** | Tức thời trong hạn mức $50k/24h; vượt → +24h |
 | Giới hạn $50k | **Không** áp dụng | Áp dụng |
-| Có thể huỷ | **Không** — gửi là xong | Không |
+| Có thể huỷ | **Không** (gửi là xong) | Không |
 | Số lần | Không giới hạn | Trong hạn mức |
 
 Luồng đầy đủ để lấy tiền ra khỏi Vest: **Claim Profit** (Funded → Primary, 24h) → **Withdraw** (Primary → ví, tức thời/+24h). Có thể phải đóng vị thế/lệnh trước khi claim.
@@ -204,7 +206,7 @@ Notional 50.000 (0,5 BTC @ 100.000) → Leverage = 50.000 / 9.800 ≈ 5,10x
 | Energy | CL-PERP | 10x | 10x |
 | Energy | BZ / NG | 10x | 5x |
 
-¹ Bảng chi tiết ghi BTC 25x nhưng đoạn ghi chú ngay dưới lại viết "BTC and ETH have a 15x maximum on Funded Accounts". Hai chỗ trong cùng một trang docs nói khác nhau — coi 15–25x là vùng cần kiểm tra lại trên UI trước khi vào lệnh. Bảng đầy đủ 90+ thị trường ở Phụ lục A.
+¹ Bảng chi tiết ghi BTC 25x nhưng đoạn ghi chú ngay dưới lại viết "BTC and ETH have a 15x maximum on Funded Accounts". Hai chỗ trong cùng một trang docs nói khác nhau, nên coi 15–25x là vùng cần kiểm tra lại trên UI trước khi vào lệnh. Bảng đầy đủ 90+ thị trường ở Phụ lục A.
 
 Các thị trường thanh khoản thấp hoặc biến động cao bị chặn trần đòn bẩy thấp hơn BTC và chỉ số lớn. Đòn bẩy đặt theo từng thị trường, hiện ở đầu trang trade.
 
@@ -230,9 +232,9 @@ Ví dụ: 3 MES = 15 đơn vị ES; 3 MNQ = 6 đơn vị NQ. Với ES giá 6.000
 
 ### 6.1 Ba loại lệnh
 
-- **Market** — khớp ngay ở giá tốt nhất trên sổ lệnh. Dùng khi tốc độ quan trọng hơn giá (ra tin, thoát gấp).
-- **Limit** — khớp ở giá bạn đặt hoặc tốt hơn; không đảm bảo khớp. Nghỉ trên sổ lệnh theo TIF, hoặc khớp ngay nếu marketable.
-- **Scale** — chia một lệnh lớn thành nhiều lệnh limit ở các mức giá bậc thang giữa giá bắt đầu và giá kết thúc. Giảm tác động thị trường, cải thiện giá khớp trung bình khi vào/thoát dần. Không có ô TP/SL ở form Scale.
+- **Market:** khớp ngay ở giá tốt nhất trên sổ lệnh. Dùng khi tốc độ quan trọng hơn giá (ra tin, thoát gấp).
+- **Limit:** khớp ở giá bạn đặt hoặc tốt hơn; không đảm bảo khớp. Nghỉ trên sổ lệnh theo TIF, hoặc khớp ngay nếu marketable.
+- **Scale:** chia một lệnh lớn thành nhiều lệnh limit ở các mức giá bậc thang giữa giá bắt đầu và giá kết thúc. Giảm tác động thị trường, cải thiện giá khớp trung bình khi vào/thoát dần. Không có ô TP/SL ở form Scale.
 
 ### 6.2 Time in Force
 
@@ -240,16 +242,16 @@ Ví dụ: 3 MES = 15 đơn vị ES; 3 MNQ = 6 đơn vị NQ. Với ES giá 6.000
 |:---|:---|:---|
 | **GTC** (Good Til Cancel) | Nghỉ trên sổ tới khi khớp hoặc bạn huỷ | Lệnh chờ thụ động |
 | **IOC** (Immediate or Cancel) | Khớp phần có sẵn, huỷ phần còn lại | Muốn khớp ngay phần khớp được |
-| **FOK** (Fill or Kill) | Khớp toàn bộ ngay, hoặc huỷ sạch — không khớp một phần | Khối lượng bắt buộc đủ mới có nghĩa |
+| **FOK** (Fill or Kill) | Khớp toàn bộ ngay, hoặc huỷ sạch (không khớp một phần) | Khối lượng bắt buộc đủ mới có nghĩa |
 | **ALO** (Add Liquidity Only) | Post-only: chỉ vào sổ, không lấy thanh khoản | Muốn chắc chắn ăn phí maker 0% |
 
 Market mặc định **IOC**; Limit và Scale mặc định **GTC**.
 
 ### 6.3 Tuỳ chọn lệnh
 
-- **Reduce Only** — chặn lệnh mở vị thế ngược chiều. Nếu lệnh không làm giảm/đóng vị thế, nó bị từ chối trước khi gửi. Dùng khi cắt lời/lỗ và không muốn vô tình lật chiều.
-- **TP / SL** — kích hoạt tại giá trigger, **không phải giá khớp đảm bảo**. Có thể đặt dạng limit hoặc market, gắn lúc vào lệnh (toggle trên form Market/Limit) hoặc thêm sau từ Portfolio → *Adjust SL/TP*.
-- **Fail Price** — trên Funded Account, form hiển thị giá làm bạn vi phạm risk limit. Trên Primary, nhãn tương ứng là **Liq. Price (Mark)**. Đây là ô phải nhìn trước khi bấm gửi: nếu Fail Price quá gần giá hiện tại, giảm size hoặc giảm đòn bẩy.
+- **Reduce Only:** chặn lệnh mở vị thế ngược chiều. Nếu lệnh không làm giảm/đóng vị thế, nó bị từ chối trước khi gửi. Dùng khi cắt lời/lỗ và không muốn vô tình lật chiều.
+- **TP / SL:** kích hoạt tại giá trigger, **không phải giá khớp đảm bảo**. Có thể đặt dạng limit hoặc market, gắn lúc vào lệnh (toggle trên form Market/Limit) hoặc thêm sau từ Portfolio → *Adjust SL/TP*.
+- **Fail Price:** trên Funded Account, form hiển thị giá làm bạn vi phạm risk limit. Trên Primary, nhãn tương ứng là **Liq. Price (Mark)**. Đây là ô phải nhìn trước khi bấm gửi: nếu Fail Price quá gần giá hiện tại, giảm size hoặc giảm đòn bẩy.
 
 ### 6.4 Khớp lệnh
 
@@ -263,13 +265,13 @@ Market mặc định **IOC**; Limit và Scale mặc định **GTC**.
 
 | Loại | Mức phí | Ghi chú |
 |:---|:---:|:---|
-| **Maker** | **0 bps (0%)** | Mọi thị trường, mọi phiên — kể cả lệnh API |
-| **Taker** — index & hàng hoá | **0,0025%** (0,25 bps) | Mọi phiên |
-| **Taker** — mọi thị trường còn lại | **0,01%** (1 bp) | Mọi phiên |
+| **Maker** | **0 bps (0%)** | Mọi thị trường, mọi phiên, kể cả lệnh API |
+| **Taker (index & hàng hoá)** | **0,0025%** (0,25 bps) | Mọi phiên |
+| **Taker (mọi thị trường còn lại)** | **0,01%** (1 bp) | Mọi phiên |
 > [!TIP]
 > **Mẹo tối ưu phí giao dịch:** Maker fee trên Vest Markets luôn là **0 bps (0%)** trên mọi thị trường. Hãy ưu tiên sử dụng lệnh Limit với cờ **ALO (Add Liquidity Only / Post-only)** để đảm bảo vị thế luôn được khớp dưới dạng maker và hoàn toàn miễn phí giao dịch.
 
-### 7.2 Funding — bản chất và công thức
+### 7.2 Funding: bản chất và công thức
 
 Funding **không phải phí sàn**: nó là khoản chuyển giữa người giữ long và short để kéo giá perp bám giá index. Funding dương → long trả short. Funding âm → short trả long.
 
@@ -334,7 +336,7 @@ Giá impact là giá khớp trung bình của một lệnh mô phỏng cỡ `100
 
 ---
 
-## 9. Vest Capital — chương trình funded
+## 9. Vest Capital: chương trình funded
 
 ### 9.1 Hai con đường
 
@@ -388,13 +390,13 @@ Giá 12 tổ hợp (Profit Target × DLL × Split):
 | 10.000 | **400** | 400 | 4% | 9.600 |
 | 25.000 | **1.000** | 1.000 | 4% | 24.000 |
 
-Size 500 là ngoại lệ: 2% chứ không 4%. Instant **không có DLL** ở bất kỳ giai đoạn nào — chỉ một sàn Max. Drawdown duy nhất.
+Size 500 là ngoại lệ: 2% chứ không 4%. Instant **không có DLL** ở bất kỳ giai đoạn nào, chỉ một sàn Max. Drawdown duy nhất.
 
 ### 9.4 Cơ chế hai sàn rủi ro
 
-**Max. Drawdown (MDD)** — sàn **cố định**, đặt một lần khi tạo tài khoản, tính theo **vốn ban đầu**, không bao giờ dịch lên theo lãi, không dịch xuống thêm theo lỗ. Equity chạm hoặc xuyên sàn → đóng tài khoản ngay.
+**Max. Drawdown (MDD)** là sàn **cố định**, đặt một lần khi tạo tài khoản, tính theo **vốn ban đầu**, không bao giờ dịch lên theo lãi, không dịch xuống thêm theo lỗ. Equity chạm hoặc xuyên sàn → đóng tài khoản ngay.
 
-**Daily Loss Limit (DLL)** — chỉ có trên đường eval, nếu bạn chọn. Reset **20:00 ET** mỗi ngày:
+**Daily Loss Limit (DLL)** chỉ có trên đường eval, nếu bạn chọn. Reset **20:00 ET** mỗi ngày:
 
 ```text
 Reset balance  = số dư + ký quỹ đã giữ (reserved collateral), KHÔNG gồm PnL chưa thực hiện
@@ -403,7 +405,7 @@ Daily floor    = Reset balance × (1 − rate) + net chuyển khoản phi giao d
 
 - Equity hiện tại (**có** PnL chưa thực hiện) bị so với floor đó.
 - Giữa hai lần reset, PnL giao dịch **không** làm dịch floor.
-- Rút tiền **hạ** floor đúng bằng số rút; tiền vào **nâng** floor đúng bằng số vào — dollar-for-dollar.
+- Rút tiền **hạ** floor đúng bằng số rút; tiền vào **nâng** floor đúng bằng số vào (dollar-for-dollar).
 - **Bằng đúng floor không bị coi là vi phạm**; thấp hơn mới chết.
 
 Ví dụ Platinum 25k, DLL 4%:
@@ -426,7 +428,7 @@ Sàn MDD trong ví dụ này vẫn đứng nguyên **23.500**. Hai sàn cùng t�
 | Loại tài khoản | Fail Price = giá chạm |
 |:---|:---|
 | Instant, hoặc eval chọn "No DLL" | Sàn **Max. Drawdown** |
-| Eval khác | **MDD hoặc DLL — cái nào tới trước** |
+| Eval khác | **MDD hoặc DLL (cái nào tới trước)** |
 
 ---
 
@@ -438,7 +440,7 @@ Sàn MDD trong ví dụ này vẫn đứng nguyên **23.500**. Hai sàn cùng t�
 - **Không giới hạn số lần, không giới hạn số tiền.** Hạn mức $50k/24h chỉ áp cho withdrawal, không áp cho claim.
 - Claim **không thể huỷ** sau khi gửi.
 - Nhận bằng USDC vào Primary, từ đó trade tiếp, giữ, hoặc rút ra ví.
-- **Payout Balance** (mới): có thể mua Funded Account bằng số dư này — gồm lợi nhuận đã claim + hoa hồng affiliate. Tiền nạp vào **không** dùng được.
+- **Payout Balance** (mới): có thể mua Funded Account bằng số dư này, gồm lợi nhuận đã claim + hoa hồng affiliate. Tiền nạp vào **không** dùng được.
 
 ---
 
@@ -451,16 +453,16 @@ Sàn MDD trong ví dụ này vẫn đứng nguyên **23.500**. Hai sàn cùng t�
 | Thị trường bị chặn trên funded | **XRP, HYPE** |
 | API trading | **Không** trên bất kỳ tài khoản funded nào |
 | Nạp vào funded | **Không** |
-| Số ngày giao dịch tối thiểu | **Không có** — pass nhanh bao nhiêu cũng được |
+| Số ngày giao dịch tối thiểu | **Không có** (pass nhanh bao nhiêu cũng được) |
 | Giới hạn thời gian | **Không có** |
-| Consistency rule | **Không có** — không giới hạn % lãi đến từ một ngày |
-| Giao dịch tin tức | **Được phép** — mở và giữ trước/trong/sau tin |
+| Consistency rule | **Không có** (không giới hạn % lãi đến từ một ngày) |
+| Giao dịch tin tức | **Được phép** (mở và giữ trước/trong/sau tin) |
 | Scalping, HFT | **Được phép** |
 | Điều bị cấm | Phối hợp/né hệ thống giữa nhiều tài khoản funded (ví dụ mở hai chiều đối nghịch trên hai tài khoản), thao túng giá/oracle/funding, khai thác lỗi kỹ thuật, dùng VPN để lách giới hạn |
 | Hoàn tiền | Trong **3 ngày** kể từ khi mua, **với điều kiện chưa đặt lệnh nào**. Trượt eval không được hoàn. Hoàn qua Stripe 5–10 ngày làm việc |
 | Hỗ trợ | Intercom (icon tai nghe trên header / More > Contact Support) hoặc support@vestmarkets.com |
 
-Giới hạn đòn bẩy trên funded: docs ghi **50x** trong FAQ và **75x** trong trang Cross Margin; bảng chi tiết cho ES 75x, NQ 50x. Thực tế tuỳ thị trường — luôn đọc con số trên trang trade.
+Giới hạn đòn bẩy trên funded: docs ghi **50x** trong FAQ và **75x** trong trang Cross Margin; bảng chi tiết cho ES 75x, NQ 50x. Thực tế tuỳ thị trường, nên luôn đọc con số trên trang trade.
 
 ---
 
@@ -485,7 +487,7 @@ Nghĩa là: phần "vốn thật của Vest" trong tài liệu marketing và ph�
 | Terms of Service (site) | Cuba, Bắc Triều Tiên, Iran, Nga, Syria, **Vương quốc Anh**, **Hoa Kỳ** (kể cả Puerto Rico, Guam, Samoa thuộc Mỹ, quần đảo Virgin…) |
 | Prop Terms of Service | Cuba, Bắc Triều Tiên, Iran, Nga, Syria, **Philippines** |
 
-Hai văn bản trên cùng một trang docs, cùng một công ty, hai danh sách khác nhau — và bản site thì cấm Mỹ/Anh trong khi sản phẩm lại quảng cáo cổ phiếu NYSE/NASDAQ. Ai sống ở vùng bị cấm trong bất kỳ văn bản nào nên coi mình **không đủ điều kiện**, vì Vest có quyền đóng tài khoản theo "Program Rules" của họ. Người dùng Việt Nam không nằm trong danh sách cấm của cả hai văn bản.
+Hai văn bản trên cùng một trang docs, cùng một công ty, hai danh sách khác nhau; và bản site thì cấm Mỹ/Anh trong khi sản phẩm lại quảng cáo cổ phiếu NYSE/NASDAQ. Ai sống ở vùng bị cấm trong bất kỳ văn bản nào nên coi mình **không đủ điều kiện**, vì Vest có quyền đóng tài khoản theo "Program Rules" của họ. Người dùng Việt Nam không nằm trong danh sách cấm của cả hai văn bản.
 
 ### 12.3 Pháp lý và tranh chấp
 
@@ -508,7 +510,7 @@ Ba sự cố giá trong sáu tháng trên một sàn perpetual là dữ kiện c
 
 - **Reduce-only hàng loạt:** thị trường có thể bị chuyển reduce-only và đóng vị thế theo lịch, kể cả khi bạn không muốn.
 - **Khoá cuối tuần:** vị thế non-crypto không quản lý được từ 17:00/20:00 ET Thứ 6 tới Chủ nhật.
-- **Rút tiền:** tài liệu withdrawals ghi hiện có thời gian xử lý 24h cho mọi lệnh rút — đừng lên kế hoạch dùng tiền trong ngày.
+- **Rút tiền:** tài liệu withdrawals ghi hiện có thời gian xử lý 24h cho mọi lệnh rút, nên đừng lên kế hoạch dùng tiền trong ngày.
 - **Slippage:** chênh lệch giữa lãi hiển thị và lãi thực nhận là bình thường.
 - **Funding âm/dương đều có:** vị thế giữ lâu có thể bị funding ăn mòn dù giá đứng yên.
 - **Không có bảo hiểm rủi ro đối tác:** tiền là USDC trên nền tảng, không có bảo lãnh kiểu ngân hàng.
@@ -522,9 +524,9 @@ Ba sự cố giá trong sáu tháng trên một sàn perpetual là dữ kiện c
 | Bạn là ai | Nên chọn | Lý do |
 |:---|:---|:---|
 | Mới, muốn thử hệ thống với chi phí nhỏ nhất | Instant 500 (10 USD) | Mất tối đa 10 USD, học được toàn bộ UI, không có DLL |
-| Có hệ thống ổn, muốn vốn lớn, ghét bị đóng vì lỗ trong ngày | Eval 25k, target 20%, **DLL: không**, split 80/20 — 250 USD | Không DLL = chỉ còn một sàn 1.500 USD; target 20% rẻ hơn 10% |
+| Có hệ thống ổn, muốn vốn lớn, ghét bị đóng vì lỗ trong ngày | Eval 25k, target 20%, **DLL: không**, split 80/20 (250 USD) | Không DLL = chỉ còn một sàn 1.500 USD; target 20% rẻ hơn 10% |
 | Thích ăn chia cao, chấp nhận DLL | Instant 25k (1.000 USD, split 95%) | Trả 1.000 để có 25k, MDD 1.000, không DLL, split cao nhất |
-| Muốn vốn lớn với phí thấp nhất | Eval 25k, target 20%, DLL 3%, split 80/20 — 130 USD | Rẻ nhất trong bảng; đổi lại DLL 750 USD/ngày |
+| Muốn vốn lớn với phí thấp nhất | Eval 25k, target 20%, DLL 3%, split 80/20 (130 USD) | Rẻ nhất trong bảng; đổi lại DLL 750 USD/ngày |
 
 Điểm cần thấy rõ: **Instant 25k giá 1.000 USD đắt gấp 7,7 lần** eval cùng size (130 USD), nhưng không có bước eval và split 95% so với 80%. Nếu tỷ lệ pass eval của bạn dưới ~13%, Instant rẻ hơn về kỳ vọng; trên mức đó, eval rẻ hơn. Đó là phép tính, không phải cảm giác.
 
@@ -548,7 +550,7 @@ Cách dùng: chốt số USDC rủi ro mỗi lệnh trước, rồi mới tính 
 Size (đơn vị) = Rủi ro USDC / (khoảng cách stop tính bằng điểm × giá trị điểm)
 ```
 
-Với ES (1 đơn vị = 1 USDC/điểm), rủi ro 250 USD và stop 20 điểm → **12,5 đơn vị ES** — không phải 50 đơn vị như cảm giác "1 ES cho oai".
+Với ES (1 đơn vị = 1 USDC/điểm), rủi ro 250 USD và stop 20 điểm → **12,5 đơn vị ES**, không phải 50 đơn vị như cảm giác "1 ES cho oai".
 
 ### 13.3 Checklist trước khi bỏ tiền
 
@@ -557,7 +559,7 @@ Với ES (1 đơn vị = 1 USDC/điểm), rủi ro 250 USD và stop 20 điểm �
 - [ ] Hiểu rằng đây là chương trình **mô phỏng**, payout theo luật chơi, không phải tài khoản sở hữu tài sản.
 - [ ] Đã tính DLL floor cho ngày đầu và biết **Fail Price** nằm ở đâu trên form lệnh.
 - [ ] Biết thị trường mình trade có bị reduce-only/delist không (đọc Exchange Notices tuần đó).
-- [ ] Chấp nhận mất 100% phí mua nếu vi phạm — không có hoàn tiền sau khi đã trade.
+- [ ] Chấp nhận mất 100% phí mua nếu vi phạm (không có hoàn tiền sau khi đã trade).
 - [ ] Đã thử toàn bộ luồng claim → withdraw trên một tài khoản nhỏ trước khi tin vào timeline 24h.
 
 ### 13.4 Nhật ký tối thiểu để không tự lừa mình
@@ -598,7 +600,7 @@ Ghi mỗi lệnh: thời điểm ET, thị trường, size, giá vào, **Fail Pr
 
 **Có được hoàn tiền?** Được, trong **3 ngày** kể từ khi mua, với điều kiện **chưa đặt lệnh nào**; áp dụng cho mọi hình thức mua. Trượt eval không được hoàn. Hoàn về phương thức thanh toán gốc qua Stripe, 5–10 ngày làm việc. Yêu cầu qua live chat hoặc support@vestmarkets.com.
 
-**Có những lựa chọn eval nào?** Nhiều loại, mỗi loại có Profit Goal, giá và luật riêng. Giá hiện hành xem tại `next.vestmarkets.com/vest-capital/evaluation` — kiểm tra trước khi mua vì có thể thay đổi.
+**Có những lựa chọn eval nào?** Nhiều loại, mỗi loại có Profit Goal, giá và luật riêng. Giá hiện hành xem tại `next.vestmarkets.com/vest-capital/evaluation` (kiểm tra trước khi mua vì có thể thay đổi).
 
 **Có yêu cầu số ngày giao dịch tối thiểu?** Không. Không có ở Evaluation Phase hay Live, cũng không giới hạn thời gian. Pass nhanh bao nhiêu cũng được.
 
@@ -614,7 +616,7 @@ Ghi mỗi lệnh: thời điểm ET, thị trường, size, giá vào, **Fail Pr
 
 **Bao lâu thì trade được?** Ngay khi payment hoàn tất. Không có giai đoạn eval, không chờ.
 
-**Luật trên Instant Account?** Một luật duy nhất: **Max. Drawdown** — hạn mức lỗ cố định đặt khi tạo tài khoản, bằng đúng tiền bạn trả. **Không có DLL.** Nó không tăng theo lãi, không tụt thêm theo lỗ. Equity xuyên qua nó bất kỳ lúc nào → đóng tài khoản ngay và vĩnh viễn. Không cảnh báo, không ân hạn.
+**Luật trên Instant Account?** Một luật duy nhất: **Max. Drawdown**, là hạn mức lỗ cố định đặt khi tạo tài khoản, bằng đúng tiền bạn trả. **Không có DLL.** Nó không tăng theo lãi, không tụt thêm theo lỗ. Equity xuyên qua nó bất kỳ lúc nào → đóng tài khoản ngay và vĩnh viễn. Không cảnh báo, không ân hạn.
 
 **Khác gì eval?** Eval bắt đầu bằng vốn mô phỏng và phải đạt Profit Goal; Instant Live từ lúc mua. Risk rules cũng khác: eval có MDD và **hầu hết** có DLL (reset mỗi ngày, tiếp tục khi Live); Instant chỉ MDD, không DLL ở bất kỳ điểm nào. Luồng claim, quyền truy cập thị trường, đòn bẩy, phí **giống hệt**. Split khác theo loại tài khoản.
 
@@ -690,7 +692,7 @@ Ghi mỗi lệnh: thời điểm ET, thị trường, size, giá vào, **Fail Pr
 
 **Withdrawal khác Claim Profit thế nào?** Claim Profit chuyển lãi từ Live Funded Account về Primary. Withdrawal chuyển USDC từ Primary ra ví ngoài. Hai luồng riêng, không thay thế nhau; hạn mức và thời gian xử lý khác nhau.
 
-**Lấy lãi khỏi Funded Account thế nào?** Hai bước: (1) gửi Claim Profit từ trang portfolio của Funded Account — split được ghi có vào Primary trong **24 giờ**; có thể phải đóng vị thế/lệnh trước. (2) từ Primary, rút USDC ra địa chỉ ví ngoài trên chuỗi được hỗ trợ. Claim **không thể huỷ** sau khi gửi.
+**Lấy lãi khỏi Funded Account thế nào?** Hai bước: (1) gửi Claim Profit từ trang portfolio của Funded Account, split được ghi có vào Primary trong **24 giờ** (có thể phải đóng vị thế/lệnh trước); (2) từ Primary, rút USDC ra địa chỉ ví ngoài trên chuỗi được hỗ trợ. Claim **không thể huỷ** sau khi gửi.
 
 **Profit split bao nhiêu?** Tuỳ loại tài khoản; tỷ lệ hiện hành ở `next.vestmarkets.com/vest-capital/evaluation` và `/instant`. Tỷ lệ chốt lúc mua, không đổi khi lên Live, áp phẳng tại mỗi lần claim, không phí hay khấu trừ thêm.
 
@@ -712,7 +714,7 @@ Ghi mỗi lệnh: thời điểm ET, thị trường, size, giá vào, **Fail Pr
 
 ---
 
-## Phụ lục A — Bảng đòn bẩy đầy đủ (Primary / Funded)
+## Phụ lục A: Bảng đòn bẩy đầy đủ (Primary / Funded)
 
 Nguồn: docs Cross Margin & Leverage. `—` = không có trên Funded.
 
@@ -746,7 +748,7 @@ Nguồn: docs Cross Margin & Leverage. `—` = không có trên Funded.
 | EQUITY | SNDK / SPCX | 10x | 10x |
 | EQUITY | ALAB / CRDO / CRSR / NBIS / ONDS / TSEM | 5x | 5x |
 
-## Phụ lục B — Bảng giá và luật tóm tắt
+## Phụ lục B: Bảng giá và luật tóm tắt
 
 | Sản phẩm | Vốn | Phí | MDD | DLL | Split |
 |:---|---:|---:|---:|:---:|:---:|
@@ -758,8 +760,8 @@ Nguồn: docs Cross Margin & Leverage. `—` = không có trên Funded.
 | Instant 10k | 10.000 | 400 | 400 (4%) | Không | 95% |
 | Instant 25k | 25.000 | 1.000 | 1.000 (4%) | Không | 95% |
 
-## Phụ lục C — Nguồn và ngày truy cập
+## Phụ lục C: Nguồn và ngày truy cập
 
 - `docs.vestmarkets.com/home` và 23 trang con qua `llms.txt` (about, getting-started, markets, order-types, cross-margin-and-leverage, funding-mechanism, deposits, withdrawals, perpetual-contract-specifications, exchange-notices, vest-capital/{overview, account-tiers, loss-limits, claiming-profit}, resources/{incident-reports, exchange-notices, audits}, terms-and-privacy-policies/{terms-of-service, prop-terms-of-service, privacy-policy, refund-policy}).
-- `next.vestmarkets.com/faq` — 63 câu hỏi, 6 nhóm (General 6, Funded Accounts 28, Trading 12, Deposits 6, Withdrawals 11).
+- `next.vestmarkets.com/faq`: 63 câu hỏi, 6 nhóm (General 6, Funded Accounts 28, Trading 12, Deposits 6, Withdrawals 11).
 - Truy cập ngày **24/10/2026**. Giá, bảng đòn bẩy và danh sách thị trường thay đổi theo thời gian; luôn đối chiếu trang sản phẩm trước khi mua.

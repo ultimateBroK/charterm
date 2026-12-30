@@ -75,7 +75,7 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
   "/macro": [
-    { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
+    { id: "sessions", href: "/macro", labelVi: "Phiên Giao Dịch", labelEn: "Sessions", shortLabelVi: "Phiên", shortLabelEn: "Sessions" },
     { id: "calendar", href: "/macro?tab=calendar", labelVi: "Lịch Tin Đỏ", labelEn: "Economic Calendar", shortLabelVi: "Tin Đỏ", shortLabelEn: "Calendar" },
     { id: "correlation", href: "/macro?tab=correlation", labelVi: "Tương Quan", labelEn: "Correlation", shortLabelVi: "Tương Quan", shortLabelEn: "Corr" },
   ],
@@ -92,6 +92,18 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
     { id: "blog", href: "/blog", labelVi: "Khảo Cứu & Blog", labelEn: "Research Blog" },
   ],
 };
+
+export function resolveDemoAwareHref(href: string, isDemo: boolean): string {
+  if (!isDemo) return href;
+  if (href === "/") return "/demo";
+  if (href === "/portfolio" || href.startsWith("/portfolio?")) {
+    const [path, query = ""] = href.split("?");
+    const params = new URLSearchParams(query);
+    params.set("mode", "demo");
+    return `${path}?${params.toString()}`;
+  }
+  return href;
+}
 
 export function isSubtabActive(
   pathname: string,

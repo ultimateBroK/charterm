@@ -319,7 +319,7 @@ mod tests {
         assert_eq!(resolve_google_reasoning_effort_from(Some("max"), true, "gemini-3.8-flash"), "high");
         assert_eq!(resolve_google_reasoning_effort_from(Some("medium"), true, "gemini-3.8-flash"), "medium");
         assert_eq!(resolve_google_reasoning_effort_from(Some("minimal"), true, "gemini-4-hydrogen"), "low");
-        // Gemini 3/4 cannot disable thinking with "none" — falls back to "low"
+        // Gemini 3/4 cannot disable thinking with "none"; falls back to "low".
         assert_eq!(resolve_google_reasoning_effort_from(None, false, "gemini-4-hydrogen"), "low");
         assert_eq!(resolve_google_reasoning_effort_from(None, false, "gemini-3.8-flash"), "low");
         assert_eq!(resolve_google_reasoning_effort_from(None, true, "gemini-helium"), "high");

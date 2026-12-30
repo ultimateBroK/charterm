@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::ict_smc::IctBar;
+use crate::market_structure::IctBar;
 use crate::price_action::{ny_total_minutes, round_dec};
 
 #[inline]
@@ -28,19 +28,19 @@ pub(super) fn archetype_meta(id: &str) -> (&'static str, &'static str, &'static 
             "Quét Thanh Khoản & Đảo Chiều (Liquidity Sweep)",
             "Liquidity Sweep Reversal",
         ),
-        "smc_breaker_retest" => (
-            "SMC/OB",
-            "Retest Breaker / OB / FVG (SMC POI)",
-            "SMC Breaker / OB / FVG Retest",
+        "zone_retest" => (
+            "Zone",
+            "Retest Vùng Cung/Cầu & Mất Cân Bằng",
+            "Supply/Demand & Imbalance Retest",
         ),
         "trend_pullback_poi" => (
             "Pullback",
             "Hồi Quy Thuận Xu Hướng H1 (Trend Pullback)",
-            "H1 Trend Pullback to Discount/Premium",
+            "H1 Trend Pullback",
         ),
         "breakout_retest" => (
             "Retest",
-            "Phá Vỡ Cấu Trúc + Retest (BOS Retest)",
+            "Phá Vỡ Cấu Trúc + Retest",
             "Structure Break + Retest",
         ),
         "range_fade" => (
@@ -64,13 +64,13 @@ pub(super) fn archetype_meta(id: &str) -> (&'static str, &'static str, &'static 
 #[inline]
 pub(super) fn killzone_label(id: &str) -> (&'static str, &'static str) {
     match id {
-        "asia" => ("Phiên Á (Asia KZ)", "Asia Killzone"),
-        "london_kz" => ("Mở Cửa London (London Open)", "London Open KZ"),
-        "ny_am" => ("Mỹ Sáng (NY AM KZ)", "NY AM Killzone"),
-        "london_close" => ("Đóng Cửa London (London Close)", "London Close KZ"),
+        "asia" => ("Phiên Á (Asia Session)", "Asia Session"),
+        "london_kz" => ("Mở Cửa London (London Open)", "London Open Session"),
+        "ny_am" => ("Mỹ Sáng (NY AM)", "NY AM Session"),
+        "london_close" => ("Đóng Cửa London (London Close)", "London Close Window"),
         "ny_lunch" => ("Nghỉ Trưa Mỹ (NY Lunch)", "NY Lunch"),
-        "ny_pm" => ("Mỹ Chiều (NY PM KZ)", "NY PM Killzone"),
-        "outside_kz" => ("Ngoài Killzone", "Outside Killzones"),
+        "ny_pm" => ("Mỹ Chiều (NY PM)", "NY PM Session"),
+        "outside_kz" => ("Ngoài phiên chính", "Off-Session"),
         _ => ("", ""),
     }
 }
@@ -104,13 +104,19 @@ pub(super) fn mode_number(values: &[f64]) -> f64 {
     if values.is_empty() {
         return 0.0;
     }
+    let max_abs = values.iter().fold(0.0_f64, |acc, &v| acc.max(v.abs()));
+    let (decimals, scale) = if max_abs > 0.0 && max_abs < 0.1 {
+        (4u32, 10_000.0)
+    } else {
+        (2u32, 100.0)
+    };
     // Preserve first-appearance tie-break semantics
     let mut counts: HashMap<i64, usize> = HashMap::new();
-    let mut best = round_dec(values[0], 2);
+    let mut best = round_dec(values[0], decimals);
     let mut best_count = 0usize;
     for &v in values {
-        let rounded = round_dec(v, 2);
-        let key = (rounded * 100.0).round() as i64;
+        let rounded = round_dec(v, decimals);
+        let key = (rounded * scale).round() as i64;
         let c = *counts.get(&key).unwrap_or(&0) + 1;
         counts.insert(key, c);
         if c > best_count {

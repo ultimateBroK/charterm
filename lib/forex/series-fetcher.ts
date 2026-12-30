@@ -36,13 +36,13 @@ import { isCandleIntervalMarketClosed } from "./market-schedule";
 export type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 export { fetchGateKlines } from "./gate";
 
-// ── Pairs available on Gate TradFi ────────────────────────
+// Pairs available on Gate TradFi
 
 function gateTtl(tf: ForexTimeframe): number {
   return TIMEFRAME_CONFIG[tf]?.defaultTtlMs ?? 180_000;
 }
 
-// ── Public Types ──────────────────────────────────────────
+// Public types
 
 export type FetchForexSeriesOptions = {
   symbol: string;
@@ -57,7 +57,7 @@ export type FetchForexSeriesOptions = {
   beforeTs?: number;
 };
 
-// ── Main Fetch ────────────────────────────────────────────
+// Main fetch
 
 export async function fetchForexSeries(
   opts: FetchForexSeriesOptions,
@@ -119,8 +119,8 @@ export async function fetchForexSeries(
           const livePrice = await fetchProprLiveMark(symbol).catch(() => null);
           if (livePrice && livePrice > 0) {
             const lastBar = bars[bars.length - 1]!;
-            const liveBucketMs = getBucketTimes(Date.now(), tf, symbol).bucketMs;
-            const lastBucketMs = getBucketTimes(lastBar.timestamp, tf, symbol).bucketMs;
+            const liveBucketMs = getBucketTimes(Date.now(), tf, symbol, "propr").bucketMs;
+            const lastBucketMs = getBucketTimes(lastBar.timestamp, tf, symbol, "propr").bucketMs;
             if (liveBucketMs === lastBucketMs) {
               lastBar.close = livePrice;
               lastBar.high = Math.max(lastBar.high, livePrice);
@@ -305,7 +305,7 @@ export async function fetchForexSeries(
   }
 }
 
-// ── Bar Label Formatting ──────────────────────────────────
+// Bar label formatting
 
 const PAD_2DIGITS = Array.from({ length: 100 }, (_, i) => (i < 10 ? `0${i}` : `${i}`));
 
@@ -322,7 +322,7 @@ export function formatBarLabel(
   return `${m}-${day} ${h}:${min}`;
 }
 
-// ── Real-Time Spot Price ──────────────────────────────────
+// Real-time spot price
 
 export async function fetchRealTimeSpotPrice(
   symbol: string,

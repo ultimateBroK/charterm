@@ -20,8 +20,8 @@ export type ForexSnapshotProps = {
   cached?: boolean;
   className?: string;
   /**
-   * `compact` — chat tools (follows --thread-max-width).
-   * `desk` — full-width Analyze strip, denser chrome.
+   * `compact`: chat tools (follows --thread-max-width).
+   * `desk`: full-width Analyze strip, denser chrome.
    */
   variant?: "compact" | "desk";
 };
@@ -62,7 +62,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
   const rangeLabel =
     from && to
       ? `${shortDate(from)} → ${shortDate(to)}`
-      : `${timeframe.toUpperCase()} · ${bars} ${t.snapshot.bars}`;
+      : `${timeframe.toUpperCase()} (${bars} ${t.snapshot.bars})`;
 
   const isDesk = variant === "desk";
 
@@ -114,27 +114,21 @@ export const ForexSnapshot = memo(function ForexSnapshot({
       )}
       data-slot="forex-snapshot"
     >
-      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-micro text-muted-foreground">
         <span className="font-semibold tracking-tight text-foreground">
           {symbol}
         </span>
-        <span className="opacity-30">·</span>
-        <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/80">
+        <span className="font-mono text-micro uppercase text-foreground/80">
           {timeframe}
         </span>
-        <span className="opacity-30">·</span>
         <span className="tabular-nums">{rangeLabel}</span>
-        <span className="opacity-30">·</span>
         <span className="tabular-nums">
           {bars} {t.snapshot.bars}
         </span>
         {cached ? (
-          <>
-            <span className="opacity-30">·</span>
-            <span className="text-[10px] text-muted-foreground">
-              {t.snapshot.cache}
-            </span>
-          </>
+          <span className="text-micro text-muted-foreground">
+            {t.snapshot.cache}
+          </span>
         ) : null}
       </div>
 
@@ -157,7 +151,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
               isDesk && "px-2.5 first:pl-0 last:pr-0 sm:px-3",
             )}
           >
-            <div className="text-[10px] font-medium tracking-[0.06em] text-muted-foreground">
+            <div className="text-micro font-medium text-muted-foreground">
               {it.k}
             </div>
             <div

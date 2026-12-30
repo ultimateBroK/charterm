@@ -4,13 +4,12 @@ use super::types::{ExecModel, PaBacktestConfig, PaBacktestTradeOut, PaBar};
 use serde::Serialize;
 use std::collections::HashSet;
 
-pub const ALL_PA_SETUPS: [&str; 6] = [
+pub const ALL_PA_SETUPS: [&str; 5] = [
     "trend_pullback",
     "breakout_retest",
     "liquidity_sweep_reversal",
     "range_fade",
     "false_breakout",
-    "smc_a_sequence",
 ];
 
 pub const ALL_VALIDATION_SESSIONS: [&str; 4] = ["asia", "london", "ny", "off"];
@@ -726,7 +725,7 @@ mod tests {
         let report = run_strategy_validation(&bars, &[], &cfg, &[]);
         assert_eq!(report.source, "gate");
         assert_eq!(report.status, "OK");
-        assert_eq!(report.setup_metrics.len(), 6);
+        assert_eq!(report.setup_metrics.len(), 5);
         assert_eq!(report.session_breakdown.len(), 4);
         assert_eq!(report.windows.len(), windows.len());
         let setup_names: Vec<&str> = report
@@ -751,7 +750,7 @@ mod tests {
         assert_eq!(report.status, "INSUFFICIENT_DATA");
         assert_eq!(report.source, "propr");
         assert!(report.windows.is_empty());
-        assert_eq!(report.setup_metrics.len(), 6);
+        assert_eq!(report.setup_metrics.len(), 5);
         assert_eq!(report.session_breakdown.len(), 4);
     }
 

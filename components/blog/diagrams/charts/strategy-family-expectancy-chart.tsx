@@ -51,14 +51,14 @@ export function StrategyFamilyExpectancyChart() {
     <BlogChartFrame
       tone="info"
       icon={BarChart3Icon}
-      title="Kỳ vọng toán học (Expectancy theo R) của 4 chiến thuật trên 4 tài sản (M15/H1 · 5.000 nến)"
+      title="Kỳ vọng toán học (Expectancy theo R) của 4 chiến thuật trên 4 tài sản (M15/H1, 5.000 nến)"
       description="Kiểm chứng no-lookahead bằng engine Charterm (model confirmation, đã tính spread & trượt giá mặc định): Trend Pullback đơn lẻ và Sweep thiếu POI đều âm trên đa số thị trường, trong khi Breakout Retest và chuỗi SMC 'A' đầy đủ tách nhóm dương rõ rệt."
-      badge="THỰC NGHIỆM · 4 TÀI SẢN"
+      badge="THỰC NGHIỆM (4 TÀI SẢN)"
       footer={
         <>
           <span>
             • S/R Breakout Retest (XAUUSD):{" "}
-            <strong className="text-emerald-600 dark:text-emerald-400">+0,28R (PF 1,44 · WR 40,9%)</strong>
+            <strong className="text-emerald-600 dark:text-emerald-400">+0,28R (PF 1,44, WR 40,9%)</strong>
           </span>
           <span>
             • SMC Chuỗi A (XAUUSD / GBP / BTC):{" "}
@@ -88,7 +88,7 @@ export function StrategyFamilyExpectancyChart() {
         <BarChart.YAxis format={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}R`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.asset} · ${d.note}`}
+          formatX={(d) => `${d.asset}: ${d.note}`}
           formatValue={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}R`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

@@ -30,7 +30,6 @@ import {
   FlameIcon,
   BarChart3Icon,
   ScaleIcon,
-  SparklesIcon,
   PlayIcon,
   RotateCcwIcon,
   SlidersIcon,
@@ -80,31 +79,25 @@ const FVG_CANDLES: CandlestickChartDatum[] = [
   { label: "Nến 3", open: 104.7, high: 105.5, low: 104.2, close: 105.3 },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Table of Contents Sections                                         */
-/* ------------------------------------------------------------------ */
-
 const SECTIONS: BlogSectionItem[] = [
-  { id: "tong-quan", label: "Tổng quan & Hero", icon: ZapIcon, cat: "Khởi đầu", badge: "00" },
-  { id: "mo-dau", label: "Bản chất thị trường & Thuật toán IPDA", icon: CpuIcon, cat: "Khởi đầu", badge: "Intro" },
+  { id: "tong-quan", label: "Tổng quan", icon: ZapIcon, cat: "Khởi đầu", badge: "Hero" },
+  { id: "mo-dau", label: "Thị trường & thuật toán IPDA", icon: CpuIcon, cat: "Khởi đầu", badge: "Intro" },
   { id: "bieu-do-smc", label: "Biểu đồ nến tương tác SMC", icon: BarChart3Icon, cat: "Mô phỏng", badge: "Chart" },
-  { id: "chuong-1-da-khung", label: "Cấu trúc Đa khung thời gian (HTF - LTF)", icon: GitBranchIcon, cat: "Chương 1: Cấu trúc Đa khung" },
-  { id: "chuong-1-bos-choch", label: "Phân biệt Break of Structure (BOS) & CHoCH", icon: TrendingUpIcon, cat: "Chương 1: Cấu trúc Đa khung" },
-  { id: "chuong-2-thanh-khoan", label: "Ma trận Thanh khoản BSL & SSL", icon: TargetIcon, cat: "Chương 2: Thanh khoản & Bẫy giá" },
-  { id: "chuong-2-inducement", label: "Inducement (Bẫy IDM) & Thanh khoản Nội bộ", icon: AlertTriangleIcon, cat: "Chương 2: Thanh khoản & Bẫy giá" },
-  { id: "chuong-3-order-block", label: "High Probability Order Block (OB)", icon: ShieldCheckIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
-  { id: "chuong-3-fvg", label: "Fair Value Gap (FVG) & Cân bằng CE 50%", icon: BoxesIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
+  { id: "chuong-1-da-khung", label: "Cấu trúc đa khung (HTF - LTF)", icon: GitBranchIcon, cat: "Chương 1: Cấu trúc Đa khung" },
+  { id: "chuong-1-bos-choch", label: "Phân biệt BOS & CHoCH", icon: TrendingUpIcon, cat: "Chương 1: Cấu trúc Đa khung" },
+  { id: "chuong-2-thanh-khoan", label: "Thanh khoản BSL & SSL", icon: TargetIcon, cat: "Chương 2: Thanh khoản & Bẫy giá" },
+  { id: "chuong-2-inducement", label: "Inducement (IDM) & thanh khoản nội bộ", icon: AlertTriangleIcon, cat: "Chương 2: Thanh khoản & Bẫy giá" },
+  { id: "chuong-3-order-block", label: "Order Block (OB) chất lượng cao", icon: ShieldCheckIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
+  { id: "chuong-3-fvg", label: "Fair Value Gap (FVG) & mức CE 50%", icon: BoxesIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
   { id: "chuong-3-breaker", label: "Breaker Block & Mitigation Block", icon: ActivityIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
-  { id: "chuong-4-ipda-amd", label: "Chu trình Thao túng Giá AMD", icon: ShieldAlertIcon, cat: "Chương 4: Thuật toán IPDA & AMD" },
-  { id: "chuong-4-sweep-reclaim", label: "Kịch bản Sweep & Reclaim Thanh khoản", icon: CheckCircle2Icon, cat: "Chương 4: Thuật toán IPDA & AMD" },
-  { id: "chuong-5-quy-trinh", label: "Quy trình 4 Bước Setup Lệnh Chuẩn SMC", icon: CompassIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
-  { id: "chuong-5-tac-nghen", label: "Xử lý Vùng Tắc nghẽn & Killzones", icon: ClockIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
-  { id: "chuong-5-checklist", label: "Checklist Kiểm duyệt Lệnh Thực chiến", icon: CheckIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
+  { id: "chuong-4-ipda-amd", label: "Chu trình thao túng AMD", icon: ShieldAlertIcon, cat: "Chương 4: Thuật toán IPDA & AMD" },
+  { id: "chuong-4-sweep-reclaim", label: "Kịch bản Sweep & Reclaim", icon: CheckCircle2Icon, cat: "Chương 4: Thuật toán IPDA & AMD" },
+  { id: "chuong-5-quy-trinh", label: "Định giá Premium / Discount & R:R", icon: CompassIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
+  { id: "chuong-5-tac-nghen", label: "Lỗi thường gặp & Killzones", icon: ClockIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
+  { id: "chuong-5-checklist", label: "Checklist trước khi vào lệnh", icon: CheckIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
 ];
 
-/* ------------------------------------------------------------------ */
 /* Interactive Checklist Items                                        */
-/* ------------------------------------------------------------------ */
 
 const SMC_CHECKLIST = [
   {
@@ -211,17 +204,15 @@ export function MarketStructureArticle() {
       topicLabel="Cấu trúc SMC"
       readTime="15 phút đọc"
     >
-        {/* Monograph Epigraph */}
         <ArticleEpigraph
           id="tong-quan"
-          kicker="Smart Money Concepts (SMC) · IPDA Delivery & Liquidity Matrix"
+          kicker="Smart Money Concepts (SMC) | IPDA Delivery & Liquidity Matrix"
           icon={ZapIcon}
           themeColor="amber"
           quote="Giá không di chuyển ngẫu nhiên. Nó được thuật toán IPDA dẫn dắt chính xác từ vùng thanh khoản này sang vùng thanh khoản khác."
-          author="Quant & SMC Research · Institutional Market Analyst"
+          author="Quant & SMC Research (Institutional Market Analyst)"
         />
 
-        {/* Section: Bản chất thật của thị trường */}
         <ArticleSection
           id="mo-dau"
           badge="Khởi đầu"
@@ -230,7 +221,7 @@ export function MarketStructureArticle() {
           icon={CpuIcon}
         >
           <ArticleParagraph lead>
-            Thị trường tài chính (Forex, Crypto, Stock, Indices) không hoạt động hoàn toàn theo quy luật cung cầu ngẫu nhiên của số đông trader cá nhân (Retail Traders). Thực tế, giá được điều phối bởi <strong>IPDA (Interbank Price Delivery Algorithm)</strong> — Thuật toán Phân phối Giá Liên ngân hàng — được các tổ chức tài chính lớn (Smart Money / Institutional Players) vận hành với hai mục tiêu tối thượng:
+            Thị trường Forex, Crypto, Cổ phiếu hay Chỉ số không vận động thuần theo cung cầu ngẫu nhiên của trader cá nhân (Retail Traders). Giá đi theo <strong>IPDA (Interbank Price Delivery Algorithm)</strong>, thuật toán phân phối giá liên ngân hàng mà các tổ chức lớn (Smart Money) dùng cho hai việc chính:
           </ArticleParagraph>
 
           {/* Interactive IPDA Dual-Engine Visualizer */}
@@ -241,7 +232,7 @@ export function MarketStructureArticle() {
                   <TargetIcon className="size-5" />
                 </div>
                 <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-400 border-amber-300 dark:border-amber-500/30 font-mono text-xs px-2 py-0.5">
-                  Mục tiêu 01
+                  Mục tiêu 1
                 </Badge>
               </div>
               <div>
@@ -262,7 +253,7 @@ export function MarketStructureArticle() {
                   <ScaleIcon className="size-5" />
                 </div>
                 <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400 border-blue-300 dark:border-blue-500/30 font-mono text-xs px-2 py-0.5">
-                  Mục tiêu 02
+                  Mục tiêu 2
                 </Badge>
               </div>
               <div>
@@ -308,10 +299,9 @@ export function MarketStructureArticle() {
           <InteractiveSmcCandlestickChart />
         </ArticleSection>
 
-        {/* 1.1. Cấu trúc Đa khung thời gian */}
         <ArticleSection
           id="chuong-1-da-khung"
-          badge="Chương 1 · Cấu trúc Đa khung"
+          badge="Chương 1: Cấu trúc Đa khung"
           title="Cấu Trúc Đa Khung Thời Gian (Multi-Timeframe Structure)"
           subtitle="Thị trường hoạt động theo cấu trúc phân hình (Fractal) lồng ghép qua 3 cấp độ khung thời gian."
           icon={GitBranchIcon}
@@ -358,7 +348,7 @@ export function MarketStructureArticle() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <span className="size-8 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 font-bold flex items-center justify-center font-mono text-xs">HTF</span>
-                      <h4 className="text-base sm:text-lg font-bold text-foreground">Macro Structure (D1, W1, MN) — Định Hướng Vĩ Mô</h4>
+                      <h4 className="text-base sm:text-lg font-bold text-foreground">Macro Structure (D1, W1, MN): Định Hướng Vĩ Mô</h4>
                     </div>
                     <Badge className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30 text-xs px-2.5 py-0.5">Order Flow Bias</Badge>
                   </div>
@@ -377,7 +367,7 @@ export function MarketStructureArticle() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <span className="size-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold flex items-center justify-center font-mono text-xs">MTF</span>
-                      <h4 className="text-base sm:text-lg font-bold text-foreground">Swing Structure (H4, H1) — Điểm Vào Tiềm Năng (POI)</h4>
+                      <h4 className="text-base sm:text-lg font-bold text-foreground">Swing Structure (H4, H1): Điểm Vào Tiềm Năng (POI)</h4>
                     </div>
                     <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs px-2.5 py-0.5">Point of Interest</Badge>
                   </div>
@@ -396,26 +386,25 @@ export function MarketStructureArticle() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <span className="size-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center font-mono text-xs">LTF</span>
-                      <h4 className="text-base sm:text-lg font-bold text-foreground">Internal Structure (M15, M5, M1) — Tối Ưu Hóa Điểm Vào</h4>
+                      <h4 className="text-base sm:text-lg font-bold text-foreground">Internal Structure (M15, M5, M1): Tinh chỉnh điểm vào</h4>
                     </div>
                     <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-xs px-2.5 py-0.5">Entry Refinement</Badge>
                   </div>
                   <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                    Săn tín hiệu xác nhận đảo chiều (CHoCH), bẫy Inducement ở khung nhỏ để vào lệnh với Stop Loss siêu ngắn và tỷ lệ R:R cao.
+                    Chờ tín hiệu đảo chiều (CHoCH) và quét bẫy Inducement ở khung nhỏ để thu gọn Stop Loss và nâng tỷ lệ R:R.
                   </p>
                   <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/20 font-mono text-xs sm:text-sm text-emerald-300 flex items-center justify-between">
                     <span>Nhiệm vụ: Tìm Confirmation CHoCH + FVG M1/M5</span>
-                    <span className="font-bold">Tối ưu: R:R &gt; 1:3</span>
+                    <span className="font-bold">Mục tiêu: R:R &gt; 1:3</span>
                   </div>
                 </div>
               )}
             </Card>
         </ArticleSection>
 
-        {/* 1.2. Phân biệt BOS và CHoCH */}
         <ArticleSection
           id="chuong-1-bos-choch"
-          badge="Chương 1 · Cấu trúc Đa khung"
+          badge="Chương 1: Cấu trúc Đa khung"
           title="Phân Biệt BOS, CHoCH & Wick Sweep (Trực Quan Hóa Nến)"
           subtitle="Phân biệt ranh giới giữa phá vỡ cấu trúc thật bằng thân nến và bẫy quét râu nến thanh khoản."
           icon={TrendingUpIcon}
@@ -428,7 +417,7 @@ export function MarketStructureArticle() {
                   <span>Mô Phỏng Cấu Trúc Nến: BOS vs CHoCH vs Wick Sweep</span>
                 </Frame.Title>
                 <Frame.Description className="text-xs font-mono">
-                  PanelUI Candlestick • Chọn kịch bản để đối chiếu thân nến và đường thanh khoản
+                  PanelUI Candlestick: Chọn kịch bản để đối chiếu thân nến và đường thanh khoản
                 </Frame.Description>
               </Frame.Header>
 
@@ -456,7 +445,7 @@ export function MarketStructureArticle() {
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <span className="text-sm font-semibold text-success font-mono flex items-center gap-2">
                         <TrendingUpIcon className="size-4" />
-                        <span>BOS (Break of Structure) — Tiếp Diễn Xu Hướng</span>
+                        <span>BOS (Break of Structure): Tiếp Diễn Xu Hướng</span>
                       </span>
                       <Badge variant="success" size="sm" className="font-mono">
                         Nến Đóng Body Vượt Đỉnh
@@ -498,7 +487,7 @@ export function MarketStructureArticle() {
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <span className="text-sm font-semibold text-warning font-mono flex items-center gap-2">
                         <RotateCcwIcon className="size-4" />
-                        <span>CHoCH (Change of Character) — Đảo Chiều Sớm</span>
+                        <span>CHoCH (Change of Character): Đảo Chiều Sớm</span>
                       </span>
                       <Badge variant="warning" size="sm" className="font-mono">
                         Phá Vỡ Đáy Xoay Chiều
@@ -540,7 +529,7 @@ export function MarketStructureArticle() {
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <span className="text-sm font-semibold text-destructive font-mono flex items-center gap-2">
                         <AlertTriangleIcon className="size-4" />
-                        <span>Wick Sweep — Bẫy Quét Thanh Khoản Của Thuật Toán</span>
+                        <span>Wick Sweep: Bẫy Quét Thanh Khoản Của Thuật Toán</span>
                       </span>
                       <Badge variant="destructive" size="sm" className="font-mono">
                         Chỉ Có Râu Nến Vượt Qua
@@ -574,7 +563,7 @@ export function MarketStructureArticle() {
                     </CandlestickChart>
 
                     <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                      <strong className="text-destructive">Cực kỳ nguy hiểm:</strong> Râu nến đâm xuyên qua đỉnh để bẫy phe mua Breakout và khớp Stop Loss của phe Bán, nhưng thân nến rút chân đóng bên dưới. <span className="text-foreground font-semibold">Đây là tín hiệu đảo chiều giảm, KHÔNG PHẢI BOS.</span>
+                      <strong className="text-destructive">Dễ dính bẫy:</strong> Râu nến đâm xuyên đỉnh để kích hoạt phe mua Breakout và quét Stop Loss phe bán, nhưng thân nến rút chân đóng lại bên dưới. <span className="text-foreground font-semibold">Đây là tín hiệu đảo chiều giảm, không phải BOS.</span>
                     </p>
                   </Tabs.Content>
                 </Tabs>
@@ -582,12 +571,11 @@ export function MarketStructureArticle() {
             </Frame>
         </ArticleSection>
 
-        {/* 2.1. Phân loại các Vùng Thanh khoản Chính */}
         <ArticleSection
           id="chuong-2-thanh-khoan"
-          badge="Chương 2 · Thanh khoản & Bẫy giá"
+          badge="Chương 2: Thanh khoản & Bẫy giá"
           title="Phân Loại Các Vùng Thanh Khoản Chính (BSL & SSL)"
-          subtitle="Thanh khoản chính là nhiên liệu để Smart Money dịch chuyển giá từ vùng dừng lỗ này sang vùng dừng lỗ khác."
+          subtitle="Smart Money cần các cụm dừng lỗ để khớp lệnh lớn và đẩy giá sang vùng thanh khoản tiếp theo."
           icon={TargetIcon}
         >
 
@@ -609,9 +597,11 @@ export function MarketStructureArticle() {
                     <MapPinIcon className="size-3.5 text-bear shrink-0" />
                     <span>Vị trí thường gặp:</span>
                   </span>
-                  <div>• Đỉnh cũ (Old Highs)</div>
-                  <div>• Đỉnh bằng nhau (Equal Highs - EQH)</div>
-                  <div>• Đỉnh ngày/tuần/tháng trước (PDH / PWH / PMH)</div>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>Đỉnh cũ (Old Highs)</li>
+                    <li>Đỉnh bằng nhau (Equal Highs - EQH)</li>
+                    <li>Đỉnh ngày/tuần/tháng trước (PDH / PWH / PMH)</li>
+                  </ul>
                 </div>
               </Card>
 
@@ -632,20 +622,21 @@ export function MarketStructureArticle() {
                     <MapPinIcon className="size-3.5 text-bull shrink-0" />
                     <span>Vị trí thường gặp:</span>
                   </span>
-                  <div>• Đáy cũ (Old Lows)</div>
-                  <div>• Đáy bằng nhau (Equal Lows - EQL)</div>
-                  <div>• Đáy ngày/tuần/tháng trước (PDL / PWL / PML)</div>
+                  <ul className="list-disc pl-4 space-y-1">
+                    <li>Đáy cũ (Old Lows)</li>
+                    <li>Đáy bằng nhau (Equal Lows - EQL)</li>
+                    <li>Đáy ngày/tuần/tháng trước (PDL / PWL / PML)</li>
+                  </ul>
                 </div>
               </Card>
             </div>
         </ArticleSection>
 
-        {/* 2.2. Inducement - Interactive Dynamic Simulator */}
         <ArticleSection
           id="chuong-2-inducement"
-          badge="Chương 2 · Thanh khoản & Bẫy giá"
+          badge="Chương 2: Thanh khoản & Bẫy giá"
           title="Inducement (IDM - Bẫy Dụ Dỗ Thanh Khoản)"
-          subtitle="Cấu trúc giá giả được thuật toán tạo ra nhằm kích hoạt tâm lý FOMO của Retail Traders trước khi chạm POI thực sự."
+          subtitle="Nhịp giá giả được thuật toán dựng lên để kéo trader cá nhân vào lệnh sớm trước khi giá chạm vùng POI thật."
           icon={AlertTriangleIcon}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -716,21 +707,20 @@ export function MarketStructureArticle() {
               </div>
 
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Khi Retail Traders đặt lệnh sớm tại IDM, họ vô tình tạo ra một cụm Stop Loss mới. Smart Money sẽ dùng chính lượng Stop Loss này để lấp đầy các hợp đồng lớn của mình với giá tối ưu trước khi đẩy thị trường đi đúng hướng.
+                Khi trader cá nhân đặt lệnh sớm tại IDM, họ tạo sẵn một cụm Stop Loss ngay phía sau. Smart Money dùng chính cụm lệnh này để khớp đủ khối lượng ở giá tốt rồi mới đẩy giá đi theo hướng thật.
               </p>
             </Card>
         </ArticleSection>
 
-        {/* 3.1. Order Block */}
         <ArticleSection
           id="chuong-3-order-block"
-          badge="Chương 3 · Vùng giá POI & Imbalance"
-          title="Order Block (OB) — Vùng Khối Lệnh Tổ Chức Chất Lượng Cao"
+          badge="Chương 3: Vùng giá POI & Imbalance"
+          title="Order Block (OB): Vùng Khối Lệnh Tổ Chức Chất Lượng Cao"
           subtitle="Nhận diện chính xác dấu chân tổ chức qua 4 điều kiện lọc Order Block có xác suất phản ứng cao."
           icon={ShieldCheckIcon}
         >
           <ArticleParagraph>
-            <strong>Order Block</strong> là cây nến tăng cuối cùng trước một đợt giảm mạnh, hoặc cây nến giảm cuối cùng trước một đợt tăng mạnh mà tại đó các tổ chức lớn đã khớp một lượng hợp đồng cực lớn.
+            <strong>Order Block</strong> là cây nến tăng cuối cùng trước một đợt giảm mạnh, hoặc cây nến giảm cuối cùng trước một đợt tăng mạnh, nơi tổ chức lớn đã khớp khối lượng hợp đồng lớn.
           </ArticleParagraph>
 
             {/* 4 Criteria of High Probability OB */}
@@ -773,10 +763,9 @@ export function MarketStructureArticle() {
             </div>
         </ArticleSection>
 
-        {/* 3.2. FVG Interactive CE (50%) Slider & KaTeX Formula */}
         <ArticleSection
           id="chuong-3-fvg"
-          badge="Chương 3 · Vùng giá POI & Imbalance"
+          badge="Chương 3: Vùng giá POI & Imbalance"
           title="FVG (Fair Value Gap) & Công Cụ Trực Quan Hóa Mức CE (50%)"
           subtitle="Khoảng trống mất cân bằng giá giữa râu nến 1 và nến 3 cùng quy luật tái cân bằng tại ngưỡng 50% CE."
           icon={BoxesIcon}
@@ -864,10 +853,9 @@ export function MarketStructureArticle() {
             </Frame>
         </ArticleSection>
 
-        {/* 3.3. Breaker Block & Mitigation Block */}
         <ArticleSection
           id="chuong-3-breaker"
-          badge="Chương 3 · Vùng giá POI & Imbalance"
+          badge="Chương 3: Vùng giá POI & Imbalance"
           title="Breaker Block (BB) & Mitigation Block (MB)"
           subtitle="Sự đảo vai trò của vùng khối lệnh khi bị xuyên thủng và tiêu chí phân biệt dựa trên yếu tố quét thanh khoản."
           icon={ActivityIcon}
@@ -896,12 +884,11 @@ export function MarketStructureArticle() {
             </div>
         </ArticleSection>
 
-        {/* 4.1. Chu trình AMD */}
         <ArticleSection
           id="chuong-4-ipda-amd"
-          badge="Chương 4 · Thuật toán IPDA & AMD"
-          title="Giải Mã Chu Trình Thao Túng IPDA: Mô Hình AMD"
-          subtitle="Cơ chế 'dừng lỗ ảo' (Stop Hunt) diễn ra theo chuỗi 3 pha: Tích lũy (A) → Thao túng (M) → Phân phối (D)."
+          badge="Chương 4: Thuật toán IPDA & AMD"
+          title="Chu trình thao túng IPDA: mô hình AMD"
+          subtitle="Cơ chế quét dừng lỗ (Stop Hunt) diễn ra qua ba pha: Tích lũy (A), Thao túng (M), rồi Phân phối (D)."
           icon={ShieldAlertIcon}
         >
 
@@ -976,10 +963,9 @@ export function MarketStructureArticle() {
             />
         </ArticleSection>
 
-        {/* 4.2. Kịch bản Sweep & Reclaim 5 bước */}
         <ArticleSection
           id="chuong-4-sweep-reclaim"
-          badge="Chương 4 · Thuật toán IPDA & AMD"
+          badge="Chương 4: Thuật toán IPDA & AMD"
           title="Mô Hình Kịch Bản Quét Thanh Khoản 5 Bước (Sweep & Reclaim)"
           subtitle="Quy trình kiên nhẫn chờ xác nhận rút chân và đảo chiều khung nhỏ để tránh trở thành thanh khoản cho tổ chức."
           icon={CheckCircle2Icon}
@@ -1018,7 +1004,7 @@ export function MarketStructureArticle() {
                 <span className="size-7 rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold font-mono flex items-center justify-center shrink-0">2</span>
                 <div>
                   <strong className="text-rose-600 dark:text-rose-400 block font-bold">Cú Quét Thanh Khoản (Sweep BSL/SSL):</strong>
-                  <span className="text-muted-foreground">Râu nến đâm xuyên qua vùng Liquidity nhưng <strong>NẾN KHÔNG ĐƯỢC PHÉP ĐÓNG CỬA</strong> phía trên/dưới.</span>
+                  <span className="text-muted-foreground">Râu nến đâm xuyên qua vùng Liquidity nhưng <strong>nến không được đóng cửa</strong> phía trên hay phía dưới mức đó.</span>
                 </div>
               </div>
 
@@ -1048,10 +1034,9 @@ export function MarketStructureArticle() {
             </div>
         </ArticleSection>
 
-        {/* 5.1. Interactive Premium vs Discount Range & Position Sizing Calculator */}
         <ArticleSection
           id="chuong-5-quy-trinh"
-          badge="Chương 5 · Thực chiến & Kiểm duyệt"
+          badge="Chương 5: Thực chiến & Kiểm duyệt"
           title="Công Cụ Tính Định Giá Cân Bằng (Equilibrium & Premium / Discount)"
           subtitle="Chuẩn hóa vùng mua sỉ Discount, bán lẻ Premium và tỷ lệ Risk:Reward tối thiểu 1:3 trước khi đặt lệnh."
           icon={CompassIcon}
@@ -1061,7 +1046,7 @@ export function MarketStructureArticle() {
             <LatexMath
               title="Công Thức Định Giá Cân Bằng (Equilibrium) & Phân Vùng Premium / Discount"
               math={`\\text{Equilibrium (50\\% Level)} = \\frac{\\text{Swing High} + \\text{Swing Low}}{2}`}
-              description="Nguyên lý định lượng cốt lõi của Smart Money: Mua sỉ ở vùng Discount (Giá rẻ dưới 50%) và Bán lẻ ở vùng Premium (Giá đắt trên 50%)."
+              description="Nguyên tắc định giá của Smart Money: mua ở vùng Discount (dưới 50%) và bán ở vùng Premium (trên 50%)."
             />
 
             <LatexMath
@@ -1142,10 +1127,9 @@ export function MarketStructureArticle() {
             </Card>
         </ArticleSection>
 
-        {/* 5.2. Các tắc nghẽn & Killzones */}
         <ArticleSection
           id="chuong-5-tac-nghen"
-          badge="Chương 5 · Thực chiến & Kiểm duyệt"
+          badge="Chương 5: Thực chiến & Kiểm duyệt"
           title="Các Tắc Nghẽn Cần Tránh & Khung Giờ Killzones"
           subtitle="Ba sai lầm vị trí dừng lỗ, chọn OB yếu và giao dịch sai khung giờ phân phối giá của thuật toán."
           icon={ClockIcon}
@@ -1164,7 +1148,7 @@ export function MarketStructureArticle() {
 
               <div className="p-4 rounded-xl sm:rounded-2xl border border-rose-500/30 bg-rose-50/40 dark:bg-rose-500/5 text-sm sm:text-base space-y-1.5 shadow-2xs">
                 <div className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
-                  <AlertTriangleIcon className="size-4" /> Rủi ro 2: Vào lệnh tại Order Block "yếu"
+                  <AlertTriangleIcon className="size-4" /> Rủi ro 2: Vào lệnh tại Order Block yếu
                 </div>
                 <p className="text-muted-foreground leading-relaxed text-sm">
                   <strong className="text-foreground">Khắc phục:</strong> Bỏ qua các OB không tạo FVG hoặc không quét thanh khoản. Chỉ giao dịch tại OB trực tiếp tham gia phá vỡ cấu trúc.
@@ -1180,11 +1164,11 @@ export function MarketStructureArticle() {
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 font-mono text-xs sm:text-sm text-foreground">
                   <div className="p-3 rounded-xl bg-card border border-border/60 flex items-center justify-between">
-                    <span>UK · London Killzone:</span>
+                    <span>UK (London Killzone):</span>
                     <span className="font-bold text-amber-600 dark:text-amber-400">14:00 - 17:00 (VN)</span>
                   </div>
                   <div className="p-3 rounded-xl bg-card border border-border/60 flex items-center justify-between">
-                    <span>US · New York Killzone:</span>
+                    <span>US (New York Killzone):</span>
                     <span className="font-bold text-amber-600 dark:text-amber-400">19:30 - 22:30 (VN)</span>
                   </div>
                 </div>
@@ -1192,10 +1176,9 @@ export function MarketStructureArticle() {
             </div>
         </ArticleSection>
 
-        {/* 5.3. Checklist Kiểm duyệt Lệnh Thực chiến */}
         <ArticleSection
           id="chuong-5-checklist"
-          badge="Chương 5 · Thực chiến & Kiểm duyệt"
+          badge="Chương 5: Thực chiến & Kiểm duyệt"
           title="Bảng Tổng Kết Quy Trình Kiểm Duyệt Lệnh (Checklist Before Entry)"
           subtitle="Bộ lọc 6 tiêu chí bắt buộc từ quét thanh khoản đến tỷ lệ R:R trước khi kích hoạt lệnh."
           icon={CheckIcon}

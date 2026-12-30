@@ -16,16 +16,16 @@ function render(code: string, enabled = true) {
 const plan = [
   "| Kèo | Entry → SL | Take Profit (R:R) | Lot (1% Risk) | Hủy Kèo |",
   "|---|---|---|---|---|",
-  "| 🔴 **SELL** | 23.00 → 24.00 | 21.00 · 20.00 | 0.02 | M15 > 24 |",
-  "| 🟢 **BUY** | 21.00 → 20.00 | 23.00 · 24.00 | 0.02 | M15 < 20 |",
-  "| ⚪ **WAIT** | Biên 21–23 | — | Đứng ngoài | Thiếu M5 xác nhận |",
+  "| [SELL] | 23.00 → 24.00 | 21.00, 20.00 | 0.02 | M15 > 24 |",
+  "| [BUY] | 21.00 → 20.00 | 23.00, 24.00 | 0.02 | M15 < 20 |",
+  "| [WAIT] | Biên 21–23 | — | Đứng ngoài | Thiếu M5 xác nhận |",
 ].join("\n");
 
 describe("analysis widgets in completed chat answers", () => {
   it("preserves levels, precision, risk header and the wait condition", () => {
     const html = render(plan);
     assert.match(html, /data-kind="plan"/);
-    for (const value of ["23.00 → 24.00", "21.00 · 20.00", "Lot (1% Risk)", "M15 &lt; 20", "Biên 21–23", "Thiếu M5 xác nhận"]) {
+    for (const value of ["23.00 → 24.00", "21.00, 20.00", "Lot (1% Risk)", "M15 &lt; 20", "Biên 21–23", "Thiếu M5 xác nhận"]) {
       assert.ok(html.includes(value), value);
     }
   });

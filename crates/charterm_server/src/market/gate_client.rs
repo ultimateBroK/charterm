@@ -58,6 +58,13 @@ impl ValueOrNum {
     }
 }
 
+fn kline_retry_backoff(attempt: u64, rate_limited: bool) -> Duration {
+    let base_ms: u64 = if rate_limited { 450 } else { 150 };
+    let exp_ms = base_ms.saturating_mul(1_u64 << attempt.min(3)).min(2_000);
+    let jitter_ms = (chrono::Utc::now().timestamp_subsec_millis() as u64) % 100;
+    Duration::from_millis(exp_ms + jitter_ms)
+}
+
 pub fn gate_interval(tf: &str) -> &'static str {
     match normalize_timeframe(tf).as_str() {
         "m1" => "1m",
@@ -283,20 +290,57 @@ impl GateRestClient {
         } else {
             params.push(("limit", limit.clamp(10, 1000).to_string()));
         }
-        let resp = self
-            .http
-            .get(format!("{}/spot/candlesticks", self.base_url))
-            .query(&params)
-            .send()
-            .await
-            .map_err(|e| format!("Gate Spot request failed: {e}"))?;
-        if !resp.status().is_success() {
-            return Err(format!("Gate Spot HTTP {}", resp.status()));
+        let url = format!("{}/spot/candlesticks", self.base_url);
+        let mut last_err = String::new();
+        let mut rows_opt = None;
+        for attempt in 0..3u64 {
+            let resp = match self.http.get(&url).query(&params).send().await {
+                Ok(r) => r,
+                Err(e) => {
+                    last_err = format!("Gate Spot request failed: {e}");
+                    if attempt < 2 {
+                        tokio::time::sleep(kline_retry_backoff(attempt, false)).await;
+                        continue;
+                    }
+                    return Err(last_err);
+                }
+            };
+            let status = resp.status();
+            let code = status.as_u16();
+            if matches!(code, 429 | 502 | 503 | 504) && attempt < 2 {
+                last_err = format!("Gate Spot HTTP {status}");
+                tokio::time::sleep(kline_retry_backoff(attempt, code == 429)).await;
+                continue;
+            }
+            if !status.is_success() {
+                return Err(format!("Gate Spot HTTP {status}"));
+            }
+            let val: serde_json::Value = resp
+                .json()
+                .await
+                .map_err(|e| format!("Gate Spot parse failed: {e}"))?;
+            if let Some(label) = val.get("label").and_then(|v| v.as_str()) {
+                if !label.is_empty() {
+                    if label.eq_ignore_ascii_case("TOO_MANY_REQUESTS") && attempt < 2 {
+                        last_err = format!("Gate Spot API error: {label}");
+                        tokio::time::sleep(kline_retry_backoff(attempt, true)).await;
+                        continue;
+                    }
+                    return Err(format!("Gate Spot API error: {label}"));
+                }
+            }
+            let parsed: Vec<Vec<serde_json::Value>> = serde_json::from_value(val)
+                .map_err(|e| format!("Gate Spot parse failed: {e}"))?;
+            rows_opt = Some(parsed);
+            break;
         }
-        let rows: Vec<Vec<serde_json::Value>> = resp
-            .json()
-            .await
-            .map_err(|e| format!("Gate Spot parse failed: {e}"))?;
+        let rows = rows_opt.ok_or_else(|| {
+            if last_err.is_empty() {
+                "Gate Spot request exhausted retries".to_string()
+            } else {
+                last_err
+            }
+        })?;
         let mut out = Vec::with_capacity(rows.len());
         for row in rows {
             if row.len() < 6 {
@@ -334,7 +378,7 @@ impl GateRestClient {
         Ok(out)
     }
 
-    async fn fetch_tradfi_klines(
+    pub(crate) async fn fetch_tradfi_klines(
         &self,
         canonical_symbol: &str,
         gate_sym: &str,
@@ -375,15 +419,17 @@ impl GateRestClient {
                 Err(e) => {
                     last_err = format!("Gate TradFi request failed: {e}");
                     if attempt < 2 {
-                        tokio::time::sleep(Duration::from_millis(120 + attempt * 200)).await;
+                        tokio::time::sleep(kline_retry_backoff(attempt, false)).await;
                         continue;
                     }
                     return Err(last_err);
                 }
             };
             let status = resp.status();
-            if status.as_u16() == 429 && attempt < 2 {
-                tokio::time::sleep(Duration::from_millis(450 + attempt * 400)).await;
+            let code = status.as_u16();
+            if matches!(code, 429 | 502 | 503 | 504) && attempt < 2 {
+                last_err = format!("Gate TradFi HTTP {status}");
+                tokio::time::sleep(kline_retry_backoff(attempt, code == 429)).await;
                 continue;
             }
             if !status.is_success() {
@@ -397,7 +443,8 @@ impl GateRestClient {
             if let Some(label) = val.get("label").and_then(|v| v.as_str()) {
                 if !label.is_empty() {
                     if label == "TOO_MANY_REQUESTS" && attempt < 2 {
-                        tokio::time::sleep(Duration::from_millis(450 + attempt * 400)).await;
+                        last_err = format!("Gate TradFi API error: {label}");
+                        tokio::time::sleep(kline_retry_backoff(attempt, true)).await;
                         continue;
                     }
                     return Err(format!("Gate TradFi API error: {label}"));
@@ -494,6 +541,16 @@ impl GateRestClient {
             return Ok(px);
         }
 
+        let val = self.fetch_tradfi_ticker(&gate_sym).await?;
+        let data = val.get("data").unwrap_or(&val);
+        let px = ["last_price", "bid_price", "ask_price"]
+            .iter()
+            .find_map(|k| parse_json_f64(&data[*k]).filter(|p| p.is_finite() && *p > 0.0))
+            .ok_or_else(|| "Missing Gate TradFi ticker price".to_string())?;
+        Ok(px)
+    }
+
+    pub(crate) async fn fetch_tradfi_ticker(&self, gate_sym: &str) -> Result<serde_json::Value, String> {
         let _permit = self
             .tradfi_sem
             .acquire()
@@ -510,20 +567,55 @@ impl GateRestClient {
         if !resp.status().is_success() {
             return Err(format!("Gate TradFi ticker HTTP {}", resp.status()));
         }
-        let val: serde_json::Value = resp
+        resp
             .json()
             .await
-            .map_err(|e| format!("Gate TradFi ticker parse failed: {e}"))?;
-        let data = val.get("data").unwrap_or(&val);
-        let px = ["last_price", "bid_price", "ask_price"]
-            .iter()
-            .find_map(|k| parse_json_f64(&data[*k]).filter(|p| p.is_finite() && *p > 0.0))
-            .ok_or_else(|| "Missing Gate TradFi ticker price".to_string())?;
-        Ok(px)
+            .map_err(|e| format!("Gate TradFi ticker parse failed: {e}"))
     }
 }
 
-fn parse_json_f64(v: &serde_json::Value) -> Option<f64> {
+pub(crate) fn parse_json_f64(v: &serde_json::Value) -> Option<f64> {
     v.as_f64()
         .or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{routing::get, Json, Router};
+    use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[tokio::test]
+    async fn test_fetch_spot_klines_retries_on_429_and_503() {
+        let hits = Arc::new(AtomicUsize::new(0));
+        let hits_srv = Arc::clone(&hits);
+        let app = Router::new().route(
+            "/spot/candlesticks",
+            get(move || {
+                let h = Arc::clone(&hits_srv);
+                async move {
+                    let n = h.fetch_add(1, Ordering::SeqCst);
+                    match n {
+                        0 => (axum::http::StatusCode::TOO_MANY_REQUESTS, Json(json!({ "label": "TOO_MANY_REQUESTS" }))),
+                        1 => (axum::http::StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "label": "TEMP" }))),
+                        _ => (axum::http::StatusCode::OK, Json(json!([["1700000000", "12.5", "105", "110", "95", "100"]]))),
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let client = GateRestClient::with_base(http, format!("http://{addr}"));
+        let bars = client
+            .fetch_klines("BTCUSD", "h1", None, None, 10)
+            .await
+            .expect("spot klines should succeed after retries");
+        assert_eq!(hits.load(Ordering::SeqCst), 3);
+        assert_eq!(bars.len(), 1);
+        assert_eq!(bars[0].close, 105.0);
+    }
 }

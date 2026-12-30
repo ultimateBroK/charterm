@@ -6,7 +6,7 @@ const REDIRECTS: Record<string, string> = legacyRedirects;
 
 export const Route = createFileRoute("/$")({
   head: () => ({
-    meta: [{ title: "404 — Không tìm thấy trang | Charterm" }],
+    meta: [{ title: "404: Không tìm thấy trang - Charterm" }],
   }),
   beforeLoad: ({ params, location }) => {
     const fullPath = `/${params._splat || ""}`;

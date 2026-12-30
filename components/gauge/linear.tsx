@@ -26,8 +26,8 @@ export type LinearGaugeProps = Omit<SVGProps<SVGSVGElement>, "viewBox"> &
 /**
  * Root of a straight gauge: a horizontal or vertical bar. It publishes the
  * same context `Gauge` does with a straight scale in place of an arc, so
- * every primitive that draws along the scale — track, arc, stack, zones,
- * ticks, tick fill, marks, labels, dot, tooltip and text — works inside it
+ * every primitive that draws along the scale (track, arc, stack, zones,
+ * ticks, tick fill, marks, labels, dot, tooltip and text) works inside it
  * unchanged. Only the needle, which pivots about a centre, needs a round one.
  *
  * The bar runs `length` SVG units centred on the origin, left to right or

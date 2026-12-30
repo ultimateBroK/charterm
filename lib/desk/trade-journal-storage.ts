@@ -244,7 +244,7 @@ export function exportJournalToMarkdown(
     const entry = entries[t.ticket];
     if (entry?.notes || (entry?.tags && entry.tags.length > 0)) {
       if (isVi) {
-        md += `### Lệnh #${t.ticket} — ${t.symbol} (${t.type} ${t.volume} Lot)\n\n`;
+        md += `### Lệnh #${t.ticket}: ${t.symbol} (${t.type} ${t.volume} Lot)\n\n`;
         md += `- **Thời gian:** ${t.openTime || "N/A"} → ${t.closeTime}\n`;
         md += `- **Kết quả:** ${t.profit >= 0 ? "+" : ""}${t.profit.toFixed(2)} USD\n`;
         if (entry.grade) md += `- **Đánh giá (Grade):** ${entry.grade}\n`;
@@ -255,7 +255,7 @@ export function exportJournalToMarkdown(
         }
         md += `\n---\n\n`;
       } else {
-        md += `### Trade #${t.ticket} — ${t.symbol} (${t.type} ${t.volume} Lot)\n\n`;
+        md += `### Trade #${t.ticket}: ${t.symbol} (${t.type} ${t.volume} Lot)\n\n`;
         md += `- **Execution Window:** ${t.openTime || "N/A"} → ${t.closeTime}\n`;
         md += `- **Outcome:** ${t.profit >= 0 ? "+" : ""}${t.profit.toFixed(2)} USD\n`;
         if (entry.grade) md += `- **Execution Grade:** ${entry.grade}\n`;

@@ -118,6 +118,7 @@ pub struct ProprWsHub {
     subscriber_count: AtomicUsize,
     config_path: Mutex<Option<PathBuf>>,
     ws_url_override: Mutex<Option<String>>,
+    metrics: Mutex<Option<Arc<crate::http::metrics::ServerMetrics>>>,
 }
 
 impl Default for ProprWsHub {
@@ -157,12 +158,23 @@ impl ProprWsHub {
             subscriber_count: AtomicUsize::new(0),
             config_path: Mutex::new(None),
             ws_url_override: Mutex::new(None),
+            metrics: Mutex::new(None),
         }
     }
 
     pub fn set_defaults(&self, config_path: PathBuf, ws_url_override: Option<String>) {
         *self.config_path.lock() = Some(config_path);
         *self.ws_url_override.lock() = ws_url_override;
+    }
+
+    pub fn set_metrics(&self, metrics: Arc<crate::http::metrics::ServerMetrics>) {
+        *self.metrics.lock() = Some(metrics);
+    }
+
+    fn record_reconnect(&self) {
+        if let Some(m) = self.metrics.lock().as_ref() {
+            m.ws_reconnects_total.fetch_add(1, Ordering::Relaxed);
+        }
     }
 
     pub fn is_connected(&self) -> bool {
@@ -512,10 +524,15 @@ impl ProprWsHub {
         builder_code: Option<String>,
     ) {
         let mut attempt = 0_u32;
+        let mut is_first_connect = true;
         loop {
             if self.subscriber_count.load(Ordering::SeqCst) == 0 {
                 break;
             }
+            if !is_first_connect {
+                self.record_reconnect();
+            }
+            is_first_connect = false;
 
             let opened_or_clean = if self.is_bridge_preferred() {
                 self.connect_via_bridge(&ws_url, &api_key, builder_code.as_deref())
@@ -528,6 +545,7 @@ impl ProprWsHub {
                     if resolve_ws_bridge_command(None).is_some() {
                         *self.bridge_preferred_until.lock() =
                             chrono::Utc::now().timestamp_millis() + BRIDGE_PREF_TTL_MS;
+                        self.record_reconnect();
                         self.connect_via_bridge(&ws_url, &api_key, builder_code.as_deref())
                             .await
                     } else {
@@ -545,10 +563,11 @@ impl ProprWsHub {
             if self.subscriber_count.load(Ordering::SeqCst) == 0 {
                 break;
             }
-            let delay_ms = (BASE_RECONNECT_MS.saturating_mul(1_u64 << attempt.min(5)))
+            let base_delay_ms = (BASE_RECONNECT_MS.saturating_mul(1_u64 << attempt.min(5)))
                 .min(MAX_RECONNECT_MS);
+            let jitter_ms = (chrono::Utc::now().timestamp_subsec_millis() as u64) % 250;
             attempt = attempt.saturating_add(1);
-            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+            tokio::time::sleep(Duration::from_millis(base_delay_ms + jitter_ms)).await;
         }
     }
 
@@ -662,20 +681,38 @@ impl ProprWsHub {
             })
         );
 
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(cfg_line.as_bytes()).await;
-            let _ = stdin.flush().await;
-            drop(stdin);
+        // Keep stdin open for the lifetime of the bridge session: charterm_ws_bridge treats
+        // stdin EOF as an idle-shutdown signal and immediately sends a Close(1000) frame.
+        let mut stdin_guard = child.stdin.take();
+        if let Some(ref mut stdin) = stdin_guard {
+            if stdin.write_all(cfg_line.as_bytes()).await.is_err()
+                || stdin.flush().await.is_err()
+            {
+                drop(stdin_guard);
+                let _ = child.kill().await;
+                self.handle_disconnected(Some("Failed to write config to charterm_ws_bridge".into()));
+                return false;
+            }
         }
 
         let mut opened = false;
         let mut err_reason = None;
         if let Some(stdout) = child.stdout.take() {
             let mut lines = BufReader::new(stdout).lines();
-            while let Ok(Some(line)) = lines.next_line().await {
+            let stale_dur = Duration::from_millis(WS_STALE_TIMEOUT_MS as u64);
+            loop {
                 if self.subscriber_count.load(Ordering::SeqCst) == 0 {
                     break;
                 }
+                let next_res = tokio::time::timeout(stale_dur, lines.next_line()).await;
+                let line = match next_res {
+                    Ok(Ok(Some(line))) => line,
+                    Ok(Ok(None)) | Ok(Err(_)) => break,
+                    Err(_) => {
+                        err_reason = Some(format!("WS bridge stalled for >{WS_STALE_TIMEOUT_MS}ms"));
+                        break;
+                    }
+                };
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
                     continue;
@@ -710,6 +747,7 @@ impl ProprWsHub {
             }
         }
 
+        drop(stdin_guard);
         let _ = child.kill().await;
         self.handle_disconnected(err_reason);
         opened
@@ -884,5 +922,15 @@ mod tests {
         // Disconnect clears quotes
         hub.handle_disconnected(Some("closed".into()));
         assert_eq!(hub.get_fresh_spread_bps(&["xyz:GOLD"], now + 100, 10_000), None);
+    }
+
+    #[test]
+    fn test_record_reconnect_increments_server_metrics() {
+        let metrics = Arc::new(crate::http::metrics::ServerMetrics::new());
+        let hub = ProprWsHub::new();
+        hub.set_metrics(Arc::clone(&metrics));
+        hub.record_reconnect();
+        hub.record_reconnect();
+        assert_eq!(metrics.ws_reconnects_total.load(Ordering::Relaxed), 2);
     }
 }

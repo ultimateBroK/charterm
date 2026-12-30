@@ -1,5 +1,7 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
+import { baselineSymbols } from "@/lib/gate/demo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import {
@@ -18,15 +20,18 @@ interface CachedEntry {
   expiresAt: number;
 }
 
-const clientCatalogCache = new Map<ForexDataSource, CachedEntry>();
-const clientInFlight = new Map<ForexDataSource, Promise<SourceCatalogResponse>>();
+type CatalogKey = ForexDataSource | "gate-tradfi";
+const clientCatalogCache = new Map<CatalogKey, CachedEntry>();
+const clientInFlight = new Map<CatalogKey, Promise<SourceCatalogResponse>>();
 
-function isCatalogCacheValid(entry: CachedEntry | undefined): entry is CachedEntry {
+function isCatalogCacheValid(
+  entry: CachedEntry | undefined,
+): entry is CachedEntry {
   return Boolean(entry && entry.expiresAt > Date.now());
 }
 
 async function fetchCatalogFromApi(
-  source: ForexDataSource,
+  source: CatalogKey,
   forceRefresh = false,
 ): Promise<SourceCatalogResponse> {
   if (!forceRefresh) {
@@ -38,7 +43,10 @@ async function fetchCatalogFromApi(
     if (existing) return existing;
   }
 
-  const url = `/api/desk/symbols?source=${encodeURIComponent(source)}${forceRefresh ? "&refresh=true" : ""}`;
+  const url =
+    source === "gate-tradfi"
+      ? "/api/gate/market?catalog=true"
+      : `/api/desk/symbols?source=${encodeURIComponent(source)}${forceRefresh ? "&refresh=true" : ""}`;
   const promise = (async () => {
     try {
       const res = await fetch(url, {
@@ -50,9 +58,20 @@ async function fetchCatalogFromApi(
       }
       const data = (await res.json()) as SourceCatalogResponse;
       if (data && Array.isArray(data.symbols)) {
+        if (source === "gate-tradfi") {
+          if (!data.symbols.length) throw Error("Empty CFD catalog");
+          data.source = "gate";
+          data.total = data.symbols.length;
+          data.countsByClass = buildCountsByClass(data.symbols);
+          data.scannedAt = new Date().toISOString();
+        }
         const gateMissingSpot =
-          source === "gate" && !data.symbols.some((s) => s.marketType === "spot");
-        const ttl = data.fallback || gateMissingSpot ? CLIENT_FALLBACK_TTL_MS : CLIENT_CACHE_TTL_MS;
+          source === "gate" &&
+          !data.symbols.some((s) => s.marketType === "spot");
+        const ttl =
+          data.fallback || gateMissingSpot
+            ? CLIENT_FALLBACK_TTL_MS
+            : CLIENT_CACHE_TTL_MS;
         clientCatalogCache.set(source, { data, expiresAt: Date.now() + ttl });
         return data;
       }
@@ -81,13 +100,21 @@ export interface UseSourceSymbolsResult {
  * with instant static fallback (SSR-safe, zero flicker) and 5-minute client caching.
  */
 export function useSourceSymbols(
-  source: ForexDataSource,
+  requestedSource: ForexDataSource,
   enabled = true,
 ): UseSourceSymbolsResult {
-  const fallback = useMemo(() => getStaticFallbackSymbols(source), [source]);
+  const demo = Boolean(useDemo());
+  const source = demo ? "gate" : requestedSource;
+  const key = demo ? "gate-tradfi" : source;
+  const fallback = useMemo(() => {
+    const items = getStaticFallbackSymbols(source);
+    return demo
+      ? items.filter((row) => baselineSymbols.includes(row.symbol))
+      : items;
+  }, [demo, source]);
 
   const [catalog, setCatalog] = useState<SourceCatalogResponse | null>(() => {
-    const hit = clientCatalogCache.get(source);
+    const hit = clientCatalogCache.get(key);
     return isCatalogCacheValid(hit) ? hit.data : null;
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -96,7 +123,7 @@ export function useSourceSymbols(
     if (!enabled) return;
     if (typeof window === "undefined") return;
 
-    const hit = clientCatalogCache.get(source);
+    const hit = clientCatalogCache.get(key);
     if (isCatalogCacheValid(hit)) {
       setCatalog(hit.data);
       setIsLoading(false);
@@ -108,7 +135,7 @@ export function useSourceSymbols(
     let cancelled = false;
     setIsLoading(true);
 
-    void fetchCatalogFromApi(source, false)
+    void fetchCatalogFromApi(key, false)
       .then((data) => {
         if (cancelled) return;
         setCatalog(data);
@@ -122,12 +149,12 @@ export function useSourceSymbols(
     return () => {
       cancelled = true;
     };
-  }, [source, enabled]);
+  }, [source, enabled, key]);
 
   const refresh = useCallback(() => {
     if (typeof window === "undefined") return;
     setIsLoading(true);
-    void fetchCatalogFromApi(source, true)
+    void fetchCatalogFromApi(key, true)
       .then((data) => {
         setCatalog(data);
         setIsLoading(false);
@@ -135,7 +162,7 @@ export function useSourceSymbols(
       .catch(() => {
         setIsLoading(false);
       });
-  }, [source]);
+  }, [key]);
 
   const activeCatalog = catalog?.source === source ? catalog : null;
   const symbols = activeCatalog?.symbols ?? fallback;

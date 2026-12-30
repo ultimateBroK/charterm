@@ -3,6 +3,7 @@ import {
   formatCompactAxisLabel,
   labelledPeriods,
   layoutAnnotationPills,
+  priceTicks,
   type PlacedAnnotationPill,
 } from "./candles";
 
@@ -21,6 +22,36 @@ describe("candlestick-chart candles helpers", () => {
     expect(ticks.length).toBeGreaterThanOrEqual(4);
     expect(ticks[0]).toBeGreaterThan(0);
     expect(ticks[ticks.length - 1]).toBeLessThan(59);
+  });
+
+  it("produces nice rounded price ticks within bounds", () => {
+    const ticks = priceTicks([3578.89, 3616.49], 4);
+    expect(ticks.length).toBeGreaterThanOrEqual(3);
+    expect(ticks.every((t) => t > 3578.89 && t < 3616.49)).toBe(true);
+    // Descending order and uniform step
+    for (let i = 1; i < ticks.length; i++) {
+      expect(ticks[i]!).toBeLessThan(ticks[i - 1]!);
+    }
+    const step = ticks[0]! - ticks[1]!;
+    expect(step % 5 === 0 || step % 2.5 === 0).toBe(true);
+    for (let i = 2; i < ticks.length; i++) {
+      expect(Math.abs((ticks[i - 1]! - ticks[i]!) - step)).toBeLessThan(1e-6);
+    }
+  });
+
+  it("uses uniform integer strides for X-axis ticks to prevent uneven gaps", () => {
+    const ticks = labelledPeriods(36, 636, 6);
+    expect(ticks.length).toBeGreaterThanOrEqual(4);
+    const step = ticks[1]! - ticks[0]!;
+    for (let i = 2; i < ticks.length; i++) {
+      expect(ticks[i]! - ticks[i - 1]!).toBe(step);
+    }
+  });
+
+  it("reserves wider X-axis edge insets on narrow plots so labels clear the Y gutter", () => {
+    const narrow = labelledPeriods(36, 310);
+    expect(narrow[0]!).toBeGreaterThanOrEqual(4);
+    expect(narrow[narrow.length - 1]!).toBeLessThanOrEqual(31);
   });
 
   it("handles small datasets gracefully", () => {

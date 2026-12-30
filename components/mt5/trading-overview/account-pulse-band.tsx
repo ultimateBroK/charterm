@@ -187,7 +187,15 @@ export function AccountPulseBand({
                 {isVi ? "Vốn (Equity)" : "Equity"}
               </Kpi.Title>
               <Kpi.Actions className="ms-0 sm:ms-auto">
-                {!isLiveConnected ? (
+                {source === "gate-demo" ? (
+                  <Badge
+                    variant={isLiveConnected ? "warning" : "destructive"}
+                    size="sm"
+                    className="font-mono"
+                  >
+                    {isLiveConnected ? "DEMO" : "OFFLINE"}
+                  </Badge>
+                ) : !isLiveConnected ? (
                   <Badge
                     variant={source === "disconnected" ? "destructive" : "secondary"}
                     size="sm"
@@ -215,12 +223,13 @@ export function AccountPulseBand({
                     : "Balance matches"
                   : `${isVi ? "Số dư" : "Bal"} ${fmtUsd(balance)}`}
                 {accountAge.accountAgeDays > 0
-                  ? ` · ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
+                  ? `, ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
                   : ""}
               </span>
               {margin > 0 && marginLevel > 0 ? (
                 <span className="hidden sm:inline font-mono shrink-0">
-                  Margin {marginLevel.toFixed(0)}%
+                  {isVi ? "Mức ký quỹ" : "Margin Level"}{" "}
+                  {marginLevel.toLocaleString("en-US", { maximumFractionDigits: 0 })}%
                 </span>
               ) : Math.abs(netFees) > 0.05 ? (
                 <span className="hidden sm:inline font-mono shrink-0">
@@ -249,7 +258,7 @@ export function AccountPulseBand({
               <Kpi.Actions className="ms-0 sm:ms-auto">
                 {hasPositions ? (
                   <Badge variant="success" dot size="sm" className="font-mono whitespace-nowrap">
-                    {positions.length} {isVi ? "mở" : "open"} ·{" "}
+                    {positions.length} {isVi ? "mở" : "open"},{" "}
                     {summarizeVenueVolume(positions, isProprAccount(account, source), "L").formatted}
                   </Badge>
                 ) : (

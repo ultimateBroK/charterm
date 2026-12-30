@@ -6,7 +6,7 @@
 
 import type { M1Bar } from "./candle-aggregator";
 import { sanitizeOhlcValues } from "./candle";
-import { BaseReconnectingWebSocket, type BaseWsOptions } from "@/lib/streaming/base-reconnecting-ws";
+import { BaseReconnectingWebSocket, type BaseWsOptions } from "@charterm/streaming";
 
 export const GATE_TRADFI_WS_PRIMARY_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
 export const GATE_TRADFI_WS_FALLBACK_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
@@ -64,67 +64,21 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
     const pair = toGateTradFiSymbol(symbol);
     this.symbolIntervals.set(pair, interval);
 
-    let pairListeners = this.listeners.get(pair);
-    const isFirstForPair = !pairListeners || pairListeners.size === 0;
-
-    if (!pairListeners) {
-      pairListeners = new Set();
-      this.listeners.set(pair, pairListeners);
-    }
-    pairListeners.add(callback);
-
-    this.connect();
-
-    if (this.isConnected && isFirstForPair) {
-      this.sendSubscription(pair, interval, "subscribe");
-    }
-
-    return () => {
-      this.unsubscribe(pair, callback);
-    };
+    return this.addListener(pair, callback);
   }
 
-  /**
-   * Unsubscribe a specific callback or all callbacks for a symbol.
-   */
   public unsubscribe(pairOrSymbol: string, callback?: GateTradFiCandleCallback): void {
-    const pair = toGateTradFiSymbol(pairOrSymbol);
-    const pairListeners = this.listeners.get(pair);
-
-    if (!pairListeners) return;
-
-    if (callback) {
-      pairListeners.delete(callback);
-    } else {
-      pairListeners.clear();
-    }
-
-    if (pairListeners.size === 0) {
-      this.listeners.delete(pair);
-      const interval = this.symbolIntervals.get(pair) || "1m";
-      this.symbolIntervals.delete(pair);
-
-      if (this.isConnected) {
-        this.sendSubscription(pair, interval, "unsubscribe");
-      }
-    }
-
-    if (this.listeners.size === 0) {
-      this.scheduleIdleDisconnect();
-    }
+    this.removeListener(toGateTradFiSymbol(pairOrSymbol), callback);
   }
 
   protected onConnected(): void {
-    // Reset back to primary URL once established
     this.currentUrl = this.primaryUrl;
+    super.onConnected();
+  }
 
-    // Resubscribe all active pairs
-    for (const [pair, listeners] of this.listeners.entries()) {
-      if (listeners.size > 0) {
-        const interval = this.symbolIntervals.get(pair) || "1m";
-        this.sendSubscription(pair, interval, "subscribe");
-      }
-    }
+  protected onSubscription(pair: string, event: "subscribe" | "unsubscribe"): void {
+    this.sendSubscription(pair, this.symbolIntervals.get(pair) ?? "1m", event);
+    if (event === "unsubscribe") this.symbolIntervals.delete(pair);
   }
 
   protected createPingMessage(): string {

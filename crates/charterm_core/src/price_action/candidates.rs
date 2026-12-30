@@ -1,4 +1,4 @@
-use crate::ict_smc::{analyze_ict_smc, IctSmcOptions};
+use crate::market_structure::{analyze_ict_smc, IctSmcOptions};
 use super::indicators::{
     analyze_pa_bars, compute_suite_sweeps_pa, ny_total_minutes, round_dec, to_ict_bars,
 };
@@ -269,8 +269,9 @@ fn analyze_candidates_for_bar(
         }
     };
 
-    // 6.6 SMC Sequence
-    let pick_smc_poi = |fvgs: &[ZoneRef], obs: &[ZoneRef]| -> (Option<ZoneRef>, Option<ZoneRef>) {
+    // Sweep + shift/displacement zone entry: classify directly as TrendPullback (HTF-aligned)
+    // or FalseBreakout (counter-HTF reversal) rather than a separate composite setup.
+    let pick_zone_poi = |fvgs: &[ZoneRef], obs: &[ZoneRef]| -> (Option<ZoneRef>, Option<ZoneRef>) {
         let min_fvg_w = (atr * 0.25).max(tick_size * 3.0);
         let min_ob_w = (atr * 0.2).max(tick_size * 3.0);
         let f = fvgs.iter().rev().find(|z| {
@@ -292,7 +293,7 @@ fn analyze_candidates_for_bar(
     };
 
     if has_low_sweep && (has_bull_mss || ltf_pa.is_displacement) {
-        let (fvg, ob) = pick_smc_poi(&active_bull_fvgs, &active_bull_obs);
+        let (fvg, ob) = pick_zone_poi(&active_bull_fvgs, &active_bull_obs);
         if fvg.is_some() || ob.is_some() {
             let poi_bottom = fvg.map(|z| z.bottom).or_else(|| ob.map(|z| z.bottom)).unwrap_or(recent_low);
             let poi_top = fvg.map(|z| z.top).or_else(|| ob.map(|z| z.top)).unwrap_or(signal_candle.open.max(signal_candle.close));
@@ -303,8 +304,13 @@ fn analyze_candidates_for_bar(
             };
             if cfg.exec_model == ExecModel::Confirmation || entry <= signal_candle.close + atr * 0.35 {
                 let sl = round_dec(poi_bottom - atr_buffer, cfg.decimals);
+                let setup = if htf_bias == StructureBias::Bullish {
+                    PaSetupType::TrendPullback
+                } else {
+                    PaSetupType::FalseBreakout
+                };
                 candidates.push(CandidateSetup {
-                    setup: PaSetupType::SmcASequence,
+                    setup,
                     direction: Direction::Buy,
                     entry_price: round_dec(entry, cfg.decimals),
                     entry_min: round_dec(entry.min(poi_bottom), cfg.decimals),
@@ -319,7 +325,7 @@ fn analyze_candidates_for_bar(
         }
     }
     if has_high_sweep && (has_bear_mss || ltf_pa.is_displacement) {
-        let (fvg, ob) = pick_smc_poi(&active_bear_fvgs, &active_bear_obs);
+        let (fvg, ob) = pick_zone_poi(&active_bear_fvgs, &active_bear_obs);
         if fvg.is_some() || ob.is_some() {
             let poi_top = fvg.map(|z| z.top).or_else(|| ob.map(|z| z.top)).unwrap_or(signal_candle.open.max(signal_candle.close));
             let poi_bottom = fvg.map(|z| z.bottom).or_else(|| ob.map(|z| z.bottom)).unwrap_or(recent_high);
@@ -330,8 +336,13 @@ fn analyze_candidates_for_bar(
             };
             if cfg.exec_model == ExecModel::Confirmation || entry >= signal_candle.close - atr * 0.35 {
                 let sl = round_dec(poi_top + atr_buffer, cfg.decimals);
+                let setup = if htf_bias == StructureBias::Bearish {
+                    PaSetupType::TrendPullback
+                } else {
+                    PaSetupType::FalseBreakout
+                };
                 candidates.push(CandidateSetup {
-                    setup: PaSetupType::SmcASequence,
+                    setup,
                     direction: Direction::Sell,
                     entry_price: round_dec(entry, cfg.decimals),
                     entry_min: round_dec(entry.min(poi_bottom), cfg.decimals),

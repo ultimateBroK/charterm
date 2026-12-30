@@ -220,7 +220,7 @@ export const TradeChronometer = React.memo(function TradeChronometer({
         <span
           data-slot="trade-chronometer"
           data-mode={mode}
-          className={cn("font-mono tabular-nums text-muted-foreground/60", className)}
+          className={cn("font-mono tabular-nums text-muted-foreground", className)}
         >
           —
         </span>
@@ -278,7 +278,7 @@ export const TradeChronometer = React.memo(function TradeChronometer({
           </span>
         )}
         {!showOpenTime && (
-          <span className="font-mono tabular-nums text-micro text-muted-foreground/60">
+          <span className="font-mono tabular-nums text-micro text-muted-foreground">
             —
           </span>
         )}
@@ -309,7 +309,7 @@ export const TradeChronometer = React.memo(function TradeChronometer({
       )}
     >
       {showOpenTime && openTimeStr && (
-        <span className="font-mono tabular-nums text-micro leading-none text-muted-foreground/80">
+        <span className="font-mono tabular-nums text-micro leading-none text-muted-foreground">
           {openTimeStr}
         </span>
       )}

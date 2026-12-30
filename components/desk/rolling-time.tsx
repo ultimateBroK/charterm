@@ -59,7 +59,7 @@ function parseTimeSegments(
 }
 
 /**
- * TimeFlow — rolling digit clock / countdown for HH:MM:SS, HH:MM, or MM:SS strings.
+ * TimeFlow: rolling digit clock / countdown for HH:MM:SS, HH:MM, or MM:SS strings.
  */
 export function TimeFlow({
   time,
@@ -150,7 +150,7 @@ const INTEGER_FORMAT: Intl.NumberFormatOptions = {
 };
 
 /**
- * DurationFlow — rolling digit duration counter (e.g. "4h 23m", "45p").
+ * DurationFlow: rolling digit duration counter (e.g. "4h 23m", "45p").
  */
 export function DurationFlow({
   totalMinutes,

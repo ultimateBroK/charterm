@@ -2,7 +2,7 @@
 /**
  * Composes flagship studio showcase graphics and framed hub screenshots for README & docs/.
  *
- * Input:  docs/assets/raw/*.png (from `bun run scripts/capture-docs-screenshots.ts`)
+ * Input:  docs/assets/raw/*.png (from `bun run scripts/capture-docs-fixtures.ts`)
  * Output: docs/assets/hero-showcase.png
  *         docs/assets/hubs-showcase.png
  *         docs/assets/theme-split.png
@@ -26,7 +26,7 @@ function rawPath(name: string): string {
   const full = path.join(RAW_DIR, name);
   if (!existsSync(full)) {
     throw new Error(
-      `Missing raw capture: ${full}. Run \`bun run scripts/capture-docs-screenshots.ts\` first.`,
+      `Missing raw capture: ${full}. Run \`bun run scripts/capture-docs-fixtures.ts\` first.`,
     );
   }
   return full;
@@ -113,7 +113,7 @@ async function buildHeroShowcase(): Promise<void> {
     <circle cx="${frameX + 62}" cy="${frameY + 22}" r="5.5" fill="#2a3136"/>
     <rect x="${W / 2 - 245}" y="${frameY + 10}" width="490" height="24" rx="12" fill="#090c0e" stroke="#1f272b" stroke-width="1"/>
     <circle cx="${W / 2 - 226}" cy="${frameY + 22}" r="3.5" fill="#00df81"/>
-    <text x="${W / 2 + 6}" y="${frameY + 26}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#9fb0b8">charterm.local  ·  XAUUSD M15  ·  @auroragl WebGL2 + Pure-Rust Axum</text>
+    <text x="${W / 2 + 6}" y="${frameY + 26}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#9fb0b8">charterm.local  ·  XAUUSD M15  ·  Sample data · AuroraChart</text>
     <text x="${frameX + frameW - 22}" y="${frameY + 26}" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#00df81">AMOLED OBSIDIAN · PANELUI</text>
   </svg>`);
 
@@ -139,9 +139,9 @@ async function buildHubsMosaic(): Promise<void> {
 
   const tiles = [
     { file: "macro.png", tag: "02 · /macro", title: "Sessions, ICT Killzones &amp; Correlation", col: 0, row: 0 },
-    { file: "portfolio.png", tag: "03 · /portfolio", title: "Propr Live, Gate Finance &amp; Shadow Audit", col: 1, row: 0 },
+    { file: "portfolio.png", tag: "03 · /portfolio", title: "Portfolio · Sample account", col: 1, row: 0 },
     { file: "shadow-audit.png", tag: "04 · Shadow Audit", title: "Behavioral Biases &amp; Counterfactual Equity", col: 0, row: 1 },
-    { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · 12 Grounded Server Tools", col: 1, row: 1 },
+    { file: "copilot.png", tag: "05 · /chat", title: "AI Copilot · Server tools", col: 1, row: 1 },
   ] as const;
 
   const cardSvgs = tiles
@@ -246,7 +246,7 @@ async function buildMobileShowcase(): Promise<void> {
   const phones = [
     { file: "mobile-terminal.png", tag: "01 · /", title: "Terminal · HUD &amp; Dock" },
     { file: "mobile-macro.png", tag: "02 · /macro", title: "UTC+7 &amp; Biquote" },
-    { file: "mobile-portfolio.png", tag: "03 · /portfolio", title: "2×2 AccountSpine" },
+    { file: "mobile-portfolio.png", tag: "03 · /portfolio", title: "Account overview" },
     { file: "mobile-shadow-audit.png", tag: "04 · Shadow", title: "Bias Audit Cards" },
   ] as const;
 
@@ -311,12 +311,13 @@ async function main(): Promise<void> {
     ["shadow-audit.png", "shadow-audit.png"],
     ["copilot.png", "copilot.png"],
     ["gate-finance.png", "gate-finance.png"],
+    ["demo.png", "demo.png"],
   ];
 
   for (const [rawName, outName] of screenMap) {
     await buildFramedScreen(rawName, outName);
   }
-  console.log("[compose-docs] All 11 visual assets generated cleanly.");
+  console.log("[compose-docs] All visual assets generated cleanly.");
 }
 
 main().catch((err) => {

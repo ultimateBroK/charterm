@@ -1,3 +1,6 @@
+import { TOOLS, MAX_TOOL_STEPS } from "../lib/ai/prompts/constants";
+import { DEFAULT_ANALYZE_SYMBOL, DEFAULT_ANALYZE_TF } from "../lib/desk/defaults";
+import { BLOG_POSTS } from "../lib/blog/posts-data";
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -6,24 +9,19 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dir, "..");
 const MAX_IMAGE_BYTES = 650 * 1024; // 650 KB cap per committed doc asset
 
+// Scope the scan to published material. Local research notes are gitignored.
 const MANAGED_DOCS = [
   "README.md",
-  "docs/README.md",
-  "docs/1-user-guide/overview.md",
-  "docs/1-user-guide/mt5-telegram.md",
-  "docs/1-user-guide/zen-wellness.md",
-  "docs/1-user-guide/prompts.md",
-  "docs/1-user-guide/concepts.md",
-  "docs/2-architecture/system-spec.md",
-  "docs/2-architecture/tools-api.md",
-  "docs/2-architecture/database.md",
-  "docs/3-operations/workflows.md",
-  "docs/3-operations/platform-setup.md",
-  "docs/3-operations/branding-packaging.md",
-] as const;
+  ...["docs", "components", "packages"].flatMap((dir) =>
+    [...new Bun.Glob(dir === "docs" ? "**/*.md" : "**/README.md")
+      .scanSync({ cwd: path.join(ROOT, dir), onlyFiles: true })]
+      .filter((file) => !/^(superpowers|gate-api)\//.test(file) && !file.split("/").includes("node_modules"))
+      .map((file) => path.join(dir, file)),
+  ),
+].sort();
 
 const LEAF_DOCS = MANAGED_DOCS.filter(
-  (p) => p !== "README.md" && p !== "docs/README.md",
+  (p) => /^docs\/[123]-/.test(p) && !p.endsWith("/blog-editorial-standard.md"),
 );
 
 const REQUIRED_VISUAL_ASSETS: ReadonlyArray<{ path: string; width: number; height: number }> = [
@@ -38,6 +36,7 @@ const REQUIRED_VISUAL_ASSETS: ReadonlyArray<{ path: string; width: number; heigh
   { path: "docs/assets/screens/shadow-audit.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/copilot.png", width: 1280, height: 800 },
   { path: "docs/assets/screens/gate-finance.png", width: 1280, height: 800 },
+  { path: "docs/assets/screens/demo.png", width: 1280, height: 800 },
 ];
 
 function readRepoFile(relPath: string): string {
@@ -59,22 +58,45 @@ function extractRelativeTargets(markdown: string): string[] {
       !t.startsWith("http://") &&
       !t.startsWith("https://") &&
       !t.startsWith("mailto:") &&
-      !t.startsWith("#") &&
+
       !t.startsWith("data:"),
   );
 }
 
-function extractApiRoutesFromCode(): string[] {
-  const src = readRepoFile("crates/charterm_server/src/lib.rs");
-  const matches = [...src.matchAll(/\.route\(\s*"(\/api\/[^"]+)",/g)];
-  return matches.map((m) => m[1]!).sort();
+function resolves(doc: string, target: string): boolean {
+  const [file, fragment] = target.split("#");
+  const resolved = file ? path.resolve(ROOT, path.dirname(doc), file.split("?")[0]!) : path.join(ROOT, doc);
+  if (!existsSync(resolved)) return false;
+  if (!fragment || !resolved.endsWith(".md")) return true;
+  const content = readFileSync(resolved, "utf8").replace(/```[\s\S]*?```/g, "");
+  const anchor = decodeURIComponent(fragment);
+  if (content.includes(`id="${anchor}"`)) return true;
+  const ids = new Set<string>();
+  for (const [, heading] of content.matchAll(/^#{1,6}\s+(.+)$/gm)) {
+    const slug = heading!.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}_ -]/gu, "").replaceAll(" ", "-");
+    let id = slug;
+    for (let i = 1; ids.has(id); i++) id = `${slug}-${i}`;
+    ids.add(id);
+  }
+  return ids.has(anchor);
 }
 
-function extractServerToolNamesFromCode(): string[] {
-  const constants = readRepoFile("lib/ai/prompts/constants.ts");
-  const blockMatch = constants.match(/export const TOOLS\s*=\s*\{([\s\S]*?)\}\s*as const/);
-  if (!blockMatch) throw new Error("Could not parse TOOLS in lib/ai/prompts/constants.ts");
-  return [...blockMatch[1]!.matchAll(/:\s*"([a-z_]+)"/g)].map((m) => m[1]!).sort();
+function routerMethods(): string[] {
+  const src = readRepoFile("crates/charterm_server/src/lib.rs");
+  return src.split(".route(").slice(1).flatMap((block) => {
+    const route = block.match(/^\s*"(\/api\/[^"]+)"/)?.[1];
+    if (!route) return [];
+    const methods = [...block.matchAll(/\b(get|post|put|delete|patch|head|options)\(/g)];
+    if (!methods.length) throw new Error(`Unrecognized router methods at ${route}`);
+    return methods.map((m) => `${m[1]!.toUpperCase()} ${route}`);
+  }).sort();
+}
+
+function documentedMethods(markdown: string): string[] {
+  const rows = markdown.matchAll(/^\|\s*`(\/api\/[^`]+)`\s*\|([^|]+)\|/gm);
+  return [...rows].flatMap(([, route, methods]) =>
+    methods!.split(",").map((method) => `${method.replaceAll("`", "").trim()} ${route}`),
+  ).sort();
 }
 
 function extractIndicatorPresetsFromCode(): string[] {
@@ -84,7 +106,7 @@ function extractIndicatorPresetsFromCode(): string[] {
   return [...blockMatch[1]!.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]!).sort();
 }
 
-function countPanelUiPrimitives(): number {
+function countPanelUiEntries(): number {
   const entries = readdirSync(path.join(ROOT, "components/panelui"));
   return entries.filter((name) => !name.includes(".test.")).length;
 }
@@ -140,47 +162,61 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("every relative link and image reference across README.md and docs/ resolves on disk", () => {
-    for (const docPath of MANAGED_DOCS) {
-      const content = readRepoFile(docPath);
-      const docDir = path.dirname(path.join(ROOT, docPath));
-      const targets = extractRelativeTargets(content);
-      expect(targets.length, `Expected links/images in ${docPath}`).toBeGreaterThan(0);
+  test("published Markdown links, local anchors and images resolve", () => {
+    for (const doc of MANAGED_DOCS) {
+      for (const target of extractRelativeTargets(readRepoFile(doc))) {
+        expect(resolves(doc, target), `${doc} → ${target}`).toBe(true);
+      }
+    }
+    expect(resolves("README.md", "./docs/missing-guide.md")).toBe(false);
+    expect(resolves("README.md", "#missing-section")).toBe(false);
+  });
 
-      for (const rawTarget of targets) {
-        const cleanTarget = rawTarget.split("#")[0]!.split("?")[0]!;
-        if (!cleanTarget) continue;
-        const resolved = path.resolve(docDir, cleanTarget);
-        expect(
-          existsSync(resolved),
-          `Broken link/image in ${docPath}: "${rawTarget}" -> ${resolved}`,
-        ).toBe(true);
+  test("standalone research editions retain dated notes, fonts and working navigation", () => {
+    for (const file of MANAGED_DOCS.filter((p) => p.startsWith("docs/trading-guide/"))) {
+      const markdown = readRepoFile(file);
+      const html = readRepoFile(file.replace(/\.md$/, ".html"));
+      const note = markdown.match(/\*\*(Bản lưu ngày [^*]+|Đọc cùng Charterm\.)\*\*/)?.[1];
+      expect(note, file).toBeTruthy();
+      expect(html, file).toContain(note!);
+      expect(html, file).toContain("data:font/woff2");
+      for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
+        expect(html.includes(`id="${id}"`), `${file} → #${id}`).toBe(true);
       }
     }
   });
 
-  test("README.md embeds hero showcase, hubs mosaic, light/dark split, mobile showcase, @auroragl, 7 crates, and Mermaid architecture diagram", () => {
+  test("workspace index lists each package by its public name and links to its directory or README", () => {
+    const index = readRepoFile("packages/README.md");
+    for (const manifest of new Bun.Glob("packages/*/package.json").scanSync({ cwd: ROOT })) {
+      const { name } = JSON.parse(readRepoFile(manifest)) as { name: string };
+      const dir = path.basename(path.dirname(manifest));
+      const target = existsSync(path.join(ROOT, "packages", dir, "README.md")) ? "README.md" : "";
+      expect(index).toContain(`[${name}](${dir}/${target})`);
+    }
+  });
+
+  test("the demo is a Terminal mode and both entry points are documented", () => {
+    const shell = readRepoFile("components/shell/desk-shell.tsx");
+    expect(shell).toContain('pathname === "/demo"');
+    expect(shell).toContain('get("mode") === "demo"');
+    for (const file of ["README.md", "docs/1-user-guide/overview.md", "AGENTS.md"]) {
+      const doc = readRepoFile(file);
+      expect(doc).toContain("/demo");
+      expect(doc).toContain("/portfolio?mode=demo");
+    }
+  });
+
+  test("README introduces the product, the visuals and the installation paths", () => {
     const readme = readRepoFile("README.md");
     expect(readme).toContain("docs/assets/hero-showcase.png");
     expect(readme).toContain("docs/assets/hubs-showcase.png");
     expect(readme).toContain("docs/assets/theme-split.png");
     expect(readme).toContain("docs/assets/mobile-showcase.png");
     expect(readme).toContain("docs/assets/screens/gate-finance.png");
-    expect(readme).toContain("68 PanelUI Primitives");
-    expect(readme).toContain("48 APIs");
-    expect(readme).not.toContain("50 /api/*");
-    expect(readme).not.toContain("Desk/ORB (20)");
-    expect(readme).toContain("12 Grounded AI Tools");
-    expect(readme).toContain("7 Rust Crates");
-    expect(readme).toContain("charterm_curl");
-    expect(readme).toContain("charterm_server");
-    expect(readme).toContain("@auroragl/core");
-    expect(readme).toContain("13 series");
-    expect(readme).toContain("19 drawing tools");
-    expect(readme).toContain("trend_signals");
-    expect(readme).toContain("Biquote");
-    expect(readme).toContain("DESIGN.md");
-    expect(readme).toMatch(/Before\s+vs\s+After\s+Rust/i);
+    for (const required of ["charterm_server", "bun run start:prod", "bun dev", "DESIGN.md", "docs/README.md"]) {
+      expect(readme).toContain(required);
+    }
     expect(readme).toContain("```mermaid");
     expect(readme).not.toContain("1386 tests");
     expect(readme).not.toContain("1,653");
@@ -243,50 +279,32 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     }
   });
 
-  test("tools-api.md and charterm_server document all 48 live REST API routes and zero removed endpoints", () => {
-    const liveRoutes = extractApiRoutesFromCode();
-    expect(liveRoutes.length).toBe(48);
-
-    const rustLib = readRepoFile("crates/charterm_server/src/lib.rs");
-    for (const route of liveRoutes) {
-      expect(rustLib, `Missing route in charterm_server/src/lib.rs: ${route}`).toContain(`"${route}"`);
-    }
-
-    const toolsApiDoc = readRepoFile("docs/2-architecture/tools-api.md");
-    for (const route of liveRoutes) {
-      expect(toolsApiDoc, `Missing live API route in tools-api.md: ${route}`).toContain(route);
-    }
-
-    for (const docPath of MANAGED_DOCS) {
-      const content = readRepoFile(docPath);
-      expect(
-        content,
-        `Removed endpoint /api/telegram/dispatch-signal still referenced in ${docPath}`,
-      ).not.toContain("/api/telegram/dispatch-signal");
-      expect(
-        content,
-        `Unresolved placeholder "? check route" still in ${docPath}`,
-      ).not.toContain("? check route");
-      expect(
-        content,
-        `Removed Python TTS script referenced in ${docPath}`,
-      ).not.toContain("scripts/tts_worker.py");
+  test("API reference matches every method/path pair in the Rust router in both directions", () => {
+    const actual = routerMethods();
+    const doc = readRepoFile("docs/2-architecture/tools-api.md");
+    expect(actual.length).toBeGreaterThan(0);
+    expect(documentedMethods(doc)).toEqual(actual);
+    expect(documentedMethods(doc.replaceAll("/api/chat", "/api/old-chat"))).not.toEqual(actual);
+    expect(documentedMethods(doc.replaceAll("`POST`", "`PATCH`"))).not.toEqual(actual);
+    const count = new Set(actual.map((pair) => pair.split(" ")[1])).size;
+    for (const file of [...MANAGED_DOCS, "AGENTS.md"]) {
+      const text = readRepoFile(file);
+      for (const match of text.matchAll(/(\d+) (?:`\/api\/\*` (?:routes|endpoints)|REST APIs|APIs)\b/gi)) {
+        expect(Number(match[1]), file).toBe(count);
+      }
+      expect(text).not.toContain("/api/telegram/dispatch-signal");
+      expect(text).not.toContain("market_smc");
     }
   });
 
-  test("all 12 live AI tools are documented in README.md, tools-api.md, and prompts.md", () => {
-    const liveTools = extractServerToolNamesFromCode();
-    expect(liveTools.length).toBe(12);
-
-    for (const targetDoc of [
-      "README.md",
-      "docs/2-architecture/tools-api.md",
-      "docs/1-user-guide/prompts.md",
-    ]) {
-      const content = readRepoFile(targetDoc);
-      for (const tool of liveTools) {
-        expect(content, `Missing AI tool "${tool}" in ${targetDoc}`).toContain(tool);
-      }
+  test("Rust and TS tool registries, step budget and reference pages agree", () => {
+    const rust = readRepoFile("crates/charterm_server/src/ai/tools/mod.rs").split("const SERVER_TOOL_NAMES:")[1]!.split("];")[0]!;
+    const tools = [...rust.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]!).sort();
+    expect(tools).toEqual(Object.values(TOOLS).sort());
+    expect(readRepoFile("crates/charterm_server/src/ai/prompts.rs")).toContain(`MAX_TOOL_STEPS: usize = ${MAX_TOOL_STEPS};`);
+    for (const doc of ["docs/2-architecture/tools-api.md", "docs/1-user-guide/prompts.md", "AGENTS.md"]) {
+      const text = readRepoFile(doc);
+      for (const tool of tools) expect(text, doc).toContain(tool);
     }
   });
 
@@ -306,31 +324,21 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("../assets/screens/terminal.png");
   });
 
-  test("system-spec.md matches live PanelUI primitive count (68), 48 APIs, Rust comparison, and Mermaid diagrams", () => {
-    const primitiveCount = countPanelUiPrimitives();
-    expect(primitiveCount).toBe(68);
-
+  test("PanelUI entries, blog inventory and system architecture match source", () => {
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
-    const docsIndex = readRepoFile("docs/README.md");
-    expect(spec).toContain(`${primitiveCount}`);
-    expect(spec).toContain("PanelUI");
-    expect(spec).toContain("charterm_server");
-    expect(spec).toMatch(/Before\s+vs\s+After\s+Rust/i);
-    expect(spec).toContain("```mermaid");
-    expect(spec).toContain("/api/audio/tts");
-    expect(spec).toContain("48 REST");
-    expect(spec).not.toContain("38 REST");
-    expect(spec).not.toContain("38 Routes");
-    expect(spec).not.toContain("34 REST");
-    expect(spec).not.toContain("34 Routes");
-    expect(spec).not.toContain("54 primitives");
-    expect(spec).not.toContain("38 primitives");
-    expect(docsIndex).toContain("48 REST");
-    expect(docsIndex).toContain("67 primitives");
-    expect(docsIndex).not.toContain("38 REST");
-    expect(docsIndex).not.toContain("38 APIs");
-    expect(docsIndex).not.toContain("54 primitives");
-    expect(docsIndex).not.toContain("17 Tools");
+    expect(spec).toContain(`${countPanelUiEntries()} PanelUI entries`);
+    for (const file of [...MANAGED_DOCS, "AGENTS.md"]) {
+      const text = readRepoFile(file);
+      for (const match of text.matchAll(/(\d+) PanelUI entries/gi)) {
+        expect(Number(match[1]), file).toBe(countPanelUiEntries());
+      }
+      for (const match of text.matchAll(/(\d+) long-form (?:trading|articles)/gi)) {
+        expect(Number(match[1]), file).toBe(BLOG_POSTS.length);
+      }
+    }
+    for (const term of ["charterm_curl", "```mermaid", "/api/audio/tts", "@auroragl/core"]) {
+      expect(spec).toContain(term);
+    }
   });
 
   test("database.md reflects 5-column trading_signals unique index, orb_fvg_signals, rusqlite, and snapshot_json", () => {
@@ -353,7 +361,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(opsDoc).not.toContain("nltk");
   });
 
-  test("database.md and docs/README.md match live trading_signals and gate_equity_snapshots column counts and candle cache PRAGMA", () => {
+  test("database.md matches live trading_signals and gate_equity_snapshots column counts and candle cache PRAGMA", () => {
     const journal = JSON.parse(readRepoFile("drizzle/meta/_journal.json")) as {
       entries: Array<{ idx: number; tag: string }>;
     };
@@ -378,23 +386,20 @@ describe("Charterm docs integrity & live-codebase parity", () => {
       memDb.close();
     }
     const dbDoc = readRepoFile("docs/2-architecture/database.md");
-    const docsIndex = readRepoFile("docs/README.md");
     const candleDbRs = readRepoFile("crates/charterm_server/src/db/candle_db.rs");
 
-    expect(liveColumnCount).toBe(57);
+    expect(liveColumnCount).toBe(58);
     expect(gateColumnCount).toBe(13);
     expect(dbDoc).toContain(`${liveColumnCount} Columns`);
-    expect(dbDoc).toContain(`${liveColumnCount} cols`);
     expect(dbDoc).toContain("gate_equity_snapshots");
     expect(dbDoc).toContain(`${gateColumnCount} Columns`);
     expect(dbDoc).not.toContain("38 Columns");
     expect(dbDoc).not.toContain("38 cols");
-    expect(docsIndex).toContain(`${liveColumnCount}-col`);
-    expect(docsIndex).toContain(`${liveColumnCount}-column`);
-    expect(docsIndex).toContain(`${gateColumnCount}-col`);
-    expect(docsIndex).toContain(`${gateColumnCount}-column`);
-    expect(docsIndex).not.toContain("38-col");
 
+    const primaryKey = candleDbRs.match(/PRIMARY KEY \(symbol, timeframe, [^)]+\)/)?.[0];
+    expect(primaryKey).toBe("PRIMARY KEY (symbol, timeframe, source, timestamp)");
+    expect(dbDoc).toContain(primaryKey!);
+    expect(dbDoc).toContain("idx_candles_any_source");
     const cacheMatch = candleDbRs.match(/PRAGMA cache_size\s*=\s*(-?\d+)/);
     expect(cacheMatch).not.toBeNull();
     expect(dbDoc).toContain(`PRAGMA cache_size = ${cacheMatch![1]};`);
@@ -424,13 +429,13 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     // /api/mt5/trade-chart defaults format to json and uses m30
     expect(toolsApi).toMatch(/'json'\\?\|'png'\\?\|'svg'/);
     expect(toolsApi).toContain("m30");
-    // /api/desk/smc accepts htfTimeframe
+    // /api/desk/structure accepts htfTimeframe
     expect(toolsApi).toContain("htfTimeframe");
     expect(toolsApi).not.toContain("M->>G: Validate figures");
     expect(readme).not.toContain("verified against live server tool output through `GroundingGate`");
   });
 
-  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, series styles, indicators, Gate Finance, scorecard, and SSR defaults", () => {
+  test("overview.md, mt5-telegram.md, system-spec.md, zen-wellness.md, and README.md match live drawings, series styles, indicators, Gate Finance, scorecard, and browser defaults", () => {
     const overview = readRepoFile("docs/1-user-guide/overview.md");
     const mt5Doc = readRepoFile("docs/1-user-guide/mt5-telegram.md");
     const spec = readRepoFile("docs/2-architecture/system-spec.md");
@@ -474,9 +479,12 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(zen).toContain("Max 2");
     expect(zen).toContain("POI Zone Freshness");
 
-    // SSR default timeframe is h1 (not m15)
-    expect(readme).toContain("SSR-prefetched `XAUUSD` `h1`");
-    expect(overview).toContain("SSR-prefetched `XAUUSD` `h1`");
+    const loader = readRepoFile("src/routes/_desk.index.tsx");
+    expect(loader).toMatch(/if \(typeof window === "undefined"\) return;[\s\S]*prefetchQuery/);
+    for (const doc of [readme, overview]) {
+      expect(doc).toContain(`Browser prefetch for \`${DEFAULT_ANALYZE_SYMBOL}\` \`${DEFAULT_ANALYZE_TF}\``);
+      expect(doc).not.toContain("SSR-prefetched");
+    }
   });
 
   test("capture-docs-screenshots.ts enforces chart-only WebGL2 blank detection and Charterm 404/HTTP guards", async () => {

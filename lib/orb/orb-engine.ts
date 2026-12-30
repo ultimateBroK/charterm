@@ -839,8 +839,8 @@ export function evaluateOrbLiveState(
       passed: isInActiveWindow,
       statusLabelVi: isInActiveWindow ? "Đúng phiên" : "Ngoài giờ",
       statusLabelEn: isInActiveWindow ? "Active" : "Standby",
-      detailVi: `Giờ NY hiện tại ${nyNow.hhmm} (${nyNow.isEdt ? "EDT" : "EST"}) · Giờ VN ${vnTimeFormatted}`,
-      detailEn: `NY ${nyNow.hhmm} (${nyNow.isEdt ? "EDT" : "EST"}) · VN ${vnTimeFormatted}`,
+      detailVi: `Giờ NY hiện tại ${nyNow.hhmm} (${nyNow.isEdt ? "EDT" : "EST"}), giờ VN ${vnTimeFormatted}`,
+      detailEn: `NY ${nyNow.hhmm} (${nyNow.isEdt ? "EDT" : "EST"}), VN ${vnTimeFormatted}`,
     },
     {
       step: 2,
@@ -851,10 +851,10 @@ export function evaluateOrbLiveState(
       statusLabelVi: hasOr ? (phase === "forming_or" ? "Đang đo" : "Đã khóa OR") : "Chưa có OR",
       statusLabelEn: hasOr ? (phase === "forming_or" ? "Measuring" : "Locked") : "Pending",
       detailVi: hasOr
-        ? `ORH ${round(orHigh)} · ORL ${round(orLow)} · Biên ${round(orHigh - orLow)}`
+        ? `ORH ${round(orHigh)}, ORL ${round(orLow)}, Biên ${round(orHigh - orLow)}`
         : "Chờ đóng nến khung 09:30–10:00 NY",
       detailEn: hasOr
-        ? `ORH ${round(orHigh)} · ORL ${round(orLow)} · Range ${round(orHigh - orLow)}`
+        ? `ORH ${round(orHigh)}, ORL ${round(orLow)}, Range ${round(orHigh - orLow)}`
         : "Awaiting 09:30–10:00 NY candles",
     },
     {
@@ -874,10 +874,10 @@ export function evaluateOrbLiveState(
           : "Bear FVG"
         : "Waiting",
       detailVi: todayCandidateSignal
-        ? `FVG [${todayCandidateSignal.fvgBottom} – ${todayCandidateSignal.fvgTop}] · Entry ${todayCandidateSignal.entryPrice}`
+        ? `FVG [${todayCandidateSignal.fvgBottom} - ${todayCandidateSignal.fvgTop}], Entry ${todayCandidateSignal.entryPrice}`
         : "Chờ nến đóng vượt biên OR kèm khoảng trống FVG",
       detailEn: todayCandidateSignal
-        ? `FVG [${todayCandidateSignal.fvgBottom} – ${todayCandidateSignal.fvgTop}] · Entry ${todayCandidateSignal.entryPrice}`
+        ? `FVG [${todayCandidateSignal.fvgBottom} - ${todayCandidateSignal.fvgTop}], Entry ${todayCandidateSignal.entryPrice}`
         : "Waiting for close outside OR with FVG",
     },
     {
@@ -898,17 +898,17 @@ export function evaluateOrbLiveState(
     {
       step: 5,
       id: "risk_cap",
-      titleVi: "Kỷ luật 1 lệnh/ngày · Risk 0,5% ($50) · TP 2,0R",
-      titleEn: "1 Trade/Day · 0.5% Risk ($50) · 2.0R TP",
+      titleVi: "Kỷ luật 1 lệnh/ngày, Risk 0,5% ($50), TP 2,0R",
+      titleEn: "1 Trade/Day, 0.5% Risk ($50), 2.0R TP",
       passed: true,
       statusLabelVi: "Khóa 0,5%",
       statusLabelEn: "0.5% Lock",
       detailVi: todayCandidateSignal
-        ? `Lot ${todayCandidateSignal.lotSize} · SL -$${todayCandidateSignal.riskUsd} · TP +$${(todayCandidateSignal.riskUsd * 2).toFixed(2)}`
-        : `Vốn $10.000 · Tối đa $50/lệnh/mã · Hết hạn sau 10 nến`,
+        ? `Lot ${todayCandidateSignal.lotSize}, SL -$${todayCandidateSignal.riskUsd}, TP +$${(todayCandidateSignal.riskUsd * 2).toFixed(2)}`
+        : `Vốn $10.000, tối đa $50/lệnh/mã, hết hạn sau 10 nến`,
       detailEn: todayCandidateSignal
-        ? `Lot ${todayCandidateSignal.lotSize} · SL -$${todayCandidateSignal.riskUsd} · TP +$${(todayCandidateSignal.riskUsd * 2).toFixed(2)}`
-        : `$10,000 base · Max $50/trade/symbol · 10-bar expiry`,
+        ? `Lot ${todayCandidateSignal.lotSize}, SL -$${todayCandidateSignal.riskUsd}, TP +$${(todayCandidateSignal.riskUsd * 2).toFixed(2)}`
+        : `$10,000 base, max $50/trade/symbol, 10-bar expiry`,
     },
   ];
 

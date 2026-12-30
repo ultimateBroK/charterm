@@ -61,7 +61,7 @@ export function ProprConfigSection(props: ProprConfigProps) {
         <span className="shrink-0 font-semibold">Propr API</span>
         <span className="ml-auto truncate text-muted-foreground">
           {status?.configured
-            ? `${status.env.toUpperCase()} · ${status.apiKeyPreview ?? status.source}`
+            ? `${status.env.toUpperCase()} (${status.apiKeyPreview ?? status.source})`
             : locale === "vi" ? "Kết nối" : "Connect"}
         </span>
         <ChevronDownIcon aria-hidden className={cn("size-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none", expanded && "rotate-180")} />
@@ -151,9 +151,9 @@ function ProprConfigForm({
         </p>
         {configStatus?.configured && (
           <p className="break-words text-muted-foreground">
-            {isVi ? "Đang dùng" : "Current"} · {configStatus.env.toUpperCase()} · {configStatus.source === "env" ? ".env" : "Server"}
-            {inDialog && configStatus.apiKeyPreview && ` · ${configStatus.apiKeyPreview}`}
-            {configStatus.builderCodePreview && ` · ${configStatus.builderCodePreview}`}
+            {isVi ? "Đang dùng" : "Current"}: {configStatus.env.toUpperCase()} ({configStatus.source === "env" ? ".env" : "Server"})
+            {inDialog && configStatus.apiKeyPreview && `, ${configStatus.apiKeyPreview}`}
+            {configStatus.builderCodePreview && `, ${configStatus.builderCodePreview}`}
           </p>
         )}
         <fieldset disabled={submitting || saved} className="min-w-0 space-y-3">

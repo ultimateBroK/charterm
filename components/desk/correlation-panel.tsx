@@ -48,8 +48,8 @@ export type CorrelationPanelProps = {
   onToggleMobileMatrix?: () => void;
   className?: string;
   /**
-   * `desk` — large matrix cells for research desk.
-   * `compact` — chat tool card (smaller).
+   * `desk`: large matrix cells for research desk.
+   * `compact`: chat tool card (smaller).
    */
   variant?: "desk" | "compact";
 };
@@ -656,7 +656,7 @@ export function CorrelationPanel({
                     <button
                       key={`${row}-${col}`}
                       data-cell={i * n + j}
-                      aria-label={`${row} / ${col} · ${v == null ? "N/A" : v.toFixed(2)}`}
+                      aria-label={`${row} / ${col}: ${v == null ? "N/A" : v.toFixed(2)}`}
                       aria-selected={isSelected}
                       type="button"
                       role="gridcell"
@@ -670,8 +670,8 @@ export function CorrelationPanel({
                       onClick={() => handleCellClick(row, col, v)}
                       title={
                         diagonal
-                          ? `${row} · 1.00`
-                          : `${row} / ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
+                          ? `${row}: 1.00`
+                          : `${row} / ${col}: r=${v == null ? "N/A" : v.toFixed(3)}`
                       }
                       className={cn(
                         "relative flex items-center justify-center rounded-md font-mono tabular-nums transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring",
@@ -737,7 +737,7 @@ export function CorrelationPanel({
                   {t.correlation.matrixTitle}
                 </Frame.Title>
                 <Badge variant="secondary" size="md" className="hidden min-[380px]:inline-flex rounded-md font-mono font-semibold uppercase">
-                  {n}×{n} · {timeframe.toUpperCase()}
+                  {n}×{n} ({timeframe.toUpperCase()})
                 </Badge>
               </div>
 
@@ -970,13 +970,15 @@ export function CorrelationPanel({
             {formatPairCount(pairs.length, isVi)}
             {rangeLabel ? (
               <>
-                {" "}
-                · <span className="font-mono tabular-nums">{rangeLabel}</span>
+                {" ("}
+                <span className="font-mono tabular-nums">{rangeLabel}</span>
+                {")"}
               </>
             ) : (
               ""
-            )}{" "}
-            · {t.correlation.footnote}
+            )}
+            {", "}
+            {t.correlation.footnote}
           </p>
         </Frame>
 
@@ -996,7 +998,7 @@ export function CorrelationPanel({
                       <span>{effectiveSelected.b}</span>
                     </h4>
                     <Badge variant="secondary" size="sm" className="rounded-md font-mono shrink-0">
-                      {lookbackDays}D · {timeframe.toUpperCase()}
+                      {lookbackDays}D {timeframe.toUpperCase()}
                     </Badge>
                   </div>
 
@@ -1188,7 +1190,7 @@ export function CorrelationPanel({
                     <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-xs text-foreground">
                       <AlertTriangleIcon className="size-4 shrink-0 mt-0.5" />
                       <span className="min-w-0 font-medium leading-snug [overflow-wrap:anywhere]">
-                        {isVi ? "Tin sắp tới" : "Upcoming news"} · {nextRelease.currency}{" "}
+                        {isVi ? "Tin sắp tới:" : "Upcoming news:"} {nextRelease.currency}{" "}
                         {nextRelease.title} (
                         {formatDateTimeSeparated(nextRelease.at)}{" "}
                         {LABEL_UTC7})
@@ -1280,7 +1282,7 @@ export function CorrelationPanel({
             </>
           ) : (
             <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-              <InfoIcon className="size-4 text-primary shrink-0" />
+              <InfoIcon className="size-4 shrink-0" />
               <span>
                 {isVi
                   ? "Nhấp vào ô trên ma trận để xem chi tiết cặp."
@@ -1459,15 +1461,11 @@ export function CorrelationPanel({
           <span className="font-semibold text-foreground">
             {t.correlation.matrixTitle}
           </span>
-          <span className="opacity-40">·</span>
           <span className="rounded border border-border/40 bg-muted/30 px-1.5 py-0.2 font-mono text-micro uppercase text-foreground/80">
             {timeframe}
           </span>
           {rangeLabel ? (
-            <>
-              <span className="opacity-40">·</span>
-              <span className="font-mono text-micro tabular-nums">{rangeLabel}</span>
-            </>
+            <span className="font-mono text-micro tabular-nums">{rangeLabel}</span>
           ) : null}
         </div>
         <div className="text-micro text-muted-foreground">
@@ -1535,8 +1533,8 @@ export function CorrelationPanel({
                     onClick={() => handleCellClick(row, col, v)}
                     title={
                       diagonal
-                        ? `${row} · Tự tương quan 1.00`
-                        : `${row} / ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
+                        ? `${row}: Tự tương quan 1.00`
+                        : `${row} / ${col}: r=${v == null ? "N/A" : v.toFixed(3)}`
                     }
                     className={cn(
                       "flex items-center justify-center rounded-xl font-mono tabular-nums transition-[transform,background-color,border-color,box-shadow] duration-150 relative",
@@ -1657,7 +1655,7 @@ export function CorrelationPanel({
           </span>
         </div>
         <span className="font-mono text-micro text-muted-foreground">
-          −1.00 · 0.00 · +1.00
+          −1.00 / 0.00 / +1.00
         </span>
       </div>
 

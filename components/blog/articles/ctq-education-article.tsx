@@ -9,7 +9,7 @@ import {
   FileTextIcon,
   HelpCircleIcon,
   CheckCircle2Icon,
-  SparklesIcon,
+  CompassIcon,
   CopyIcon,
   CheckIcon,
   VoteIcon,
@@ -44,16 +44,16 @@ import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "khoa-cu-ban-on", label: "Bản chất Khoa cử & Chiêu 'Ban ơn'", icon: GraduationCapIcon, cat: "Khởi nguồn" },
+  { id: "khoa-cu-ban-on", label: "Khoa cử & Chiêu 'Ban ơn'", icon: GraduationCapIcon, cat: "Khởi nguồn" },
   { id: "phong-kien-ao-do", label: "Phong kiến 'Áo Đỏ' & Trò Nhà cái", icon: BuildingIcon, cat: "Thể chế" },
   { id: "bat-thuong-147-diem-10", label: "Hồ sơ 147 Điểm 10 & Biểu đồ Quái dị", icon: TrendingUpIcon, cat: "Dữ liệu" },
   { id: "5-van-mau-tay-trang", label: "5 Bài 'Văn Mẫu' Tẩy Trắng & Kiêu binh", icon: FileTextIcon, cat: "Phòng thủ" },
   { id: "vo-kich-nguyen-ha-duy", label: "Vở kịch 'Nguyễn Hà Duy' & Logic Toán", icon: CalculatorIcon, cat: "Logic" },
   { id: "chan-tuong-day-chuyen", label: "Mạng Lưới Thượng Tầng & 2 Giả Thuyết", icon: ShieldAlertIcon, cat: "Hội đồng" },
-  { id: "danh-tinh-phu-huynh-vip", label: "Bí mật Danh tính Phụ huynh VIP", icon: UsersIcon, cat: "Hồ sơ" },
+  { id: "danh-tinh-phu-huynh-vip", label: "Danh tính Phụ huynh VIP", icon: UsersIcon, cat: "Hồ sơ" },
   { id: "chieu-tro-thi-lai", label: "Chiêu trò 'Đòi thi lại' & Chạy án", icon: ScaleIcon, cat: "Chạy án" },
   { id: "hau-hoa-gop-ky-thi", label: "Hậu Họa Gộp Kỳ Thi (2015-2026)", icon: BuildingIcon, cat: "Hậu quả" },
-  { id: "loi-noi-doi-khoa-cu", label: "Lời Nói Dối Khoa Cử & Sinh Tồn", icon: SparklesIcon, cat: "Tổng kết" },
+  { id: "loi-noi-doi-khoa-cu", label: "Lời Nói Dối Khoa Cử & Sinh Tồn", icon: CompassIcon, cat: "Tổng kết" },
 ];
 
 export function CtqEducationArticle() {
@@ -107,13 +107,13 @@ export function CtqEducationArticle() {
     {
       title: "“Vùng đất hiếu học, Địa linh nhân kiệt”",
       tag: "Văn mẫu 1",
-      desc: "Lấp liếm bằng lý do cải tiến phương pháp giảng dạy và tinh thần vượt khó. Nhưng Tuyên Quang (sát nhập với Hà Giang) có truyền thống học hành nổi trội gì đâu khi bê bối chấn động năm 2018 vẫn còn nhơ nhuốc chưa rửa sạch?",
+      desc: "Lấp liếm bằng lý do cải tiến phương pháp giảng dạy và tinh thần vượt khó. Nhưng Tuyên Quang (sáp nhập với Hà Giang) có truyền thống học hành nổi trội gì đâu khi bê bối chấn động năm 2018 vẫn còn nhơ nhuốc chưa rửa sạch?",
       counter: "Không thể dùng khái niệm địa linh nhân kiệt để giải thích sự vượt trội áp đảo 147 điểm 10 so với toàn bộ các trường chuyên danh giá nhất Hà Nội và Sài Gòn.",
     },
     {
       title: "Điểm cao nhờ “Trúng tủ”",
       tag: "Văn mẫu 2",
-      desc: "Lý do càng ấu trĩ và nhảm nhí. Thầy cô giáo dạy giỏi tới mấy cũng chỉ luyện trúng dạng cho vài chục con 10 là cùng, tuyệt đối không thể phù phép đồng loạt đến 147 điểm 10 và hàng trăm điểm 9.0+ ở một đề thi phân hóa cao độ.",
+      desc: "Lý do càng ấu trĩ và nhảm nhí. Thầy cô giáo dạy giỏi tới mấy cũng chỉ luyện trúng dạng cho vài chục con 10 là cùng, không tài nào phù phép đồng loạt đến 147 điểm 10 và hàng trăm điểm 9.0+ ở một đề thi phân hóa cao độ.",
       counter: "Trúng tủ môn Toán với 24 mã đề trắc nghiệm đảo lộn hoàn toàn là bất khả thi về mặt lý thuyết xác suất nếu không có đáp án gốc.",
     },
     {
@@ -143,28 +143,22 @@ export function CtqEducationArticle() {
       topicLabel="Xã hội & Giáo dục"
       readTime="15 phút đọc"
     >
-        {/* ============================================================ */}
-        {/* HERO BANNER & QUOTE                                          */}
-        {/* ============================================================ */}
         <ArticleEpigraph
           kicker="Đại án Gian lận Thi cử & Phân tích Thể chế"
-          icon={SparklesIcon}
+          icon={CompassIcon}
           themeColor="red"
           sourceUrl="https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq"
           sourceLabel="Nguồn bài viết: VietTalk Substack"
           quote="“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức. Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.”"
-          author="Tác giả: Bocchi981 • r/VietTalk"
+          author="Tác giả: Bocchi981 (r/VietTalk)"
           date="Xuất bản: 15 Tháng 8, 2026"
         />
 
-        {/* ============================================================ */}
-        {/* SECTION 1: BẢN CHẤT KHOA CỬ & BAN ƠN                         */}
-        {/* ============================================================ */}
         <ArticleSection
           id="khoa-cu-ban-on"
           badge="Phần 1: Nguồn gốc Lịch sử"
           icon={GraduationCapIcon}
-          title="Bản chất Khoa cử & Chiêu trò 'Ban ơn - Mua chuộc'"
+          title="Khoa cử & Chiêu trò 'Ban ơn - Mua chuộc'"
           subtitle="Khi thi cử được giai cấp thống trị tạo ra như một lời hứa hẹn để ngăn chặn sự phản kháng"
           themeColor="red"
         >
@@ -174,7 +168,7 @@ export function CtqEducationArticle() {
             </ArticleParagraph>
 
             <ArticleQuote
-              context="Bản chất thỏa hiệp của Thi cử Phong kiến"
+              context="Thỏa hiệp của Thi cử Phong kiến"
               quote="“Chúng tao đã cướp đoạt hết sạch sẽ mọi tài nguyên quý giá, chà đạp lên luật lệ để thâu tóm hết phần lợi nhuận kếch xù. Bọn dân bị trị hoàn toàn lệ thuộc vào sự nhân từ, ban ơn để van xin quyền tồn tại. Nhưng đổi lại, chúng tao trao cho một cơ hội vươn lên thành công chức cai trị bằng các kỳ thi do chính bọn ta tổ chức.”"
               onCopy={() =>
                 handleCopyText(
@@ -211,7 +205,7 @@ export function CtqEducationArticle() {
               </ArticleCard>
 
               <ArticleCard variant="blue" className="space-y-2">
-                <div className="text-xs font-mono font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+                <div className="text-xs font-mono font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
                   <ShieldCheckIcon className="size-4" /> Con nhà Quan / Quý tộc
                 </div>
                 <ul className="text-xs sm:text-sm text-muted-foreground space-y-1.5 list-disc list-inside">
@@ -224,15 +218,12 @@ export function CtqEducationArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 2: PHONG KIẾN ÁO ĐỎ & TRÒ CHƠI NHÀ CÁI               */}
-        {/* ============================================================ */}
         <ArticleSection
           id="phong-kien-ao-do"
           badge="Phần 2: Thể chế Hiện đại"
           icon={BuildingIcon}
           title="Phong kiến 'Áo Đỏ' & Trò chơi Nhà cái luôn thắng"
-          subtitle="Luật chơi, cơ chế xử phạt và nhà cái điều hành vẫn giữ nguyên bản chất"
+          subtitle="Luật chơi, cơ chế xử phạt và nhà cái điều hành vẫn y như cũ"
           themeColor="red"
         >
           <div className="space-y-4">
@@ -246,7 +237,7 @@ export function CtqEducationArticle() {
 
             <ArticlePillarCard pillarNumber="1" title="Tại sao có lợi thế áp đảo rồi mà vẫn phải gian lận?" badgeColor="red">
               <p className="text-xs sm:text-sm leading-relaxed text-foreground/90 font-semibold">
-                Đó là để ĐẢM BẢO TUYỆT ĐỐI 100%, TRIỆT TIÊU LUÔN MỌI ĐỐI THỦ CẠNH TRANH.
+                Vì chúng muốn chắc thắng 100%, loại sạch mọi đối thủ cạnh tranh.
               </p>
               <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
                 Chúng nó không chấp nhận việc phải cạnh tranh sòng phẳng như bao người khác để giành giật chiến thắng sít sao 0,1 điểm quyết định đậu hay rớt. Nắm trong tay quyền lực tập trung quá lớn từ công an, thanh tra đến Hội đồng thi tại chỗ, làm gì có chuyện Nhà cái chịu để thua lũ nhà nghèo. Phải xé luật để ban phát điểm số, giành danh Thủ khoa, vừa rạng danh gia đình vừa có thành tích báo cáo về Trung Ương để thăng quan tiến chức.
@@ -255,9 +246,6 @@ export function CtqEducationArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 3: HỒ SƠ 147 ĐIỂM 10 & BIỂU ĐỒ QUÁI DỊ               */}
-        {/* ============================================================ */}
         <ArticleSection
           id="bat-thuong-147-diem-10"
           badge="Phần 3: Dữ liệu Bất thường"
@@ -295,19 +283,16 @@ export function CtqEducationArticle() {
             {/* Chart: Phổ Điểm Dị Tật Cây Thông Ngược CTQ vs Toàn Quốc */}
             <CtqScoreDistributionChart />
 
-            <ArticleCallout variant="danger" icon={InfoIcon} title="Nghịch lý Khối Xã hội">
+            <ArticleCallout variant="danger" icon={InfoIcon} title="Điểm vô lý của Khối Xã hội">
               Có <strong>148 học sinh thuộc ban Xã hội</strong> (chỉ chuyên Sử, Địa, GDCD, không học Lý, Hóa) nhưng điểm trung bình môn Toán của nhóm này vẫn đạt tới <strong>9,0 điểm</strong>. Bất kể năng lực hay khối học gì, chỉ cần ngồi trong dải SBD <code>0801631x – 0801664x</code> là điểm Toán tự động chạm trần. Cả 328 bài thi không có bài nào dưới trung bình (thấp nhất là 6.0 điểm).
             </ArticleCallout>
 
             <ArticleParagraph>
-              Một sự phi lý đến mức nực cười, giống như việc một chiếc xe cà tàng bỗng nhiên chạy nhanh hơn xe đua công thức 1. Nhưng lạ lùng thay, suốt một tuần lễ sau khi công bố điểm, trường THPT Chuyên Tuyên Quang không hề có một lễ vinh danh, không một tấm bảng vàng nào được dựng lên để ca ngợi 147 con điểm 10 tuyệt đối này — điều mà bất kỳ ngôi trường nào cũng tự hào khoe khắp nơi.
+              Một sự phi lý đến mức nực cười, giống như việc một chiếc xe cà tàng bỗng nhiên chạy nhanh hơn xe đua công thức 1. Lạ lùng hơn, suốt một tuần lễ sau khi công bố điểm, trường THPT Chuyên Tuyên Quang không tổ chức lễ vinh danh, cũng chẳng dựng tấm bảng vàng nào để khoe 147 con điểm 10 này, thứ mà bất kỳ ngôi trường nào cũng tự hào rầm rộ.
             </ArticleParagraph>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 4: 5 BÀI VĂN MẪU TẨY TRẮNG                           */}
-        {/* ============================================================ */}
         <ArticleSection
           id="5-van-mau-tay-trang"
           badge="Phần 4: Cơ chế Phòng thủ"
@@ -356,9 +341,7 @@ export function CtqEducationArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 5: VỞ KỊCH NGUYỄN HÀ DUY                              */}
-        {/* ============================================================ */}
         <ArticleSection
           id="vo-kich-nguyen-ha-duy"
           badge="Phần 5: Lỗ hổng Logic"
@@ -377,7 +360,7 @@ export function CtqEducationArticle() {
               quote="“Tôi đứng ở góc phòng, hướng mặt về phía học sinh và đưa ra cách làm khoảng 2-3 câu hỏi. Tôi vào mỗi phòng thi 2-3 phút, sau đó đi ra và chuyển sang các phòng khác. Tôi không biết rõ các em có tiếp thu được cách làm đó và giải được đến đâu.”"
               onCopy={() =>
                 handleCopyText(
-                  "“Tôi đứng ở góc phòng, hướng mặt về phía học sinh và đưa ra cách làm khoảng 2-3 câu hỏi. Tôi vào mỗi phòng thi 2-3 phút, sau đó đi ra và chuyển sang các phòng khác. Tôi không biết rõ các em có tiếp thu được cách làm đó và giải được đến đâu.” — Bị cáo Nguyễn Hà Duy",
+                  "“Tôi đứng ở góc phòng, hướng mặt về phía học sinh và đưa ra cách làm khoảng 2-3 câu hỏi. Tôi vào mỗi phòng thi 2-3 phút, sau đó đi ra và chuyển sang các phòng khác. Tôi không biết rõ các em có tiếp thu được cách làm đó và giải được đến đâu.” (Bị cáo Nguyễn Hà Duy)",
                   "quote-duy"
                 )
               }
@@ -385,7 +368,7 @@ export function CtqEducationArticle() {
             />
 
             <ArticleParagraph>
-              Một lời nói dối thô kệch và coi thường trí tuệ của bàn dân thiên hạ. Hãy cùng làm một phép tính logic số học cơ bản:
+              Một lời nói dối thô kệch, coi thường trí tuệ của bàn dân thiên hạ. Thử làm một phép tính số học đơn giản:
             </ArticleParagraph>
 
             {/* Interactive Math Logic Box */}
@@ -406,41 +389,40 @@ export function CtqEducationArticle() {
               </div>
 
               <div className="p-3 rounded-xl bg-background/80 border border-border/80 space-y-2 text-xs sm:text-sm">
-                <p>
-                  • Một đề thi Toán trắc nghiệm có <strong>50 câu làm trong 90 phút</strong>. Để giải trọn vẹn 5-10 câu phân hóa cực khó nhằm lấy điểm 10, một giáo viên xuất sắc cần ít nhất <strong>30–45 phút</strong>.
-                </p>
-                <p>
-                  • Với 24 mã đề riêng biệt trong 1 phòng, tổng thời gian cần thiết để giải là: <code>24 × 30 phút = 720 phút (12 tiếng)</code>.
-                </p>
-                <p className="text-rose-400 font-semibold">
-                  → Lời khai "vào phòng 2-3 phút đứng góc phòng chỉ bài cho cả lớp" đạt tốc độ của động cơ phản lực chứ không phải con người. Đọc đề lên còn chưa hết 2 phút, nói gì đến chuyện giảng giải phương pháp giải toán nâng cao.
+                <ul className="list-disc pl-5 space-y-1.5">
+                  <li>
+                    Một đề thi Toán trắc nghiệm có <strong>50 câu làm trong 90 phút</strong>. Để giải trọn vẹn 5-10 câu phân hóa cực khó nhằm lấy điểm 10, một giáo viên xuất sắc cần ít nhất <strong>30–45 phút</strong>.
+                  </li>
+                  <li>
+                    Với 24 mã đề riêng biệt trong 1 phòng, tổng thời gian cần thiết để giải là: <code>24 × 30 phút = 720 phút (12 tiếng)</code>.
+                  </li>
+                </ul>
+                <p className="text-rose-500 dark:text-rose-400 font-semibold">
+                  Lời khai &ldquo;vào phòng 2-3 phút đứng góc phòng chỉ bài cho cả lớp&rdquo; ngang tốc độ động cơ phản lực, khó lòng là sức người. Đọc đề lên còn chưa hết 2 phút, nói gì đến chuyện giảng phương pháp giải toán nâng cao.
                 </p>
               </div>
             </ArticleCard>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 6: MẠNG LƯỚI THƯỢNG TẦNG & 2 GIẢ THUYẾT              */}
-        {/* ============================================================ */}
         <ArticleSection
           id="chan-tuong-day-chuyen"
           badge="Phần 6: Cơ chế Vận hành"
           icon={ShieldAlertIcon}
           title="Mạng Lưới Thượng Tầng & 2 Giả Thuyết Gian Lận"
-          subtitle="Ai đã trao chiếc chìa khóa vạn năng cho Thư ký điểm thi càn quét 15 phòng thi?"
+          subtitle="Ai đã trao quyền ra vào không giới hạn cho Thư ký điểm thi càn quét 15 phòng thi?"
           themeColor="red"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Theo nguyên tắc khảo thí, giám thị không được coi thi tại chính trường mình đang công tác. Nhưng Nguyễn Hà Duy và Nguyễn Thị Diệu Thúy (giáo viên Văn, đầu thú ngày 17/7/2026) lại được chọn làm <strong>Thư ký điểm thi</strong> — vị trí có đặc quyền tự do đi lại dọc hành lang và bước vào bất kỳ phòng thi nào.
+              Theo nguyên tắc khảo thí, giám thị không được coi thi tại chính trường mình đang công tác. Nhưng Nguyễn Hà Duy và Nguyễn Thị Diệu Thúy (giáo viên Văn, đầu thú ngày 17/7/2026) lại được chọn làm <strong>Thư ký điểm thi</strong>, vị trí có đặc quyền tự do đi lại dọc hành lang và bước vào bất kỳ phòng thi nào.
             </ArticleParagraph>
 
             <ArticleCallout variant="neutral" icon={LockIcon} title="Đầu mối điều hành Hội đồng thi">
               <ul className="text-xs sm:text-sm space-y-1.5 list-disc list-inside">
                 <li><strong>Bà Nguyễn Thị Hằng</strong> (Hiệu trưởng THPT Chuyên Tuyên Quang): Đầu mối tiếp nhận “đơn đặt hàng” từ các phụ huynh VIP.</li>
                 <li><strong>Bà Trần Thị Thu Hằng</strong> (Trưởng điểm thi CTQ): Điều hành, “bật đèn xanh” và bao che cho cấp dưới tuồn đáp án.</li>
-                <li><strong>Vũ Đình Hưng</strong> (Giám đốc Sở GD&ĐT) & <strong>Vương Ngọc Hà</strong> (Phó Chủ tịch tỉnh kiêm Trưởng ban chỉ đạo kỳ thi — người từng dính bê bối nâng điểm Hà Giang 2018 cho con gái Mai Vương Bảo Ngọc).</li>
+                <li><strong>Vũ Đình Hưng</strong> (Giám đốc Sở GD&ĐT) &amp; <strong>Vương Ngọc Hà</strong> (Phó Chủ tịch tỉnh kiêm Trưởng ban chỉ đạo kỳ thi, người từng dính bê bối nâng điểm Hà Giang 2018 cho con gái Mai Vương Bảo Ngọc).</li>
                 <li><strong>Nhóm 22 giáo viên trẻ</strong> tại 15 phòng thi đóng vai trò “tốt thí” trực tiếp tuồn đáp án.</li>
               </ul>
             </ArticleCallout>
@@ -461,22 +443,20 @@ export function CtqEducationArticle() {
                   <FileTextIcon className="size-4" /> Giả thuyết 2: Tráo phiếu trắc nghiệm
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Sau khi thu bài, hội đồng xử lý dùng đáp án chính thức của Bộ để tô lại trực tiếp trên Phiếu trả lời trắc nghiệm trước khi quét máy. Cách này giải thích vì sao dải điểm 10 lại đồng đều và hoàn hảo tuyệt đối.
+                  Sau khi thu bài, hội đồng xử lý dùng đáp án chính thức của Bộ để tô lại trực tiếp trên Phiếu trả lời trắc nghiệm trước khi quét máy. Cách này giải thích vì sao dải điểm 10 lại đồng đều đến kỳ lạ.
                 </p>
               </ArticleCard>
             </div>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 7: BÍ MẬT DANH TÍNH PHỤ HUYNH VIP                    */}
-        {/* ============================================================ */}
+        {/* SECTION 7: DANH TÍNH PHỤ HUYNH VIP                           */}
         <ArticleSection
           id="danh-tinh-phu-huynh-vip"
           badge="Phần 7: Hồ sơ Rò rỉ"
           icon={UsersIcon}
-          title="Bí mật Danh tính Phụ huynh VIP & Bảng Phong Thần"
-          subtitle="Tại sao truyền thông tuyệt đối né tránh việc công khai danh tính gia thế thí sinh?"
+          title="Danh tính Phụ huynh VIP & Bảng Phong Thần"
+          subtitle="Tại sao truyền thông nhất quyết né tránh việc công khai gia thế thí sinh?"
           themeColor="red"
         >
           <div className="space-y-4">
@@ -497,9 +477,7 @@ export function CtqEducationArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 8: CHIÊU TRÒ ĐÒI THI LẠI                             */}
-        {/* ============================================================ */}
         <ArticleSection
           id="chieu-tro-thi-lai"
           badge="Phần 8: Kịch bản Chạy án"
@@ -524,7 +502,7 @@ export function CtqEducationArticle() {
               Tuy nhiên, trước làn sóng phẫn nộ của hơn 1 triệu thí sinh cả nước, ngày 5/8/2026 Bộ GD&ĐT họp báo chấp nhận cho thi lại toàn bộ theo Thông tư 24/2024/TT-BGDĐT.
             </ArticleParagraph>
 
-            <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Nghịch lý Chạy án Quy mô lớn">
+            <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Màn Chạy án Quy mô lớn">
               <p className="text-xs sm:text-sm">
                 Theo Điều 57 Quy chế thi, gian lận có tổ chức phải bị <strong>hủy bài, điểm 0 và cấm thi 1–3 năm</strong>. Nhưng ở đây, toàn bộ thí sinh được thi lại đợt 2 bằng một đề thi mới, có thêm 2 tháng ôn luyện, nguyện vọng xét tuyển Đại học vẫn giữ nguyên như chưa hề có sai phạm. Một tội ác gian lận có tổ chức bị biến thành “sự cố kỹ thuật tập thể”.
               </p>
@@ -582,9 +560,7 @@ export function CtqEducationArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 9: HẬU HỌA GỘP KỲ THI                                */}
-        {/* ============================================================ */}
         <ArticleSection
           id="hau-hoa-gop-ky-thi"
           badge="Phần 9: Nhìn lại Thể chế"
@@ -595,26 +571,23 @@ export function CtqEducationArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Trước đây khi các trường Đại học tự tổ chức thi (Đại học Y Dược, Bách Khoa, Tổng Hợp, Kinh Tế Quốc Dân), uy tín ngôi trường gắn liền với chất lượng sinh viên đầu ra. Dù thời đó có tiêu cực ngầm ở một vài ngóc ngách, nhưng khâu coi thi và chấm thi của các trường là cực kỳ gắt gao. Đề thi khó phân hóa đến tận xương tủy. Điểm 8 ngày xưa có giá trị gấp vạn lần con điểm 10 ăn cắp thời nay.
+              Trước đây, các trường Đại học tự tổ chức thi (Đại học Y Dược, Bách Khoa, Tổng Hợp, Kinh Tế Quốc Dân), uy tín ngôi trường gắn liền với chất lượng sinh viên đầu ra. Tiêu cực ngầm vẫn lác đác ở vài ngóc ngách, nhưng khâu coi thi và chấm thi của các trường gắt gao hiếm thấy. Đề thi phân hóa sâu; điểm 8 ngày xưa có giá hơn vạn lần con điểm 10 ăn cắp thời nay.
             </ArticleParagraph>
 
             <ArticleParagraph>
               Nhưng từ năm 2009 dưới thời Bộ trưởng Nguyễn Thiện Nhân, Bộ GD&ĐT đã nhen nhóm gộp hai kỳ thi làm một dưới khẩu hiệu: <em>“Giảm áp lực cho thí sinh, đỡ tốn kém tiền bạc thuê trọ lên thành phố”</em>. Thực chất đằng sau là gom quyền về Bộ độc quyền ra đề, nhưng thả lỏng toàn bộ khâu coi thi, chấm thi về cho các Sở GD&ĐT địa phương tự biên tự diễn.
             </ArticleParagraph>
 
-            <ArticleCallout variant="danger" icon={FlameIcon} title="'Chuyên Tuyên Quang' — Một tính từ mới">
+            <ArticleCallout variant="danger" icon={FlameIcon} title="'Chuyên Tuyên Quang': Một tính từ mới">
               Từ năm 2015 đến nay, đã có hơn <strong>12 triệu thí sinh</strong> đi qua cỗ máy xay thịt này. Bao nhiêu đứa trẻ nhà nghèo học hành trầy da tróc vảy đã bị cướp mất suất học chính đáng bởi những đường dây bọc nhung suốt 12 năm qua? Hãy biến <strong>“Chuyên Tuyên Quang” (CTQ)</strong> thành một tính từ để chỉ sự gian lận có tổ chức, trơ trẽn, được bọc lót bằng quyền lực và kết thúc bằng một màn chạy án nhân văn.
             </ArticleCallout>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 10: LỜI NÓI DỐI KHOA CỬ & SINH TỒN                   */}
-        {/* ============================================================ */}
         <ArticleSection
           id="loi-noi-doi-khoa-cu"
           badge="Phần 10: Tổng kết & Lời khuyên"
-          icon={SparklesIcon}
+          icon={CompassIcon}
           title="Lời Nói Dối Khoa Cử & Lời Khuyên Sinh Tồn"
           subtitle="Quy trình tẩy trắng lý lịch thế hệ NepoKid và lời nhắn nhủ đanh thép từ Bocchi981"
           themeColor="red"
@@ -636,11 +609,11 @@ export function CtqEducationArticle() {
             </ArticleParagraph>
 
             <ArticleQuote
-              context="Bocchi981 — 14 Tháng 8, 2026"
+              context="Bocchi981 (14 Tháng 8, 2026)"
               quote="“Nên nếu đi được sang nước ngoài hãy đi. Đi bằng mọi giá. Lao động chân tay, làm thuê, kết hôn hay diện Kỹ sư gì cũng được, hãy đi nhanh khi còn có thể. Đừng cố gắng ở lại làm công cụ cai trị và làm bàn đạp cho lũ dốt nát leo lên đầu lên cổ mình. Thứ ở lại bây giờ chẳng hơn gì một cái bãi rác cho một lũ chột làm vua xứ mù.”"
               onCopy={() =>
                 handleCopyText(
-                  "“Nên nếu đi được sang nước ngoài hãy đi. Đi bằng mọi giá. Lao động chân tay, làm thuê, kết hôn hay diện Kỹ sư gì cũng được, hãy đi nhanh khi còn có thể. Đừng cố gắng ở lại làm công cụ cai trị và làm bàn đạp cho lũ dốt nát leo lên đầu lên cổ mình. Thứ ở lại bây giờ chẳng hơn gì một cái bãi rác cho một lũ chột làm vua xứ mù.” — Bocchi981 (r/VietTalk)",
+                  "“Nên nếu đi được sang nước ngoài hãy đi. Đi bằng mọi giá. Lao động chân tay, làm thuê, kết hôn hay diện Kỹ sư gì cũng được, hãy đi nhanh khi còn có thể. Đừng cố gắng ở lại làm công cụ cai trị và làm bàn đạp cho lũ dốt nát leo lên đầu lên cổ mình. Thứ ở lại bây giờ chẳng hơn gì một cái bãi rác cho một lũ chột làm vua xứ mù.” (Bocchi981, r/VietTalk)",
                   "quote-bocchi"
                 )
               }
@@ -662,7 +635,7 @@ export function CtqEducationArticle() {
                 size="sm"
                 onClick={() =>
                   handleCopyText(
-                    "“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức. Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.” — Bocchi981 (r/VietTalk)",
+                    "“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức. Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.” (Bocchi981, r/VietTalk)",
                     "ctq-quote"
                   )
                 }

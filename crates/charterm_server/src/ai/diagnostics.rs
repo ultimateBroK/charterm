@@ -162,7 +162,7 @@ pub fn summarize_diagnostic_inputs(inputs: DiagnosticInputs<'_>) -> DiagnosticEv
         if let Some(sig) = find_linked_signal(trade, inputs.linked_signals, inputs.provider) {
             matched_signal_count += 1;
             facts.push(format!(
-                "#{} {} khớp signal `{}` ({}) · Scorecard {}/9 ({}) · trạng thái {}",
+                "#{} {} khớp signal `{}` ({}), Scorecard {}/9 ({}), trạng thái {}",
                 trade.ticket,
                 trade.symbol,
                 sig.signal_id,
@@ -564,7 +564,7 @@ fn load_shadow_bias_summary(
         .into_iter()
         .map(|(verdict, (cnt, delta))| format!("{verdict}: {cnt} lệnh (Δ {delta:+.2} USD)"))
         .collect();
-    Some(parts.join(" · "))
+    Some(parts.join(", "))
 }
 
 pub fn build_trade_diagnostic_evidence(

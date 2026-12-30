@@ -10,7 +10,7 @@ const GOLD_COST_DATA: BarChartDatum[] = [
     mgcTradersyard: 20,
     cfdNormalSpread: 32,
     cfdVolatileSpread: 62,
-    note: "1 MGC = 0,10 lot XAUUSD (10 oz) · Mô phỏng ma sát vào/ra",
+    note: "1 MGC = 0,10 lot XAUUSD (10 oz), Mô phỏng ma sát vào/ra",
   },
   {
     trades: "25 lệnh",
@@ -48,7 +48,7 @@ export function FuturesGoldCostComparisonChart() {
       icon={CoinsIcon}
       title="Chi phí ma sát khứ hồi tích lũy: 1 MGC CME vs. 0,10 lot XAUUSD CFD (Minh họa)"
       description="Số liệu minh họa dựa trên phí công bố $1,00 RT của Micro TradersYard + 1 tick ($0,10/oz = $1,00) trên sổ lệnh CME so với spread OTC thông thường và lúc mở phiên Mỹ."
-      badge="CHI PHÍ MA SÁT · 0,10 LOT VS 1 MGC"
+      badge="CHI PHÍ MA SÁT (0,10 LOT VS 1 MGC)"
       footer={
         <>
           <span>
@@ -82,7 +82,7 @@ export function FuturesGoldCostComparisonChart() {
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.trades} · ${d.note}`}
+          formatX={(d) => `${d.trades}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

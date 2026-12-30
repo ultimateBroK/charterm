@@ -35,56 +35,56 @@ const SECTIONS: BlogSectionItem[] = [
     id: "bai-toan-quy-10k-va-ly-do-chon-hai-cap",
     label: "Bài toán quỹ 10K 2-Step GOAT và lý do chỉ chọn XAUUSD hoặc US500",
     icon: ShieldCheckIcon,
-    cat: "Phần 1 · Bài toán Quỹ 10K",
+    cat: "Phần 1, Bài toán Quỹ 10K",
   },
   {
     id: "hai-ban-tinh-vi-cau-truc-doi-lap",
     label: "Hai bản tính vi cấu trúc đối lập: Động lượng phá vỡ (XAUUSD) vs. Quét thanh khoản (US500)",
     icon: LayersIcon,
-    cat: "Phần 2 · Bản tính tài sản",
+    cat: "Phần 2, Bản tính tài sản",
   },
   {
     id: "chien-thuat-xauusd-asia-range-breakout",
     label: "Chiến thuật XAUUSD: Asia Range Breakout trong ngày (H1 chuẩn & M15 tăng tốc)",
     icon: TargetIcon,
-    cat: "Phần 3 · Chiến thuật XAUUSD",
+    cat: "Phần 3, Chiến thuật XAUUSD",
   },
   {
     id: "chien-thuat-us500-pdh-pdl-sweep-va-ny-orb",
     label: "Chiến thuật US500: PDH/PDL Liquidity Sweep & NY Open Range Breakout (H1)",
     icon: ActivityIcon,
-    cat: "Phần 4 · Chiến thuật US500",
+    cat: "Phần 4, Chiến thuật US500",
   },
   {
     id: "quan-tri-von-va-bo-tinh-lot-10k-goat",
     label: "Quản trị vốn 10K 2-Step GOAT, bảng kiểm chứng và bộ tính Lot tương tác",
     icon: SlidersIcon,
-    cat: "Phần 5 · Quản trị vốn & Lot",
+    cat: "Phần 5, Quản trị vốn & Lot",
   },
   {
     id: "sop-lich-trinh-thuc-chien-gio-vn",
     label: "SOP thực chiến theo giờ Việt Nam (UTC+7) và 6 nguyên tắc không giữ lệnh qua đêm",
     icon: CalendarClockIcon,
-    cat: "Phần 6 · SOP Giờ Việt Nam",
+    cat: "Phần 6, SOP Giờ Việt Nam",
   },
 ];
 
 const KPI_OVERVIEW = [
   {
     value: "0 lệnh qua đêm",
-    label: "Toàn bộ vị thế đóng cưỡng bức lúc 20:00 UTC (03:00 VN) nếu chưa chạm TP/SL — loại bỏ hoàn toàn gap mở cửa và phí swap",
+    label: "Toàn bộ vị thế đóng cưỡng bức lúc 20:00 UTC (03:00 VN) nếu chưa chạm TP/SL, tránh gap mở cửa và phí swap qua đêm",
   },
   {
     value: "PF 1,50 → 2,01",
     label: "XAUUSD Asia Range Breakout thuần trong ngày: H1 25 tháng (322 lệnh, PF 1,50, giữ TB 8,7h) và M15 (57 lệnh, PF 2,01, giữ TB 7,0h)",
   },
   {
-    value: "WR 58% · PF 1,63",
+    value: "WR 58%, PF 1,63",
     label: "US500 PDH/PDL Liquidity Sweep H1 (IS PF 1,24 → OOS PF 2,32, giữ TB 4,1h) đi kèm bổ trợ NY-ORB (IS 1,35 = OOS 1,31)",
   },
   {
     value: "0,0% lỗi Daily 4%",
-    label: "Khi đánh tập trung 1 cặp, tối đa 1 lệnh/ngày ở mức Risk 1,5% ($150) — luôn dư $250 đệm an toàn trước trần Daily Loss $400",
+    label: "Khi đánh tập trung 1 cặp, tối đa 1 lệnh/ngày ở mức Risk 1,5% ($150), luôn dư $250 đệm an toàn trước trần Daily Loss $400",
   },
 ];
 
@@ -93,25 +93,25 @@ const FIVE_PAIR_COMPARISON = [
     rank: "#1",
     pair: "XAUUSD (H1 / M15)",
     strategy: "Asia Range Breakout (EOD 20:00 UTC)",
-    perf: "H1: PF 1,50 (322 lệnh) · M15: PF 2,01 (57 lệnh)",
-    passRate: "MC 91%–99% · Rolling 100%",
+    perf: "H1: PF 1,50 (322 lệnh), M15: PF 2,01 (57 lệnh)",
+    passRate: "MC 91%–99%, Rolling 100%",
     speed: "41–109 ngày GD (~2–4 tháng)",
-    verdict: "Vua tốc độ & độ dày dữ liệu — ưu tiên số 1 nếu quen nhịp Vàng",
+    verdict: "Nhanh nhất và dày dữ liệu nhất; ưu tiên nếu quen nhịp Vàng",
   },
   {
     rank: "#2",
     pair: "US500 (H1)",
     strategy: "PDH/PDL Liquidity Sweep + NY-ORB (EOD 20:00 UTC)",
-    perf: "Sweep: PF 1,63 (WR 58%) · NY-ORB: PF 1,33",
+    perf: "Sweep: PF 1,63 (WR 58%), NY-ORB: PF 1,33",
     passRate: "MC 81%–94% (tại 1,5% risk)",
     speed: "71–73 ngày GD (~3–3,5 tháng)",
-    verdict: "Lựa chọn tốt nhất ngoài Vàng — nhịp điềm tĩnh, giữ lệnh TB chỉ 4,1h",
+    verdict: "Lựa chọn tốt nhất ngoài Vàng: nhịp điềm tĩnh, giữ lệnh TB chỉ 4,1h",
   },
   {
     rank: "#3",
     pair: "GBPUSD (M15)",
     strategy: "Asia Range Breakout phiên Âu–Mỹ",
-    perf: "PF 1,48 (53 lệnh · mẫu ngắn 2,6 tháng)",
+    perf: "PF 1,48 (53 lệnh, mẫu ngắn 2,6 tháng)",
     passRate: "MC 93% (tụt 69% khi decay)",
     speed: "52 ngày GD",
     verdict: "Nhanh trong nhóm FX nhưng mẫu kiểm chứng còn mỏng, cần forward-test thêm",
@@ -123,7 +123,7 @@ const FIVE_PAIR_COMPARISON = [
     perf: "M15 BO biến động gắt, chuỗi thua dài",
     passRate: "M15 BO chỉ 52% (Static DD fail 46%)",
     speed: "Không ổn định",
-    verdict: "Râu quét gắt hơn US500 rất nhiều — dễ đâm thủng sàn tĩnh 10%",
+    verdict: "Râu quét gắt hơn US500 rất nhiều, dễ đâm thủng sàn tĩnh 10%",
   },
   {
     rank: "#5",
@@ -160,13 +160,13 @@ const MICROSTRUCTURE_COMPARE = [
   {
     dimension: "Thời gian giữ lệnh trung bình",
     xauusd: "7,0–8,7 giờ (vào phiên Âu/đầu Mỹ, chốt trong phiên Mỹ hoặc đóng cưỡng bức 03:00 VN).",
-    us500: "4,1–4,2 giờ (giải quyết nhanh trong một nhịp phiên Mỹ, cực kỳ nhẹ tâm lý).",
+    us500: "4,1–4,2 giờ (gọn trong một nhịp phiên Mỹ, đỡ áp lực chờ lệnh).",
   },
 ];
 
 const XAU_BACKTEST_ROWS = [
   {
-    variant: "XAUUSD H1 — Asia Range BO (EOD 20:00 UTC)",
+    variant: "XAUUSD H1: Asia Range BO (EOD 20:00 UTC)",
     window: "25 tháng (11/2024–12/2026)",
     trades: "322 (~12,9/tháng)",
     wr: "53%",
@@ -175,7 +175,7 @@ const XAU_BACKTEST_ROWS = [
     hold: "8,7 giờ (0 qua đêm)",
   },
   {
-    variant: "XAUUSD M15 — Asia Range BO (EOD 20:00 UTC)",
+    variant: "XAUUSD M15: Asia Range BO (EOD 20:00 UTC)",
     window: "4,2 tháng (08/2026–12/2026)",
     trades: "57 (~13,6/tháng)",
     wr: "56%",
@@ -187,7 +187,7 @@ const XAU_BACKTEST_ROWS = [
 
 const US500_BACKTEST_ROWS = [
   {
-    variant: "US500 H1 — PDH/PDL Liquidity Sweep (Chủ lực)",
+    variant: "US500 H1: PDH/PDL Liquidity Sweep (Chủ lực)",
     window: "09/2026–12/2026 (1.604 nến H1)",
     trades: "31 (~9,4/tháng)",
     wr: "58%",
@@ -196,7 +196,7 @@ const US500_BACKTEST_ROWS = [
     hold: "4,1 giờ (0 qua đêm)",
   },
   {
-    variant: "US500 H1 — NY Open Range Breakout (Bổ trợ)",
+    variant: "US500 H1: NY Open Range Breakout (Bổ trợ)",
     window: "09/2026–12/2026 (1.604 nến H1)",
     trades: "44 (~13,3/tháng)",
     wr: "45%",
@@ -205,7 +205,7 @@ const US500_BACKTEST_ROWS = [
     hold: "4,2 giờ (0 qua đêm)",
   },
   {
-    variant: "US500 H1 — NY Quét Hộp London (Tham khảo)",
+    variant: "US500 H1: NY Quét Hộp London (Tham khảo)",
     window: "09/2026–12/2026 (1.604 nến H1)",
     trades: "38 (~11,5/tháng)",
     wr: "53%",
@@ -255,26 +255,26 @@ const GOAT_SIM_ROWS = [
 ];
 
 const XAU_FLOWCHART = `flowchart TD
-  A["07:00–13:59 VN (00:00–06:59 UTC): Vẽ hộp Asia High / Asia Low"] --> B{"Độ rộng hộp Á hợp lệ?<br/>H1: 0,8–5,0x ATR(14) · M15: 1,5–8,0x ATR(14)"}
+  A["07:00–13:59 VN (00:00–06:59 UTC): Vẽ hộp Asia High / Asia Low"] --> B{"Độ rộng hộp Á hợp lệ?<br/>H1: 0,8–5,0x ATR(14), M15: 1,5–8,0x ATR(14)"}
   B -- "Không (quá hẹp hoặc đã chạy hết biên)" --> X1["Bỏ qua phiên hôm nay"]
   B -- "Hợp lệ" --> C["14:00–22:59 VN: Chờ nến đóng phá vỡ ngoài hộp Á"]
-  C --> D{"Thuận xu hướng nền?<br/>Long: Close > Baseline · Short: Close < Baseline"}
-  D -- "Ngược xu hướng" --> X2["Bỏ qua tín hiệu — không đánh ngược Vàng"]
-  D -- "Thuận xu hướng" --> E["Vào lệnh tại Open nến kế tiếp · Tối đa 1 lệnh/ngày"]
-  E --> F["SL đặt phía đối diện hộp Á (kẹp 1,5–3,0x ATR)<br/>TP cố định 2,0R · Không dời BE sớm"]
+  C --> D{"Thuận xu hướng nền?<br/>Long: Close > Baseline, Short: Close < Baseline"}
+  D -- "Ngược xu hướng" --> X2["Bỏ qua tín hiệu, không đánh ngược Vàng"]
+  D -- "Thuận xu hướng" --> E["Vào lệnh tại Open nến kế tiếp, Tối đa 1 lệnh/ngày"]
+  E --> F["SL đặt phía đối diện hộp Á (kẹp 1,5–3,0x ATR)<br/>TP cố định 2,0R, Không dời BE sớm"]
   F --> G{"Trước 03:00 VN (20:00 UTC)<br/>chạm TP hoặc SL?"}
-  G -- "Có" --> H["Hoàn tất ngày · Khóa mở lệnh mới đến 07:00 VN hôm sau"]
+  G -- "Có" --> H["Hoàn tất ngày, Khóa mở lệnh mới đến 07:00 VN hôm sau"]
   G -- "Chưa" --> I["03:00 VN: Đóng lệnh tại giá thị trường (0 qua đêm)"]`;
 
 const US500_FLOWCHART = `flowchart TD
   A["Đầu ngày: Đánh dấu PDH / PDL ngày hôm trước<br/>& Hộp phiên Âu (15:00–19:59 VN)"] --> B{"15:00–01:59 VN:<br/>Giá có chọc râu quá PDH hoặc PDL?"}
   B -- "Có" --> C{"Nến H1 đóng quay ngược vào trong biên<br/>và lực rút chân >= 55% thân+râu?"}
-  C -- "Đạt chuẩn" --> D["SETUP A (Chủ lực): PDH/PDL Sweep<br/>SL sau râu + 0,3x ATR (1,3–2,8x ATR) · TP 2,0R"]
-  C -- "Phá thật, không rút chân" --> E["Không bắt dao rơi — chuyển sang canh Setup B"]
+  C -- "Đạt chuẩn" --> D["SETUP A (Chủ lực): PDH/PDL Sweep<br/>SL sau râu + 0,3x ATR (1,3–2,8x ATR), TP 2,0R"]
+  C -- "Phá thật, không rút chân" --> E["Không bắt dao rơi, chuyển sang canh Setup B"]
   B -- "Không chạm PDH/PDL" --> E
   E --> F{"20:00–00:59 VN (Mở cửa Mỹ):<br/>Nến H1 đóng phá hộp phiên Âu thuận xu hướng?"}
-  F -- "Có" --> G["SETUP B (Bổ trợ): NY-ORB<br/>SL 0,8x hộp (1,5–3,0x ATR) · TP 2,0R"]
-  F -- "Không" --> X["Đứng ngoài — bảo toàn vốn 100%"]
+  F -- "Có" --> G["SETUP B (Bổ trợ): NY-ORB<br/>SL 0,8x hộp (1,5–3,0x ATR), TP 2,0R"]
+  F -- "Không" --> X["Đứng ngoài, bảo toàn vốn 100%"]
   D --> H["03:00 VN (20:00 UTC): Tự động đóng nếu chưa chạm TP/SL"]
   G --> H`;
 
@@ -297,7 +297,7 @@ const VN_SCHEDULE_ROWS = [
   {
     vnTime: "23:00 – 03:00 VN (16:00–20:00 UTC)",
     xauAction: "Không mở lệnh mới. Giữ nguyên SL/TP 2,0R. Nếu đến 03:00 VN chưa chạm TP/SL thì đóng tay toàn bộ.",
-    us500Action: "Ngừng mở NY-ORB sau 01:00 VN, ngừng Sweep sau 02:00 VN. Đúng 03:00 VN đóng sạch vị thế — ngủ ngon, 0 rủi ro qua đêm.",
+    us500Action: "Ngừng mở NY-ORB sau 01:00 VN, ngừng Sweep sau 02:00 VN. Đúng 03:00 VN đóng sạch vị thế để ngủ ngon, 0 rủi ro qua đêm.",
   },
 ];
 
@@ -345,14 +345,14 @@ export function IntradayXauusdUs500Prop2026Article() {
     <BlogArticleShell
       sections={SECTIONS}
       themeColor="amber"
-      topicLabel="Chiến thuật Intraday · XAUUSD & US500"
+      topicLabel="Chiến thuật Intraday, XAUUSD & US500"
       readTime="18 phút đọc"
       autoNumber
     >
       <ArticleEpigraph
-        kicker="Chuyên khảo Thực chiến · Giao dịch Trong ngày & Quỹ 10K 2-Step GOAT"
-        quote="Trên tài khoản quỹ có trần lỗ ngày 4%, thứ giết chết tài khoản nhanh nhất không phải chuỗi thua 10 lệnh, mà là sự tham lam mở nhiều cặp tương quan cùng lúc hoặc ôm lệnh qua đêm chờ phép màu. Một cặp duy nhất, một cơ chế khớp đúng bản tính tài sản, và đóng sạch trước 20:00 UTC là con đường ngắn nhất và êm nhất để vượt qua cả hai vòng thi."
-        author="Charterm Research Desk · Kiểm chứng thực nghiệm trên dữ liệu H1/M15 XAUUSD (25 tháng) & US500 (1.604 nến H1)"
+        kicker="Chuyên khảo Thực chiến, Giao dịch Trong ngày & Quỹ 10K 2-Step GOAT"
+        quote="Trên tài khoản quỹ có trần lỗ ngày 4%, mở nhiều cặp tương quan cùng lúc hoặc ôm lệnh qua đêm làm tài khoản thủng luật nhanh hơn cả chuỗi thua 10 lệnh. Đánh một cặp duy nhất, chọn cơ chế hợp bản tính tài sản đó và đóng sạch trước 20:00 UTC là cách ngắn và nhẹ tâm lý nhất để qua cả hai vòng thi."
+        author="Charterm Research Desk, Kiểm chứng thực nghiệm trên dữ liệu H1/M15 XAUUSD (25 tháng) & US500 (1.604 nến H1)"
         date="10/12/2026"
         icon={CompassIcon}
       />
@@ -360,9 +360,9 @@ export function IntradayXauusdUs500Prop2026Article() {
       {/* PHẦN 1 */}
       <ArticleSection
         id="bai-toan-quy-10k-va-ly-do-chon-hai-cap"
-        badge="Phần 1 · Bài toán Quỹ 10K"
+        badge="Phần 1, Bài toán Quỹ 10K"
         title="Bài toán quỹ 10K 2-Step GOAT và lý do chỉ chọn XAUUSD hoặc US500"
-        subtitle="Giải phẫu cấu trúc rủi ro 4% Daily / 10% Static và kết quả đối chiếu thực nghiệm trên 5 cặp tài sản phổ biến nhất"
+        subtitle="Phân tích ràng buộc 4% Daily / 10% Static và kết quả đối chiếu trên 5 cặp tài sản phổ biến"
         icon={ShieldCheckIcon}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-4">
@@ -377,15 +377,19 @@ export function IntradayXauusdUs500Prop2026Article() {
         </div>
 
         <ArticleParagraph>
-          Một tài khoản quỹ chuẩn <strong>10K 2-Step GOAT</strong> (phí thi $43 hoàn lại ở lần rút đầu, chia lợi nhuận 80% mỗi 2 tuần) đặt ra năm ràng buộc cốt lõi: đạt <strong>+8% ($800)</strong> ở Phase 1, đạt <strong>+6% ($600)</strong> ở Phase 2, lỗ ngày tối đa <strong>4% ($400)</strong> tính trên đỉnh Equity/Balance đầu ngày, lỗ tổng tĩnh <strong>10% ($1.000, sàn cứng $9.000)</strong>, tắt giới hạn Floating Loss 1% và <strong>không có luật Consistency</strong>.
+          Một tài khoản quỹ chuẩn <strong>10K 2-Step GOAT</strong> (phí thi $43 hoàn lại ở lần rút đầu, chia lợi nhuận 80% mỗi 2 tuần) đặt ra năm luật chính: lãi <strong>+8% ($800)</strong> ở Phase 1, lãi <strong>+6% ($600)</strong> ở Phase 2, lỗ ngày tối đa <strong>4% ($400)</strong> tính trên đỉnh Equity/Balance đầu ngày, lỗ tổng tĩnh <strong>10% ($1.000, sàn cứng $9.000)</strong>, tắt giới hạn Floating Loss 1% và <strong>không có luật Consistency</strong>.
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Việc không áp luật Consistency mang lại lợi thế cực lớn cho các chiến lược có phân phối lợi nhuận lệch dương (R:R 2:1 trở lên): bạn không bị phạt khi bắt trúng một phiên bùng nổ đẹp. Ngược lại, điểm nghẽn thực sự lại nằm ở <strong>trần lỗ ngày 4%</strong>. Trong các bài mô phỏng đa tài sản theo từng nến lịch sử, khi mở đồng thời 3 lệnh ở mức risk 1,5%/lệnh trên nhiều cặp, chỉ cần một bản tin CPI hoặc FOMC quét SL cả 3 vị thế trong cùng ngày là tài khoản bốc hơi 4,5% — bị loại ngay lập tức dù tổng lỗ vẫn còn rất xa ngưỡng 10%.
+          Việc bỏ luật Consistency có lợi rõ rệt cho hệ thống có phân phối lãi lệch dương (R:R 2:1 trở lên), vì sàn không phạt bạn khi bắt trúng một phiên chạy mạnh. Điểm nghẽn thực sự nằm ở <strong>trần lỗ ngày 4%</strong>.
         </ArticleParagraph>
 
-        <ArticleCallout variant="success" title="Lợi thế độc quyền của việc đánh tập trung 1 cặp & không giữ qua đêm">
-          Khi thu hẹp kỷ luật xuống <strong>chỉ 1 cặp duy nhất, tối đa 1 lệnh/ngày và tự đóng trước 20:00 UTC (03:00 VN)</strong>, bạn triệt tiêu đồng thời 3 rủi ro lớn nhất: (1) rủi ro tương quan chéo nhiều cặp cùng chạm SL, (2) rủi ro nhảy giá (gap) lúc chuyển ngày hoặc tin châu Á lúc nửa đêm, và (3) rủi ro vượt trần lỗ ngày 4% — bởi một lệnh thua tối đa 1,5% ($150) hoặc 2,0% ($200) luôn nằm rất xa mức -$400.
+        <ArticleParagraph>
+          Trong mô phỏng đa tài sản theo từng nến lịch sử, nếu mở đồng thời 3 lệnh ở mức risk 1,5%/lệnh trên nhiều cặp, chỉ một bản tin CPI hoặc FOMC quét SL cả 3 vị thế cùng ngày là tài khoản mất 4,5%. Tài khoản bị loại ngay dù tổng lỗ còn rất xa ngưỡng 10%.
+        </ArticleParagraph>
+
+        <ArticleCallout variant="success" title="Lợi ích thực tế khi chỉ đánh 1 cặp và không giữ qua đêm">
+          Khi giữ kỷ luật <strong>1 cặp duy nhất, tối đa 1 lệnh/ngày và đóng sạch trước 20:00 UTC (03:00 VN)</strong>, bạn chặn cùng lúc ba rủi ro lớn: lệnh trên các cặp tương quan cùng dính SL, giá nhảy gap lúc chuyển ngày hoặc tin châu Á nửa đêm, và nguy cơ chạm trần lỗ ngày 4%. Với một lệnh thua tối đa 1,5% ($150) hoặc 2,0% ($200), bạn luôn còn cách xa mức -$400.
         </ArticleCallout>
 
         <ArticleSubheading badge="1.1" title="Đối chiếu thực nghiệm 5 cặp tài sản (XAUUSD, US500, GBPUSD, US100, EURUSD)" />
@@ -400,7 +404,7 @@ export function IntradayXauusdUs500Prop2026Article() {
               <Table.Row>
                 <Table.Head>Hạng</Table.Head>
                 <Table.Head>Cặp giao dịch</Table.Head>
-                <Table.Head>Chiến thuật Intraday tối ưu</Table.Head>
+                <Table.Head>Chiến thuật Intraday phù hợp</Table.Head>
                 <Table.Head>Hiệu suất thực nghiệm</Table.Head>
                 <Table.Head>Pass 2-Step (1,5%)</Table.Head>
                 <Table.Head>Tốc độ TB</Table.Head>
@@ -424,7 +428,7 @@ export function IntradayXauusdUs500Prop2026Article() {
         </div>
 
         <ArticleParagraph>
-          Kết quả giải thích trọn vẹn câu hỏi nên giữ Vàng hay đổi cặp: <strong>XAUUSD</strong> vẫn là lựa chọn số 1 để pass nhanh và dày dữ liệu kiểm chứng nhất (25 tháng H1 liên tục). Nếu bạn muốn chuyển sang một cặp điềm tĩnh hơn, giữ lệnh ngắn hơn và ít cảm giác "điên" hơn Vàng, <strong>US500</strong> vượt trội hoàn toàn so với US100 (ít râu quét phá sàn tĩnh hơn hẳn) và nhanh hơn gấp đôi so với EURUSD.
+          Kết quả trả lời rõ câu hỏi nên giữ Vàng hay đổi cặp. <strong>XAUUSD</strong> vẫn đứng đầu về tốc độ pass và độ dày dữ liệu (25 tháng H1 liên tục). Nếu bạn muốn một cặp điềm tĩnh hơn, giữ lệnh ngắn hơn và ít giật gắt hơn Vàng, <strong>US500</strong> vượt xa US100 (ít râu quét phá sàn tĩnh hơn hẳn) và nhanh gấp đôi EURUSD.
         </ArticleParagraph>
       </ArticleSection>
 
@@ -433,13 +437,13 @@ export function IntradayXauusdUs500Prop2026Article() {
       {/* PHẦN 2 */}
       <ArticleSection
         id="hai-ban-tinh-vi-cau-truc-doi-lap"
-        badge="Phần 2 · Bản tính tài sản"
+        badge="Phần 2, Bản tính tài sản"
         title="Hai bản tính vi cấu trúc đối lập: Động lượng phá vỡ (XAUUSD) vs. Quét thanh khoản (US500)"
-        subtitle="Sai lầm lớn nhất của trader đổi cặp là mang nguyên thói quen đánh Vàng áp sang chỉ số S&P 500 — dữ liệu chứng minh hai tài sản này vận hành gần như ngược nhau"
+        subtitle="Sai lầm lớn nhất của trader đổi cặp là mang nguyên thói quen đánh Vàng áp sang chỉ số S&P 500, trong khi dữ liệu chứng minh hai tài sản này vận hành gần như ngược nhau"
         icon={LayersIcon}
       >
         <ArticleParagraph>
-          Trước khi học từng điểm vào lệnh, bạn phải nắm chắc một sự thật định lượng: <strong>không tồn tại một kiểu vào lệnh vạn năng cho cả Vàng lẫn chỉ số chứng khoán Mỹ</strong>. Dữ liệu lịch sử cho thấy hai tài sản này phản ứng trái ngược nhau ngay tại các ranh giới thanh khoản quan trọng trong ngày.
+          Trước khi xem điểm vào lệnh, có một thực tế định lượng cần nhớ: <strong>không có một kiểu vào lệnh chung dùng tốt cho cả Vàng lẫn chỉ số chứng khoán Mỹ</strong>. Dữ liệu lịch sử cho thấy hai tài sản này phản ứng trái ngược ngay tại các vùng thanh khoản trong ngày.
         </ArticleParagraph>
 
         <div className="my-4 overflow-x-auto rounded-xl border border-border/70">
@@ -478,39 +482,42 @@ export function IntradayXauusdUs500Prop2026Article() {
       {/* PHẦN 3 */}
       <ArticleSection
         id="chien-thuat-xauusd-asia-range-breakout"
-        badge="Phần 3 · Chiến thuật XAUUSD"
+        badge="Phần 3, Chiến thuật XAUUSD"
         title="Chiến thuật XAUUSD: Asia Range Breakout trong ngày (H1 chuẩn & M15 tăng tốc)"
-        subtitle="Khai thác sự chênh lệch thanh khoản giữa phiên Á nén biên độ và phiên Âu–Mỹ mở rộng xu hướng — không chỉ báo rườm rà, không giữ qua đêm"
+        subtitle="Khai thác sự chênh lệch thanh khoản giữa phiên Á nén biên độ và phiên Âu–Mỹ mở rộng xu hướng, không chỉ báo rườm rà và không giữ qua đêm"
         icon={TargetIcon}
       >
         <ArticleSubheading badge="3.1" title="Cơ chế tạo biên lợi nhuận" />
         <ArticleParagraph>
-          Trong khung giờ phiên Á (<strong>00:00–06:59 UTC</strong>, tức <strong>07:00–13:59 giờ Việt Nam</strong>), khối lượng giao dịch Vàng mỏng hơn phiên Mỹ từ 2 đến 2,5 lần. Giá thường dao động trong một chiếc hộp tích lũy rõ ràng giữa đỉnh Á (<code>Asia High</code>) và đáy Á (<code>Asia Low</code>), nơi cả hai phía phe mua và phe bán đều đặt lệnh chờ phá vỡ lẫn lệnh dừng lỗ. Khi thanh khoản London mở cửa từ <strong>14:00 VN</strong> và chồng lấn với New York từ <strong>19:00–22:59 VN</strong>, nến đóng cửa dứt khoát ra ngoài hộp Á thuận xu hướng nền sẽ kích hoạt hiệu ứng mất cân bằng dòng lệnh kéo dài 4–8 tiếng liên tiếp.
+          Trong phiên Á (<strong>00:00–06:59 UTC</strong>, tức <strong>07:00–13:59 giờ Việt Nam</strong>), khối lượng giao dịch Vàng mỏng hơn phiên Mỹ từ 2 đến 2,5 lần. Giá thường nén trong một hộp rõ ràng giữa đỉnh Á (<code>Asia High</code>) và đáy Á (<code>Asia Low</code>), nơi cả phe mua lẫn phe bán gom lệnh chờ phá vỡ và dừng lỗ.
+        </ArticleParagraph>
+        <ArticleParagraph>
+          Khi thanh khoản London mở cửa lúc <strong>14:00 VN</strong> rồi chồng lấn với New York từ <strong>19:00–22:59 VN</strong>, nến đóng cửa dứt khoát ngoài hộp Á theo xu hướng nền sẽ tạo mất cân bằng dòng lệnh. Đà chạy này thường kéo dài 4–8 tiếng liên tiếp.
         </ArticleParagraph>
 
         <ArticleSubheading badge="3.2" title="Quy tắc thực thi 5 bước (Cả hai phiên bản H1 và M15)" />
         <ArticleList ordered>
           <li>
-            <strong>Bước 1 — Đóng khung Hộp phiên Á (07:00–13:59 VN):</strong> Kẻ hai đường ngang tại giá cao nhất (<code>Asia High</code>) và thấp nhất (<code>Asia Low</code>) của toàn bộ các nến từ 00:00 đến 06:59 UTC.
+            Bước 1 (07:00–13:59 VN): kẻ hai đường ngang tại giá cao nhất (<code>Asia High</code>) và thấp nhất (<code>Asia Low</code>) của các nến từ 00:00 đến 06:59 UTC.
           </li>
           <li>
-            <strong>Bước 2 — Lọc độ rộng hộp bằng ATR(14):</strong> Chỉ giao dịch khi biên độ hộp Á nằm trong vùng nén lành mạnh: <strong>0,8 đến 5,0 lần ATR(14)</strong> trên khung <strong>H1</strong>, hoặc <strong>1,5 đến 8,0 lần ATR(14)</strong> trên khung <strong>M15</strong>. Nếu hộp nhỏ hơn mức tối thiểu, thị trường quá chết dễ quét 2 đầu; nếu rộng hơn mức tối đa, phiên Á đã tiêu hết năng lượng ngày.
+            Bước 2 (lọc độ rộng hộp bằng ATR(14)): chỉ giao dịch khi biên độ hộp Á nằm trong vùng nén lành mạnh, từ <strong>0,8 đến 5,0 lần ATR(14)</strong> trên <strong>H1</strong>, hoặc <strong>1,5 đến 8,0 lần ATR(14)</strong> trên <strong>M15</strong>. Hộp hẹp hơn ngưỡng tối thiểu cho thấy phiên Á quá lặng và dễ quét 2 đầu; hộp rộng hơn ngưỡng tối đa nghĩa là giá đã tiêu gần hết biên độ ngày.
           </li>
           <li>
-            <strong>Bước 3 — Xác nhận xu hướng nền &amp; Tín hiệu đóng nến (14:00–22:59 VN):</strong> Chỉ vào <strong>BUY</strong> khi nến đóng cửa <em>hoàn toàn phía trên</em> <code>Asia High</code> (nến liền trước vẫn nằm trong hộp) và giá đang nằm trên đường xu hướng nền (đường trung bình hàm mũ 100 nến trên H1 hoặc 200 nến trên M15). Làm ngược lại cho <strong>SELL</strong> khi nến đóng <em>dưới</em> <code>Asia Low</code> và dưới xu hướng nền. <strong>Tuyệt đối không vào khi nến chưa đóng cửa.</strong>
+            Bước 3 (xác nhận xu hướng nền và nến đóng 14:00–22:59 VN): chỉ vào <strong>BUY</strong> khi nến đóng hẳn phía trên <code>Asia High</code> (nến trước đó vẫn trong hộp) và giá nằm trên đường xu hướng nền (EMA 100 trên H1 hoặc 200 trên M15). Với <strong>SELL</strong>, làm ngược lại khi nến đóng dưới <code>Asia Low</code> và dưới xu hướng nền. Không vào lệnh khi nến chưa đóng.
           </li>
           <li>
-            <strong>Bước 4 — Đặt Stop-Loss cấu trúc &amp; Take-Profit cố định 2,0R:</strong> Đặt SL tại mép đối diện của hộp Á (với H1 kẹp trong khoảng <strong>1,5–3,0x ATR</strong>; với M15 dùng 75% độ rộng hộp kẹp trong <strong>2,0–4,0x ATR</strong>). Đặt TP cố định bằng <strong>2,0 lần khoảng SL</strong>. Không dời SL lên hòa vốn sớm và không nhồi thêm lệnh.
+            Bước 4 (đặt SL cấu trúc và TP 2,0R cố định): đặt SL tại mép đối diện của hộp Á (H1 kẹp trong <strong>1,5–3,0x ATR</strong>; M15 dùng 75% độ rộng hộp kẹp trong <strong>2,0–4,0x ATR</strong>). Đặt TP bằng <strong>2,0 lần khoảng SL</strong>. Không dời SL về hòa vốn sớm và không nhồi thêm lệnh.
           </li>
           <li>
-            <strong>Bước 5 — Luật cắt cuối ngày (EOD Flatten 03:00 VN / 20:00 UTC):</strong> Đúng <strong>20:00 UTC (03:00 sáng giờ VN)</strong>, nếu lệnh chưa chạm TP hoặc SL thì lập tức đóng toàn bộ theo giá thị trường. Mỗi ngày tối đa <strong>1 lệnh duy nhất</strong>.
+            Bước 5 (đóng cuối ngày EOD Flatten 03:00 VN / 20:00 UTC): đúng <strong>20:00 UTC (03:00 sáng giờ VN)</strong>, đóng mọi lệnh chưa chạm TP/SL theo giá thị trường. Mỗi ngày chỉ vào tối đa <strong>1 lệnh</strong>.
           </li>
         </ArticleList>
 
         <div className="my-5">
           <MermaidDiagram
             chart={XAU_FLOWCHART}
-            title="Sơ đồ ra quyết định thực chiến — XAUUSD Asia Range Breakout (Thuần trong ngày)"
+            title="Sơ đồ ra quyết định thực chiến: XAUUSD Asia Range Breakout (Thuần trong ngày)"
           />
         </div>
 
@@ -548,19 +555,19 @@ export function IntradayXauusdUs500Prop2026Article() {
           <strong>Khung H1</strong> có độ tin cậy thống kê vượt trội (322 lệnh xuyên suốt 25 tháng, PF tăng ổn định từ 1,37 ở giai đoạn huấn luyện lên 1,70 ở giai đoạn kiểm định mù OOS). <strong>Khung M15</strong> vào lệnh sớm hơn nên đạt PF 2,01 và pass 2 vòng chỉ trong ~41 ngày giao dịch, nhưng dữ liệu kiểm định mới dài 4,2 tháng (57 lệnh). Cách dùng thông minh nhất: <strong>lấy H1 làm chuẩn chính</strong>, chỉ chuyển sang M15 khi bạn đã thử nghiệm thực tế ít nhất 2 tuần và spread tài khoản quỹ của bạn thấp hơn $0,30.
         </ArticleCallout>
 
-        <ArticleSubheading badge="3.4" title="4 sai lầm chết người cần tránh khi đánh XAUUSD" />
+        <ArticleSubheading badge="3.4" title="4 lỗi thường gặp khi đánh XAUUSD" />
         <ArticleList>
           <li>
-            <strong>Đu lệnh theo râu nến chưa đóng:</strong> Giờ mở cửa London (14:00–15:00 VN) nổi tiếng với các cú giả phá vỡ kéo râu 5–8 giá rồi rút ngược vào hộp. Chỉ bấm lệnh khi nến H1/M15 đã đóng hẳn bên ngoài biên.
+            Đu lệnh theo râu nến chưa đóng. Giờ mở cửa London (14:00–15:00 VN) thường quét râu giả 5–8 giá rồi rút ngược vào hộp. Đợi nến H1/M15 đóng hẳn ngoài biên mới bấm lệnh.
           </li>
           <li>
-            <strong>Đánh ngược xu hướng nền:</strong> Bỏ qua bộ lọc xu hướng để bán bắt đỉnh khi Vàng đang trong sóng tăng mạnh khiến tỷ lệ thắng tụt từ 53% xuống dưới 38%.
+            Đánh ngược xu hướng nền. Bỏ bộ lọc xu hướng để bán bắt đỉnh khi Vàng đang chạy sóng tăng mạnh kéo tỷ lệ thắng từ 53% xuống dưới 38%.
           </li>
           <li>
-            <strong>Mở lệnh sau 23:00 VN (16:00 UTC):</strong> Sau nửa đầu phiên Mỹ, động lực trong ngày suy yếu rõ rệt; lệnh vào muộn rất khó kịp chạm 2,0R trước mốc đóng cưỡng bức 03:00 VN.
+            Mở lệnh sau 23:00 VN (16:00 UTC). Sang nửa sau phiên Mỹ, lực chạy trong ngày hụt rõ; lệnh vào muộn khó chạm 2,0R trước giờ đóng cưỡng bức 03:00 VN.
           </li>
           <li>
-            <strong>Gồng lệnh khi Vàng bước vào pha đi ngang dài ngày:</strong> Chiến thuật Breakout mạnh nhất khi Vàng có sóng rõ (2024–2026). Nếu gặp chu kỳ Vàng đi ngang siêu hẹp nhiều tuần liên tiếp và chuỗi thua chạm -4,5% DD, hãy tự động hạ risk về một nửa (0,75%) thay vì gồng cỡ lệnh cũ.
+            Giữ nguyên cỡ lệnh khi Vàng đi ngang kéo dài. Breakout chạy tốt nhất khi Vàng có sóng rõ (2024–2026). Nếu gặp chuỗi tuần đi ngang hẹp và drawdown chạm -4,5%, hạ risk về một nửa (0,75%) thay vì giữ cỡ lệnh cũ.
           </li>
         </ArticleList>
       </ArticleSection>
@@ -570,9 +577,9 @@ export function IntradayXauusdUs500Prop2026Article() {
       {/* PHẦN 4 */}
       <ArticleSection
         id="chien-thuat-us500-pdh-pdl-sweep-va-ny-orb"
-        badge="Phần 4 · Chiến thuật US500"
+        badge="Phần 4, Chiến thuật US500"
         title="Chiến thuật US500: PDH/PDL Liquidity Sweep & NY Open Range Breakout (H1)"
-        subtitle="Hai động cơ bổ trợ nhau trên khung H1 — giải quyết dứt điểm trong 4 giờ phiên Mỹ, không bị cuốn vào bẫy mua đuổi đỉnh của chỉ số chứng khoán"
+        subtitle="Hai động cơ bổ trợ nhau trên khung H1, giải quyết dứt điểm trong 4 giờ phiên Mỹ mà không bị cuốn vào bẫy mua đuổi đỉnh của chỉ số chứng khoán"
         icon={ActivityIcon}
       >
         <ArticleParagraph>
@@ -582,7 +589,7 @@ export function IntradayXauusdUs500Prop2026Article() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-4">
           <ArticlePillarCard
             pillarNumber="A"
-            kicker="Setup A · Chủ lực (Ưu tiên 1)"
+            kicker="Setup A, Chủ lực (Ưu tiên 1)"
             title="PDH / PDL Liquidity Sweep (H1)"
             badgeColor="emerald"
           >
@@ -590,12 +597,12 @@ export function IntradayXauusdUs500Prop2026Article() {
               Đón cú quét thanh khoản đỉnh hoặc đáy ngày hôm trước trong khung 15:00–01:59 VN (08:00–18:59 UTC). Chờ râu nến H1 chọc thủng PDL (hoặc PDH) rồi đóng cửa quay ngược vào trong biên với lực rút chân chiếm từ 55% độ dài nến trở lên. SL đặt sau đuôi râu + 0,3x ATR (kẹp 1,3–2,8x ATR), TP cố định 2,0R, tự đóng 03:00 VN.
             </p>
             <div className="mt-2 font-mono text-xs font-semibold text-foreground">
-              WR 58% · PF 1,63 (IS 1,24 → OOS 2,32) · Giữ TB 4,1h
+              WR 58%, PF 1,63 (IS 1,24 → OOS 2,32), Giữ TB 4,1h
             </div>
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber="B"
-            kicker="Setup B · Bổ trợ (Khi không có Sweep)"
+            kicker="Setup B, Bổ trợ (Khi không có Sweep)"
             title="NY Open Range Breakout (H1)"
             badgeColor="amber"
           >
@@ -603,7 +610,7 @@ export function IntradayXauusdUs500Prop2026Article() {
               Nếu giá không quét PDH/PDL, lấy biên độ phiên Âu (15:00–19:59 VN / 08:00–12:59 UTC) làm hộp tham chiếu. Đúng khung mở cửa Mỹ 20:00–00:59 VN (13:00–17:59 UTC), vào lệnh khi nến H1 đóng phá vỡ hộp thuận xu hướng nền (Baseline 100 H1). SL bằng 0,8 lần hộp (kẹp 1,5–3,0x ATR), TP 2,0R, tự đóng 03:00 VN.
             </p>
             <div className="mt-2 font-mono text-xs font-semibold text-foreground">
-              WR 45% · PF 1,33 (IS 1,35 = OOS 1,31) · Giữ TB 4,2h
+              WR 45%, PF 1,33 (IS 1,35 = OOS 1,31), Giữ TB 4,2h
             </div>
           </ArticlePillarCard>
         </div>
@@ -646,7 +653,7 @@ export function IntradayXauusdUs500Prop2026Article() {
         </div>
 
         <ArticleCallout variant="success" title="Điểm sáng tâm lý khi giao dịch US500 thay cho XAUUSD">
-          Thời gian giữ lệnh trung bình của cả hai Setup trên US500 chỉ <strong>4,1 đến 4,2 giờ</strong> — tức gần như toàn bộ lệnh mở lúc 20:00–22:00 VN đều kết thúc dứt khoát ngay trong buổi tối trước khi đi ngủ, rất ít khi phải thức chờ đến 03:00 sáng. Ngoài ra, lưu ý kiểm tra kỹ quy ước kích thước hợp đồng của quỹ (1 lot US500 có nơi tính $1/điểm, có nơi tính $10/điểm) và đòn bẩy chỉ số thường chỉ là <strong>1:20</strong>.
+          Thời gian giữ lệnh trung bình của cả hai Setup trên US500 chỉ <strong>4,1 đến 4,2 giờ</strong>, tức gần như toàn bộ lệnh mở lúc 20:00–22:00 VN đều kết thúc dứt khoát ngay trong buổi tối trước khi đi ngủ, rất ít khi phải thức chờ đến 03:00 sáng. Ngoài ra, lưu ý kiểm tra kỹ quy ước kích thước hợp đồng của quỹ (1 lot US500 có nơi tính $1/điểm, có nơi tính $10/điểm) và đòn bẩy chỉ số thường chỉ là <strong>1:20</strong>.
         </ArticleCallout>
       </ArticleSection>
 
@@ -655,7 +662,7 @@ export function IntradayXauusdUs500Prop2026Article() {
       {/* PHẦN 5 */}
       <ArticleSection
         id="quan-tri-von-va-bo-tinh-lot-10k-goat"
-        badge="Phần 5 · Quản trị vốn & Lot"
+        badge="Phần 5, Quản trị vốn & Lot"
         title="Quản trị vốn 10K 2-Step GOAT, bảng kiểm chứng và bộ tính Lot tương tác"
         subtitle="Biến lợi thế thống kê thành tỷ lệ pass trên 90% bằng kỷ luật 1 lệnh/ngày, giảm tốc khi drawdown và cắt risk khi cận đích"
         icon={SlidersIcon}
@@ -663,16 +670,16 @@ export function IntradayXauusdUs500Prop2026Article() {
         <ArticleSubheading badge="5.1" title="Bộ 4 quy tắc khóa rủi ro dành riêng cho tài khoản 10K 2-Step GOAT" />
         <ArticleList ordered>
           <li>
-            <strong>Mức Risk chuẩn giai đoạn thi: 1,50%/lệnh ($150) — tối đa 1 lệnh/ngày.</strong> Với 1 lệnh duy nhất mỗi ngày, kể cả khi bị trượt giá nặng thêm 15% thì lỗ ngày cao nhất chỉ ~1,7% ($170), còn cách trần Daily DD 4% ($400) tới $230. Nếu muốn tăng tốc ở giai đoạn tài khoản đang dương, tối đa chỉ nâng lên <strong>2,00% ($200)</strong> và tuyệt đối không mở lệnh thứ 2 khi lệnh đầu thua.
+            Mức risk chuẩn giai đoạn thi là <strong>1,50%/lệnh ($150)</strong>, tối đa 1 lệnh/ngày. Kể cả khi trượt giá thêm 15%, lỗ ngày cao nhất chỉ ~1,7% ($170), còn cách trần Daily DD 4% ($400) tới $230. Khi tài khoản đang dương và muốn tăng tốc, chỉ nâng tối đa lên <strong>2,00% ($200)</strong> và không mở lệnh thứ 2 nếu lệnh đầu thua.
           </li>
           <li>
-            <strong>Giảm tốc Anti-Martingale theo bậc Drawdown:</strong> Khi Equity tụt xuống <strong>&lt;= $9.550 (-4,5% DD)</strong>, tự động cắt risk xuống còn <strong>50%</strong> (0,75% = $75/lệnh). Nếu tụt xuống <strong>&lt;= $9.250 (-7,5% DD)</strong>, cắt tiếp xuống <strong>25%</strong> (0,375% = $37,5/lệnh) cho tới khi hồi lại trên $9.600. Cơ chế này khiến việc chạm sàn tĩnh $9.000 gần như bất khả thi.
+            Giảm tốc theo bậc drawdown (Anti-Martingale). Khi Equity xuống <strong>&lt;= $9.550 (-4,5% DD)</strong>, cắt risk còn <strong>50%</strong> (0,75% = $75/lệnh). Nếu tụt xuống <strong>&lt;= $9.250 (-7,5% DD)</strong>, cắt tiếp xuống <strong>25%</strong> (0,375% = $37,5/lệnh) cho đến khi hồi trên $9.600. Cách chia bậc này làm xác suất chạm sàn tĩnh $9.000 xuống rất thấp.
           </li>
           <li>
-            <strong>Cắt Risk khi cận đích (Target-Proximity Cap):</strong> Khi tài khoản ở mức +6,5% (chỉ còn thiếu $150 để xong Phase 1 +8%), đừng mạo hiểm đặt cược $150 để ăn $300 — hãy hạ risk xuống đúng <strong>$80 (0,8%)</strong> sao cho 1 lệnh TP 2,0R (+$160) đưa bạn vượt đích an toàn tuyệt đối.
+            Cắt risk khi gần đích (Target-Proximity Cap). Khi tài khoản ở +6,5% (chỉ thiếu $150 để xong Phase 1 +8%), đừng mạo hiểm $150 để ăn $300. Hạ risk xuống đúng <strong>$80 (0,8%)</strong> để một lệnh TP 2,0R (+$160) đưa bạn vượt đích gọn gàng.
           </li>
           <li>
-            <strong>Chuyển sang chế độ Funded (Giữ tài khoản rút 80% mỗi 2 tuần):</strong> Ngay khi nhận tài khoản cấp vốn $10.000, hạ risk cố định xuống <strong>0,75%/lệnh ($75)</strong> để tối đa hóa tỷ lệ sống sót cả năm (&gt; 95%) và rút tiền đều đặn mỗi 10 ngày giao dịch.
+            Hạ risk khi sang tài khoản cấp vốn (Funded, rút 80% mỗi 2 tuần). Ngay khi nhận tài khoản $10.000, khóa risk cố định ở <strong>0,75%/lệnh ($75)</strong> để giữ tỷ lệ sống sót cả năm (&gt; 95%) và rút tiền đều mỗi 10 ngày giao dịch.
           </li>
         </ArticleList>
 
@@ -780,9 +787,9 @@ export function IntradayXauusdUs500Prop2026Article() {
             <div className="rounded-lg border border-border/70 bg-muted/30 p-3">
               <div className="text-[11px] text-muted-foreground">Số lệnh TP ròng để Pass</div>
               <div className="mt-1 font-mono text-lg font-bold text-foreground tabular-nums">
-                P1: {sizing.winsForP1} · P2: {sizing.winsForP2}
+                P1: {sizing.winsForP1}, P2: {sizing.winsForP2}
               </div>
-              <div className="text-[11px] text-muted-foreground">P1 +$800 · P2 +$600</div>
+              <div className="text-[11px] text-muted-foreground">P1 +$800, P2 +$600</div>
             </div>
           </div>
         </ArticleCard>
@@ -820,7 +827,7 @@ export function IntradayXauusdUs500Prop2026Article() {
         </div>
 
         <ArticleCallout variant="warning" title="Kiểm định thực tế khi chất lượng khớp lệnh suy giảm (-0,10R/lệnh)">
-          Để tránh ảo tưởng từ backtest đẹp, mọi chiến thuật đều được kiểm thử thêm kịch bản khắc nghiệt: trừ thêm <strong>-0,10R vào mỗi lệnh</strong> (tương đương trượt giá + sai lệch tâm lý ngoài đời thực). Trong kịch bản xấu đó, tỷ lệ pass trọn bộ 2 vòng vẫn đạt <strong>67%–97% trên XAUUSD</strong> và <strong>72%–77% trên US500</strong> — tương ứng chi phí kỳ vọng chỉ $44–$65 để sở hữu một tài khoản cấp vốn $10.000.
+          Để tránh ảo tưởng từ backtest đẹp, mọi chiến thuật đều qua thêm bài kiểm tra trừ <strong>-0,10R mỗi lệnh</strong> (mô phỏng trượt giá và sai lệch tâm lý thực tế). Ngay cả ở kịch bản xấu đó, tỷ lệ pass trọn 2 vòng vẫn đạt <strong>67%–97% trên XAUUSD</strong> và <strong>72%–77% trên US500</strong>. Chi phí kỳ vọng để lấy một tài khoản cấp vốn $10.000 chỉ khoảng $44–$65.
         </ArticleCallout>
       </ArticleSection>
 
@@ -829,7 +836,7 @@ export function IntradayXauusdUs500Prop2026Article() {
       {/* PHẦN 6 */}
       <ArticleSection
         id="sop-lich-trinh-thuc-chien-gio-vn"
-        badge="Phần 6 · SOP Giờ Việt Nam"
+        badge="Phần 6, SOP Giờ Việt Nam"
         title="SOP thực chiến theo giờ Việt Nam (UTC+7) và 6 nguyên tắc không giữ lệnh qua đêm"
         subtitle="Lịch sinh hoạt và checklist gọn nhẹ để giao dịch kỷ luật trên biểu đồ thực tế mà không cần dán mắt vào màn hình cả ngày"
         icon={CalendarClockIcon}
@@ -858,27 +865,27 @@ export function IntradayXauusdUs500Prop2026Article() {
         <ArticleSubheading badge="6.1" title="Checklist 6 điểm bắt buộc trước khi bấm nút vào lệnh" />
         <ArticleList ordered>
           <li>
-            <strong>Đã kiểm tra lịch tin đỏ (CPI, NFP, FOMC, PPI):</strong> Không đặt lệnh mới trong vòng 15 phút trước khi tin đỏ của USD công bố; đợi nến sau tin đóng cửa ổn định.
+            Đã kiểm tra lịch tin đỏ (CPI, NFP, FOMC, PPI). Không vào lệnh mới trong 15 phút trước tin đỏ USD; đợi nến sau tin đóng ổn định.
           </li>
           <li>
-            <strong>Đúng cặp đã cam kết cho cả vòng thi:</strong> Nếu chọn XAUUSD thì chỉ nhìn XAUUSD; nếu chọn US500 thì chỉ nhìn US500. Không nhảy qua nhảy lại giữa hai cặp sau một lệnh thua.
+            Đúng cặp đã cam kết cho cả vòng thi. Chọn XAUUSD thì chỉ nhìn XAUUSD; chọn US500 thì chỉ nhìn US500. Không đổi cặp sau một lệnh thua.
           </li>
           <li>
-            <strong>Nến tín hiệu đã đóng cửa hoàn toàn:</strong> Phá vỡ sạch khỏi hộp Á (XAUUSD) hoặc rút chân &gt;= 55% trở lại biên PDH/PDL (US500).
+            Nến tín hiệu đã đóng cửa. XAUUSD cần nến phá sạch hộp Á; US500 cần nến rút chân &gt;= 55% quay lại biên PDH/PDL.
           </li>
           <li>
-            <strong>Lot size khớp chính xác với bậc rủi ro hiện tại:</strong> 1,5% khi bình thường; 0,75% khi DD &gt;= 4,5%; tự giảm risk khi chỉ còn cách đích Phase 1/Phase 2 dưới 2%.
+            Lot size khớp đúng bậc rủi ro hiện tại: 1,5% khi bình thường; 0,75% khi DD &gt;= 4,5%; hạ risk khi cách đích Phase 1/Phase 2 dưới 2%.
           </li>
           <li>
-            <strong>SL cứng và TP 2,0R đã nhập sẵn trên sàn:</strong> Không bao giờ nới SL ra xa và không dời BE sớm trước khi lệnh có lý do cấu trúc rõ ràng.
+            Đã đặt sẵn SL cứng và TP 2,0R trên sàn. Không nới SL ra xa và không dời BE sớm nếu cấu trúc chưa yêu cầu.
           </li>
           <li>
-            <strong>Hẹn báo thức 02:55 VN (19:55 UTC):</strong> Nếu lệnh vẫn đang mở khi gần hết ngày giao dịch, chủ động đóng sạch tại giá thị trường lúc 03:00 VN — bảo vệ tuyệt đối nguyên tắc không giữ lệnh qua đêm.
+            Đặt báo thức 02:55 VN (19:55 UTC). Nếu lệnh còn mở gần cuối ngày, chủ động đóng tại giá thị trường lúc 03:00 VN để giữ nguyên kỷ luật không ôm lệnh qua đêm.
           </li>
         </ArticleList>
 
-        <ArticleCallout variant="success" title="Lời khuyên cuối trước khi mua gói 10K 2-Step GOAT">
-          Hãy chạy thử đúng 10 phiên giao dịch liên tiếp trên tài khoản Demo theo quy trình ở Phần 6 (giữ đúng 1 cặp bạn thấy hợp nhịp sinh học giờ Việt Nam hơn: <strong>XAUUSD</strong> nếu rảnh chiều–tối từ 14:00 VN, hoặc <strong>US500</strong> nếu chỉ giao dịch buổi tối từ 20:00 VN). Khi bạn tuân thủ đủ 10 ngày không phá luật 1 lệnh/ngày và 0 giữ qua đêm, xác suất toán học sẽ tự làm phần việc còn lại.
+        <ArticleCallout variant="success" title="Bước chạy thử trước khi mua gói 10K 2-Step GOAT">
+          Chạy thử đúng 10 phiên liên tiếp trên tài khoản Demo theo lịch ở Phần 6. Chọn đúng 1 cặp hợp giờ sinh hoạt của bạn: <strong>XAUUSD</strong> nếu rảnh từ 14:00 VN, hoặc <strong>US500</strong> nếu chỉ ngồi máy từ 20:00 VN. Đủ 10 ngày không phá luật 1 lệnh/ngày và 0 giữ qua đêm thì hãy bắt đầu vòng thi thật.
         </ArticleCallout>
       </ArticleSection>
     </BlogArticleShell>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { isMt5Enabled, mt5PreferenceLoaded, subscribeMt5Enabled } from "@/lib/mt5/enabled";
 import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useContext } from "react";
@@ -119,7 +120,10 @@ export function isMt5ConfirmedOffline(): boolean {
 }
 
 async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean }) {
-  if (!mt5PreferenceLoaded()) return;
+  const tracking = sanitizeTrackingAccountPreference(
+    loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+  );
+  if (!mt5PreferenceLoaded() && tracking.mode !== "propr") return;
   if (typeof document !== "undefined" && document.hidden && !opts?.force) {
     return;
   }
@@ -129,10 +133,6 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
 
   const seq = ++activeFetchSeq;
   const runPromise = (async () => {
-    const tracking = sanitizeTrackingAccountPreference(
-      loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
-    );
-
     const publishIfCurrent = (snapshot: Mt5ConnectionStatus) => {
       if (seq !== activeFetchSeq) return;
       publishMt5ConnectionSnapshot(snapshot);
@@ -152,9 +152,10 @@ async function fetchAccountStatus(opts?: { force?: boolean; reprobeMt5?: boolean
         lastProprFetchedAt > 0 &&
         Date.now() - lastProprFetchedAt < minInterval
       ) {
-        return globalStatus.provider === "propr" && globalStatus.isConnected
-          ? "connected"
-          : "unconfigured";
+        if (globalStatus.provider === "propr" && globalStatus.isConnected) {
+          return "connected";
+        }
+        return proprUnconfigured ? "unconfigured" : "failed";
       }
       lastProprFetchedAt = Date.now();
       try {
@@ -342,19 +343,23 @@ function handleVisibilityChange() {
  * Pauses polling while the tab is hidden.
  */
 export function useMt5Connection(): Mt5ConnectionStatus {
+  const demo = useDemo();
+  const isolated = !!demo;
   const client = useContext(QueryClientContext);
   const [status, setStatus] = useState<Mt5ConnectionStatus>(globalStatus);
   const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
   const desiredIntervalMs = isAutoRefreshEnabled ? refreshIntervalMs : MANUAL_HEARTBEAT_INTERVAL_MS;
 
   useEffect(() => {
+    if (isolated) return;
     activePollIntervalMs = desiredIntervalMs;
     if (subscriberCount > 0) {
       restartPollTimer();
     }
-  }, [desiredIntervalMs]);
+  }, [desiredIntervalMs, isolated]);
 
   useEffect(() => {
+    if (isolated) return;
     setStatus((prev) => (isSameConnectionStatus(prev, globalStatus) ? prev : globalStatus));
     listeners.add(setStatus);
     subscriberCount++;
@@ -372,8 +377,8 @@ export function useMt5Connection(): Mt5ConnectionStatus {
       window.addEventListener("charterm:settings-changed", handleTrackingChange);
       window.addEventListener(PROPR_CONFIG_CHANGED, handleProprConfigChange);
       document.addEventListener("visibilitychange", handleVisibilityChange);
-      if (Date.now() - lastFetchedAt >= activePollIntervalMs) {
-        void fetchAccountStatus();
+      if (!globalStatus.isConnected || Date.now() - lastFetchedAt >= activePollIntervalMs) {
+        void fetchAccountStatus({ force: !globalStatus.isConnected && !proprUnconfigured });
       }
       restartPollTimer();
     }
@@ -387,7 +392,8 @@ export function useMt5Connection(): Mt5ConnectionStatus {
         unbindHub();
       }
     };
-  }, [client]);
+  }, [client, isolated]);
 
+  if(demo) return {account:demo.view.account,isConnected:!!demo.view.account && !demo.offline};
   return status;
 }

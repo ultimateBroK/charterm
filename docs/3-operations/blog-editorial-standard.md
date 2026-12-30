@@ -1,6 +1,14 @@
+[Home](../../README.md) / [Docs Index](../README.md) / **Blog authoring**
+
 # Blog Numbering & Editorial Markdown Syntax Standard
 
 All research articles under `components/blog/articles/` use TSX editorial primitives from [`components/blog/blog-article-shell.tsx`](../../components/blog/blog-article-shell.tsx) styled by the `--md-*` typography tokens in [`src/globals.css`](../../src/globals.css).
+
+## Publishing checklist
+
+1. Choose a unique slug in [the post catalog](../../lib/blog/posts-data.ts) and verify the [title registry](../../lib/blog/post-titles.ts). Check the article mapping in [the reader](../../components/blog/blog-post-view.tsx).
+2. Open `/blog` and `/blog/<slug>`. Check the cover, reading order, table of contents and internal links. Verify that the heading and diagram labels fit a narrow screen.
+3. Run `bun test lib/blog/ components/blog/`. These checks cover catalog and article rendering. Standalone HTML research editions have a [separate workflow](branding-packaging.md#5-offline-research).
 
 ## 1. Heading & Numbering Rules
 
@@ -36,3 +44,5 @@ Run `bun test components/blog/blog-migration-compliance.test.ts` to verify:
 - Unique section numbers aligned with `Phần`/`Chương` eyebrows and zero single-section `X.1` trees.
 - `ArticleSubheading` badges strictly nested under their parent `ArticleSection`.
 - Zero `01`/`P1.1` legacy badges, raw `border-l-2` blockquotes, or leaked raw Markdown syntax (`**bold**`, `` `code` ``).
+
+**Back to Docs Index → [Handbook](../README.md)**

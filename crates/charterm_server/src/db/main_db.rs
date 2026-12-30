@@ -212,7 +212,10 @@ impl MainDb {
         let conn = self.conn.lock();
         let mut stmt = conn
             .prepare_cached(
-                "SELECT value FROM kv WHERE key LIKE ?1 OR key LIKE ?2 ORDER BY updated_at DESC LIMIT 1",
+                // The legacy preference lookup must never return a server-owned demo ledger.
+                "SELECT value FROM kv WHERE (key LIKE ?1 OR key LIKE ?2)
+                 AND key NOT LIKE 'gate-demo-v2/%' AND key NOT LIKE 'demo-contract/%' AND key NOT LIKE 'propr-be-v1/%'
+                 ORDER BY updated_at DESC LIMIT 1",
             )
             .map_err(|e| e.to_string())?;
         let p1 = format!("%:{}", key_suffix);
@@ -400,7 +403,7 @@ mod tests {
                     .map_err(|e| e.to_string())
             })
             .unwrap();
-        assert_eq!(col_count, 57);
+        assert_eq!(col_count, 58);
 
         let events_exists: i64 = db
             .with_conn(|conn| {

@@ -276,7 +276,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                           className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
                         >
                           {allLocked ? (
-                            <UnlockIcon className="size-3.5 text-warn" />
+                            <UnlockIcon className="size-3.5" />
                           ) : (
                             <LockIcon className="size-3.5 text-muted-foreground" />
                           )}
@@ -393,7 +393,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                     className="h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
                   >
                     {ctxDrawing.locked ? (
-                      <UnlockIcon className="size-3.5 text-warn" />
+                      <UnlockIcon className="size-3.5" />
                     ) : (
                       <LockIcon className="size-3.5 text-muted-foreground" />
                     )}
@@ -514,7 +514,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
                 <RotateCcwIcon className="size-3.5 text-muted-foreground" />
                 <span>{isVi ? "Tự động trục giá" : "Auto Price Scale"}</span>
               </span>
-              {!isManualYScale && <CheckIcon className="size-3.5 text-primary" />}
+              {!isManualYScale && <CheckIcon className="size-3.5" />}
             </Button>
             <Button
               variant="ghost"
@@ -527,7 +527,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
               className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
             >
               <span>{isVi ? "Thang đo Logarit (Log)" : "Logarithmic (Log)"}</span>
-              {effectivePriceScale.mode === "logarithmic" && <CheckIcon className="size-3.5 text-primary" />}
+              {effectivePriceScale.mode === "logarithmic" && <CheckIcon className="size-3.5" />}
             </Button>
             <Button
               variant="ghost"
@@ -540,7 +540,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
               className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
             >
               <span>{isVi ? "Phần trăm (%)" : "Percentage (%)"}</span>
-              {effectivePriceScale.mode === "percentage" && <CheckIcon className="size-3.5 text-primary" />}
+              {effectivePriceScale.mode === "percentage" && <CheckIcon className="size-3.5" />}
             </Button>
             <Button
               variant="ghost"
@@ -552,7 +552,7 @@ export function AuroraChartContextMenu(props: AuroraChartContextMenuProps) {
               className="h-auto w-full justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-normal text-foreground"
             >
               <span>{isVi ? "Đảo ngược trục giá" : "Invert Price Scale"}</span>
-              {effectivePriceScale.invertScale && <CheckIcon className="size-3.5 text-primary" />}
+              {effectivePriceScale.invertScale && <CheckIcon className="size-3.5" />}
             </Button>
             <div className="mx-1 my-1 h-px bg-border" role="separator" />
             <Button

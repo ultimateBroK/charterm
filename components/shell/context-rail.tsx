@@ -1,5 +1,7 @@
 "use client";
 
+import { DemoOrderSpace, DemoMeters } from "@/components/gate/demo-desk";
+import { useDemo } from "@/lib/gate/use-demo";
 import {
   lazy,
   memo,
@@ -198,10 +200,25 @@ function ContextRailImpl({
   }, [events]);
 
   const { data: sessionData } = useDeskSessionQuery({ symbol, source: dataSource });
+  const demo = useDemo();
+  const isDemoMode = Boolean(demo);
+  const prevDemoModeRef = useRef(isDemoMode);
+  const [modeEnterTick, setModeEnterTick] = useState(0);
+  useEffect(() => {
+    if (prevDemoModeRef.current !== isDemoMode) {
+      prevDemoModeRef.current = isDemoMode;
+      const reduced =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      if (!reduced) {
+        setModeEnterTick((n) => n + 1);
+      }
+    }
+  }, [isDemoMode]);
   const conn = useMt5Connection();
   const account = propAccount !== undefined ? propAccount : conn.account;
   const activeProvider = propProvider ?? conn.provider;
-  const isProprAccount =
+  const isProprAccount = !!demo ||
     activeProvider === "propr" ||
     Boolean(account?.broker?.toLowerCase().includes("propr"));
 
@@ -237,6 +254,7 @@ function ContextRailImpl({
   const [hasOpenedPropr, setHasOpenedPropr] = useState<boolean>(isProprSpace);
   const [hasOpenedChat, setHasOpenedChat] = useState<boolean>(isChatSpace);
   const [proprLayerReady, setProprLayerReady] = useState<boolean>(isProprSpace);
+  const [chatLayerReady, setChatLayerReady] = useState<boolean>(isChatSpace);
   const [isSpaceTransitioning, setIsSpaceTransitioning] = useState<boolean>(false);
   const [attachedSignal, setAttachedSignal] = useState<{ id: string; symbol: string; direction: PrepareSignalOrderDetail["direction"] } | null>(null);
   const spaceSettleTimerRef = useRef<number | null>(null);
@@ -396,6 +414,53 @@ function ContextRailImpl({
     };
   }, [hasOpenedPropr, proprLayerReady]);
 
+  // Pre-warm AI Chat offscreen during idle time so switching to AI Chat never stalls mid-glide.
+  useEffect(() => {
+    if (!active || hasOpenedChat || typeof window === "undefined") return;
+    let timeoutId: number | null = null;
+    let idleId: number | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const warmChat = () => setHasOpenedChat(true);
+    if (typeof win.requestIdleCallback === "function") {
+      idleId = win.requestIdleCallback(warmChat, { timeout: 900 });
+    } else {
+      timeoutId = window.setTimeout(warmChat, 450);
+    }
+    return () => {
+      if (idleId !== null && typeof win.cancelIdleCallback === "function") {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [active, hasOpenedChat]);
+
+  useEffect(() => {
+    if (!hasOpenedChat) {
+      setChatLayerReady(false);
+      return;
+    }
+    if (chatLayerReady) return;
+    if (typeof requestAnimationFrame === "undefined") {
+      setChatLayerReady(true);
+      return;
+    }
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setChatLayerReady(true);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [hasOpenedChat, chatLayerReady]);
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
@@ -432,15 +497,6 @@ function ContextRailImpl({
     };
   }, [active, checkScrollOverflow, account, risk, sessionData, events, effectiveSpace]);
 
-  const statusLedClass =
-    risk?.overallStatus === "danger"
-      ? "bg-bear"
-      : risk?.overallStatus === "warning"
-        ? "bg-warn"
-        : risk?.overallStatus === "safe"
-          ? "bg-bull"
-          : "bg-primary";
-
   const toCockpitLabel = isVi ? "Tổng quan" : "Overview";
   const toOrderLabel = isVi ? "Lệnh" : "Order";
   const toChatLabel = "AI Chat";
@@ -452,7 +508,7 @@ function ContextRailImpl({
     },
     propr: {
       label: toOrderLabel,
-      title: isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
+      title: demo ? "Gate Demo" : isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
     },
     chat: {
       label: toChatLabel,
@@ -474,16 +530,15 @@ function ContextRailImpl({
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Smart Segmented Flight Deck Header Bezel */}
-      <div className={cn("flex items-center justify-between gap-2 h-10 px-2.5 border-b border-border/70 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+      <div className={cn("flex items-center justify-between gap-2 h-11 px-3 border-b border-border/75 shrink-0", FROSTED_PANEL_CHROME)}>
         <div
           role="tablist"
           aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
           data-slot="cockpit-space-toggle"
           onKeyDown={handleSpaceTabKeyDown}
           className={cn(
-            "relative flex-1 min-w-0 grid items-center h-7 p-[2px] rounded-lg select-none overflow-hidden",
+            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-lg select-none overflow-hidden border border-border/65 bg-muted/45 dark:bg-white/[0.03]",
             isProprAccount ? "grid-cols-3" : "grid-cols-2",
-            FROSTED_PANEL_SUBCARD,
           )}
         >
           {/* GPU-composited sliding selector pill */}
@@ -494,9 +549,9 @@ function ContextRailImpl({
               transform: `translate3d(${activeSpaceIndex * 100}%, 0, 0)`,
             }}
             className={cn(
-              "pointer-events-none absolute inset-y-[2px] left-[2px] rounded-md overflow-hidden",
+              "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md overflow-hidden",
               "transition-[transform,border-color] duration-150 ease-out motion-reduce:transition-none",
-              "bg-card/95 dark:bg-white/[0.11] border border-border-strong/80 dark:border-white/[0.16]",
+              "bg-card dark:bg-white/[0.10] border border-border/80 shadow-xs",
             )}
           />
           {availableSpaces.map((spaceKey) => {
@@ -524,15 +579,7 @@ function ContextRailImpl({
                 )}
               >
                 {spaceKey === "cockpit" && (
-                  <>
-                    {risk && (
-                      <span
-                        className={cn("size-1.5 rounded-full shrink-0", statusLedClass)}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <ShieldCheckIcon className="size-3.5 shrink-0" />
-                  </>
+                  <ShieldCheckIcon className="size-3.5 shrink-0" />
                 )}
                 {spaceKey === "propr" && (
                   <ZapIcon className="size-3 shrink-0" />
@@ -564,15 +611,26 @@ function ContextRailImpl({
         )}
       </div>
 
-      {/* 2. Persistent GPU-layered Spaces (cockpit <-> propr <-> chat) with directional deck glide */}
-      <div className="relative flex-1 min-h-0 overflow-hidden">
+      {/* 2. Persistent GPU-layered Spaces (cockpit <-> propr <-> chat) with synchronized glide */}
+      <div
+        data-cockpit-mode={isDemoMode ? "demo" : "live"}
+        data-mode-entering={modeEnterTick > 0 ? "true" : undefined}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) setModeEnterTick(0);
+        }}
+        className={cn(
+          "relative flex-1 min-h-0 overflow-clip",
+          modeEnterTick > 0 &&
+            "animate-[charterm-mode-enter_240ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+        )}
+      >
         <div
           ref={scrollContainerRef}
           onScroll={checkScrollOverflow}
           aria-hidden={!isCockpitSpace || undefined}
           inert={!isCockpitSpace ? true : undefined}
           style={{
-            transform: `translate3d(${(cockpitIdx - activeSpaceIndex) * 100}%, 0, 0) scale(${isCockpitSpace ? 1 : 0.985})`,
+            transform: `translate3d(${(cockpitIdx - activeSpaceIndex) * 100}%, 0, 0)`,
           }}
           onTransitionEnd={(e) => {
             if (e.target === e.currentTarget && e.propertyName === "transform") {
@@ -580,8 +638,8 @@ function ContextRailImpl({
             }
           }}
           className={cn(
-            "absolute inset-0 overflow-y-auto overflow-x-hidden pb-2 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border-subtle dark:divide-white/[0.08] [contain:layout_style_paint]",
-            "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-3 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border/70 [contain:layout_style_paint]",
+            "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isCockpitSpace
               ? "opacity-100 pointer-events-auto"
@@ -589,10 +647,11 @@ function ContextRailImpl({
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
-          <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />
+          {demo && !account ? <p role="status" className="p-3 text-caption text-warn">{demo.offline ? (isVi ? "Mất kết nối máy chủ demo" : "Demo server offline") : (isVi ? "Đang tải…" : "Loading…")}</p> :
+            <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />}
 
           {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
-          <ChallengeMeters risk={risk ?? null} />
+          {demo ? <DemoMeters /> : <ChallengeMeters risk={risk ?? null} />}
 
           {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
           <SessionCockpitCard sessionData={sessionData} now={now} />
@@ -611,7 +670,7 @@ function ContextRailImpl({
             aria-hidden={!isProprSpace || undefined}
             inert={!isProprSpace ? true : undefined}
             style={{
-              transform: `translate3d(${(proprIdx - activeSpaceIndex) * 100}%, 0, 0) scale(${isProprSpace && proprLayerReady ? 1 : 0.985})`,
+              transform: `translate3d(${(proprIdx - activeSpaceIndex) * 100}%, 0, 0)`,
             }}
             onTransitionEnd={(e) => {
               if (e.target === e.currentTarget && e.propertyName === "transform") {
@@ -619,15 +678,15 @@ function ContextRailImpl({
               }
             }}
             className={cn(
-              "absolute inset-0 flex flex-col overflow-hidden [contain:layout_style_paint]",
-              "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] flex flex-col overflow-clip [contain:layout_style_paint]",
+              "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isProprSpace && proprLayerReady
                 ? "opacity-100 pointer-events-auto"
                 : "opacity-0 pointer-events-none",
             )}
           >
-            <ProprOrderSpace
+            {demo ? <DemoOrderSpace/> : <ProprOrderSpace
               symbol={symbol ?? "XAUUSD"}
               account={account}
               risk={risk ?? null}
@@ -637,7 +696,7 @@ function ContextRailImpl({
               attachedSignalId={activeAttachedSignalId}
               attachedDirection={activeAttachedSignalId ? attachedSignal?.direction : undefined}
               onSignalConsumed={handleSignalConsumed}
-            />
+            />}
           </div>
         )}
 
@@ -647,7 +706,7 @@ function ContextRailImpl({
             aria-hidden={!isChatSpace || undefined}
             inert={!isChatSpace ? true : undefined}
             style={{
-              transform: `translate3d(${(chatIdx - activeSpaceIndex) * 100}%, 0, 0) scale(${isChatSpace ? 1 : 0.985})`,
+              transform: `translate3d(${(chatIdx - activeSpaceIndex) * 100}%, 0, 0)`,
             }}
             onTransitionEnd={(e) => {
               if (e.target === e.currentTarget && e.propertyName === "transform") {
@@ -655,10 +714,10 @@ function ContextRailImpl({
               }
             }}
             className={cn(
-              "absolute inset-0 flex flex-col min-h-0 overflow-hidden select-text [contain:layout_style_paint]",
-              "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "absolute inset-y-0 right-0 w-full xl:w-[26.625rem] 2xl:w-[28.625rem] flex flex-col min-h-0 overflow-hidden select-text [contain:layout_style_paint]",
+              "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
-              isChatSpace
+              isChatSpace && chatLayerReady
                 ? "opacity-100 pointer-events-auto"
                 : "opacity-0 pointer-events-none",
             )}
@@ -673,14 +732,14 @@ function ContextRailImpl({
       {/* 3. Subtle scroll indicator hairline (cockpit mode only) */}
       <div
         className={cn(
-          "absolute bottom-0 inset-x-0 h-5 pointer-events-none bg-card/90 border-t border-border-subtle transition-opacity duration-200 z-10 flex items-center justify-center",
+          "absolute bottom-0 inset-x-0 h-4 pointer-events-none bg-card/85 border-t border-border/60 transition-opacity duration-200 z-10 flex items-center justify-center",
           hasMoreBelow && isCockpitSpace
             ? "opacity-100"
             : "opacity-0",
         )}
         aria-hidden="true"
       >
-        <span className="w-8 h-0.5 rounded-full bg-border-strong" />
+        <span className="w-7 h-0.5 rounded-full bg-border-strong/80" />
       </div>
     </div>
   );

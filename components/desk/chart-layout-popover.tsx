@@ -193,7 +193,7 @@ export function ChartLayoutPanelContent({
       {/* Sync in layout section */}
       <div className="px-3 pt-2.5 pb-1">
         <p className="text-micro font-medium text-muted-foreground">
-          {isVi ? "ĐỒNG BỘ TRONG BỐ CỤC" : "SYNC IN LAYOUT"}
+          {isVi ? "Đồng bộ trong bố cục" : "Sync in layout"}
         </p>
       </div>
 

@@ -81,7 +81,7 @@ function DirBadge({ dir }: { dir: "bull" | "bear" }) {
   return (
     <span
       className={cn(
-        "rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
+        "rounded px-1.5 py-px text-micro font-semibold uppercase",
         dir === "bull"
           ? "bg-primary-soft text-bull"
           : "bg-bear/15 text-bear",
@@ -177,20 +177,16 @@ export const SmcPanel = memo(function SmcPanel({
       data-slot="forex-smc"
     >
       {!embedded ? (
-        <div className="mb-2.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+        <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 text-micro text-muted-foreground">
           <span className="font-medium text-foreground">{symbol}</span>
-          <span className="opacity-40">·</span>
           <span className="uppercase">{timeframe}</span>
-          <span className="opacity-40">·</span>
           <span>SMC / ICT</span>
-          <span className="opacity-40">·</span>
           <span className="tabular-nums">last {fmt(last, decimals)}</span>
         </div>
       ) : (
         <div className="mb-2.5 flex items-baseline justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground">
-            {symbol}
-            <span className="mx-1 opacity-40">·</span>
+          <span className="flex items-baseline gap-x-1.5 text-micro text-muted-foreground">
+            <span>{symbol}</span>
             <span className="uppercase">{timeframe}</span>
           </span>
           <span className="font-mono text-sm font-semibold tabular-nums tracking-tight">
@@ -199,7 +195,7 @@ export const SmcPanel = memo(function SmcPanel({
         </div>
       )}
 
-      {/* Bias row — scan first */}
+      {/* Bias row: scan first */}
       {mtf ? (
         <div className="mb-3 flex flex-wrap gap-1.5">
           <BiasPill
@@ -234,11 +230,11 @@ export const SmcPanel = memo(function SmcPanel({
               }
               tone={zoneTone(premiumDiscount.zone)}
             />
-            <span className="text-[11px] tabular-nums text-muted-foreground">
+            <span className="text-micro tabular-nums text-muted-foreground">
               {t.smc.pos} {(premiumDiscount.position * 100).toFixed(0)}%
               {premiumDiscount.impulse ? (
-                <span className="ml-1.5 opacity-70">
-                  · {t.smc.impulse} {premiumDiscount.impulse}
+                <span className="ml-1.5">
+                  ({t.smc.impulse} {premiumDiscount.impulse})
                 </span>
               ) : null}
             </span>
@@ -303,12 +299,12 @@ export const SmcPanel = memo(function SmcPanel({
             <Section title={t.smc.structure} count={struct.length}>
               {struct.map((s, i) => (
                 <Row key={`st-${i}`}>
-                  <span className="w-12 font-mono text-[11px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+                  <span className="w-12 font-mono text-micro font-semibold uppercase text-violet-600 dark:text-violet-300">
                     {s.type}
                   </span>
                   <DirBadge dir={s.direction} />
                   {s.displacement ? (
-                    <span className="rounded bg-primary/10 px-1 py-0.2 text-[9px] font-semibold text-primary uppercase">
+                    <span className="rounded bg-primary/10 px-1 py-0.2 text-micro font-semibold text-primary uppercase">
                       Disp
                     </span>
                   ) : null}
@@ -328,15 +324,15 @@ export const SmcPanel = memo(function SmcPanel({
                   <Row key={`fvg-${i}`}>
                     <DirBadge dir={z.direction} />
                     {z.inversion ? (
-                      <span className="rounded bg-warn/15 px-1 text-[9px] font-medium text-warn uppercase">
+                      <span className="rounded bg-warn/15 px-1 text-micro font-medium text-warn uppercase">
                         IFVG
                       </span>
                     ) : null}
-                    <div className="ml-auto flex items-baseline gap-1.5 font-mono text-[12px] tabular-nums">
+                    <div className="ml-auto flex items-baseline gap-1.5 font-mono text-xs tabular-nums">
                       <span>
                         {fmt(z.bottom, decimals)} – {fmt(z.top, decimals)}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-micro text-muted-foreground">
                         (CE {fmt(ce, decimals)})
                       </span>
                     </div>
@@ -355,12 +351,12 @@ export const SmcPanel = memo(function SmcPanel({
                     <DirBadge dir={o.direction} />
                     <span
                       className={cn(
-                        "rounded px-1 text-[10px]",
+                        "rounded px-1 text-micro",
                         o.status === "breaker"
                           ? "bg-warn/15 text-warn"
                           : o.status === "active"
                             ? "bg-muted/80 text-muted-foreground"
-                            : "bg-muted/50 text-muted-foreground/70",
+                            : "bg-muted/50 text-muted-foreground",
                       )}
                     >
                       {o.status === "breaker"
@@ -369,11 +365,11 @@ export const SmcPanel = memo(function SmcPanel({
                           ? t.analyze.obActive
                           : o.status}
                     </span>
-                    <div className="ml-auto flex items-baseline gap-1.5 font-mono text-[12px] tabular-nums">
+                    <div className="ml-auto flex items-baseline gap-1.5 font-mono text-xs tabular-nums">
                       <span>
                         {fmt(o.bottom, decimals)} – {fmt(o.top, decimals)}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-micro text-muted-foreground">
                         (MT {fmt(mt, decimals)})
                       </span>
                     </div>
@@ -389,7 +385,7 @@ export const SmcPanel = memo(function SmcPanel({
                 <Row key={`liq-${i}`}>
                   <span
                     className={cn(
-                      "rounded px-1.5 text-[10px] font-semibold uppercase",
+                      "rounded px-1.5 text-micro font-semibold uppercase",
                       l.side === "buy_side"
                         ? "bg-primary-soft text-bull"
                         : "bg-bear/15 text-bear",
@@ -467,7 +463,7 @@ function PositionMeter({
 function PositionMeterLabels() {
   const { t } = useI18n();
   return (
-    <div className="mt-1 flex justify-between text-[9px] tracking-wide text-muted-foreground/70 uppercase">
+    <div className="mt-1 flex justify-between text-micro text-muted-foreground">
       <span>{t.smc.discount}</span>
       <span>{t.smc.equilibrium}</span>
       <span>{t.smc.premium}</span>
@@ -478,10 +474,10 @@ function PositionMeterLabels() {
 function Metric({ k, v }: { k: string; v: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[9px] tracking-wide text-muted-foreground/80 uppercase">
+      <div className="text-micro text-muted-foreground">
         {k}
       </div>
-      <div className="truncate font-mono text-[11px] tabular-nums text-foreground/90">
+      <div className="truncate font-mono text-micro tabular-nums text-foreground/90">
         {v}
       </div>
     </div>
@@ -511,11 +507,11 @@ function Section({
   return (
     <div className="glass-inset rounded-lg px-2 py-1.5">
       <div className="mb-1 flex items-center justify-between px-0.5">
-        <span className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+        <span className="text-micro font-medium text-muted-foreground">
           {title}
         </span>
         {count != null ? (
-          <span className="text-[10px] tabular-nums text-muted-foreground/60">
+          <span className="text-micro tabular-nums text-muted-foreground">
             {count}
           </span>
         ) : null}

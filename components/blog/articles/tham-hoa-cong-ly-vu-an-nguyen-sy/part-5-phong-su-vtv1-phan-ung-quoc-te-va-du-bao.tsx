@@ -40,17 +40,15 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
 
   return (
     <>
-      {/* ========================================================================= */}
       {/* SECTION 9: Bản Tin Thời Sự VTV1 & Sự Bóp Méo Pháp Lý */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="phong-su-vtv1-man-kich-tay-trang"
         title="Bản Tin Thời Sự VTV1 19h30 Ngày 17/8/2026: Vở Kịch Tẩy Trắng Phản Tác Dụng"
-        subtitle="Giải phẫu bản tin truyền hình công bố đơn bãi nại sau 444 ngày im lặng và phản ứng ngược từ dư luận."
+        subtitle="Phân tích bản tin truyền hình công bố đơn bãi nại sau 444 ngày im lặng và phản ứng ngược từ dư luận."
         icon={TvIcon}
       >
         <ArticleParagraph>
-          Sau 444 ngày im lặng tuyệt đối, tối ngày 17/8/2026, Bản tin Thời sự 19h30 trên sóng VTV1 đã phát sóng một phóng sự dài 6 phút nhằm &quot;minh bạch hóa vụ việc&quot; nhưng thực chất là một màn kịch tẩy trắng vụng về, làm bùng lên làn sóng phẫn nộ dữ dội hơn gấp bội.
+          Sau 444 ngày im hơi lặng tiếng, tối 17/8/2026, Bản tin Thời sự 19h30 trên VTV1 phát phóng sự dài 6 phút dưới danh nghĩa minh bạch hóa vụ việc. Thực tế, đây là một màn tẩy trắng vụng về, khiến dư luận càng phẫn nộ dữ dội hơn.
         </ArticleParagraph>
 
         <ArticleImage
@@ -105,18 +103,16 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
           />
         </div>
 
-        <ArticleCallout variant="danger" title="Bản chất pháp lý: Không thể miễn truy cứu TNHS theo Điều 29 BLHS!">
+        <ArticleCallout variant="danger" title="Cơ sở pháp lý: Không thể miễn truy cứu TNHS theo Điều 29 BLHS">
           <ul className="text-sm sm:text-[15px] space-y-2.5 list-disc pl-5 leading-relaxed text-foreground/85">
-            <li><strong>Án khởi tố không theo yêu cầu bị hại:</strong> Theo Điều 155 BLTTHS 2015, tội phạm giao thông gây hậu quả làm chết người (Khoản 1 hoặc Khoản 2 Điều 260 BLHS) bắt buộc phải khởi tố và xét xử công khai, không phụ thuộc vào đơn bãi nại của gia đình nạn nhân.</li>
-            <li><strong>Tiền bồi thường chỉ là tình tiết giảm nhẹ:</strong> Việc bồi thường dân sự chỉ có giá trị khi Tòa án lượng hình (Điều 51 BLHS), hoàn toàn không thể làm căn cứ để cơ quan công an tự ý &quot;tha bổng&quot; trắng án trước khi xét xử.</li>
-            <li><strong>Sự đảo ngược quy trình tố tụng:</strong> Công an tự cho mình quyền của Thẩm phán và Viện Kiểm sát, tạo tiền lệ nguy hiểm rằng <em>&quot;Cứ có tiền và quan hệ là đâm chết người xong đền tiền là xong&quot;</em>.</li>
+            <li>Theo Điều 155 BLTTHS 2015, tội phạm giao thông làm chết người (Khoản 1 hoặc Khoản 2 Điều 260 BLHS) không khởi tố theo yêu cầu bị hại. Cơ quan tố tụng bắt buộc phải khởi tố và xét xử công khai, bất kể gia đình nạn nhân có viết đơn bãi nại hay không.</li>
+            <li>Tiền bồi thường dân sự chỉ là tình tiết giảm nhẹ khi Tòa án lượng hình (Điều 51 BLHS). Công an không có căn cứ dùng khoản tiền đó để cho bị can trắng án trước khi xét xử.</li>
+            <li>Công an đang lấn sang vai của Thẩm phán và Viện Kiểm sát, tạo tiền lệ nguy hiểm: <em>&quot;Cứ có tiền và quan hệ là đâm chết người xong đền tiền là xong&quot;</em>.</li>
           </ul>
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ========================================================================= */}
       {/* SECTION 10: Phản Ứng Quốc Tế & Rủi Ro Ngoại Giao Kinh Tế */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="phan-ung-quoc-te-kinh-te-fdi"
         title="Làn Sóng Báo Chí Quốc Tế & Cú Đòn Giáng Vào Niềm Tin FDI"
@@ -124,7 +120,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
         icon={GlobeIcon}
       >
         <ArticleParagraph>
-          Việc VTV tự tay thừa nhận đối tượng N.S.C chính là cựu Đại biểu Quốc hội Nguyễn Sỹ Cương đã vô tình cung cấp nguồn tin chính thống có thể trích dẫn cho các hãng thông tấn hàng đầu thế giới.
+          Khi VTV tự xác nhận N.S.C là cựu Đại biểu Quốc hội Nguyễn Sỹ Cương, đài này đã vô tình cung cấp một nguồn trích dẫn chính thức cho các hãng thông tấn quốc tế.
         </ArticleParagraph>
 
         <ArticleImage
@@ -140,7 +136,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
               Nguy cơ trừng phạt thương mại Mục 301 (USTR)
             </h4>
             <p className="text-sm sm:text-[14.5px] text-foreground/80 leading-relaxed">
-              Chính quyền Mỹ có thể sử dụng việc can thiệp kiểm duyệt internet và ép buộc Meta xóa bài như bằng chứng vi phạm Mục 301, đe dọa áp thuế 25-30% lên hàng dệt may và linh kiện điện tử Việt Nam; đồng thời tiếp tục từ chối công nhận quy chế kinh tế thị trường.
+              Chính quyền Mỹ có thể viện dẫn việc kiểm duyệt internet và ép Meta xóa bài làm bằng chứng vi phạm Mục 301, từ đó đe dọa áp thuế 25-30% lên hàng dệt may, linh kiện điện tử Việt Nam và tiếp tục bác quy chế kinh tế thị trường.
             </p>
           </Card>
 
@@ -150,15 +146,13 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
               Sự thoái vốn của dòng vốn FDI chất lượng cao
             </h4>
             <p className="text-sm sm:text-[14.5px] text-foreground/80 leading-relaxed">
-              Các nhà đầu tư quốc tế từ chối đổ vốn vào một môi trường pháp lý nơi luật pháp bị bẻ cong theo độ dày của ví tiền và vai vế chính trị, chuyển hướng dòng vốn sang Malaysia, Indonesia và Ấn Độ.
+              Nhà đầu tư nước ngoài ngần ngại rót vốn vào nơi luật pháp bị bẻ cong theo độ dày ví tiền và vai vế chính trị. Dòng vốn có nguy cơ chảy sang Malaysia, Indonesia và Ấn Độ.
             </p>
           </Card>
         </div>
       </ArticleSection>
 
-      {/* ========================================================================= */}
       {/* SECTION 11: Dự Báo 2 Kịch Bản & Kết Luận Khảo Cứu */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="du-bao-ket-luan-hai-kich-ban"
         title="Dự Báo Tương Lai: 2 Kịch Bản Chính Trị & Sự Sụp Đổ Của Niềm Tin Thể Chế"
@@ -201,10 +195,10 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
                 </Badge>
                 <h4 className="font-bold text-base sm:text-lg text-foreground mb-2">Bảo toàn vây cánh & Chờ dư luận lắng xuống</h4>
                 <p className="text-sm sm:text-[15px] text-foreground/85 leading-relaxed mb-3">
-                  Bà Thanh tiếp tục giữ ghế Bộ trưởng vì nắm giữ quá nhiều bí mật nhạy cảm trong thời gian công tác tại Lạng Sơn, Ban Tuyên giáo và Văn phòng Trung ương Đảng. Bộ máy sẽ tung ra các drama showbiz lớn khác để thu hút sự chú ý của đám đông, chôn vùi Gốc cây 55 vào quên lãng.
+                  Bà Thanh giữ nguyên ghế Bộ trưởng vì nắm quá nhiều hồ sơ nhạy cảm từ thời công tác ở Lạng Sơn, Ban Tuyên giáo đến Văn phòng Trung ương Đảng. Bộ máy truyền thông có thể tung các drama showbiz lớn để hút sự chú ý, đẩy Gốc cây 55 dần vào quên lãng.
                 </p>
                 <p className="text-sm text-amber-500 font-medium">
-                  → Cái giá phải trả: Mất sạch tính chính danh và niềm tin của toàn bộ thế hệ trẻ vào pháp luật!
+                  Đổi lại, thể chế mất sạch tính chính danh và niềm tin của thế hệ trẻ vào pháp luật.
                 </p>
               </Card>
             </motion.div>
@@ -224,7 +218,7 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
                 </Badge>
                 <h4 className="font-bold text-base sm:text-lg text-foreground mb-2">Thanh trừng theo quy trình &quot;Đốt lò&quot;</h4>
                 <p className="text-sm sm:text-[15px] text-foreground/85 leading-relaxed mb-3">
-                  Nếu các phe đối lập trong Đảng quyết tâm tấn công, quy trình thanh trừng sẽ đi từ việc khui lại sai phạm đất đai và kinh tế cửa khẩu thời bà Thanh làm Bí thư Tỉnh ủy Lạng Sơn (2017–2021). Sau đó là cắt giảm thời lượng xuất hiện trên Báo Nhân dân và ép viết đơn &quot;xin thôi chức vụ vì lý do sức khỏe&quot;.
+                  Nếu các phe đối lập trong Đảng quyết tâm ra tay, họ sẽ lần lại sai phạm đất đai và kinh tế cửa khẩu thời bà Thanh làm Bí thư Tỉnh ủy Lạng Sơn (2017–2021). Bước tiếp theo là cắt dần thời lượng xuất hiện trên Báo Nhân dân, rồi ép viết đơn &quot;xin thôi chức vụ vì lý do sức khỏe&quot;.
                 </p>
               </Card>
             </motion.div>
@@ -234,12 +228,12 @@ export function Part5PhongSuVtv1PhanUngQuocTeVaDuBao() {
         <div className="my-8">
           <ArticleQuote
             quote="Hãy để các giai cấp thống trị run sợ trước một cuộc cách mạng cộng sản. Giai cấp vô sản không có gì để mất ngoài xiềng xích của mình. Họ có cả một thế giới để giành lấy."
-            context="Karl Marx • Tuyên ngôn của Đảng Cộng sản (1848)"
+            context="Karl Marx, Tuyên ngôn của Đảng Cộng sản (1848)"
           />
         </div>
 
         <ArticleParagraph>
-          Thể chế công an trị có thể thắng trong một ván cờ chính trị ngắn hạn để giữ lấy chiếc ghế Bộ trưởng, nhưng đã vĩnh viễn đánh mất niềm tin của một thế hệ không còn gì để mất. Khi người trẻ lựa chọn <strong>&quot;Nằm thẳng&quot; và từ chối tái sinh</strong>, mọi xiềng xích bóc lột của chế độ sẽ tự động biến thành tro bụi của lịch sử.
+          Một chiếc ghế Bộ trưởng có thể giữ được qua ván cờ ngắn hạn, nhưng bộ máy đã đánh đổi nó bằng niềm tin của cả một thế hệ không còn gì để mất. Khi người trẻ chọn <strong>nằm thẳng và từ chối sinh con</strong>, mọi công cụ răn đe của thể chế cũng dần mất tác dụng.
         </ArticleParagraph>
       </ArticleSection>
     </>

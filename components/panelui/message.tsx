@@ -169,9 +169,7 @@ interface MessageContextValue {
 const MessageContext = createContext<MessageContextValue>({ from: 'assistant', streaming: false });
 const GroupContext = createContext<{ from: MessageFrom } | null>(null);
 
-/* -------------------------------------------------------------------------- */
-/* Message and Group                                                          */
-/* -------------------------------------------------------------------------- */
+/* Message and Group */
 
 export interface MessageProps extends ComponentProps<'div'> {
   /** Who wrote it. A person's turn is a bubble on the trailing side; the assistant's is prose. */
@@ -325,9 +323,7 @@ function MessageFooter({ className, render, ...props }: MessageFooterProps & Ren
 }
 MessageFooter.displayName = 'Message.Footer';
 
-/* -------------------------------------------------------------------------- */
-/* Actions                                                                    */
-/* -------------------------------------------------------------------------- */
+/* Actions */
 
 export interface MessageActionsProps extends ComponentProps<'div'> {
   /**
@@ -471,9 +467,7 @@ function MessageBranch({
 }
 MessageBranch.displayName = 'Message.Branch';
 
-/* -------------------------------------------------------------------------- */
-/* Status and attachments                                                     */
-/* -------------------------------------------------------------------------- */
+/* Status and attachments */
 
 export interface MessageStatusProps extends ComponentProps<'div'> {}
 
@@ -564,9 +558,7 @@ function MessageAttachment({
 }
 MessageAttachment.displayName = 'Message.Attachment';
 
-/* -------------------------------------------------------------------------- */
-/* Glyphs                                                                     */
-/* -------------------------------------------------------------------------- */
+/* Glyphs */
 
 const STROKE = {
   fill: 'none',

@@ -1,74 +1,52 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← MT5 & Telegram](./mt5-telegram.md) · **Discipline & Shadow Audit** · [Next: Prompt Library →](./prompts.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Connections](mt5-telegram.md) / **Risk review** / [Next → Chat](prompts.md)
 
-# User Guide: Trading Discipline, `MtfHud` & Shadow Audit
+# Risk Guard and Shadow Audit
 
-> [!TIP]
-> **TL;DR:** Most funded accounts are lost to behavior, not chart reading. Charterm combines real-time guards (`MtfHud`, 9-point A+ grading, 230° `ChallengeMeters`) with a post-trade **Shadow Audit** that prices your exact dollar leak across **6 behavioral biases**.
+## Start with the account
 
-<p align="center">
-  <img src="../assets/screens/shadow-audit.png" alt="Charterm Shadow Audit dashboard showing per-trade divergence, Actual vs Shadow equity curve, and biases ranked by dollar impact" width="100%" />
-</p>
+Open `/portfolio` and verify the selected account, initial balance, currency, rule preset, and reset time. Compare the daily loss buffer, overall drawdown, and profit target against your account statement.
 
----
-
-## 1. The 3 Traps That Break Prop Accounts
-
-1. **FOMO Chasing**: Entering far past a valid POI or FVG extension, inflating stop distance and crushing R:R.
-2. **Revenge Trading**: Clicking back into the market within 15 minutes of a stop-out—often with escalated lot size.
-3. **Overtrading Outside Windows**: Taking sub-7/9 setups during dead liquidity or straight into Tier-1 red news.
+- A session rollover can reset the daily baseline while the overall drawdown limit remains active.
+- An unavailable feed or wrong reset timezone can distort a meter.
+- In Terminal, the status bar separates **Gate Demo** from funded accounts: Demo shows simulator margin and stop-out rules; connected accounts must be verified against the provider.
 
 ---
 
-## 2. `MtfHud` (`components/desk/mtf-hud.tsx`)
+## Read a setup score
 
-A dockable, collapsible multi-timeframe confluence HUD on `/` (exported as `MtfHud` and `PerformanceHud`; **collapsed by default** so right-edge live candles stay unobstructed until clicked):
-- **10-Timeframe Strip**: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `1d` with live Bull/Bear tally (`X/10 Bullish`). Click any badge to jump directly to that timeframe.
-- **EMA 89 Context**: Reads active timeframe bias (`Above EMA (+Bullish)` / `Below EMA (-Bearish)`).
-- **HTF Conflict Banner**: Surfaces a warning whenever your execution timeframe fights HTF direction, paired with a 1-click **`Sync HTF`** jump button.
-- **Active ICT Killzone Pill**: Confirms whether price is inside a high-probability London or New York window.
+Expand `MtfHud` on Terminal to compare timeframe direction — a bullish tally describes visible context only. The price-action scorecard in [price-action-scorecard.ts](../../lib/forex/price-action-scorecard.ts) evaluates **7 criteria** totaling **9 points**:
 
----
+| Criterion | Weight | Scoring rule |
+| --- | :---: | --- |
+| **Higher-timeframe alignment** | Max 2 | Aligned: `2` · Neutral: `1` · Opposing: `0` |
+| **POI Zone Freshness** | Max 2 | Untested: `2` · Tested once: `1` · Repeated tests: `0` |
+| **Signal candle** | 1 | Relative range `>= 0.8 ATR` with an aligned close |
+| **Liquidity** | 1 | Sweep or draw on liquidity recorded |
+| **Window** | 1 | Active killzone flag |
+| **News** | 1 | No imminent high-impact flag |
+| **Reward relative to risk** | 1 | Displayed 2R criterion uses a `1.95` comparison tolerance |
 
-## 3. The 9-Point A+ Scorecard
+> [!NOTE]
+> **Grades vs. execution threshold:** Grade `A` requires `>= 7` points and a direction other than `wait` (`B >= 5`, otherwise `C`). In the [TypeScript signal engine](../../lib/signals/price-action-engine.ts), qualification further requires **`>= 8` points**, higher-timeframe score `>= 1`, actual R:R `>= 1.95`, and no imminent high-impact news flag. Entry validity and execution state are checked separately.
 
-Implemented in `lib/forex/price-action-scorecard.ts` (**7 criteria totaling 9 points**). **Grade A** requires **>= 7/9** (`5–6` = Grade B wait; `< 5` = Grade C skip) with `R:R >= 2.0:1`, while the automated signal engine enforces **`MIN_EXECUTABLE_SCORE = 8`** (`>= 8/9`):
-
-| # | Criterion | Max Pts | Scoring Rule |
-| ---: | :--- | :---: | :--- |
-| 1 | **HTF Structure Alignment** (`D1`/`H4`) | **Max 2** | Aligned = `2` · Neutral/ranging = `1` · Counter-trend = `0` |
-| 2 | **POI Zone Freshness** | **Max 2** | Untested fresh zone = `2` · Tested once = `1` · Tested 3+ times = `0` |
-| 3 | **Signal Candle Quality** | **Max 1** | Range `>= 0.8 ATR` with close in trade direction = `1` |
-| 4 | **Liquidity Logic / Sweep** | **Max 1** | Confirmed BSL/SSL sweep or clean uncollected DOL = `1` |
-| 5 | **Trading Killzone Window** | **Max 1** | Inside active ICT Killzone or scheduled trading window = `1` |
-| 6 | **High-Impact News Filter** | **Max 1** | Clear of red news within 30 minutes = `1` |
-| 7 | **Risk:Reward Ratio (`>= 2.0R`)** | **Max 1** | Planned `R:R >= 2.0:1` = `1` · `< 2.0:1` = `0` |
+A directional `7/9` can display Grade `A` while remaining below the automated execution gate. Even a `9/9` still requires a separate fill record to establish execution — the score is a rule tally, not a probability of profit.
 
 ---
 
-## 4. Shadow Audit (`/portfolio?tab=shadow`)
+## Investigate an exit
 
-Powered by `lib/desk/behavioral-bias-engine.ts`, Shadow Audit replays your closed MT5 trades and journal against your written rules to measure **what your equity curve would have been with zero discipline breaks**.
+<div align="center">
+  <img src="../assets/screens/shadow-audit.png" alt="Shadow Audit with the trade comparison and account curve" width="96%" />
+  <br />
+  <sub><em>Shadow Audit (<code>/portfolio?tab=shadow</code>) comparing recorded exits against counterfactual candle replays.</em></sub>
+</div>
 
-### 4.1 The 6 Behavioral Biases
-
-| Bias | How Charterm Detects It | Account Cost |
-| :--- | :--- | :--- |
-| `EarlyExit` | Manual close before TP with no opposing reversal structure | Truncates A+ expectancy |
-| `Revenge` | New order opened `<15m` after a closed loss (especially with larger lots) | Accelerates daily DD breach |
-| `FOMO` | Entry chased well beyond valid POI / FVG boundary | Wide stop, degraded R:R |
-| `Disposition` | Holding losers far longer than winners, or widening/removing SL | Fat-tail account damage |
-| `Anchoring` | Re-entering a stale level after a confirmed `CHoCH`/`MSS` flip | Fighting fresh order flow |
-| `ProtectiveExit` | Pulling stop to Breakeven prematurely (`<0.5R`) | Wicked out right before TP |
-
-### 4.2 Counterfactual Equity & Trade Inspection
-- **Counterfactual Delta**: Computes `deltaTotalPnl = shadowTotalPnl - actualTotalPnl` and plots **Actual Equity** vs **Shadow Equity** side by side.
-- **Biases Ranked by Dollar Cost**: Highlights the single highest-leak habit and prescribes one concrete rule (e.g., *Enable 15-Minute Cooldown After Stop Loss*).
-- **Per-Trade Inspection (`ShadowTradeInspectionDialog`)**: Click any flagged ticket to inspect candle replay around the exit gap (streamlined mobile header + unclipped M30 chart) and save a structured lesson into SQLite `trade_memories`.
-- **Modular AMOLED Cards**: Shadow Audit uses modularized AMOLED frosted panels with a mobile toolbar, 2×2 KPI strip, symmetric signed radar domain, and card ledger view.
+1. Open `/portfolio?tab=shadow` and align the account and date range with your journal.
+2. Select a closed ticket and compare the recorded exit against the simulated alternative. Check replay status — missing bars can leave an alternative hypothetical.
+3. Read the delta as **`shadow PnL - actual PnL`** (e.g., shadow `35` minus actual `20` = `+15` in account units). Only the actual result belongs in the account record.
+4. Review the ticket tag. Aggregate metrics track `Disposition`, `Revenge`, `FOMO`, and `Anchoring`; per-trade comparisons can also flag `EarlyExit` and `ProtectiveExit`. Treat every label as a prompt to verify against your written plan.
+5. Save a journal note capturing what you knew at entry and exit. Review recurring patterns across multiple tickets before adjusting a rule.
 
 ---
 
-## 5. 230° Risk Guard Dials & Calm Desk Acoustics
-
-- **230° `ChallengeMeters` & Avionics `ContextRail` (`components/shell/challenge-meters.tsx`, `components/shell/context-rail.tsx`)**: Tracks Profit Target progress, Daily Shield remaining R-buffer, Max DD Shield floor, 24H session radar, and Prop Firm reset countdown (`propr`, `goat`, `ftmo`, `the5ers`, `e8`, `custom`) right inside the Terminal cockpit alongside the simplified `RiskGuardCard` on `/portfolio`.
-**Next → [Prompt Library (12 AI Tools)](./prompts.md)**
+**Next → [Chat prompts](prompts.md)**

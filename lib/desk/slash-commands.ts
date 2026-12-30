@@ -31,7 +31,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     defaultTimeframe: "h1",
     category: "plan",
     requiresArgs: true,
-    toolHint: "`market_plan`(symbol, mode=\"full\") — chỉ gọi 1 lần; thêm `news` → song song + `market_news`(symbol)",
+    toolHint: "`market_plan`(symbol, mode=\"full\"), chỉ gọi 1 lần; thêm `news` để chạy song song với `market_news`(symbol)",
   },
   {
     id: "pa",
@@ -235,8 +235,8 @@ export function resolveInstantSlashReply(input: string, locale: "en" | "vi" = "v
   if (matched.id === "help") {
     const header =
       locale === "vi"
-        ? "### ❓ Danh Sách 12 Slash Commands Thống Nhất (0-Token)\n\n| Lệnh | Bí danh | Mô tả | Ví dụ |\n|---|---|---|---|"
-        : "### ❓ 12 Unified Slash Commands Reference (0-Token)\n\n| Command | Aliases | Description | Example |\n|---|---|---|---|";
+        ? "### Danh Sách 12 Slash Commands Thống Nhất (0-Token)\n\n| Lệnh | Bí danh | Mô tả | Ví dụ |\n|---|---|---|---|"
+        : "### 12 Unified Slash Commands Reference (0-Token)\n\n| Command | Aliases | Description | Example |\n|---|---|---|---|";
     const rows = DESK_SLASH_COMMANDS.filter((c) => c.id !== "help").map(
       (c) =>
         `| \`${c.command}\` | ${c.aliases.length > 0 ? c.aliases.map((a) => `\`${a}\``).join(", ") : "—"} | ${c.label} | \`${c.example}\` |`,
@@ -253,6 +253,6 @@ export function resolveInstantSlashReply(input: string, locale: "en" | "vi" = "v
       ? ` (${matched.aliases.map((a) => `\`${a}\``).join(", ")})`
       : "";
   return locale === "vi"
-    ? `**${matched.command}**${aliasPart} — ${matched.label}\n- ${matched.description}\n- **Ví dụ**: \`${matched.example}\``
-    : `**${matched.command}**${aliasPart} — ${matched.label}\n- ${matched.description}\n- **Example**: \`${matched.example}\``;
+    ? `**${matched.command}**${aliasPart}: ${matched.label}\n- ${matched.description}\n- **Ví dụ**: \`${matched.example}\``
+    : `**${matched.command}**${aliasPart}: ${matched.label}\n- ${matched.description}\n- **Example**: \`${matched.example}\``;
 }

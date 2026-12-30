@@ -229,8 +229,9 @@ const CollapseRailButton: FC = () => {
       size="icon"
       onClick={toggleRail}
       aria-expanded={!collapsed}
+      aria-label={collapsed ? t.common.expandNav : t.common.collapseNav}
+      tooltip={collapsed ? t.common.expandNav : t.common.collapseNav}
       className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
-      title={collapsed ? t.common.expandNav : t.common.collapseNav}
     >
       <PanelLeftIcon
         className={cn(
@@ -555,7 +556,7 @@ const CollapsedRailNewChat: FC = () => {
       title={t.chat.newChat}
       className="hidden size-7 rounded-md md:flex p-0 justify-center"
     >
-      <PlusIcon className="size-3.5 shrink-0 text-primary" />
+      <PlusIcon className="size-3.5 shrink-0" />
       <span className="sr-only">{t.chat.newChat}</span>
     </ThreadListNew>
   );
@@ -878,7 +879,7 @@ function ChatInner({
           title={t.chat.newChat}
           className="size-9 rounded-md p-0 justify-center"
         >
-          <PlusIcon className="size-3.5 shrink-0 text-primary" />
+          <PlusIcon className="size-3.5 shrink-0" />
           <span className="sr-only">{t.chat.newChat}</span>
         </ThreadListNew>
       </div>

@@ -59,12 +59,12 @@ describe("Smooth Candle Animation & Kinematics Integration", () => {
     expect(animator.getPulse().direction).toBe("up");
     expect(animator.getPulse().intensity).toBe(1.0);
 
-    // Step 1: initial timestamp
+    // Initial timestamp
     let t = 1000;
     controller.step(t);
     expect(viewportRenderCount).toBe(1);
 
-    // Step 2: 16.6ms later
+    // Advance one 60fps frame (16.6ms)
     t += 16.6;
     controller.step(t);
     expect(viewportRenderCount).toBe(2);

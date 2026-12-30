@@ -221,7 +221,7 @@ export function ProprMarginDialog({
 
           {/* Warning notice */}
           <div className="flex items-start gap-2 rounded-lg border border-border-subtle bg-muted/25 p-2.5 text-micro text-muted-foreground leading-relaxed">
-            <AlertTriangleIcon className="size-3.5 text-warn shrink-0 mt-0.5" />
+            <AlertTriangleIcon className="size-3.5 shrink-0 mt-0.5" />
             <span>
               {isVi
                 ? "Thay đổi đòn bẩy cũng áp dụng cho vị thế đang mở và lệnh chờ trên thị trường này. Đòn bẩy cao hơn có thể làm tăng nguy cơ giảm đòn bẩy hoặc hủy bớt lệnh chờ."

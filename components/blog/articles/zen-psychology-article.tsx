@@ -6,7 +6,6 @@ import {
   BrainIcon,
   HeartIcon,
   ShieldCheckIcon,
-  SparklesIcon,
   CheckCircle2Icon,
   FlameIcon,
   QuoteIcon,
@@ -47,28 +46,20 @@ import { Button } from "@/components/panelui/button";
 import { Badge } from "@/components/panelui/badge";
 import { Table } from "@/components/panelui/table";
 
-/* ------------------------------------------------------------------ */
-/* Table of Contents Sections                                         */
-/* ------------------------------------------------------------------ */
-
 const SECTIONS: BlogSectionItem[] = [
-  { id: "tong-quan", label: "Tổng quan & Hero", icon: SparklesIcon, cat: "Khởi đầu", badge: "00" },
+  { id: "tong-quan", label: "Tổng quan", icon: LeafIcon, cat: "Khởi đầu" },
   { id: "mo-dau", label: "Đấu trường tâm trí", icon: BrainIcon, cat: "Tâm lý học" },
   { id: "ty-le-80-20", label: "Tỷ lệ vàng 80/20 & Kỷ luật", icon: ScaleIcon, cat: "Tâm lý học" },
-  { id: "bay-fomo", label: "Bẫy FOMO & Hội chứng Đu đỉnh", icon: FlameIcon, cat: "Cạm bẫy tâm lý" },
+  { id: "bay-fomo", label: "Bẫy FOMO & Đu đỉnh", icon: FlameIcon, cat: "Cạm bẫy tâm lý" },
   { id: "bay-bay-dan", label: "Bản năng bầy đàn & Áp lực đám đông", icon: RadioIcon, cat: "Cạm bẫy tâm lý" },
-  { id: "bay-fud", label: "Bẫy FUD & Nỗi sợ Cắt đáy", icon: ShieldAlertIcon, cat: "Cạm bẫy tâm lý" },
-  { id: "4-nguyen-ly-zen", label: "4 Nguyên lý Thiền Zen trong Trading", icon: CompassIcon, cat: "Phương pháp Zen" },
-  { id: "ma-tran-rain", label: "Ma trận R.A.I.N Quản trị cảm xúc", icon: TargetIcon, cat: "Phương pháp Zen" },
-  { id: "quan-tri-rui-ro", label: "Quản trị rủi ro tự động & Bảo toàn vốn", icon: ShieldCheckIcon, cat: "Kỷ luật thực chiến" },
-  { id: "pre-market-zen", label: "Nghi thức Thiền thở & 3 Lời thệ", icon: WindIcon, cat: "Kỷ luật thực chiến" },
-  { id: "nhat-ky-chanh-niem", label: "Nhật ký giao dịch Chánh niệm", icon: ScrollTextIcon, cat: "Tổng kết & Nhật ký" },
-  { id: "loi-ket", label: "Con đường trở thành Zen Trader", icon: HeartIcon, cat: "Tổng kết & Nhật ký" },
+  { id: "bay-fud", label: "Bẫy FUD & Nỗi sợ cắt đáy", icon: ShieldAlertIcon, cat: "Cạm bẫy tâm lý" },
+  { id: "4-nguyen-ly-zen", label: "4 nguyên lý Zen trong trading", icon: CompassIcon, cat: "Phương pháp Zen" },
+  { id: "ma-tran-rain", label: "Quy trình R.A.I.N xử lý cảm xúc", icon: TargetIcon, cat: "Phương pháp Zen" },
+  { id: "quan-tri-rui-ro", label: "Quản trị rủi ro & bảo vệ vốn", icon: ShieldCheckIcon, cat: "Kỷ luật thực chiến" },
+  { id: "pre-market-zen", label: "Thở trước phiên & 3 lời cam kết", icon: WindIcon, cat: "Kỷ luật thực chiến" },
+  { id: "nhat-ky-chanh-niem", label: "Nhật ký giao dịch chánh niệm", icon: ScrollTextIcon, cat: "Tổng kết & Nhật ký" },
+  { id: "loi-ket", label: "Đường đi của Zen Trader", icon: HeartIcon, cat: "Tổng kết & Nhật ký" },
 ];
-
-/* ------------------------------------------------------------------ */
-/* RAIN Matrix Data                                                   */
-/* ------------------------------------------------------------------ */
 
 const RAIN_STEPS = [
   {
@@ -77,7 +68,7 @@ const RAIN_STEPS = [
     viName: "Nhận diện",
     tagline: "Gọi tên cảm xúc ngay khi nó khởi sinh",
     zenAction: "Tự nói với chính mình: \"Tâm trí mình đang bị FOMO hoặc Sợ hãi chi phối.\"",
-    tradingAction: "Tạm dừng tay trước nút bấm đặt lệnh. Thừa nhận nhịp tim tăng, lòng tham hoặc nỗi hoảng loạn đang xuất hiện thay vì phớt lờ chúng.",
+    tradingAction: "Tạm dừng tay trước nút bấm đặt lệnh. Nhận ra nhịp tim tăng, cảm giác nôn nóng hay lo sợ đang lên thay vì lờ đi.",
     quote: "Không thể chế ngự kẻ thù nếu bạn không nhìn thấy nó.",
     color: "from-amber-500/20 to-amber-500/5 text-amber-500 border-amber-500/30",
     badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/30",
@@ -87,8 +78,8 @@ const RAIN_STEPS = [
     name: "Allow",
     viName: "Chấp nhận",
     tagline: "Cho phép cảm xúc tồn tại mà không phán xét",
-    zenAction: "Không cố đè nén, không tự trách bản thân: Hãy để sự hồi hộp hay tiếc nuối hiện hữu tự nhiên như một vị khách ghé thăm.",
-    tradingAction: "Chấp nhận rằng lòng tham và sợ hãi là phản xạ sinh học tự nhiên của con người trước biến động tiền tệ. Không đánh đổi bằng hành vi bốc đồng.",
+    zenAction: "Đừng cố nén hay tự trách bản thân. Cứ để cảm giác hồi hộp hay tiếc nuối xuất hiện rồi trôi qua.",
+    tradingAction: "Lòng tham và sợ hãi là phản xạ bình thường khi tiền dao động. Chấp nhận chúng tồn tại, nhưng đừng bấm lệnh bốc đồng theo chúng.",
     quote: "Sự kháng cự sinh ra đau khổ. Chấp nhận mang lại bình an.",
     color: "from-blue-500/20 to-blue-500/5 text-blue-500 border-blue-500/30",
     badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/30",
@@ -99,7 +90,7 @@ const RAIN_STEPS = [
     viName: "Quan sát",
     tagline: "Điều tra nguyên nhân gốc rễ bằng sự tỉnh táo",
     zenAction: "Tự vấn: \"Cảm xúc này đến từ đâu? Từ việc vào volume quá lớn, từ áp lực tiền bạc, hay do thấy người khác khoe lãi?\"",
-    tradingAction: "Kiểm tra lại kế hoạch giao dịch: Lệnh này có nằm trong Setup chuẩn hay chỉ là phản xạ trả thù (Revenge Trading) sau một cú Stop-loss?",
+    tradingAction: "Soi lại kế hoạch. Lệnh này có đúng setup chuẩn không, hay bạn chỉ đang muốn gỡ ngay sau một cú dính SL?",
     quote: "Khi soi rọi ánh sáng trí tuệ, bóng tối của ảo tưởng sẽ tự tan biến.",
     color: "from-purple-500/20 to-purple-500/5 text-purple-500 border-purple-500/30",
     badgeColor: "bg-purple-500/10 text-purple-500 border-purple-500/30",
@@ -109,17 +100,15 @@ const RAIN_STEPS = [
     name: "Non-identification",
     viName: "Tách rời",
     tagline: "Bạn là người quan sát, không phải là cảm xúc đó",
-    zenAction: "Nhận thức sâu sắc: \"Tôi là người quan sát cơn bão cảm xúc này, tôi KHÔNG PHẢI là cơn bão đó.\" Rời khỏi màn hình 15 phút.",
-    tradingAction: "Đứng dậy khỏi bàn làm việc, uống một ngụm nước, hít thở sâu. Khi tâm trí đã tách khỏi trạng thái kích động, mới quay lại với kế hoạch định sẵn.",
+    zenAction: "Nhắc mình rằng bạn đang quan sát cảm xúc, chứ không phải chính cảm xúc đó. Rời khỏi màn hình 15 phút.",
+    tradingAction: "Đứng dậy khỏi bàn, uống ngụm nước, thở chậm lại. Đợi đầu nguội hẳn rồi mới quay về kế hoạch đã lập.",
     quote: "Trời có thể mưa bão, nhưng bầu trời không bao giờ bị ướt.",
     color: "from-emerald-500/20 to-emerald-500/5 text-emerald-500 border-emerald-500/30",
     badgeColor: "bg-emerald-500/10 text-emerald-500 border-emerald-500/30",
   },
 ];
 
-/* ------------------------------------------------------------------ */
 /* 4 Zen Principles Data                                              */
-/* ------------------------------------------------------------------ */
 
 const ZEN_PRINCIPLES = [
   {
@@ -129,9 +118,9 @@ const ZEN_PRINCIPLES = [
     subtitle: "Chấp nhận Tính ngẫu nhiên của Thị trường",
     color: "emerald",
     icon: WindIcon,
-    reality: "Thị trường là một hệ thống phức hợp không định hình (Complex Adaptive System). Không có bất kỳ mô hình kỹ thuật hay thuật toán nào đúng 100%.",
-    zenMindset: "Mọi giao dịch chỉ là một trò chơi xác suất (Probabilistic Game). Thắng và thua chỉ là hai mặt của một đồng xu.",
-    actionKey: "Khi chấp nhận xác suất thua là một phần tất yếu của cuộc chơi, bạn sẽ không còn cay cú, tiếc nuối hay đau khổ mỗi khi cắn Stop-loss.",
+    reality: "Thị trường là hệ thống phức tạp, liên tục biến đổi (Complex Adaptive System). Không mô hình kỹ thuật hay thuật toán nào đúng 100%.",
+    zenMindset: "Mỗi lệnh chỉ là một phép thử xác suất (Probabilistic Game). Thắng và thua là hai mặt của cùng một cuộc chơi.",
+    actionKey: "Khi coi thua lỗ là phần đương nhiên của xác suất, bạn bớt cay cú và tiếc nuối mỗi lần chạm Stop-loss.",
   },
   {
     pali: "MINDFULNESS",
@@ -140,20 +129,20 @@ const ZEN_PRINCIPLES = [
     subtitle: "Hiện diện trong từng Nhịp thở của Lệnh",
     color: "blue",
     icon: ActivityIcon,
-    reality: "Trader nghiệp dư thường sống trong Quá khứ (\"Giá như mình cắt lỗ sớm hơn\") hoặc phóng chiếu vào Tương lai (\"Nến này mà chạm TP mình sẽ đổi xe\").",
-    zenMindset: "Chánh niệm yêu cầu bạn tập trung trọn vẹn vào Ngay lúc này (Here and Now).",
-    actionKey: "Quan sát thực tại: Lệnh đang chạy ra sao? Điểm rủi ro hiện tại là gì? Có đúng kế hoạch ban đầu không? Loại bỏ mọi ảo tưởng ngoài bản kế hoạch.",
+    reality: "Nhiều trader cứ kẹt ở lệnh cũ (\"Giá như mình cắt lỗ sớm hơn\") hoặc mơ xa (\"Nến này mà chạm TP mình sẽ đổi xe\").",
+    zenMindset: "Chánh niệm kéo bạn về đúng khoảnh khắc hiện tại (Here and Now).",
+    actionKey: "Nhìn thẳng vào lệnh đang mở: giá chạy ra sao, rủi ro ở đâu, còn đúng kế hoạch không. Bỏ qua mọi suy diễn ngoài biểu đồ.",
   },
   {
     pali: "EGOLESSNESS",
     vietnamese: "Buông Bỏ Cái Tôi",
     kanji: "無我",
-    subtitle: "Thị trường luôn đúng — Đừng tranh cãi",
+    subtitle: "Thị trường luôn đúng, đừng tranh cãi",
     color: "purple",
     icon: ShieldCheckIcon,
-    reality: "Cái tôi (Ego) khiến trader không chấp nhận mình sai, dẫn đến việc gồng lỗ vô tận, bình quân giá xuống (Martingale) hoặc giao dịch trả thù (Revenge Trading).",
-    zenMindset: "Cắt lỗ không phải là thất bại của bản thân — đó chỉ là Chi phí Kinh doanh (Cost of Doing Business).",
-    actionKey: "Khi buông bỏ cái tôi bảo thủ, bạn nhẹ nhàng cắt đứt lệnh thua theo đúng tỷ lệ định sẵn mà không hề tổn thương lòng tự trọng.",
+    reality: "Cái tôi (Ego) khiến trader không chịu nhận sai, dẫn đến gồng lỗ, bình quân giá xuống (Martingale) hoặc đánh trả thù (Revenge Trading).",
+    zenMindset: "Cắt lỗ không chứng minh bạn kém. Đó chỉ là chi phí kinh doanh (Cost of Doing Business).",
+    actionKey: "Bỏ được cái tôi bảo thủ, bạn cắt lệnh thua đúng mức định trước mà không thấy tự ái.",
   },
   {
     pali: "MU (EMPTINESS)",
@@ -162,31 +151,27 @@ const ZEN_PRINCIPLES = [
     subtitle: "Nhìn Thị trường như Nó vốn là",
     color: "amber",
     icon: EyeIcon,
-    reality: "Trader thường bóp méo biểu đồ qua lăng kính mong muốn cá nhân: \"Tôi đang cần tiền trả nợ tuần này nên cây nến này bắt buộc phải tăng mạnh\".",
-    zenMindset: "Hãy nhìn đồ thị bằng sự vô tư, trong trẻo, không định kiến: Xu hướng tăng là tăng, xu hướng giảm là giảm.",
-    actionKey: "Không ép thị trường phải chiều chuộng kỳ vọng của bạn. Nương theo dòng chảy tự nhiên như dòng nước chảy quanh tảng đá.",
+    reality: "Trader dễ bóp méo biểu đồ theo nhu cầu cá nhân: \"Tôi đang cần tiền trả nợ tuần này nên cây nến này bắt buộc phải tăng mạnh\".",
+    zenMindset: "Nhìn đồ thị không định kiến: xu hướng tăng là tăng, xu hướng giảm là giảm.",
+    actionKey: "Đừng bắt thị trường chạy theo mong muốn của bạn. Đi theo dòng giá hiện tại như nước chảy quanh đá.",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* Pre-market Zen Vows                                                */
-/* ------------------------------------------------------------------ */
 
 const ZEN_VOWS = [
   {
     id: 1,
-    title: "Chấp Nhận Rủi Ro Tuyệt Đối",
+    title: "Chấp nhận rủi ro trước khi vào lệnh",
     quote: "Tôi hoàn toàn chấp nhận số tiền có thể mất trước khi nhấn nút vào lệnh. Nếu chạm Stop-loss, đó là chi phí bảo hiểm cho hệ thống.",
   },
   {
     id: 2,
-    title: "Tư Duy Xác Suất Khách Quan",
+    title: "Tư duy xác suất khách quan",
     quote: "Thắng hay thua của một lệnh đơn lẻ không phản ánh năng lực của tôi. Nó chỉ là một kết quả ngẫu nhiên trong chuỗi hàng trăm lệnh.",
   },
   {
     id: 3,
-    title: "Kỷ Luật Là Phẩm Hạnh",
-    quote: "Tôi trung thành với kế hoạch giao dịch đã lập sẵn, tuyệt đối không hành động theo xung cảm nhất thời hay tiếng ồn của đám đông.",
+    title: "Kỷ luật theo kế hoạch",
+    quote: "Tôi bám sát kế hoạch giao dịch đã lập sẵn, không hành động theo xung cảm nhất thời hay tiếng ồn của đám đông.",
   },
 ];
 
@@ -194,7 +179,7 @@ const BOX_BREATHING_PHASES = [
   {
     key: "inhale",
     label: "Hít vào",
-    guide: "Nạp đầy oxy • Mở rộng lồng ngực",
+    guide: "Nạp đầy oxy, mở rộng lồng ngực",
     Icon: WindIcon,
     targetScale: 1.32,
     color: "text-success",
@@ -205,7 +190,7 @@ const BOX_BREATHING_PHASES = [
   {
     key: "holdIn",
     label: "Giữ hơi",
-    guide: "Nín thở • Giữ tâm tĩnh lặng",
+    guide: "Nín thở, giữ tâm tĩnh lặng",
     Icon: PauseIcon,
     targetScale: 1.32,
     color: "text-warning",
@@ -216,7 +201,7 @@ const BOX_BREATHING_PHASES = [
   {
     key: "exhale",
     label: "Thở ra",
-    guide: "Thả lỏng toàn thân • Xua tan áp lực",
+    guide: "Thả lỏng toàn thân, xua tan áp lực",
     Icon: ArrowDownIcon,
     targetScale: 1.0,
     color: "text-info",
@@ -227,7 +212,7 @@ const BOX_BREATHING_PHASES = [
   {
     key: "holdOut",
     label: "Tĩnh lặng",
-    guide: "Khoảng không nghỉ ngơi • Buông thư bình an",
+    guide: "Khoảng không nghỉ ngơi, buông thư bình an",
     Icon: CircleDotIcon,
     targetScale: 1.0,
     color: "text-primary",
@@ -295,32 +280,30 @@ export function ZenPsychologyArticle() {
       topicLabel="Tâm lý Zen"
       readTime="12 phút đọc"
     >
-        {/* Monograph Epigraph */}
         <ArticleEpigraph
           id="tong-quan"
           kicker="Triết lý Zen & Tâm lý Giao dịch"
-          icon={SparklesIcon}
+          icon={LeafIcon}
           themeColor="emerald"
           quote="Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm."
-          author="Zen Trading Desk · Tâm Bất Biến Giữa Dòng Đời Biến Động"
+          author="Zen Trading Desk, Tâm Bất Biến Giữa Dòng Đời Biến Động"
         />
 
-        {/* Section: Đấu Trường Tâm Trí */}
         <ArticleSection
           id="mo-dau"
           badge="Tâm lý học"
-          title="Thị Trường Tài Chính — Đấu Trường của Tâm Trí"
-          subtitle="Phân tích kỹ thuật chỉ chiếm 20% thành công; 80% còn lại nằm ở bản lĩnh tâm lý và quản trị rủi ro."
+          title="Thị trường tài chính: đấu trường của tâm trí"
+          subtitle="Phân tích kỹ thuật chiếm 20% kết quả; 80% còn lại nằm ở tâm lý và quản trị rủi ro."
           icon={BrainIcon}
         >
           <ArticleParagraph lead>
-            Trong thế giới giao dịch tài chính (Stock, Crypto, Forex, Commodities), hầu hết nhà đầu tư dành 80% thời gian để tìm kiếm &quot;chén thánh&quot; phân tích kỹ thuật hoặc mô hình dự báo vĩ mô. Tuy nhiên, thực tế khốc liệt đã chứng minh rằng: Phân tích kỹ thuật và kiến thức thị trường chỉ chiếm 20% thành công, 80% còn lại được quyết định bởi Quản trị Rủi ro và Tâm lý Giao dịch.
+            Khi giao dịch Stock, Crypto, Forex hay Hàng hóa, phần lớn trader dành 80% thời gian săn một chỉ báo thần kỳ hoặc mô hình dự báo vĩ mô. Nhưng thực tế cho thấy phân tích kỹ thuật chỉ chiếm khoảng 20% kết quả. Phần 80% còn lại do quản trị rủi ro và tâm lý giao dịch quyết định.
           </ArticleParagraph>
           <ArticleParagraph>
-            Thị trường tài chính là một tấm gương phản chiếu trần trụi nhất bản ngã con người: <strong>Lòng tham</strong>, <strong>sự sợ hãi</strong>, <strong>hy vọng ảo tưởng</strong> và <strong>sự tiếc nuối</strong>. Khi biểu đồ nến nhảy vọt hoặc cắm đầu rơi tự do, nhịp tim và cảm xúc của trader bị kéo theo trong một chuỗi phản ứng sinh hóa mất kiểm soát.
+            Biến động giá kéo theo đủ thứ cảm xúc quen thuộc: lòng tham, nỗi sợ, hy vọng hão và sự tiếc nuối. Lúc nến dựng cột hoặc rơi thẳng, tim bạn đập nhanh và tay rất dễ bấm lệnh trước khi kịp nghĩ lại.
           </ArticleParagraph>
           <ArticleParagraph>
-            Đó là lý do tại sao <strong>Triết lý Zen (Thiền tông)</strong> — vốn tập trung vào Chánh niệm (Mindfulness), sự Hiện diện (Presence), Buông bỏ cái tôi (Egolessness) và Chấp nhận vô thường (Anicca) — trở thành kim chỉ nam tối thượng cho những trader muốn thoát khỏi vòng xoáy cảm xúc để đạt tới trạng thái <strong>&quot;Giữ tâm bất biến giữa dòng đời biến động&quot;</strong>.
+            Triết lý Zen đặt trọng tâm vào chánh niệm (Mindfulness), hiện diện ở thời điểm hiện tại (Presence), buông cái tôi (Egolessness) và chấp nhận vô thường (Anicca). Bốn ý tưởng đó giúp trader thoát khỏi vòng xoáy cảm xúc để giữ đầu lạnh giữa lúc giá giật mạnh.
           </ArticleParagraph>
         </ArticleSection>
 
@@ -328,41 +311,40 @@ export function ZenPsychologyArticle() {
         <ArticleSection
           id="ty-le-80-20"
           badge="Tỷ lệ vàng thành công"
-          title="Quy Luật 80/20: Tâm Lý & Quản Trị Rủi Ro vs Phân Tích"
-          subtitle="Phương pháp kỹ thuật là điều kiện cần, nhưng kiểm soát cảm xúc và khối lượng mới là điều kiện đủ để sinh tồn."
+          title="Quy luật 80/20: tâm lý & quản trị rủi ro so với phân tích"
+          subtitle="Kỹ năng đọc biểu đồ giúp bạn tìm điểm vào, còn quản trị rủi ro và cảm xúc giúp tài khoản đi đường dài."
           icon={ScaleIcon}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <Card className="p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-500 dark:text-emerald-400">Cốt Lõi Quyết Định</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-500 dark:text-emerald-400">Phần Quyết Định</span>
                 <Badge variant="success" className="font-mono font-extrabold text-xs px-2.5 py-0.5">80%</Badge>
               </div>
-              <div className="text-base sm:text-lg font-bold text-foreground">Tâm Lý Giao Dịch &amp; Quản Trị Rủi Ro</div>
+              <div className="text-base sm:text-lg font-bold text-foreground">Tâm lý giao dịch &amp; Quản trị rủi ro</div>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Khả năng giữ kỷ luật cắt lỗ, kiềm chế lòng tham khi thắng lớn, không FOMO khi lỡ sóng và kiểm soát khối lượng lệnh (Position Sizing).
+                Giữ kỷ luật cắt lỗ, kìm lòng tham sau chuỗi thắng, đứng ngoài khi lỡ sóng và tính đúng khối lượng lệnh (Position Sizing).
               </p>
             </Card>
 
             <Card className="p-5 sm:p-6 gap-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-muted-foreground">Công Cụ Hỗ Trợ</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-muted-foreground">Công cụ hỗ trợ</span>
                 <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5 border-border-subtle">20%</Badge>
               </div>
-              <div className="text-base sm:text-lg font-bold text-foreground">Phân Tích Kỹ Thuật &amp; Vĩ Mô</div>
+              <div className="text-base sm:text-lg font-bold text-foreground">Phân tích kỹ thuật &amp; Vĩ mô</div>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Đọc biểu đồ, chỉ báo kỹ thuật, SMC/Price Action, cấu trúc thị trường và tin tức kinh tế. Là điều kiện cần, nhưng không phải điều kiện đủ để sinh tồn.
+                Đọc biểu đồ, SMC/Price Action, cấu trúc thị trường và tin tức kinh tế. Bạn cần kỹ năng này để lọc kèo, nhưng riêng nó không giúp tài khoản sống lâu.
               </p>
             </Card>
           </div>
         </ArticleSection>
 
-        {/* Trap 1: FOMO */}
         <ArticleSection
           id="bay-fomo"
           badge="Cạm bẫy tâm lý"
-          title="FOMO (Fear Of Missing Out) — Sự Dính Mắc Vào Tương Lai Giả Định"
-          subtitle="Khám phá cạm bẫy cảm xúc phổ biến nhất khiến 90% trader cá nhân đu đỉnh và cách hóa giải bằng trí tuệ tỉnh thức."
+          title="FOMO (Fear Of Missing Out): bám vào tương lai giả định"
+          subtitle="Cái bẫy phổ biến khiến 90% trader cá nhân mua đuổi trên đỉnh, và cách dừng tay đúng lúc."
           icon={FlameIcon}
         >
               <Card className="p-5 sm:p-6 border-rose-500/30 bg-gradient-to-br from-rose-500/5 via-card to-card gap-4">
@@ -375,7 +357,7 @@ export function ZenPsychologyArticle() {
                       <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
                         Hội chứng sợ bỏ lỡ cơ hội
                       </h3>
-                      <p className="text-xs sm:text-sm text-rose-500 font-mono mt-0.5 font-medium">Căn bệnh phổ biến nhất: Panic Buying &amp; Đu đỉnh</p>
+                      <p className="text-xs sm:text-sm text-rose-500 font-mono mt-0.5 font-medium">Mua đuổi &amp; đu đỉnh khi giá đã chạy xa</p>
                     </div>
                   </div>
                   <Badge variant="destructive" className="bg-rose-500/10 text-rose-500 border-rose-500/30 text-xs px-2.5 py-0.5">
@@ -387,10 +369,10 @@ export function ZenPsychologyArticle() {
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
                     <span className="font-bold text-rose-500 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <ZapIcon className="size-3.5 shrink-0" />
-                      <span>Bản chất tâm lý</span>
+                      <span>Vì sao bạn dính</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Xảy ra khi bạn thấy một tài sản tăng giá phi mã mà bạn không có vị thế. Cảm giác đau đớn vì bị bỏ lại phía sau kích hoạt bản năng nhảy vào mua đuổi bất chấp tỷ lệ rủi ro.
+                      Bạn thấy một mã tăng dựng đứng mà mình chưa kịp vào. Cảm giác sợ bị bỏ lại khiến bạn nhảy vào mua đuổi dù điểm dừng lỗ đã quá xa.
                     </p>
                   </div>
 
@@ -400,29 +382,28 @@ export function ZenPsychologyArticle() {
                       <span>Góc nhìn Zen</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      FOMO xuất phát từ <strong>sự dính mắc (Attachment)</strong> vào một tương lai chưa xảy ra — ảo tưởng rằng nếu không vào lệnh này, bạn sẽ mất đi cơ hội đổi đời. Zen dạy rằng: <em>Mọi cơ hội trên thị trường là vô tận, nhưng lòng tham của con người thì hữu hạn.</em>
+                      FOMO đến từ việc <strong>bám chặt vào một viễn cảnh chưa xảy ra</strong>. Bạn tự nghĩ nếu lỡ kèo này là mất cơ hội lớn. Trong khi đó, thị trường luôn còn sóng mới, chỉ có tiền vốn là có hạn.
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-2xs">
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <LeafIcon className="size-3.5 shrink-0" />
-                      <span>Phương pháp Chữa lành</span>
+                      <span>Cách xử lý</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Chấp nhận rằng việc bỏ lỡ một con sóng là điều hoàn toàn bình thường. Sự tiếc nuối là năng lượng tiêu cực hủy hoại lệnh tiếp theo. Hãy thở sâu và đợi nhịp hồi phục tiếp theo của hệ thống.
+                      Cho phép mình bỏ qua một con sóng. Tiếc nuối chỉ làm bạn dễ bấm bừa ở lệnh sau. Thở chậm lại và chờ nhịp hồi đúng setup.
                     </p>
                   </div>
                 </div>
               </Card>
         </ArticleSection>
 
-        {/* Trap 2: Herd Instinct */}
         <ArticleSection
           id="bay-bay-dan"
           badge="Cạm bẫy tâm lý"
-          title="Bản Năng Bầy Đàn (Herd Instinct) — Sự Ảo Tưởng Về An Toàn"
-          subtitle="Tiếng ồn đám đông, hiệu ứng lan truyền trên mạng xã hội và bẫy thanh khoản của Smart Money."
+          title="Bản năng bầy đàn (Herd Instinct): cảm giác an toàn giả"
+          subtitle="Tiếng ồn từ mạng xã hội, nhóm tín hiệu và cách đám đông biến thành thanh khoản cho Smart Money."
           icon={RadioIcon}
         >
               <Card className="p-5 sm:p-6 border-amber-500/30 bg-gradient-to-br from-amber-500/5 via-card to-card gap-4">
@@ -447,10 +428,10 @@ export function ZenPsychologyArticle() {
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
                     <span className="font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <ZapIcon className="size-3.5 shrink-0" />
-                      <span>Bản chất tâm lý</span>
+                      <span>Vì sao bạn dính</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Con người là loài sinh vật xã hội có thói quen bầy đàn. Khi thấy đám đông trên các diễn đàn, nhóm chat hô hào &quot;Múc tất tay!&quot;, não bộ tự động coi đó là tín hiệu an toàn và tắt đi sự nghi ngờ phản biện.
+                      Khi nhóm chat và diễn đàn đồng loạt hô mua mạnh, bạn thấy yên tâm hơn khi đi theo số đông và ngừng tự kiểm tra biểu đồ.
                     </p>
                   </div>
 
@@ -460,17 +441,17 @@ export function ZenPsychologyArticle() {
                       <span>Góc nhìn Zen</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Đám đông trong thị trường tài chính thường đại diện cho đám đông thua cuộc (90% trader cá nhân mất tiền). Zen đòi hỏi sự <strong>Độc lập và Tĩnh lặng (Solitude)</strong>. Để nhìn rõ chân tướng sự thật, bạn buộc phải bước ra ngoài tiếng ồn.
+                      Trên thị trường, số đông thường đứng ở phía thua lỗ (90% trader cá nhân mất tiền). Zen nhấn mạnh sự <strong>độc lập và tĩnh lặng</strong>: bạn phải rời khỏi tiếng ồn mới đọc rõ biểu đồ.
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-2xs">
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <LeafIcon className="size-3.5 shrink-0" />
-                      <span>Phương pháp Chữa lành</span>
+                      <span>Cách xử lý</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Đóng tất cả các nhóm tín hiệu và diễn đàn mạng xã hội khi đang phân tích biểu đồ. Lắng nghe tiếng nói tĩnh lặng, khách quan từ phương pháp và bộ quy tắc giao dịch của chính mình.
+                      Tắt hết nhóm tín hiệu và mạng xã hội khi đang phân tích. Chỉ tin vào bộ quy tắc giao dịch và cấu trúc giá trên màn hình của bạn.
                     </p>
                   </div>
                 </div>
@@ -481,8 +462,8 @@ export function ZenPsychologyArticle() {
         <ArticleSection
           id="bay-fud"
           badge="Cạm bẫy tâm lý"
-          title="FUD (Fear, Uncertainty, Doubt) & Hoảng Loạn Cắt Lỗ Đúng Đáy"
-          subtitle="Phản ứng sinh học 'Chiến hay Biến' khi tài khoản suy giảm và cách chuyển hóa kháng cự thành kỷ luật."
+          title="FUD (Fear, Uncertainty, Doubt) & bán tháo ngay đáy"
+          subtitle="Phản xạ sinh học khi tài khoản sụt giảm nhanh và cách giữ đúng kế hoạch cắt lỗ."
           icon={ShieldAlertIcon}
         >
               <Card className="p-5 sm:p-6 border-blue-500/30 bg-gradient-to-br from-blue-500/5 via-card to-card gap-4">
@@ -495,7 +476,7 @@ export function ZenPsychologyArticle() {
                       <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
                         Nỗi sợ hãi, bất định và nghi ngờ
                       </h3>
-                      <p className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-mono mt-0.5 font-medium">Phản ứng sinh học &apos;Chiến hay Biến&apos; khi tài khoản suy giảm</p>
+                      <p className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-mono mt-0.5 font-medium">Phản ứng sinh học khi tài khoản sụt giảm</p>
                     </div>
                   </div>
                   <Badge variant="outline" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 text-xs px-2.5 py-0.5">
@@ -507,10 +488,10 @@ export function ZenPsychologyArticle() {
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-card border border-border/60 shadow-2xs">
                     <span className="font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <ZapIcon className="size-3.5 shrink-0" />
-                      <span>Bản chất tâm lý</span>
+                      <span>Vì sao bạn dính</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Khi thị trường sụt giảm mạnh bất ngờ, nỗi sợ mất mát kích hoạt hạch hạnh nhân (Amygdala), sinh ra phản ứng &quot;Chiến hay Biến&quot; (Fight or Flight). Trader bán tháo trong hoảng loạn ngay tại vùng đáy kiệt quệ.
+                      Khi giá giảm bất ngờ, nỗi sợ mất tiền kích hoạt hạch hạnh nhân (Amygdala) và đẩy bạn vào phản xạ chiến hay chạy (Fight or Flight). Trader hoảng loạn đóng lệnh ngay vùng đáy.
                     </p>
                   </div>
 
@@ -520,17 +501,17 @@ export function ZenPsychologyArticle() {
                       <span>Góc nhìn Zen</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Nỗi sợ sinh ra do bạn <strong>chống lại Thực tại (Resistance)</strong>. Bạn muốn thị trường phải đi theo mong muốn chủ quan của bạn, trong khi bản chất thị trường chỉ đi theo con đường khách quan của nó.
+                      Nỗi sợ lớn lên khi bạn <strong>chống lại thực tế đang diễn ra</strong>. Bạn muốn giá quay lên, nhưng thị trường cứ đi theo dòng tiền lớn.
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/30 shadow-2xs">
                     <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider text-xs flex items-center gap-1.5">
                       <LeafIcon className="size-3.5 shrink-0" />
-                      <span>Phương pháp Chữa lành</span>
+                      <span>Cách xử lý</span>
                     </span>
                     <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
-                      Thay vì chống cự hoặc hoảng hốt trước cú giảm, hãy quan sát nó như một hiện tượng thiên nhiên — giống như cơn mưa rào hay một trận bão tuyết. Nếu vi phạm Stop-loss, chấp nhận cắt lỗ nhẹ nhàng theo đúng kế hoạch.
+                      Nhìn cú giảm như một cơn mưa to: không cần cãi nhau với nó. Nếu giá chạm đúng mức Stop-loss đã đặt, đóng lệnh gọn gàng theo kế hoạch.
                     </p>
                   </div>
                 </div>
@@ -607,11 +588,10 @@ export function ZenPsychologyArticle() {
             </div>
           </ArticleSection>
 
-          {/* Step 1: RAIN Matrix */}
           <ArticleSection
             id="ma-tran-rain"
             badge="Phương pháp Zen"
-            title="Ma Trận R.A.I.N — Xử Lý Cảm Xúc Cực Đoan Khi Giao Dịch"
+            title="Ma Trận R.A.I.N: Xử Lý Cảm Xúc Cực Đoan Khi Giao Dịch"
             subtitle="Khi cảm thấy FOMO mãnh liệt hoặc hoảng loạn muốn bán tháo ngoài kế hoạch, kích hoạt ngay quy trình 4 bước R.A.I.N."
             icon={TargetIcon}
           >
@@ -697,30 +677,30 @@ export function ZenPsychologyArticle() {
                 <Card className="p-5 gap-2 hover:border-emerald-500/40 transition-colors">
                   <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm sm:text-base">
                     <ShieldCheckIcon className="size-5" />
-                    1. Quy Tắc 1% Vàng
+                    1. Quy tắc 1%
                   </div>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Không bao giờ mạo hiểm quá <strong className="text-foreground">1% - 2%</strong> tổng tài khoản cho một lệnh đơn lẻ. Khi mức mất mát tối đa nằm trong giới hạn kiểm soát, tâm trí bạn tự khắc bình thản.
+                    Đừng rủi ro quá <strong className="text-foreground">1% - 2%</strong> tài khoản cho một lệnh. Khi khoản lỗ tối đa nằm trong mức chịu được, bạn sẽ giữ được bình tĩnh.
                   </p>
                 </Card>
 
                 <Card className="p-5 gap-2 hover:border-emerald-500/40 transition-colors">
                   <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm sm:text-base">
                     <TargetIcon className="size-5" />
-                    2. Cài SL/TP Tức Thì
+                    2. Cài SL/TP ngay khi khớp
                   </div>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Đặt Stop-loss và Take-profit <strong className="text-foreground">NGAY KHI</strong> lệnh vừa khớp. Trao quyền thực thi cho hệ thống máy tính thay vì phó thác cho tâm lý do dự của bản thân.
+                    Đặt Stop-loss và Take-profit <strong className="text-foreground">ngay khi</strong> lệnh vừa khớp. Để máy tự xử lý điểm thoát thay vì do dự nhìn nến giật.
                   </p>
                 </Card>
 
                 <Card className="p-5 gap-2 hover:border-emerald-500/40 transition-colors">
                   <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-sm sm:text-base">
                     <FlameIcon className="size-5" />
-                    3. Ngắt Cầu Dao (Circuit Breaker)
+                    3. Ngắt mạch sau chuỗi thua
                   </div>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Nếu thua liên tiếp <strong className="text-foreground">3 lệnh</strong> trong ngày, lập tức tắt máy tính và rời khỏi bàn giao dịch. Đó là quy tắc thép bảo vệ vốn trước bão cảm xúc Revenge Trading.
+                    Nếu thua liên tiếp <strong className="text-foreground">3 lệnh</strong> trong ngày, hãy tắt máy và rời khỏi bàn giao dịch để tránh đánh trả thù (Revenge Trading).
                   </p>
                 </Card>
               </div>
@@ -742,7 +722,7 @@ export function ZenPsychologyArticle() {
                     <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-center gap-1.5">
                       <WindIcon className="size-4" /> Box Breathing (4-4-4-4)
                     </div>
-                    <h4 className="text-sm sm:text-base font-bold text-foreground">Thanh Lọc Hơi Thở & Hạ Nhịp Tim</h4>
+                    <h4 className="text-sm sm:text-base font-bold text-foreground">Điều hòa nhịp thở trước phiên</h4>
                   </div>
 
                   {/* 4-Step Phase Pills (Box Breathing 4 cạnh) */}
@@ -753,14 +733,14 @@ export function ZenPsychologyArticle() {
                         <div
                           key={p.key}
                           className={cn(
-                            "rounded-lg p-1.5 text-center transition-all duration-300 border text-[10px] sm:text-xs",
+                            "rounded-lg p-1.5 text-center transition-all duration-300 border text-micro sm:text-xs",
                             isCurrent
                               ? cn(p.badgeClass, "font-bold shadow-xs scale-102")
                               : "bg-muted/40 text-muted-foreground border-border/40 opacity-70"
                           )}
                         >
                           <div className="font-mono leading-none truncate">{idx + 1}. {p.label}</div>
-                          <div className="text-[9px] opacity-80 mt-0.5 font-mono">
+                          <div className="text-micro opacity-80 mt-0.5 font-mono">
                             {isCurrent ? `${secondsLeft}s` : "4s"}
                           </div>
                         </div>
@@ -883,7 +863,7 @@ export function ZenPsychologyArticle() {
                         <p className="text-xs text-muted-foreground leading-relaxed">
                           {BOX_BREATHING_PHASES[breathPhaseIndex].guide}
                         </p>
-                        <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 mt-0.5 font-semibold">
+                        <span className="text-micro font-mono text-emerald-700 dark:text-emerald-400 mt-0.5 font-semibold">
                           Chu kỳ đã xong: {breathCycles}
                         </span>
                       </>
@@ -967,13 +947,13 @@ export function ZenPsychologyArticle() {
             <ArticleSection
               id="nhat-ky-chanh-niem"
               badge="Tổng kết & Nhật ký"
-              title="Nhật Ký Giao Dịch Chánh Niệm (Mindful Trading Journal)"
-              subtitle="Không chỉ ghi lại giá vào ra, nhật ký Zen Trader ghi chép trạng thái tâm trí và bài học tỉnh thức sau mỗi lệnh."
+              title="Nhật ký giao dịch chánh niệm (Mindful Trading Journal)"
+              subtitle="Ghi cả giá vào ra lẫn trạng thái tâm trí của bạn mỗi khi bấm lệnh."
               icon={ScrollTextIcon}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <ArticleParagraph className="flex-1 min-w-[260px]">
-                  Nhật ký của một Zen Trader không chỉ ghi lại giá vào, giá ra hay con số lời lỗ cơ học. Nó ghi lại sâu sắc <strong>Trạng thái Tâm trí</strong> và <strong>Bài học tỉnh thức</strong> của mỗi lệnh:
+                  Ngoài điểm vào, điểm ra và lãi lỗ, nhật ký này ghi thêm <strong>cảm xúc lúc vào lệnh</strong> và <strong>bài học rút ra</strong> sau khi đóng lệnh:
                 </ArticleParagraph>
 
                 <Button
@@ -1070,20 +1050,19 @@ export function ZenPsychologyArticle() {
               </Card>
             </ArticleSection>
 
-          {/* Section: Conclusion & Zen Affirmations */}
           <ArticleSection
             id="loi-ket"
             badge="Lời Kết"
-            title="Con Đường Của Một Zen Trader"
-            subtitle="Giao dịch tài chính là cuộc chiến duy nhất giữa bạn và chính bản thân bạn."
-            icon={SparklesIcon}
+            title="Đường đi của một Zen Trader"
+            subtitle="Đối thủ khó chịu nhất trong trading thường là phản ứng của chính bạn."
+            icon={HeartIcon}
           >
             <div className="space-y-3">
               <ArticleParagraph>
-                Giao dịch tài chính không phải là cuộc chiến giữa bạn với thị trường, với các Quỹ đầu tư định chế hay các con Cá mập bí ẩn. <strong>Giao dịch tài chính là cuộc chiến duy nhất giữa bạn và chính bản thân bạn.</strong>
+                Đối thủ lớn nhất khi giao dịch thường không nằm trên bảng giá hay ở các quỹ đầu tư lớn. Chính phản ứng của bạn lúc giá rung lắc mới quyết định tài khoản đi lên hay đi xuống.
               </ArticleParagraph>
               <ArticleParagraph>
-                Thị trường sẽ luôn biến động khôn lường, những con sóng rủi ro sẽ không bao giờ ngừng vỗ vào bờ. Nhưng một khi bạn đã tôi luyện được tâm thế Zen:
+                Thị trường sẽ luôn có những cú quét bất ngờ. Khi giữ được sự bình tĩnh theo tinh thần Zen:
               </ArticleParagraph>
             </div>
 
@@ -1108,8 +1087,8 @@ export function ZenPsychologyArticle() {
             </div>
 
             <ArticleQuote
-              quote="Khi tâm bạn bất biến, thị trường tự khắc trở nên rõ ràng. Chúc bạn luôn giữ vững sự tĩnh lặng và kỷ luật thép trên con đường chinh phục thị trường tài chính!"
-              context="Tâm Bất Biến Giữa Dòng Đời Biến Động · Zen Trading Desk"
+              quote="Khi tâm bạn bất biến, thị trường tự khắc trở nên rõ ràng. Chúc bạn luôn giữ vững sự tĩnh lặng và kỷ luật thép trên con đường phát triển kỹ năng giao dịch!"
+              context="Tâm Bất Biến Giữa Dòng Đời Biến Động (Zen Trading Desk)"
             />
           </ArticleSection>
 

@@ -75,7 +75,7 @@ describe("parseTimeframe", () => {
   });
 });
 
-// ── buildWatchlist drives emptyRow + sparkFromCloses via a stubbed Gate fetch ──
+// buildWatchlist drives emptyRow + sparkFromCloses via a stubbed Gate fetch
 function klineResponse(count: number) {
   const now = Math.floor(Date.now() / 1000);
   const list = Array.from({ length: count }, (_, i) => {

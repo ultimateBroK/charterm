@@ -64,10 +64,10 @@ const DRAWDOWN_FLOOR_DATA: AreaChartDatum[] = [
 ];
 
 const SERIES_LABELS: Record<string, string> = {
-  static10: "Static 10% (FTMO 2-Step · GFT 2-Step · The5ers HS)",
-  e8Locked6: "Dynamic 6% khóa vốn gốc (E8 One · E8 Signature)",
+  static10: "Static 10% (FTMO 2-Step, GFT 2-Step, The5ers HS)",
+  e8Locked6: "Dynamic 6% khóa vốn gốc (E8 One, E8 Signature)",
   ftmoInstant10: "Trailing Balance không reset (FTMO Instant 10%)",
-  blitzTrailing5: "Intraday Equity Trailing 5% (GFT Blitz · HERO)",
+  blitzTrailing5: "Intraday Equity Trailing 5% (GFT Blitz, HERO)",
 };
 
 export function PropFourWayDrawdownFloorChart() {
@@ -77,7 +77,7 @@ export function PropFourWayDrawdownFloorChart() {
       icon={ShieldAlertIcon}
       title="Mô phỏng 4 kiểu sàn tổng (Max Loss) trên tài khoản $100.000 qua 7 nhịp biến động"
       description="Cùng một quỹ đạo giao dịch từ $100K lên $111K rồi rút $9K, sàn Static đứng yên ở $90K trong khi Intraday Equity Trailing bóp chết lệnh hồi và FTMO Instant bóp nghẹt đệm rút tiền."
-      badge="4 KIỂU SÀN TỔNG · $100K"
+      badge="4 KIỂU SÀN TỔNG ($100K)"
       footer={
         <>
           <span>
@@ -116,7 +116,7 @@ export function PropFourWayDrawdownFloorChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.step} · ${d.note}`}
+          formatX={(d) => `${d.step}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

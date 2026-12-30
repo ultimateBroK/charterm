@@ -71,7 +71,10 @@ function readAnalysis(node: Element): Analysis | null {
   for (const row of bodyRows) {
     const values = readRow(row, "td");
     if (!values || values.length !== headers.length) return null;
-    const id = values[0].replace(/^[\u{1F534}\u{1F7E2}\u{26AA}]\uFE0F?\s*/u, "").toUpperCase();
+    const id = values[0]
+      .replace(/^[\u{1F534}\u{1F7E2}\u{26AA}]\uFE0F?\s*/u, "")
+      .replace(/^\[(BUY|SELL|WAIT)\]\s*/i, "$1")
+      .toUpperCase();
     const valid = plan ? /^(BUY|SELL|WAIT)$/.test(id) : /^(M|H|D|W|MN)\d+$/.test(id);
     if (!valid || seen.has(id)) return null;
     seen.add(id);
@@ -152,7 +155,7 @@ export function AnalysisTable({ node, children }: ExtraProps & { children: React
     <section data-slot="analysis-widget" data-kind={data.kind} aria-label={title}
       className="@container/widget my-3 overflow-hidden rounded-xl border border-border bg-card text-foreground [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 py-1 pl-3 pr-1">
-        <span className="text-xs font-medium">{title} · {data.rows.length}</span>
+        <span className="text-xs font-medium">{title} ({data.rows.length})</span>
         <Button type="button" size="sm" variant="ghost" className="h-9 gap-2 px-2 text-xs text-muted-foreground"
           onClick={() => setOriginal(!original)}>
           <Icon aria-hidden className="size-4" />
@@ -172,7 +175,7 @@ export function AnalysisActivity({ calls, children }: { calls: number; children:
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md px-1 text-xs hover:text-foreground focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
         <ChevronDownIcon aria-hidden className="size-4 -rotate-90 group-open/activity:rotate-0" />
         {locale === "vi" ? "Quá trình phân tích" : "Analysis activity"}
-        <span className="tabular-nums">· {calls} {locale === "vi" ? "lượt gọi công cụ" : "tool calls"}</span>
+        <span className="tabular-nums">({calls} {locale === "vi" ? "lượt gọi công cụ" : "tool calls"})</span>
       </summary>
       {children}
     </details>

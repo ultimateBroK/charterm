@@ -109,7 +109,7 @@ describe("indicator-params", () => {
   it("formats concise parameter summaries", () => {
     expect(formatIndicatorParamSummary("ema", DEFAULT_INDICATOR_PARAMS, true)).toBe("89");
     expect(formatIndicatorParamSummary("vwap", DEFAULT_INDICATOR_PARAMS, false)).toBe("D ±1.5σ");
-    expect(formatIndicatorParamSummary("pp", DEFAULT_INDICATOR_PARAMS, true)).toBe("Fib · Auto");
+    expect(formatIndicatorParamSummary("pp", DEFAULT_INDICATOR_PARAMS, true)).toBe("Fib Auto");
   });
 
   it("computes custom EMA period and respects showBands/color in buildCleanLines", () => {
@@ -332,6 +332,6 @@ describe("indicator-params", () => {
     expect(out.trend_signals.sensitivity).toBe(10);
     expect(out.trend_signals.atrLen).toBe(1);
     expect(out.trend_signals.enableBe).toBe(true);
-    expect(formatIndicatorParamSummary("trend_signals", out, true)).toBe("ST · 10.0x");
+    expect(formatIndicatorParamSummary("trend_signals", out, true)).toBe("ST 10.0x");
   });
 });

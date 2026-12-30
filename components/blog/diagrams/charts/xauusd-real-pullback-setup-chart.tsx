@@ -32,23 +32,23 @@ const DEC03_M15_CANDLES: RealCandle[] = [
   { label: "13:00", open: 3649.96, high: 3655.43, low: 3645.46, close: 3651.66, phase: "Nến gốc Bullish +OB (3645.46–3655.43)" },
   { label: "13:15", open: 3651.66, high: 3668.16, low: 3651.28, close: 3664.60, phase: "Displacement đẩy giá khỏi nền" },
   { label: "13:30", open: 3664.59, high: 3686.76, low: 3662.59, close: 3681.91, phase: "Cú phá giả vượt PDH 3679.84 (Dụ FOMO)" },
-  { label: "13:45", open: 3681.91, high: 3690.47, low: 3677.06, close: 3681.69, phase: "Chững tại 3690.47 — Người mua đuổi bị kẹt" },
-  { label: "14:00", open: 3681.69, high: 3689.68, low: 3666.99, close: 3668.43, phase: "Mở cửa London · Xả mạnh -22 USD" },
+  { label: "13:45", open: 3681.91, high: 3690.47, low: 3677.06, close: 3681.69, phase: "Chững tại 3690.47, người mua đuổi bị kẹt" },
+  { label: "14:00", open: 3681.69, high: 3689.68, low: 3666.99, close: 3668.43, phase: "Mở cửa London: xả mạnh -22 USD" },
   { label: "14:15", open: 3668.43, high: 3671.27, low: 3664.66, close: 3666.78, phase: "Giữ nhịp điều chỉnh" },
   { label: "14:30", open: 3666.78, high: 3668.60, low: 3661.60, close: 3663.18, phase: "Rút về sát VWAP ngày" },
   { label: "14:45", open: 3663.18, high: 3664.57, low: 3658.97, close: 3664.32, phase: "Thử cung quanh 3660" },
-  { label: "15:00", open: 3664.40, high: 3666.23, low: 3658.52, close: 3658.52, phase: "Đạp thủng nhẹ VWAP · Rũ SL nông" },
+  { label: "15:00", open: 3664.40, high: 3666.23, low: 3658.52, close: 3658.52, phase: "Đạp thủng nhẹ VWAP, rũ SL nông" },
   { label: "15:15", open: 3658.50, high: 3659.54, low: 3653.92, close: 3656.88, phase: "Chạm vùng Bullish +OB (3655.43)" },
-  { label: "15:30", open: 3656.80, high: 3657.24, low: 3647.82, close: 3655.96, phase: "Rũ xong (-42.65 USD từ đỉnh) · Chạm EMA 89 & 50% MT" },
+  { label: "15:30", open: 3656.80, high: 3657.24, low: 3647.82, close: 3655.96, phase: "Rũ xong (-42.65 USD từ đỉnh), chạm EMA 89 & 50% MT" },
   { label: "15:45", open: 3655.96, high: 3658.33, low: 3651.41, close: 3652.61, phase: "Kiểm tra lại đáy trong vùng +OB" },
-  { label: "16:00", open: 3652.59, high: 3658.57, low: 3652.44, close: 3658.55, phase: "Nến xác nhận đóng xanh · Entry BUY 3658.55" },
-  { label: "16:15", open: 3658.58, high: 3666.06, low: 3655.43, close: 3665.73, phase: "Chiếm lại VWAP (3660.96) · Xung lực tăng" },
+  { label: "16:00", open: 3652.59, high: 3658.57, low: 3652.44, close: 3658.55, phase: "Nến xác nhận đóng xanh, Entry BUY 3658.55" },
+  { label: "16:15", open: 3658.58, high: 3666.06, low: 3655.43, close: 3665.73, phase: "Chiếm lại VWAP (3660.96), xung lực tăng" },
   { label: "16:30", open: 3665.70, high: 3675.31, low: 3662.22, close: 3675.24, phase: "Tiến sát PDH 3679.84" },
   { label: "16:45", open: 3675.24, high: 3701.10, low: 3673.93, close: 3698.98, phase: "Chạm TP1 (3690.00) & phá thẳng qua PDH" },
-  { label: "17:00", open: 3699.00, high: 3724.63, low: 3697.83, close: 3715.14, phase: "Vượt Fib R2 (3704.49) · Dời SL về hòa vốn" },
+  { label: "17:00", open: 3699.00, high: 3724.63, low: 3697.83, close: 3715.14, phase: "Vượt Fib R2 (3704.49), dời SL về hòa vốn" },
   { label: "17:15", open: 3715.08, high: 3726.51, low: 3713.11, close: 3717.38, phase: "Tích lũy trên 3715" },
   { label: "17:30", open: 3717.38, high: 3727.70, low: 3715.90, close: 3723.49, phase: "Áp sát TP2 (3728.50)" },
-  { label: "17:45", open: 3723.49, high: 3740.40, low: 3722.86, close: 3735.54, phase: "Khớp TP2 (3728.50 · ~4,98R) · Dư âm tăng tiếp" },
+  { label: "17:45", open: 3723.49, high: 3740.40, low: 3722.86, close: 3735.54, phase: "Khớp TP2 (3728.50, ~4,98R), dư âm tăng tiếp" },
   { label: "18:00", open: 3735.54, high: 3743.81, low: 3727.36, close: 3741.45, phase: "Tiền phiên Mỹ mở rộng" },
   { label: "18:15", open: 3741.45, high: 3747.54, low: 3736.25, close: 3736.59, phase: "Chốt lời ngắn quanh 3747" },
   { label: "18:30", open: 3736.58, high: 3737.11, low: 3720.47, close: 3733.16, phase: "Nhịp lùi kiểm tra 3720" },
@@ -83,7 +83,7 @@ export function XauusdRealPullbackSetupChart() {
       <Frame.Header>
         <Frame.Title className="flex items-center gap-2 text-xs sm:text-sm font-mono font-semibold">
           <CandlestickIcon className="size-3.5 text-warning shrink-0" />
-          <span>Chart thực tế #1 · XAUUSD M15 ngày 03/12/2026 (12:30 → 19:45 VN) — Combo 1 · Thuận Sóng</span>
+          <span>Chart thực tế #1: XAUUSD M15 ngày 03/12/2026 (12:30 → 19:45 VN), Combo 1 Thuận Sóng</span>
         </Frame.Title>
         <Frame.Description className="text-micro font-mono">
           Chuyển đổi giữa Nến Trơn, Bẫy FOMO 13:30 và Template Combo 1 (EMA 89 + VWAP + Bullish +OB + Fib R1/R2) trên 30 cây nến thật
@@ -118,7 +118,7 @@ export function XauusdRealPullbackSetupChart() {
               className="font-mono"
             >
               <CrosshairIcon className="size-3 text-success" />
-              <span>Combo 1 · Thuận Sóng</span>
+              <span>Combo 1: Thuận Sóng</span>
             </Button>
           </ButtonGroup>
         </Frame.Action>
@@ -146,7 +146,7 @@ export function XauusdRealPullbackSetupChart() {
                   {activeBar.close.toFixed(2)}
                 </strong>
               </span>
-              <span className="text-muted-foreground">· {activeBar.phase}</span>
+              <span className="text-muted-foreground">({activeBar.phase})</span>
             </div>
           ) : (
             <span>Rê chuột hoặc chạm vào từng cây nến M15 thật ngày 03/12 để xem giá OHLC và diễn biến từng nhịp sóng.</span>
@@ -236,7 +236,7 @@ export function XauusdRealPullbackSetupChart() {
               y={3728.50}
               color="success"
               dashArray=""
-              label="TP2 (3728.50 · 4,98R)"
+              label="TP2 (3728.50, 4,98R)"
             />
           )}
           {template === "combo1" && (
@@ -274,11 +274,11 @@ export function XauusdRealPullbackSetupChart() {
         </div>
         <div className="p-2 rounded-lg bg-success/10 border border-success/25">
           <span className="text-success block">3. Điểm Entry &amp; SL</span>
-          <strong className="text-foreground">BUY 3658.55 · SL 3644.50 ($14,05)</strong>
+          <strong className="text-foreground">BUY 3658.55, SL 3644.50 ($14,05)</strong>
         </div>
         <div className="p-2 rounded-lg bg-primary/10 border border-primary/25">
           <span className="text-primary block">4. Kết quả thực tế</span>
-          <strong className="text-foreground">TP1 3690 (2,24R) · TP2 3728.5 (4,98R)</strong>
+          <strong className="text-foreground">TP1 3690 (2,24R), TP2 3728.5 (4,98R)</strong>
         </div>
       </Frame.Footer>
     </Frame>

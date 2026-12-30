@@ -272,8 +272,8 @@ export function SessionsPage({
         isOpen: !closed,
         isToday: index === todayIdx,
         label: closed
-          ? `${label} · ${closed}`
-          : `${label} · ${isVi ? "mở cửa" : "open"}`,
+          ? `${label}: ${closed}`
+          : `${label}: ${isVi ? "mở cửa" : "open"}`,
       };
     });
   }, [now, locale, focusSymbol, isVi]);
@@ -310,8 +310,8 @@ export function SessionsPage({
         pct,
         mins: rem,
         label: isVi
-          ? `Overlap · Còn ${formatDuration(rem)}`
-          : `Overlap · ${formatDuration(rem)} left`,
+          ? `Overlap: Còn ${formatDuration(rem)}`
+          : `Overlap: ${formatDuration(rem)} left`,
       };
     }
     const minsLeft =
@@ -343,8 +343,8 @@ export function SessionsPage({
     );
     if (!kz) {
       return isVi
-        ? "Ngoài Killzone · Theo dõi biên độ và thanh khoản"
-        : "Outside Killzone · Watch the range and liquidity";
+        ? "Ngoài Killzone: theo dõi biên độ và thanh khoản"
+        : "Outside Killzone: watch the range and liquidity";
     }
     switch (kz.id) {
       case "london_kz":
@@ -579,7 +579,7 @@ export function SessionsPage({
                             label={overlapStatus.label}
                           />
                           <Micro.Label>
-                            {overlapStatus.isActive ? (isVi ? "Giao phiên ·" : "Overlap ·") : isVi ? "LDN–NY sau" : "LDN–NY in"}
+                            {overlapStatus.isActive ? (isVi ? "Giao phiên:" : "Overlap:") : isVi ? "LDN–NY sau" : "LDN–NY in"}
                           </Micro.Label>
                           <Micro.Mono className={overlapStatus.isActive ? "text-primary" : undefined}>
                             <DurationFlow totalMinutes={overlapStatus.mins} locale={isVi ? "vi" : "en"} />

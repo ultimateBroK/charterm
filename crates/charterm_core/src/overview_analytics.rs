@@ -619,10 +619,10 @@ pub fn calculate_overview_packed(
 
     // Sessions (0=london, 1=newYork, 2=asia, 3=outside)
     let session_defs = [
-        ("London", "7 AM – 1 PM UTC", "14:00 – 20:00 (UTC+7)", "🇬🇧"),
-        ("New York", "1 PM – 10 PM UTC", "20:00 – 05:00 (UTC+7)", "🇺🇸"),
-        ("Asia", "12 AM – 6 AM UTC", "07:00 – 13:00 (UTC+7)", "🇯🇵"),
-        ("Outside", "Other", "Khác", "🌐"),
+        ("London", "7 AM – 1 PM UTC", "14:00 – 20:00 (UTC+7)", ""),
+        ("New York", "1 PM – 10 PM UTC", "20:00 – 05:00 (UTC+7)", ""),
+        ("Asia", "12 AM – 6 AM UTC", "07:00 – 13:00 (UTC+7)", ""),
+        ("Outside", "Other", "Khác", ""),
     ];
     let mut s_pnl = [0.0f64; 4];
     let mut s_gp = [0.0f64; 4];
@@ -866,8 +866,6 @@ pub fn calculate_overview_packed(
     ];
     let mut r_cnt = [0usize; 7];
     let mut r_pnl = [0.0f64; 7];
-    let mut above_2r_count = 0usize;
-    let mut below_minus_1r_count = 0usize;
     for t in &ordered {
         let r = if !estimated_from_avg_loss && t.sl > 0.0 && (t.open_price - t.sl).abs() > 1e-9 {
             let dist = (t.open_price - t.sl).abs();
@@ -882,8 +880,6 @@ pub fn calculate_overview_packed(
         } else {
             0.0
         };
-        if r >= 2.0 { above_2r_count += 1; }
-        if r < -1.1 { below_minus_1r_count += 1; }
         let idx = if r < -2.0 {
             Some(0)
         } else if r < -1.0 {
@@ -904,6 +900,9 @@ pub fn calculate_overview_packed(
             r_pnl[k] = round2(r_pnl[k] + t.pnl);
         }
     }
+    // Derive the summary from the same bins as the chart (< -1R and >= 2R).
+    let below_minus_1r_count = r_cnt[0] + r_cnt[1];
+    let above_2r_count = r_cnt[6];
     let r_buckets = (0..7)
         .map(|k| OvRBucket {
             bucket: r_defs[k].0,

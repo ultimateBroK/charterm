@@ -86,7 +86,7 @@ export function fullAnalysisBody(data: FullAnalysis, isVi: boolean) {
     <div className="min-w-0 space-y-2">
       {missing.length > 0 && (
         <p className="text-xs text-warn [overflow-wrap:anywhere]">
-          {isVi ? "Thiếu dữ liệu" : "Unavailable"} · {missing.join(" · ")}
+          {isVi ? "Thiếu dữ liệu" : "Unavailable"}: {missing.join(", ")}
         </p>
       )}
       {sections.length <= 1 ? first?.body : (

@@ -5,7 +5,7 @@
  *
  * 1. pa_sr (Default): Vùng Giá Phản Ứng (ATR S/R Zones)
  * 2. pivot_range: Pivot & Biên Độ (Fibonacci Pivots + Anchored VWAP ±1.5σ)
- * 3. smc_core: Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones)
+ * 3. smc_core: Cấu Trúc & Vùng Giá (Break/Shift + EQ 50% + Supply/Demand & Imbalance + Session Windows)
  * 4. price_structure: Chuyên Cấu Trúc Giá (BOS/CHoCH + EQ 50% + HTF PDH/PDL/PWH/PWL + MTF Matrix)
  * 5. xau_session_edge: Chuyên Vàng XAUUSD (S/R Flip + HTF + Liquidity Sweeps + Asia Q25/Q75 KZ)
  * 6. orb_fvg: NY ORB(30m) + FVG Orderflow (pure ORB + FVG without S/R)
@@ -109,7 +109,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     pp: true,
     vwap: true,
   },
-  /** 3. Chuyên SMC (BOS/CHoCH/MSS + EQ 50% + Fresh OB/BB/FVG + BSL/SSL Sweeps + Killzones) */
+  /** 3. Cấu Trúc & Vùng Giá (Break/Shift + EQ 50% + Supply/Demand & Imbalance + Session Windows) */
   smc_core: {
     ...allOff(),
     structure: true,
@@ -170,26 +170,26 @@ export const INDICATOR_PRESETS_META: Record<
     labelEn: "Reaction Zones (S/R)",
     shortLabelVi: "Vùng Phản Ứng",
     shortLabelEn: "Reaction S/R",
-    descVi: "Vùng Hỗ trợ/Kháng cự ATR (★ ưu tiên đa chạm phản ứng cao)",
-    descEn: "ATR Support/Resistance reaction bands (★ high-reaction confluent zones)",
+    descVi: "Vùng Hỗ trợ/Kháng cự ATR (ưu tiên đa chạm phản ứng cao)",
+    descEn: "ATR Support/Resistance reaction bands (high-reaction confluent zones)",
   },
   pivot_range: {
     icon: "Waves",
     labelVi: "Pivot & Biên Độ",
     labelEn: "Pivot & Mean-Reversion",
-    shortLabelVi: "Pivot · VWAP",
-    shortLabelEn: "Pivot · VWAP",
+    shortLabelVi: "Pivot / VWAP",
+    shortLabelEn: "Pivot / VWAP",
     descVi: "Điểm xoay Fibonacci (P, R1–R3, S1–S3) + VWAP ±1,5σ cho ngày đi ngang",
     descEn: "Fibonacci Pivots (P, R1–R3, S1–S3) + VWAP ±1.5σ for range mean-reversion",
   },
   smc_core: {
     icon: "Boxes",
-    labelVi: "Chuyên SMC",
-    labelEn: "SMC Core",
-    shortLabelVi: "Chuyên SMC",
-    shortLabelEn: "SMC Core",
-    descVi: "Bộ lõi Smart Money: BOS/MSS + EQ 50% + OB/FVG tươi + Quét BSL/SSL + Killzones",
-    descEn: "Pure SMC suite: BOS/MSS + EQ 50% + fresh OB/FVG + BSL/SSL sweeps + Killzone boxes",
+    labelVi: "Cấu Trúc & Vùng Giá",
+    labelEn: "Structure & Zones",
+    shortLabelVi: "Cấu Trúc",
+    shortLabelEn: "Structure",
+    descVi: "Phá vỡ cấu trúc + EQ 50% + Vùng cung/cầu & mất cân bằng + Khung giờ phiên",
+    descEn: "Market structure breaks + EQ 50% + fresh supply/demand & imbalance zones + session windows",
   },
   price_structure: {
     icon: "GitFork",
@@ -207,19 +207,19 @@ export const INDICATOR_PRESETS_META: Record<
     shortLabelVi: "Chuyên Vàng",
     shortLabelEn: "Gold Edge",
     descVi: "Tối ưu cho Vàng từ nghiên cứu định lượng: S/R Flip + HTF + Quét phiên Á (Q25/Q75)",
-    descEn: "Research-backed Gold setup: S/R Flip + HTF + Judas Sweeps + Asia Q25/Q75 Killzones",
+    descEn: "Research-backed Gold setup: S/R Flip + HTF + Failed-Break Sweeps + Asia Q25/Q75 Sessions",
   },
   orb_fvg: {
     icon: "Target",
     labelVi: "ORB + FVG",
     labelEn: "ORB + FVG",
-    shortLabelVi: "ORB · FVG",
-    shortLabelEn: "ORB · FVG",
+    shortLabelVi: "ORB FVG",
+    shortLabelEn: "ORB FVG",
     descVi: "Chiến thuật NY ORB(30m) + FVG Orderflow thuần túy & bảng thống kê kết quả",
     descEn: "Pure NY ORB(30m) + FVG Orderflow strategy & live causal stats HUD",
   },
   clean: {
-    icon: "Sparkles",
+    icon: "CircleSlash",
     labelVi: "Nến Trơn",
     labelEn: "Clean Chart",
     shortLabelVi: "Nến Trơn",
@@ -251,8 +251,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "reaction_structure",
     labelVi: "Vùng Hỗ Trợ / Kháng Cự (ATR S/R)",
     labelEn: "Support & Resistance Zones (ATR)",
-    descVi: "Mọi vùng Hỗ trợ/Kháng cự ATR trong tầm giá chạm; gắn ★ cho vùng đa chạm/hợp lưu phản ứng cao",
-    descEn: "All reachable ATR Support/Resistance bands; ★ highlights high-reaction confluent zones",
+    descVi: "Mọi vùng Hỗ trợ/Kháng cự ATR trong tầm giá chạm; ưu tiên vùng đa chạm/hợp lưu phản ứng cao",
+    descEn: "All reachable ATR Support/Resistance bands; prioritizes high-reaction confluent zones",
     color: "#14B8A6",
   },
   htf: {
@@ -260,8 +260,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "reaction_structure",
     labelVi: "HTF Key Levels",
     labelEn: "HTF Key Levels",
-    descVi: "PDH/PDL · 2D · PWH/PWL",
-    descEn: "PDH/PDL · 2D · PWH/PWL",
+    descVi: "PDH/PDL, 2D, PWH/PWL",
+    descEn: "PDH/PDL, 2D, PWH/PWL",
     color: "#F59E0B",
   },
   structure: {
@@ -276,9 +276,9 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   ob: {
     key: "ob",
     group: "reaction_structure",
-    labelVi: "Khối Lệnh SMC",
-    labelEn: "SMC Order Blocks",
-    descVi: "OB · Breaker · FVG tươi",
+    labelVi: "Vùng Cung/Cầu",
+    labelEn: "Supply/Demand Zones",
+    descVi: "OB, Breaker, FVG tươi",
     descEn: "Order Blocks, Breakers & FVG",
     color: "#10B981",
   },
@@ -294,10 +294,10 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
   kz: {
     key: "kz",
     group: "reaction_structure",
-    labelVi: "Phiên ICT Killzones",
-    labelEn: "ICT Killzone Sessions",
-    descVi: "Á Q25/Q75 · London · NY",
-    descEn: "Asia Q25/Q75 · London · NY",
+    labelVi: "Khung Giờ Phiên",
+    labelEn: "Session Windows",
+    descVi: "Á Q25/Q75, London, NY",
+    descEn: "Asia Q25/Q75, London, NY",
     color: "#A855F7",
   },
   orb_fvg: {
@@ -314,8 +314,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "reaction_structure",
     labelVi: "Điểm Xoay Pivot Fibonacci",
     labelEn: "Fibonacci Pivot Points",
-    descVi: "P · R1–R3 · S1–S3 theo phiên",
-    descEn: "P · R1–R3 · S1–S3 multi-TF levels",
+    descVi: "P, R1–R3, S1–S3 theo phiên",
+    descEn: "P, R1–R3, S1–S3 multi-TF levels",
     color: "#FB8C00",
   },
   vwap: {
@@ -359,8 +359,8 @@ export const INDICATOR_META: Record<IndicatorKey, IndicatorItemMeta> = {
     group: "signal_engine",
     labelVi: "Trend Signals Pro",
     labelEn: "Trend Signals Pro",
-    descVi: "Tín hiệu Buy/Sell · Entry/SL/TP1–TP3 · Độ uy tín & Win Rate",
-    descEn: "Buy/Sell signals · Entry/SL/TP1–TP3 · Credibility & Win Rate",
+    descVi: "Tín hiệu Buy/Sell, Entry/SL/TP1–TP3, Độ uy tín & Win Rate",
+    descEn: "Buy/Sell signals, Entry/SL/TP1–TP3, Credibility & Win Rate",
     color: "#00BCD4",
   },
 };

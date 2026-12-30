@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  SparklesIcon,
+  CompassIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   ScaleIcon,
@@ -42,7 +42,7 @@ import { Table } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "mo-dau-ngu-ngon", label: "Cái bóng của người khổng lồ", icon: SparklesIcon, cat: "Dẫn nhập" },
+  { id: "mo-dau-ngu-ngon", label: "Cái bóng của người khổng lồ", icon: CompassIcon, cat: "Dẫn nhập" },
   { id: "so-sanh-kiem-duyet", label: "Vạn Lý Hỏa Thành vs. Bức Tường Tre", icon: ShieldAlertIcon, cat: "Kỹ thuật kiểm duyệt" },
   { id: "vung-cam-va-phap-ly", label: "Chiếc lồng vô hình & Điều 331", icon: ScaleIcon, cat: "Chế tài & Chilling effect" },
   { id: "ngu-ngon-trai-suc-vat", label: "Chiếu rọi từ Trại Súc Vật", icon: BookOpenIcon, cat: "Ẩn dụ Orwell" },
@@ -118,7 +118,7 @@ const ORWELL_FIGURES = [
     role: "Quần chúng lao động cần cù nhưng thiếu phản biện",
     bookQuote: "Tôi sẽ làm việc chăm chỉ hơn! Đồng chí Napoleon luôn luôn đúng!",
     realityAnalogy:
-      "Tầng lớp dân sự chỉ biết cắm đầu mưu sinh, tin tưởng tuyệt đối vào lời hứa của lãnh đạo, cho đến ngày gặp phải bất công cá nhân (đền bù đất đai, tai nạn công lý) thì mới vỡ lẽ không có tòa án độc lập nào bảo vệ mình.",
+      "Tầng lớp dân sự chỉ biết cắm đầu mưu sinh, tin hết mực vào lời hứa của lãnh đạo, cho đến ngày gặp phải bất công cá nhân (đền bù đất đai, tai nạn công lý) thì mới vỡ lẽ không có tòa án độc lập nào bảo vệ mình.",
     color: "indigo",
   },
   {
@@ -156,14 +156,11 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
 
   return (
     <BlogArticleShell sections={SECTIONS} themeColor="red" readTime="25 phút đọc">
-      {/* ============================================================ */}
-      {/* SECTION 1: CÁI BÓNG CỦA NGƯỜI KHỔNG LỒ                        */}
-      {/* ============================================================ */}
       <ArticleSection
         id="mo-dau-ngu-ngon"
-        title="Cái Bóng Của Người Khổng Lồ: Nhãn Dán 'Trung Quốc Thu Nhỏ' Đến Từ Đâu?"
-        subtitle="Bối cảnh định kiến địa chính trị và câu hỏi cốt lõi về ranh giới giữa sao chép thể chế và biến thể địa phương."
-        icon={SparklesIcon}
+        title="Cái bóng của người khổng lồ: Nhãn dán 'Trung Quốc thu nhỏ' đến từ đâu?"
+        subtitle="Bối cảnh định kiến địa chính trị và câu hỏi chính về ranh giới giữa sao chép thể chế và biến thể địa phương."
+        icon={CompassIcon}
       >
         <ArticleCard variant="red">
           <div className="space-y-1 mb-2">
@@ -178,38 +175,35 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
           <ArticleParagraph>
             Trong mắt nhiều nhà quan sát quốc tế và giới phân tích chính trị độc lập, Việt Nam thường bị gắn với cụm từ không mấy dễ chịu: 
             <strong> “Một Trung Quốc thu nhỏ” (Miniature China)</strong>. Người ta nhìn thấy hai quốc gia cùng chia sẻ đường biên giới dài dằng dặc, 
-            cùng vận hành dưới sự lãnh đạo tuyệt đối của Đảng Cộng sản, cùng theo đuổi mô hình <em>“kinh tế thị trường định hướng xã hội chủ nghĩa”</em>, 
+            cùng vận hành dưới sự lãnh đạo duy nhất của Đảng Cộng sản, cùng theo đuổi mô hình <em>“kinh tế thị trường định hướng xã hội chủ nghĩa”</em>, 
             và cùng đặt sự ổn định của chế độ lên trên mọi giá trị dân chủ tự do phổ quát.
           </ArticleParagraph>
 
           <ArticleParagraph>
-            Tuy nhiên, nếu chỉ dừng lại ở sự quy chụp đơn giản đó, người ta sẽ bỏ lỡ những biến thiên tinh vi và phức tạp bậc nhất của không gian quyền lực Đông Nam Á: 
+            Nhưng gọi như vậy thì quá gọn, và bỏ qua nhiều khác biệt đáng kể trong cách hai nước cai trị ở Đông Nam Á. 
             <strong> Liệu Việt Nam có thực sự là một bản sao photocopy của Bắc Kinh?</strong> Khi nói về kiểm duyệt thông tin, kiểm soát tư tưởng và tự do ngôn luận, 
-            Việt Nam đang đi theo lộ trình của Trung Quốc hay đang tự sáng tạo ra một cơ chế cai trị riêng biệt?
+            Việt Nam đang đi theo lộ trình của Trung Quốc hay đang tự dựng một cơ chế cai trị riêng?
           </ArticleParagraph>
 
           <ArticleQuote
             quote="Một người có thể bắt chước cái áo của người khổng lồ, nhưng không thể bước đi bằng đôi chân của người khổng lồ nếu đôi giày của anh ta vốn dĩ được gia công cho một thị trường khác."
-            context="Nhận định về bản chất du nhập thể chế"
+            context="Ghi chú về cách du nhập thể chế"
             onCopy={() => handleCopy("Một người có thể bắt chước cái áo của người khổng lồ, nhưng không thể bước đi bằng đôi chân của người khổng lồ nếu đôi giày của anh ta vốn dĩ được gia công cho một thị trường khác.", "intro-quote")}
             copied={copiedQuote === "intro-quote"}
           />
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 2: SO SÁNH CƠ CHẾ KIỂM DUYỆT                          */}
-      {/* ============================================================ */}
       <ArticleSection
         id="so-sanh-kiem-duyet"
         title="Vạn Lý Hỏa Thành (Great Firewall) vs. Bức Tường Tre (Bamboo Firewall)"
-        subtitle="So sánh hạ tầng kỹ thuật kiểm duyệt mạng: từ chặn tuyệt đối theo mô hình Trung Quốc sang cơ chế mềm dẻo nhưng răn đe của Việt Nam."
+        subtitle="So sánh hạ tầng kỹ thuật kiểm duyệt mạng: từ chặn kín theo mô hình Trung Quốc sang cơ chế mềm dẻo nhưng răn đe của Việt Nam."
         icon={ShieldAlertIcon}
       >
         <ArticleCard variant="default">
           <ArticleParagraph>
             Sự khác biệt lớn nhất giữa hai quốc gia nằm ở <strong>học thuyết kiểm soát không gian mạng</strong>. 
-            Trong khi Trung Quốc chọn giải pháp <em>cô lập toàn diện</em>, Việt Nam lại chọn chiến lược <em>sống chung, gây sức ép và kiểm duyệt chọn lọc</em>.
+            Trong khi Trung Quốc chọn giải pháp <em>cô lập kín</em>, Việt Nam lại chọn chiến lược <em>sống chung, gây sức ép và kiểm duyệt chọn lọc</em>.
           </ArticleParagraph>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
@@ -221,8 +215,8 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
                 <span className="text-xs font-bold text-foreground">Vạn Lý Hỏa Thành (GFW)</span>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                <strong>Độc quyền tuyệt đối:</strong> Chặn triệt để Facebook, Google, YouTube, Instagram, X. Xây dựng "khu vườn đóng kín" với WeChat, Weibo, Douyin. 
-                Dữ liệu và thuật toán nằm gọn trong bàn tay cơ quan an ninh mạng Trung ương.
+                Chặn thẳng Facebook, Google, YouTube, Instagram, X để dựng một khu vườn đóng kín gồm WeChat, Weibo, Douyin. 
+                Dữ liệu và thuật toán nằm gọn trong tay cơ quan an ninh mạng trung ương.
               </p>
             </div>
 
@@ -234,8 +228,8 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
                 <span className="text-xs font-bold text-foreground">Bức Tường Tre (Bamboo Firewall)</span>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                <strong>Sống chung & Dùng đòn bẩy:</strong> Không chặn các nền tảng phương Tây vì chi phí kinh tế và phản ứng xã hội quá lớn. 
-                Thay vào đó, dùng đòn bẩy pháp lý (Nghị định 147, Luật An ninh mạng) buộc Big Tech phải cúi đầu gỡ bỏ nội dung trong 24 giờ.
+                Không chặn các nền tảng phương Tây vì chi phí kinh tế và phản ứng xã hội quá lớn. 
+                Hà Nội dùng đòn bẩy pháp lý (Nghị định 147, Luật An ninh mạng) ép Big Tech gỡ bỏ nội dung trong 24 giờ.
               </p>
             </div>
           </div>
@@ -270,17 +264,14 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
             </Card>
           </div>
 
-          <ArticleCallout variant="warning" title="Điểm cốt lõi: Tại sao Việt Nam không làm giống hệt Trung Quốc?">
+          <ArticleCallout variant="warning" title="Vì sao Việt Nam không làm giống hệt Trung Quốc?">
             Việt Nam <strong>không có một thị trường 1,4 tỷ dân</strong> đủ lớn để nuôi sống các tập đoàn công nghệ nội địa thay thế Facebook hay YouTube. 
             Nếu dựng tường lửa đóng kín như Trung Quốc, các doanh nghiệp thương mại điện tử, xuất khẩu và giới trẻ Việt Nam sẽ bị tê liệt, 
-            kéo theo nguy cơ sụp đổ tăng trưởng kinh tế — vốn là trụ cột chính danh duy nhất còn lại của thể chế.
+            kéo theo nguy cơ sụp đổ tăng trưởng kinh tế, vốn là trụ cột chính danh duy nhất còn lại của thể chế.
           </ArticleCallout>
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 3: VÙNG CẤM & ĐIỀU 331                                */}
-      {/* ============================================================ */}
       <ArticleSection
         id="vung-cam-va-phap-ly"
         title="Chiếc Lồng Vô Hình: Điều 331, Điều 117 & Hiệu Ứng Gây Tê Liệt (Chilling Effect)"
@@ -316,10 +307,8 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
           </div>
 
           <ArticleParagraph>
-            Mục đích tối thượng của hai điều luật này không phải là tống giam toàn bộ 100 triệu dân. 
-            Mục đích của nó là tạo ra một <strong>hiệu ứng gây tê liệt (chilling effect)</strong>: 
-            Khi một vài người bị bắt và lãnh án nặng, hàng chục triệu người còn lại sẽ tự động kích hoạt bộ lọc 
-            <em> “tự kiểm duyệt” (self-censorship)</em> trong đầu trước khi bấm nút đăng status.
+            Hai điều luật này không nhằm tống giam cả 100 triệu dân. Chúng tạo ra <strong>hiệu ứng gây tê liệt (chilling effect)</strong>. 
+            Vài người bị bắt và lãnh án nặng đủ khiến hàng chục triệu người còn lại tự kích hoạt bộ lọc <em>tự kiểm duyệt (self-censorship)</em> trong đầu trước khi bấm đăng status.
           </ArticleParagraph>
 
           <ArticleQuote
@@ -331,19 +320,16 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 4: ẨN DỤ TRẠI SÚC VẬT                                 */}
-      {/* ============================================================ */}
       <ArticleSection
         id="ngu-ngon-trai-suc-vat"
-        title="Chiếu Rọi Từ 'Trại Súc Vật': Ba Mảnh Ghép Của Cỗ Máy Toàn Trị"
+        title="Chiếu rọi từ 'Trại Súc Vật': Bốn mảnh ghép của cỗ máy toàn trị"
         subtitle="Đối chiếu ngôn ngữ tuyên truyền, thao túng ký ức và bộ máy dư luận với ngụ ngôn chính trị kinh điển của George Orwell."
         icon={BookOpenIcon}
       >
         <ArticleCard variant="amber">
           <ArticleParagraph>
-            Xuất bản năm 1945, kiệt tác ngụ ngôn chính trị <em>Animal Farm</em> (Trại súc vật) của George Orwell chưa bao giờ mất đi tính thời sự. 
-            Khi nhìn vào đời sống mạng xã hội và truyền thông Việt Nam hiện nay, bốn hình tượng trung tâm trong trang trại Manor hiện lên chân thực đến rợn người:
+            Xuất bản năm 1945, cuốn ngụ ngôn chính trị <em>Animal Farm</em> (Trại súc vật) của George Orwell vẫn rất sát thời sự. 
+            Đặt cạnh đời sống mạng xã hội và truyền thông Việt Nam hôm nay, bốn hình tượng trung tâm của trang trại Manor hiện ra rất rõ:
           </ArticleParagraph>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
@@ -354,11 +340,11 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-xs sm:text-sm font-bold text-foreground">{item.character}</h4>
-                  <Badge variant="secondary" className="text-[10px] font-mono">
+                  <Badge variant="secondary" className="text-micro font-mono">
                     {item.role}
                   </Badge>
                 </div>
-                <div className="p-2.5 rounded-lg bg-muted/40 font-sans italic text-xs text-foreground/90 border-l-2 border-primary">
+                <div className="p-2.5 rounded-lg bg-muted/40 font-sans italic text-xs text-foreground/90 border border-border/60">
                   “{item.bookQuote}”
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
@@ -377,9 +363,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 5: BẢN SAO HAY LỐI ĐI RIÊNG?                           */}
-      {/* ============================================================ */}
       <ArticleSection
         id="goc-nhin-da-chieu"
         title="Việt Nam Có Thực Sự Là 'Bản Sao Hoàn Chỉnh' Của Trung Quốc?"
@@ -388,8 +371,7 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
       >
         <ArticleCard variant="default">
           <ArticleParagraph>
-            Để có cái nhìn công bằng và khách quan, chúng ta phải thừa nhận: 
-            <strong> Việt Nam không thể và sẽ không bao giờ trở thành một bản sao 100% của Trung Quốc</strong>, bởi ba rào cản mang tính bản chất:
+            Nói cho công bằng, <strong>Việt Nam không thể và sẽ không bao giờ thành bản sao 100% của Trung Quốc</strong>, bởi ba rào cản thực tế:
           </ArticleParagraph>
 
           <div className="space-y-3 my-2">
@@ -429,9 +411,6 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
         </ArticleCard>
       </ArticleSection>
 
-      {/* ============================================================ */}
-      {/* SECTION 6: KHẢO SÁT & KẾT LUẬN                                 */}
-      {/* ============================================================ */}
       <ArticleSection
         id="khao-sat-va-suy-ngam"
         title="Khảo Sát Cộng Đồng & Tuyên Ngôn Về Tự Do Ngôn Luận"
@@ -490,9 +469,7 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
             <h3 className="text-sm font-bold text-foreground">Lời kết: Khi nào bóng tối tan biến?</h3>
           </div>
           <ArticleParagraph>
-            Việt Nam không phải là một "Trung Quốc phiên bản mini" theo nghĩa sao chép nguyên mẫu mù quáng, 
-            nhưng đang đứng trước một ngã rẽ sinh tử: <strong>Hoặc tiến tới một xã hội cởi mở, nơi tự do ngôn luận là động lực cho sáng tạo và khai phóng; 
-            hoặc lún sâu hơn vào mô hình kiểm soát độc quyền, nơi mỗi công dân dần quen với việc tự bịt miệng chính mình</strong>.
+            Việt Nam không sao chép mù quáng Bắc Kinh, nhưng đang đứng trước một ngã rẽ rõ ràng. <strong>Một hướng là mở dần không gian để tự do ngôn luận nuôi sáng tạo; hướng kia là siết chặt thêm cho đến khi mỗi công dân quen tự bịt miệng mình</strong>.
           </ArticleParagraph>
           <ArticleParagraph>
             Như George Orwell từng nhắn nhủ: <em>“Nếu tự do có bất kỳ ý nghĩa nào, thì đó chính là quyền được nói cho mọi người những điều họ không muốn nghe.”</em> 
@@ -500,7 +477,7 @@ export function VietNamTrungQuocMiniKiemDuyetArticle() {
           </ArticleParagraph>
           <div className="text-xs text-muted-foreground italic mt-3 space-y-1 font-mono">
             <div>“Tự do không phải là thứ được ban phát từ trên xuống; nó là thói quen tư duy không chịu khuất phục trước sự sợ hãi.”</div>
-            <div className="font-bold text-foreground mt-2">— VietTalk Khảo Cứu (2026)</div>
+            <div className="font-bold text-foreground mt-2">VietTalk Khảo Cứu (2026)</div>
           </div>
         </ArticleCard>
       </ArticleSection>

@@ -1,6 +1,6 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
-  "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026": "Charterm Di Chuyển Sang Rust: Đối Chiếu Tốc Độ 14 Tác Vụ Trước & Sau Cutover (1.580× Nhanh Hơn, Giảm 93% RAM)",
-  "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026": "Fibonacci Pivot Point: Giải Mã Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
+  "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026": "Charterm sang Rust: 7 crate, 50 API và 15 phép đo Trước vs Sau",
+  "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026": "Fibonacci Pivot Point: Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
   "volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026": "Giao Dịch Với Volume Profile, TPO (Market Profile) & Delta: Kiến Trúc Đấu Giá 3 Lớp, Quy Tắc 80% & 4 Setup Thực Chiến",
   "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026": "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",
   "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026": "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
@@ -18,7 +18,7 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k": "GFT vs. TradersYard trên tài khoản $25.000: So sánh luật & cách đánh",
   "tradersyard-futures-prop-firm-luat-so-lieu-va-so-sanh-cfd": "TradersYard 2026: Luật Futures Standard/Premium và khác biệt với CFD",
   "huong-dan-su-dung-va-ket-hop-chi-bao-charterm": "Bản đồ 9 chỉ báo & Nghệ thuật Hợp lưu: Hướng dẫn minh họa cách kết hợp để kiếm tiền bền vững",
-  "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Giải phẫu 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
+  "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy": "Kiểm toán 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
   "propr-hyperliquid-prop-firm-luat-va-so-lieu": "Propr (propr.xyz): Luật v1.0.6, phí 5 gói và dữ liệu Hyperliquid",
   "ba-tang-mien-tru-bo-luat-hinh-su-2026": "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
   "viet-nam-trung-quoc-mini-kiem-duyet": "Việt Nam: Trung Quốc phiên bản mini hay lối đi riêng? Kiểm duyệt, Tự do ngôn luận và Ngụ ngôn Trại súc vật",
@@ -33,8 +33,8 @@ export const BLOG_POST_TITLES: Record<string, string> = {
   "nen-giao-duc-chuyen-tuyen-quang-ctq": "Nền giáo dục 'Chuyên Tuyên Quang' (CTQ)",
   "chu-heo-chan-cuu": "Chú heo chăn cừu",
   "nguyen-sy-cuong-case-study": "Nghiên cứu vụ việc Nguyễn Sỹ Cương và tác động chính trị - xã hội",
-  "zen-psychology": "Triết lý Zen & Tâm lý Giao dịch — Nghệ thuật Giữ tâm bất biến",
-  "market-structure": "Cấu trúc Thị trường & Ma trận Thuật toán — Đọc vị Bẫy Thanh khoản"
+  "zen-psychology": "Triết lý Zen & Tâm lý Giao dịch: Nghệ thuật Giữ tâm bất biến",
+  "market-structure": "Cấu trúc Thị trường & Ma trận Thuật toán: Đọc vị Bẫy Thanh khoản"
 };
 
 export function getBlogPostTitleBySlug(slug: string): string | undefined {

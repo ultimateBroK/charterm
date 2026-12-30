@@ -28,8 +28,8 @@ export function AdministrativeSpeedChart() {
       tone="warning"
       icon={GaugeIcon}
       title="So Sánh Mô Hình Quản Trị: 3 Cấp (Cũ) vs 2 Cấp Siêu Tốc (Mới)"
-      description="Đánh đổi giữa bộ đệm giảm chấn và tốc độ đường ống F1 — Hiệu ứng sụp đổ Domino khi xảy ra biến cố"
-      badge="VẬN HÀNH THỂ CHẾ • DÒNG LỆNH"
+      description="Đánh đổi giữa bộ đệm giảm chấn và tốc độ đường ống F1: hiệu ứng sụp đổ Domino khi xảy ra biến cố"
+      badge="VẬN HÀNH THỂ CHẾ: DÒNG LỆNH"
       footer={
         <>
           <span>Quy luật điều khiển học: Tăng tốc độ đáp ứng luôn đi kèm với việc làm giảm độ ổn định</span>
@@ -101,7 +101,7 @@ export function AdministrativeSpeedChart() {
               <FlameIcon />
             </Alert.Icon>
             <Alert.Title>
-              Nghịch Lý Hệ Thống: Càng Siêu Tốc Càng Dễ Nổ Tung Khi Quá Tải
+              Hệ Lụy Hệ Thống: Càng Siêu Tốc Càng Dễ Quá Tải
             </Alert.Title>
             <Alert.Description className="text-xs leading-relaxed space-y-2">
               <p>

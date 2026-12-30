@@ -14,7 +14,7 @@ import {
   selectVisibleMarkers,
   shouldRenderZoomedOutLineChart,
 } from "@auroragl/core";
-import { renderSessionBox } from "@auroragl/smc";
+import { renderSessionBox } from "@auroragl/sessions";
 
 const renderBoxes: typeof coreRenderBoxes = (ctx, boxes, vp, times, h, pass, opts) =>
   coreRenderBoxes(ctx, boxes, vp, times, h, pass, { sessionRenderer: renderSessionBox, ...opts });
@@ -1628,7 +1628,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
       ],
       24,
     );
-    expect(clusterRes.labelOverrides.get(1)).toBe("BSL EQH · R1");
+    expect(clusterRes.labelOverrides.get(1)).toBe("BSL EQH / R1");
     expect(clusterRes.suppressedIndices.has(0)).toBe(true);
 
     beginLabelFrame();
@@ -1636,7 +1636,7 @@ describe("TradingView Indicator Drawings Renderer", () => {
     flushLabels(ctx, baseViewport.dimensions.plotWidth, 474);
 
     // Combined compact pill shown once; suppressed secondary pill & hover-only PWL pill omitted
-    expect(texts.some((t) => t.text === "BSL EQH · R1")).toBe(true);
+    expect(texts.some((t) => t.text === "BSL EQH / R1")).toBe(true);
     expect(texts.some((t) => t.text === "R1")).toBe(false);
     expect(texts.some((t) => t.text === "PWL")).toBe(false);
 

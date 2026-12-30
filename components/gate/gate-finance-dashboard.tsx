@@ -12,17 +12,16 @@ import {
   RadioIcon,
   RefreshCwIcon,
   SendIcon,
-  Settings2Icon,
   WifiOffIcon,
 } from "lucide-react";
 import { deskToast } from "@/lib/ui/toaster";
 import { Alert } from "@/components/panelui/alert";
+import { ActionIcon } from "@/components/trading/action-icon";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Card } from "@/components/panelui/card";
 import { Menu } from "@/components/panelui/menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { Spinner } from "@/components/panelui/spinner";
 import { Tabs } from "@/components/panelui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -164,7 +163,7 @@ export function GateFinanceDashboard() {
       className="flex flex-col gap-1.5 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
       {/* Unified Zero-Scroll Cockpit Toolbar */}
-      <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-1.5 pb-1.5 border-b border-border/80 min-w-0 shrink-0 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         {/* Left: View Switcher */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Tabs
@@ -203,12 +202,12 @@ export function GateFinanceDashboard() {
           </Tabs>
 
           {snapshot && (
-            <span className="hidden xl:inline font-mono text-micro text-muted-foreground tabular-nums">
-              {formatDateTime(snapshot.fetchedAt)}
+            <span className="hidden xl:inline-flex items-center gap-2 font-mono text-micro text-muted-foreground tabular-nums">
+              <span>{formatDateTime(snapshot.fetchedAt)}</span>
               {fx && (
                 <>
-                  {" · "}BTC ${Math.round(fx.btcUsdt).toLocaleString("en-US")}
-                  {" · "}VND {Math.round(fx.usdVnd).toLocaleString("en-US")}
+                  <span>BTC ${Math.round(fx.btcUsdt).toLocaleString("en-US")}</span>
+                  <span>VND {Math.round(fx.usdVnd).toLocaleString("en-US")}</span>
                 </>
               )}
             </span>
@@ -244,8 +243,8 @@ export function GateFinanceDashboard() {
                 <span className="size-1.5 rounded-full bg-bull" />
               )}
               <span className="font-semibold">
-                {!configured ? "OFFLINE" : stale ? "STALE" : "LIVE"}
-                {refreshSec > 0 ? ` · ${refreshSec}s` : ""}
+                {!configured ? "Offline" : stale ? "Stale" : "Live"}
+                {refreshSec > 0 ? ` (${refreshSec}s)` : ""}
               </span>
               <ChevronDownIcon className="size-3 opacity-65" />
             </Menu.Trigger>
@@ -294,28 +293,20 @@ export function GateFinanceDashboard() {
             ))}
           </ButtonGroup>
 
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="outline"
+          <ActionIcon
+            label={isVi ? "Làm mới dữ liệu" : "Refresh data"}
             disabled={!configured || refreshing}
+            loading={refreshing}
             onClick={() => void refresh()}
-            className="size-7"
-            title={isVi ? "Làm mới dữ liệu" : "Refresh data"}
-            aria-label={isVi ? "Làm mới dữ liệu" : "Refresh data"}
+            className="ms-1"
           >
-            {refreshing ? (
-              <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="text-primary" />
-            ) : (
-              <RefreshCwIcon className="size-3.5" />
-            )}
-          </Button>
+            <RefreshCwIcon />
+          </ActionIcon>
 
           {snapshot && (
             <Menu>
-              <Menu.Trigger render={<Button type="button" size="xs" variant="outline" className="h-7" />}>
-                <DownloadIcon className="size-3.5" />
-                CSV
+              <Menu.Trigger render={<ActionIcon label={isVi ? "Xuất CSV" : "Export CSV"} />}>
+                <DownloadIcon />
               </Menu.Trigger>
               <Menu.Content align="end">
                 <Menu.Item onClick={() => handleExport("positions")}>
@@ -335,29 +326,22 @@ export function GateFinanceDashboard() {
           )}
 
           {snapshot && (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="h-7"
+            <ActionIcon
+              label={isVi ? "Gửi qua Telegram" : "Send via Telegram"}
+              tone="info"
               loading={sendingTelegram}
               onClick={() => void handleTelegram()}
             >
-              <SendIcon className="size-3.5" />
-              Telegram
-            </Button>
+              <SendIcon />
+            </ActionIcon>
           )}
 
-          <Button
-            type="button"
-            size="xs"
-            variant="secondary"
-            className="h-7"
+          <ActionIcon
+            label={isVi ? "Cấu hình API Key" : "API Key settings"}
             onClick={() => setConfigOpen(true)}
           >
-            <Settings2Icon className="size-3.5" />
-            API Key
-          </Button>
+            <KeyRoundIcon />
+          </ActionIcon>
         </div>
       </div>
 

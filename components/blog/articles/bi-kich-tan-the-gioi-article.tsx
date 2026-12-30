@@ -11,7 +11,6 @@ import {
   TrendingUpIcon,
   BuildingIcon,
   ShieldAlertIcon,
-  SparklesIcon,
   BookOpenIcon,
   CopyIcon,
   CheckIcon,
@@ -49,26 +48,18 @@ import { Part2Venezuela } from "./bi-kich-tan-the-gioi/part-2-venezuela";
 import { Part3HoaKy } from "./bi-kich-tan-the-gioi/part-3-hoa-ky";
 import { Part4DauMoVenezuela } from "./bi-kich-tan-the-gioi/part-4-dau-mo-venezuela";
 
-/* ------------------------------------------------------------------ */
-/* Table of Contents Sections                                         */
-/* ------------------------------------------------------------------ */
-
 const SECTIONS: BlogSectionItem[] = [
   { id: "tan-the-gioi-columbus", label: "Sai Số Columbus & Cuộc Săn Hương Liệu", icon: CompassIcon, cat: "Phần 1: Tân Thế Giới" },
   { id: "vang-bac-va-no-le", label: "Vàng Bạc, Lương Thực & Khế Ước Nô Lệ", icon: CoinsIcon, cat: "Phần 1: Tân Thế Giới" },
   { id: "venezuela-cacao-bolivar", label: "Trùm Cacao, Bolívar & Kỷ Nguyên Lãnh Chúa", icon: AnchorIcon, cat: "Phần 2: Venezuela" },
   { id: "troi-day-hoa-ky-monroe", label: "Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe", icon: FactoryIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ" },
-  { id: "con-khat-dau-mo", label: "Cơn Khát Dầu Mỏ — Đèn Chiếu đến Động Cơ", icon: DropletsIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ" },
+  { id: "con-khat-dau-mo", label: "Cơn Khát Dầu Mỏ: Đèn Chiếu đến Động Cơ", icon: DropletsIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ" },
   { id: "dau-mo-venezuela-asphalt", label: "Asphalt Coup & Lời Nguyền Tài Nguyên", icon: FlameIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
   { id: "hugo-chavez-cach-mang-bolivar", label: "Hugo Chávez & Cú Lừa Hiến Pháp", icon: ShieldAlertIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
   { id: "expropiese-quoc-huu-hoa", label: "Cơn Điên 'Expropiese' & Tận Diệt Tư Nhân", icon: AlertTriangleIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
   { id: "trieu-dai-maduro-sup-do", label: "Triều Đại Maduro, Vàng Máu & Cấm Vận", icon: SkullIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
-  { id: "loi-ket-bai-hoc-lich-su", label: "Chu Kỳ 500 Năm & Triết Luận Thị Trường", icon: SparklesIcon, cat: "Phần 5: Tổng Kết & Bài Học" },
+  { id: "loi-ket-bai-hoc-lich-su", label: "Chu Kỳ 500 Năm & Triết Luận Thị Trường", icon: ScaleIcon, cat: "Phần 5: Tổng Kết & Bài Học" },
 ];
-
-/* ------------------------------------------------------------------ */
-/* Interactive Simulation & Comparator Data                           */
-/* ------------------------------------------------------------------ */
 
 const RESOURCE_CURSE_STAGES = [
   {
@@ -177,41 +168,23 @@ export function BiKichTanTheGioiArticle() {
       topicLabel="Địa chính trị & Lịch sử Kinh tế"
       readTime="45 phút đọc"
     >
-        {/* ============================================================ */}
-        {/* HERO BANNER & INTRO META                                     */}
-        {/* ============================================================ */}
         <ArticleEpigraph
           kicker="Khảo Cứu Địa Chính Trị Toàn Cầu & Thảm Kịch Venezuela"
-          icon={SparklesIcon}
+          icon={CompassIcon}
           themeColor="amber"
           sourceUrl="https://viettalk.substack.com/p/bi-kich-tan-the-gioi"
           sourceLabel="Substack Gốc"
-          quote="“Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề — Từ sai số 25% của Columbus đến ảo ảnh dầu mỏ XHCN của Hugo Chávez.”"
+          quote="“Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề: từ sai số 25% của Columbus đến ảo ảnh dầu mỏ XHCN của Hugo Chávez.”"
         />
 
-        {/* ------------------------------------------------------------------ */}
-        {/* PART 1: TÂN THẾ GIỚI (P1.1 & P1.2)                                 */}
-        {/* ------------------------------------------------------------------ */}
         <Part1TanTheGioi />
 
-        {/* ------------------------------------------------------------------ */}
-        {/* PART 2: VENEZUELA (CACAO, BOLÍVAR, CAUDILLISMO)                    */}
-        {/* ------------------------------------------------------------------ */}
         <Part2Venezuela />
 
-        {/* ------------------------------------------------------------------ */}
-        {/* PART 3: ĐẾ QUỐC HOA KỲ (CÔNG NGHIỆP, MONROE, DẦU MỎ)               */}
-        {/* ------------------------------------------------------------------ */}
         <Part3HoaKy />
 
-        {/* ------------------------------------------------------------------ */}
-        {/* PART 4: DẦU MỎ VENEZUELA, CHÁVEZ, EXPROPIESE & MADURO               */}
-        {/* ------------------------------------------------------------------ */}
         <Part4DauMoVenezuela />
 
-        {/* ------------------------------------------------------------------ */}
-        {/* INTERACTIVE POLLS & AUTHOR QUOTE                                   */}
-        {/* ------------------------------------------------------------------ */}
         <div className="my-10 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Poll 1 */}
           <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
@@ -264,9 +237,9 @@ export function BiKichTanTheGioiArticle() {
             </div>
             <div className="space-y-2">
               {[
-                "Có — Nếu có Thể chế Pháp quyền & Quỹ Tương lai như Na Uy",
-                "Không — Bản chất con người luôn bị tha hóa bởi dòng tiền dễ dãi",
-                "Rất khó — Đòi hỏi tầng lớp tinh hoa liêm chính qua nhiều thế hệ",
+                "Có, nếu có Thể chế Pháp quyền & Quỹ Tương lai như Na Uy",
+                "Không, bản chất con người luôn bị tha hóa bởi dòng tiền dễ dãi",
+                "Rất khó, đòi hỏi tầng lớp tinh hoa liêm chính qua nhiều thế hệ",
               ].map((opt, idx) => {
                 const total = poll2Counts.reduce((a, b) => a + b, 0);
                 const pct = Math.round((poll2Counts[idx] / total) * 100);
@@ -308,7 +281,7 @@ export function BiKichTanTheGioiArticle() {
               </div>
               <div>
                 <h4 className="font-bold text-foreground">Bocchi981 (r/VietTalk)</h4>
-                <p className="text-xs text-muted-foreground">Tác giả bài luận • Tác phẩm nghiên cứu Địa chính trị & Lịch sử Kinh tế</p>
+                <p className="text-xs text-muted-foreground">Tác giả bài luận | Tác phẩm nghiên cứu Địa chính trị & Lịch sử Kinh tế</p>
               </div>
             </div>
             <Button
@@ -329,7 +302,7 @@ export function BiKichTanTheGioiArticle() {
             </Button>
           </div>
           <p className="mt-4 text-sm italic text-foreground/90">
-            &quot;Muốn không trở thành nạn nhân của những trò hề lịch sử, cách duy nhất là phải hiểu rõ cách thế giới này thực sự vận hành — không phải qua lăng kính màu hồng của những lời hoa mỹ, mà bằng con mắt sắc lạnh của tư duy kinh tế và bài học lịch sử đẫm máu.&quot;
+            &quot;Muốn không trở thành nạn nhân của những trò hề lịch sử, cách duy nhất là phải hiểu rõ cách thế giới này thực sự vận hành, không phải qua lăng kính màu hồng của những lời hoa mỹ, mà bằng con mắt sắc lạnh của tư duy kinh tế và bài học lịch sử đẫm máu.&quot;
           </p>
         </div>
     </BlogArticleShell>

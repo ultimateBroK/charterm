@@ -267,8 +267,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
       side: "neutral",
       weight: 0.5,
       detail: isVi
-        ? `Thanh khoản mở BSL (Đỉnh)×${bsl.length}${nearestBsl ? ` [@${fmt(nearestBsl.level, decimals)}]` : ""} | SSL (Đáy)×${ssl.length}${nearestSsl ? ` [@${fmt(nearestSsl.level, decimals)}]` : ""} — mục tiêu hút giá (DOL)`
-        : `Open pools BSL (Highs)×${bsl.length}${nearestBsl ? ` [@${fmt(nearestBsl.level, decimals)}]` : ""} | SSL (Lows)×${ssl.length}${nearestSsl ? ` [@${fmt(nearestSsl.level, decimals)}]` : ""} — draw on liquidity (DOL)`,
+        ? `Thanh khoản mở BSL (Đỉnh)×${bsl.length}${nearestBsl ? ` [@${fmt(nearestBsl.level, decimals)}]` : ""} | SSL (Đáy)×${ssl.length}${nearestSsl ? ` [@${fmt(nearestSsl.level, decimals)}]` : ""} (mục tiêu hút giá DOL)`
+        : `Open pools BSL (Highs)×${bsl.length}${nearestBsl ? ` [@${fmt(nearestBsl.level, decimals)}]` : ""} | SSL (Lows)×${ssl.length}${nearestSsl ? ` [@${fmt(nearestSsl.level, decimals)}]` : ""} (draw on liquidity DOL)`,
     });
   } else missing.push("Liquidity");
 
@@ -280,8 +280,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "bull",
         weight: 1.3,
         detail: isVi
-          ? `Vùng Giá rẻ Discount (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"} — ưu tiên Long`
-          : `Discount zone (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"} — longs preferred if HTF allows`,
+          ? `Vùng Giá rẻ Discount (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"}: ưu tiên Long`
+          : `Discount zone (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"}: longs preferred if HTF allows`,
       });
     } else if (pd.zone === "premium") {
       push({
@@ -289,8 +289,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "bear",
         weight: 1.3,
         detail: isVi
-          ? `Vùng Giá cao Premium (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"} — ưu tiên Short`
-          : `Premium zone (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"} — shorts preferred if HTF allows`,
+          ? `Vùng Giá cao Premium (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"}: ưu tiên Short`
+          : `Premium zone (${Math.round(pd.position * 100)}%) impulse=${pd.impulse ?? "—"}: shorts preferred if HTF allows`,
       });
     } else {
       push({
@@ -317,8 +317,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "bull",
         weight: 2,
         detail: isVi
-          ? `HTF ${smc.mtf.htfTimeframe} + LTF cùng xu hướng Tăng · đồng thuận=${smc.mtf.confluence}`
-          : `HTF ${smc.mtf.htfTimeframe} + LTF aligned bull · confluence=${smc.mtf.confluence}`,
+          ? `HTF ${smc.mtf.htfTimeframe} + LTF cùng xu hướng Tăng, đồng thuận=${smc.mtf.confluence}`
+          : `HTF ${smc.mtf.htfTimeframe} + LTF aligned bull, confluence=${smc.mtf.confluence}`,
       });
     } else if (htfBear && ltfBear) {
       push({
@@ -326,8 +326,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "bear",
         weight: 2,
         detail: isVi
-          ? `HTF ${smc.mtf.htfTimeframe} + LTF cùng xu hướng Giảm · đồng thuận=${smc.mtf.confluence}`
-          : `HTF ${smc.mtf.htfTimeframe} + LTF aligned bear · confluence=${smc.mtf.confluence}`,
+          ? `HTF ${smc.mtf.htfTimeframe} + LTF cùng xu hướng Giảm, đồng thuận=${smc.mtf.confluence}`
+          : `HTF ${smc.mtf.htfTimeframe} + LTF aligned bear, confluence=${smc.mtf.confluence}`,
       });
     } else if (htfBull || htfBear) {
       push({
@@ -335,8 +335,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: htfBull ? "bull" : "bear",
         weight: 1.2,
         detail: isVi
-          ? `HTF ${htf} vs LTF ${ltf} — xung đột → ưu tiên chờ hoặc theo HTF`
-          : `HTF ${htf} vs LTF ${ltf} — conflict → prefer wait or HTF-only pullback`,
+          ? `HTF ${htf} vs LTF ${ltf}: xung đột, ưu tiên chờ hoặc theo HTF`
+          : `HTF ${htf} vs LTF ${ltf}: conflict, prefer wait or HTF-only pullback`,
       });
       if ((htfBull && ltfBear) || (htfBear && ltfBull)) {
         push({
@@ -344,8 +344,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
           side: "neutral",
           weight: 0.8,
           detail: isVi
-            ? "Xung đột MTF — giảm độ tin cậy / chờ LTF đồng thuận lại"
-            : "MTF conflict — lower confidence / wait for LTF realign",
+            ? "Xung đột MTF: giảm độ tin cậy / chờ LTF đồng thuận lại"
+            : "MTF conflict: lower confidence / wait for LTF realign",
         });
       }
     } else {
@@ -369,8 +369,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "neutral",
         weight: 0.6,
         detail: isVi
-          ? `Killzone hoạt động: ${kz.join(", ")} — thời điểm thanh khoản cao`
-          : `Active killzones: ${kz.join(", ")} — high-liquidity timing`,
+          ? `Killzone hoạt động: ${kz.join(", ")} (thời điểm thanh khoản cao)`
+          : `Active killzones: ${kz.join(", ")} (high-liquidity timing)`,
       });
     } else if (input.sessions.silverBulletActive) {
       push({
@@ -378,8 +378,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "neutral",
         weight: 0.8,
         detail: isVi
-          ? "Silver Bullet đang hoạt động — cửa sổ vào lệnh ưu tiên"
-          : "Silver Bullet active — priority entry window",
+          ? "Silver Bullet đang hoạt động: cửa sổ vào lệnh ưu tiên"
+          : "Silver Bullet active: priority entry window",
       });
     } else {
       push({
@@ -387,8 +387,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
         side: "neutral",
         weight: 0.3,
         detail: isVi
-          ? "Ngoài killzone — thanh khoản mỏng, tín hiệu kém tin cậy"
-          : "Outside killzones — thin liquidity, less reliable signals",
+          ? "Ngoài killzone: thanh khoản mỏng, tín hiệu kém tin cậy"
+          : "Outside killzones: thin liquidity, less reliable signals",
       });
     }
   }
@@ -484,8 +484,8 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
           f.side = "neutral";
           f.weight = Math.min(f.weight, 0.4);
           f.detail += isVi
-            ? " — nến ngược cấu trúc chính khi chưa có MSS/POI, hạ cấp"
-            : " — counter-trend candle without POI confirmation, downgraded";
+            ? " (nến ngược cấu trúc chính khi chưa có MSS/POI, hạ cấp)"
+            : " (counter-trend candle without POI confirmation, downgraded)";
         }
       }
     }
@@ -730,7 +730,7 @@ export function compactContext(
 }
 
 export const TRADER_PLAYBOOK = `
-You think like a senior Pure Price Action desk trader following "Price Action Playbook 2026" — NO lagging indicators (no RSI, MACD, EMA crosses, Bollinger).
+You think like a senior Pure Price Action desk trader following "Price Action Playbook 2026" (NO lagging indicators: no RSI, MACD, EMA crosses, Bollinger).
 
 CORE PRICE ACTION PRINCIPLE:
 "Pattern không sinh lời, vị trí mới sinh lời. Nghĩa của nến đến từ vị trí tương tác với vùng giá."

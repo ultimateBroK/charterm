@@ -150,7 +150,7 @@ function startLocalSseServer(controller: LocalServerController) {
             return;
           }
           if (part <= 15) {
-            writeChunk({ type: "text-delta", id: textId, delta: ` · chunk ${part}` });
+            writeChunk({ type: "text-delta", id: textId, delta: `, chunk ${part}` });
             part += 1;
             return;
           }
@@ -462,7 +462,7 @@ export async function installMockApi(page: Page, opts: MockApiOptions = {}) {
         }),
       });
     }
-    if (p === "/api/desk/smc") {
+    if (p === "/api/desk/structure") {
       return route.fulfill({
         contentType: "application/json",
         body: JSON.stringify({

@@ -1,15 +1,15 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Platform Setup](./platform-setup.md) · **Brand & Packaging**
+[Home](../../README.md) / [Docs Index](../README.md) / [← Operations](../3-operations/workflows.md) / **Brand & Packaging**
 
-# Operations: Brand Presets, Packaging, Rust Runtime & Docker
+# Brand Presets, Packaging, Rust Runtime & Docker
 
 > [!TIP]
-> **TL;DR:** Switch between **6 brand presets** with zero code changes, package production builds via `scripts/package-product.mts`, build the **`@auroragl/*`** packages (`bun run packages:build`) and **7-crate pure-Rust workspace**, deploy with multi-stage Rust Docker, and regenerate all **11** desktop + mobile docs visuals in 3 commands.
+> Choose `PUBLIC_BRAND_ID` before building. Keep provider keys, tokens, and SQLite databases outside the web bundle and container image. For standard local setup, start with the [quick start](../../README.md#run-locally).
 
 ---
 
-## 1. The 6 Brand Presets (`lib/brand/presets.ts`)
+## 1. Brand Presets (`lib/brand/presets.ts`)
 
-| Brand ID | Name | Mark | Primary Accent | Focus |
+| Brand ID | Name | Mark | Accent | Focus |
 | :--- | :--- | :--- | :---: | :--- |
 | `charterm` *(default)* | Charterm | `emerald-tile` | `#00df81` | Emerald AMOLED terminal default |
 | `fx-desk` | FX Desk | `candle-bar` | `#2dd4bf` | Teal/cyan FX desk |
@@ -18,94 +18,67 @@
 | `verdant` | Verdant | `leaf-node` | `#a3e635` | Education-first lab |
 | `vertex-lab` | Vertex Lab | `vertex` | `#38bdf8` | Multi-TF confluence |
 
-Switch brands in `.env.local` without editing source files:
-
-```bash
-NEXT_PUBLIC_BRAND_ID=fx-desk
-# DEFAULT_BRAND_ID=fx-desk
-```
+`PUBLIC_BRAND_ID` configures the build (`NEXT_PUBLIC_BRAND_ID` is accepted as fallback). Verify the rendered name and logo mark after rebuilding.
 
 ---
 
-## 2. Packaging CLI (`scripts/package-product.mts`)
+## 2. Build the intended artifact
 
-```bash
-bun run package:brand   # Print all 6 brand presets
-bun run package:check   # Validate brand ID, model defaults, and .env.local secrets hygiene
-bun run package:dist    # Production Rsbuild + emit dist-meta/product.json
+```sh
+bun run package:brand
+bun run package:check
+PUBLIC_BRAND_ID=fx-desk bun run package:dist
 ```
+
+[package-product.mts](../../scripts/package-product.mts) runs hygiene checks, builds the web app, and emits `dist-meta/product.json`. Build the server separately with `bun run build:rust`, or run `bun run build:prod` for both. When deploying from the application root, keep `dist/client`, `public`, `drizzle`, and any enabled companion binaries together.
 
 ---
 
-## 3. Offline Trading Guides & Logistic Signal Gate
+## 3. Docker
 
-Self-contained offline HTML reading pages live in `docs/trading-guide/` (open directly in any browser without a server):
-- [`price-action-market-structure.html`](../trading-guide/price-action-market-structure.html)
-- [`vest-markets-guide-2026.html`](../trading-guide/vest-markets-guide-2026.html)
-- [`prop-firms-4way-2026.html`](../trading-guide/prop-firms-4way-2026.html) (rebuilt via `scripts/build_prop_firms_page.py`)
-- [`quy-cfd-10k-25k-2026.html`](../trading-guide/quy-cfd-10k-25k-2026.html) (rebuilt via `scripts/build_cfd_firms_page.py`)
+The [Dockerfile](../../Dockerfile) compiles the UI and Rust workspace in separate stages and runs `./charterm_server` as the non-root `charterm` user. Pass `--build-arg WITH_LOCAL_AI=0` to skip optional local AI artifacts.
 
-Train the optional Logistic Signal Gate (`models/signal-gate.json` used by `lib/signals/gate/`):
-
-```bash
-bun run scripts/train-gate.ts
+```sh
+docker build --build-arg PUBLIC_BRAND_ID=charterm -t charterm:local .
+docker run --rm -p 127.0.0.1:3000:3000 -v charterm-data:/app/data charterm:local
 ```
+
+Supply runtime env vars outside the image. Verify `/healthz`, `/readyz`, a nested SPA route, and persistence across container restart. Always run the [backup procedure](workflows.md#back-up-before-changing-data) before modifying an existing volume.
 
 ---
 
-## 4. Pure-Rust Native Workspace (`Cargo.toml` — 7 Crates) & `@auroragl/*` Packages
+## 4. Refresh the documentation images
 
-Build the extracted frontend chart packages first when changing `packages/`:
+> [!IMPORTANT]
+> Always capture docs screenshots against synthetic fixture data. The older live CDP capture script expects a configured account and can expose private data.
 
-```bash
-bun run packages:build                # Builds @auroragl/{core,smc,react,ui}
+Install Playwright Chromium once. In terminal 1, build and serve a clean preview:
+
+```sh
+bun run build
+bun x rsbuild preview --host 127.0.0.1 --port 4173
 ```
 
-Zero Python runtime dependencies: all 7 Rust crates compile cleanly via `cargo build --release --workspace --locked` (`charterm_core` provides `rlib`/`cdylib` SMC & ORB math; `charterm_curl` provides shared `libcurl` HTTP/WS FFI). On Windows, append `.exe` to each binary (`charterm_core.dll` for the `cdylib`); see [Platform Setup](./platform-setup.md) for OS-specific DLL/dylib overrides:
+In terminal 2 at the repo root, capture, compose, and verify:
 
-```bash
-./target/release/charterm_server      # Axum SPA + API server (Windows: charterm_server.exe)
-./target/release/charterm_news        # Forex & macro news aggregator (20 sources)
-./target/release/charterm_tts         # Kokoro EN + Piper VI neural TTS worker (dlopen / LoadLibraryExW)
-./target/release/charterm_julia       # Local Julia-2-Flash decision meta-filter
-./target/release/charterm_ws_bridge   # libcurl FFI WebSocket bridge for Propr
-```
-
----
-
-## 5. Multi-Stage Pure-Rust Docker & PWA
-
-### 5.1 Docker (`Dockerfile`)
-
-Built with `oven/bun:1` (`ui-builder`), `rust:1-slim-bookworm` (`rust-builder`), and `debian:bookworm-slim` (`runner`) with `libcurl4`, `libespeak-ng1`, `espeak-ng-data`, and `libonnxruntime.so`:
-
-```bash
-docker build -t charterm:local .
-docker run --rm -p 3000:3000 --env-file .env.local charterm:local
-```
-
-Default runner environment variables (override with `-e`): `PORT=3000`, `DEEPSEEK_MODEL=deepseek-flash`, `DEEPSEEK_REASONING_EFFORT=max`.
-
-### 5.2 PWA (`public/sw.js`, `public/offline.html`, `components/install-prompt.tsx`)
-Open `http://localhost:3000` in Chrome, Edge, or Safari and click **Install** to launch Charterm as a standalone desktop/mobile app with the `charterm-v2` service worker and institutional AMOLED offline fallback shell.
-
----
-
-## 6. Docs Visual Refresh & Parity Runbook
-
-Whenever you ship a UI upgrade, new route, new AI tool, or new sound pack, refresh all **11** showcase PNGs (desktop + mobile) and verify 100% documentation parity in three commands (with `bun run start:rust` or `bun dev` running on port `3000`):
-
-```bash
-# 1. Capture live HiDPI desktop (1440×900 @2x) + mobile (390×844 @2x) views into gitignored docs/assets/raw/
-bun run scripts/capture-docs-screenshots.ts
-
-# 2. Compose hero-showcase.png, hubs-showcase.png, theme-split.png, mobile-showcase.png & 7 framed screens (<=650 KB each)
+```sh
+bun run scripts/capture-docs-fixtures.ts
 bun run scripts/compose-docs-showcase.ts
-
-# 3. Verify links, PNG integrity, file-size cap, and live codebase parity
-bun test scripts/verify-docs.test.ts
+bun run test:docs
 ```
+
+[capture-docs-fixtures.ts](../../scripts/capture-docs-fixtures.ts) writes intermediate PNGs to gitignored `docs/assets/raw/`. [compose-docs-showcase.ts](../../scripts/compose-docs-showcase.ts) generates **4 showcase composites** and **8 framed screens** (including `demo.png`), each capped at **650 KiB**. Visually inspect charts, theme split, phone layouts, and account labels before committing.
 
 ---
 
-**Back to Docs Index → [docs/README.md](../README.md)**
+## 5. Offline research
+
+The [research index](../README.md#trading-research-in-vietnamese) pairs Markdown with self-contained HTML editions. Preserve original observation dates and re-check provider links whenever updating an edition.
+
+- Run `bash scripts/rebuild-price-action.sh` and `bash scripts/rebuild-prop-firms.sh` where their font and verification helpers are installed.
+- Run `python3 scripts/build_cfd_firms_page.py`, which reuses the four-firm HTML as its style source.
+- The Vest edition is maintained separately with embedded fonts — cross-check it against its Markdown and test all pages offline before committing.
+
+---
+
+**Back to Docs Index → [Handbook](../README.md)**

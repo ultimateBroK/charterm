@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  SparklesIcon,
   BookOpenIcon,
   FlameIcon,
   ScaleIcon,
@@ -48,7 +47,7 @@ import { Button } from "@/components/panelui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "plato-book-viii", label: "Lời Cảnh Báo 2400 Năm", icon: SparklesIcon, cat: "Khởi nguồn" },
+  { id: "plato-book-viii", label: "Lời Cảnh Báo 2400 Năm", icon: ScrollTextIcon, cat: "Khởi nguồn" },
   { id: "elite-vs-underdog", label: "Jargon Của Elite & Đáy Xã Hội", icon: ScaleIcon, cat: "Bất công" },
   { id: "chu-ky-5-the-che", label: "Chu Kỳ 5 Hình Thái Nhà Nước", icon: LayersIcon, cat: "Triết học" },
   { id: "de-che-chet-tu-trong", label: "Nước Mỹ Uống Chén Thuốc Độc", icon: FlameIcon, cat: "Suy vong" },
@@ -57,9 +56,7 @@ const SECTIONS: BlogSectionItem[] = [
   { id: "du-bao-2026-ket-luan", label: "Tiên Đoán Bầu Cử 2026 & Kết Luận", icon: LandmarkIcon, cat: "Dự phóng" },
 ];
 
-/* ------------------------------------------------------------------ */
 /* Interactive Jargon vs Underdog Reality Comparison Matrix           */
-/* ------------------------------------------------------------------ */
 
 const JARGON_VS_REALITY = [
   {
@@ -88,9 +85,7 @@ const JARGON_VS_REALITY = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
 /* Plato 5 Regimes Cycle Data                                         */
-/* ------------------------------------------------------------------ */
 
 const PLATO_REGIMES = [
   {
@@ -128,7 +123,7 @@ const PLATO_REGIMES = [
     num: "IV",
     name: "Democracy",
     vnName: "Chính thể Dân chủ",
-    motto: "Cai trị bằng Tự do Tuyệt đối & Hỗn loạn",
+    motto: "Cai trị bằng Tự do Không giới hạn & Hỗn loạn",
     ruler: "Đám đông & Các nhà Hùng biện",
     flaw: "Say xỉn tự do, xóa nhòa kỷ cương, sinh ra vô chính phủ và căm phẫn âm ỉ.",
     theme: "border-emerald-200 bg-emerald-50/80 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-400",
@@ -145,9 +140,7 @@ const PLATO_REGIMES = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
 /* Historical Timeline of Trust Erosion (1961 - 2026)                 */
-/* ------------------------------------------------------------------ */
 
 const US_CRISIS_TIMELINE = [
   {
@@ -215,9 +208,7 @@ const US_CRISIS_TIMELINE = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
 /* 6 Signs of Empire Decay                                            */
-/* ------------------------------------------------------------------ */
 
 const EMPIRE_DECAY_SIGNS = [
   {
@@ -320,46 +311,40 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
       topicLabel="Triết học Chính trị Cổ điển & Phê phán Xã hội"
       readTime="16 phút đọc"
     >
-        {/* ============================================================ */}
-        {/* HERO BANNER & PRIMARY QUOTE                                  */}
-        {/* ============================================================ */}
         <ArticleEpigraph
-          kicker="Khảo Luận Triết Học Chính Trị • The Republic"
-          icon={SparklesIcon}
+          kicker="Khảo Luận Triết Học Chính Trị (The Republic)"
+          icon={ScrollTextIcon}
           themeColor="blue"
           sourceUrl="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
           sourceLabel="Bài viết gốc trên VietTalk Substack"
           quote="“Bạo chúa sinh ra từ nền dân chủ: Nước Mỹ đang giãy chết. Đó không phải câu nói của tao mà là lời cảnh báo của Plato cách đây 2400 năm trước trong Book VIII - The Republic. Không ai là nô lệ giỏi hơn kẻ từng mê tự do nhất.”"
-          author="Tác giả: Bocchi981 • Diễn đàn r/VietTalk"
+          author="Tác giả: Bocchi981 (Diễn đàn r/VietTalk)"
           date="Xuất bản: 2 Tháng 7, 2025"
         />
 
-        {/* ============================================================ */}
-        {/* SECTION 1: LỜI CẢNH BÁO 2400 NĂM CỦA PLATO                   */}
-        {/* ============================================================ */}
         <ArticleSection
           id="plato-book-viii"
           badge="Phần 1: Cổ thư Hy Lạp"
-          icon={SparklesIcon}
+          icon={ScrollTextIcon}
           title="Lời Cảnh Báo 2400 Năm Của Plato (The Republic - Book VIII)"
           subtitle="Tại sao nền dân chủ luôn tự đào hố chôn mình khi sự tự do bị biến chất thành vô chính phủ?"
           themeColor="blue"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Và thực tế nước Mỹ đang đi vào nền độc tài chuyên chế của một đám đông MAGA đội mũ đỏ, tay vẫy cờ Liên Minh miền Nam. Nhưng nó không phải sự bộc phát mà là cả một quá trình tích lũy khi chính đám Elite Mỹ tự tạo ra con quái vật mà không nghĩ đến ngày nó quay lại cắn chính mình.
+              Thực tế nước Mỹ đang trượt vào nền độc tài chuyên chế của đám đông MAGA đội mũ đỏ, tay vẫy cờ Liên Minh miền Nam. Chuyện đó tích tụ từ lâu, khi chính đám Elite Mỹ tự nuôi lớn con quái vật mà không ngờ có ngày nó quay lại cắn mình.
             </ArticleParagraph>
 
             <ArticleParagraph>
               Trong bài phân tích trước về toàn cầu hóa, chúng ta đã thấy hố nứt sâu hoắm giữa tầng lớp dân lao động nghèo khổ bị bỏ rơi ở vùng nông thôn và các bang vành đai rỉ sét (Rust Belt) miền Trung Tây nước Mỹ. Toàn cầu hóa đã rút sạch các nhà máy thép, xe hơi, linh kiện máy móc sang Trung Quốc và các nước gia công giá rẻ. Sự phình to tài sản của tầng lớp tài phiệt Phố Wall đã nảy sinh ra hai thế giới hoàn toàn tách biệt, không còn điểm chung.
             </ArticleParagraph>
 
-            <ArticleCallout variant="info" icon={BookOpenIcon} title="Nghịch lý của sự lựa chọn chính trị">
-              Trump có thể láo, phét, cảm xúc, đầy fake news... Nhưng ít ra người nghe <strong>hiểu hắn muốn cái gì</strong>. Còn bọn tốt nghiệp Ivy League, nói ba từ học thuật <em>“multilateral engagement”</em>, <em>“rule-based framework”</em>, <em>“inclusive prosperity”</em> — dân đen nghèo khó nghe xong chỉ biết ngơ ngác: <strong>“Ờ, mày vừa nói xong cái gì vậy?”</strong>
+            <ArticleCallout variant="info" icon={BookOpenIcon} title="Cái lý của lá phiếu tức giận">
+              Trump có thể láo, phét, cảm xúc, đầy fake news... Nhưng ít ra người nghe <strong>hiểu hắn muốn cái gì</strong>. Còn bọn tốt nghiệp Ivy League, nói ba từ học thuật <em>“multilateral engagement”</em>, <em>“rule-based framework”</em>, <em>“inclusive prosperity”</em>, khiến dân đen nghèo khó nghe xong chỉ biết ngơ ngác: <strong>“Ờ, mày vừa nói xong cái gì vậy?”</strong>
             </ArticleCallout>
 
             <ArticleParagraph>
-              Trump không phải cứu tinh của nước Mỹ mà là hiện tượng sinh ra từ sự ghẻ lạnh kéo dài của giới Elite với tầng lớp đáy xã hội (underdog). Khi nền chính trị bị ngôn ngữ hóa thành thứ thuật ngữ học thuật (jargon) xa rời đời sống, người dân bắt đầu nghi ngờ cả khái niệm &ldquo;sự thật&rdquo; được phát đi từ các đài loa của CNN, AP, Reuters hay viện Brookings.
+              Trump chẳng phải cứu tinh của nước Mỹ. Ông ta sinh ra từ sự ghẻ lạnh kéo dài của giới Elite với tầng lớp đáy xã hội (underdog). Khi nền chính trị bị đóng khung trong mớ thuật ngữ học thuật (jargon) xa rời đời sống, người dân bắt đầu nghi ngờ luôn cả khái niệm sự thật phát ra từ loa của CNN, AP, Reuters hay viện Brookings.
             </ArticleParagraph>
 
             <ArticleQuote
@@ -367,7 +352,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
               quote="“Bởi vì sao? Vì cái miệng đạo đức ngọt ngào của đám elite đã chứng minh hàng chục năm nay chẳng cứu được ai. Trump xuất hiện ít ra làm được 1 việc: Cho đám bị bỏ rơi cảm thấy có tiếng nói lần đầu tiên vang lên, dù là qua cái loa phường, Truth Social, X hay Podcast Joe Rogan.”"
               onCopy={() =>
                 handleCopyText(
-                  "“Bởi vì sao? Vì cái miệng đạo đức ngọt ngào của đám elite đã chứng minh hàng chục năm nay chẳng cứu được ai. Trump xuất hiện ít ra làm được 1 việc: Cho đám bị bỏ rơi cảm thấy có tiếng nói lần đầu tiên vang lên.” — Bocchi981",
+                  "“Bởi vì sao? Vì cái miệng đạo đức ngọt ngào của đám elite đã chứng minh hàng chục năm nay chẳng cứu được ai. Trump xuất hiện ít ra làm được 1 việc: Cho đám bị bỏ rơi cảm thấy có tiếng nói lần đầu tiên vang lên.” (Bocchi981)",
                   "quote-underdog-voice"
                 )
               }
@@ -376,9 +361,6 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 2: JARGON CỦA ELITE & NỖI UẤT HẬN CỦA ĐÁY XÃ HỘI       */}
-        {/* ============================================================ */}
         <ArticleSection
           id="elite-vs-underdog"
           badge="Phần 2: Bất công Ngôn ngữ"
@@ -389,17 +371,16 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Nước Mỹ đã chọn Trump — đó là sự thật không thể chối cãi với 72,9 triệu phiếu bầu, 312 phiếu đại cử tri và chiến thắng áp đảo tại 5/6 bang chiến địa (Swing States). Nếu bạn còn tin vào mớ ngôn ngữ ngọt ngào của New York Times, Wall Street Journal hay Bloomberg phân tích vì sao đảng Dân chủ thua cuộc, thì bạn vẫn chỉ là một con chuột hamster chạy trong chiếc lồng mà họ thiết kế sẵn.
+              Nước Mỹ đã chọn Trump, đó là sự thật không thể chối cãi với 72,9 triệu phiếu bầu, 312 phiếu đại cử tri và chiến thắng áp đảo tại 5/6 bang chiến địa (Swing States). Nếu bạn còn tin vào mớ ngôn ngữ ngọt ngào của New York Times, Wall Street Journal hay Bloomberg phân tích vì sao đảng Dân chủ thua cuộc, thì bạn vẫn chỉ là một con chuột hamster chạy trong chiếc lồng mà họ thiết kế sẵn.
             </ArticleParagraph>
 
             <ArticleParagraph>
-              Dân chúng không phải ngu muội tin vào thuyết âm mưu, họ cũng không phải không nghe sự thật về nhập cư, kinh tế, lạm phát hay chiến sự Ukraine. Mà là <strong>họ đã quá chán ngấy khi phải nghe những lời rao giảng từ Davos và Washington D.C.</strong> Đó là nơi &ldquo;sự thật&rdquo; chết đi mà không cần bị ám sát — nó tự rút ống thở vì đã biến thành thứ ngôn ngữ biệt đãi của kẻ thống trị.
+              Dân chúng không phải ngu muội tin vào thuyết âm mưu, họ cũng không phải không nghe sự thật về nhập cư, kinh tế, lạm phát hay chiến sự Ukraine. Mà là <strong>họ đã quá chán ngấy khi phải nghe những lời rao giảng từ Davos và Washington D.C.</strong> Đó là nơi &ldquo;sự thật&rdquo; chết đi mà không cần bị ám sát, bởi nó tự rút ống thở vì đã biến thành thứ ngôn ngữ biệt đãi của kẻ thống trị.
             </ArticleParagraph>
 
-            {/* Interactive Jargon vs Reality Decoder */}
-            <div className="my-6 rounded-2xl border border-blue-500/30 bg-card/80 p-4 sm:p-6 shadow-sm space-y-4 backdrop-blur-sm">
+            <div className="my-6 rounded-2xl border border-border bg-card/80 p-4 sm:p-6 shadow-sm space-y-4 backdrop-blur-sm">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-400 uppercase">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-primary uppercase">
                   <SearchIcon className="size-4" /> Ma Trận Đối Chiếu: Ngôn Ngữ Elite vs Tiếng Lòng Dân Nghèo
                 </div>
                 <span className="text-[11px] text-muted-foreground font-mono">Bấm từng chủ đề để khám phá sự đối lập</span>
@@ -431,14 +412,14 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                   transition={{ duration: 0.2 }}
                   className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2"
                 >
-                  <div className="rounded-xl border border-blue-500/20 bg-blue-950/20 p-4 space-y-2">
-                    <div className="text-[11px] font-mono font-bold text-blue-400 flex items-center gap-1.5">
+                  <div className="rounded-xl border border-border bg-muted/40 p-4 space-y-2">
+                    <div className="text-[11px] font-mono font-bold text-primary flex items-center gap-1.5">
                       <FileTextIcon className="size-3.5" /> Giới Tinh Hoa (Ivy League / Think Tank) Nói:
                     </div>
                     <p className="text-xs sm:text-sm text-foreground/90 font-sans italic leading-relaxed">
                       &ldquo;{JARGON_VS_REALITY[activeJargon].eliteJargon}&rdquo;
                     </p>
-                    <div className="text-[10px] font-mono text-muted-foreground pt-1 border-t border-border/40">
+                    <div className="text-micro font-mono text-muted-foreground pt-1 border-t border-border/40">
                       Chỉ số viện dẫn: {JARGON_VS_REALITY[activeJargon].indicator}
                     </div>
                   </div>
@@ -450,7 +431,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                     <p className="text-xs sm:text-sm font-semibold text-rose-200 leading-relaxed">
                       &ldquo;{JARGON_VS_REALITY[activeJargon].underdogVoice}&rdquo;
                     </p>
-                    <div className="text-[10px] font-mono text-rose-300/70 pt-1 border-t border-rose-500/20">
+                    <div className="text-micro font-mono text-rose-300/70 pt-1 border-t border-rose-500/20">
                       Hậu quả thực tế: Phẫn uất âm ỉ & Niềm tin bị phản bội
                     </div>
                   </div>
@@ -474,9 +455,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 3: CHU KỲ 5 HÌNH THÁI NHÀ NƯỚC & BẠO CHÚA RA ĐỜI     */}
-        {/* ============================================================ */}
         <ArticleSection
           id="chu-ky-5-the-che"
           badge="Phần 3: Quy luật Thể chế"
@@ -494,7 +473,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             <div className="my-6 rounded-2xl border border-border/80 bg-card p-4 sm:p-6 space-y-4 shadow-sm">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="text-xs font-mono font-bold text-foreground flex items-center gap-2">
-                  <LayersIcon className="size-4 text-blue-400" /> Chu Kỳ 5 Hình Thái Nhà Nước Theo Plato (Book VIII)
+                  <LayersIcon className="size-4 text-primary" /> Chu Kỳ 5 Hình Thái Nhà Nước Theo Plato (Book VIII)
                 </div>
                 <span className="text-[11px] text-muted-foreground font-mono">Bấm từng nấc thang để xem tiến trình thoái hóa</span>
               </div>
@@ -531,15 +510,15 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                       <div className="text-sm font-bold text-foreground">
                         {current.num}. {current.vnName} ({current.name})
                       </div>
-                      <Badge variant="outline" className="font-mono text-[10px]">
+                      <Badge variant="outline" className="font-mono text-micro">
                         Người lãnh đạo: {current.ruler}
                       </Badge>
                     </div>
                     <div className="text-xs font-medium text-foreground/90 font-sans italic">
-                      Phương châm cốt lõi: “{current.motto}”
+                      Phương châm: “{current.motto}”
                     </div>
                     <div className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-border/40">
-                      <strong>Cơ chế tự hủy hoại:</strong> {current.flaw}
+                      Cách tự sụp đổ: {current.flaw}
                     </div>
                   </motion.div>
                 );
@@ -553,25 +532,23 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             <ArticleImage
               src="/images/blog/khi-bao-chua-sinh-ra-tu-nen-dan-chu/fig-03.png"
               alt="r/VietTalk - Phác thảo đầu tiên của lãnh đạo thời suy tàn"
-              caption="Hình 3: Phác thảo của kiểu lãnh đạo thời kỳ suy tàn — Được yêu mến bằng bản năng thay vì lý trí học viện."
+              caption="Hình 3: Phác thảo của kiểu lãnh đạo thời kỳ suy tàn, được yêu mến bằng bản năng thay vì lý trí học viện."
             />
 
             <ArticleCard variant="blue" className="space-y-2">
-              <div className="text-xs font-mono font-bold text-blue-400">
+              <div className="text-xs font-mono font-bold text-primary">
                 Đặc Điểm Nhận Diện Của Kiểu Lãnh Đạo Thời Kỳ Suy Tàn:
               </div>
               <ul className="space-y-1.5 text-xs sm:text-sm text-foreground/90 list-disc list-inside">
-                <li><strong>Không dựa trên lý trí thuần túy:</strong> Vận hành hoàn toàn dựa trên sự kích động cảm xúc và trực giác nguyên thủy.</li>
-                <li><strong>Không được lựa chọn vì học vấn hay bằng cấp:</strong> Thậm chí càng bị giới học giả chê bai thì lại càng được dân nghèo ủng hộ cuồng nhiệt.</li>
-                <li><strong>Không nói theo chuẩn mực của giới Elite:</strong> Nhưng chạm thẳng vào bản năng sinh tồn và sự tức giận bị đè nén của đám đông.</li>
+                <li>Chạy theo cảm xúc và trực giác nguyên thủy, gạt bỏ lý trí thuần túy.</li>
+                <li>Không đi lên bằng học vấn hay bằng cấp; càng bị giới học giả chê bai thì dân nghèo càng ủng hộ cuồng nhiệt.</li>
+                <li>Bỏ qua chuẩn mực của giới Elite để nói thẳng vào bản năng sinh tồn và cơn giận bị đè nén của đám đông.</li>
               </ul>
             </ArticleCard>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 4: MỌI ĐẾ CHẾ ĐỀU CHẾT TỪ TRONG                     */}
-        {/* ============================================================ */}
         <ArticleSection
           id="de-che-chet-tu-trong"
           badge="Phần 4: Khủng hoảng Nội tại"
@@ -582,7 +559,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Mọi đế chế vĩ đại trên thế gian đều sẽ suy tàn. Nấm mồ của nó được đào lên không phải chỉ trong một sớm một chiều mà tích tụ qua hàng trăm năm. Không có bất kỳ kẻ thù bên ngoài nào đủ sức mạnh để tiêu diệt La Mã, Ottoman, Đế quốc Mông Cổ, Đế quốc Anh, Đại Thanh hay Vương triều Hồi giáo Abbasid... trừ khi chính nó tự hủy hoại, tự tiêm thuốc độc vào từng mạch máu của mình.
+              Mọi đế chế vĩ đại trên thế gian đều sẽ suy tàn. Nấm mồ của nó được đào dần qua hàng trăm năm chứ đâu phải một sớm một chiều. Không kẻ thù bên ngoài nào đủ sức quật ngã La Mã, Ottoman, Đế quốc Mông Cổ, Đế quốc Anh, Đại Thanh hay Vương triều Hồi giáo Abbasid... trừ khi chính nó tự tiêm thuốc độc vào từng mạch máu của mình.
             </ArticleParagraph>
 
             <ArticleParagraph>
@@ -596,14 +573,11 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             />
 
             <ArticleParagraph>
-              Không ai có thể đánh sập được nước Mỹ từ bên ngoài, kể cả Nga, Trung Quốc hay các tổ chức khủng bố quốc tế. Không có bất kỳ liên minh nào dù là BRICS, EU hay ASEAN đủ sức bẻ gãy trụ cột quyền lực của Washington. Nhưng thứ thuốc độc chí mạng đang âm thầm lớn lên trong từng tế bào của xã hội Mỹ — lặng lẽ nhưng đã được bơm vào từ rất lâu.
+              Không ai có thể đánh sập được nước Mỹ từ bên ngoài, kể cả Nga, Trung Quốc hay các tổ chức khủng bố quốc tế. Không có bất kỳ liên minh nào dù là BRICS, EU hay ASEAN đủ sức bẻ gãy trụ cột quyền lực của Washington. Nhưng thứ thuốc độc chí mạng đang âm thầm lớn lên trong từng tế bào của xã hội Mỹ, lặng lẽ nhưng đã được bơm vào từ rất lâu.
             </ArticleParagraph>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 5: DÒNG LỊCH SỬ VẾT NỨT (1961 - 2024)                 */}
-        {/* ============================================================ */}
         <ArticleSection
           id="lich-su-vet-nut"
           badge="Phần 5: Biên niên Khủng hoảng"
@@ -614,17 +588,16 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Vào thế kỷ 20, Mỹ bước lên ngai vàng lãnh đạo thế giới không phải vì ưu thế đạo đức vượt trội, mà vì hai cuộc thế chiến tàn khốc đã san phẳng phần còn lại của địa cầu. Nước Mỹ không bị tàn phá cơ sở hạ tầng, không mất đi cả một thế hệ thanh niên như châu Âu. Nó bỗng chốc trở thành thủ lĩnh — không chỉ về sức mạnh quân sự, mà về hệ tư tưởng: <strong>nơi dân chủ thắng độc tài, nơi kinh tế thị trường thắng mệnh lệnh nhà nước, nơi tự do thắng kiểm soát.</strong>
+              Vào thế kỷ 20, Mỹ bước lên ngai vàng lãnh đạo thế giới vì hai cuộc thế chiến tàn khốc đã san phẳng phần còn lại của địa cầu, chứ chưa hẳn do ưu thế đạo đức vượt trội. Nước Mỹ không bị tàn phá cơ sở hạ tầng, không mất cả một thế hệ thanh niên như châu Âu. Nó bỗng chốc trở thành thủ lĩnh cả về quân sự lẫn hệ tư tưởng: nơi dân chủ thắng độc tài, kinh tế thị trường thắng mệnh lệnh nhà nước, tự do thắng kiểm soát.
             </ArticleParagraph>
 
             <ArticleParagraph>
               Các viện nghiên cứu chính sách (Think Tank) đầu tiên như Council on Foreign Relations (CFR), Brookings, Carnegie mọc lên như những kỹ sư vẽ lại trật tự thế giới sau chiến tranh. Họ biết quyền lực không chỉ đến từ nòng súng, mà từ ý tưởng khi ý tưởng đó được đóng dấu &ldquo;giá trị phổ quát&rdquo; từ Harvard. Kế hoạch Marshall được viết như kinh thánh viện trợ, NATO như chiếc áo giáp đạo đức, và CIA như bóng ma thiện chí.
             </ArticleParagraph>
 
-            {/* Interactive Timeline */}
-            <div className="my-6 rounded-2xl border border-blue-500/30 bg-card/80 p-4 sm:p-6 space-y-4 shadow-sm">
+            <div className="my-6 rounded-2xl border border-border bg-card/80 p-4 sm:p-6 space-y-4 shadow-sm">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="text-xs font-mono font-bold text-blue-400 uppercase flex items-center gap-2">
+                <div className="text-xs font-mono font-bold text-primary uppercase flex items-center gap-2">
                   <HistoryIcon className="size-4" /> Biên Niên Sử 9 Vết Nứt Lòng Tin Nước Mỹ
                 </div>
                 <span className="text-[11px] text-muted-foreground font-mono">1961 → 2024</span>
@@ -660,7 +633,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             />
 
             <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Toàn Cầu Hóa – Vết Nứt Cuối Cùng">
-              Các chính trị gia từ Clinton, Bush đến Obama đều tin rằng mở cửa thương mại toàn cầu là cách kéo Trung Quốc vào luật chơi quốc tế. Nhưng họ đã quên mất một điều cốt tử: <strong>Khi luật chơi chỉ đem lại siêu lợi nhuận cho giới tài phiệt và cổ đông tập đoàn — thì người dân lao động nội địa sẽ hoàn toàn quay lưng lại với luật pháp.</strong>
+              Các chính trị gia từ Clinton, Bush đến Obama đều tin rằng mở cửa thương mại toàn cầu là cách kéo Trung Quốc vào luật chơi quốc tế. Nhưng họ đã quên mất một điều cốt tử: <strong>Khi luật chơi chỉ đem lại siêu lợi nhuận cho giới tài phiệt và cổ đông tập đoàn thì người dân lao động nội địa sẽ hoàn toàn quay lưng lại với luật pháp.</strong>
             </ArticleCallout>
 
             <ArticleImage
@@ -671,9 +644,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 6: 6 DẤU HIỆU ĐẾ CHẾ TAN CHẢY                        */}
-        {/* ============================================================ */}
         <ArticleSection
           id="6-dau-hieu-de-che-sup"
           badge="Phần 6: Quy luật Suy tàn"
@@ -708,21 +679,21 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
 
                   <div className="space-y-2 pt-1 border-t border-border/40 text-xs">
                     <div className="text-muted-foreground">
-                      <span className="font-mono text-[10px] font-bold text-amber-900 dark:text-amber-400 inline-flex items-center gap-1 mr-1">
+                      <span className="font-mono text-micro font-bold text-amber-900 dark:text-amber-400 inline-flex items-center gap-1 mr-1">
                         <LandmarkIcon className="size-3 shrink-0" />
                         <span>La Mã / Lịch sử:</span>
                       </span>
                       {item.rome}
                     </div>
                     <div className="text-muted-foreground">
-                      <span className="font-mono text-[10px] font-bold text-purple-900 dark:text-purple-400 inline-flex items-center gap-1 mr-1">
+                      <span className="font-mono text-micro font-bold text-purple-900 dark:text-purple-400 inline-flex items-center gap-1 mr-1">
                         <ScrollTextIcon className="size-3 shrink-0" />
                         <span>Đại Thanh / Ottoman:</span>
                       </span>
                       {item.qing}
                     </div>
                     <div className="text-foreground font-medium bg-blue-50 dark:bg-blue-500/10 p-2 rounded-lg border border-blue-200 dark:border-blue-500/20">
-                      <span className="font-mono text-[10px] font-bold text-blue-900 dark:text-blue-400 mr-1">US · Nước Mỹ hôm nay:</span>
+                      <span className="font-mono text-micro font-bold text-blue-900 dark:text-blue-400 mr-1">US (Nước Mỹ hôm nay):</span>
                       {item.us}
                     </div>
                   </div>
@@ -732,10 +703,10 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
 
             <ArticleQuote
               context="Karl Marx & Quy luật Lịch sử"
-              quote="“Marx nói đúng: Lịch sử luôn lặp lại hai lần, lần đầu là một bi kịch vĩ đại, lần sau là một trò hề lố bịch. Đừng hỏi mấy năm nữa thì một đế chế sụp đổ — đó là câu hỏi dành cho những kẻ háo thắng không biết nhìn ra những dấu hiệu mục rỗng từ bên trong.”"
+              quote="“Marx nói đúng: Lịch sử luôn lặp lại hai lần, lần đầu là một bi kịch vĩ đại, lần sau là một trò hề lố bịch. Đừng hỏi mấy năm nữa thì một đế chế sụp đổ, vì đó là câu hỏi dành cho những kẻ háo thắng không biết nhìn ra những dấu hiệu mục rỗng từ bên trong.”"
               onCopy={() =>
                 handleCopyText(
-                  "“Lịch sử luôn lặp lại hai lần, lần đầu là bi kịch, lần sau là trò hề... Một đế chế chết vì những năm dài không ai còn tin vào điều gì chung.” — Bocchi981",
+                  "“Lịch sử luôn lặp lại hai lần, lần đầu là bi kịch, lần sau là trò hề... Một đế chế chết vì những năm dài không ai còn tin vào điều gì chung.” (Bocchi981)",
                   "quote-empire-death"
                 )
               }
@@ -744,9 +715,6 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 7: TIÊN ĐOÁN BẦU CỬ 2026 & KẾT LUẬN                  */}
-        {/* ============================================================ */}
         <ArticleSection
           id="du-bao-2026-ket-luan"
           badge="Phần 7: Dự phóng Tương lai"
@@ -784,7 +752,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                   <BuildingIcon className="size-4" /> 3. Tầng Lớp Lao Động Vành Đai Rỉ Sét (Rust Belt)
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Tại Pennsylvania, Michigan, Ohio, cử tri lao động da trắng không bằng đại học đã &ldquo;ly dị vĩnh viễn&rdquo; với phe Dân chủ. Đối với họ, Dân chủ là đảng của giới tinh hoa Ivy League — những kẻ đã bán đứng sinh kế của họ cho toàn cầu hóa rồi quay lại lên lớp đạo đức.
+                  Tại Pennsylvania, Michigan, Ohio, cử tri lao động da trắng không bằng đại học đã &ldquo;ly dị vĩnh viễn&rdquo; với phe Dân chủ. Đối với họ, Dân chủ là đảng của giới tinh hoa Ivy League, những kẻ đã bán đứng sinh kế của họ cho toàn cầu hóa rồi quay lại lên lớp đạo đức.
                 </p>
               </ArticleCard>
 
@@ -810,7 +778,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             <div className="my-6 space-y-4">
               <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3 shadow-2xs">
                 <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-900 dark:text-blue-400 uppercase">
-                  <VoteIcon className="size-4 text-blue-800 dark:text-blue-400" /> Thăm dò 1: Bản chất của Khủng hoảng Nước Mỹ
+                  <VoteIcon className="size-4 text-blue-800 dark:text-blue-400" /> Thăm dò 1: Gốc rễ Khủng hoảng Nước Mỹ
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
                   Theo bạn, yếu tố nào là nguyên nhân sâu xa nhất đẩy nền dân chủ phương Tây vào chu kỳ suy vong của Plato?
@@ -866,8 +834,8 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                 </h4>
                 <div className="space-y-2 pt-1">
                   {[
-                    "Quốc hội bế tắc toàn diện, hai đảng từ chối công nhận kết quả và xung đột xã hội bùng nổ",
-                    "Phe MAGA củng cố quyền lực tuyệt đối, thanh trừng sâu rộng bộ máy hành chính liên bang",
+                    "Quốc hội bế tắc kéo dài, hai đảng từ chối công nhận kết quả và xung đột xã hội bùng nổ",
+                    "Phe MAGA thâu tóm quyền lực, thanh trừng sâu rộng bộ máy hành chính liên bang",
                     "Nền kinh tế tiếp tục suy thoái khiến cử tri quay sang tìm kiếm các giải pháp cực đoan hơn",
                   ].map((opt, idx) => {
                     const total = poll2Counts.reduce((a, b) => a + b, 0);

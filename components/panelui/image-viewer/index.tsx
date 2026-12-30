@@ -71,9 +71,7 @@ const SETTLE_SPRING = { type: 'spring' as const, stiffness: 340, damping: 34, ma
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-/* -------------------------------------------------------------------------- */
-/* Controllable state helper                                                  */
-/* -------------------------------------------------------------------------- */
+/* Controllable state helper */
 
 function useControllable<T>(
   valueProp: T | undefined,
@@ -95,9 +93,7 @@ function useControllable<T>(
   return [value, setValue];
 }
 
-/* -------------------------------------------------------------------------- */
-/* Trigger Registry Store                                                     */
-/* -------------------------------------------------------------------------- */
+/* Trigger Registry Store */
 
 interface ViewerItem {
   id: string;
@@ -170,9 +166,7 @@ class ViewerStore {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Context                                                                    */
-/* -------------------------------------------------------------------------- */
+/* Context */
 
 interface ViewerContextValue {
   store: ViewerStore;
@@ -186,9 +180,7 @@ export function useImageViewerContext(): ViewerContextValue | null {
   return useContext(ViewerContext);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Root                                                                       */
-/* -------------------------------------------------------------------------- */
+/* Root */
 
 export interface ImageViewerProps {
   children?: ReactNode;
@@ -304,9 +296,7 @@ function ImageViewerRoot({
 }
 ImageViewerRoot.displayName = 'ImageViewer';
 
-/* -------------------------------------------------------------------------- */
-/* Trigger                                                                    */
-/* -------------------------------------------------------------------------- */
+/* Trigger */
 
 export interface ImageViewerTriggerProps
   extends Omit<ComponentProps<'button'>, 'onClick' | 'children'> {
@@ -471,9 +461,7 @@ function ImageViewerTrigger({
 }
 ImageViewerTrigger.displayName = 'ImageViewer.Trigger';
 
-/* -------------------------------------------------------------------------- */
-/* Overlay                                                                    */
-/* -------------------------------------------------------------------------- */
+/* Overlay */
 
 interface ViewerOverlayProps {
   store: ViewerStore;

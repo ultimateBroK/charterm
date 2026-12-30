@@ -1,5 +1,6 @@
 "use client";
 
+import { toUnixMillis } from "@charterm/market-data/candle";
 import type { FeedAgeBasis, FeedFreshness, FeedStatus } from "@/lib/desk/types";
 import { TIMEFRAME_MS, normalizeTimeframe, type LiveCandle } from "./candle-aggregator";
 import { isCandleIntervalHardClosed } from "./market-schedule";
@@ -152,7 +153,7 @@ export function createCandleStreamHub(options?: {
             Number.isFinite(data.close) &&
             typeof data.time === "number"
           ) {
-            const candleTimeMs = data.time > 1e11 ? data.time : data.time * 1000;
+            const candleTimeMs = toUnixMillis(data.time);
             const stepMs = TIMEFRAME_MS[entry.timeframe] ?? 60_000;
             const effectiveSource =
               typeof data.source === "string" && data.source.trim()

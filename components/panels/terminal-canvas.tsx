@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useGroupRef, type Layout } from "react-resizable-panels";
@@ -43,6 +44,7 @@ import {
   type ChartLayoutSync,
   type ChartPaneId,
 } from "@/lib/desk/chart-layout";
+import { secondarySplitViewportForWidth } from "@/lib/desk/chart-viewport";
 import { useDeskContext } from "@/components/layout/desk-providers";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartLayoutPopover } from "@/components/desk/chart-layout-popover";
@@ -95,6 +97,9 @@ import {
 import { useDeskChartFullscreen } from "@/components/shell/desk-shell";
 import {
   DEFAULT_TERMINAL_LAYOUT,
+  MOBILE_DOCK_CHROME_PX,
+  MOBILE_DOCK_GRIP_PX,
+  resolveDefaultSingleOrderDockPx,
   useTerminalLayout,
 } from "./terminal-canvas/use-terminal-layout";
 import { useTerminalProprStream } from "./terminal-canvas/use-terminal-propr-stream";
@@ -160,8 +165,6 @@ export function TerminalCanvas({
 
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("positions");
   const [dockSearchTerm, setDockSearchTerm] = useState("");
-  const [dockLockedContentPx, setDockLockedContentPx] = useState<number | null>(null);
-  const [dockInnerScrollDisabled, setDockInnerScrollDisabled] = useState(false);
   const [isCompactMobileChart, setIsCompactMobileChart] = useState(false);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -714,6 +717,7 @@ export function TerminalCanvas({
     dockStrip,
     dockStripRef,
     chartMin,
+    viewportWidth,
     chartVisibleBars,
     rightMarginPreset,
     chartExtraRightBars,
@@ -729,16 +733,19 @@ export function TerminalCanvas({
     toggleChartFullscreen,
     handleOpenPositionsTab,
     toggleMaximizeChart,
-    syncDockHeightLock,
+    syncMeasuredDefaultDockPx,
+    setDockHeightLocked,
   } = useTerminalLayout({
     deskFullscreen,
     chartSettingsOpen,
     onOpenPositionsTab: handleOpenPositionsTabSetting,
   });
 
-  const [dataSource, setDataSource] = useState<ForexDataSource>(
+  const demo=useDemo();
+  const [savedSource, setDataSource] = useState<ForexDataSource>(
     DEFAULT_FOREX_DATA_SOURCE,
   );
+  const dataSource=demo ? "gate" : savedSource;
   const [trackingAccount, setTrackingAccount] = useState<TrackingAccountPreference>(
     DEFAULT_TRACKING_ACCOUNT,
   );
@@ -764,11 +771,12 @@ export function TerminalCanvas({
   }, []);
 
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
+    if(demo) return;
     setDataSource(nextSource);
     const current = loadLabSettings();
     saveLabSettings({ ...current, dataSource: nextSource });
     void persistDataSourceToServer(nextSource);
-  }, []);
+  }, [demo]);
 
   const [activePriceReport, setActivePriceReport] = useState<PanePriceReport>({
     symbol,
@@ -817,20 +825,235 @@ export function TerminalCanvas({
     };
   }, []);
 
+  const openOrdersCount = demo
+    ? demo.view.orders.length
+    : isTrackingPropr
+      ? (proprData?.openOrders?.length ?? 0)
+      : 0;
   const activeLockedTradeCount =
     activeBottomTab === "orders"
-      ? isTrackingPropr
-        ? (proprData?.openOrders?.length ?? 0)
-        : 0
+      ? openOrdersCount
       : activeBottomTab === "positions"
         ? positions.length
         : 0;
   const isDockHeightLocked = !isChartMaximized && activeLockedTradeCount > 0;
+  const isHandleLocked = isCompactMobileChart ? false : isDockHeightLocked;
 
   useEffect(() => {
-    const fitsWithoutScroll = syncDockHeightLock(isDockHeightLocked, dockLockedContentPx);
-    setDockInnerScrollDisabled(fitsWithoutScroll);
-  }, [dockLockedContentPx, isDockHeightLocked, syncDockHeightLock]);
+    setDockHeightLocked(isHandleLocked);
+  }, [isHandleLocked, setDockHeightLocked]);
+  const phoneGripH = MOBILE_DOCK_GRIP_PX;
+  const effectiveCollapsedDockPx = isCompactMobileChart ? dockStrip + phoneGripH : dockStrip;
+  const lastMeasuredPhoneContentPxRef = useRef<number | null>(null);
+  const phoneSheetDragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startH: number;
+    lastY: number;
+    lastT: number;
+    velocityY: number;
+    moved: boolean;
+  } | null>(null);
+  const phoneSnapRafRef = useRef<number | null>(null);
+  const phoneUserSizedRef = useRef(false);
+  const [phoneSheetDragging, setPhoneSheetDragging] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (phoneSnapRafRef.current !== null) {
+        cancelAnimationFrame(phoneSnapRafRef.current);
+      }
+    };
+  }, []);
+
+  const snapPhoneDockHeight = useCallback(
+    (targetPx: number, collapsed: boolean) => {
+      const panel = bottomPanelRef.current;
+      if (!panel) return;
+      if (phoneSnapRafRef.current !== null) {
+        cancelAnimationFrame(phoneSnapRafRef.current);
+        phoneSnapRafRef.current = null;
+      }
+      const startPx = panel.getSize().inPixels;
+      const endPx = Math.round(targetPx);
+      const reduced =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+      const finish = () => {
+        if (collapsed) {
+          panel.collapse();
+          if (!panel.isCollapsed() && panel.getSize().asPercentage > 6) {
+            panel.resize(`${dockStripRef.current + phoneGripH}px`);
+          }
+          isChartMaximizedRef.current = true;
+          setIsChartMaximized(true);
+        } else {
+          if (panel.isCollapsed() || panel.getSize().asPercentage <= 6) {
+            panel.expand();
+          }
+          panel.resize(`${endPx}px`);
+          isChartMaximizedRef.current = false;
+          setIsChartMaximized(false);
+        }
+      };
+
+      if (reduced || Math.abs(endPx - startPx) <= 2) {
+        finish();
+        return;
+      }
+
+      if (!collapsed && (panel.isCollapsed() || panel.getSize().asPercentage <= 6)) {
+        panel.expand();
+      }
+      const t0 = performance.now();
+      const duration = 220;
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = Math.round(startPx + (endPx - startPx) * eased);
+        panel.resize(`${cur}px`);
+        if (p < 1) {
+          phoneSnapRafRef.current = requestAnimationFrame(step);
+        } else {
+          phoneSnapRafRef.current = null;
+          finish();
+        }
+      };
+      phoneSnapRafRef.current = requestAnimationFrame(step);
+    },
+    [bottomPanelRef, dockStripRef, isChartMaximizedRef, setIsChartMaximized],
+  );
+
+  const handleMeasuredDefaultDockPx = useCallback(
+    (measuredPx: number) => {
+      if (isCompactMobileChart) {
+        lastMeasuredPhoneContentPxRef.current = measuredPx;
+        if (phoneUserSizedRef.current) return;
+      }
+      syncMeasuredDefaultDockPx(measuredPx);
+    },
+    [isCompactMobileChart, syncMeasuredDefaultDockPx],
+  );
+
+  const handlePhoneGripPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isCompactMobileChart || e.button > 0) return;
+      const panel = bottomPanelRef.current;
+      if (!panel) return;
+      e.preventDefault();
+      if (phoneSnapRafRef.current !== null) {
+        cancelAnimationFrame(phoneSnapRafRef.current);
+        phoneSnapRafRef.current = null;
+      }
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const now = performance.now();
+      phoneSheetDragRef.current = {
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        startH: panel.getSize().inPixels,
+        lastY: e.clientY,
+        lastT: now,
+        velocityY: 0,
+        moved: false,
+      };
+      setPhoneSheetDragging(true);
+    },
+    [isCompactMobileChart, bottomPanelRef],
+  );
+
+  const handlePhoneGripPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const st = phoneSheetDragRef.current;
+      if (!st || st.pointerId !== e.pointerId) return;
+      const panel = bottomPanelRef.current;
+      const groupEl = document.getElementById("desk-terminal-layout");
+      if (!panel || !groupEl) return;
+      const groupH = groupEl.getBoundingClientRect().height;
+      const deltaY = st.startY - e.clientY;
+      if (Math.abs(deltaY) > 4) st.moved = true;
+      const now = performance.now();
+      const dt = Math.max(1, now - st.lastT);
+      st.velocityY = (st.lastY - e.clientY) / dt; // positive = flicking up
+      st.lastY = e.clientY;
+      st.lastT = now;
+
+      const minPx = dockStripRef.current + phoneGripH;
+      const maxPx = Math.max(minPx + 120, Math.floor(groupH * 0.72));
+      const nextPx = Math.min(maxPx, Math.max(minPx, st.startH + deltaY));
+      if (nextPx <= minPx + 4) {
+        panel.collapse();
+      } else {
+        if (panel.isCollapsed()) panel.expand();
+        panel.resize(`${Math.round(nextPx)}px`);
+      }
+    },
+    [bottomPanelRef, dockStripRef],
+  );
+
+  const handlePhoneGripPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const st = phoneSheetDragRef.current;
+      if (!st || st.pointerId !== e.pointerId) return;
+      phoneSheetDragRef.current = null;
+      setPhoneSheetDragging(false);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+
+      const panel = bottomPanelRef.current;
+      const groupEl = document.getElementById("desk-terminal-layout");
+      if (!panel || !groupEl) return;
+      const groupH = groupEl.getBoundingClientRect().height;
+      const curH = panel.getSize().inPixels;
+      const collapsedPx = dockStripRef.current + phoneGripH;
+      const contentPx =
+        lastMeasuredPhoneContentPxRef.current ??
+        resolveDefaultSingleOrderDockPx(true);
+      const peekPx = Math.min(
+        Math.max(Math.round(contentPx) + MOBILE_DOCK_CHROME_PX, collapsedPx + 140),
+        Math.round(groupH * 0.56),
+      );
+      const expandedPx = Math.round(groupH * 0.68);
+
+      // Quick tap cleanly toggles Collapsed <-> Peek; dragging uses velocity-aware 3-detent snap
+      if (!st.moved) {
+        phoneUserSizedRef.current = true;
+        if (curH <= collapsedPx + 12) {
+          snapPhoneDockHeight(peekPx, false);
+        } else {
+          snapPhoneDockHeight(collapsedPx, true);
+        }
+        return;
+      }
+
+      if (st.velocityY > 0.45) {
+        phoneUserSizedRef.current = true;
+        snapPhoneDockHeight(curH < peekPx - 24 ? peekPx : expandedPx, false);
+        return;
+      }
+      if (st.velocityY < -0.45) {
+        phoneUserSizedRef.current = true;
+        if (curH > peekPx + 24) snapPhoneDockHeight(peekPx, false);
+        else snapPhoneDockHeight(collapsedPx, true);
+        return;
+      }
+
+      // Nearest detent snap
+      const distCollapsed = Math.abs(curH - collapsedPx);
+      const distPeek = Math.abs(curH - peekPx);
+      const distExpanded = Math.abs(curH - expandedPx);
+      phoneUserSizedRef.current = true;
+      if (distCollapsed <= distPeek && distCollapsed <= distExpanded) {
+        snapPhoneDockHeight(collapsedPx, true);
+      } else if (distExpanded <= distPeek) {
+        snapPhoneDockHeight(expandedPx, false);
+      } else {
+        snapPhoneDockHeight(peekPx, false);
+      }
+    },
+    [bottomPanelRef, dockStripRef, snapPhoneDockHeight],
+  );
 
   const layoutControlSlot = useMemo(
     () => (
@@ -902,6 +1125,25 @@ export function TerminalCanvas({
 
   const seamlessSplitHeader =
     isSplit && !isCompactMobileChart && effectiveLayoutMode === "split-vertical";
+
+  const isVerticalSplit = isSplit && effectiveLayoutMode === "split-vertical";
+  const secondaryPaneViewport = useMemo(() => {
+    if (!isVerticalSplit) {
+      return { visibleBars: chartVisibleBars, extraRightBars: chartExtraRightBars };
+    }
+    return secondarySplitViewportForWidth(
+      viewportWidth,
+      chartLayoutPrefs.splitRatio,
+      rightMarginPreset,
+    );
+  }, [
+    isVerticalSplit,
+    viewportWidth,
+    chartLayoutPrefs.splitRatio,
+    rightMarginPreset,
+    chartVisibleBars,
+    chartExtraRightBars,
+  ]);
   const splitTargetPaneId: ChartPaneId = resolvedActivePaneId;
   const splitTargetSymbol = splitTargetPaneId === "pane-0" ? symbol : secondarySymbol;
   const splitTargetTimeframe = splitTargetPaneId === "pane-0" ? timeframe : secondaryTimeframe;
@@ -1088,6 +1330,8 @@ export function TerminalCanvas({
                       >
                         <TerminalChartPane
                           {...sharedPaneProps}
+                          chartVisibleBars={secondaryPaneViewport.visibleBars}
+                          chartExtraRightBars={secondaryPaneViewport.extraRightBars}
                           paneId="pane-1"
                           isActive={resolvedActivePaneId === "pane-1"}
                           layoutGlideScale={getPane1GlideScale}
@@ -1123,31 +1367,61 @@ export function TerminalCanvas({
         </ResizablePanel>
 
         <ResizableHandle
-          disabled={isDockHeightLocked}
+          disabled={isHandleLocked}
           className={cn(
-            "aria-[orientation=horizontal]:h-1.5 bg-transparent hover:bg-transparent before:content-[''] before:h-[2px] before:w-10 before:rounded-full before:bg-border/75 before:transition-colors",
-            isDockHeightLocked
+            "aria-[orientation=horizontal]:h-1.5 bg-transparent hover:bg-transparent before:content-[''] before:h-[2px] before:w-10 before:rounded-full before:bg-border/75 before:transition-[background-color,width] duration-150",
+            isCompactMobileChart && "hidden",
+            isHandleLocked
               ? "cursor-default before:opacity-35 hover:before:bg-border/75"
-              : "hover:before:bg-primary/80 data-[resize-handle-active]:before:bg-primary",
+              : "hover:before:bg-primary/80 data-[resize-handle-active]:before:bg-primary data-[resize-handle-active]:before:w-14",
           )}
         />
 
         <ResizablePanel
           id="bottom"
           defaultSize="19%"
-          minSize="12%"
+          minSize={isHandleLocked ? "0%" : "12%"}
           collapsible={true}
-          collapsedSize={`${dockStrip}px`}
+          collapsedSize={`${effectiveCollapsedDockPx}px`}
           panelRef={bottomPanelRef}
           onResize={(size) => {
             if (isTogglingMaximizeRef.current) return;
-            const collapsed = size.inPixels <= dockStripRef.current + 6 || size.asPercentage <= 4;
+            const collapsed = size.inPixels <= effectiveCollapsedDockPx + 6 || size.asPercentage <= 4;
             isChartMaximizedRef.current = collapsed;
             setIsChartMaximized(collapsed);
           }}
           className="flex flex-col min-h-0 bg-transparent overflow-hidden"
         >
-          <div className="h-full w-full flex flex-col min-h-0">
+          <div className="h-full w-full flex flex-col min-h-0 pb-1 sm:pb-0">
+            {isCompactMobileChart && (
+              <div
+                role="separator"
+                tabIndex={0}
+                aria-orientation="horizontal"
+                data-slot="mobile-dock-grip"
+                aria-label={locale === "vi" ? "Chạm để đóng/mở dock, kéo để đổi chiều cao" : "Tap to toggle dock, drag to resize"}
+                onPointerDown={handlePhoneGripPointerDown}
+                onPointerMove={handlePhoneGripPointerMove}
+                onPointerUp={handlePhoneGripPointerUp}
+                onPointerCancel={handlePhoneGripPointerUp}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  toggleMaximizeChart();
+                }}
+                className="relative z-20 flex h-3.5 shrink-0 items-center justify-center touch-none select-none cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring after:absolute after:-top-3 after:bottom-0 after:inset-x-0 after:content-['']"
+              >
+                <span
+                  className={cn(
+                    "rounded-full transition-[background-color,width,transform] duration-150",
+                    phoneSheetDragging
+                      ? "h-1 w-14 bg-primary scale-y-110"
+                      : "h-1 w-10 bg-border-strong/85 active:bg-primary active:w-14",
+                  )}
+                  aria-hidden="true"
+                />
+              </div>
+            )}
             <TerminalBottomDock
               activeTab={activeBottomTab}
               onTabChange={setActiveBottomTab}
@@ -1159,7 +1433,7 @@ export function TerminalCanvas({
               locale={locale}
               positions={positions}
               proprPositions={isTrackingPropr ? (proprData?.openPositions ?? []) : undefined}
-              openOrders={isTrackingPropr ? (proprData?.openOrders ?? []) : undefined}
+              openOrders={demo ? demo.view.orders : isTrackingPropr ? (proprData?.openOrders ?? []) : undefined}
               proprMarks={proprMergedMarks}
               proprAccount={isTrackingPropr ? (proprData?.selectedAccount ?? null) : null}
               proprDailyMetrics={isTrackingPropr ? (proprData?.dailyMetrics ?? null) : null}
@@ -1177,9 +1451,8 @@ export function TerminalCanvas({
                   ? handleSecondarySymbolChange
                   : handlePrimarySymbolChange
               }
-              isHeightLocked={isDockHeightLocked}
-              disableInnerScroll={dockInnerScrollDisabled}
-              onLockedContentHeightChange={setDockLockedContentPx}
+              isHeightLocked={isCompactMobileChart ? false : isDockHeightLocked}
+              onMeasuredDefaultHeightChange={handleMeasuredDefaultDockPx}
             />
           </div>
         </ResizablePanel>

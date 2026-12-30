@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCompactSignedUsd, formatCompactUsdCell, formatUsdAxisTick } from "@charterm/ui/format";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
@@ -35,27 +37,10 @@ export interface OverviewPrimaryStageProps {
   className?: string;
 }
 
-const formatSignedUsd = (v: number): string => {
-  const sign = v > 0.005 ? "+" : v < -0.005 ? "-" : "";
-  return `${sign}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 2)}`;
-};
 
-const formatCellPnl = (v: number): string => {
-  const abs = Math.abs(v);
-  const sign = v > 0.005 ? "+" : v < -0.005 ? "-" : "";
-  if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}k`;
-  if (abs >= 10) return `${sign}$${Math.round(abs)}`;
-  return `${sign}$${abs.toFixed(1)}`;
-};
+const formatCellPnl = (v: number): string => formatCompactUsdCell(v, "$");
 
-const formatCompactAxisUsd = (v: number): string => {
-  const abs = Math.abs(v);
-  const sign = v < 0 ? "-" : "";
-  if (abs >= 1000) {
-    return `${sign}$${(abs / 1000).toFixed(1)}k`;
-  }
-  return `${sign}$${Math.round(abs)}`;
-};
+const formatCompactAxisUsd = (v: number): string => formatUsdAxisTick(v, { ticks: 4 });
 
 const formatTooltipUsd = (v: number): string =>
   formatCurrency(v, { showSign: false, currencySymbol: "$" });
@@ -228,6 +213,25 @@ export function OverviewPrimaryStage({
   }, [equitySig, rawEquitySeries]);
 
   const isNetPos = (Number(account.equity) || startingCapital) >= startingCapital;
+
+  const equityAxisSpan = useMemo(() => {
+    const vals = equitySeries.map((pt) => pt.equity).filter(Number.isFinite);
+    vals.push(startingCapital);
+    if (targetEquity !== null) vals.push(targetEquity);
+    if (vals.length === 0) return 0;
+    return Math.max(...vals) - Math.min(...vals);
+  }, [equitySeries, startingCapital, targetEquity]);
+
+  const drawdownAxisSpan = useMemo(() => {
+    const vals = equitySeries.map((pt) => pt.drawdown).filter(Number.isFinite);
+    if (vals.length === 0) return 0;
+    return Math.max(0, ...vals) - Math.min(0, ...vals);
+  }, [equitySeries]);
+
+  const formatEquityAxisUsd = (v: number) =>
+    formatUsdAxisTick(v, { span: equityAxisSpan, ticks: 4 });
+  const formatDrawdownAxisUsd = (v: number) =>
+    formatUsdAxisTick(v, { span: drawdownAxisSpan, ticks: 4 });
 
   // Signature-stabilized Weekly & Hourly series
   const rawWeeklyRows = useMemo(() => {
@@ -777,7 +781,7 @@ export function OverviewPrimaryStage({
                     />
                   )}
                   <LineChart.XAxis ticks={6} />
-                  <LineChart.YAxis ticks={4} format={formatCompactAxisUsd} />
+                  <LineChart.YAxis ticks={4} format={formatEquityAxisUsd} />
                   <LineChart.Tooltip
                     labels={isVi ? EQUITY_LABELS_VI : EQUITY_LABELS_EN}
                     formatValue={formatTooltipUsd}
@@ -809,7 +813,7 @@ export function OverviewPrimaryStage({
                     dashArray="2 3"
                   />
                   <LineChart.XAxis ticks={6} />
-                  <LineChart.YAxis ticks={4} format={formatCompactAxisUsd} />
+                  <LineChart.YAxis ticks={4} format={formatDrawdownAxisUsd} />
                   <LineChart.Tooltip
                     labels={DD_LABELS}
                     formatValue={formatTooltipUsd}
@@ -825,7 +829,7 @@ export function OverviewPrimaryStage({
                   {isVi ? "Đỉnh P&L" : "Peak P&L"}
                 </div>
                 <div className="font-mono font-semibold text-foreground mt-0.5">
-                  {formatSignedUsd(Math.max(0, overview.cumulativePnl?.peak ?? 0))}
+                  {formatCompactSignedUsd(Math.max(0, overview.cumulativePnl?.peak ?? 0), 2)}
                 </div>
               </div>
               <div className="min-w-0">
@@ -839,7 +843,7 @@ export function OverviewPrimaryStage({
                   )}
                 >
                   {maxDdUsd < -0.01
-                    ? `-$${Math.abs(maxDdUsd).toFixed(0)} (-${Math.abs(maxDdPct).toFixed(1)}%)`
+                    ? `${formatCurrency(maxDdUsd, { roundWhole: true, currencySymbol: "$" })} (-${Math.abs(maxDdPct).toFixed(1)}%)`
                     : "$0 (0.0%)"}
                 </div>
               </div>
@@ -850,7 +854,7 @@ export function OverviewPrimaryStage({
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   {payoffRatio.toFixed(2)}:1
                   <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
-                    (${avgWin.toFixed(0)}/${avgLoss.toFixed(0)})
+                    ({formatCurrency(avgWin, { roundWhole: true, currencySymbol: "$" })}/{formatCurrency(avgLoss, { roundWhole: true, currencySymbol: "$" })})
                   </span>
                 </div>
               </div>
@@ -861,7 +865,7 @@ export function OverviewPrimaryStage({
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   SQN {sqnVal.toFixed(2)}
                   <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
-                    · Sharpe {sharpeVal.toFixed(2)}
+                    Sharpe {sharpeVal.toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -928,19 +932,19 @@ export function OverviewPrimaryStage({
                 {weeklyExtremes.best && (
                   <Badge variant="success" size="sm" className="font-mono">
                     {isVi ? "Tốt nhất" : "Best"} {weeklyExtremes.best.day} (
-                    {formatSignedUsd(weeklyExtremes.best.pnl)} ·{" "}
+                    {formatCompactSignedUsd(weeklyExtremes.best.pnl, 2)},{" "}
                     {weeklyExtremes.best.winRate.toFixed(0)}% WR)
                   </Badge>
                 )}
                 {weeklyExtremes.worst && (
                   <Badge variant="destructive" size="sm" className="font-mono">
                     {isVi ? "Kém nhất" : "Worst"} {weeklyExtremes.worst.day} (
-                    {formatSignedUsd(weeklyExtremes.worst.pnl)})
+                    {formatCompactSignedUsd(weeklyExtremes.worst.pnl, 2)})
                   </Badge>
                 )}
               </div>
               <span className="text-micro font-mono text-muted-foreground">
-                {overview.winsCount}W · {overview.lossesCount}L
+                {overview.winsCount}W / {overview.lossesCount}L
               </span>
             </div>
           </>
@@ -975,18 +979,18 @@ export function OverviewPrimaryStage({
                 {hourlyExtremes.best && (
                   <Badge variant="success" size="sm" className="font-mono">
                     Best {hourlyExtremes.best.hourLabel} (
-                    {formatSignedUsd(hourlyExtremes.best.netPnl)})
+                    {formatCompactSignedUsd(hourlyExtremes.best.netPnl, 2)})
                   </Badge>
                 )}
                 {hourlyExtremes.worst && (
                   <Badge variant="destructive" size="sm" className="font-mono">
                     Worst {hourlyExtremes.worst.hourLabel} (
-                    {formatSignedUsd(hourlyExtremes.worst.netPnl)})
+                    {formatCompactSignedUsd(hourlyExtremes.worst.netPnl, 2)})
                   </Badge>
                 )}
               </div>
               <span className="text-micro font-mono text-muted-foreground">
-                07h Asia · 14h London · 20h NY (UTC+7)
+                07h Asia, 14h London, 20h NY (UTC+7)
               </span>
             </div>
           </>
@@ -1032,7 +1036,7 @@ export function OverviewPrimaryStage({
                 </div>
 
                 <span className="text-caption text-muted-foreground font-mono tabular-nums">
-                  · {activityMatrix.activeDays}d (
+                  {activityMatrix.activeDays}d (
                   <span className="text-bull">{activityMatrix.winDays}W</span>/
                   <span className="text-bear">{activityMatrix.lossDays}L</span>)
                 </span>
@@ -1087,7 +1091,7 @@ export function OverviewPrimaryStage({
                   </div>
                 </div>
 
-                {/* Weekday rows (Mon–Fri, or Mon–Sun if weekend trades exist) — stretch evenly to fill stage height */}
+                {/* Weekday rows (Mon-Fri, or Mon-Sun if weekend trades exist) */}
                 <div className="flex-1 min-h-0 flex flex-col gap-1.5">
                   {activityMatrix.weekdayLabels.map((dayLabel, rowIdx) => (
                     <div key={dayLabel} className="flex flex-1 min-h-[48px] items-stretch gap-2">
@@ -1125,7 +1129,7 @@ export function OverviewPrimaryStage({
                               aria-pressed={isSelected}
                               aria-label={
                                 cell.hasActivity
-                                  ? `${cell.dateLabel}: ${formatSignedUsd(cell.pnl)}`
+                                  ? `${cell.dateLabel}: ${formatCompactSignedUsd(cell.pnl, 2)}`
                                   : `${cell.dateLabel}: ${isVi ? "Không có lệnh" : "No trades"}`
                               }
                               onClick={() => setSelectedDayKey(cell.key)}
@@ -1146,10 +1150,10 @@ export function OverviewPrimaryStage({
                                     ? "text-bull"
                                     : isNeg
                                       ? "text-bear"
-                                      : "text-muted-foreground/40",
+                                      : "text-muted-foreground/75",
                                 )}
                               >
-                                {cell.hasActivity ? formatCellPnl(cell.pnl) : "·"}
+                                {cell.hasActivity ? formatCellPnl(cell.pnl) : "-"}
                               </span>
                             </button>
                           );
@@ -1176,7 +1180,7 @@ export function OverviewPrimaryStage({
                         className={cn(
                           "text-center font-mono text-micro font-semibold tabular-nums truncate",
                           !week.hasActivity
-                            ? "text-muted-foreground/40"
+                            ? "text-muted-foreground/75"
                             : week.netPnl > 0.005
                               ? "text-bull"
                               : week.netPnl < -0.005
@@ -1197,7 +1201,7 @@ export function OverviewPrimaryStage({
               <div className="min-w-0">
                 <div className="text-micro text-muted-foreground">
                   {activeDayCell
-                    ? `${isVi ? "Đang chọn" : "Selected"} · ${activeDayCell.dateLabel}`
+                    ? `${isVi ? "Đang chọn" : "Selected"}: ${activeDayCell.dateLabel}`
                     : isVi
                       ? "Ngày đang chọn"
                       : "Selected Day"}
@@ -1215,7 +1219,7 @@ export function OverviewPrimaryStage({
                   )}
                 >
                   {activeDayCell?.hasActivity
-                    ? formatSignedUsd(activeDayCell.pnl)
+                    ? formatCompactSignedUsd(activeDayCell.pnl, 2)
                     : isVi
                       ? "Không có lệnh"
                       : "No trades"}
@@ -1240,7 +1244,7 @@ export function OverviewPrimaryStage({
                 </div>
                 <div className="font-mono font-semibold text-bull mt-0.5 truncate">
                   {activityMatrix.bestDay
-                    ? `${formatSignedUsd(activityMatrix.bestDay.pnl)}`
+                    ? `${formatCompactSignedUsd(activityMatrix.bestDay.pnl, 2)}`
                     : "—"}
                   {activityMatrix.bestDay && (
                     <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
@@ -1256,7 +1260,7 @@ export function OverviewPrimaryStage({
                 </div>
                 <div className="font-mono font-semibold text-bear mt-0.5 truncate">
                   {activityMatrix.worstDay
-                    ? `${formatSignedUsd(activityMatrix.worstDay.pnl)}`
+                    ? `${formatCompactSignedUsd(activityMatrix.worstDay.pnl, 2)}`
                     : "—"}
                   {activityMatrix.worstDay && (
                     <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
@@ -1304,7 +1308,7 @@ export function OverviewPrimaryStage({
                   )}
                 </div>
                 <span className="text-micro font-mono text-muted-foreground">
-                  · {isVi ? "Bấm tháng để xem chi tiết tuần" : "Click a month to drill into 8W view"}
+                  {isVi ? "Bấm tháng để xem chi tiết tuần" : "Click a month to drill into 8W view"}
                 </span>
               </div>
 
@@ -1395,7 +1399,7 @@ export function OverviewPrimaryStage({
                         : "text-foreground",
                   )}
                 >
-                  {yearlyMatrix.activeMonths > 0 ? formatSignedUsd(yearlyMatrix.yearNet) : "—"}
+                  {yearlyMatrix.activeMonths > 0 ? formatCompactSignedUsd(yearlyMatrix.yearNet, 2) : "—"}
                 </div>
               </div>
 
@@ -1413,7 +1417,7 @@ export function OverviewPrimaryStage({
                   {isVi ? "Tháng tốt nhất" : "Best Month"}
                 </div>
                 <div className="font-mono font-semibold text-bull mt-0.5 truncate">
-                  {yearlyMatrix.bestMonth ? formatSignedUsd(yearlyMatrix.bestMonth.netPnl) : "—"}
+                  {yearlyMatrix.bestMonth ? formatCompactSignedUsd(yearlyMatrix.bestMonth.netPnl, 2) : "—"}
                   {yearlyMatrix.bestMonth && (
                     <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                       {yearlyMatrix.bestMonth.label}
@@ -1427,7 +1431,7 @@ export function OverviewPrimaryStage({
                   {isVi ? "Tháng tệ nhất" : "Worst Month"}
                 </div>
                 <div className="font-mono font-semibold text-bear mt-0.5 truncate">
-                  {yearlyMatrix.worstMonth ? formatSignedUsd(yearlyMatrix.worstMonth.netPnl) : "—"}
+                  {yearlyMatrix.worstMonth ? formatCompactSignedUsd(yearlyMatrix.worstMonth.netPnl, 2) : "—"}
                   {yearlyMatrix.worstMonth && (
                     <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
                       {yearlyMatrix.worstMonth.label}

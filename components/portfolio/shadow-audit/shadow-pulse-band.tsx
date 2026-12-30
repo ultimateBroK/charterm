@@ -161,7 +161,7 @@ export function ShadowPulseBand({
           <Kpi className="justify-between gap-1.5">
             <Kpi.Header className="flex-wrap gap-x-1.5 gap-y-1 [&>[data-kpi-title]]:flex-auto sm:[&>[data-kpi-title]]:flex-1">
               <Kpi.Title className="text-xs font-medium text-muted-foreground whitespace-normal">
-                {isVi ? "Chi phí lệch (Δ$)" : "Shadow Delta (Δ$)"}
+                {isVi ? "Chênh lệch Shadow" : "Shadow Difference"}
               </Kpi.Title>
               <Kpi.Actions className="ms-0 sm:ms-auto shrink-0">
                 <Badge variant={deltaBadgeVariant} size="sm" className="font-mono whitespace-nowrap">
@@ -187,7 +187,7 @@ export function ShadowPulseBand({
 
             <Kpi.Footer className="flex-wrap justify-between text-micro pt-1.5 border-t border-border/50 tabular-nums gap-x-2 gap-y-0.5">
               <span className="font-mono whitespace-nowrap">
-                {isVi ? "Thực" : "Actual"}{" "}
+                {isVi ? "Thực tế" : "Actual"}{" "}
                 <Micro.Mono
                   className={cn(
                     "font-semibold",
@@ -309,7 +309,9 @@ export function ShadowPulseBand({
                   </Kpi.Value>
                   <span className="text-xs font-mono text-muted-foreground">/{totalTrades}</span>
                 </div>
-                <span className="text-micro font-mono text-muted-foreground">M30</span>
+                <span className="text-micro font-mono text-muted-foreground">
+                  {isVi ? "30 phút" : "30-min"}
+                </span>
               </Kpi.Content>
 
               <Progress
@@ -324,7 +326,7 @@ export function ShadowPulseBand({
               <span className="whitespace-normal font-mono">
                 {isAllVerified
                   ? isVi
-                    ? "Đã khớp M30"
+                    ? "Đã khớp nến 30 phút"
                     : "All verified"
                   : isVi
                     ? `${unverifiedCount} chưa quét`

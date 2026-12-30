@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useMemo, useRef } from "react";
 import { ShieldAlertIcon, BarChart3Icon } from "lucide-react";
 import { AreaChart } from "@/components/panelui/area-chart";
 import type { QuantEdgeMetrics, RDistributionBucket } from "@/lib/mt5/analytics-types";
@@ -8,7 +8,10 @@ import type { EnrichedCumulativePoint } from "@/lib/mt5/cumulative-analytics";
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
+import { formatCompactUsdCell, formatUsdAxisTick } from "@charterm/ui/format";
+import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
+import { useContainerHeight } from "./use-container-height";
 
 export interface PnlRiskStripProps {
   cumulativePoints: EnrichedCumulativePoint[];
@@ -30,9 +33,23 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
   isVi,
   className,
 }: PnlRiskStripProps) {
+  const drawdownWrapRef = useRef<HTMLDivElement>(null);
+  const drawdownHeight = useContainerHeight(drawdownWrapRef, 120, 96);
+
+  const drawdownSpan = useMemo(() => {
+    let min = 0;
+    let max = 0;
+    for (const pt of cumulativePoints) {
+      const dd = Number(pt.drawdown ?? 0);
+      if (dd < min) min = dd;
+      if (dd > max) max = dd;
+    }
+    return max - min;
+  }, [cumulativePoints]);
+
   const formatDrawdownTick = useCallback(
-    (val: number) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : "$0"),
-    [],
+    (val: number) => formatUsdAxisTick(val, { span: drawdownSpan, ticks: 4 }),
+    [drawdownSpan],
   );
 
   const drawdownData = useMemo(
@@ -58,14 +75,14 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
       <Frame variant="band" className="rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
         <Frame.Header className="px-3 py-1.5 flex flex-wrap justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <ShieldAlertIcon className="size-3.5 text-bear shrink-0" />
+            <ShieldAlertIcon className="size-3.5 shrink-0" />
             <Frame.Title className="text-xs sm:text-sm font-semibold text-foreground whitespace-normal">
               {isVi ? "Sụt Giảm Vốn (Underwater Drawdown)" : "Underwater Drawdown & Recovery"}
             </Frame.Title>
           </div>
           <Frame.Action className="flex items-center gap-1.5 flex-wrap font-mono text-micro">
             <Badge variant="destructive" size="sm">
-              Max {maxDdUsd < 0 ? `-$${Math.abs(maxDdUsd).toFixed(0)}` : "$0"} ({maxDdPct.toFixed(1)}%)
+              Max {maxDdUsd < 0 ? formatCurrency(maxDdUsd, { roundWhole: true, currencySymbol: "$" }) : "$0"} ({maxDdPct.toFixed(1)}%)
             </Badge>
             <Badge variant="secondary" size="sm">
               {isVi ? "Phục hồi" : "Rec"}: {longestRec}T
@@ -74,12 +91,12 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
         </Frame.Header>
 
         <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
-          <div className="min-h-28 lg:flex-1 lg:min-h-[96px] w-full">
+          <div ref={drawdownWrapRef} className="min-h-28 lg:flex-1 lg:min-h-[112px] w-full flex items-center">
             {drawdownData.length > 0 ? (
               <AreaChart
                 data={drawdownData}
                 xDataKey="date"
-                height={112}
+                height={drawdownHeight}
                 className="w-full"
                 label="Underwater Drawdown"
               >
@@ -90,7 +107,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
                 <AreaChart.Area dataKey="drawdown" color="destructive" fillOpacity={0.22} />
                 <AreaChart.Tooltip
                   labels={{ drawdown: "Drawdown" }}
-                  formatValue={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(2)}` : "$0.00")}
+                  formatValue={(val) => (val < 0 ? formatCurrency(val, { currencySymbol: "$" }) : "$0.00")}
                 />
               </AreaChart>
             ) : (
@@ -107,13 +124,13 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
             <Kpi className="gap-0.5">
               <Kpi.Title className="text-micro">Max DD</Kpi.Title>
               <Kpi.Value className="text-xs font-mono font-bold text-bear">
-                {maxDdUsd < 0 ? `-$${Math.abs(maxDdUsd).toFixed(1)}` : "$0.0"}
+                {maxDdUsd < 0 ? formatCurrency(maxDdUsd, { decimals: 1, currencySymbol: "$" }) : "$0.0"}
               </Kpi.Value>
             </Kpi>
             <Kpi className="gap-0.5">
               <Kpi.Title className="text-micro">Current DD</Kpi.Title>
               <Kpi.Value className={cn("text-xs font-mono font-bold", currentDdUsd < -0.01 ? "text-warn" : "text-bull")}>
-                {currentDdUsd < 0 ? `-$${Math.abs(currentDdUsd).toFixed(1)}` : "$0.0"}
+                {currentDdUsd < 0 ? formatCurrency(currentDdUsd, { decimals: 1, currencySymbol: "$" }) : "$0.0"}
               </Kpi.Value>
             </Kpi>
             <Kpi className="gap-0.5">
@@ -136,7 +153,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
       <Frame variant="band" className="rounded-2xl flex flex-col justify-between lg:h-full lg:min-h-0">
         <Frame.Header className="px-3 py-1.5 flex flex-wrap justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <BarChart3Icon className="size-3.5 text-info shrink-0" />
+            <BarChart3Icon className="size-3.5 shrink-0" />
             <Frame.Title className="text-xs sm:text-sm font-semibold text-foreground whitespace-normal">
               {isVi ? "Phân Phối R-Multiple" : "R-Multiple Distribution"}
             </Frame.Title>
@@ -172,7 +189,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
               return (
                 <div
                   key={b.bucket}
-                  title={`${b.bucket}: ${b.count} ${isVi ? "lệnh" : "trades"} · Net ${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(1)}`}
+                  title={`${b.bucket}: ${b.count} ${isVi ? "lệnh" : "trades"}, Net ${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(1)}`}
                   className="h-full flex flex-col items-center justify-end gap-1"
                 >
                   <span className="text-micro font-mono font-bold text-foreground/85 leading-none">
@@ -200,7 +217,7 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
                   )}
                 >
                   {b.count > 0
-                    ? `${b.netPnl >= 0 ? "+" : "-"}$${Math.abs(b.netPnl).toFixed(0)}`
+                    ? formatCompactUsdCell(b.netPnl, "$")
                     : "—"}
                 </div>
               </div>

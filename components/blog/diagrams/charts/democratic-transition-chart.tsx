@@ -53,9 +53,9 @@ export function DemocraticTransitionChart() {
     <BlogChartFrame
       tone="info"
       icon={CompassIcon}
-      title="Điều Kiện Chuyển Đổi Dân Chủ & Nghịch Lý 'Chân Không Quyền Lực'"
+      title="Điều Kiện Chuyển Đổi Dân Chủ & Rủi Ro 'Chân Không Quyền Lực'"
       description="So sánh 5 điều kiện tiên quyết: Tây Ban Nha 1975, Hàn Quốc 1987 vs Thất bại Syria 2011"
-      badge="CHUYỂN ĐỔI THỂ CHẾ • HỌC THUYẾT LINZ"
+      badge="CHUYỂN ĐỔI THỂ CHẾ: HỌC THUYẾT LINZ"
       footer={
         <>
           <span>Sự sụp đổ của một bạo chúa chỉ là 10% chặng đường; 90% còn lại là xây dựng luật chơi mới</span>

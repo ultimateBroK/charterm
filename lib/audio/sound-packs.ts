@@ -185,7 +185,7 @@ export function getBundledTradingSoundUrl(
   return `/sounds/trading/${pack}/${kind}.mp3`;
 }
 
-// ── Spoken Symbol, Price, P/L Formatting ────────────────────────────────
+// Spoken symbol, price, and P/L formatting
 
 const SPOKEN_SYMBOL_MAP: Record<string, { en: string; vi: string }> = {
   XAUUSD: { en: "Gold", vi: "Vàng" },
@@ -303,6 +303,8 @@ export interface VoicePhraseOptions {
   tpChanged?: boolean;
   includePrice?: boolean;
   includeProfit?: boolean;
+  /** When > 1, produces one summarized callout for a batch close instead of per-order phrasing. */
+  batchCount?: number;
 }
 
 const ORDER_TYPE_SPOKEN_EN: Record<TradeOrderType, string> = {
@@ -646,6 +648,30 @@ export function buildTradingVoicePhrase(
   }
 
   const spokenSymbol = formatSpokenTradingSymbol(options?.symbol, lang);
+
+  if (options?.batchCount && options.batchCount > 1) {
+    const count = Math.round(options.batchCount);
+    const batchBase =
+      kind === "tp_hit"
+        ? lang === "vi"
+          ? `Đã chốt lời ${count} lệnh`
+          : `Take profit hit on ${count} positions`
+        : kind === "sl_hit"
+          ? lang === "vi"
+            ? `Đã cắt lỗ ${count} lệnh`
+            : `Stop loss hit on ${count} positions`
+          : lang === "vi"
+            ? `Đã đóng ${count} lệnh`
+            : `Closed ${count} positions`;
+    const batchParts = [batchBase];
+    if (spokenSymbol) batchParts.push(spokenSymbol);
+    if (shouldSpeakProfit && CLOSE_EVENT_KINDS.has(kind)) {
+      const spokenProfit = formatSpokenTradingProfit(options?.profit, lang);
+      if (spokenProfit) batchParts.push(spokenProfit);
+    }
+    return batchParts.join(", ");
+  }
+
   const parts = [basePhrase];
   if (spokenSymbol) parts.push(spokenSymbol);
 
@@ -680,7 +706,7 @@ export function buildTradingVoicePhrase(
   return parts.join(", ");
 }
 
-// ── Neural TTS Playback (Kokoro Local EN + Piper Local VI) ──────────────
+// Neural TTS playback (Kokoro local EN and Piper local VI)
 
 interface CachedNeuralVoice {
   blobUrl: string;
@@ -691,10 +717,19 @@ const neuralTtsCache = new Map<string, CachedNeuralVoice>();
 const MAX_CLIENT_TTS_CACHE = 64;
 const activeNeuralVoiceSources = new Set<AudioBufferSourceNode>();
 let activeNeuralVoiceAudio: HTMLAudioElement | null = null;
+let activeNeuralTtsAbort: AbortController | null = null;
 let neuralSpeechGen = 0;
 
 export function stopNeuralTradingSpeech(): void {
   neuralSpeechGen += 1;
+  if (activeNeuralTtsAbort) {
+    try {
+      activeNeuralTtsAbort.abort();
+    } catch {
+      // ignore
+    }
+    activeNeuralTtsAbort = null;
+  }
   stopTrackedSources(activeNeuralVoiceSources);
   if (activeNeuralVoiceAudio) {
     try {
@@ -855,6 +890,15 @@ export function playTradingVoiceCallout(
   }
 
   notify("loading");
+  if (activeNeuralTtsAbort) {
+    try {
+      activeNeuralTtsAbort.abort();
+    } catch {
+      // ignore
+    }
+  }
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  activeNeuralTtsAbort = controller;
   const params = new URLSearchParams({
     text,
     engine: "kokoro",
@@ -863,10 +907,15 @@ export function playTradingVoiceCallout(
     speed: String(speed),
   });
 
-  return fetch(`/api/audio/tts?${params.toString()}`)
+  return fetch(`/api/audio/tts?${params.toString()}`, controller ? { signal: controller.signal } : undefined)
     .then(async (res) => {
+      if (activeNeuralTtsAbort === controller) {
+        activeNeuralTtsAbort = null;
+      }
+      if (gen !== neuralSpeechGen || controller?.signal.aborted) return;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const arr = await res.arrayBuffer();
+      if (gen !== neuralSpeechGen || controller?.signal.aborted) return;
       const mime = res.headers.get("content-type") || "audio/wav";
       const blob = new Blob([arr], { type: mime });
       const blobUrl = URL.createObjectURL(blob);
@@ -889,15 +938,19 @@ export function playTradingVoiceCallout(
       }
       return playEntryAfterGate(entry);
     })
-    .catch(() =>
-      readyGate.then(() => {
+    .catch(() => {
+      if (activeNeuralTtsAbort === controller) {
+        activeNeuralTtsAbort = null;
+      }
+      if (controller?.signal.aborted || gen !== neuralSpeechGen) return;
+      return readyGate.then(() => {
         if (gen !== neuralSpeechGen) return;
         notify("speaking");
         return speakTradingEvent(kind, options).finally(() => {
           if (gen === neuralSpeechGen) notify("idle");
         });
-      }),
-    );
+      });
+    });
 }
 
 /** Speaks a live order callout via Web Speech API (browser fallback). */
@@ -939,7 +992,7 @@ export function speakTradingEvent(
   });
 }
 
-// ── Event Metadata ──────────────────────────────────────────────────────
+// Event metadata
 
 export type TradingSoundToggleKey = keyof Pick<
   TradingSoundSettings,
@@ -1047,7 +1100,7 @@ export const TRADING_SOUND_EVENT_META: readonly TradingSoundEventMeta[] = [
   },
 ] as const;
 
-// ── Compact Universal Web Audio Fallback (used only if MP3 fails) ───────
+// Compact Web Audio fallback (used only if MP3 fails)
 
 export interface SynthesizeTradingSoundOptions {
   volume?: number;
@@ -1108,7 +1161,7 @@ export function synthesizeTradingSound(
   });
 }
 
-// ── Native Platform Filename Auto-Mapper ────────────────────────────────
+// Native platform filename mapper
 
 export function mapPlatformFilenameToEvent(
   filename: string,

@@ -32,9 +32,6 @@ import { cn } from "@/lib/utils";
 export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
   return (
     <>
-      {/* ========================================================================= */}
-      {/* SECTION 4: “Hai Bộ Luật” & Cơ Chế Đặc Quyền Nomenklatura */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="hai-bo-luat-dac-quyen-dang-vien"
         title="“Hai Bộ Luật” & Cơ Chế Đặc Quyền Nomenklatura Của Giới Tinh Hoa"
@@ -42,7 +39,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
         icon={Building2Icon}
       >
         <ArticleParagraph>
-          Tại sao một lão già đã về hưu như Nguyễn Sỹ Cương lại được hưởng đặc quyền &quot;bình đẳng hơn&quot; phần còn lại của xã hội? Bởi vì trong hệ thống chính trị Việt Nam, luôn tồn tại song song hai bộ luật:
+          Vì sao một cựu quan chức đã về hưu như Nguyễn Sỹ Cương lại được &quot;bình đẳng hơn&quot; phần còn lại? Bởi trong hệ thống chính trị Việt Nam tồn tại song song hai bộ luật:
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
@@ -51,7 +48,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
               1. Luật công khai dành cho 95 triệu dân đen
             </Badge>
             <p className="text-sm sm:text-[15px] text-foreground/85 leading-relaxed">
-              Bị giám sát, điều tra, khởi tố, tạm giam hỏa tốc và tuyên án nghiêm ngặt bởi toàn bộ bộ máy công quyền (Công an, Viện kiểm sát, Tòa án). Đâm chết người là bị còng tay tống giam vào Hỏa Lò chờ ngày ra tòa.
+              Công an, Viện Kiểm sát và Tòa án giám sát, điều tra, khởi tố và xét xử người dân theo đúng khung hình phạt. Đâm chết người là bị còng tay đưa thẳng vào Hỏa Lò chờ ngày ra tòa.
             </p>
           </Card>
 
@@ -60,7 +57,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
               2. Mật lệnh tối cao dành cho Đảng viên cấp cao
             </Badge>
             <p className="text-sm sm:text-[15px] text-foreground/85 leading-relaxed">
-              Không ghi trên bất kỳ bộ luật hành chính nào nhưng chi phối toàn diện tư pháp: <strong>Không được để một Đảng viên bị xét xử trước khi Đảng ủy nội bộ ra quyết định kỷ luật (Quy định 69-QĐ/TW)</strong>. Thẻ Đảng đóng vai trò như một <em>kim bài miễn tử</em> đứng trên luật pháp.
+              Luật này không chép trong bộ luật nào nhưng chi phối cả hệ thống tư pháp: <strong>Không được xét xử một Đảng viên trước khi Đảng ủy nội bộ ra quyết định kỷ luật (Quy định 69-QĐ/TW)</strong>. Thẻ Đảng hóa thành chiếc <em>kim bài miễn tử</em> đứng trên luật pháp.
             </p>
           </Card>
         </div>
@@ -81,7 +78,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
           <Card className="p-4 bg-muted/40 border-border">
             <span className="text-xs text-muted-foreground block font-mono">Đảng tịch & Lý luận</span>
             <span className="text-sm font-bold text-foreground block mt-0.5">Vào Đảng 17/12/1986</span>
-            <p className="text-xs sm:text-[13px] text-foreground/75 mt-1.5 leading-relaxed">Cao cấp Lý luận Chính trị — nấc thang đào tạo cán bộ chóp bu.</p>
+            <p className="text-xs sm:text-[13px] text-foreground/75 mt-1.5 leading-relaxed">Cao cấp Lý luận Chính trị, nấc thang đào tạo cán bộ chóp bu.</p>
           </Card>
 
           <Card className="p-4 bg-muted/40 border-border">
@@ -104,9 +101,6 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
         </div>
       </ArticleSection>
 
-      {/* ========================================================================= */}
-      {/* SECTION 5: Mạng Lưới Quyền Lực & Vùng Cấm Hưng Yên */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="mang-luoi-quyen-luc-hung-yen"
         title="Chiếc Ô Quyền Lực Phe Cánh Hưng Yên & Sự Thăng Tiến Của Lâm Thị Phương Thanh"
@@ -114,13 +108,13 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
         icon={NetworkIcon}
       >
         <ArticleParagraph>
-          Lâm Thị Phương Thanh — vợ của Nguyễn Sỹ Cương — khi xảy ra tai nạn đang giữ cương vị <strong>Phó Chánh Văn phòng Thường trực Văn phòng Trung ương Đảng</strong> (cơ quan &quot;gác cổng&quot; trực tiếp cho Bộ Chính trị và Ban Bí thư).
+          Lâm Thị Phương Thanh (vợ của Nguyễn Sỹ Cương) khi xảy ra tai nạn đang giữ cương vị <strong>Phó Chánh Văn phòng Thường trực Văn phòng Trung ương Đảng</strong> (cơ quan &quot;gác cổng&quot; trực tiếp cho Bộ Chính trị và Ban Bí thư).
         </ArticleParagraph>
 
         <ArticleImage
           src="/images/blog/tham-hoa-cong-ly-vu-an-nguyen-sy/fig-22.png"
           alt="Đại hội Chi bộ Văn phòng Tổng Bí thư ngày 3/7/2025"
-          caption="Ảnh chụp tại Đại hội Chi bộ Văn phòng Tổng Bí thư ngày 3/7/2025 — chỉ 34 ngày sau vụ tai nạn đẫm máu"
+          caption="Ảnh chụp tại Đại hội Chi bộ Văn phòng Tổng Bí thư ngày 3/7/2025, chỉ 34 ngày sau vụ tai nạn đẫm máu"
         />
 
         <ArticleCallout variant="danger" title="Mối quan hệ thân hữu với Đệ nhất Phu nhân Ngô Phương Ly">
@@ -158,7 +152,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
             </span>
             <div className="text-sm sm:text-[15px]">
               <span className="font-bold text-foreground block text-base">Nhậm chức Thứ trưởng Thường trực Bộ VHTT-DL (7 tháng sau vụ án)</span>
-              <p className="text-foreground/75 mt-1 leading-relaxed">Nắm quyền chỉ đạo Cục Báo chí, kiểm duyệt toàn diện các trang tin điện tử và mạng xã hội.</p>
+              <p className="text-foreground/75 mt-1 leading-relaxed">Nắm quyền chỉ đạo Cục Báo chí, kiểm duyệt báo điện tử và mạng xã hội.</p>
             </div>
           </div>
 
@@ -180,7 +174,7 @@ export function Part3HaiBoLuatVaMangLuoiQuyenLuc() {
         />
 
         <ArticleParagraph>
-          Nếu vụ án bị xử lý công khai theo đúng pháp luật, không chỉ bà Thanh phải chấm dứt sự nghiệp chính trị vì vi phạm Quy định 58-QĐ/TW, mà các đối thủ chính trị trong Đảng sẽ sử dụng cơ hội này để đánh sập chuỗi bổ nhiệm của Ban Tổ chức Trung ương, tạo phản ứng domino lên toàn bộ phe cánh Hưng Yên. Đó là lý do toàn bộ hệ thống sẵn sàng <strong>đạp đổ Thượng tôn Pháp luật</strong> để cứu một chiếc ghế Bộ trưởng!
+          Nếu cơ quan tố tụng xử lý công khai theo đúng luật, bà Thanh sẽ chấm dứt đường tiến thân vì vi phạm Quy định 58-QĐ/TW. Các đối thủ trong Đảng còn có thể bám vào đó để đánh thẳng vào chuỗi bổ nhiệm của Ban Tổ chức Trung ương, kéo theo hiệu ứng domino lên cả phe cánh Hưng Yên. Vì vậy, hệ thống sẵn sàng <strong>gạt phăng nguyên tắc thượng tôn pháp luật</strong> để cứu một chiếc ghế Bộ trưởng.
         </ArticleParagraph>
       </ArticleSection>
     </>

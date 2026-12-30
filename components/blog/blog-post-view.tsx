@@ -521,9 +521,8 @@ export function BlogPostView({ slug }: { slug: string }) {
                       >
                         {post.title}
                       </ScrollHeader.Title>
-                      <div className="mt-[10px] sm:mt-[14px] flex flex-wrap items-center gap-x-2 text-heading text-muted-foreground">
+                      <div className="mt-[10px] sm:mt-[14px] flex flex-wrap items-center gap-x-3 text-heading text-muted-foreground">
                         <span>{post.date}</span>
-                        <span aria-hidden="true">·</span>
                         <span>{post.readTime}</span>
                       </div>
                     </div>

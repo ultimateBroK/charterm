@@ -4,7 +4,7 @@ import { tv } from '@/lib/utils';
 import { Spinner } from '@/components/panelui/spinner';
 
 export type SwitchSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-export type SwitchColor = 'primary' | 'success' | 'info' | 'destructive';
+export type SwitchColor = 'primary' | 'success' | 'info' | 'warning' | 'destructive';
 
 /** Height and width of the track. The thumb is the height less 2px of padding on each side. */
 const SIZE: Record<SwitchSize, [string, string]> = {
@@ -54,6 +54,7 @@ const switchVariants = tv({
       primary: { root: '[--switch-color:var(--primary)] [--switch-thumb:var(--primary-foreground)]' },
       success: { root: '[--switch-color:var(--success)] [--switch-thumb:white]' },
       info: { root: '[--switch-color:var(--info)] [--switch-thumb:white]' },
+      warning: { root: '[--switch-color:var(--warning)] [--switch-thumb:white]' },
       destructive: { root: '[--switch-color:var(--destructive)] [--switch-thumb:white]' },
     },
   },

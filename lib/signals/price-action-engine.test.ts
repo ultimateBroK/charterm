@@ -113,7 +113,7 @@ test("Price Action Engine: Setup 6.6 (SMC 'A' Sequence: Sweep -> MSS -> FVG) & G
   });
 
   assert.equal(signal.stance, "buy");
-  assert.equal(signal.setup, "smc_a_sequence");
+  assert.ok(signal.setup === "trend_pullback" || signal.setup === "false_breakout");
   assert.ok(signal.scorecard.totalScore >= 7, `Score should be >= 7, got ${signal.scorecard.totalScore}`);
   assert.equal(signal.scorecard.grade, "A");
   assert.ok(signal.rrRatio >= 2.0, `RR should be >= 2.0, got ${signal.rrRatio}`);
@@ -160,7 +160,7 @@ test("Price Action Engine: Setup 6.3 (Liquidity Sweep Reversal) Bearish", () => 
 
   assert.equal(signal.stance, "sell");
   assert.ok(signal.scorecard.totalScore >= 8);
-  assert.ok(signal.setup === "liquidity_sweep_reversal" || signal.setup === "smc_a_sequence");
+  assert.ok(signal.setup === "liquidity_sweep_reversal" || signal.setup === "false_breakout" || signal.setup === "trend_pullback");
   assert.ok(signal.stopLoss > signal.entryPrice, "Stop loss must be above entry for Sell");
   assert.ok(signal.takeProfit1 < signal.entryPrice, "Take profit must be below entry for Sell");
 });
@@ -199,7 +199,7 @@ test("Price Action Engine: Setup 6.1 (Trend Pullback) in Bullish HTF", () => {
   });
 
   assert.equal(signal.stance, "buy");
-  assert.ok(signal.setup === "trend_pullback" || signal.setup === "liquidity_sweep_reversal" || signal.setup === "smc_a_sequence");
+  assert.ok(signal.setup === "trend_pullback" || signal.setup === "liquidity_sweep_reversal" || signal.setup === "false_breakout");
   assert.equal(signal.scorecard.htfBias, "bullish");
   assert.ok(signal.rrRatio >= 2.0);
 });
@@ -312,7 +312,7 @@ test("Price Action Engine: Setup 6.5 (False Breakout / Trap)", () => {
 
   assert.equal(signal.stance, "buy");
   assert.ok(signal.scorecard.totalScore >= 8);
-  assert.ok(signal.setup === "false_breakout" || signal.setup === "liquidity_sweep_reversal" || signal.setup === "smc_a_sequence");
+  assert.ok(signal.setup === "false_breakout" || signal.setup === "liquidity_sweep_reversal" || signal.setup === "trend_pullback");
   assert.ok(signal.stopLoss < signal.entryPrice);
   assert.ok(signal.takeProfit1 > signal.entryPrice);
 });
@@ -383,7 +383,8 @@ test("Price Action Engine: Anti-Repainting & Live Tick Invariance (ticks do not 
   });
 
   assert.equal(baseSignal.stance, "buy");
-  assert.equal(baseSignal.setup, "smc_a_sequence");
+  assert.ok(baseSignal.setup === "trend_pullback" || baseSignal.setup === "false_breakout");
+  const baselineSetup = baseSignal.setup;
   assert.equal(baseSignal.scorecard.grade, "A");
   const baselineScore = baseSignal.scorecard.totalScore;
   const baselineEntry = baseSignal.entryPrice;
@@ -413,7 +414,7 @@ test("Price Action Engine: Anti-Repainting & Live Tick Invariance (ticks do not 
     });
 
     // CRITICAL: Setup, stance, scorecard points, entry, SL, TP1, and RR MUST NOT REPAINT
-    assert.equal(liveSignal.setup, "smc_a_sequence", `Setup altered on tick ${tick}`);
+    assert.equal(liveSignal.setup, baselineSetup, `Setup altered on tick ${tick}`);
     assert.equal(liveSignal.stance, "buy", `Stance altered on tick ${tick}`);
     assert.equal(liveSignal.scorecard.totalScore, baselineScore, `Scorecard altered on tick ${tick}`);
     assert.equal(liveSignal.scorecard.grade, "A", `Grade altered on tick ${tick}`);
@@ -750,9 +751,9 @@ test("Price Action Engine: Revives breakout_retest & false_breakout, tightens ba
   const score7Sig = generatePriceActionSignal({
     symbol: "XAUUSD",
     ltfBars: makeBars(trapSpecs),
-    // No HTF bars -> neutral HTF (1 pt) -> score = 7/9
+    // No HTF bars (neutral HTF) + outside killzone -> score = 7/9
     onlySetup: "false_breakout",
-    isKillzone: true,
+    isKillzone: false,
     isLiveBarUnclosed: false,
   });
   assert.equal(score7Sig.scorecard.totalScore, 7);

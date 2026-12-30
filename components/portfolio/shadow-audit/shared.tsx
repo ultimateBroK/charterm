@@ -5,7 +5,7 @@ import {
   parseDateMs,
   type ShadowTradeComparison,
 } from "@/lib/desk/behavioral-bias-engine";
-import { formatCurrency } from "@/lib/common/formatting";
+import { formatUsd } from "@charterm/ui/format";
 import { formatDateTimeRange, formatDateTimeSeparated } from "@/lib/time/display";
 
 export type DataSourceMode = "live" | "demo";
@@ -61,7 +61,7 @@ export const BIAS_CATALOG: Array<{
 export function formatShortTime(ts: string): string {
   const ms = parseDateMs(ts);
   if (!Number.isFinite(ms) || ms <= 0) return ts.slice(0, 16);
-  const formatted = formatDateTimeSeparated(ms);
+  const formatted = formatDateTimeSeparated(ms, { separator: " " });
   return formatted === "—" ? ts.slice(0, 16) : formatted;
 }
 
@@ -71,12 +71,11 @@ export function formatTradeTimeWindow(openTs: string, closeTs: string): string {
   if (!Number.isFinite(openMs) || openMs <= 0 || !Number.isFinite(closeMs) || closeMs <= 0) {
     return formatShortTime(closeTs || openTs);
   }
-  return formatDateTimeRange(openMs, closeMs);
+  return formatDateTimeRange(openMs, closeMs).replace(/ · /g, " ").replace(/ → /g, " - ");
 }
 
 export function formatSignedUsd(value: number): string {
-  if (Math.abs(value) < 0.005) return "$0.00";
-  return `${value > 0 ? "+" : ""}${formatCurrency(value)}`;
+  return formatUsd(value, { locale: "en-US", sign: "exceptZero" });
 }
 
 export function RuleBadge({

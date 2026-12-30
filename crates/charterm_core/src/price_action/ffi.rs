@@ -118,7 +118,7 @@ pub unsafe extern "C" fn charterm_pa_backtest_binary(
 
 /// Scalar options buffer layout (`11` f64 values):
 /// `[symbolClass, decimals, pipSize, accountBalance, riskPercent, execModelCode, ltfSwingLen, isIntradayTf, inKzFlag, hasNewsFlag, onlySetupCode]`
-/// `onlySetupCode`: `-1` = all setups; `0..=5` = specific setup filter (`0=trend_pullback, 1=breakout_retest, 2=liquidity_sweep_reversal, 3=range_fade, 4=false_breakout, 5=smc_a_sequence`)
+/// `onlySetupCode`: `-1` = all setups; `0..=4` = specific setup filter (`0=trend_pullback, 1=breakout_retest, 2=liquidity_sweep_reversal, 3=range_fade, 4=false_breakout`)
 #[no_mangle]
 pub unsafe extern "C" fn charterm_pa_signal_binary(
     ltf_ptr: *const f64,
@@ -176,7 +176,6 @@ pub unsafe extern "C" fn charterm_pa_signal_binary(
         2 => Some(PaSetupType::LiquiditySweepReversal),
         3 => Some(PaSetupType::RangeFade),
         4 => Some(PaSetupType::FalseBreakout),
-        5 => Some(PaSetupType::SmcASequence),
         _ => None,
     };
 

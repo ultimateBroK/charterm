@@ -50,7 +50,7 @@ const E8_PRO_BUFFER_DATA: BarChartDatum[] = [
 ];
 
 const SERIES_LABELS: Record<string, string> = {
-  cumulativePayout: "Tổng tiền rút lũy kế (50% Payout · 100% split)",
+  cumulativePayout: "Tổng tiền rút lũy kế (50% Payout, 100% split)",
   remainingBuffer: "Đệm bảo vệ giữ lại trên TK (50% Buffer)",
   cappedExcess: "Lãi vượt trần 2%/ngày bị cắt lúc 00:00–01:00 Server",
 };
@@ -60,9 +60,9 @@ export function E8MarketsPayoutBufferChart() {
     <BlogChartFrame
       tone="success"
       icon={CoinsIcon}
-      title="Cơ chế Payout 50/50 Buffer & Trần lãi ngày 2% trên E8 Pro ($100.000 · 100% split)"
+      title="Cơ chế Payout 50/50 Buffer & Trần lãi ngày 2% trên E8 Pro ($100.000, 100% split)"
       description="Theo đúng chuỗi ví dụ 6 ngày trên Help Center E8 Pro: sau 3 lần rút, trader thu về $5.750 trong khi luôn giữ được $2.250 đệm bảo vệ phía trên sàn khóa $100.000; bất kỳ phần lãi nào vượt trần 2% ($2.000/ngày) đều bị xóa sau rollover."
-      badge="E8 PRO · 50/50 BUFFER & 2% CAP"
+      badge="E8 PRO: 50/50 BUFFER & 2% CAP"
       footer={
         <>
           <span>
@@ -93,7 +93,7 @@ export function E8MarketsPayoutBufferChart() {
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.day} · ${d.note}`}
+          formatX={(d) => `${d.day}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

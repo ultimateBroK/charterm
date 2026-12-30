@@ -172,6 +172,7 @@ pub struct MarketFeedHub {
     gate_rest_base: String,
     gate_spot_ws_url: String,
     gate_tradfi_ws_url: String,
+    metrics: Mutex<Option<Arc<crate::http::metrics::ServerMetrics>>>,
 }
 
 fn source_family(src: CandleSource) -> SourceFamily {
@@ -250,7 +251,24 @@ impl MarketFeedHub {
                 .unwrap_or_else(|| "https://api.gateio.ws/api/v4".to_string()),
             gate_spot_ws_url: "wss://api.gateio.ws/ws/v4/".to_string(),
             gate_tradfi_ws_url: "wss://fx-ws.gateio.ws/v4/ws/tradfi".to_string(),
+            metrics: Mutex::new(None),
         })
+    }
+
+    pub fn set_metrics(&self, metrics: Arc<crate::http::metrics::ServerMetrics>) {
+        *self.metrics.lock() = Some(metrics);
+    }
+
+    fn record_ws_reconnect(&self) {
+        if let Some(m) = self.metrics.lock().as_ref() {
+            m.ws_reconnects_total.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    fn record_gate_rest_fallback_ms(&self, elapsed_ms: u64) {
+        if let Some(m) = self.metrics.lock().as_ref() {
+            m.gate_rest_fallback_ms_total.fetch_add(elapsed_ms, std::sync::atomic::Ordering::Relaxed);
+        }
     }
 
     pub fn with_gate_endpoints(
@@ -271,6 +289,7 @@ impl MarketFeedHub {
             gate_rest_base: gate_rest_base.trim_end_matches('/').to_string(),
             gate_spot_ws_url,
             gate_tradfi_ws_url,
+            metrics: Mutex::new(None),
         })
     }
 
@@ -735,7 +754,13 @@ impl MarketFeedHub {
     }
 
     async fn run_gate_ws_loop(&self, symbol: &str, stop_when_mt5_recovers: bool) {
+        let mut reconnect_attempt: u32 = 0;
+        let mut first_attempt = true;
         loop {
+            if !first_attempt {
+                self.record_ws_reconnect();
+            }
+            first_attempt = false;
             if stop_when_mt5_recovers {
                 if let Some(px) = self.try_mt5_tick(symbol).await {
                     self.ingest_tick(symbol, px, chrono::Utc::now().timestamp_millis(), CandleSource::Mt5);
@@ -804,20 +829,24 @@ impl MarketFeedHub {
                                 match frame {
                                     Some(Ok(Message::Text(txt))) => {
                                         last_frame_at = Instant::now();
+                                        reconnect_attempt = 0;
                                         self.process_gate_ws_payload(symbol, &txt, src);
                                     }
                                     Some(Ok(Message::Binary(bin))) => {
                                         last_frame_at = Instant::now();
+                                        reconnect_attempt = 0;
                                         if let Ok(txt) = String::from_utf8(bin.to_vec()) {
                                             self.process_gate_ws_payload(symbol, &txt, src);
                                         }
                                     }
                                     Some(Ok(Message::Ping(p))) => {
                                         last_frame_at = Instant::now();
+                                        reconnect_attempt = 0;
                                         let _ = ws.send(Message::Pong(p)).await;
                                     }
                                     Some(Ok(Message::Pong(_))) | Some(Ok(Message::Frame(_))) => {
                                         last_frame_at = Instant::now();
+                                        reconnect_attempt = 0;
                                     }
                                     Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
                                 }
@@ -835,11 +864,15 @@ impl MarketFeedHub {
             if crypto || !is_symbol_hard_closed(symbol, chrono::Utc::now().timestamp_millis()) {
                 self.poll_gate_rest_ticker(symbol).await;
             }
-            tokio::time::sleep(Duration::from_secs(2)).await;
+            let base_ms = 2_000_u64.saturating_mul(1_u64 << reconnect_attempt.min(4)).min(30_000);
+            let jitter_ms = (chrono::Utc::now().timestamp_subsec_millis() as u64) % 250;
+            reconnect_attempt = reconnect_attempt.saturating_add(1);
+            tokio::time::sleep(Duration::from_millis(base_ms + jitter_ms)).await;
         }
     }
 
     async fn poll_gate_rest_ticker(&self, symbol: &str) {
+        let t0 = Instant::now();
         self.gate_limiter.acquire().await;
         let (market_type, pair) = canonicalize_gate_symbol(symbol).unwrap_or_else(|| {
             if is_crypto_symbol(symbol) {
@@ -855,7 +888,9 @@ impl MarketFeedHub {
         } else {
             format!("{base}/tradfi/symbols/{pair}/tickers")
         };
-        let Ok(resp) = self.http.get(&url).send().await else { return };
+        let resp = self.http.get(&url).send().await;
+        self.record_gate_rest_fallback_ms(t0.elapsed().as_millis() as u64);
+        let Ok(resp) = resp else { return };
         let Ok(v) = resp.json::<serde_json::Value>().await else { return };
         if let Some(px) = extract_gate_rest_price(&v, crypto) {
             self.ingest_tick_with_meta(

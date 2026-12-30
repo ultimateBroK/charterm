@@ -11,6 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useDemo } from "@/lib/gate/use-demo";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
@@ -104,7 +105,7 @@ function formatStatusSessionLabel(
   return sessions
     .slice(0, 2)
     .map((s) => OVERLAP_SESSION_ABBR[s.label.trim().toLowerCase()] ?? s.label)
-    .join(" · ");
+    .join(" / ");
 }
 
 const COCKPIT_COLLAPSED_WIDTH = 42;
@@ -472,7 +473,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         {/* Middle Vertical Text Label */}
         <div className="flex flex-col items-center gap-2 my-auto">
           <span className="[writing-mode:vertical-rl] rotate-180 text-micro font-bold text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
-            {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
+            {account?.server === "gate-demo" ? "Gate Demo Cockpit" : isVi ? "Quản trị quỹ" : "Trading Cockpit"}
           </span>
           {risk?.config?.phase ? (
             <span
@@ -555,9 +556,6 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           isChatExpanded
             ? "w-[26.625rem] 2xl:w-[28.625rem]"
             : "w-[21.125rem] 2xl:w-[22.625rem]",
-          hasToggledSidebar &&
-            cockpitPhase === "open" &&
-            "transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
@@ -610,7 +608,23 @@ export function DeskShell({
   const navigate = useNavigate();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-  const isTerminal = pathname === "/";
+  const isDemoRoute = pathname === "/demo";
+  const isPortfolioRoute = pathname === "/portfolio" || pathname.startsWith("/portfolio/");
+  const isDemo = isDemoRoute || (isPortfolioRoute && searchParams?.get("mode") === "demo");
+  const isTerminal = pathname === "/" || isDemoRoute;
+  const prevIsDemoRef = useRef(isDemo);
+  const [modeSweepTick, setModeSweepTick] = useState(0);
+  useEffect(() => {
+    if (prevIsDemoRef.current !== isDemo) {
+      prevIsDemoRef.current = isDemo;
+      const reduced =
+        typeof window !== "undefined" &&
+        Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+      if (!reduced) {
+        setModeSweepTick((n) => n + 1);
+      }
+    }
+  }, [isDemo]);
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
@@ -654,7 +668,13 @@ export function DeskShell({
   const handleOpenCommandPalette = useCallback(() => setCommandPaletteOpen(true), []);
   const handleCloseCommandPalette = useCallback(() => setCommandPaletteOpen(false), []);
   const handleOpenMobileCockpit = useCallback(() => setMobileCockpitOpen(true), []);
-  const handleOpenPortfolio = useCallback(() => navigate({ to: "/portfolio" }), [navigate]);
+  const handleOpenPortfolio = useCallback(() => {
+    if (isDemo) {
+      navigate({ to: "/portfolio", search: { mode: "demo" } });
+    } else {
+      navigate({ to: "/portfolio" });
+    }
+  }, [navigate, isDemo]);
   const handleOpenMacro = useCallback(() => navigate({ to: "/macro" }), [navigate]);
   const embeddedRailNav = useMemo(() => <RailNav embedded />, []);
 
@@ -694,9 +714,11 @@ export function DeskShell({
     refreshPropr,
   } = useDeskRisk();
   const { data: sessionData } = useDeskSessionQuery(
-    isTerminal ? { symbol: currentSymbol, source: settings.dataSource } : undefined,
+    isTerminal ? { symbol: currentSymbol, source: isDemoRoute ? "gate" : settings.dataSource } : undefined,
   );
-  const isClosed = sessionData?.isClosed ?? false;
+  const demoSnapshot = useDemo()?.snapshot;
+  const quote = demoSnapshot?.quote;
+  const isClosed = quote ? !quote.open : sessionData?.isClosed ?? false;
   const activeSessionName = formatStatusSessionLabel(
     sessionData?.sessions,
     isClosed,
@@ -706,7 +728,11 @@ export function DeskShell({
   const activeSilverBullet = isClosed
     ? null
     : (sessionData?.silverBullets?.find((s) => s.active)?.label ?? null);
-  const reopenCountdown = isClosed
+  const remaining = quote?.reopens && demoSnapshot
+    ? Math.max(0, Math.ceil((quote.reopens - demoSnapshot.now) / 60000))
+    : 0;
+  const reopenCountdown = quote ? (isClosed && remaining
+    ? `${Math.floor(remaining / 60)}h ${remaining % 60}m` : null) : isClosed
     ? ((isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) ?? null)
     : null;
 
@@ -731,12 +757,18 @@ export function DeskShell({
       const hub = SHELL_HUBS[idx];
       if (hub) {
         e.preventDefault();
-        navigate({ to: hub.href });
+        if (isDemo && hub.href === "/") {
+          navigate({ to: "/demo" });
+        } else if (isDemo && hub.href === "/portfolio") {
+          navigate({ to: "/portfolio", search: { mode: "demo" } });
+        } else {
+          navigate({ to: hub.href });
+        }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate]);
+  }, [navigate, isDemo]);
 
   // A finger tap is not a keyboard focus. Rings clear when the press lands off a control.
   useEffect(() => {
@@ -800,12 +832,25 @@ export function DeskShell({
     <DeskFullscreenContext.Provider value={fullscreenCtx}>
       <div
         ref={shellRootRef}
+        data-demo-mode={isDemo ? "true" : undefined}
         className={cn(
           "relative flex flex-col h-dvh w-full overflow-hidden p-0 gap-0 bg-background text-foreground pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
           className
         )}
       >
       <RouteProgressBar />
+      {modeSweepTick > 0 && (
+        <div
+          key={`mode-sweep-${modeSweepTick}`}
+          aria-hidden="true"
+          data-slot="mode-transition-sweep"
+          onAnimationEnd={() => setModeSweepTick(0)}
+          className={cn(
+            "pointer-events-none fixed inset-x-0 top-0 z-[72] h-[2px] origin-left animate-[charterm-mode-sweep_380ms_cubic-bezier(0.22,1,0.36,1)_both] will-change-[transform,opacity] motion-reduce:hidden",
+            isDemo ? "bg-warn" : "bg-primary",
+          )}
+        />
+      )}
       <CommandBar
         commandPaletteOpen={commandPaletteOpen}
         onOpenCommandPalette={handleOpenCommandPalette}
@@ -860,7 +905,7 @@ export function DeskShell({
             onRefreshPropr={refreshPropr}
             currentSymbol={currentSymbol}
             currentTimeframe={currentTimeframe}
-            dataSource={settings.dataSource}
+            dataSource={isDemoRoute ? "gate" : settings.dataSource}
             middleRowRef={middleRowRef}
           />
         )}
@@ -909,7 +954,7 @@ export function DeskShell({
                 onRefreshPropr={refreshPropr}
                 symbol={currentSymbol}
                 timeframe={currentTimeframe}
-                dataSource={settings.dataSource}
+                dataSource={isDemoRoute ? "gate" : settings.dataSource}
                 onCollapse={() => setMobileCockpitOpen(false)}
                 onSpaceChange={setMobileCockpitSpace}
                 className="rounded-none border-0 bg-transparent"

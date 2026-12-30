@@ -57,9 +57,9 @@ const EQUITY_EDGE_DRAWDOWN_DATA: AreaChartDatum[] = [
 
 const SERIES_LABELS: Record<string, string> = {
   equity: "Đường Equity tài khoản ($100K gốc)",
-  instant5: "Instant · Trailing 5% (theo đỉnh Equity/Balance)",
-  trailing6: "1-Step Legacy/Flagship · Trailing 6%",
-  static10: "2-Step Legacy/Flagship · Static 10% (cố định $90K)",
+  instant5: "Instant: Trailing 5% (theo đỉnh Equity/Balance)",
+  trailing6: "1-Step Legacy/Flagship: Trailing 6%",
+  static10: "2-Step Legacy/Flagship: Static 10% (cố định $90K)",
 };
 
 export function EquityEdgeDrawdownMechanicsChart() {
@@ -69,7 +69,7 @@ export function EquityEdgeDrawdownMechanicsChart() {
       icon={ShieldCheckIcon}
       title="Mô phỏng đường sàn Drawdown trên $100.000: 2-Step Static vs. 1-Step Trailing 6% vs. Instant 5%"
       description="Dựng lại đúng ví dụ chính thức tại equityedge.io/trading-rules: khi Equity thả nổi chạm đỉnh $109.000 rồi quay đầu về $102.000, cả Instant (sàn $103.550) lẫn 1-Step (sàn $102.460) đều bị Hard Breach dù tài khoản vẫn dương tiền."
-      badge="EQUITY HIGH-WATER MARK · $100K"
+      badge="EQUITY HIGH-WATER MARK ($100K)"
       footer={
         <>
           <span>
@@ -79,7 +79,7 @@ export function EquityEdgeDrawdownMechanicsChart() {
             • 1-Step (Trailing 6%): <strong className="text-amber-600 dark:text-amber-400">Cháy ở $102.460 (khi đang lãi +$2.000)</strong>
           </span>
           <span>
-            • 2-Step (Static 10%): <strong className="text-emerald-600 dark:text-emerald-400">Cố định $90.000 — còn dư đệm $12.000</strong>
+            • 2-Step (Static 10%): <strong className="text-emerald-600 dark:text-emerald-400">Cố định $90.000, còn dư đệm $12.000</strong>
           </span>
         </>
       }
@@ -106,7 +106,7 @@ export function EquityEdgeDrawdownMechanicsChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.stage} · ${d.note}`}
+          formatX={(d) => `${d.stage}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

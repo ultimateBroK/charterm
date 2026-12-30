@@ -22,17 +22,47 @@
       "@auroragl/core": [
         "./packages/core/src/index.ts"
       ],
+      "@auroragl/core/primitives": [
+        "./packages/core/src/primitives-renderer.ts"
+      ],
       "@auroragl/core/*": [
         "./packages/core/src/*"
       ],
-      "@auroragl/smc": [
-        "./packages/smc/src/index.ts"
+      "@auroragl/sessions": [
+        "./packages/sessions/src/index.ts"
       ],
       "@auroragl/react": [
         "./packages/react/src/index.ts"
       ],
       "@auroragl/ui": [
         "./packages/ui/src/index.ts"
+      ],
+      "@charterm/market-data": [
+        "./packages/market-data/src/index.ts"
+      ],
+      "@charterm/market-data/*": [
+        "./packages/market-data/src/*"
+      ],
+      "@charterm/risk": [
+        "./packages/risk/src/index.ts"
+      ],
+      "@charterm/analytics": [
+        "./packages/analytics/src/index.ts"
+      ],
+      "@charterm/analytics/*": [
+        "./packages/analytics/src/*"
+      ],
+      "@charterm/ui": [
+        "./packages/trading-ui/src/index.ts"
+      ],
+      "@charterm/ui/*": [
+        "./packages/trading-ui/src/*"
+      ],
+      "@charterm/streaming": [
+        "./packages/streaming/src/index.ts"
+      ],
+      "@charterm/trading-time": [
+        "./packages/trading-time/src/index.ts"
       ]
     },
     "allowJs": true,

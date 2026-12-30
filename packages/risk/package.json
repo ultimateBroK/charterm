@@ -1,0 +1,18 @@
+{
+  "name": "@charterm/risk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Broker-neutral drawdown, trading-day and profit-target calculations",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

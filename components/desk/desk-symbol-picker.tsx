@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   classifySymbol,
+  isKnownNonCryptoPair,
   type AssetClass,
 } from "@/lib/forex/instruments";
 import { Spinner } from "@/components/panelui/spinner";
@@ -34,6 +35,7 @@ import {
   resolveDisplaySymbolForSource,
   type SourceSymbolItem,
 } from "@/lib/forex/source-catalog-types";
+import { useDemo } from "@/lib/gate/use-demo";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
 import { scrollChildIntoContainer } from "@/lib/ui/scroll-into-view";
 import { useDeskContext } from "@/components/layout/desk-providers";
@@ -172,7 +174,7 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
         </span>
         <span className="w-4 shrink-0 flex items-center justify-center">
           {isSelected ? (
-            <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
+            <CheckIcon className="size-3.5" aria-hidden="true" />
           ) : null}
         </span>
       </button>
@@ -181,6 +183,11 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
 });
 
 function normalizePickerAssetClass(item: SourceSymbolItem): AssetClass {
+  if (item.marketType === "tradfi") {
+    return item.assetClass === "crypto" && isKnownNonCryptoPair(item.symbol)
+      ? classifySymbol(item.symbol).assetClass
+      : item.assetClass;
+  }
   if (item.marketType === "spot") return "crypto";
   const inferred = classifySymbol(item.symbol);
   if (
@@ -210,7 +217,8 @@ export function DeskSymbolPickerPanel({
   symbolsOverride,
 }: DeskSymbolPickerPanelProps) {
   const deskCtx = useDeskContext();
-  const effectiveSource: ForexDataSource =
+  const demo = useDemo();
+  const effectiveSource: ForexDataSource = demo ? "gate" :
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   const catalog = useSourceSymbols(effectiveSource, !symbolsOverride);
@@ -404,7 +412,7 @@ export function DeskSymbolPickerPanel({
           />
           <span className="text-micro font-semibold text-muted-foreground truncate">
             {isVi ? "Nguồn:" : "Feed:"}{" "}
-            <span className="text-foreground">{dataSourceLabel(effectiveSource)}</span>
+            <span className="text-foreground">{demo?"Gate CFD":dataSourceLabel(effectiveSource)}</span>
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -454,7 +462,7 @@ export function DeskSymbolPickerPanel({
                 ? "Tìm mã (XAUUSD, EURUSD, BTC...)"
                 : "Search symbol (XAUUSD, EURUSD, BTC...)"
           }
-          className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/75"
+          className="h-full min-w-0 flex-1 rounded bg-transparent px-1 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:font-sans placeholder:text-muted-foreground/75"
           autoFocus
         />
         {query ? (
@@ -551,7 +559,7 @@ export function DeskSymbolPickerPanel({
                     {isVi ? ASSET_LABELS[group.assetClass].vi : ASSET_LABELS[group.assetClass].en}
                   </span>
                   <span className="h-px flex-1 bg-border/45" aria-hidden="true" />
-                  <span className="font-mono text-micro tabular-nums text-muted-foreground/60">
+                  <span className="font-mono text-micro tabular-nums text-muted-foreground">
                     {group.totalCount}
                   </span>
                 </div>
@@ -595,8 +603,8 @@ export function DeskSymbolPickerPanel({
                   ) : (
                     <p className="px-2 py-1 text-center text-micro text-muted-foreground/75">
                       {isVi
-                        ? `Đang hiển thị ${group.items.length}/${group.totalCount} — nhập từ khóa để lọc thêm`
-                        : `Showing ${group.items.length}/${group.totalCount} — type to filter more`}
+                        ? `Đang hiển thị ${group.items.length}/${group.totalCount}; nhập từ khóa để lọc thêm`
+                        : `Showing ${group.items.length}/${group.totalCount}; type to filter more`}
                     </p>
                   )
                 ) : null}
@@ -628,7 +636,8 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
 }: DeskSymbolPickerProps) {
   const [open, setOpen] = useState(false);
   const deskCtx = useDeskContext();
-  const effectiveSource: ForexDataSource =
+  const demo = useDemo();
+  const effectiveSource: ForexDataSource = demo ? "gate" :
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   // Pre-warm the selected source's scanned symbol catalog in the background
@@ -718,7 +727,9 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
         align="start"
         sideOffset={6}
         data-dropdown-motion="true"
-        className="w-[min(22rem,calc(100dvw-1rem))] p-0 overflow-hidden rounded-2xl z-50"
+        className={cn("p-0 overflow-hidden rounded-2xl z-50", demo
+          ? "w-[min(30rem,calc(100dvw-1rem))]"
+          : "w-[min(22rem,calc(100dvw-1rem))]")}
       >
         <DeskSymbolPickerPanel
           symbol={symbol}

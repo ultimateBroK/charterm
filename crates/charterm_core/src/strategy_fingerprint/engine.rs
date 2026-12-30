@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::ffi::CString;
 use std::os::raw::c_char;
 
-use crate::ict_smc::IctBar;
+use crate::market_structure::IctBar;
 use crate::price_action::round_dec;
 
 use super::indicators::{build_bucket, extract_entry_context, SmcSliceCache};
@@ -340,9 +340,14 @@ pub fn analyze_strategy_fingerprint(
         .map(|c| c.volume)
         .collect();
     let dominant_lot = mode_number(&lots);
+    let lot_tol = if dominant_lot > 0.0 && dominant_lot < 0.1 {
+        (dominant_lot * 0.1).max(0.0002)
+    } else {
+        0.005
+    };
     let fixed_lot_count = lots
         .iter()
-        .filter(|&&l| (l - dominant_lot).abs() < 0.005)
+        .filter(|&&l| (l - dominant_lot).abs() < lot_tol)
         .count();
 
     let sl_dists: Vec<f64> = classifications
@@ -618,21 +623,20 @@ pub fn analyze_strategy_fingerprint(
 
     let rr_label = if is_asymmetric_rr {
         format!("Asymmetric 1:{:.1} Intraday", sizing_dna.median_planned_rr)
-    } else {
+    } else if sizing_dna.median_planned_rr > 0.0 {
         format!("Intraday {:.1}R", sizing_dna.median_planned_rr)
+    } else {
+        "Intraday Execution".to_string()
     };
 
     let top_arch = top
         .map(|c| c.archetype.as_str())
-        .unwrap_or("liquidity_sweep_reversal");
+        .unwrap_or("unclassified");
     let (top_tag, arch_short_vi, arch_short_en) = archetype_meta(top_arch);
-    let second_part = match second {
-        Some(s) => format!(" + {}", archetype_meta(&s.archetype).0),
-        None => String::new(),
-    };
+    let _ = second;
     let risk_frag_vi = if is_fixed_risk {
         format!(
-            "quản trị rủi ro cố định ({}L · SL ${} · TP ${})",
+            "quản trị rủi ro cố định ({}L, SL ${}, TP ${})",
             fmt_js_num(sizing_dna.dominant_lot),
             fmt_js_num(sizing_dna.median_sl_distance),
             fmt_js_num(sizing_dna.median_tp_distance)
@@ -642,7 +646,7 @@ pub fn analyze_strategy_fingerprint(
     };
     let risk_frag_en = if is_fixed_risk {
         format!(
-            "fixed risk bracket ({}L · SL ${} · TP ${})",
+            "fixed risk bracket ({}L, SL ${}, TP ${})",
             fmt_js_num(sizing_dna.dominant_lot),
             fmt_js_num(sizing_dna.median_sl_distance),
             fmt_js_num(sizing_dna.median_tp_distance)
@@ -659,8 +663,8 @@ pub fn analyze_strategy_fingerprint(
         None => String::new(),
     };
     let dom_confidence = match top {
-        Some(t) => ((t.share_pct + 45.0).round() as i64).clamp(55, 95) as u32,
-        None => 55,
+        Some(t) => (t.share_pct.round() as i64).clamp(0, 100) as u32,
+        None => 0,
     };
 
     let dominant_strategy = DominantStrategyIdentity {
@@ -669,10 +673,16 @@ pub fn analyze_strategy_fingerprint(
             "{}_{}_{}",
             top_tag.to_uppercase(),
             if is_fixed_risk { "FIXED_RISK" } else { "DYNAMIC" },
-            if is_asymmetric_rr { "HIGH_RR" } else { "SCALP" }
+            if is_asymmetric_rr {
+                "HIGH_RR"
+            } else if sizing_dna.median_planned_rr > 0.0 {
+                "SCALP"
+            } else {
+                "SLTP_UNKNOWN"
+            }
         ),
-        title_vi: format!("{}{} ({})", arch_short_vi, second_part, rr_label),
-        title_en: format!("{}{} ({})", arch_short_en, second_part, rr_label),
+        title_vi: format!("{} ({})", arch_short_vi, rr_label),
+        title_en: format!("{} ({})", arch_short_en, rr_label),
         subtitle_vi: format!(
             "Chuyên {} ({}%), {}, {}, win rate {}%, {}{}.",
             sizing_dna.dominant_symbol,
@@ -721,29 +731,44 @@ pub fn analyze_strategy_fingerprint(
         ));
     }
 
+    let fmt_signed_usd = |v: f64| -> String {
+        if v < 0.0 {
+            format!("-${}", fmt_js_num(v.abs()))
+        } else {
+            format!("+${}", fmt_js_num(v))
+        }
+    };
+    let fmt_signed_usd_2 = |v: f64| -> String {
+        if v < 0.0 {
+            format!("-${:.2}", v.abs())
+        } else {
+            format!("+${:.2}", v)
+        }
+    };
+
     if with_h1.net_pnl > 0.0 && counter_h1.net_pnl < 0.0 {
         strengths_vi.push(format!(
-            "Lợi thế rõ ràng khi đánh thuận cấu trúc H1: {} lệnh thuận H1 tạo ra +${} (PF {}).",
+            "Lợi thế rõ ràng khi đánh thuận cấu trúc H1: {} lệnh thuận H1 tạo ra {} (PF {}).",
             with_h1.trades,
-            fmt_js_num(with_h1.net_pnl),
+            fmt_signed_usd(with_h1.net_pnl),
             fmt_js_num(with_h1.profit_factor)
         ));
         strengths_en.push(format!(
-            "Clear H1 structure edge: {} H1-aligned trades generated +${} (PF {}).",
+            "Clear H1 structure edge: {} H1-aligned trades generated {} (PF {}).",
             with_h1.trades,
-            fmt_js_num(with_h1.net_pnl),
+            fmt_signed_usd(with_h1.net_pnl),
             fmt_js_num(with_h1.profit_factor)
         ));
         leaks_vi.push(format!(
-            "Rò rỉ từ lệnh ngược H1: {} lệnh ngược cấu trúc H1 đang âm ${} (Winrate {}%).",
+            "Rò rỉ từ lệnh ngược H1: {} lệnh ngược cấu trúc H1 đang âm {} (Winrate {}%).",
             counter_h1.trades,
-            fmt_js_num(counter_h1.net_pnl),
+            fmt_signed_usd(counter_h1.net_pnl),
             fmt_js_num(counter_h1.win_rate)
         ));
         leaks_en.push(format!(
-            "Counter-H1 drag: {} counter-H1 trades netted ${} ({}% WR).",
+            "Counter-H1 drag: {} counter-H1 trades netted {} ({}% WR).",
             counter_h1.trades,
-            fmt_js_num(counter_h1.net_pnl),
+            fmt_signed_usd(counter_h1.net_pnl),
             fmt_js_num(counter_h1.win_rate)
         ));
     }
@@ -751,29 +776,29 @@ pub fn analyze_strategy_fingerprint(
     if re_entries.len() >= 3 {
         if sizing_dna.re_entry_net_pnl < 0.0 {
             leaks_vi.push(format!(
-                "Thói quen \"bắn đúp\" sau SL: {} lệnh vào lại cùng chiều trong 2h sau lệnh thua làm mất ${:.2}, trong khi lệnh mới (Fresh) lãi +${:.2}.",
+                "Thói quen \"bắn đúp\" sau SL: {} lệnh vào lại cùng chiều trong 2h sau lệnh thua làm mất ${:.2}, trong khi lệnh mới (Fresh) đạt {}.",
                 re_entries.len(),
                 sizing_dna.re_entry_net_pnl.abs(),
-                sizing_dna.fresh_entry_net_pnl
+                fmt_signed_usd_2(sizing_dna.fresh_entry_net_pnl)
             ));
             leaks_en.push(format!(
-                "Post-SL re-entry leak: {} same-direction re-entries within 2h after a loss cost ${:.2}, while fresh setups netted +${:.2}.",
+                "Post-SL re-entry leak: {} same-direction re-entries within 2h after a loss cost ${:.2}, while fresh setups netted {}.",
                 re_entries.len(),
                 sizing_dna.re_entry_net_pnl.abs(),
-                sizing_dna.fresh_entry_net_pnl
+                fmt_signed_usd_2(sizing_dna.fresh_entry_net_pnl)
             ));
         } else if sizing_dna.re_entry_net_pnl > 50.0 {
             strengths_vi.push(format!(
-                "Kỹ năng \"Sniper Re-entry\" hiệu quả: {} lệnh vào lại sau khi bị quét SL (<2h) đạt Net +${:.2} (cao hơn nhóm lệnh mới +${:.2}).",
+                "Kỹ năng \"Sniper Re-entry\" hiệu quả: {} lệnh vào lại sau khi bị quét SL (<2h) đạt Net {} (cao hơn nhóm lệnh mới {}).",
                 re_entries.len(),
-                sizing_dna.re_entry_net_pnl,
-                sizing_dna.fresh_entry_net_pnl
+                fmt_signed_usd_2(sizing_dna.re_entry_net_pnl),
+                fmt_signed_usd_2(sizing_dna.fresh_entry_net_pnl)
             ));
             strengths_en.push(format!(
-                "Effective Second-Chance Re-entries: {} post-SL re-entries (<2h) netted +${:.2} (outperforming fresh setups at +${:.2}).",
+                "Effective Second-Chance Re-entries: {} post-SL re-entries (<2h) netted {} (outperforming fresh setups at {}).",
                 re_entries.len(),
-                sizing_dna.re_entry_net_pnl,
-                sizing_dna.fresh_entry_net_pnl
+                fmt_signed_usd_2(sizing_dna.re_entry_net_pnl),
+                fmt_signed_usd_2(sizing_dna.fresh_entry_net_pnl)
             ));
         }
     }
@@ -794,17 +819,17 @@ pub fn analyze_strategy_fingerprint(
     if let Some(worst_kz) = by_killzone.last() {
         if worst_kz.net_pnl < -40.0 {
             leaks_vi.push(format!(
-                "Khung giờ rò rỉ nặng nhất là {}: {} lệnh, Net ${} (WR {}%).",
+                "Khung giờ rò rỉ nặng nhất là {}: {} lệnh, Net {} (WR {}%).",
                 worst_kz.label_vi,
                 worst_kz.trades,
-                fmt_js_num(worst_kz.net_pnl),
+                fmt_signed_usd(worst_kz.net_pnl),
                 fmt_js_num(worst_kz.win_rate)
             ));
             leaks_en.push(format!(
-                "Weakest timing window is {}: {} trades, Net ${} ({}% WR).",
+                "Weakest timing window is {}: {} trades, Net {} ({}% WR).",
                 worst_kz.label_en,
                 worst_kz.trades,
-                fmt_js_num(worst_kz.net_pnl),
+                fmt_signed_usd(worst_kz.net_pnl),
                 fmt_js_num(worst_kz.win_rate)
             ));
         }

@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
 import {
-  SparklesIcon,
   FlameIcon,
   RadioIcon,
   MapPinIcon,
@@ -39,9 +38,6 @@ import { cn } from "@/lib/utils";
 export function Part4GenZGocCay55VaCuocChienTruyenThong() {
   return (
     <>
-      {/* ========================================================================= */}
-      {/* SECTION 6: Gen Z - Thế Hệ Số 0 & Tuyên Ngôn Bất Khuất */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="gen-z-the-he-so-khong"
         title="Gen Z: Thế Hệ Của Những Con Số 0 & Tuyên Ngôn 'Chúng Tao Sẽ Không Đẻ'"
@@ -49,7 +45,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
         icon={UsersIcon}
       >
         <ArticleParagraph>
-          Khác với thế hệ sinh ra trong những năm 1970s - 1990s chấp nhận &quot;gù lưng&quot; thỏa hiệp để đổi lấy sự yên ổn cho gia đình và tài sản, <strong>Gen Z là một thế hệ của những con số 0</strong>.
+          Các thế hệ sinh trong thập niên 1970 - 1990 thường chấp nhận gù lưng thỏa hiệp để giữ yên ổn cho gia đình và tài sản. <strong>Gen Z thì khác: họ là thế hệ của những con số 0</strong>.
         </ArticleParagraph>
 
         <ArticleImage
@@ -85,20 +81,17 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
               <span>Không Còn Gì Để Mất</span>
             </span>
             <p className="text-sm sm:text-[14.5px] text-foreground/85 leading-relaxed">
-              Mọi công cụ răn đe bằng nỗi sợ (Thuế, Công an, tịch thu ghế ngồi) chỉ có tác dụng khi người ta có tài sản. Gen Z không có gì để mất nên không sợ hãi!
+              Thuế má, công an hay dọa mất ghế chỉ hiệu nghiệm với người có tài sản để mất. Gen Z trắng tay, nên họ chẳng còn gì để sợ.
             </p>
           </Card>
         </div>
 
         <ArticleQuote
           quote="Tao thà không để một đứa trẻ xuất hiện trên đời, còn hơn để nó phải gánh chịu những u uất, bất công và chiếc 'lưng gù' mà thế hệ trước chưa thể nắn thẳng. Chúng tao sẽ không đẻ."
-          context="Bocchi981 • Tuyên ngôn của một thế hệ không nhượng bộ"
+          context="Bocchi981, tuyên ngôn của một thế hệ không nhượng bộ"
         />
       </ArticleSection>
 
-      {/* ========================================================================= */}
-      {/* SECTION 7: Mồi Lửa Hải Vân, MCK & Bão Mạng Threads */}
-      {/* ========================================================================= */}
       <ArticleSection
         id="goc-cay-55-va-phan-ung-xa-hoi"
         title="Gốc Cây 55, MCK (HVL), Bão Mạng Threads & Sự Hoảng Loạn Của Kẻ Cai Trị"
@@ -106,14 +99,14 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
         icon={TreeDeciduousIcon}
       >
         <ArticleParagraph>
-          Cơn bão truyền thông bắt đầu từ chuỗi sự kiện tưởng chừng không liên quan: Vụ 500ha rừng đèo Hải Vân bị cạo trọc để phân lô bán nền, kéo theo việc Sở Văn hóa TP.HCM (dưới quyền Bộ của bà Thanh) ép rapper MCK gỡ 19/30 bài hát trong Album <em>HVL</em>.
+          Cơn bão mạng khởi phát từ hai chuyện tưởng không dính dáng nhau. 500ha rừng đèo Hải Vân bị cạo trọc để phân lô bán nền. Rồi Sở Văn hóa TP.HCM (thuộc quản lý Bộ của bà Thanh) ép rapper MCK gỡ 19/30 bài hát trong album <em>HVL</em>.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
           <ArticleImage
             src="/images/blog/tham-hoa-cong-ly-vu-an-nguyen-sy/fig-26.jpg"
             alt="Đèo Hải Vân bị ủi phẳng rừng tự nhiên"
-            caption="Đèo Hải Vân bị cạo trọc — mồi lửa ban đầu châm ngòi làn sóng phẫn nộ của giới trẻ"
+            caption="Đèo Hải Vân bị cạo trọc: mồi lửa ban đầu châm ngòi làn sóng phẫn nộ của giới trẻ"
           />
 
           <ArticleImage
@@ -125,7 +118,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
 
         <ArticleCallout variant="warning" title="Phản đòn mạng xã hội: 'Bịt miệng rapper, thả kẻ giết người?'">
           <p className="text-[15px] sm:text-base leading-relaxed">
-            Hành vi bức ép nghệ sĩ trẻ đã kích hoạt câu hỏi ngược lại từ hàng triệu Gen Z: <em>&quot;Rapper hát vài câu bậy bạ thì bị xua sở ngành dập trong một nốt nhạc; còn lão Nguyễn Sỹ Cương — chồng Bộ trưởng Văn hóa — lái BMW đâm chết nữ sinh đứt lìa chân, ngâm án hơn 1 năm trời thì bộ máy giả mù giả điếc?&quot;</em>
+            Hành vi bức ép nghệ sĩ trẻ đã kích hoạt câu hỏi ngược lại từ hàng triệu Gen Z: <em>&quot;Rapper hát vài câu bậy bạ thì bị xua sở ngành dập trong một nốt nhạc; còn lão Nguyễn Sỹ Cương (chồng Bộ trưởng Văn hóa) lái BMW đâm chết nữ sinh đứt lìa chân, ngâm án hơn 1 năm trời thì bộ máy giả mù giả điếc?&quot;</em>
           </p>
         </ArticleCallout>
 
@@ -150,7 +143,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
         </div>
 
         <ArticleParagraph>
-          Đến ngày 14/8/2026, thứ tư duy công an trị hoảng loạn đã lộ rõ bộ mặt: Cử dân phòng, tổ dân phố và công an chìm mặc thường phục ra đứng gác xung quanh Gốc cây 55, không cho người dân đặt hoa và liên tục vứt hoa vào xe rác.
+          Đến ngày 14/8/2026, nhà chức trách lộ rõ sự hoảng loạn. Họ điều dân phòng, tổ dân phố và công an mặc thường phục ra đứng gác quanh Gốc cây 55, ngăn người dân đặt hoa rồi liên tục gom hoa vứt vào xe rác.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
@@ -182,7 +175,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
                 <BookmarkIcon className="size-4 text-primary shrink-0" />
                 <span>Nơ trắng trên cặp sách</span>
               </span>
-              Học sinh - sinh viên rủ nhau thắt nơ trắng/đen lên balo để tưởng nhớ em Mina. Công an không thể lục soát hàng triệu học sinh trên đường.
+              Học sinh và sinh viên rủ nhau thắt nơ trắng hoặc đen lên balo tưởng nhớ em Mina. Công an khó lòng lục soát hàng triệu chiếc cặp trên đường phố.
             </div>
 
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
@@ -190,7 +183,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
                 <Globe2Icon className="size-4 text-info shrink-0" />
                 <span>Di tích kỹ thuật số &amp; VPN</span>
               </span>
-              Tạo website thắp nến số, dịch hồ sơ vụ án sang 5 thứ tiếng (Anh, Trung, Nhật, Hàn) rải khắp X, Reddit, VOZ và Internet Archive.
+              Họ dựng website thắp nến số, dịch hồ sơ vụ án sang 5 thứ tiếng (Anh, Trung, Nhật, Hàn) rồi rải lên X, Reddit, VOZ và Internet Archive.
             </div>
 
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
@@ -198,7 +191,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
                 <BanIcon className="size-4 text-destructive shrink-0" />
                 <span>Né bẫy kích động biểu tình</span>
               </span>
-              Không cắn câu các bài viết nặc danh xúi giục xuống đường biểu tình gây rối, biến mọi sự chuẩn bị xe thùng và dùi cui của mật vụ thành vô dụng.
+              Họ bỏ qua các bài viết nặc danh xúi giục xuống đường gây rối, khiến xe thùng và dùi cui của lực lượng an ninh không có đất dùng.
             </div>
 
             <div className="p-3.5 rounded-lg bg-muted/40 border border-border">
@@ -206,7 +199,7 @@ export function Part4GenZGocCay55VaCuocChienTruyenThong() {
                 <PaletteIcon className="size-4 text-warning shrink-0" />
                 <span>Tranh vẽ &amp; Meme châm biếm</span>
               </span>
-              Hàng ngàn tác phẩm nghệ thuật, tranh minh họa heominiu và bài thơ châm biếm lan truyền không thể dập tắt.
+              Hàng ngàn bức vẽ (như loạt minh họa của heominiu) và thơ châm biếm lan rộng khắp mạng, dập cách nào cũng không hết.
             </div>
           </div>
 

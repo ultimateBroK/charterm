@@ -1,6 +1,6 @@
 /**
  * Messages parked while the assistant is still answering, so Enter during a run
- * does not have to be a no-op — plus the small state machine that decides when a
+ * does not have to be a no-op, plus the small state machine that decides when a
  * parked message is released.
  *
  * Everything here is pure so it can be tested without a DOM; the React wiring
@@ -16,7 +16,7 @@ export type MessageQueue = readonly QueuedMessage[];
 
 export const EMPTY_MESSAGE_QUEUE: MessageQueue = [];
 
-/** Append to the tail — queued messages keep the order the user typed them. */
+/** Append to the tail so queued messages keep the order the user typed them. */
 export function enqueueMessage(queue: MessageQueue, message: QueuedMessage): MessageQueue {
   return [...queue, message];
 }
@@ -53,7 +53,7 @@ export const IDLE_DRAIN: DrainState = { paused: false, draining: false };
 
 /**
  * A finished run (falling edge of `isRunning`) arms the queue for one message.
- * Pass the previous flag in — the falling edge is what matters, not the level, so
+ * Pass the previous flag in; the falling edge is what matters, not the level, so
  * a queued message is never released twice for one run.
  */
 export function armOnRunEnd(

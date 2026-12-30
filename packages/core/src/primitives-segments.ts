@@ -441,7 +441,7 @@ export function clusterRightRailAnalysisSegments(
     const visibleTags = tags.slice(0, 2);
     const hasExtraOverflow = tags.length > 2 || (visibleTags.length === 2 && cluster.length > 2);
     const suffixCount = hasExtraOverflow ? ` +${cluster.length - 2}` : "";
-    const combinedTag = visibleTags.join(" · ") + suffixCount;
+    const combinedTag = visibleTags.join(" / ") + suffixCount;
     if (combinedTag) {
       labelOverrides.set(primary.index, combinedTag);
     }

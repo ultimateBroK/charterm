@@ -430,7 +430,7 @@ export function MarketScheduleChart({
                               <PopoverTrigger
                                 openOnHover
                                 delay={100}
-                                aria-label={`${isVi ? day.dayNameVi : day.dayNameEn} · ${isVi ? seg.labelVi : seg.labelEn} · ${seg.targetTimeRange}`}
+                                aria-label={`${isVi ? day.dayNameVi : day.dayNameEn}, ${isVi ? seg.labelVi : seg.labelEn} (${seg.targetTimeRange})`}
                                 className={cn(
                                   "absolute @container/segment top-0.5 bottom-0.5 rounded transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                                   style.bg,
@@ -441,7 +441,7 @@ export function MarketScheduleChart({
                                   width: `${widthPct}%`,
                                 }}
                               >
-                                {/* Segment label inside bar if width permits — avoids current-time needle */}
+                                {/* Segment label inside bar if width permits (avoids current-time needle) */}
                                 {widthPct > 18 && (
                                   <span
                                     className={cn(
@@ -467,7 +467,7 @@ export function MarketScheduleChart({
                               <PopoverContent side="top" className="w-fit max-w-[calc(100vw-1rem)] px-3 py-2 text-xs">
                                 <div className="font-semibold">{isVi ? seg.labelVi : seg.labelEn}</div>
                                 <div className="font-mono tabular-nums text-muted-foreground">
-                                  {isVi ? day.dayNameVi : day.dayNameEn} · {seg.targetTimeRange} {activeClockMeta.tz}
+                                  {isVi ? day.dayNameVi : day.dayNameEn}, {seg.targetTimeRange} {activeClockMeta.tz}
                                 </div>
                               </PopoverContent>
                             </Popover>
@@ -561,7 +561,7 @@ export function MarketScheduleChart({
               </div>
             ) : (
               <div className="flex items-center gap-2 rounded-xl border border-bull/30 bg-bull/[0.09] px-3 py-2">
-                <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
+                <CheckCircle2Icon className="size-3.5 shrink-0" />
                 <span className="text-xs font-semibold text-bull">
                   {isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}
                 </span>
@@ -570,13 +570,13 @@ export function MarketScheduleChart({
 
             <div className="border-t border-border/35 dark:border-white/[0.07] pt-2.5 text-micro text-muted-foreground space-y-1">
               <div className="flex items-start gap-2">
-                <InfoIcon className="size-3.5 text-primary shrink-0 mt-0.5" />
+                <InfoIcon className="size-3.5 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">
                   {isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}
                 </span>
               </div>
               <div className="pl-5.5 font-mono text-micro text-muted-foreground [overflow-wrap:anywhere]">
-                {profile.exchange} · {profile.timezone}
+                {profile.exchange} ({profile.timezone})
               </div>
             </div>
           </div>
@@ -590,7 +590,7 @@ export function MarketScheduleChart({
           >
             <div className="flex items-start justify-between gap-2 mb-2.5 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <CalendarIcon className="size-3.5 text-info shrink-0" />
+                <CalendarIcon className="size-3.5 shrink-0" />
                 <div className="min-w-0">
                   <h4 className="text-micro font-semibold text-foreground leading-tight">
                     {t.marketSchedule.upcomingHolidaysTitle}
@@ -604,7 +604,7 @@ export function MarketScheduleChart({
 
             {profile.assetClass === "crypto" ? (
               <div className="flex items-start gap-2 rounded-xl border border-bull/30 bg-bull/[0.08] p-3">
-                <ActivityIcon className="size-4 text-bull shrink-0 mt-0.5" />
+                <ActivityIcon className="size-4 shrink-0 mt-0.5" />
                 <p className="text-micro leading-relaxed text-muted-foreground">
                   {t.marketSchedule.cryptoContinuousDesc}
                 </p>
@@ -624,7 +624,7 @@ export function MarketScheduleChart({
                         ? "rounded-lg bg-info/15 px-2"
                         : "hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03]",
                     )}
-                    title={`${h.date} · ${isVi ? h.nameVi : h.nameEn}`}
+                    title={`${h.date}: ${isVi ? h.nameVi : h.nameEn}`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="font-mono text-micro font-semibold text-foreground/95 shrink-0 tabular-nums">
@@ -658,7 +658,7 @@ export function MarketScheduleChart({
   );
 }
 
-// ── HELPER SUBCOMPONENTS & STYLES ──────────────────────────────────────────
+// Helper subcomponents & styles
 
 function StatusBadge({ status, isVi }: { status: MarketStatusKind; isVi: boolean }) {
   const base =
@@ -675,7 +675,7 @@ function StatusBadge({ status, isVi }: { status: MarketStatusKind; isVi: boolean
       return (
         <span className={cn(base, "border-warn/40 bg-warn/15 text-warn")}>
           <span className="size-1.5 rounded-full bg-warn shrink-0" />
-          {isVi ? "Lễ · đóng sớm" : "Holiday · early close"}
+          {isVi ? "Lễ, đóng sớm" : "Holiday, early close"}
         </span>
       );
     case "weekend_closed":

@@ -31,7 +31,7 @@ const SERVER_FOOTPRINT_DATA: BarChartDatum[] = [
     bunBefore: 99.164,
     rustAfter: 0.174,
     unit: "ms",
-    note: "Bun SSR render mỗi request (99,16 ms) vs charterm_server phát static SPA + gzip LRU (0,174 ms · 570×)",
+    note: "Bun SSR render mỗi request (99,16 ms) vs charterm_server phát static SPA + gzip LRU (0,174 ms, 570×)",
   },
 ];
 
@@ -46,17 +46,17 @@ export function RustMigrationServerFootprintChart() {
       tone="info"
       icon={ServerIcon}
       title="Hạ tầng Production: Bun SSR (prod-server.ts) vs Rust Axum (charterm_server)"
-      description="Chuyển từ kiến trúc SSR qua Bun sang Axum server thuần Rust phục vụ Static SPA (dist/client) và 47/47 API routes giúp xóa bỏ toàn bộ node_modules (723 MB) lẫn .pixi (2,7 GB) khỏi production container, giảm 14,9× RAM và tăng tốc phát HTML gấp 570×."
-      badge="HẠ TẦNG SERVER · 50 REQUEST WARM"
+      description="Mốc đo lúc cutover: chuyển từ Bun SSR sang Axum server thuần Rust phục vụ SPA tĩnh (dist/client) và toàn bộ 50 route /api/* hiện tại, bỏ node_modules (723 MB) và .pixi (2,7 GB) khỏi container production."
+      badge="HẠ TẦNG SERVER (50 REQUEST WARM)"
       footer={
         <>
           <span>
-            • Phản hồi trang chủ p50:{" "}
-            <strong className="text-emerald-600 dark:text-emerald-400">99,16 ms → 0,174 ms (nhanh hơn 570×)</strong>
+            Phản hồi trang chủ p50:{" "}
+            <strong className="text-emerald-600 dark:text-emerald-400">99,16 ms xuống 0,174 ms (nhanh hơn 570×)</strong>
           </span>
           <span>
-            • Bộ nhớ thường trú:{" "}
-            <strong className="text-foreground">172,8 MB → 11,6 MB (giảm 93,3% RAM)</strong>
+            Bộ nhớ thường trú:{" "}
+            <strong className="text-foreground">172,8 MB xuống 11,6 MB (giảm 93,3% RAM)</strong>
           </span>
         </>
       }
@@ -76,7 +76,7 @@ export function RustMigrationServerFootprintChart() {
         <BarChart.YAxis format={(v) => `${v.toFixed(0)}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.metric} · ${d.note}`}
+          formatX={(d) => `${d.metric}: ${d.note}`}
           formatValue={(v) => `${v.toFixed(v < 10 ? 3 : 1)}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

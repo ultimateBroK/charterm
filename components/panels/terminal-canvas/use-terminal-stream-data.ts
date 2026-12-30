@@ -1,3 +1,4 @@
+import { useDemo } from "@/lib/gate/use-demo";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -430,7 +431,10 @@ export function useTerminalStreamData({
   dataSource,
   locale = "vi",
 }: UseTerminalStreamDataOptions) {
-  const refreshIntervalMs =
+  const demo = useDemo();
+  const feed = demo ? "gate-tradfi" : dataSource;
+  const ticker = demo?.snapshot?.quote?.symbol === symbol ? demo.snapshot.quote : null;
+  const refreshIntervalMs = demo ? (ticker?.open === false ? 60_000 : 5_000) :
     timeframe === "m5"
       ? 180_000
       : timeframe === "m15"
@@ -440,7 +444,7 @@ export function useTerminalStreamData({
           : 900_000;
 
   const queryClient = useQueryClient();
-  const seriesUrl = canonicalizeSeriesUrl(symbol, timeframe, dataSource, INITIAL_SERIES_LIMIT);
+  const seriesUrl = canonicalizeSeriesUrl(symbol, timeframe, feed, INITIAL_SERIES_LIMIT);
   const {
     data: seriesData,
     error: chartError,
@@ -481,11 +485,28 @@ export function useTerminalStreamData({
   }, []);
 
   const {
-    liveCandle,
+    liveCandle: streamCandle,
     batch: liveBatch,
-    isConnected: isLiveConnected,
+    isConnected: streamConnected,
     source: liveSource,
-  } = useCandleStream(symbol, timeframe, dataSource, handleStreamCandle, handleStreamFreshness);
+  } = useCandleStream(demo ? "" : symbol, timeframe, dataSource, handleStreamCandle, handleStreamFreshness);
+
+  const isLiveConnected = demo ? Boolean(ticker && demo.snapshot?.live && !demo.offline) : streamConnected;
+  // Gate CFD candles use Bid. Overlay only a fresh tick inside the returned
+  // bar. Gate supplies the next session boundary and actual volume on refresh.
+  const liveCandle = useMemo<LiveCandle | null>(() => {
+    if (!demo) return streamCandle;
+    const bar = seriesData?.candle?.data?.at(-1);
+    const interval = TIMEFRAME_MS[normalizeTimeframe(timeframe)];
+    if (!ticker || !isLiveConnected || !bar || !interval || !demo.snapshot) return null;
+    const start = toUnixMillis(bar.time ?? bar.timestamp ?? 0);
+    if (ticker.at < start || ticker.at >= start + interval) return null;
+    const bid = ticker.bid / 10 ** demo.snapshot.spec.digits;
+    if (!Number.isFinite(bid)) return null;
+    return { symbol, timeframe, time: toUnixSeconds(start), timestamp: ticker.at,
+      open: bar.open, high: Math.max(bar.high, bid), low: Math.min(bar.low, bid),
+      close: bid, volume: bar.volume ?? 0, isClosed: false, source: "gate" };
+  }, [demo, streamCandle, seriesData, ticker, isLiveConnected, symbol, timeframe]);
 
   const effectiveMarketSource =
     liveSource ??
@@ -510,8 +531,8 @@ export function useTerminalStreamData({
   );
   const isHolidayLiveOverride =
     marketStatus.status === "holiday_closed" && isLiveFeedActive;
-  const isMarketClosed = marketStatus.isClosed && !isHolidayLiveOverride;
-  const marketClosedReason =
+  const isMarketClosed = ticker ? !ticker.open : marketStatus.isClosed && !isHolidayLiveOverride;
+  const marketClosedReason = ticker && !ticker.open ? (locale==="en"?"Gate CFD session closed":"Phiên Gate CFD đã đóng") :
     locale === "en" ? marketStatus.localeReason.en : marketStatus.localeReason.vi;
 
   const lastRefetchRef = useRef<number>(0);
@@ -595,7 +616,7 @@ export function useTerminalStreamData({
         const remaining = MAX_PREPENDED_BARS - prependedCountRef.current;
         const reqLimit = Math.min(OLDER_PAGE_LIMIT, Math.max(20, remaining));
         const res = await fetch(
-          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=${reqLimit}&candlesOnly=1&source=${dataSource}`,
+          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=${reqLimit}&candlesOnly=1&source=${feed}`,
         );
         if (!res.ok) {
           consecutiveOlderFailuresRef.current += 1;
@@ -692,7 +713,7 @@ export function useTerminalStreamData({
         setIsLoadingOlder(false);
       }
     },
-    [symbol, timeframe, dataSource, isLoadingOlder, seriesData?.source],
+    [symbol, timeframe, feed, isLoadingOlder, seriesData?.source],
   );
 
   const baseCandles = useMemo((): Candle[] => {
@@ -791,7 +812,7 @@ export function useTerminalStreamData({
       }),
     [freshness, isLiveConnected, isMarketClosed],
   );
-  const effectiveUiRxLagMs = isLiveConnected && !isMarketClosed ? uiRxLagMs : null;
+  const effectiveUiRxLagMs = isLiveConnected && !isMarketClosed ? (demo?.snapshot && ticker ? Math.max(0, demo.snapshot.now - ticker.at) : uiRxLagMs) : null;
 
   return {
     candles,

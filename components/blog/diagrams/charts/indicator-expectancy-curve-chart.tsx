@@ -21,9 +21,9 @@ const EXPECTANCY_CURVE_DATA: AreaChartDatum[] = [
 ];
 
 const CURVE_LABELS: Record<string, string> = {
-  comboFull: "4 lớp hợp lưu · Set & Forget (R:R 1:2,5 · WR 43%)",
-  earlyExit: "Cùng tín hiệu nhưng cắt non (R:R 1:1,1 · WR 43%)",
-  noFilter: "Chỉ báo đơn lẻ, không lọc phiên (R:R 1:1,5 · WR 32%)",
+  comboFull: "4 lớp hợp lưu Set & Forget (R:R 1:2,5, WR 43%)",
+  earlyExit: "Cùng tín hiệu nhưng cắt non (R:R 1:1,1, WR 43%)",
+  noFilter: "Chỉ báo đơn lẻ, không lọc phiên (R:R 1:1,5, WR 32%)",
 };
 
 export function IndicatorExpectancyCurveChart() {
@@ -31,13 +31,13 @@ export function IndicatorExpectancyCurveChart() {
     <BlogChartFrame
       tone="info"
       icon={TrendingUpIcon}
-      title="Mô phỏng 60 lệnh ($10.000 · Rủi ro 0,5% = $50/lệnh): Edge chỉ báo chỉ hóa thành tiền khi giữ đủ R:R"
-      description="Biến thiên vốn giả lập minh họa tác động của toán học Expectancy — Cắt non phá hủy toàn bộ lợi thế chọn điểm vào của hệ thống"
-      badge="TOÁN HỌC EXPECTANCY · 60 LỆNH"
+      title="Mô phỏng 60 lệnh ($10.000, Rủi ro 0,5% = $50/lệnh): Edge chỉ báo chỉ hóa thành tiền khi giữ đủ R:R"
+      description="Biến thiên vốn giả lập minh họa tác động của toán học Expectancy: cắt non phá hủy toàn bộ lợi thế chọn điểm vào của hệ thống."
+      badge="TOÁN HỌC EXPECTANCY (60 LỆNH)"
       footer={
         <>
           <span>
-            • 4 lớp + Giữ nguyên SL/TP: <strong className="text-emerald-600 dark:text-emerald-400">$11.515 (+15,15% · Đậu 8% ở L32)</strong>
+            • 4 lớp + Giữ nguyên SL/TP: <strong className="text-emerald-600 dark:text-emerald-400">$11.515 (+15,15%, Đậu 8% ở L32)</strong>
           </span>
           <span>
             • Cắt non R:R 1:1,1: <strong className="text-amber-600 dark:text-amber-400">$9.730 (-2,70%)</strong>

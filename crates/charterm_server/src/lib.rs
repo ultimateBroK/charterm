@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod charts;
 pub mod db;
+pub mod demo;
 pub mod env_loader;
 pub mod gate;
 pub mod http;
@@ -66,11 +67,14 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/api/desk/correlation",
             get(routes::desk_correlation::get_desk_correlation),
         )
-        .route("/api/desk/smc", get(routes::desk_smc::get_desk_smc))
         .route(
-            "/api/desk/smc-quant",
-            get(routes::desk_smc_quant::get_desk_smc_quant)
-                .post(routes::desk_smc_quant::post_desk_smc_quant),
+            "/api/desk/structure",
+            get(routes::desk_structure::get_desk_structure),
+        )
+        .route(
+            "/api/desk/structure-scan",
+            get(routes::desk_structure_scan::get_desk_structure_scan)
+                .post(routes::desk_structure_scan::post_desk_structure_scan),
         )
         .route(
             "/api/desk/signals",
@@ -127,7 +131,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route(
             "/api/mt5/strategy-fingerprint",
-            get(routes::mt5_fingerprint::get_mt5_strategy_fingerprint),
+            get(routes::mt5_fingerprint::get_mt5_strategy_fingerprint)
+                .post(routes::mt5_fingerprint::post_mt5_strategy_fingerprint),
         )
         .route(
             "/api/mt5/trade-chart",
@@ -140,6 +145,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/telegram/send-direct-positions", post(routes::telegram::post_telegram_send_direct_positions))
         .route("/api/telegram/send-position-charts", post(routes::telegram::post_telegram_send_position_charts))
         .route("/api/telegram/send-account-growth", post(routes::telegram::post_telegram_send_account_growth))
+        .route("/api/gate/demo", get(demo::snapshot).post(demo::submit))
+        .route("/api/gate/market", get(routes::gate_market::market))
         .route("/api/gate/account", get(routes::gate::get_gate_account))
         .route(
             "/api/gate/config",

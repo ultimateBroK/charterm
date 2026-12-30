@@ -295,7 +295,7 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
               {isVi ? "Simple Earn, Spot & Ví Tài Khoản" : "Simple Earn, Spot & Account Wallets"}
             </h3>
             <p className="text-micro text-muted-foreground">
-              {`Simple Earn ${formatMoney(snapshot.metrics.earnTotalUsdt, currency, fx)} · Spot ${formatMoney(snapshot.metrics.spotTotalUsdt, currency, fx)} · Futures ${formatMoney(snapshot.metrics.futuresTotalUsdt, currency, fx)}`}
+              {`Simple Earn ${formatMoney(snapshot.metrics.earnTotalUsdt, currency, fx)}, Spot ${formatMoney(snapshot.metrics.spotTotalUsdt, currency, fx)}, Futures ${formatMoney(snapshot.metrics.futuresTotalUsdt, currency, fx)}`}
             </p>
           </div>
         </div>
@@ -471,9 +471,9 @@ export function GateCryptoEarnPanel({ snapshot, fx, currency }: GateCryptoEarnPa
               </div>
               {snapshot.futures ? (
                 <div className="space-y-0.5 font-mono text-xs">
-                  <div>
-                    Total: {formatMoney(snapshot.futures.total, currency, fx)} · Avail:{" "}
-                    {formatMoney(snapshot.futures.available, currency, fx)}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                    <span>Total: {formatMoney(snapshot.futures.total, currency, fx)}</span>
+                    <span>Avail: {formatMoney(snapshot.futures.available, currency, fx)}</span>
                   </div>
                   <div className="text-muted-foreground">
                     Open positions: {snapshot.futures.openPositionsCount}

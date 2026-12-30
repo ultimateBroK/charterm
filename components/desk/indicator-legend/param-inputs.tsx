@@ -174,7 +174,7 @@ export function IndicatorParamInputs({
                   onClick={() => applyLevelPreset("r1s1")}
                   className="h-8 px-1.5 text-micro font-mono text-muted-foreground hover:text-foreground"
                 >
-                  P·1
+                  P1
                 </Button>
                 <Button
                   type="button"
@@ -183,7 +183,7 @@ export function IndicatorParamInputs({
                   onClick={() => applyLevelPreset("core")}
                   className="h-8 px-1.5 text-micro font-mono text-muted-foreground hover:text-foreground"
                 >
-                  P·1-3
+                  P1-3
                 </Button>
                 <Button
                   type="button"
@@ -729,14 +729,14 @@ export function IndicatorParamInputs({
           </div>
           <div className={cn("divide-y divide-border/60 rounded-lg overflow-hidden", FROSTED_PANEL_CARD)}>
             <ToggleRow
-              label={isVi ? "Buy-Side Liquidity (BSL · Đỉnh)" : "Buy-Side Liquidity (BSL)"}
+              label={isVi ? "Buy-Side Liquidity (BSL, Đỉnh)" : "Buy-Side Liquidity (BSL)"}
               checked={params.liq.showBsl}
               onCheckedChange={(showBsl) =>
                 onParamsChange({ ...params, liq: { ...params.liq, showBsl } })
               }
             />
             <ToggleRow
-              label={isVi ? "Sell-Side Liquidity (SSL · Đáy)" : "Sell-Side Liquidity (SSL)"}
+              label={isVi ? "Sell-Side Liquidity (SSL, Đáy)" : "Sell-Side Liquidity (SSL)"}
               checked={params.liq.showSsl}
               onCheckedChange={(showSsl) =>
                 onParamsChange({ ...params, liq: { ...params.liq, showSsl } })

@@ -115,7 +115,7 @@ export function AccountSummaryCards({
 
   return (
     <div className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
-      {/* Card 1: Balance & Equity — PanelUI LineChart + equity ratio */}
+      {/* Card 1: Balance & Equity */}
       <StatBandCard
         compact={compact}
         title={m.balanceEquity}
@@ -135,7 +135,7 @@ export function AccountSummaryCards({
               <Kpi.Title className="text-xs truncate">
                 {account.name || (account.login ? `#${account.login}` : "MT5")}
                 {accountAge.accountAgeDays > 0
-                  ? ` · ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
+                  ? `, ${accountAge.accountAgeDays}${isVi ? "n" : "d"}`
                   : ""}
               </Kpi.Title>
               <Kpi.Value className="text-xl sm:text-2xl font-mono font-bold leading-none">
@@ -165,7 +165,7 @@ export function AccountSummaryCards({
         </Kpi>
       </StatBandCard>
 
-      {/* Card 2: Floating P/L — Kpi.Trend + Progress */}
+      {/* Card 2: Floating P/L */}
       <StatBandCard
         compact={compact}
         title={m.floatingPnl}
@@ -195,7 +195,7 @@ export function AccountSummaryCards({
         />
       </StatBandCard>
 
-      {/* Card 3: Free Margin — Segmented Free vs Used Progress */}
+      {/* Card 3: Free Margin */}
       <StatBandCard
         compact={compact}
         title={m.freeMargin}
@@ -219,7 +219,7 @@ export function AccountSummaryCards({
         />
       </StatBandCard>
 
-      {/* Card 4: Margin Level — Compact Progress when compact, RangeMeter vs 500% when expanded */}
+      {/* Card 4: Margin Level */}
       <StatBandCard
         compact={compact}
         title={m.marginLevel}

@@ -7,18 +7,48 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/panelui/table";
 import { DirectionBadge, PnlDisplay } from "@/components/trading/trading-atoms";
 import { formatCurrency } from "@/lib/common/formatting";
 import { cn } from "@/lib/utils";
 import { formatTradeTimeWindow, RuleBadge, type SortMode } from "./shared";
+
+function formatDurationClock(totalMinutes: number): string {
+  const safe = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(safe / 60);
+  const minutes = safe % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function resolveCompactDiagnosis(
+  reasonText: string,
+  isDisciplined: boolean,
+  hasDelta: boolean,
+  isVi: boolean,
+): string {
+  const lower = reasonText.toLowerCase();
+  if (isDisciplined && !hasDelta) {
+    if (
+      lower.includes("no predefined sl/tp") ||
+      lower.includes("no stop loss") ||
+      lower.includes("chưa đặt cắt lỗ") ||
+      lower.includes("không có mức sl/tp")
+    ) {
+      if (lower.includes("no post-exit") || lower.includes("hoặc không có dữ liệu nến")) {
+        return isVi ? "Thiếu cắt lỗ / dữ liệu nến" : "No stop loss or candle data";
+      }
+      return isVi ? "Chưa đặt cắt lỗ" : "No stop loss";
+    }
+    if (
+      lower.includes("no post-exit") ||
+      lower.includes("no candle") ||
+      lower.includes("thiếu dữ liệu nến")
+    ) {
+      return isVi ? "Thiếu dữ liệu nến" : "No candle data";
+    }
+    return isVi ? "Đúng kế hoạch" : "On plan";
+  }
+  return reasonText;
+}
 
 export interface ShadowDivergencePanelProps {
   report: BehavioralAuditReport;
@@ -46,10 +76,6 @@ export interface ShadowDivergencePanelProps {
   className?: string;
 }
 
-/**
- * Hero Per-Trade Shadow Divergence ledger wrapped in PanelUI Frame + Table.
- * Mutes zero-delta noise so discipline breaches and $ leakage stand out at a glance.
- */
 export function ShadowDivergencePanel({
   report,
   sortedComparisons,
@@ -69,21 +95,34 @@ export function ShadowDivergencePanel({
   onSwitchToDemo,
   className,
 }: ShadowDivergencePanelProps) {
+  const columns =
+    "grid grid-cols-3 @[44rem]:grid-cols-[minmax(175px,1.55fr)_minmax(90px,0.8fr)_repeat(3,minmax(68px,0.65fr))_1rem] @[52rem]:grid-cols-[minmax(185px,1.4fr)_minmax(150px,1.3fr)_minmax(92px,0.75fr)_repeat(3,minmax(72px,0.65fr))_1rem] items-center gap-x-3 gap-y-1.5";
+  const actualLabel = isVi ? "Thực tế" : "Actual";
+  const deltaLabel = isVi ? "Chênh lệch" : "Difference";
+  const sizeLabel = isVi ? "Khối lượng / Giữ" : "Size / Duration";
+  const diagnosisLabel = isVi ? "Chẩn đoán" : "Diagnosis";
   return (
     <Frame
       variant="band"
       data-shadow-hero-table
-      className={cn("min-w-0 flex flex-col lg:h-full lg:min-h-0", className)}
+      className={cn("min-w-0 flex flex-col xl:h-full xl:min-h-0", className)}
     >
       <Frame.Header className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Scale className="size-4 text-primary shrink-0" />
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <Scale className="size-4 shrink-0" />
           <Frame.Title className="text-sm font-semibold text-foreground whitespace-normal">
             {isVi ? "Lệnh nào lệch bao nhiêu" : "Per-Trade Shadow Divergence"}
           </Frame.Title>
           <Badge variant="secondary" size="sm" className="font-mono tabular-nums shrink-0">
             {sortedComparisons.length}
           </Badge>
+          {report.summary.replayVerifiedCount > 0 && (
+            <span className="hidden sm:inline text-micro text-muted-foreground whitespace-nowrap">
+              {isVi
+                ? `Đối chiếu nến 30 phút (${report.summary.replayVerifiedCount}/${report.summary.totalTrades})`
+                : `Verified on 30-minute candles (${report.summary.replayVerifiedCount}/${report.summary.totalTrades})`}
+            </span>
+          )}
         </div>
 
         <Frame.Action className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
@@ -96,7 +135,7 @@ export function ShadowDivergencePanel({
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={isVi ? "Mã / #ticket" : "Symbol / #ticket"}
               aria-label={isVi ? "Tìm theo mã hoặc ticket" : "Filter by symbol or ticket"}
-              className="h-7 w-full sm:w-44 rounded-lg border border-border/70 bg-background pl-7 pr-6 text-micro font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-7 w-full sm:w-44 rounded-lg border border-border/70 bg-background pl-7 pr-6 text-micro font-mono text-foreground placeholder:text-muted-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             {searchQuery && (
               <Button
@@ -113,14 +152,14 @@ export function ShadowDivergencePanel({
 
           <ButtonGroup
             aria-label={isVi ? "Sắp xếp" : "Sort order"}
-            className="max-w-full overflow-x-auto scrollbar-none shrink-0"
+            className="max-w-full flex-wrap"
           >
             {(
               [
                 { id: "recent", label: isVi ? "Mới nhất" : "Newest" },
                 { id: "oldest", label: isVi ? "Cũ nhất" : "Oldest" },
-                { id: "delta", label: "|Δ$|" },
-                { id: "actual", label: "PnL" },
+                { id: "delta", label: isVi ? "Lệch lớn" : "Largest Gap" },
+                { id: "actual", label: isVi ? "Lợi nhuận" : "Profit" },
               ] as const
             ).map((item) => (
               <Button
@@ -154,7 +193,7 @@ export function ShadowDivergencePanel({
         </Frame.Action>
       </Frame.Header>
 
-      <Frame.Panel className="p-0 flex-1 min-h-0 flex flex-col overflow-hidden">
+      <Frame.Panel className="@container p-0 flex-1 min-h-0 flex flex-col overflow-hidden">
         {visibleComparisons.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-2.5 p-8 text-center text-xs text-muted-foreground">
             {!isDemo && !hasTrades ? (
@@ -188,10 +227,22 @@ export function ShadowDivergencePanel({
             )}
           </div>
         ) : (
-          <>
-          {/* Mobile compact 2-line cards (zero horizontal clipping) */}
-          <div className="md:hidden divide-y divide-border/40 text-xs">
-            {visibleComparisons.map((row) => {
+          <div
+            role="region"
+            aria-label={isVi ? "Đối chiếu Shadow Audit" : "Shadow audit ledger"}
+            tabIndex={0}
+            className="min-h-0 flex-1 overflow-y-auto scrollbar-thin divide-y divide-border/50 text-xs"
+          >
+            <div className={cn(columns, "sticky top-0 z-10 hidden bg-card border-b border-border/50 px-3 py-2 text-micro font-medium text-muted-foreground @[44rem]:grid")}>
+              <span>{isVi ? "Lệnh (Mở - Đóng)" : "Trade Window"}</span>
+              <span className="hidden @[52rem]:block">{diagnosisLabel}</span>
+              <span>{sizeLabel}</span>
+              <span className="text-right">{actualLabel}</span>
+              <span className="text-right">Shadow</span>
+              <span className="text-right">{deltaLabel}</span>
+              <span aria-hidden="true" />
+            </div>
+            {visibleComparisons.map((row, idx) => {
               const isDisciplined = !row.ruleViolated;
               const isViolation =
                 row.ruleViolated !== null && row.ruleViolated !== "ProtectiveExit";
@@ -208,233 +259,83 @@ export function ShadowDivergencePanel({
 
               return (
                 <button
-                  key={row.ticket}
+                  key={`${row.ticket}-${row.closeTime ?? ""}-${idx}`}
                   type="button"
                   onClick={() => onSelectTrade(row.ticket)}
                   className={cn(
-                    "w-full text-left px-3 py-2.5 space-y-1 transition-colors cursor-pointer",
+                    "block w-full text-left px-3 py-2.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                     isViolation
                       ? isSevere
-                        ? "bg-bear/[0.04] hover:bg-bear/[0.08] shadow-[inset_2px_0_0_var(--bear)]"
-                        : "bg-warn/[0.035] hover:bg-warn/[0.07] shadow-[inset_2px_0_0_var(--warn)]"
+                        ? "hover:bg-destructive/5 shadow-[inset_2px_0_0_var(--destructive)]"
+                        : "hover:bg-warn/5 shadow-[inset_2px_0_0_var(--warn)]"
                       : "hover:bg-muted/35",
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2 min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
-                      <DirectionBadge type={row.type} size="sm" />
-                      <span className="font-mono font-semibold text-foreground whitespace-normal">
-                        {row.symbol}
-                      </span>
-                      <span className="font-mono text-micro text-muted-foreground/75 shrink-0">
-                        #{row.ticket}
-                      </span>
+                  <div className={cn(columns, "font-mono tabular-nums [overflow-wrap:anywhere]")}>
+                    <div className="col-span-2 @[44rem]:col-span-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <DirectionBadge type={row.type} size="sm" />
+                        <strong>{row.symbol}</strong>
+                        <span className="text-micro text-muted-foreground">#{row.ticket}</span>
+                      </div>
+                      <div className="mt-0.5 text-micro text-muted-foreground">
+                        {formatTradeTimeWindow(row.openTime, row.closeTime)}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span
-                        className={cn(
-                          "font-mono tabular-nums text-xs",
-                          !hasDelta || isSkippedLuckyWin
-                            ? "text-muted-foreground/55 font-normal"
-                            : isBeatShadow
-                              ? "text-bull font-semibold"
-                              : row.deltaPnl > 0
-                                ? "text-warn font-semibold"
-                                : "text-muted-foreground font-medium",
-                        )}
-                      >
-                        {deltaSign}
-                        {formatCurrency(row.deltaPnl)}
-                      </span>
+                    <div className="hidden @[52rem]:flex flex-col items-start gap-1 min-w-0 font-sans text-caption">
                       <RuleBadge rule={row.ruleViolated} isVi={isVi} />
-                      <ChevronRight className="size-3.5 text-muted-foreground/45 shrink-0" />
+                      <span className="w-full truncate text-micro text-muted-foreground" title={resolveCompactDiagnosis(reasonText, isDisciplined, hasDelta, isVi)}>
+                        {resolveCompactDiagnosis(reasonText, isDisciplined, hasDelta, isVi)}
+                      </span>
+                    </div>
+                    <div className="text-right @[44rem]:text-left whitespace-nowrap">
+                      <div>{row.volume.toFixed(2)} {isVi ? "lô" : "lots"}</div>
+                      <div className="mt-0.5 text-micro text-muted-foreground">
+                        {formatDurationClock(row.actualDurationMin)}
+                        {row.shadowDurationMin !== row.actualDurationMin && (
+                          row.shadowDurationMin === 0 ? " / Skip" : ` / ${formatDurationClock(row.shadowDurationMin)}`
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="block font-sans text-micro text-muted-foreground @[44rem]:sr-only">{actualLabel}</span>
+                      <PnlDisplay value={row.actualPnl} size="xs" className="max-w-full" />
+                    </div>
+                    <div className="text-right">
+                      <span className="block font-sans text-micro text-muted-foreground @[44rem]:sr-only">Shadow</span>
+                      <PnlDisplay value={row.shadowPnl} size="xs" className="max-w-full" />
+                    </div>
+                    <div className="text-right">
+                      <span className="block font-sans text-micro text-muted-foreground @[44rem]:sr-only">{deltaLabel}</span>
+                      <span className={cn(
+                        !hasDelta || isSkippedLuckyWin ? "text-muted-foreground"
+                          : isBeatShadow ? "text-bull font-semibold"
+                          : row.deltaPnl > 0 ? "text-warn font-semibold" : "text-muted-foreground",
+                      )}>
+                        {deltaSign}{formatCurrency(row.deltaPnl)}
+                      </span>
+                    </div>
+                    <div className="hidden @[44rem]:flex justify-end">
+                      <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-w-0 text-micro font-mono text-muted-foreground/75">
-                    <span className="truncate">{formatTradeTimeWindow(row.openTime, row.closeTime)}</span>
-                    {row.isReplayVerified && (
-                      <span className="text-bull/90 shrink-0">M30</span>
-                    )}
+                  <div className="mt-1.5 flex items-start gap-2 text-caption @[52rem]:hidden">
+                    <RuleBadge rule={row.ruleViolated} isVi={isVi} />
+                    <span className="min-w-0 flex-1 whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
+                      {resolveCompactDiagnosis(reasonText, isDisciplined, hasDelta, isVi)}
+                    </span>
+                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground @[44rem]:hidden" />
                   </div>
-                  <p
-                    className={cn(
-                      "text-micro line-clamp-2 leading-snug",
-                      isDisciplined ? "text-muted-foreground/65" : "text-foreground/90 font-medium",
-                    )}
-                  >
-                    {reasonText}
-                  </p>
                 </button>
               );
             })}
           </div>
-
-          <Table
-            density="compact"
-            framed
-            maxHeight="540px"
-            containerClassName="hidden md:block flex-1 min-h-0 lg:max-h-full! scrollbar-thin [&>[data-slot=table]]:text-xs"
-            containerProps={{
-              tabIndex: 0,
-              role: "region",
-              "aria-label": isVi ? "Đối chiếu Shadow Audit" : "Shadow audit ledger",
-            }}
-          >
-            <TableHeader className="in-data-[sticky]:bg-card">
-              <TableRow className="border-b border-border/60 text-xs text-muted-foreground hover:bg-transparent">
-                <TableHead className="py-2 pl-4 pr-2 font-semibold h-auto">
-                  {isVi ? "Lệnh · Giờ (Mở → Đóng)" : "Trade · Window"}
-                </TableHead>
-                <TableHead className="py-2 px-2 font-semibold h-auto hidden md:table-cell">
-                  Lot
-                </TableHead>
-                <TableHead className="py-2 px-2 font-semibold h-auto hidden md:table-cell">
-                  {isVi ? "Giữ / Chuẩn" : "Hold / Rule"}
-                </TableHead>
-                <TableHead align="end" className="py-2 px-2 font-semibold h-auto hidden md:table-cell">
-                  {isVi ? "Thực tế" : "Actual"}
-                </TableHead>
-                <TableHead align="end" className="py-2 px-2 font-semibold h-auto hidden md:table-cell">
-                  Shadow
-                </TableHead>
-                <TableHead align="end" className="py-2 px-2 font-semibold h-auto">
-                  Δ$
-                </TableHead>
-                <TableHead className="py-2 pl-2 pr-4 font-semibold h-auto">
-                  {isVi ? "Phân tích & Chuẩn thực thi" : "Diagnosis & Rule"}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-border/40 text-xs">
-              {visibleComparisons.map((row) => {
-                const isDisciplined = !row.ruleViolated;
-                const isViolation =
-                  row.ruleViolated !== null && row.ruleViolated !== "ProtectiveExit";
-                const reasonText = isVi ? row.reasonVi : row.reasonEn;
-                const hasDelta = Math.abs(row.deltaPnl) >= 0.05;
-                const deltaSign = row.deltaPnl > 0.005 ? "+" : "";
-                const isSkippedLuckyWin =
-                  row.ruleViolated === "Revenge" && row.actualPnl > 0 && row.deltaPnl < 0;
-                const isBeatShadow =
-                  row.ruleViolated === "ProtectiveExit" ||
-                  (!row.ruleViolated && row.deltaPnl < 0);
-                const isSevere =
-                  row.ruleViolated === "Revenge" || row.ruleViolated === "Disposition";
-
-                return (
-                  <TableRow
-                    key={row.ticket}
-                    onClick={() => onSelectTrade(row.ticket)}
-                    className={cn(
-                      "group transition-colors cursor-pointer",
-                      isViolation
-                        ? isSevere
-                          ? "bg-bear/[0.035] hover:bg-bear/[0.07] shadow-[inset_2px_0_0_var(--bear)]"
-                          : "bg-warn/[0.03] hover:bg-warn/[0.065] shadow-[inset_2px_0_0_var(--warn)]"
-                        : "hover:bg-muted/35",
-                    )}
-                  >
-                    {/* Col 1: Symbol/Ticket/Dir/Time */}
-                    <TableCell className="py-2 pl-4 pr-2 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <DirectionBadge type={row.type} size="sm" />
-                        <span className="font-mono font-semibold text-foreground">
-                          {row.symbol}
-                        </span>
-                        <span className="hidden sm:inline font-mono text-micro text-muted-foreground/80">
-                          #{row.ticket}
-                        </span>
-                      </div>
-                      <div className="text-micro font-mono text-muted-foreground/75 mt-0.5 tabular-nums">
-                        {formatTradeTimeWindow(row.openTime, row.closeTime)}
-                      </div>
-                    </TableCell>
-
-                    {/* Col 2: Lot */}
-                    <TableCell className="py-2 px-2 hidden md:table-cell font-mono text-muted-foreground tabular-nums whitespace-nowrap">
-                      {row.volume.toFixed(2)}
-                    </TableCell>
-
-                    {/* Col 3: Hold vs Rule duration */}
-                    <TableCell className="py-2 px-2 hidden md:table-cell font-mono text-micro text-muted-foreground tabular-nums whitespace-nowrap">
-                      <span>{row.actualDurationMin}m</span>
-                      {row.shadowDurationMin !== row.actualDurationMin && (
-                        <span className="text-muted-foreground/75">
-                          {row.shadowDurationMin === 0 ? " / Skip" : ` / ${row.shadowDurationMin}m`}
-                        </span>
-                      )}
-                    </TableCell>
-
-                    {/* Col 4: Actual PnL */}
-                    <TableCell align="end" className="py-2 px-2 hidden md:table-cell whitespace-nowrap">
-                      <PnlDisplay value={row.actualPnl} size="sm" />
-                    </TableCell>
-
-                    {/* Col 5: Shadow PnL */}
-                    <TableCell align="end" className="py-2 px-2 hidden md:table-cell whitespace-nowrap">
-                      <PnlDisplay value={row.shadowPnl} size="sm" />
-                    </TableCell>
-
-                    {/* Col 6: Delta $ — mute $0.00 noise so real divergences pop */}
-                    <TableCell
-                      align="end"
-                      className="py-2 px-2 whitespace-nowrap font-mono tabular-nums"
-                    >
-                      <span
-                        className={cn(
-                          !hasDelta || isSkippedLuckyWin
-                            ? "text-muted-foreground/45 font-normal"
-                            : isBeatShadow
-                              ? "text-bull font-semibold"
-                              : row.deltaPnl > 0
-                                ? "text-warn font-semibold"
-                                : "text-muted-foreground font-medium",
-                        )}
-                      >
-                        {deltaSign}
-                        {formatCurrency(row.deltaPnl)}
-                      </span>
-                    </TableCell>
-
-                    {/* Col 7: Rule badge + concise reason */}
-                    <TableCell className="py-2 pl-2 pr-3 w-full">
-                      <div className="flex items-center justify-between gap-2 min-w-0">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <RuleBadge rule={row.ruleViolated} isVi={isVi} />
-                            {row.isReplayVerified && (
-                              <span className="inline-flex items-center gap-0.5 text-micro font-mono text-bull/90">
-                                M30
-                              </span>
-                            )}
-                          </div>
-                          <p
-                            className={cn(
-                              "text-micro line-clamp-2 mt-0.5 leading-snug",
-                              isDisciplined
-                                ? "text-muted-foreground/65"
-                                : "text-foreground/90 font-medium",
-                            )}
-                            title={reasonText}
-                          >
-                            {reasonText}
-                          </p>
-                        </div>
-                        <ChevronRight className="size-3.5 text-muted-foreground/45 group-hover:text-foreground group-hover:translate-x-0.5 transition-transform shrink-0" />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          </>
         )}
 
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-2 border-t border-border/60 text-caption">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3 py-2 border-t border-border/60 text-caption">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-baseline gap-1.5">
-              <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Δ:"}</span>
+              <span className="text-muted-foreground">{isVi ? "Tổng lệch:" : "Total Difference:"}</span>
               <span
                 className={cn(
                   "font-mono tabular-nums font-semibold",
@@ -468,7 +369,7 @@ export function ShadowDivergencePanel({
             </span>
           </div>
 
-          <div className="text-micro text-muted-foreground inline-flex flex-wrap items-baseline gap-1">
+          <div className="text-micro text-muted-foreground inline-flex flex-wrap items-baseline gap-2">
             {sortedComparisons.length !== report.summary.totalTrades && (
               <span className="mr-1 text-foreground/80 inline-flex items-baseline gap-1">
                 <span>{isVi ? "Đang lọc" : "Showing"}</span>
@@ -480,27 +381,29 @@ export function ShadowDivergencePanel({
                   />
                   /{report.summary.totalTrades}
                 </span>
-                <span>·</span>
               </span>
             )}
-            <span>{isVi ? "Lệnh chuẩn:" : "Clean Rate:"}</span>
-            <span className="font-mono tabular-nums font-semibold text-foreground">
-              <RollingNumber
-                value={report.summary.disciplineRate / 100}
-                format={{ style: "percent", maximumFractionDigits: 0 }}
-                duration={320}
-              />
+            <span className="inline-flex items-baseline gap-1">
+              <span>{isVi ? "Lệnh chuẩn:" : "Clean Rate:"}</span>
+              <span className="font-mono tabular-nums font-semibold text-foreground">
+                <RollingNumber
+                  value={report.summary.disciplineRate / 100}
+                  format={{ style: "percent", maximumFractionDigits: 0 }}
+                  duration={320}
+                />
+              </span>
             </span>
-            <span>·</span>
-            <span className="font-mono tabular-nums">
-              <RollingNumber
-                value={report.summary.violationCount}
-                format={{ maximumFractionDigits: 0 }}
-                duration={260}
-              />
-              /{report.summary.totalTrades}
+            <span className="inline-flex items-baseline gap-1">
+              <span className="font-mono tabular-nums">
+                <RollingNumber
+                  value={report.summary.violationCount}
+                  format={{ maximumFractionDigits: 0 }}
+                  duration={260}
+                />
+                /{report.summary.totalTrades}
+              </span>
+              <span>{isVi ? "vi phạm" : "violations"}</span>
             </span>
-            <span>{isVi ? "vi phạm" : "violations"}</span>
           </div>
         </div>
       </Frame.Panel>

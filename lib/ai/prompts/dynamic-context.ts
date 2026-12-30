@@ -4,9 +4,9 @@
  * Everything that varies per chat request lives here: current date/time in
  * UTC & UTC+7, MT5 server time with DST detection (EET/EEST), market status,
  * live price snapshot, killzone/news lines and the client-supplied system.
- * The static SYSTEM_PROMPT stays untouched in front — prompt caching friendly.
+ * The static SYSTEM_PROMPT stays untouched in front for prompt caching.
  *
- * Pure function of `now` (plus optional extras) — unit-testable.
+ * Pure function of `now` (plus optional extras), unit-testable.
  */
 import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import type { DeskSessionResponse } from "@/lib/desk/types";
@@ -14,7 +14,7 @@ import type { DeskSessionResponse } from "@/lib/desk/types";
 /** Render the active-session line for the prompt (null when nothing active). */
 export function formatSessionNowLine(s: DeskSessionResponse): string | null {
   if (s.isClosed) {
-    return `🕐 Thị trường đóng cửa (${s.closedReason || "cuối tuần/lễ"})`;
+    return `Thị trường đóng cửa (${s.closedReason || "cuối tuần/lễ"})`;
   }
   const parts: string[] = [];
   if (s.sessions.length > 0) {
@@ -24,9 +24,9 @@ export function formatSessionNowLine(s: DeskSessionResponse): string | null {
     parts.push(`Killzone: ${s.killzones.map((x) => x.label).join(", ")}`);
   }
   if (s.silverBullets.some((x) => x.active)) {
-    parts.push("⚡ Silver Bullet ACTIVE");
+    parts.push("Silver Bullet ACTIVE");
   }
-  return parts.length > 0 ? `🕐 ${parts.join(" | ")}` : null;
+  return parts.length > 0 ? parts.join(", ") : null;
 }
 
 export type DynamicContextExtras = {
@@ -34,9 +34,9 @@ export type DynamicContextExtras = {
   activeDeskLine?: string | null;
   /** Optional live price-action snapshot (from buildLivePriceSnapshot) */
   priceSnapshot?: string | null;
-  /** Optional active killzone line (e.g. "🕐 Killzone đang hoạt động: London KZ") */
+  /** Optional active killzone line (e.g. "Killzone đang hoạt động: London KZ") */
   killzonesLine?: string | null;
-  /** Optional high-impact news line (e.g. "⚠️ Tin sắp ra: NFP 19:30 UTC+7") */
+  /** Optional high-impact news line (e.g. "High-impact news (24h): NFP 19:30 UTC+7") */
   newsLine?: string | null;
   /** Optional Trade Memory brief (Tầng 1: Ký ức thực chiến & bài học) */
   tradeMemoryBrief?: string | null;
@@ -139,7 +139,7 @@ export type LivePriceSnapshotData = {
   source?: string;
 };
 
-/** Pure formatting — testable without network. */
+/** Pure formatting, testable without network. */
 export function formatLivePriceSnapshot(d: LivePriceSnapshotData): string {
   const candlePart = d.candleMetrics
     ? `- Giải phẫu nến M15: Đóng cửa ${d.candleMetrics.closeThird === "top_third" ? "1/3 đỉnh (Phe Mua)" : d.candleMetrics.closeThird === "bottom_third" ? "1/3 đáy (Phe Bán)" : "1/3 giữa (Lưỡng lự)"}, Xung lực=${d.candleMetrics.isDisplacement ? "Displacement (>1.2 ATR)" : d.candleMetrics.isCompression ? "Nén (<0.5 ATR)" : `Bình thường (${d.candleMetrics.relativeAtr}x ATR)`}\n`

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ToggleChevron } from "@/components/panelui/collapsible-motion";
 import {
@@ -19,10 +19,12 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { formatUsdAxisTick } from "@charterm/ui/format";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
+import { useContainerHeight } from "./use-container-height";
 
-const HERO_CHART_MARGIN = { top: 20, right: 20, left: 4, bottom: 6 };
+const HERO_CHART_MARGIN = { top: 18, right: 18, left: 62, bottom: 24 };
 const SHARPE_Y_DOMAIN: [number, number] = [-3.5, 3.5];
 const SHARPE_Y_TICKS = [-3, 0, 3];
 
@@ -78,6 +80,8 @@ export interface EquityHeroCardProps {
  */
 export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) {
   const shouldReduceMotion = useReducedMotion();
+  const chartWrapRef = useRef<HTMLDivElement>(null);
+  const chartHeight = useContainerHeight(chartWrapRef, 220, 180);
   const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
 
@@ -214,12 +218,12 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
       variant="band"
       render={<section />}
       aria-label={isVi ? "Đường vốn tích luỹ theo ngày" : "Daily Net Cumulative P&L"}
-      className="rounded-2xl justify-between min-w-0"
+      className="rounded-2xl flex flex-col justify-between min-w-0 lg:h-full lg:min-h-0"
     >
       {/* Header */}
       <Frame.Header className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <Frame.Title className="text-micro font-semibold text-muted-foreground min-w-0">
-          {isVi ? "Đường vốn · P&L tích luỹ theo ngày" : "Equity Curve · Daily Net Cumulative P&L"}
+          {isVi ? "Đường vốn: P&L tích luỹ theo ngày" : "Equity Curve: Daily Net Cumulative P&L"}
         </Frame.Title>
 
         <Frame.Action className="flex items-center gap-1.5 flex-wrap max-w-full">
@@ -345,11 +349,12 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
         </Frame.Action>
       </Frame.Header>
 
-      {/* Main Chart (>= 300px tall) */}
-      <Frame.Panel className="rounded-xl px-2 pt-2">
+      {/* Main Chart */}
+      <Frame.Panel className="rounded-xl px-2 pt-1.5 pb-1 flex-1 min-h-0 flex flex-col">
         <motion.div
+          ref={chartWrapRef}
           key={`${timeframe}-${cumViewMode}-${cumXAxisDays}`}
-          className="h-[300px] w-full relative"
+          className="h-[220px] lg:h-auto lg:flex-1 lg:min-h-[210px] w-full relative"
           initial={shouldReduceMotion ? false : { opacity: 0.72 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
@@ -357,13 +362,16 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
           <ComposedChart
             data={heroChartData}
             xDataKey="date"
-            height={300}
+            height={chartHeight}
             className="w-full"
             margin={HERO_CHART_MARGIN}
             yDomain={cumYDomain}
             yTicks={cumYTicks}
             yTickFormatter={(val) =>
-              val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`
+              formatUsdAxisTick(val, {
+                span: cumYDomain[1] - cumYDomain[0],
+                ticks: cumYTicks?.length ?? 5,
+              })
             }
           >
             <ComposedChart.Grid opacity={0.45} dashArray="3 3" />

@@ -1,97 +1,52 @@
-[Home](../../README.md) · [Docs Index](../README.md) · [← Discipline & Shadow Audit](./zen-wellness.md) · **Prompt Library** · [Next: Concepts →](./concepts.md)
+[Home](../../README.md) / [Docs Index](../README.md) / [← Risk](zen-wellness.md) / **Chat** / [Next → Concepts](concepts.md)
 
-# User Guide: AI Copilot Prompt Library (12 Unified Tools)
+# Chat prompts for the 12 Unified Tools
 
 > [!TIP]
-> **TL;DR:** Give the AI Copilot four concrete anchors—**Symbol + Timeframe + Intent + Window**—so it selects the exact unified server tool (`MAX_TOOL_STEPS = 8`), grounds every metric in live data, and returns verifiable numbers instead of vague commentary.
+> Open `/chat`, pick a configured provider, and state the **symbol**, **timeframe**, **time range**, and **evidence** you want back. Slash commands like `/plan XAUUSD` or `/pa XAUUSD m15` guide the prompt — inspect the tool card to see which server tool actually executed.
 
-<p align="center">
-  <img src="../assets/screens/copilot.png" alt="Charterm AI Copilot hub with Solo/Swarm mode selector and slash command shortcuts" width="100%" />
-</p>
-
----
-
-## 1. The 4-Part Prompt Formula
-
-| Piece | What to Specify | Examples |
-| :--- | :--- | :--- |
-| **1. Symbol** | Exact ticker | `XAUUSD`, `EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`, `US30` |
-| **2. Timeframe** | Execution or HTF candle | `m5`, `m15`, `m30`, `h1`, `h4`, `d1` |
-| **3. Intent** | Exact analysis or action | `overview`, `strategy`, `SMC`, `position size`, `evaluate plan`, `batch scan` |
-| **4. Window** | Lookback or session | `last 7 days`, `next 24h`, `today NY AM Killzone` |
-
-**Example high-signal prompt:**
-> `"Analyze XAUUSD M15, last 7 days, SMC (FVG, OB, OTE, NY Silver Bullet), top-down [H1] [M15] [M5] with next_24h news check."`
-
-*(You can also type `/` in the composer for quick unified slash commands like `/plan XAUUSD`, `/smc XAUUSD`, `/scan`, `/cal today`, `/news XAUUSD`, and `/propr`, toggle **Swarm** mode in the top bar for multi-persona committee review, and monitor both input/output and DeepSeek reasoning tokens via the PanelUI `Usage` ring in the header.)*
+<div align="center">
+  <img src="../assets/screens/copilot.png" alt="Chat and analysis results" width="96%" />
+  <br />
+  <sub><em>AI Copilot workspace (<code>/chat</code>) with quick command palette and tool-backed analysis.</em></sub>
+</div>
 
 ---
 
-## 2. Copy-Paste Recipes by Scenario (All 12 Unified Tools)
+## Inspect a market
 
-<details open>
-<summary><b>A. Pre-Session Prep — Structure, Sessions, Calendar &amp; Macro (6 Tools)</b></summary>
+| Server tool | Example prompt |
+| --- | --- |
+| `market_analyze` | Show `XAUUSD` M15 support and resistance. Include the last candle timestamp and the feed if available. |
+| `market_plan` | Run one full `XAUUSD` plan with M5 included. List the frames actually returned and flag any missing frame. |
+| `market_compare` | Compare `EURUSD` and `GBPUSD` H1 returns and correlation over 10 days. State the overlapping sample. |
+| `market_scan` | Scan `XAUUSD` and `EURUSD` M15 with minimum confluence 70. Show filtered and unavailable symbols separately. |
+| `market_session` | Which `XAUUSD` session is active? Give the next transition in `UTC+7`. |
+| `market_calendar` | List high-impact USD events over the next 24 hours. Include timestamps and any stale-data warning. |
+| `market_news` | Summarize the latest fundamental headlines. Include the publisher and publication time for each. |
 
-#### `market_analyze` — Candles, ATR14, Order Flow, MTF Fib Pivots, S/R &amp; Position Eval
-- `Overview XAUUSD H1 last 7 days: trend, ATR14, Fib pivots, S/R levels, Order Flow POC/VAH/VAL.`
-- `Use market_analyze: buy XAUUSD M15 at 3560, SL 3550, TP 3585. Check TP/SL status and structure.`
+## Inspect an account or saved observation
 
-#### `market_plan` &amp; `market_session` — Pure Price Action, S/R &amp; Confluence Score
-- `Full PA & S/R plan XAUUSD M15 via market_plan mode="full": run 5-TF H4–M5 swings, S/R zones, Pivot Fib, sessions, and today calendar.`
-- `Run market_plan mode="structure" on XAUUSD M15: HH/HL/LH/LL swing bias, S/R flip/touches, candle anatomy, and ATR.`
-- `Run market_plan mode="score" on XAUUSD M15 for PA & S/R Confluence Score (0–100).`
-- `Run market_session for today: when do London Open, NY AM Killzone, and NY PM Silver Bullet start in UTC+7?`
+| Server tool | Example prompt |
+| --- | --- |
+| `account_size` | For a hypothetical balance of USD 10,000, entry 3000 and stop 2995 on `XAUUSD`, show how a USD 25 risk input translates to size. State the contract assumptions. |
+| `account_risk` | Read the connected MT5 risk snapshot. Which values come from account settings? |
+| `account_journal` | Summarize closed trades this week for MT5. Show the number of trades and net PnL. |
+| `propr_account` | Read open positions for the selected Propr account. Return the snapshot time and any missing fields. |
+| `trade_memory` | Look up `XAUUSD` entries only. Separate resolved outcomes from pending observations. |
 
-#### `market_calendar` &amp; `market_news` — Catalysts &amp; Curated Feeds
-- `Check market_calendar upcoming_high for USD and EUR.`
-- `Scrape market_news for XAUUSD technical and macro catalysts.`
-
-#### `market_compare` — Cross-Pair Performance &amp; Correlation
-- `Compute market_compare mode="correlation" Pearson matrix for XAUUSD, EURUSD, GBPUSD, USDJPY on H1.`
-- `Use market_compare mode="performance" base-100 chart for EURUSD and GBPUSD over the last 14 days.`
-
-</details>
-
-<details open>
-<summary><b>B. Multi-Pair Scan &amp; Prop-Safe Position Sizing (2 Tools)</b></summary>
-
-#### `account_size` — Exact Prop-Safe Lot Sizing (MT5 &amp; Propr)
-- `Use account_size for XAUUSD: balance 10000 USD, risk 0.5%, entry 3572.19, SL 3589.92.`
-- `Sell EURUSD at 1.0850, SL 1.0880, source="propr", 0.5% risk. Exact lot size and remaining buffer?`
-
-#### `market_scan` — Concurrent Multi-Symbol Scanner
-- `Run market_scan on XAUUSD, EURUSD, GBPUSD, USDJPY (M15), minConfluence 65, sessionCheck true.`
-
-</details>
-
-<details>
-<summary><b>C. Live Propr Prop-Firm, MT5 Risk, Journal &amp; Persistent Memory (4 Tools)</b></summary>
-
-#### `propr_account` — Propr Challenge / Funded Inspector
-- `Run propr_account action="overview" to inspect Challenge/Funded balance, Daily Loss & Max DD buffers, Profit Target, and breach prices.`
-- `Run propr_account action="positions" or action="trades" or action="leverage" to inspect live Propr positions, closed trades, and leverage caps.`
-
-#### `account_risk` &amp; `account_journal`
-- `Run account_risk across open MT5 or Propr positions (check margin level and floating DD).`
-- `Run account_journal for this_month (includeJournal=true for Markdown journal + win rate, profit factor, realized R:R).`
-
-#### `trade_memory`
-- `Record in trade_memory: SELL XAUUSD M5 at 3572.19, SL 3589.92, TP 3536.73, pattern NY_SILVER_BULLET, session NY_PM.`
-- `Lookup past trade_memory lessons, pattern_probabilities, and asset_profile for XAUUSD.`
-
-</details>
+> [!NOTE]
+> Account tools that accept `source` take `auto`, `mt5`, or `propr`. `trade_memory` supports read-only `lookup` plus write actions `record_setup` and `evaluate`. Keep credentials and secrets out of prompts.
 
 ---
 
-## 3. Response Verification Checklist (`GroundingGate`)
+## Check the answer
 
-Before acting on any AI analysis, verify these five checks:
-1. **Explicit timeframe tags**: `[H1]`, `[M15]`, and `[M5]` contexts are separated cleanly.
-2. **Minimum asymmetry**: Planned `R:R >= 2.0:1`.
-3. **Prop-safe sizing**: Risk stays within `0.25%–0.50%` equity and daily shield buffer.
-4. **Session & news hygiene**: Inside an active Killzone/Silver Bullet and clear of Tier-1 red news.
-5. **Card-to-prose match**: Every price and metric cited in text matches the rendered tool card.
+- **Verify timestamps and feed.** Open the tool card and compare symbol, timeframe, and candle time against Terminal. Note whether the latest candle is still forming.
+- **Inspect each frame separately.** A full plan spans H4, H1, M30, M15, and optional M5. Saved threads at `/chat/$threadId` can reflect older schemas or missing frames — run a fresh query for live state.
+- **Distinguish empty from unavailable.** Ask which fields failed if a feed, account, or calendar looks blank; an empty result alone cannot prove zero positions or events.
+- **Cross-check contracts.** Consult [Tools & API Reference](../2-architecture/tools-api.md) for accepted parameters and verify any execution directly against account history.
 
 ---
 
-**Next → [Forex, ICT & Pure Price Action Concepts](./concepts.md)**
+**Next → [Price action and scoring](concepts.md)**

@@ -414,7 +414,7 @@ export async function fetchGateKlines(
   return promise;
 }
 
-// ── Spot API (crypto) ────────────────────────────────────────────
+// Spot API (crypto)
 
 /**
  * Gate Spot candlestick response format:
@@ -555,7 +555,7 @@ async function fetchGateSpotKlines(
   return parseGateSpotBars(data).sort((a, b) => a.timestamp - b.timestamp);
 }
 
-// ── Ticker ───────────────────────────────────────────────────────
+// Ticker
 
 type GateTickerResponse = {
   label: string;

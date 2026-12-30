@@ -19,8 +19,8 @@ export function EnergyMixChart() {
       tone="warning"
       icon={FlameIcon}
       title="Cơ Cấu Sản Lượng Điện Quốc Gia Q1/2025 (72,2 Tỷ kWh)"
-      description="Nguồn: EVN / Báo Nhân Dân — Điện than chiếm tới 56.5%, áp đảo hoàn toàn năng lượng tái tạo"
-      badge="CƠ CẤU NĂNG LƯỢNG • Q1/2025"
+      description="Nguồn: EVN / Báo Nhân Dân. Điện than chiếm tới 56.5%, áp đảo năng lượng tái tạo"
+      badge="CƠ CẤU NĂNG LƯỢNG (Q1/2025)"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         <div className="lg:col-span-7 flex flex-col items-center justify-center">

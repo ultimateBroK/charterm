@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { createMemoryStorageAdapter, getAuroraTheme } from "../../core/src";
 import { AuroraChart } from "../src";
-import { createSmcLayerPlugin } from "../../smc/src";
+import { createSessionLayerPlugin } from "../../sessions/src";
 import { AuroraToolbar } from "../../ui/src";
 
-describe("Standalone @auroragl/react + @auroragl/ui + @auroragl/smc integration", () => {
+describe("Standalone @auroragl/react + @auroragl/ui + @auroragl/sessions integration", () => {
   it("renders <AuroraChart /> with <AuroraToolbar /> and SMC plugin in SSR with zero host dependencies", () => {
     const html = renderToString(
       <AuroraChart
@@ -15,7 +15,7 @@ describe("Standalone @auroragl/react + @auroragl/ui + @auroragl/smc integration"
         ]}
         theme={getAuroraTheme(true)}
         storage={createMemoryStorageAdapter()}
-        layers={[createSmcLayerPlugin()]}
+        layers={[createSessionLayerPlugin()]}
         drawingToolbarOpen={true}
         renderToolbar={(slotProps) => <AuroraToolbar {...slotProps} />}
       />,

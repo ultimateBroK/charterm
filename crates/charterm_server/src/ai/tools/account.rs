@@ -1,7 +1,5 @@
 use crate::ai::diagnostics::{build_trade_diagnostic_evidence, format_diagnostic_evidence_md};
-use crate::ai::memory::{
-    evaluate_pending_memories, get_asset_profile, get_pattern_analytics,
-};
+use crate::ai::memory::{evaluate_pending_memories, get_asset_profile};
 use crate::ai::tools::ToolExecutionOutput;
 use crate::db::trade_memory_repo::{insert_trade_memory, list_trade_memories, TradeMemoryInsert};
 use crate::market::instruments::{resolve_symbol, round_dec};
@@ -223,7 +221,7 @@ fn build_propr_history_trades(
             },
             close_time,
             comment: Some(format!(
-                "Propr {margin_mode} {leverage}x · {asset}{reason_suffix}"
+                "Propr {margin_mode} {leverage}x {asset}{reason_suffix}"
             )),
         });
     }
@@ -281,7 +279,7 @@ fn build_propr_history_trades(
             open_time: created_at,
             close_time,
             comment: Some(format!(
-                "Propr {} ({liq}) · {asset}",
+                "Propr {} ({liq}) {asset}",
                 fill_type.to_ascii_uppercase()
             )),
         });
@@ -722,7 +720,7 @@ pub async fn run_account_risk(state: &Arc<AppState>, args: Value) -> ToolExecuti
     };
 
     let summary = format!(
-        "Risk Report ({} · {}): Equity=${:.2} | Balance=${:.2} | MarginLvl={:.1}% | FloatPnL={:+.2} USD (DD={:.2}%) | TotalLots={:.2}\n{}",
+        "Risk Report ({}, {}): Equity=${:.2}, Balance=${:.2}, MarginLvl={:.1}%, FloatPnL={:+.2} USD (DD={:.2}%), TotalLots={:.2}\n{}",
         data.provider.to_ascii_uppercase(),
         data.source,
         data.account.equity,
@@ -1057,7 +1055,7 @@ pub async fn run_account_journal(state: &Arc<AppState>, args: Value) -> ToolExec
     };
 
     let summary = format!(
-        "Journal ({period} · {}): {total} lệnh | Thắng {wins} ({win_rate:.1}%) | PF={pf:.2} | Net={net_pnl:+.2} USD{journal_md}",
+        "Journal ({period}, {}): {total} lệnh, Thắng {wins} ({win_rate:.1}%), PF={pf:.2}, Net={net_pnl:+.2} USD{journal_md}",
         data.source,
     );
     let model_text = match &diagnostics_ev {
@@ -1309,7 +1307,7 @@ pub async fn run_propr_account(state: &Arc<AppState>, args: Value) -> ToolExecut
         .or_else(|| acc["status"].as_str())
         .unwrap_or("N/A");
     let brief = format!(
-        "Propr ({action} · {env}) {acc_label} [{phase}] | Equity=${equity:.2} | Balance=${bal:.2} | DailyBuf=${daily_buf:.2} | MaxDDBuf=${max_dd_buf:.2} | OpenPos={} | OpenOrd={} | Closed={closed_total} (WR={closed_wr:.1}%)",
+        "Propr ({action}, {env}) {acc_label} [{phase}]: Equity=${equity:.2}, Balance=${bal:.2}, DailyBuf=${daily_buf:.2}, MaxDDBuf=${max_dd_buf:.2}, OpenPos={}, OpenOrd={}, Closed={closed_total} (WR={closed_wr:.1}%)",
         positions.len(),
         open_orders.len(),
     );
@@ -1430,23 +1428,14 @@ pub async fn run_trade_memory(state: &Arc<AppState>, args: Value) -> ToolExecuti
             }
         }
         "pattern_probabilities" => {
-            let sess = args["session"].as_str();
-            let analytics = get_pattern_analytics(&sym, sess);
-            let lines: Vec<String> = analytics
-                .iter()
-                .map(|p| {
-                    format!(
-                        "- [{}] {}: WinRate={}% | AvgRR=1:{} | Expectancy=+{:.2}R (N={})",
-                        p.session, p.name, p.win_rate, p.avg_rr, p.expectancy, p.sample_count
-                    )
-                })
-                .collect();
-            let text = format!("Xác suất mẫu hình cho {sym}:\n{}", lines.join("\n"));
+            let text = format!(
+                "Chưa có thống kê xác suất mẫu hình đã kiểm chứng bằng backtest cho {sym}. (Các số liệu viết cố định trước đây đã bị gỡ bỏ.)"
+            );
             ToolExecutionOutput {
                 ui_output: json!({
                     "kind": "trade_memory_patterns",
                     "symbol": sym,
-                    "patterns": analytics,
+                    "patterns": [],
                     "summaryVi": text,
                 }),
                 model_text: text,

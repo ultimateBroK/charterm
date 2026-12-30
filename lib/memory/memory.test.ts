@@ -3,32 +3,11 @@ import { describe, it } from "node:test";
 import { getPatternAnalytics, getPatternStatsBrief } from "./pattern-engine";
 import { getAssetProfile, getAssetProfileBrief } from "./asset-profiles";
 
-describe("Tầng 2: Quantitative Pattern Engine", () => {
-  it("calculates pattern analytics for multi-session SMC patterns", () => {
-    const patterns = getPatternAnalytics("XAUUSD");
-    assert.ok(patterns.length >= 4);
-
-    const nyJudas = patterns.find((p) => p.patternId === "NY_AM_JUDAS_SWEEP");
-    assert.ok(nyJudas);
-    assert.equal(nyJudas.session, "NY_AM");
-    assert.ok(nyJudas.winRate > 60);
-    assert.ok(nyJudas.avgRr > 1.5);
-    assert.ok(nyJudas.expectancy > 0);
-
-    const silverBullet = patterns.find((p) => p.patternId === "NY_SILVER_BULLET");
-    assert.ok(silverBullet);
-    assert.equal(silverBullet.session, "NY_AM");
-
-    const asianSweep = patterns.find((p) => p.patternId === "ASIAN_SWEEP_LONDON_EXPANSION");
-    assert.ok(asianSweep);
-    assert.equal(asianSweep.session, "LONDON");
-  });
-
-  it("generates pattern stats brief for AI context injection", () => {
-    const brief = getPatternStatsBrief("XAUUSD");
-    assert.ok(brief.includes("THƯ VIỆN XÁC SUẤT MẪU HÌNH ĐỊNH LƯỢNG"));
-    assert.ok(brief.includes("NY_AM"));
-    assert.ok(brief.includes("Win Rate"));
+describe("Pattern Analytics Guardrail", () => {
+  it("does not emit unverified hardcoded pattern statistics", () => {
+    assert.deepEqual(getPatternAnalytics("XAUUSD"), []);
+    assert.deepEqual(getPatternAnalytics("EURUSD", "NY_AM"), []);
+    assert.equal(getPatternStatsBrief("XAUUSD"), "");
   });
 });
 

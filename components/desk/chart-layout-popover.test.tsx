@@ -17,7 +17,7 @@ describe("ChartLayoutPopover", () => {
     expect(html).toContain('data-testid="chart-layout-trigger"');
   });
 
-  it("renders only rows 1 and 2 plus all 5 SYNC IN LAYOUT toggles", () => {
+  it("renders only rows 1 and 2 plus all 6 Sync in layout toggles", () => {
     const html = renderToStaticMarkup(
       <ChartLayoutPanelContent
         prefs={{ ...DEFAULT_CHART_LAYOUT_PREFS, mode: "split-vertical" }}
@@ -32,7 +32,7 @@ describe("ChartLayoutPopover", () => {
     expect(html).toContain('data-testid="layout-mode-split-vertical"');
     expect(html).toContain('data-testid="layout-mode-split-horizontal"');
     expect(html).not.toContain('data-testid="layout-mode-grid-4"');
-    expect(html).toContain("SYNC IN LAYOUT");
+    expect(html).toContain("Sync in layout");
     expect(html).toContain("Symbol");
     expect(html).toContain("Interval");
     expect(html).toContain("Crosshair");
@@ -53,6 +53,6 @@ describe("ChartLayoutPopover", () => {
     );
 
     expect(html).toContain("tự xếp dọc");
-    expect(html).toContain("ĐỒNG BỘ TRONG BỐ CỤC");
+    expect(html).toContain("Đồng bộ trong bố cục");
   });
 });

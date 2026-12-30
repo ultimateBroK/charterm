@@ -28,7 +28,7 @@ export interface ParsedGraph {
 export function sanitizeMermaidCode(raw: string): string {
   let cleaned = raw.trim();
 
-  // 1. If gantt chart, auto-convert to flowchart TD so it can be parsed as a flowchart
+  // Convert gantt charts into flowchart TD so they share the flowchart parser
   if (cleaned.startsWith("gantt")) {
     const lines = cleaned.split("\n");
     const titleMatch = lines.find((l) => l.trim().startsWith("title"));
@@ -66,7 +66,7 @@ export function sanitizeMermaidCode(raw: string): string {
     }
   }
 
-  // 2. Fix unescaped asterisks or broken quotes
+  // Strip unescaped asterisks inside quoted node labels
   cleaned = cleaned.replace(/(\w+\["[^"]*?)\*+([^"]*?"\])/g, "$1$2");
 
   return cleaned;
@@ -353,8 +353,7 @@ export function parseMermaidToReactFlow(rawMermaid: string): ParsedGraph {
     inDegreeMap.get(edge.target)!.push(edge.source);
   });
 
-  // Step 1: Alignment for 1-to-1 parent-child chains (e.g. Node 1 -> Diamond Node)
-  // Ensures single parent-child nodes are centered on the exact same X (or Y) axis!
+  // Align 1-to-1 parent-child chains on the same primary axis
   for (const item of rawNodes) {
     const children = outDegreeMap.get(item.id) || [];
     if (children.length === 1) {
@@ -364,16 +363,16 @@ export function parseMermaidToReactFlow(rawMermaid: string): ParsedGraph {
         const childItem = nodeItemMap.get(childId);
         if (childItem) {
           if (!isHorizontal) {
-            childItem.cx = item.cx; // Align center X perfectly
+            childItem.cx = item.cx;
           } else {
-            childItem.cy = item.cy; // Align center Y perfectly
+            childItem.cy = item.cy;
           }
         }
       }
     }
   }
 
-  // Step 2: Snap Y for vertical layout (or Snap X for horizontal layout) for same rank siblings
+  // Snap same-rank siblings to a shared coordinate along the layout axis
   if (!isHorizontal) {
     // Group by Y (within 35px threshold)
     const yGroups: Array<{ sumY: number; count: number; items: typeof rawNodes }> = [];

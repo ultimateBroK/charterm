@@ -76,6 +76,7 @@ export function evaluateMarketCounterfactual(
 
   // If trade has no SL or TP defined, or no price action bars
   if (!bars || bars.length === 0 || (!sl && !tp)) {
+    const missingStops = !sl && !tp;
     return {
       outcome: "NEITHER_HIT",
       shadowExitPrice: closePrice,
@@ -84,8 +85,12 @@ export function evaluateMarketCounterfactual(
       verdict: "Disciplined",
       verdictLabelVi: "Tuân thủ kế hoạch",
       verdictLabelEn: "Disciplined",
-      explanationVi: "Lệnh không có mức SL/TP xác định hoặc không có dữ liệu nến hậu thoát lệnh.",
-      explanationEn: "Trade had no predefined SL/TP or no post-exit candlestick data available.",
+      explanationVi: missingStops
+        ? "Chưa đặt cắt lỗ hoặc chốt lời."
+        : "Thiếu dữ liệu nến sau khi đóng lệnh.",
+      explanationEn: missingStops
+        ? "No stop loss set."
+        : "No post-exit candle data.",
       maxFavorablePrice: closePrice,
       maxAdversePrice: closePrice,
       pipsDifference: 0,

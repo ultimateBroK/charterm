@@ -323,7 +323,7 @@ describe("SignalsTab", () => {
     expect(html).toContain("Link Execution");
   });
 
-  test("renders Linked · Unverified badge for linked signal not verified by broker", () => {
+  test("renders Linked (Unverified) badge for linked signal not verified by broker", () => {
     const unverifiedLinked: TrackedSignalView = {
       ...sampleSignal,
       executionSource: "propr",
@@ -341,7 +341,7 @@ describe("SignalsTab", () => {
         isVi={false}
       />,
     );
-    expect(html).toContain("Linked · Unverified");
+    expect(html).toContain("Linked (Unverified)");
     expect(html).toContain("propr-ord-unv-1");
     expect(html).not.toContain('data-slot="signal-link-toggle"');
   });

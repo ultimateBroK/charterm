@@ -48,15 +48,15 @@ function formatDrawingSummary(d: ChartDrawing, isVi: boolean, decimals: number):
   };
   const name = typeLabels[d.type]?.[isVi ? 0 : 1] ?? d.type;
   if (d.label?.trim()) {
-    return `${name} · ${d.label.trim()}`;
+    return `${name}: ${d.label.trim()}`;
   }
   if (d.type === "vertical") {
-    return `${name} · ${formatUiDateTime(d.t1 * 1000)}`;
+    return `${name}: ${formatUiDateTime(d.t1 * 1000)}`;
   }
   if (d.p2 != null && d.type !== "horizontal" && d.type !== "horizontal_ray" && d.type !== "crossline") {
-    return `${name} · ${d.p1.toFixed(decimals)} → ${d.p2.toFixed(decimals)}`;
+    return `${name}: ${d.p1.toFixed(decimals)} → ${d.p2.toFixed(decimals)}`;
   }
-  return `${name} · ${d.p1.toFixed(decimals)}`;
+  return `${name}: ${d.p1.toFixed(decimals)}`;
 }
 
 export interface DrawingObjectManagerPopoverProps {
@@ -121,7 +121,14 @@ export function DrawingObjectManagerPopover({
       <motion.div
         data-testid="drawing-object-manager"
         onPointerDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onClose();
+            return;
+          }
+          e.stopPropagation();
+        }}
         initial={
           prefersReducedMotion
             ? false
@@ -209,7 +216,7 @@ export function DrawingObjectManagerPopover({
                 onChange={(e) => setImportDraft(e.target.value)}
                 placeholder={isVi ? "Dán mảng JSON hình vẽ..." : "Paste drawings JSON array..."}
                 rows={3}
-                className="w-full resize-none rounded border border-border/70 bg-background px-1.5 py-1 text-micro font-mono text-foreground outline-none focus:border-primary"
+                className="w-full resize-none rounded border border-border/70 bg-background px-1.5 py-1 text-micro font-mono text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus:border-primary"
               />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground truncate">
@@ -285,7 +292,7 @@ export function DrawingObjectManagerPopover({
                   className="h-5 w-5 p-0 shrink-0"
                 >
                   {isHidden ? (
-                    <EyeOffIcon className="size-3 text-warn" aria-hidden="true" />
+                    <EyeOffIcon className="size-3" aria-hidden="true" />
                   ) : (
                     <EyeIcon className="size-3 text-muted-foreground" aria-hidden="true" />
                   )}
@@ -300,7 +307,7 @@ export function DrawingObjectManagerPopover({
                   className="h-5 w-5 p-0 shrink-0"
                 >
                   {d.locked ? (
-                    <LockIcon className="size-3 text-warn" aria-hidden="true" />
+                    <LockIcon className="size-3" aria-hidden="true" />
                   ) : (
                     <UnlockIcon className="size-3 text-muted-foreground" aria-hidden="true" />
                   )}
@@ -453,7 +460,14 @@ export function DrawingPropertiesPopover({
       <motion.div
         data-testid="drawing-properties-popover"
         onPointerDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onClose();
+            return;
+          }
+          e.stopPropagation();
+        }}
         initial={prefersReducedMotion ? false : { opacity: 0, y: -8, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}

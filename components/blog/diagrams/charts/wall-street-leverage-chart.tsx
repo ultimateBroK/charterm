@@ -24,7 +24,7 @@ export function WallStreetLeverageChart() {
       tone="destructive"
       icon={SkullIcon}
       title="Bảng Đòn Bẩy (Leverage Ratio) & Cấu Trúc Vốn Phố Wall (2007 - 2008)"
-      description="Tỷ lệ Đòn bẩy (Nợ/Vốn chủ sở hữu) — Khi đòn bẩy vượt 30:1, tài sản chỉ cần giảm 3.3% là vốn chủ sở hữu bốc hơi 100%"
+      description="Tỷ lệ Đòn bẩy (Nợ/Vốn chủ sở hữu): khi đòn bẩy vượt 30:1, tài sản chỉ cần giảm 3.3% là vốn chủ sở hữu bốc hơi 100%"
       badge="PHÂN TÍCH RỦI RO HỆ THỐNG"
       footer={
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">

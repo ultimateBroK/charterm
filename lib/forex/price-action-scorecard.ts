@@ -216,21 +216,21 @@ export function scorePriceActionSetup(
   let grade: "A" | "B" | "C" = "C";
   let executable = false;
   let suggestedRiskPct = 0;
-  let actionVi = "Grade C: Không đủ chuẩn giao dịch (< 5/9) — Đóng chart, bảo toàn vốn.";
-  let actionEn = "Grade C Setup (< 5/9): Disqualified — Close chart and preserve capital.";
+  let actionVi = "Grade C: Không đủ chuẩn giao dịch (< 5/9). Đóng chart, bảo toàn vốn.";
+  let actionEn = "Grade C Setup (< 5/9): Disqualified. Close chart and preserve capital.";
 
   if (totalScore >= 7 && input.direction !== "wait") {
     grade = "A";
     executable = true;
     suggestedRiskPct = 1.0;
-    actionVi = `Grade A (${totalScore}/9): Đạt chuẩn vào lệnh — Khuyến nghị rủi ro 0.5% - 1.0% tài khoản.`;
-    actionEn = `Grade A (${totalScore}/9): Qualified Setup — Execute with 0.5% - 1.0% account risk.`;
+    actionVi = `Grade A (${totalScore}/9): Đạt chuẩn vào lệnh. Khuyến nghị rủi ro 0.5% - 1.0% tài khoản.`;
+    actionEn = `Grade A (${totalScore}/9): Qualified Setup. Execute with 0.5% - 1.0% account risk.`;
   } else if (totalScore >= 5) {
     grade = "B";
     executable = false;
     suggestedRiskPct = 0;
-    actionVi = `Grade B (${totalScore}/9): Đã bỏ qua lệnh (B-Trade) — Kiên nhẫn chờ setup A+, không hạ chuẩn.`;
-    actionEn = `Grade B (${totalScore}/9): Skipped Trade — Exercise discipline and wait for Grade A setup.`;
+    actionVi = `Grade B (${totalScore}/9): Đã bỏ qua lệnh (B-Trade). Kiên nhẫn chờ setup A+, không hạ chuẩn.`;
+    actionEn = `Grade B (${totalScore}/9): Skipped Trade. Exercise discipline and wait for Grade A setup.`;
   }
 
   return {

@@ -38,16 +38,13 @@ export function Part1ChiThi20Greenwashing() {
 
   return (
     <>
-      {/* ------------------------------------------------------------ */}
-      {/* EXECUTIVE SUMMARY / TLDR BANNER                             */}
-      {/* ------------------------------------------------------------ */}
       <ArticleCard variant="amber" className="border-amber-500/30 bg-gradient-to-br from-amber-500/[0.08] to-transparent">
         <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 font-mono text-xs font-black uppercase tracking-wider">
           <ShieldAlertIcon className="size-4" />
-          <span>TL;DR - Cốt Lõi Vấn Đề</span>
+          <span>Tóm lược</span>
         </div>
         <ArticleParagraph className="font-semibold text-foreground/95 text-base sm:text-lg">
-          Lý do là vì Vinfast đang rơi vào khủng hoảng trong việc tạo ra dòng tiền dương, nếu không chứng minh được doanh số khởi sắc với các trái chủ sẽ dẫn đến phá sản, kéo theo Vinhomes và cả tập đoàn Vingroup sụp.
+          VinFast đang kẹt dòng tiền dương. Nếu không chứng minh được doanh số khởi sắc trước các trái chủ, hãng sẽ vỡ nợ và kéo theo cả Vinhomes lẫn Vingroup.
         </ArticleParagraph>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <div className="p-3 rounded-xl border border-border/60 bg-card/60">
@@ -69,7 +66,7 @@ export function Part1ChiThi20Greenwashing() {
       </ArticleCard>
 
       <ArticleParagraph>
-        Chưa bao giờ trong lịch sử VN hậu 1986 lại có chuyện 1 tay Chaebol nửa mùa dặt dẻo chỉ biết phân lô bán nền công khai mua chuộc, trục lợi từ việc tham nhũng chính sách như Vingroup qua cái chỉ thị 20 ngày 12 tháng 7.
+        Chưa bao giờ trong lịch sử VN hậu 1986 lại có chuyện một tay Chaebol nửa mùa chỉ biết phân lô bán nền lại công khai mua chuộc, trục lợi từ tham nhũng chính sách như Vingroup qua chỉ thị 20 ngày 12 tháng 7.
       </ArticleParagraph>
 
       <ArticleParagraph>
@@ -90,19 +87,19 @@ export function Part1ChiThi20Greenwashing() {
       </ArticleParagraph>
 
       <ArticleParagraph>
-        <strong>Nửa đầu bài này</strong> tao sẽ khui ra từ cái chính sách vĩ mô <strong>greenwashing</strong> đằng sau sau COP26, Sự lệ thuộc vào nhiệt điện than, tại sao Việt Nam không thể dùng than nội địa vì mỗi lần cắm sạc xe điện là đang nuôi một đế chế năng lượng khổng lồ sống tiếp mà chúng còn chẳng để ta biết đến sự hiện diện.
+        <strong>Nửa đầu bài</strong> tao khui chính sách vĩ mô <strong>greenwashing</strong> sau COP26 và sự lệ thuộc vào nhiệt điện than. Mày sẽ hiểu vì sao Việt Nam không thể đốt than nội địa, và mỗi lần cắm sạc xe điện lại đang nuôi một đế chế năng lượng khổng lồ nằm khuất sau bóng tối.
       </ArticleParagraph>
 
       <ArticleParagraph>
-        Vì sao? Việt Nam đang đói vốn FDI mà tụi nó thì bắt phải chơi theo cái luật (regulatory) để được cấp vốn, mày sẽ thấy rõ được cơ chế nó hoạt động thế nào.
+        Vì sao? Việt Nam đang đói vốn FDI, mà tụi nó bắt phải chơi theo luật (regulatory) mới chịu cấp vốn.
       </ArticleParagraph>
 
       <ArticleParagraph>
-        Và những doanh nghiệp SME sẽ hiểu được tại sao chúng nó ép mình phải chạy theo tiêu chuẩn ESG bắt học cách đo CO2, lo rủi ro môi trường, viết báo cáo bền vững chưa hết còn phải trải qua đống thứ rối rắm khác: tiêu chuẩn kỹ thuật thì rối như bòng bong, chứng nhận thì nhiêu khê, còn mấy chương trình hỗ trợ của Nhà nước thì mạnh ai nấy chạy. Ngân hàng, bộ ngành, hiệp hội, tư vấn… mỗi bên một hướng, doanh nghiệp nhỏ đứng giữa chỉ biết tự bơi.
+        Các doanh nghiệp SME cũng sẽ hiểu vì sao mình bị ép chạy theo tiêu chuẩn ESG, học cách đo CO2, lo rủi ro môi trường và viết báo cáo bền vững. Tiêu chuẩn kỹ thuật rối như bòng bong, chứng nhận nhiêu khê, còn chương trình hỗ trợ của Nhà nước thì mạnh ai nấy chạy. Ngân hàng, bộ ngành, hiệp hội, tư vấn… mỗi bên một hướng, doanh nghiệp nhỏ đứng giữa chỉ biết tự bơi.
       </ArticleParagraph>
 
       <ArticleParagraph>
-        Vì tất cả màn kịch này chỉ là trò <strong>greenwashing cấp hệ thống.</strong> Nó được tạo ra để đám như Shell, Nestlé, Unilever, hay mấy tay chơi Big Tech đóng vai trò tạo vấn đề bán giải pháp. Không cấm cửa doanh nghiệp nội địa các nước như Việt Nam, Indonesia, Nigeria kiểu cũ mà bắt chơi theo luật một cách bất công. Không đạt chuẩn thì cấm cửa xuất khẩu, mất quyền đấu thầu, hoặc bị gắn mác “dirty supply chain”. Còn nếu cố đạt chuẩn? Phải mua thiết bị “tiết kiệm năng lượng” từ châu Âu, phải thuê tư vấn của PwC hay EY, phải chứng minh “net zero” bằng cách… mua tín chỉ carbon từ dự án do tụi nó tổ chức.
+        Tất cả màn kịch này là trò <strong>greenwashing cấp hệ thống.</strong> Đám Shell, Nestlé, Unilever hay mấy tay chơi Big Tech tự tạo vấn đề rồi bán giải pháp. Thay vì cấm cửa doanh nghiệp nội địa ở Việt Nam, Indonesia hay Nigeria kiểu cũ, chúng ép chơi theo luật bất công. Không đạt chuẩn thì mất quyền xuất khẩu, trượt đấu thầu, hoặc bị gắn mác “dirty supply chain”. Cố đạt chuẩn thì phải mua thiết bị tiết kiệm năng lượng từ châu Âu, thuê tư vấn PwC hay EY, rồi mua tín chỉ carbon từ dự án do chính tụi nó bày ra.
       </ArticleParagraph>
 
       <ArticleParagraph>
@@ -121,9 +118,6 @@ export function Part1ChiThi20Greenwashing() {
         Tao để sẵn các con số liệu, dẫn nguồn đầy đủ rồi đấy cứ thoải mái mà dùng Google, A.I, Sách vở double-check.
       </ArticleParagraph>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 1: CHỈ THỊ 20                                        */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="chi-thi-20-menh-lenh"
         title="Trong Chỉ thị 20: Chính phủ từ thừa nhận thực trạng chuyển từ hô hào sang cưỡng chế"
@@ -164,7 +158,7 @@ export function Part1ChiThi20Greenwashing() {
               1. “Bỏ room tín dụng không đồng nghĩa với ép tiền chảy ra”
             </div>
             <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground italic">
-              Nói như trẻ lên ba. Room tín dụng ở Việt Nam không chỉ là công cụ kỹ thuật, mà là cơ chế phân bổ vốn theo kiểu “giao chỉ tiêu”. Khi bỏ nó, không phải là để “tự do hóa tài chính”, mà là để các ngân hàng được quyền bơm tiền theo chỉ đạo mềm, theo lợi ích sân sau, không cần phê duyệt trên xuống từ NHNN. <strong>Tức là: tháo xích cho bầy chó săn tín dụng.</strong>
+              Nói như trẻ lên ba. Room tín dụng ở Việt Nam là cơ chế phân bổ vốn theo kiểu giao chỉ tiêu, không đơn thuần là công cụ kỹ thuật. Khi bỏ nó, họ chẳng hề tự do hóa tài chính. Họ cho ngân hàng bơm tiền theo chỉ đạo mềm và lợi ích sân sau, khỏi cần NHNN duyệt từ trên xuống. <strong>Nói thẳng ra, họ tháo xích cho bầy chó săn tín dụng.</strong>
             </ArticleParagraph>
           </ArticleCard>
 
@@ -206,7 +200,7 @@ export function Part1ChiThi20Greenwashing() {
         </div>
 
         <ArticleParagraph>
-          Bọn “tu sĩ” tk21 như đám tài chính, ngân hàng, chuyên gia kinh tế nói tiếng Việt sẽ kể cho ta nghe mấy đống cứt dát vàng lỗ tai kiểu trên nói chung là cũng lặp lại cái văn <strong>“cả nước cùng khó, chính phủ làm đúng hướng, thông cảm đi” hay “chính sách là phù hợp với xu hướng phát triển chung”</strong> – mà éo nói phát triển chung là gì, theo ai, do ai định nghĩa, tiêu chuẩn nào, nguồn lực từ đâu.
+          Bọn “tu sĩ” tk21 như đám tài chính, ngân hàng, chuyên gia kinh tế nói tiếng Việt sẽ kể cho ta nghe mấy đống cứt dát vàng lỗ tai kiểu trên, lặp đi lặp lại cái văn <strong>“cả nước cùng khó, chính phủ làm đúng hướng, thông cảm đi” hay “chính sách là phù hợp với xu hướng phát triển chung”</strong>, mà éo nói phát triển chung là gì, theo ai, do ai định nghĩa, tiêu chuẩn nào, nguồn lực từ đâu.
         </ArticleParagraph>
 
         <ArticleParagraph>
@@ -214,9 +208,6 @@ export function Part1ChiThi20Greenwashing() {
         </ArticleParagraph>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 2: BÀI GIẢNG ĐẠO ĐỨC TU SĨ TK21                      */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="bai-giang-tu-si-tk21"
         title="Và khi người dân - kẻ gánh chịu hậu quả sau cùng thì bắt lên nghe bài giảng về đạo đức kinh tế"
@@ -298,7 +289,7 @@ export function Part1ChiThi20Greenwashing() {
         </ArticleParagraph>
 
         <ArticleParagraph>
-          Nhưng đoán xem khi tao đụng chạm vào điểm yếu huyệt thì tụi thầy tu đó sẽ tung ra 4 đòn phòng ngự nào?
+          Nhưng đoán xem khi tao chọc đúng chỗ đau thì tụi thầy tu đó sẽ tung ra 4 đòn phòng ngự nào?
         </ArticleParagraph>
 
         <div className="space-y-4 my-4">
@@ -374,9 +365,6 @@ graph TD
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 3: CUI PRODEST? - 4 NHÓM HƯỞNG LỢI                   */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="cui-prodest-4-nhom-loi-ich"
         title="Cui prodest? Ai được lợi từ chính sách này?"
@@ -391,7 +379,7 @@ graph TD
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-03.jpg"
           alt="Escape the Grip of Greed and Envy"
-          caption="Hình 03: Đạo đức giả của giới kỹ trị — Biến việc giải cứu con nợ thành 'sứ mệnh vĩ mô'"
+          caption="Hình 03: Đạo đức giả của giới kỹ trị: biến việc giải cứu con nợ thành 'sứ mệnh vĩ mô'"
         />
 
         <ArticleParagraph>
@@ -419,7 +407,7 @@ graph TD
 
           <ArticlePillarCard pillarNumber="4" title="Các tập đoàn 'Kinh tế Xanh' và Năng lượng mới (VinFast)" badgeColor="red">
             <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-              Mỏ vàng cho các công ty xử lý rác thải, sản xuất xe điện, pin, hạ tầng trạm sạc. Lộ trình cấm xe máy ở Hà Nội là cuộc tái cấu trúc thị trường giao thông hàng tỷ USD, trao lợi thế tuyệt đối cho các nhà sản xuất xe điện và phương tiện &quot;xanh&quot;.
+              Mỏ vàng cho các công ty xử lý rác thải, sản xuất xe điện, pin, hạ tầng trạm sạc. Lộ trình cấm xe máy ở Hà Nội là cuộc tái cấu trúc thị trường giao thông hàng tỷ USD, dành trọn lợi thế cho các nhà sản xuất xe điện và phương tiện &quot;xanh&quot;.
             </ArticleParagraph>
           </ArticlePillarCard>
         </div>
@@ -454,13 +442,10 @@ graph TD
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-04.jpg"
           alt="Forget greenwashing, it's all about green-botching now"
-          caption="Hình 04: Từ Greenwashing đến Green-botching — Trò chơi chính sách ép buộc người tiêu dùng"
+          caption="Hình 04: Từ Greenwashing đến Green-botching: trò chơi chính sách ép buộc người tiêu dùng"
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 4: GREENWASHING & BẪY ESG                            */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="greenwashing-va-bay-esg"
         title="Tay chơi lớn nhất không chỉ có VinFast: Mùi Greenwashing nồng nặc và Cartel GFANZ 130 ngàn tỷ USD"
@@ -501,11 +486,11 @@ graph TD
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-06.png"
           alt="Greenwashing Cartoons"
-          caption="Hình 06: Greenwashing — Tạo ra vấn đề để bán giải pháp tư vấn và chứng chỉ carbon"
+          caption="Hình 06: Greenwashing: tạo ra vấn đề để bán giải pháp tư vấn và chứng chỉ carbon"
         />
 
         <ArticleParagraph>
-          Đằng sau &quot;Green Tech&quot; là gì? Việt Nam không được tự do mua sắm. Chuyên gia tư vấn phương Tây sang &quot;hỗ trợ&quot; viết tiêu chuẩn kỹ thuật có lợi cho công nghệ của Siemens (Đức), Vestas (Đan Mạch), General Electric (Mỹ). Tiền vay từ ngân hàng Pháp quay trở lại túi nhà thầu Pháp — một vòng tròn khép kín. Hợp đồng ép Hà Nội phải &quot;cải cách thể chế&quot;: minh bạch giá điện, mở cửa truyền tải điện cho tư nhân, mở toang thị trường cho thành viên GFANZ.
+          Đằng sau &quot;Green Tech&quot; là gì? Việt Nam không được tự do mua sắm. Chuyên gia tư vấn phương Tây sang &quot;hỗ trợ&quot; viết tiêu chuẩn kỹ thuật có lợi cho công nghệ của Siemens (Đức), Vestas (Đan Mạch), General Electric (Mỹ). Tiền vay từ ngân hàng Pháp quay trở lại túi nhà thầu Pháp, một vòng tròn khép kín. Hợp đồng ép Hà Nội phải &quot;cải cách thể chế&quot;: minh bạch giá điện, mở cửa truyền tải điện cho tư nhân, mở toang thị trường cho thành viên GFANZ.
         </ArticleParagraph>
 
         <ArticleImage
@@ -526,7 +511,7 @@ graph TD
           <ArticleCard variant="default">
             <div className="font-bold text-foreground text-sm">Vũ khí 1: Nguyên tắc Trái phiếu Xanh (GBP của ICMA)</div>
             <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-              Quy định tiền vay chỉ được dùng cho dự án xanh định nghĩa trước. Phải thuê CICERO hay Vigeo Eiris xác minh. Nhưng <strong>CICERO đã bị S&P Global thâu tóm năm 2022</strong>, còn <strong>Vigeo Eiris bị Moody’s mua lại năm 2019</strong>. Mô hình &quot;Issuer Pays Model&quot; bắt kẻ đi vay trả tiền cho chính kẻ đánh giá mình — vừa đá bóng vừa thổi còi.
+              Quy định tiền vay chỉ được dùng cho dự án xanh định nghĩa trước. Phải thuê CICERO hay Vigeo Eiris xác minh. Nhưng <strong>CICERO đã bị S&P Global thâu tóm năm 2022</strong>, còn <strong>Vigeo Eiris bị Moody’s mua lại năm 2019</strong>. Mô hình &quot;Issuer Pays Model&quot; bắt kẻ đi vay trả tiền cho chính kẻ đánh giá mình, vừa đá bóng vừa thổi còi.
             </ArticleParagraph>
           </ArticleCard>
 
@@ -541,7 +526,7 @@ graph TD
         <ArticleImage
           src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-08.png"
           alt="Hệ thống chứng chỉ xanh toàn cầu"
-          caption="Hình 08: Vòng lặp hoàn hảo — Gây ra biến đổi khí hậu rồi dùng tiêu chuẩn xanh để ép các nước đang phát triển vay nợ mua thiết bị"
+          caption="Hình 08: Vòng lặp hoàn hảo: gây ra biến đổi khí hậu rồi dùng tiêu chuẩn xanh để ép các nước đang phát triển vay nợ mua thiết bị"
         />
 
         <ArticleParagraph className="font-semibold text-foreground pt-2">

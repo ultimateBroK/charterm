@@ -39,45 +39,45 @@ import { cn } from "@/lib/utils";
 const SECTIONS: BlogSectionItem[] = [
   {
     id: "giai-ma-bat-dong-ngon-ngu-vi-mo-so-lenh",
-    label: "Giải mã bất đồng ngôn ngữ: S/R, Price Action và SMC dưới góc nhìn sổ lệnh",
+    label: "S/R, Price Action và SMC dưới góc nhìn sổ lệnh",
     icon: LayersIcon,
-    cat: "Phần 1 · Vi mô sổ lệnh",
+    cat: "Phần 1, Vi mô sổ lệnh",
   },
   {
     id: "bang-chung-hoc-thuat-osler-kavajecz-lo",
     label: "Bằng chứng học thuật: Osler (2003), Kavajecz–Odders-White (2004) & Lo–Mamaysky–Wang",
     icon: BookOpenIcon,
-    cat: "Phần 2 · Bằng chứng học thuật",
+    cat: "Phần 2, Bằng chứng học thuật",
   },
   {
     id: "so-sanh-giai-phau-ba-truong-phai",
-    label: "Giải phẫu 3 trường phái: Ma trận 8 trục & Cơ chế tạo lợi thế thực sự",
+    label: "So sánh 3 trường phái: Ma trận 8 trục và cơ chế tạo lợi thế",
     icon: ScaleIcon,
-    cat: "Phần 3 · So sánh giải phẫu",
+    cat: "Phần 3, So sánh 3 trường phái",
   },
   {
     id: "kiem-chung-thuc-nghiem-bon-tai-san",
     label: "Kiểm chứng thực nghiệm trên XAUUSD, EURUSD, GBPUSD & BTCUSD (M15/H1)",
     icon: ActivityIcon,
-    cat: "Phần 4 · Dữ liệu Backtest",
+    cat: "Phần 4, Dữ liệu Backtest",
   },
   {
     id: "nam-diem-mu-chet-nguoi-va-bay-giao-thoa",
-    label: "5 điểm mù chết người khiến trader thua lỗ ở cả 3 trường phái",
+    label: "5 điểm mù khiến trader thua lỗ ở cả 3 trường phái",
     icon: AlertTriangleIcon,
-    cat: "Phần 5 · Điểm mù & Bẫy giá",
+    cat: "Phần 5, Điểm mù & Bẫy giá",
   },
   {
     id: "phong-thi-nghiem-hop-nhat-sr-pa-smc",
     label: "Phòng thí nghiệm tương tác: Chẩn đoán chiến thuật theo Regime & Tài sản",
     icon: SlidersIcon,
-    cat: "Phần 6 · Phòng thí nghiệm",
+    cat: "Phần 6, Phòng thí nghiệm",
   },
   {
     id: "khung-hop-nhat-bon-tang-va-quy-tac-thuc-thi",
     label: "Khung hợp nhất 4 tầng: Biến S/R × SMC × Price Action thành 1 phễu quyết định",
     icon: ShieldCheckIcon,
-    cat: "Phần 7 · Khung hợp nhất",
+    cat: "Phần 7, Khung hợp nhất",
   },
 ];
 
@@ -87,8 +87,8 @@ const KPI_CARDS = [
     label: "S/R chỉ ra Ở ĐÂU có lệnh chờ; SMC giải thích AI QUÉT AI; PA xác nhận PHẢN ỨNG NGAY TẠI BỜ",
   },
   {
-    value: "+0,45R · PF 1,82",
-    label: "Breakout Retest trên XAUUSD (M15/H1) khi khớp Limit CE trong Killzone (33 lệnh · WR 48,5%)",
+    value: "+0,45R, PF 1,82",
+    label: "Breakout Retest trên XAUUSD (M15/H1) khi khớp Limit CE trong Killzone (33 lệnh, WR 48,5%)",
   },
   {
     value: "-0,52R vs +0,19R",
@@ -145,40 +145,40 @@ const ANATOMY_COMPARISON = [
   },
   {
     axis: "Chi phí nhận thức",
-    sr: "Thấp (2–3 vùng ngang) — dễ giữ dưới ngưỡng 4 khối trí nhớ",
-    pa: "Trung bình — cần đo tương quan thân/bóng nến so với ATR14",
-    smc: "Cao nhất — dễ quá tải 8–10 lớp nếu không khóa trần thời gian & độ tươi POI",
+    sr: "Thấp (2–3 vùng ngang), dễ giữ dưới ngưỡng 4 khối trí nhớ",
+    pa: "Trung bình, cần đo tương quan thân/bóng nến so với ATR14",
+    smc: "Cao nhất, dễ quá tải 8–10 lớp nếu không khóa trần thời gian & độ tươi POI",
   },
 ];
 
 const EMPIRICAL_CROSS_ASSET = [
   {
     asset: "XAUUSD",
-    breakoutRetest: "+0,28R (PF 1,44 · WR 40,9% · 22 lệnh)",
-    trendPullback: "-0,07R (PF 0,90 · WR 30,3% · 109 lệnh)",
-    sweepOnly: "-0,52R (PF 0,41 · WR 14,3% · 21 lệnh)",
-    smcSequence: "+0,19R (PF 1,29 · WR 41,0% · 39 lệnh)",
+    breakoutRetest: "+0,28R (PF 1,44, WR 40,9%, 22 lệnh)",
+    trendPullback: "-0,07R (PF 0,90, WR 30,3%, 109 lệnh)",
+    sweepOnly: "-0,52R (PF 0,41, WR 14,3%, 21 lệnh)",
+    smcSequence: "+0,19R (PF 1,29, WR 41,0%, 39 lệnh)",
   },
   {
     asset: "EURUSD",
-    breakoutRetest: "+0,04R (PF 1,04 · WR 40,9% · 22 lệnh)",
-    trendPullback: "-0,09R (PF 0,86 · WR 34,8% · 92 lệnh)",
-    sweepOnly: "+0,05R (PF 1,06 · WR 42,9% · 21 lệnh)",
-    smcSequence: "-0,13R (PF 0,81 · WR 33,3% · 33 lệnh)",
+    breakoutRetest: "+0,04R (PF 1,04, WR 40,9%, 22 lệnh)",
+    trendPullback: "-0,09R (PF 0,86, WR 34,8%, 92 lệnh)",
+    sweepOnly: "+0,05R (PF 1,06, WR 42,9%, 21 lệnh)",
+    smcSequence: "-0,13R (PF 0,81, WR 33,3%, 33 lệnh)",
   },
   {
     asset: "GBPUSD",
-    breakoutRetest: "+0,15R (PF 1,22 · WR 40,0% · 15 lệnh)",
-    trendPullback: "-0,18R (PF 0,76 · WR 30,0% · 80 lệnh)",
-    sweepOnly: "-0,48R (PF 0,46 · WR 27,3% · 11 lệnh)",
-    smcSequence: "+0,14R (PF 1,18 · WR 38,1% · 21 lệnh)",
+    breakoutRetest: "+0,15R (PF 1,22, WR 40,0%, 15 lệnh)",
+    trendPullback: "-0,18R (PF 0,76, WR 30,0%, 80 lệnh)",
+    sweepOnly: "-0,48R (PF 0,46, WR 27,3%, 11 lệnh)",
+    smcSequence: "+0,14R (PF 1,18, WR 38,1%, 21 lệnh)",
   },
   {
     asset: "BTCUSD",
-    breakoutRetest: "-0,19R (PF 0,74 · WR 26,9% · 26 lệnh)",
-    trendPullback: "-0,09R (PF 0,84 · WR 30,9% · 68 lệnh)",
-    sweepOnly: "-0,48R (PF 0,44 · WR 15,4% · 26 lệnh)",
-    smcSequence: "+0,13R (PF 1,18 · WR 36,4% · 22 lệnh)",
+    breakoutRetest: "-0,19R (PF 0,74, WR 26,9%, 26 lệnh)",
+    trendPullback: "-0,09R (PF 0,84, WR 30,9%, 68 lệnh)",
+    sweepOnly: "-0,48R (PF 0,44, WR 15,4%, 26 lệnh)",
+    smcSequence: "+0,13R (PF 1,18, WR 36,4%, 22 lệnh)",
   },
 ];
 
@@ -188,7 +188,7 @@ const MICROSTRUCTURE_FLOW_DIAGRAM = `flowchart LR
   B -- "Nến đóng dứt khoát ngoài biên<br/>Range > 1,2× ATR" --> D["S/R Breakout + Polarity Flip<br/>(Kháng cự hóa Hỗ trợ)"]
   C --> E["Price Action Trigger<br/>Pinbar / Reclaim tại CE 50%"]
   D --> F["Price Action Trigger<br/>Retest / Limit CE tại biên vừa phá"]
-  E --> G["Thực thi có số<br/>R:R ≥ 2,0 · Risk ≤ 0,5%"]
+  E --> G["Thực thi có số<br/>R:R ≥ 2,0, Risk ≤ 0,5%"]
   F --> G`;
 
 type MarketRegime = "trending" | "ranging" | "sweep_reversal";
@@ -229,7 +229,7 @@ function diagnoseStrategy(
         executionModel: asset === "XAUUSD" ? "Limit CE / Retest tại biên vừa phá" : "Retest biên vừa phá",
         killzoneRule: asset === "BTCUSD" ? "Cẩn trọng: Breakout Retest trên BTCUSD (-0,19R) hay bị quét hai đầu" : "Ưu tiên Killzone London/NY khi nến phá vỡ có Range > 1,2× ATR",
         slPlacement: "Sau mép trong vùng S/R vừa phá + 1,10 ATR (tránh đặt sát 1px ngay mép vùng)",
-        expectancyNote: "Trên XAUUSD M15/H1, Breakout Retest + Limit CE + Killzone đạt +0,45R (PF 1,82 · WR 48,5%).",
+        expectancyNote: "Trên XAUUSD M15/H1, Breakout Retest + Limit CE + Killzone đạt +0,45R (PF 1,82, WR 48,5%).",
         failureWarning: "Bẫy lớn nhất: Mua/bán đuổi ngay cây nến phá vỡ đầu tiên hoặc đặt SL ngay sau đường kẻ 1px bị stop-run +0,25 ATR quét sạch.",
         tone: asset === "BTCUSD" ? "warning" : "positive",
       };
@@ -248,7 +248,7 @@ function diagnoseStrategy(
   if (lens === "smc_only") {
     if (regime === "sweep_reversal") {
       return {
-        primarySetup: "SMC Chuỗi 'A' (Sweep → MSS → FVG/OB CE 50%) — CẤM vào Sweep đơn lẻ",
+        primarySetup: "SMC Chuỗi 'A' (Sweep → MSS → FVG/OB CE 50%), CẤM vào Sweep đơn lẻ",
         executionModel: asset === "BTCUSD" ? "Confirmation sau MSS + Displacement" : "Confirmation sau MSS hoặc Limit CE có chọn lọc",
         killzoneRule: asset === "BTCUSD" ? "Không ép Killzone FX lên BTCUSD (KZ=true làm Exp giảm từ -0,13R xuống -0,21R)" : "Bật Killzone để loại bỏ Sweep giả giờ thanh khoản mỏng",
         slPlacement: "Ngoài đáy/đỉnh cây nến Sweep hoặc mép ngoài OB + đệm ATR và spread Bid/Ask",
@@ -287,7 +287,7 @@ function diagnoseStrategy(
         : "Khóa giao dịch trong London/NY Killzone; loại bỏ giờ thanh khoản mỏng ngoài phiên",
     slPlacement: "Vượt ra ngoài cụm stop-cluster (+0,25 đến +0,50 ATR sau S/R) hoặc ngoài đáy Sweep + đệm Bid/Ask",
     expectancyNote:
-      "Kết hợp 3 trường phái triệt tiêu 109 lệnh nhiễu của PA đơn lẻ và loại bỏ cú bắt dao -0,52R của Sweep thiếu MSS, giữ R:R ≥ 2,0 và MDD quanh 5,58%.",
+      "Kết hợp 3 trường phái loại 109 lệnh nhiễu của PA đơn lẻ và chặn cú bắt dao -0,52R của Sweep thiếu MSS, giữ R:R ≥ 2,0 và MDD quanh 5,58%.",
     failureWarning: "Kỷ luật duy nhất còn lại: Nếu thiếu 1 trong 4 tầng (Vùng HTF / Thanh khoản / Phản ứng nến / R:R ≥ 2,0), đứng ngoài là quyết định có lãi.",
     tone: "positive",
   };
@@ -304,14 +304,14 @@ export function SrPriceActionSmcResearch2026Article() {
     <BlogArticleShell
       sections={SECTIONS}
       themeColor="indigo"
-      topicLabel="Nghiên cứu S/R · Price Action · SMC"
+      topicLabel="Nghiên cứu S/R, Price Action, SMC"
       readTime="24 phút đọc"
       autoNumber
     >
       <ArticleEpigraph
-        kicker="Nghiên cứu Vi cấu trúc & Thực nghiệm · S/R · Price Action · SMC"
-        quote="Trên các diễn đàn giao dịch, phe Support & Resistance cho rằng SMC chỉ là bình mới rượu cũ; phe SMC khẳng định S/R là thanh khoản để săn dừng lỗ; còn phe Price Action tin rằng chỉ cần đọc cây nến là đủ. Khi đặt cả ba lên bàn mổ sổ lệnh và chạy kiểm chứng định lượng trên hàng nghìn cây nến thực tế, câu trả lời hóa ra rất rõ: cả ba đều đúng một nửa — và chết ở nửa còn lại nếu đứng một mình."
-        author="Charterm Research Desk · Kiểm chứng trên dữ liệu XAUUSD, EURUSD, GBPUSD & BTCUSD"
+        kicker="Nghiên cứu Vi cấu trúc & Thực nghiệm, S/R, Price Action, SMC"
+        quote="Trên các diễn đàn giao dịch, phe Support & Resistance chê SMC là bình mới rượu cũ; phe SMC xem S/R chỉ là vùng thanh khoản để săn dừng lỗ; phe Price Action tin đọc cây nến là đủ. Khi đối chiếu cả ba trên sổ lệnh và backtest hàng nghìn cây nến thực tế, mỗi bên đều đúng một nửa và sập ở nửa còn lại nếu dùng đơn lẻ."
+        author="Charterm Research Desk, Kiểm chứng trên dữ liệu XAUUSD, EURUSD, GBPUSD & BTCUSD"
         date="06/12/2026"
         icon={BookOpenIcon}
       />
@@ -319,8 +319,8 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 1 */}
       <ArticleSection
         id="giai-ma-bat-dong-ngon-ngu-vi-mo-so-lenh"
-        badge="Phần 1 · Vi mô sổ lệnh"
-        title="Giải mã bất đồng ngôn ngữ: S/R, Price Action và SMC dưới góc nhìn sổ lệnh"
+        badge="Phần 1, Vi mô sổ lệnh"
+        title="S/R, Price Action và SMC dưới góc nhìn sổ lệnh"
         subtitle="Ba hệ thuật ngữ khác nhau đang mô tả ba lớp dữ liệu khác nhau của cùng một cuốn sổ lệnh (Limit Order Book)"
         icon={LayersIcon}
       >
@@ -336,7 +336,7 @@ export function SrPriceActionSmcResearch2026Article() {
         </div>
 
         <ArticleParagraph>
-          Mọi biến động giá trên biểu đồ nến đều sinh ra từ hai loại lệnh duy nhất trong cuốn sổ lệnh (Limit Order Book): <strong>lệnh giới hạn chờ sẵn (Limit Orders — cung cấp thanh khoản, thụ động)</strong> và <strong>lệnh thị trường khớp ngay (Market Orders &amp; Stop Orders kích hoạt — tiêu thụ thanh khoản, chủ động)</strong>. Khi nhìn biểu đồ dưới lăng kính này, sự chia rẽ giữa S/R, Price Action và SMC biến mất ngay lập tức.
+          Mọi biến động giá trên biểu đồ nến đều sinh ra từ hai loại lệnh duy nhất trong cuốn sổ lệnh (Limit Order Book): <strong>lệnh giới hạn chờ sẵn (Limit Orders: cung cấp thanh khoản, thụ động)</strong> và <strong>lệnh thị trường khớp ngay (Market Orders &amp; Stop Orders kích hoạt: tiêu thụ thanh khoản, chủ động)</strong>. Khi nhìn biểu đồ dưới lăng kính này, sự chia rẽ giữa S/R, Price Action và SMC biến mất ngay lập tức.
         </ArticleParagraph>
 
         <ArticleSubheading
@@ -351,7 +351,7 @@ export function SrPriceActionSmcResearch2026Article() {
         <div className="my-5 grid gap-4 md:grid-cols-3">
           <ArticlePillarCard
             pillarNumber={1}
-            kicker="Lớp 1 · Bản đồ tĩnh"
+            kicker="Lớp 1, Bản đồ tĩnh"
             title="Support & Resistance: Ở ĐÂU có tường lệnh chờ?"
             badgeColor="blue"
           >
@@ -359,7 +359,7 @@ export function SrPriceActionSmcResearch2026Article() {
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber={2}
-            kicker="Lớp 2 · Động lực bẫy"
+            kicker="Lớp 2, Động lực bẫy"
             title="SMC / ICT: AI đang khai thác cụm Stop-Loss?"
             badgeColor="indigo"
           >
@@ -367,7 +367,7 @@ export function SrPriceActionSmcResearch2026Article() {
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber={3}
-            kicker="Lớp 3 · Khớp lệnh thực thời"
+            kicker="Lớp 3, Khớp lệnh thực thời"
             title="Price Action: Phe nào thắng ngay lúc va chạm?"
             badgeColor="amber"
           >
@@ -395,7 +395,7 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 2 */}
       <ArticleSection
         id="bang-chung-hoc-thuat-osler-kavajecz-lo"
-        badge="Phần 2 · Bằng chứng học thuật"
+        badge="Phần 2, Bằng chứng học thuật"
         title="Bằng chứng học thuật: Osler (2003), Kavajecz–Odders-White (2004) & Lo–Mamaysky–Wang"
         subtitle="Những gì giới tài chính định lượng chứng minh về S/R, cụm Stop-Loss và mẫu hình giá trước khi thuật ngữ SMC ra đời"
         icon={BookOpenIcon}
@@ -415,10 +415,10 @@ export function SrPriceActionSmcResearch2026Article() {
 
         <ArticleList ordered={false}>
           <li>
-            <strong>Lệnh Take-Profit tích tụ trước số tròn và S/R (hiệu ứng Bouncing):</strong> Các lệnh chốt lời thường được đặt ngay phía trước ngưỡng số tròn (<code>.00</code>, <code>.50</code>) hoặc mức S/R. Khi giá tiến sát vùng này, dòng lệnh đối ứng hấp thụ đà đi và khiến giá bật ngược — đây chính là nền tảng vật lý của chiến thuật <strong>S/R cổ điển</strong>.
+            Lệnh Take-Profit tích tụ trước số tròn và S/R (hiệu ứng Bouncing). Các lệnh chốt lời thường nằm ngay trước ngưỡng số tròn (<code>.00</code>, <code>.50</code>) hoặc mức S/R. Khi giá áp sát, dòng lệnh đối ứng hấp thụ đà đi và đẩy giá bật ngược; đó là nền tảng vật lý của chiến thuật <strong>S/R cổ điển</strong>.
           </li>
           <li>
-            <strong>Lệnh Stop-Loss tích tụ ngay sau S/R (hiệu ứng Cascading Stop-Run):</strong> Ngược lại, các lệnh cắt lỗ tập trung dày đặc ở phía bên kia ranh giới S/R. Khi giá chỉ cần chạm nhẹ qua ngưỡng S/R, hiệu ứng domino kích hoạt chuỗi lệnh thị trường cưỡng bức khiến giá phóng vọt qua rất nhanh rồi kiệt lực — đây chính là bản chất cơ học của <strong>Liquidity Sweep &amp; False Breakout</strong> trong SMC.
+            Lệnh Stop-Loss tích tụ ngay sau S/R (hiệu ứng Cascading Stop-Run). Các lệnh cắt lỗ dồn dày ngay bên kia ranh giới S/R. Khi giá chạm nhẹ qua ngưỡng này, chuỗi lệnh thị trường cưỡng bức đẩy giá phóng vọt rồi hụt lực; đó là cơ chế của <strong>Liquidity Sweep &amp; False Breakout</strong> trong SMC.
           </li>
         </ArticleList>
 
@@ -428,7 +428,7 @@ export function SrPriceActionSmcResearch2026Article() {
         />
 
         <ArticleParagraph>
-          Trong nghiên cứu đăng trên <em>The Review of Financial Studies</em> (2004), Kenneth Kavajecz và Elizabeth Odders-White chứng minh các ngưỡng Support &amp; Resistance không hề mang tính &ldquo;ma thuật tâm lý&rdquo; mà trùng khớp có ý nghĩa thống kê với các <strong>đỉnh thanh khoản (liquidity peaks)</strong> trên sổ lệnh giới hạn (limit order book). Nói cách khác, vẽ đúng S/R là đang nội suy bản đồ cung cầu ẩn từ biểu đồ giá.
+          Trong nghiên cứu đăng trên <em>The Review of Financial Studies</em> (2004), Kenneth Kavajecz và Elizabeth Odders-White chứng minh các ngưỡng Support &amp; Resistance không do tâm lý tự kỷ ám thị. Chúng trùng khớp có ý nghĩa thống kê với các <strong>đỉnh thanh khoản (liquidity peaks)</strong> trên sổ lệnh giới hạn (limit order book). Vẽ đúng S/R là đang dựng lại bản đồ cung cầu ẩn từ biểu đồ giá.
         </ArticleParagraph>
 
         <ArticleSubheading
@@ -437,11 +437,15 @@ export function SrPriceActionSmcResearch2026Article() {
         />
 
         <ArticleParagraph>
-          Andrew Lo, Harry Mamaysky và Jiang Wang (<em>The Journal of Finance</em>, 2000) sử dụng hồi quy hạt nhân phi tham số chứng minh rằng các cấu trúc S/R và mẫu hình giá mang lại thông tin gia tăng thực sự, nhưng hiệu lực thay đổi mạnh theo <strong>chế độ thị trường (market regime)</strong>. Kết hợp với mô hình của Albert Kyle (<em>Econometrica</em>, 1985) về <em>Informed Order Flow</em> (dòng lệnh có thông tin), một bài học sống còn xuất hiện: nếu bạn đặt Limit Buy mù tại một vùng S/R mà không chờ xác nhận phản ứng, bạn trở thành đối ứng thanh khoản miễn phí cho dòng lệnh thông minh đang đè giá xuyên thủng vùng đó (<em>adverse selection</em>).
+          Andrew Lo, Harry Mamaysky và Jiang Wang (<em>The Journal of Finance</em>, 2000) dùng hồi quy hạt nhân phi tham số để chứng minh cấu trúc S/R và mẫu hình giá mang lại thông tin gia tăng thật. Tuy vậy, hiệu lực thay đổi mạnh theo <strong>chế độ thị trường (market regime)</strong>.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Kết hợp với mô hình của Albert Kyle (<em>Econometrica</em>, 1985) về <em>Informed Order Flow</em> (dòng lệnh có thông tin), hệ quả thực tế rất rõ: nếu bạn đặt Limit Buy mù tại vùng S/R mà không chờ giá phản ứng, bạn trở thành thanh khoản đối ứng cho dòng tiền lớn đang đè giá xuyên thủng vùng đó (<em>adverse selection</em>).
         </ArticleParagraph>
 
         <ArticleQuote
-          quote="Support và Resistance hoạt động vì thanh khoản giới hạn neo tại đó; và chúng bị quét thủng cũng vì chính cụm Stop-Loss bám ngay phía sau ranh giới đó. SMC không phủ định S/R — SMC chỉ mô tả giai đoạn thứ hai của cùng một cấu trúc sổ lệnh."
+          quote="Support và Resistance hoạt động vì thanh khoản giới hạn neo tại đó; và chúng bị quét thủng cũng vì chính cụm Stop-Loss bám ngay phía sau ranh giới đó. SMC không phủ định S/R, mà chỉ mô tả giai đoạn thứ hai của cùng một cấu trúc sổ lệnh."
           context="Tổng hợp từ Osler (2003) & Kavajecz–Odders-White (2004)"
         />
       </ArticleSection>
@@ -451,13 +455,13 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 3 */}
       <ArticleSection
         id="so-sanh-giai-phau-ba-truong-phai"
-        badge="Phần 3 · So sánh giải phẫu"
-        title="Giải phẫu 3 trường phái: Ma trận 8 trục & Cơ chế tạo lợi thế thực sự"
+        badge="Phần 3, So sánh 3 trường phái"
+        title="So sánh 3 trường phái: Ma trận 8 trục và cơ chế tạo lợi thế"
         subtitle="Đối chiếu thẳng thắn cấu trúc, điểm mạnh, điểm gãy và tải nhận thức của Support & Resistance, Price Action và SMC"
         icon={ScaleIcon}
       >
         <ArticleParagraph>
-          Để không rơi vào ngụy biện &ldquo;trường phái nào hay hơn&rdquo;, ta cần đặt cả ba hệ thống lên cùng một bảng giải phẫu gồm 8 trục vận hành thực tế:
+          Thay vì tranh cãi trường phái nào hay hơn, ta đặt cả ba lên cùng bảng so sánh gồm 8 trục vận hành thực tế:
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden my-6">
@@ -485,7 +489,7 @@ export function SrPriceActionSmcResearch2026Article() {
 
         <ArticleCallout variant="info" title="Kết luận cấu trúc từ ma trận 8 trục">
           <ArticleParagraph>
-            Điểm yếu chí tử của từng trường phái lại chính là điểm mạnh bù đắp của hai trường phái còn lại: S/R biết <strong>vị trí</strong> nhưng dễ dính stop-hunt vì thiếu bộ đọc thanh khoản; PA biết <strong>thời điểm va chạm</strong> nhưng dễ overtrade nếu thiếu bản đồ S/R; còn SMC hiểu <strong>bẫy thanh khoản</strong> nhưng dễ rơi vào tê liệt phân tích nếu vẽ quá nhiều khối FVG/OB mà thiếu kỷ luật nến xác nhận.
+            Điểm yếu của trường phái này lại là phần bù của hai trường phái kia. S/R chỉ đúng <strong>vị trí</strong> nhưng dễ dính quét stop vì thiếu bộ đọc thanh khoản; PA đọc được <strong>thời điểm va chạm</strong> nhưng dễ giao dịch quá tay khi thiếu bản đồ S/R; SMC hiểu <strong>bẫy thanh khoản</strong> nhưng dễ rối nếu vẽ quá nhiều khối FVG/OB mà bỏ kỷ luật nến xác nhận.
           </ArticleParagraph>
         </ArticleCallout>
       </ArticleSection>
@@ -495,7 +499,7 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 4 */}
       <ArticleSection
         id="kiem-chung-thuc-nghiem-bon-tai-san"
-        badge="Phần 4 · Dữ liệu Backtest"
+        badge="Phần 4, Dữ liệu Backtest"
         title="Kiểm chứng thực nghiệm trên XAUUSD, EURUSD, GBPUSD & BTCUSD (M15/H1)"
         subtitle="Chạy rolling window no-lookahead trên dữ liệu lịch sử thực tế để đo Expectancy, Profit Factor, Fill Rate và Max Drawdown của từng họ chiến thuật"
         icon={ActivityIcon}
@@ -557,21 +561,21 @@ export function SrPriceActionSmcResearch2026Article() {
         />
 
         <ArticleParagraph>
-          Đối chiếu đồng thời cả hai thí nghiệm trên cho thấy 4 quy luật trái ngược hoàn toàn với lời khuyên đại trà trên mạng xã hội:
+          Đối chiếu cả hai thí nghiệm cho thấy 4 kết quả đi ngược lại lời khuyên phổ biến trên mạng xã hội:
         </ArticleParagraph>
 
         <ArticleList ordered={true}>
           <li>
-            <strong>Price Action đơn lẻ bị &ldquo;thuế nhiễu&rdquo; nặng nhất:</strong> <code>trend_pullback</code> phát sinh số lệnh nhiều gấp 3–5 lần các chiến thuật khác (<code>109</code> lệnh trên XAUUSD, <code>92</code> trên EURUSD, <code>80</code> trên GBPUSD, <code>68</code> trên BTCUSD) nhưng âm từ <code>-0,07R</code> đến <code>-0,18R</code> trên cả 4 tài sản. Không có S/R hoặc Sweep lọc trước, mẫu hình nến hồi chỉ tạo ra overtrading.
+            Price Action đơn lẻ dính nhiễu nặng nhất. <code>trend_pullback</code> tạo số lệnh gấp 3–5 lần các chiến thuật khác (<code>109</code> lệnh trên XAUUSD, <code>92</code> trên EURUSD, <code>80</code> trên GBPUSD, <code>68</code> trên BTCUSD) nhưng âm từ <code>-0,07R</code> đến <code>-0,18R</code> trên cả 4 tài sản. Thiếu bộ lọc S/R hoặc Sweep, mẫu hình nến hồi chỉ dẫn tới giao dịch quá nhiều.
           </li>
           <li>
-            <strong>SMC nửa vời còn nguy hiểm hơn không dùng SMC:</strong> Bắt đảo chiều ngay khi mới thấy quét râu <code>liquidity_sweep_reversal</code> mà thiếu cấu trúc MSS + FVG/OB dẫn tới kỳ vọng <code>-0,52R</code> (WR <code>14,3%</code>) trên XAUUSD và <code>-0,48R</code> trên GBPUSD lẫn BTCUSD. Chỉ khi hoàn tất chuỗi <code>smc_a_sequence</code>, kỳ vọng mới lật dương đồng loạt trên XAUUSD (<code>+0,19R</code>), GBPUSD (<code>+0,14R</code>) và BTCUSD (<code>+0,13R</code>).
+            SMC nửa vời tệ hơn không dùng SMC. Bắt đảo chiều ngay khi thấy râu quét <code>liquidity_sweep_reversal</code> mà thiếu MSS + FVG/OB gây kỳ vọng <code>-0,52R</code> (WR <code>14,3%</code>) trên XAUUSD và <code>-0,48R</code> trên GBPUSD lẫn BTCUSD. Chỉ khi đủ chuỗi <code>smc_a_sequence</code>, kỳ vọng mới dương đồng loạt trên XAUUSD (<code>+0,19R</code>), GBPUSD (<code>+0,14R</code>) và BTCUSD (<code>+0,13R</code>).
           </li>
           <li>
-            <strong>S/R Polarity Flip kết hợp Limit CE + Killzone đạt hiệu suất cao nhất trên Vàng:</strong> Khi chuyển sang <code>limit_ce</code> + <code>Killzone = true</code> trên XAUUSD (5.500 nến), <code>breakout_retest</code> đạt <code>33</code> lệnh với Win Rate <code>48,5%</code>, Expectancy <code>+0,45R</code>, Profit Factor <code>1,82</code> và tổng lãi <code>+14,86R</code> (Avg MAE chỉ <code>0,70R</code> so với MFE <code>1,58R</code>). Ở cấp độ toàn danh mục XAUUSD, Max Drawdown giảm từ <code>13,13%</code> xuống còn <code>5,58%</code> dù tỉ lệ khớp lệnh chỉ còn <code>43,3%</code> — nhờ bỏ qua hơn một nửa số kèo đuổi giá kém chất lượng.
+            S/R Polarity Flip ghép Limit CE và Killzone cho hiệu suất cao nhất trên Vàng. Trên XAUUSD (5.500 nến), chuyển sang <code>limit_ce</code> + <code>Killzone = true</code> giúp <code>breakout_retest</code> đạt <code>33</code> lệnh, WR <code>48,5%</code>, Expectancy <code>+0,45R</code>, Profit Factor <code>1,82</code> và tổng lãi <code>+14,86R</code> (Avg MAE <code>0,70R</code>, MFE <code>1,58R</code>). Ở cấp danh mục XAUUSD, Max Drawdown giảm từ <code>13,13%</code> xuống <code>5,58%</code> dù tỷ lệ khớp lệnh giảm còn <code>43,3%</code>, do lọc bỏ hơn nửa kèo đuổi giá kém.
           </li>
           <li>
-            <strong>Không được sao chép mù quáng Killzone FX sang Crypto 24/7:</strong> Trên <code>BTCUSD</code>, việc ép bộ lọc Killzone London/NY vào model <code>limit_ce</code> làm kỳ vọng xấu đi từ <code>-0,13R</code> xuống <code>-0,21R</code> (WR giảm từ <code>27,1%</code> xuống <code>24,2%</code>), bởi dòng tiền Crypto vận hành 24/7 theo nhịp thanh khoản phái sinh toàn cầu chứ không neo vào giờ mở cửa London/COMEX như XAUUSD hay FX.
+            Đừng bê nguyên Killzone FX sang Crypto 24/7. Trên <code>BTCUSD</code>, bật bộ lọc Killzone London/NY trong model <code>limit_ce</code> kéo kỳ vọng từ <code>-0,13R</code> xuống <code>-0,21R</code> (WR tụt từ <code>27,1%</code> xuống <code>24,2%</code>). Dòng tiền Crypto chạy 24/7 theo nhịp phái sinh toàn cầu, không neo theo giờ mở cửa London hay COMEX như Vàng và FX.
           </li>
         </ArticleList>
       </ArticleSection>
@@ -581,8 +585,8 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 5 */}
       <ArticleSection
         id="nam-diem-mu-chet-nguoi-va-bay-giao-thoa"
-        badge="Phần 5 · Điểm mù & Bẫy giá"
-        title="5 điểm mù chết người khiến trader thua lỗ ở cả 3 trường phái"
+        badge="Phần 5, Điểm mù & Bẫy giá"
+        title="5 điểm mù khiến trader thua lỗ ở cả 3 trường phái"
         subtitle="Hiểu đúng lý thuyết vẫn cháy tài khoản nếu vướng một trong năm sai lầm thực thi vi mô dưới đây"
         icon={AlertTriangleIcon}
       >
@@ -592,19 +596,19 @@ export function SrPriceActionSmcResearch2026Article() {
 
         <ArticleList ordered={true}>
           <li>
-            <strong>Vẽ S/R thành đường kẻ 1px và đặt Stop-Loss sát mép:</strong> Dựa trên cơ chế Osler (2003), vùng từ <code>+0,10</code> đến <code>+0,35 ATR</code> phía sau S/R là mật độ stop dày nhất. Mọi vùng S/R bắt buộc phải có độ dày tối thiểu theo <code>ATR</code>, và SL phải đặt vượt ra ngoài vùng nhiễu này cộng thêm đệm <code>Bid/Ask</code>.
+            Vẽ S/R thành đường kẻ 1px và đặt Stop-Loss sát mép. Theo dữ liệu Osler (2003), vùng từ <code>+0,10</code> đến <code>+0,35 ATR</code> phía sau S/R gom mật độ stop dày nhất. Vùng S/R phải có độ dày theo <code>ATR</code>, và SL cần nằm ngoài vùng nhiễu này cộng thêm đệm <code>Bid/Ask</code>.
           </li>
           <li>
-            <strong>Bắt dao ngay tại cú Sweep đầu tiên (Chưa có MSS / Displacement):</strong> Rất nhiều trader học SMC chỉ nhớ hình ảnh râu nến chọc qua đỉnh/đáy cũ rồi vào lệnh ngược chiều ngay lập tức. Khi lực mua/bán chủ động chưa bị bẻ gãy (thiếu CHoCH/MSS kèm thân nến vượt <code>ATR</code>), cú Sweep đó chỉ là nhịp mở đầu cho một đợt Breakout thật sự — giải thích mức lỗ <code>-0,52R</code> trong thực nghiệm.
+            Bắt dao ngay ở cú Sweep đầu tiên khi chưa có MSS hoặc Displacement. Nhiều người học SMC thấy râu chọc đỉnh/đáy cũ là vào ngược chiều ngay. Khi lực đẩy chủ động chưa bị bẻ gãy (thiếu CHoCH/MSS kèm thân nến vượt <code>ATR</code>), cú Sweep đó chỉ mở đầu cho một pha Breakout thật, lý giải mức lỗ <code>-0,52R</code> trong backtest.
           </li>
           <li>
-            <strong>Thần thánh hóa quá khứ với hàng chục hộp OB / FVG cổ đại:</strong> Trong mã nguồn kiểm định của Charterm, mọi POI quá <code>20</code> nến hoặc độ rộng nhỏ hơn <code>0,20–0,25 ATR</code> đều bị loại bỏ. Một Order Block hình thành cách đây 80 cây nến thường đã bị thị trường tiêu hóa thanh khoản từ lâu; giữ nó trên màn hình chỉ làm tràn giới hạn 4 khối trí nhớ làm việc và tạo cớ vào lệnh bừa bãi.
+            Giữ lại hàng chục hộp OB / FVG quá cũ trên biểu đồ. Trong bộ lọc kiểm định của Charterm, mọi POI quá <code>20</code> nến hoặc hẹp hơn <code>0,20–0,25 ATR</code> đều bị loại. Order Block tạo từ 80 nến trước thường đã cạn thanh khoản; giữ lại chỉ làm quá tải 4 khối trí nhớ làm việc và khiến bạn vào lệnh thiếu căn cứ.
           </li>
           <li>
-            <strong>Đánh nến Pinbar / Engulfing ngoài vùng giá (Location Blindness):</strong> Một cây Pinbar đẹp ở giữa khoảng trống biến động không có bất kỳ tường lệnh Limit hay vùng mất cân bằng nào đỡ lưng chỉ là nhiễu thống kê ngẫu nhiên. Price Action chỉ có giá trị xác nhận (trigger), tuyệt đối không thay thế được bối cảnh vị trí (location).
+            Đánh nến Pinbar hay Engulfing giữa vùng trống (Location Blindness). Một cây Pinbar đẹp nhưng không có tường lệnh Limit hay vùng mất cân bằng nào đỡ phía sau chỉ là nhiễu ngẫu nhiên. Price Action chỉ dùng làm tín hiệu kích hoạt (trigger), không thay thế được vị trí (location).
           </li>
           <li>
-            <strong>Ép cùng một Execution Model cho mọi setup:</strong> Dùng <code>limit_ce</code> cho mọi kèo khiến bạn lỡ phần lớn sóng sau chuỗi <code>smc_a_sequence</code> (nơi cấu trúc đã xác nhận bằng Sweep + MSS và thường chạy thẳng theo momentum, nên Expectancy ở <code>limit_ce</code> rơi từ <code>+0,19R</code> về <code>0,00R</code>). Ngược lại, dùng <code>confirmation</code> cho <code>breakout_retest</code> lại đẩy bạn vào thế mua đỉnh/bán đáy đúng lúc giá sắp hồi về retest.
+            Ép một Execution Model cho mọi setup. Dùng <code>limit_ce</code> cho tất cả kèo làm bạn lỡ sóng sau chuỗi <code>smc_a_sequence</code> (giá đã xác nhận Sweep + MSS thường đi thẳng, khiến Expectancy ở <code>limit_ce</code> rơi từ <code>+0,19R</code> về <code>0,00R</code>). Ngược lại, dùng <code>confirmation</code> cho <code>breakout_retest</code> đẩy bạn vào mua đỉnh, bán đáy ngay trước nhịp giá hồi về retest.
           </li>
         </ArticleList>
 
@@ -620,7 +624,7 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 6 */}
       <ArticleSection
         id="phong-thi-nghiem-hop-nhat-sr-pa-smc"
-        badge="Phần 6 · Phòng thí nghiệm"
+        badge="Phần 6, Phòng thí nghiệm"
         title="Phòng thí nghiệm tương tác: Chẩn đoán chiến thuật theo Regime & Tài sản"
         subtitle="Chọn trạng thái thị trường, tài sản và lăng kính phân tích để xem setup phù hợp, model khớp lệnh và bẫy cần tránh"
         icon={SlidersIcon}
@@ -741,10 +745,10 @@ export function SrPriceActionSmcResearch2026Article() {
                 }
               >
                 {prescription.tone === "positive"
-                  ? "Khả thi · Lợi thế rõ"
+                  ? "Khả thi, Lợi thế rõ"
                   : prescription.tone === "warning"
-                    ? "Thận trọng · Cần bộ lọc"
-                    : "Cảnh báo · Kỳ vọng âm"}
+                    ? "Thận trọng, Cần bộ lọc"
+                    : "Cảnh báo, Kỳ vọng âm"}
               </Badge>
             </div>
 
@@ -754,7 +758,7 @@ export function SrPriceActionSmcResearch2026Article() {
                 <div className="font-medium text-foreground">{prescription.primarySetup}</div>
               </div>
               <div className="rounded-md border border-border/70 bg-background p-3">
-                <div className="text-xs text-muted-foreground mb-1">Execution Model tối ưu</div>
+                <div className="text-xs text-muted-foreground mb-1">Execution Model phù hợp</div>
                 <div className="font-medium text-foreground">{prescription.executionModel}</div>
               </div>
               <div className="rounded-md border border-border/70 bg-background p-3">
@@ -784,7 +788,7 @@ export function SrPriceActionSmcResearch2026Article() {
       {/* PHẦN 7 */}
       <ArticleSection
         id="khung-hop-nhat-bon-tang-va-quy-tac-thuc-thi"
-        badge="Phần 7 · Khung hợp nhất"
+        badge="Phần 7, Khung hợp nhất"
         title="Khung hợp nhất 4 tầng: Biến S/R × SMC × Price Action thành 1 phễu quyết định"
         subtitle="Quy trình tuần tự từ bản đồ vĩ mô đến điểm bóp cò, giữ tải nhận thức dưới 4 khối thông tin và loại bỏ xung đột tín hiệu"
         icon={ShieldCheckIcon}
@@ -802,15 +806,15 @@ export function SrPriceActionSmcResearch2026Article() {
         <div className="my-5 grid gap-4 sm:grid-cols-2">
           <ArticlePillarCard
             pillarNumber={1}
-            kicker="Tầng 1 · Support & Resistance (Ở đâu)"
+            kicker="Tầng 1, Support & Resistance (Ở đâu)"
             title="Vẽ tối đa 2–3 vùng S/R HTF dạng dải ATR"
             badgeColor="blue"
           >
-            Chỉ đánh dấu các vùng thanh khoản cấp cao trên D1/H4/H1 (PDH/PDL, đỉnh/đáy phiên trước, biên tích lũy lớn). Tuyệt đối không vẽ dày đặc đường kẻ ngang trên M5 gây nhiễu thị giác.
+            Chỉ đánh dấu vùng thanh khoản cấp cao trên D1/H4/H1 (PDH/PDL, đỉnh/đáy phiên trước, biên tích lũy lớn). Không kẻ dày đặc đường ngang trên M5 làm rối mắt.
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber={2}
-            kicker="Tầng 2 · SMC (Bẫy & Mất cân bằng)"
+            kicker="Tầng 2, SMC (Bẫy & Mất cân bằng)"
             title="Đợi Sweep + Displacement MSS tạo POI tươi"
             badgeColor="indigo"
           >
@@ -818,7 +822,7 @@ export function SrPriceActionSmcResearch2026Article() {
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber={3}
-            kicker="Tầng 3 · Price Action (Thời điểm)"
+            kicker="Tầng 3, Price Action (Thời điểm)"
             title="Xác nhận từ chối giá hoặc khớp Limit đúng Model"
             badgeColor="amber"
           >
@@ -826,17 +830,17 @@ export function SrPriceActionSmcResearch2026Article() {
           </ArticlePillarCard>
           <ArticlePillarCard
             pillarNumber={4}
-            kicker="Tầng 4 · Toán học & Thực thi"
-            title="R:R ≥ 2,0 · Rủi ro 0,25%–0,50% · Đệm Bid/Ask"
+            kicker="Tầng 4, Toán học & Thực thi"
+            title="R:R ≥ 2,0, Rủi ro 0,25%–0,50%, Đệm Bid/Ask"
             badgeColor="emerald"
           >
             Đặt Stop-Loss ngoài cụm thanh khoản (vượt vùng <code>+0,25 ATR</code> hoặc sau mép ngoài POI + đệm spread). Khóa khối lượng theo công thức chuẩn trước khi bấm lệnh; không nhồi thêm vị thế ngược chiều dưới mọi lý do.
           </ArticlePillarCard>
         </div>
 
-        <ArticleCallout variant="success" title="Thông điệp cốt lõi để mang ra khỏi bài nghiên cứu">
+        <ArticleCallout variant="success" title="Kết luận mang ra khỏi bài nghiên cứu">
           <ArticleParagraph>
-            <strong>Support &amp; Resistance</strong> là bản đồ địa hình, <strong>SMC</strong> là radar phát hiện bẫy phục kích và dấu chân dòng tiền, còn <strong>Price Action</strong> là tín hiệu nổ súng thực thời ngay trên mặt trận. Một nhà giao dịch trưởng thành không trung thành với nhãn dán trường phái — họ trung thành với cơ chế khớp lệnh đằng sau cây nến và con số Expectancy đã được kiểm chứng.
+            <strong>Support &amp; Resistance</strong> cho biết tọa độ lệnh chờ, <strong>SMC</strong> chỉ ra chỗ bẫy thanh khoản và vùng mất cân bằng còn tươi, còn <strong>Price Action</strong> xác nhận phản ứng ngay lúc giá chạm vùng. Trader đi đường dài không bám vào tên trường phái, mà bám vào cơ chế khớp lệnh đằng sau cây nến và con số Expectancy đã kiểm chứng.
           </ArticleParagraph>
         </ArticleCallout>
       </ArticleSection>

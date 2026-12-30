@@ -37,7 +37,7 @@ describe("zone-scoring (Reachability & Reaction Probability)", () => {
     assert.equal(isZoneReachable(1800, 1810, corridor, "bull"), false);
   });
 
-  it("ranks fresh displaced OB with FVG + HTF confluence as Tier A high reaction (★)", () => {
+  it("ranks fresh displaced OB with FVG + HTF confluence as Tier A high reaction", () => {
     const corridor = computeReachableCorridor(2160, sampleCandles, 10);
 
     const tierA = scoreSmcZoneReaction(
@@ -89,8 +89,8 @@ describe("zone-scoring (Reachability & Reaction Probability)", () => {
       grade: tierA,
       isEn: true,
     });
-    assert.ok(formatted.label.includes("★ A+"));
-    assert.ok(formatted.compactLabel.startsWith("+OB ★"));
+    assert.ok(formatted.label.includes("A+"));
+    assert.ok(formatted.compactLabel.startsWith("+OB "));
     assert.ok(formatted.hoverLabel.includes("/100"));
     assert.ok(formatted.hoverLabel.includes("Impulse"));
   });
@@ -206,9 +206,9 @@ describe("zone-scoring (Reachability & Reaction Probability)", () => {
     });
     assert.equal(colorOnly.label.includes("Support"), false);
     assert.equal(colorOnly.label.includes("Resistance"), false);
-    assert.ok(colorOnly.label.startsWith("★ A+ · "));
+    assert.ok(colorOnly.label.startsWith("A+ "));
     assert.ok(colorOnly.label.endsWith("%"));
-    assert.ok(colorOnly.compactLabel.startsWith("★ "));
+    assert.ok(/^\d+%$/.test(colorOnly.compactLabel));
     assert.ok(colorOnly.hoverLabel.includes("P(React)"));
   });
 });

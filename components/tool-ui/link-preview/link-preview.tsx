@@ -83,7 +83,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
         {/* Header badges */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex min-w-0 items-center gap-1.5 font-medium text-muted-foreground">
-            <Globe className="h-3.5 w-3.5 text-primary/70" />
+            <Globe className="h-3.5 w-3.5" />
             <span className="truncate">{article.siteName || "Web Source"}</span>
           </div>
 
@@ -151,7 +151,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-bull" />
+              <Check className="h-3 w-3" />
               <span className="text-bull">
                 {locale === "vi" ? "Đã chép" : "Copied"}
               </span>
@@ -188,7 +188,7 @@ export function LinkPreviewList({ data, className, embedded }: LinkPreviewListPr
     >
       {!embedded && <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <Newspaper className="h-4 w-4 text-primary" />
+          <Newspaper className="h-4 w-4" />
           <span>
             {data.title ||
               (locale === "vi"

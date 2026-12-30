@@ -59,8 +59,8 @@ export function buildSeriesResultFromBars(options: {
     } else {
       let keepCurrent = false;
       if (canonTf === "h4" || canonTf === "d1") {
-        const prevCanonical = isCanonicalSessionBar(prev.timestamp, canonTf, symbol);
-        const currCanonical = isCanonicalSessionBar(b.timestamp, canonTf, symbol);
+        const prevCanonical = isCanonicalSessionBar(prev.timestamp, canonTf, symbol, source);
+        const currCanonical = isCanonicalSessionBar(b.timestamp, canonTf, symbol, source);
         if (!prevCanonical && currCanonical) keepCurrent = true;
         else if (prevCanonical && !currCanonical) keepCurrent = false;
         else keepCurrent = (b.volume ?? 0) > (prev.volume ?? 0);
@@ -124,20 +124,16 @@ export function buildSeriesResultFromBars(options: {
   };
 }
 
-const PERIOD_MS_TO_TF: Record<number, string> = {
-  7_200_000: "h2",
-  10_800_000: "h3",
-  14_400_000: "h4",
-  28_800_000: "h8",
-  43_200_000: "h12",
-  86_400_000: "d1",
-};
+const PERIOD_MS_TO_TF = Object.fromEntries(
+  Object.entries(TIMEFRAME_MS).map(([tf, ms]) => [ms, tf]),
+);
 
 /** Aggregate lower-TF bars into higher TF (e.g. 1m → 5m, 1h → 2h, 4h → 8h). */
 export function aggregateOhlcBars(
   bars: OhlcBar[],
   periodMs: number,
   symbol?: string,
+  source?: ForexDataSource,
 ): OhlcBar[] {
   if (bars.length === 0 || periodMs <= 0) return [];
   const sorted = [...bars].sort((a, b) => a.timestamp - b.timestamp);
@@ -148,7 +144,7 @@ export function aggregateOhlcBars(
     const clean = sanitizeOhlcValues(bar.open, bar.high, bar.low, bar.close);
     if (!clean) continue;
     const bucket = sessionTf
-      ? getBucketTimes(bar.timestamp, sessionTf, symbol).bucketMs
+      ? getBucketTimes(bar.timestamp, sessionTf, symbol, source).bucketMs
       : Math.floor(bar.timestamp / periodMs) * periodMs;
     const normalizedBar: OhlcBar = {
       ...bar,

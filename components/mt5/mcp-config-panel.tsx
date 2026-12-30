@@ -1,6 +1,6 @@
 "use client";
 
-import { setMt5Enabled } from "@/lib/mt5/enabled";
+import { clearMt5PausedForPropr, isMt5Enabled, setMt5Enabled, subscribeMt5Enabled } from "@/lib/mt5/enabled";
 import { useState, useEffect, useMemo } from "react";
 import {
   CheckIcon,
@@ -108,10 +108,26 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         }
       })
       .catch(() => {
-        // non-fatal — localStorage fallback already active
+        // Non-fatal: localStorage fallback is already active
       });
 
     return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    return subscribeMt5Enabled(() => {
+      const enabled = isMt5Enabled();
+      setConfig((prev) => {
+        if (prev.enabled === enabled) return prev;
+        const next = { ...prev, enabled };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    });
   }, []);
 
   const updateRefreshSec = (sec: number) => {
@@ -144,6 +160,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         body: JSON.stringify({ enabled }),
       });
       if (!res.ok || (await res.json()).enabled !== enabled) throw new Error(m.mcpConnectionError);
+      clearMt5PausedForPropr();
       setMt5Enabled(enabled);
       const next = { ...config, enabled };
       setConfig(next);
@@ -281,8 +298,8 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                 placeholder={
                   serverHasApiKey && !config.apiKey
                     ? isVi
-                      ? "•••••••• (đã lưu — bỏ trống để giữ)"
-                      : "•••••••• (saved — blank to keep)"
+                      ? "•••••••• (đã lưu, bỏ trống để giữ)"
+                      : "•••••••• (saved, blank to keep)"
                     : m.mcpApiKeyPlaceholder
                 }
                 value={config.apiKey}
@@ -313,7 +330,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         <ConfigSubPanel bodyClassName="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <RadioIcon className="size-3.5 text-primary" />
+              <RadioIcon className="size-3.5" />
               {isVi ? "Chọn nhanh cổng MCP" : "MCP ports"}
             </span>
             <span className="text-micro text-muted-foreground font-mono whitespace-nowrap">
@@ -370,7 +387,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         <ConfigSubPanel bodyClassName="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <TimerIcon className="size-3.5 text-primary" />
+              <TimerIcon className="size-3.5" />
               <span>{m.autoRefresh || (locale === "vi" ? "Tự động làm mới MT5" : "MT5 Auto-Refresh")}</span>
             </span>
             <Badge variant="secondary" size="sm" className="font-mono text-micro">
@@ -396,7 +413,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         {/* Bridge Spec & Test CTA */}
         <div className="mt-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-border">
           <div className="text-micro text-muted-foreground flex items-start sm:items-center gap-1.5 min-w-0 leading-snug">
-            <ShieldCheckIcon className="size-3.5 text-bull shrink-0 mt-0.5 sm:mt-0" />
+            <ShieldCheckIcon className="size-3.5 shrink-0 mt-0.5 sm:mt-0" />
             <span>{m.mcpSafetyNotice}</span>
           </div>
 

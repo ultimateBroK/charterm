@@ -81,6 +81,7 @@ pub struct AppState {
     pub mt5_worker: Arc<Mt5BackgroundWorker>,
     pub feed_hub: Arc<MarketFeedHub>,
     pub forex_cache: Arc<ForexCache>,
+    pub demo: Mutex<crate::demo::Runtime>,
     pub gate_rest: GateRestClient,
     pub calendar_stale: Mutex<HashMap<String, CalendarUpstreamResult>>,
     pub calendar_endpoints: CalendarEndpoints,
@@ -97,6 +98,7 @@ pub struct AppState {
     pub propr_api_base_override: Option<String>,
     pub propr_ws_url_override: Option<String>,
     pub propr_cache: Mutex<Option<serde_json::Value>>,
+    pub propr_stop_lock: tokio::sync::Mutex<()>,
     pub propr_risk_cache: Mutex<HashMap<String, crate::propr::safety::AccountRiskSnapshot>>,
     pub propr_prefer_curl_hosts: Mutex<HashMap<String, i64>>,
     pub propr_universe_cache: Mutex<Option<(i64, serde_json::Value)>>,
@@ -137,9 +139,12 @@ impl AppState {
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let decision = Arc::new(DecisionManager::discover(&root_dir, http.clone()));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir.clone(), http.clone()));
+        let metrics = Arc::new(crate::http::metrics::ServerMetrics::new());
         let propr_ws = Arc::new(crate::propr::ws_hub::ProprWsHub::new());
         propr_ws.set_defaults(propr_config_path.clone(), None);
+        propr_ws.set_metrics(metrics.clone());
         let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
+        feed_hub.set_metrics(metrics.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
         let main_db = Arc::new(main_db);
@@ -156,6 +161,7 @@ impl AppState {
             mt5_worker,
             feed_hub,
             forex_cache,
+            demo: Mutex::default(),
             gate_rest,
             calendar_stale: Mutex::new(HashMap::new()),
             calendar_endpoints: CalendarEndpoints::default(),
@@ -172,6 +178,7 @@ impl AppState {
             propr_api_base_override: None,
             propr_ws_url_override: None,
             propr_cache: Mutex::new(None),
+            propr_stop_lock: tokio::sync::Mutex::new(()),
             propr_risk_cache: Mutex::new(HashMap::new()),
             propr_prefer_curl_hosts: Mutex::new(HashMap::new()),
             propr_universe_cache: Mutex::new(None),
@@ -186,7 +193,7 @@ impl AppState {
             shutting_down: Arc::new(AtomicBool::new(false)),
             shutdown_tx,
             shutdown_rx,
-            metrics: Arc::new(crate::http::metrics::ServerMetrics::new()),
+            metrics,
             root_dir,
         }
     }

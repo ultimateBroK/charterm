@@ -33,7 +33,7 @@ import {
 
 export type { TradingSoundEventKind, TtsPlaybackStatus };
 
-// ── Custom Uploaded Trading Audio Clips (IndexedDB + In-Memory URL Cache) ──
+// Custom uploaded trading audio clips (IndexedDB + in-memory URL cache)
 
 const IDB_NAME = "charterm:trading-audio";
 const IDB_STORE = "clips";
@@ -243,7 +243,7 @@ export async function importPlatformAudioFiles(
   return { mapped, unmapped };
 }
 
-// ── Shared AudioContext & Playback Controls ─────────────────────────────
+// Shared AudioContext and playback controls
 
 export function unlockTradingAudio(): void {
   unlockSharedAudio(bundledAudioElements.keys());
@@ -271,6 +271,7 @@ export interface PlayTradingSoundOptions {
   slChanged?: boolean;
   tpChanged?: boolean;
   ticket?: number;
+  batchCount?: number;
   ignoreCustomClip?: boolean;
   /** Stop any currently playing chime/voice before playing (true for manual previews). */
   interrupt?: boolean;
@@ -318,24 +319,26 @@ function pauseActiveSoundsOnly(): void {
   stopNeuralTradingSpeech();
 }
 
-// ── Sequential Playback Queue (prevents Close-All overlap / voice cutoff) ──
+// Split two-lane playback: instant throttled chime + immediate last-write-wins voice
 
-interface QueuedSoundItem {
-  kind: TradingSoundEventKind;
-  options?: PlayTradingSoundOptions;
-  dedupKey: string;
+const CHIME_MIN_INTERVAL_MS = 100;
+const EVENT_DEDUP_WINDOW_MS = 400;
+
+let lastChimeAt = 0;
+let activeVoicePriority: "high" | "normal" | null = null;
+let voiceGeneration = 0;
+const recentEventDedup = new Map<string, number>();
+
+function isHighPriorityTradeSound(kind: TradingSoundEventKind): boolean {
+  return kind === "tp_hit" || kind === "sl_hit";
 }
 
-const MAX_QUEUE_LENGTH = 3;
-const playbackQueue: QueuedSoundItem[] = [];
-let queueDraining = false;
-let queueGeneration = 0;
-
-/** Stops all active trading sounds, cancels speech, and clears pending queued alerts. */
+/** Stops all active trading sounds, cancels speech, and clears pending chime/voice state. */
 export function stopAllTradingSounds(): void {
-  queueGeneration += 1;
-  playbackQueue.length = 0;
-  queueDraining = false;
+  voiceGeneration += 1;
+  activeVoicePriority = null;
+  lastChimeAt = 0;
+  recentEventDedup.clear();
   pauseActiveSoundsOnly();
 }
 
@@ -481,6 +484,122 @@ function playBundledViaHtmlAudio(
   });
 }
 
+function playTradingChimeOnly(
+  kind: TradingSoundEventKind,
+  clampedVol: number,
+  pack: TradingSoundPack,
+  options?: PlayTradingSoundOptions,
+): { waitFor?: Promise<void>; isSynthFallback: boolean } {
+  const ctx = getSharedAudioContext();
+
+  // 1) User-uploaded custom native platform `.wav`/`.mp3` clip
+  if (!options?.ignoreCustomClip) {
+    const custom = customClipUrls.get(kind);
+    if (custom) {
+      if (ctx && ctx.state === "running") {
+        const masterCustom = loadMasterAudioBuffer(custom.url).then(async (buf) => {
+          if (buf) {
+            const ok = await playMasterAudioBuffer(buf, {
+              volume: clampedVol,
+              bus: "chime",
+              trackSet: activeBufferSources,
+            });
+            if (ok) return;
+          }
+          await playCustomViaHtmlAudio(kind, custom.url, clampedVol, options);
+        });
+        return { waitFor: masterCustom, isSynthFallback: false };
+      }
+      if (typeof Audio !== "undefined") {
+        try {
+          return {
+            waitFor: playCustomViaHtmlAudio(kind, custom.url, clampedVol, options),
+            isSynthFallback: false,
+          };
+        } catch {
+          // fall through to bundled studio MP3
+        }
+      }
+    }
+  }
+
+  // 2) Bundled real studio-recorded MP3 (native 1.0 rate for all directions & packs)
+  const url = getBundledTradingSoundUrl(pack, kind);
+  const cachedBuffer = getCachedMasterAudioBuffer(url);
+
+  if (cachedBuffer && ctx && ctx.state === "running") {
+    const playedPromise = playMasterAudioBuffer(cachedBuffer, {
+      volume: clampedVol,
+      bus: "chime",
+      trackSet: activeBufferSources,
+    }).then(() => undefined);
+    return { waitFor: playedPromise, isSynthFallback: false };
+  }
+
+  if (ctx && ctx.state === "running") {
+    const masteredPromise = loadMasterAudioBuffer(url).then(async (buf) => {
+      if (buf) {
+        const ok = await playMasterAudioBuffer(buf, {
+          volume: clampedVol,
+          bus: "chime",
+          trackSet: activeBufferSources,
+        });
+        if (ok) return;
+      }
+      await playBundledViaHtmlAudio(url, clampedVol, pack, kind, options);
+    });
+    return { waitFor: masteredPromise, isSynthFallback: false };
+  }
+
+  if (typeof Audio !== "undefined") {
+    try {
+      return {
+        waitFor: playBundledViaHtmlAudio(url, clampedVol, pack, kind, options),
+        isSynthFallback: false,
+      };
+    } catch {
+      // fall through to Web Audio fallback
+    }
+  }
+
+  // 3) Compact Web Audio fallback
+  const played = playSynthFallback(kind, clampedVol, options);
+  return { waitFor: undefined, isSynthFallback: played };
+}
+
+function invokeTradingVoice(
+  kind: TradingSoundEventKind,
+  clampedVol: number,
+  options: PlayTradingSoundOptions | undefined,
+  delayMs: number,
+  waitFor?: Promise<void>,
+): Promise<void> {
+  return playTradingVoiceCallout(kind, {
+    ttsEngine: options?.ttsEngine ?? "kokoro",
+    voiceLang: options?.voiceLang,
+    ttsVoice: options?.ttsVoice,
+    ttsSpeed: options?.ttsSpeed,
+    volume: clampedVol,
+    symbol: options?.symbol,
+    direction: options?.direction,
+    orderType: options?.orderType,
+    orderStatus: options?.orderStatus,
+    price: options?.price,
+    profit: options?.profit,
+    sl: options?.sl,
+    tp: options?.tp,
+    slChanged: options?.slChanged,
+    tpChanged: options?.tpChanged,
+    includePrice: options?.voiceIncludePrice !== false,
+    includeProfit: options?.voiceIncludeProfit !== false,
+    announceOrderType: options?.voiceAnnounceOrderType !== false,
+    batchCount: options?.batchCount,
+    minDelayMs: delayMs,
+    waitFor,
+    onStatusChange: options?.onVoiceStatusChange,
+  });
+}
+
 /**
  * Plays a single trading sound cue and resolves when BOTH the sound effect AND
  * optional trailing Neural TTS voice finish playing.
@@ -502,149 +621,85 @@ export function playTradingSound(
 
   const pack: TradingSoundPack = options?.pack ?? "tos";
   const shouldSpeakAfter = pack === "voice" || Boolean(options?.voiceAfterSound);
-  const ctx = getSharedAudioContext();
-
-  const runVoiceAfter = (delayMs: number, waitFor?: Promise<void>): Promise<void> => {
-    if (!shouldSpeakAfter) return waitFor ?? Promise.resolve();
-    return playTradingVoiceCallout(kind, {
-      ttsEngine: options?.ttsEngine ?? "kokoro",
-      voiceLang: options?.voiceLang,
-      ttsVoice: options?.ttsVoice,
-      ttsSpeed: options?.ttsSpeed,
-      volume: clampedVol,
-      symbol: options?.symbol,
-      direction: options?.direction,
-      orderType: options?.orderType,
-      orderStatus: options?.orderStatus,
-      price: options?.price,
-      profit: options?.profit,
-      sl: options?.sl,
-      tp: options?.tp,
-      slChanged: options?.slChanged,
-      tpChanged: options?.tpChanged,
-      includePrice: options?.voiceIncludePrice !== false,
-      includeProfit: options?.voiceIncludeProfit !== false,
-      announceOrderType: options?.voiceAnnounceOrderType !== false,
-      minDelayMs: delayMs,
-      waitFor,
-      onStatusChange: options?.onVoiceStatusChange,
-    });
-  };
-
-  // 1) User-uploaded custom native platform `.wav`/`.mp3` clip
-  if (!options?.ignoreCustomClip) {
-    const custom = customClipUrls.get(kind);
-    if (custom) {
-      if (ctx && ctx.state === "running") {
-        const masterCustom = loadMasterAudioBuffer(custom.url).then(async (buf) => {
-          if (buf) {
-            const ok = await playMasterAudioBuffer(buf, {
-              volume: clampedVol,
-              bus: "chime",
-              trackSet: activeBufferSources,
-            });
-            if (ok) return;
-          }
-          await playCustomViaHtmlAudio(kind, custom.url, clampedVol, options);
-        });
-        return runVoiceAfter(80, masterCustom);
-      }
-      if (typeof Audio !== "undefined") {
-        try {
-          return runVoiceAfter(80, playCustomViaHtmlAudio(kind, custom.url, clampedVol, options));
-        } catch {
-          // fall through to bundled studio MP3
-        }
-      }
-    }
+  const chime = playTradingChimeOnly(kind, clampedVol, pack, options);
+  if (!shouldSpeakAfter) {
+    return chime.waitFor ?? Promise.resolve();
   }
-
-  // 2) Bundled real studio-recorded MP3 (native 1.0 rate for all directions & packs)
-  const url = getBundledTradingSoundUrl(pack, kind);
-  const cachedBuffer = getCachedMasterAudioBuffer(url);
-
-  if (cachedBuffer && ctx && ctx.state === "running") {
-    const playedPromise = playMasterAudioBuffer(cachedBuffer, {
-      volume: clampedVol,
-      bus: "chime",
-      trackSet: activeBufferSources,
-    }).then(() => undefined);
-    return runVoiceAfter(80, playedPromise);
+  if (chime.isSynthFallback) {
+    return invokeTradingVoice(kind, clampedVol, options, 450);
   }
-
-  if (ctx && ctx.state === "running") {
-    const masteredPromise = loadMasterAudioBuffer(url).then(async (buf) => {
-      if (buf) {
-        const ok = await playMasterAudioBuffer(buf, {
-          volume: clampedVol,
-          bus: "chime",
-          trackSet: activeBufferSources,
-        });
-        if (ok) return;
-      }
-      await playBundledViaHtmlAudio(url, clampedVol, pack, kind, options);
-    });
-    return runVoiceAfter(80, masteredPromise);
+  if (!chime.waitFor) {
+    return Promise.resolve();
   }
-
-  if (typeof Audio !== "undefined") {
-    try {
-      return runVoiceAfter(
-        80,
-        playBundledViaHtmlAudio(url, clampedVol, pack, kind, options),
-      );
-    } catch {
-      // fall through to Web Audio fallback
-    }
-  }
-
-  // 3) Compact Web Audio fallback
-  const played = playSynthFallback(kind, clampedVol, options);
-  if (played && shouldSpeakAfter) {
-    return runVoiceAfter(450);
-  }
-  return Promise.resolve();
+  return invokeTradingVoice(kind, clampedVol, options, 80, chime.waitFor);
 }
 
-async function drainPlaybackQueue(gen: number): Promise<void> {
-  if (queueDraining) return;
-  queueDraining = true;
-  try {
-    while (playbackQueue.length > 0 && gen === queueGeneration) {
-      const next = playbackQueue.shift();
-      if (!next) break;
-      await playTradingSound(next.kind, { ...next.options, interrupt: false });
-      if (gen !== queueGeneration) break;
-      if (playbackQueue.length > 0) {
-        await new Promise<void>((r) => window.setTimeout(r, 140));
-      }
-    }
-  } finally {
-    if (gen === queueGeneration) {
-      queueDraining = false;
-    }
+function playLatestVoice(
+  kind: TradingSoundEventKind,
+  clampedVol: number,
+  options: PlayTradingSoundOptions,
+): void {
+  const incomingHigh = isHighPriorityTradeSound(kind);
+  // Protect an active TP/SL voice callout from being cut off by lower-priority events.
+  if (activeVoicePriority === "high" && !incomingHigh) {
+    return;
   }
+
+  // Last-write-wins: abort stale TTS fetch & stop any currently speaking lower-priority voice.
+  stopNeuralTradingSpeech();
+  const gen = ++voiceGeneration;
+  activeVoicePriority = incomingHigh ? "high" : "normal";
+
+  void invokeTradingVoice(kind, clampedVol, options, 0).finally(() => {
+    if (gen === voiceGeneration) {
+      activeVoicePriority = null;
+    }
+  });
 }
 
 /**
- * Enqueues a live MT5 trading sound sequentially so burst events (e.g. Close All)
- * finish playing chime + neural voice one after another without cutting each other off.
+ * Plays live trade notifications on two independent lanes:
+ * - Chime fires immediately (throttled to 100ms to prevent clipping; TP/SL bypasses throttle).
+ * - Voice starts immediately (last-write-wins: aborts stale TTS fetch and stops older speech),
+ *   without letting lower-priority events interrupt active TP/SL callouts.
  */
 export function enqueueTradingSound(
   kind: TradingSoundEventKind,
   options?: PlayTradingSoundOptions,
 ): void {
   if (typeof window === "undefined") return;
+  const clampedVol = Math.max(
+    0,
+    Math.min(1, Number.isFinite(options?.volume) ? (options?.volume as number) : 1),
+  );
+  if (clampedVol <= 0.005) return;
+
+  const now = Date.now();
   const dedupKey = `${kind}:${options?.orderStatus ?? ""}:${options?.ticket ?? ""}:${options?.symbol ?? ""}`;
-  if (playbackQueue.some((item) => item.dedupKey === dedupKey)) {
+  const prevAt = recentEventDedup.get(dedupKey);
+  if (prevAt !== undefined && now - prevAt < EVENT_DEDUP_WINDOW_MS) {
     return;
   }
-  if (playbackQueue.length >= MAX_QUEUE_LENGTH) {
-    return;
+  recentEventDedup.set(dedupKey, now);
+  if (recentEventDedup.size > 64) {
+    for (const [k, ts] of recentEventDedup.entries()) {
+      if (now - ts >= EVENT_DEDUP_WINDOW_MS) recentEventDedup.delete(k);
+    }
   }
-  playbackQueue.push({ kind, options, dedupKey });
-  if (!queueDraining) {
-    void drainPlaybackQueue(queueGeneration);
+
+  const pack: TradingSoundPack = options?.pack ?? "tos";
+  const highPriority = isHighPriorityTradeSound(kind);
+
+  // Lane 1: instant chime (never blocked by voice / TTS synthesis)
+  if (highPriority || now - lastChimeAt >= CHIME_MIN_INTERVAL_MS) {
+    lastChimeAt = now;
+    playTradingChimeOnly(kind, clampedVol, pack, options);
+  }
+
+  // Lane 2: immediate last-write-wins voice
+  const shouldSpeakAfter = pack === "voice" || Boolean(options?.voiceAfterSound);
+  if (shouldSpeakAfter) {
+    playLatestVoice(kind, clampedVol, options ?? {});
   }
 }
 

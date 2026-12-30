@@ -126,7 +126,7 @@ export function AccountSpine({
   const accountBaseBalance = account.balance;
   const accountAge = useMemo(() => calculateAccountAgeFromTrades(history, positions), [history, openPositionsCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Recompute closed-trade overview only when closed history, position count, or base capital change —
+  // Recompute closed-trade overview only when closed history, position count, or base capital change.
   // avoids full recalculation on every 0.5s floating equity/price tick.
   const overview = useMemo(
     () =>
@@ -286,11 +286,15 @@ export function AccountSpine({
               </span>
               {!isBalanceSameAsEquity && (
                 <span className="hidden xl:inline text-micro text-muted-foreground">
-                  ({isVi ? "Số dư" : "Bal"} {fmtUsd(balance)})
+                  ({isVi ? "Số dư" : "Balance"} {fmtUsd(balance)})
                 </span>
               )}
             </div>
-            {!isLiveConnected ? (
+            {source === "gate-demo" ? (
+              <span className="px-1 sm:px-1.5 py-0.5 rounded text-micro leading-none font-sans font-semibold uppercase border shrink-0 bg-warn/15 text-warn border-warn/35">
+                {isLiveConnected ? "DEMO" : "OFFLINE"}
+              </span>
+            ) : !isLiveConnected ? (
               <span
                 className={cn(
                   "px-1 sm:px-1.5 py-0.5 rounded text-micro sm:text-micro leading-none font-sans font-semibold uppercase border shrink-0",
@@ -316,9 +320,9 @@ export function AccountSpine({
                 <span className={cn("font-mono font-semibold", isProfitable ? "text-bull" : "text-bear")}>
                   {fmtUsd(floatingProfit, true)}
                 </span>
-                <span className="text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
-                  {positions.length} {isVi ? "mở" : "open"}
-                  <span className="hidden sm:inline"> · {openLotsTotal.toFixed(2)}L</span>
+                <span className="inline-flex items-center gap-1.5 text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
+                  <span>{positions.length} {isVi ? "mở" : "open"}</span>
+                  <span className="hidden sm:inline">{openLotsTotal.toFixed(2)} {isVi ? "lô" : "lots"}</span>
                 </span>
               </>
             ) : (
@@ -328,7 +332,9 @@ export function AccountSpine({
                 </span>
                 <span className="text-micro leading-none text-muted-foreground shrink-0 whitespace-nowrap">
                   {totalClosedCount > 0
-                    ? `${overview.winsCount}W·${overview.lossesCount}L`
+                    ? isVi
+                      ? `${overview.winsCount} thắng ${overview.lossesCount} thua`
+                      : `${overview.winsCount} wins ${overview.lossesCount} losses`
                     : isVi
                       ? "0 lệnh"
                       : "0 trades"}
@@ -343,7 +349,7 @@ export function AccountSpine({
               cellClass,
               "border-r border-border/50 dark:border-white/[0.07]"
             )}
-            title={`${bufferTag} · ${remainingRText}`}
+            title={`${bufferTag}, ${remainingRText}`}
           >
             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               <ShieldCheckIcon className={cn("size-3.5 shrink-0", bufferColorClass)} />
@@ -351,7 +357,7 @@ export function AccountSpine({
                 {fmtUsd(propBufferVm.bindingMetric.bufferRemaining)}
               </span>
               <span className="hidden xl:inline text-micro leading-none text-muted-foreground">
-                {bufferTag} · {remainingRText}
+                {bufferTag}, {remainingRText}
               </span>
             </div>
             {onOpenRules ? (
@@ -401,7 +407,11 @@ export function AccountSpine({
   };
 
   const renderExpandedGrid = () => {
-    const balanceAction = !isLiveConnected ? (
+    const balanceAction = source === "gate-demo" ? (
+      <span className="px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase border bg-warn/15 text-warn border-warn/35">
+        {isLiveConnected ? "DEMO" : "OFFLINE"}
+      </span>
+    ) : !isLiveConnected ? (
       <span
         className={cn(
           "px-1.5 py-0.5 rounded text-micro font-sans font-semibold uppercase border",
@@ -522,7 +532,7 @@ export function AccountSpine({
 
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-2">
-        {/* Card 1: Balance & Equity — PanelUI LineChart sparkline + equity ratio */}
+        {/* Card 1: Balance & Equity */}
         <StatBandCard
           compact
           title={m.balanceEquity}
@@ -549,7 +559,7 @@ export function AccountSpine({
                     </span>
                   )}
                   {accountAge.accountAgeDays > 0
-                    ? ` · ${accountAge.accountAgeDays}${isVi ? " ngày" : "d"}`
+                    ? `, ${accountAge.accountAgeDays}${isVi ? " ngày" : "d"}`
                     : ""}
                 </Kpi.Title>
                 <Kpi.Value className="text-xl sm:text-2xl font-mono font-semibold leading-none tracking-tight">
@@ -593,14 +603,14 @@ export function AccountSpine({
             hasPositions
               ? isVi
                 ? "Vị thế đang mở"
-                : "Open Floating P/L"
+                : "Open Floating Profit"
               : isTodayRealized
                 ? isVi
                   ? "Lãi chốt hôm nay"
                   : "Today Realized"
                 : isVi
                   ? "Lãi đã chốt"
-                  : "Realized P&L"
+                  : "Realized Profit"
           }
           action={
             hasPositions ? (
@@ -613,9 +623,11 @@ export function AccountSpine({
           }
           label={
             hasPositions
-              ? `${positions.length} ${isVi ? "vị thế mở" : "open"} · ${openLotsTotal.toFixed(2)} lots`
+              ? `${positions.length} ${isVi ? "vị thế mở" : "open"}, ${openLotsTotal.toFixed(2)} lots`
               : totalClosedCount > 0
-                ? `${totalClosedCount} ${isVi ? "lệnh đóng" : "closed"} · ${overview.winsCount}W ${overview.lossesCount}L`
+                ? isVi
+                  ? `${totalClosedCount} lệnh đóng (${overview.winsCount} thắng ${overview.lossesCount} thua)`
+                  : `${totalClosedCount} closed (${overview.winsCount} wins ${overview.lossesCount} losses)`
                 : isVi
                   ? "Chưa mở lệnh"
                   : "No open positions"
@@ -685,7 +697,7 @@ export function AccountSpine({
           )}
         </StatBandCard>
 
-        {/* Card 3: Prop Fund Buffer — RangeMeter equity runway vs floor & target */}
+        {/* Card 3: Prop Fund Buffer */}
         <PropBufferCell risk={risk} isVi={isVi} onOpenRules={onOpenRules} />
 
         {/* Card 4: Discipline & Behavioral Edge Analysis */}
@@ -725,11 +737,11 @@ export function AccountSpine({
               <span className="truncate">
                 {hasDurations
                   ? isVi
-                    ? `Thắng ${avgWinDur} · Lỗ ${avgLossDur}`
-                    : `Win ${avgWinDur} · Loss ${avgLossDur}`
+                    ? `Thắng ${avgWinDur}, Lỗ ${avgLossDur}`
+                    : `Win ${avgWinDur}, Loss ${avgLossDur}`
                   : isVi
                     ? `Đòn bẩy 1:${account.leverage || 100}`
-                    : `Lev 1:${account.leverage || 100}`}
+                    : `Leverage 1:${account.leverage || 100}`}
               </span>
               {bestPairName && bestPairName !== "—" && bestPairName !== "None" ? (
                 <span className="shrink-0 font-mono text-foreground">

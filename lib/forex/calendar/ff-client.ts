@@ -116,7 +116,7 @@ export async function fetchEconomicCalendar(options?: {
   lastFailureByWeek.set(weekOffset, Date.now());
   const s = readStaleCalendar(Date.now(), weekOffset);
   if (s) return s;
-  return { error: errors.join(" · ") };
+  return { error: errors.join(", ") };
 }
 
 export function filterCalendarEvents(

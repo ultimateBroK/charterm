@@ -16,7 +16,7 @@ import {
 import type { Candle } from "@/lib/charts/types";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 
-// ── Minimal browser env polyfill (Map-backed localStorage) ────────────────
+// Minimal browser env polyfill (Map-backed localStorage)
 class MemoryStorage {
   private m = new Map<string, string>();
   getItem(k: string): string | null {

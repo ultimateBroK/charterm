@@ -72,4 +72,20 @@ describe("TradePlanWidget", () => {
     assert.match(invalidHtml, /data-slot="trade-plan-invalid"/);
     assert.ok(invalidHtml.includes("&quot;symbol&quot;:&quot;XAUUSD&quot;"));
   });
+
+  it("labels fallback $10k balance as simulated when balance is omitted", () => {
+    const html = renderToStaticMarkup(
+      <TradePlanWidget
+        code={JSON.stringify({
+          symbol: "XAUUSD",
+          tf: "m15",
+          verdict: "BUY",
+          scenarios: [{ side: "BUY", entry: 3614, sl: 3602.5, tp: [3634] }],
+        })}
+        language="trade-plan"
+        components={{ Pre: "pre", Code: "code" } as never}
+      />,
+    );
+    assert.match(html, /\$10k (?:mô phỏng|sim)/);
+  });
 });

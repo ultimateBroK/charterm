@@ -31,9 +31,6 @@ import { MermaidDiagram } from "../../diagrams/mermaid-diagram";
 export function Part2SecuritizationDerivativesDidmca() {
   return (
     <>
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 5: NIXON SHOCK, PETRODOLLAR & DIDMCA 1980            */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="petrodollar-didmca-1980"
         title="Cú Sốc Nixon 1971, Thỏa Thuận Petrodollar & Đạo Luật DIDMCA 1980"
@@ -48,14 +45,14 @@ export function Part2SecuritizationDerivativesDidmca() {
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-16.jpg"
           alt="50 năm ngày diễn ra cú sốc Nixon 1971 chấm dứt bản vị vàng"
-          caption="The 50th Anniversary of 'Nixon Shock' — Mỹ đơn phương 'bùng nợ' vàng thế giới để tài trợ cho thâm hụt kép: Chiến tranh Việt Nam ('Súng') và chương trình Great Society ('Bơ')."
+          caption="The 50th Anniversary of 'Nixon Shock': Mỹ đơn phương 'bùng nợ' vàng thế giới để tài trợ cho thâm hụt kép: Chiến tranh Việt Nam ('Súng') và chương trình Great Society ('Bơ')."
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 my-4">
           <ArticleCard variant="default" className="border-border/60">
             <div className="text-xs font-bold text-rose-500 font-mono uppercase">Chi phí Chiến tranh Việt Nam (&quot;Súng&quot;)</div>
             <p className="text-xs text-muted-foreground mt-1">
-              Đốt cháy <strong>168 tỷ USD</strong> (1961–1975). Mỹ chi tới 300.000 USD cho mỗi mục tiêu quân sự tại Việt Nam, nhưng chỉ chi 88 USD cho mỗi người nghèo trong nước.
+              Đốt cháy <strong>168 tỷ USD</strong> (1961-1975). Mỹ chi tới 300.000 USD cho mỗi mục tiêu quân sự tại Việt Nam, nhưng chỉ chi 88 USD cho mỗi người nghèo trong nước.
             </p>
           </ArticleCard>
           <ArticleCard variant="default" className="border-border/60">
@@ -67,28 +64,28 @@ export function Part2SecuritizationDerivativesDidmca() {
         </div>
 
         <ArticleParagraph>
-          Mỹ cần một chiếc mỏ neo mới cho đồng tiền fiat, và chiếc mỏ neo đó chính là <strong>Dầu mỏ (Petrodollar)</strong>. Tháng 7/1974, Bộ trưởng Tài chính William Simon bí mật bay đến Jeddah gặp Hoàng gia Saudi Arabia để lập nên một bản khế ước địa chính trị lịch sử:
+          Mỹ cần một chiếc mỏ neo mới cho đồng tiền fiat, và thứ đó là <strong>dầu mỏ (Petrodollar)</strong>. Tháng 7/1974, Bộ trưởng Tài chính William Simon lặng lẽ bay đến Jeddah gặp Hoàng gia Saudi Arabia để lập một bản khế ước địa chính trị mới:
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5">
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-17.jpg"
             alt="Hiệp ước Petrodollar giữa Hoa Kỳ và Saudi Arabia năm 1974"
-            caption="The Petrodollar Agreement (1974) — Mỹ cam kết bảo kê an ninh quân sự tuyệt đối cho gia tộc Saud, đổi lại Saudi định giá dầu 100% bằng USD và tái chế lợi nhuận mua Trái phiếu Kho bạc Mỹ."
+            caption="The Petrodollar Agreement (1974): Mỹ cam kết bảo kê an ninh quân sự toàn phần cho gia tộc Saud, đổi lại Saudi định giá dầu 100% bằng USD và tái chế lợi nhuận mua Trái phiếu Kho bạc Mỹ."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-18.jpg"
             alt="Đồng Petrodollar củng cố quyền lực thống trị tài chính của Hoa Kỳ"
-            caption="Currency Power — Bất kỳ quốc gia nào muốn mua năng lượng đều bắt buộc phải dự trữ USD, tạo ra nhu cầu vĩnh cửu nuôi sống thâm hụt ngân sách Mỹ."
+            caption="Currency Power: Bất kỳ quốc gia nào muốn mua năng lượng đều bắt buộc phải dự trữ USD, tạo ra nhu cầu vĩnh cửu nuôi sống thâm hụt ngân sách Mỹ."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-19.jpg"
             alt="Quy trình Tái chế Petrodollar qua hệ thống ngân hàng Phố Wall"
-            caption="Petrodollar Recycling — Tiền xăng dầu từ khắp thế giới chảy qua sa mạc Trung Đông, rồi gửi ngược vào các ngân hàng Citibank, Chase Manhattan để tài trợ nợ cho Mỹ Latinh."
+            caption="Petrodollar Recycling: Tiền xăng dầu từ khắp thế giới chảy qua sa mạc Trung Đông, rồi gửi ngược vào các ngân hàng Citibank, Chase Manhattan để tài trợ nợ cho Mỹ Latinh."
             containerClassName="my-0"
           />
         </div>
@@ -117,13 +114,10 @@ export function Part2SecuritizationDerivativesDidmca() {
 
         <ArticleQuote
           quote="Countries don't go out of business... The infrastructure doesn't go away, the productivity of the people doesn't go away, the natural resources don't go away. And so their assets always exceed their liabilities."
-          context="Walter Wriston, CEO Citibank (Thập niên 1970) — Triết lý cho vay vô tội vạ của các ngân hàng Mỹ khiến nợ xấu Mỹ Latinh bùng nổ"
+          context="Walter Wriston, CEO Citibank (Thập niên 1970): Triết lý cho vay vô tội vạ của các ngân hàng Mỹ khiến nợ xấu Mỹ Latinh bùng nổ"
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 6: S&L CRISIS & GARN-ST. GERMAIN 1982                */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="khung-hoang-sl-garn-st-germain"
         title="Thảm Kịch S&L (Tiết Kiệm & Cho Vay) & Đạo Luật Garn-St. Germain 1982"
@@ -132,35 +126,35 @@ export function Part2SecuritizationDerivativesDidmca() {
         badge="Chữa cháy bằng xăng"
       >
         <ArticleParagraph>
-          Khi Paul Volcker đẩy lãi suất lên 21.5% để diệt lạm phát, các tổ chức <strong>Hiệp hội Tiết kiệm và Cho vay (Savings &amp; Loan - S&amp;L)</strong> rơi vào cửa tử vì nghịch lý kỳ hạn: <em>Vay ngắn hạn (tiền gửi trả lãi theo thị trường) nhưng Cho vay dài hạn (thế chấp 30 năm lãi cố định 5%).</em>
+          Khi Paul Volcker đẩy lãi suất lên 21.5% để diệt lạm phát, các tổ chức <strong>Hiệp hội Tiết kiệm và Cho vay (Savings &amp; Loan - S&amp;L)</strong> rơi vào thế kẹt lệch kỳ hạn: <em>vay ngắn hạn (tiền gửi trả lãi theo thị trường) nhưng cho vay dài hạn (thế chấp 30 năm lãi cố định 5%).</em>
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-20.jpg"
             alt="Hiệp hội Tiết kiệm và Cho vay S&L tại Mỹ"
-            caption="Savings and Loan Associations (S&Ls) — Mô hình 'vay ngắn, cho vay dài' an toàn suốt 40 năm bỗng chốc phá sản hàng loạt khi chi phí vốn vọt lên 13-15% trong khi tài sản chỉ thu về 5%."
+            caption="Savings and Loan Associations (S&Ls): Mô hình 'vay ngắn, cho vay dài' an toàn suốt 40 năm bỗng chốc phá sản hàng loạt khi chi phí vốn vọt lên 13-15% trong khi tài sản chỉ thu về 5%."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-21.png"
             alt="Sự khác biệt giữa ngân hàng S&L và ngân hàng thương mại"
-            caption="Maturity Mismatch — Sự lệch pha kỳ hạn giữa nợ ngắn hạn và tài sản 30 năm đẩy toàn bộ ngành S&L vào bờ vực sụp đổ."
+            caption="Maturity Mismatch: Sự lệch pha kỳ hạn giữa nợ ngắn hạn và tài sản 30 năm đẩy toàn bộ ngành S&L vào bờ vực sụp đổ."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-22.jpg"
             alt="Khủng hoảng S&L tồi tệ nhất lịch sử tài chính Mỹ thập niên 1980"
-            caption="Savings and Loan Crisis Explained — Khách hàng ồ ạt rút tiền khỏi S&L sang các quỹ tiền tệ có lãi suất cao hơn."
+            caption="Savings and Loan Crisis Explained: Khách hàng ồ ạt rút tiền khỏi S&L sang các quỹ tiền tệ có lãi suất cao hơn."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-23.jpg"
             alt="Hình ảnh ngân hàng Illinois Federal Savings"
-            caption="Illinois Federal Savings — Hàng trăm định chế tài chính địa phương mất sạch vốn tự có."
+            caption="Illinois Federal Savings: Hàng trăm định chế tài chính địa phương mất sạch vốn tự có."
             containerClassName="my-0"
           />
         </div>
@@ -173,21 +167,21 @@ export function Part2SecuritizationDerivativesDidmca() {
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-24.jpg"
             alt="Tổng thống Ronald Reagan ký ban hành Đạo luật Garn-St. Germain năm 1982"
-            caption="President Reagan Signs Garn-St. Germain Act (1982) — Quyết định 'tháo xích' tai hại cho phép các ngân hàng hấp hối đánh bạc liều lĩnh hơn với niềm tin chính phủ sẽ gánh nợ nếu thua."
+            caption="President Reagan Signs Garn-St. Germain Act (1982): Quyết định 'tháo xích' tai hại cho phép các ngân hàng hấp hối đánh bạc liều lĩnh hơn với niềm tin chính phủ sẽ gánh nợ nếu thua."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-25.jpg"
             alt="Charles Keating - Kẻ cầm đầu vụ bê bối Lincoln Savings and Loan"
-            caption="Charles Keating (Lincoln Savings & Loan) — Rút ruột tiền gửi của dân chúng vào các phi vụ đầu cơ xa hoa, chi tiền hối lộ các chính trị gia cấp cao."
+            caption="Charles Keating (Lincoln Savings & Loan): Rút ruột tiền gửi của dân chúng vào các phi vụ đầu cơ xa hoa, chi tiền hối lộ các chính trị gia cấp cao."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-26.jpg"
             alt="Bê bối Keating Five liên quan đến 5 thượng nghị sĩ quyền lực bảo kê cho S&L"
-            caption="The Keating Five Scandal — 5 Thượng nghị sĩ Mỹ (trong đó có John McCain) nhận hàng trăm nghìn USD tài trợ để can thiệp ngăn cơ quan quản lý thanh tra Keating."
+            caption="The Keating Five Scandal: 5 Thượng nghị sĩ Mỹ (trong đó có John McCain) nhận hàng trăm nghìn USD tài trợ để can thiệp ngăn cơ quan quản lý thanh tra Keating."
             containerClassName="my-0"
           />
         </div>
@@ -199,13 +193,10 @@ export function Part2SecuritizationDerivativesDidmca() {
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-27.jpg"
           alt="Tổng thống Bush cha ký ban hành Đạo luật FIRREA năm 1989"
-          caption="FIRREA Act (1989) — Người dân nộp thuế Mỹ phải gánh chịu hóa đơn khổng lồ 160 tỷ USD (tương đương 383 tỷ USD theo thời giá 2024) để dọn bãi rác S&L."
+          caption="FIRREA Act (1989): Người dân nộp thuế Mỹ phải gánh chịu hóa đơn khổng lồ 160 tỷ USD (tương đương 383 tỷ USD theo thời giá 2024) để dọn bãi rác S&L."
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 7: SECURITIZATION, MBS, SMMEA & REMIC                */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="securitization-mbs-remic"
         title="Cuộc Cách Mạng Securitization: MBS, SMMEA 1984 &amp; REMIC 1986"
@@ -236,21 +227,21 @@ export function Part2SecuritizationDerivativesDidmca() {
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-28.png"
             alt="Mô hình Originate to Distribute trên nền tảng tài chính hiện đại"
-            caption="Originate to Distribute — Động lực của ngân hàng chuyển từ quản trị rủi ro sang tạo ra càng nhiều khoản vay càng tốt bất kể chất lượng để bán sang Phố Wall."
+            caption="Originate to Distribute: Động lực của ngân hàng chuyển từ quản trị rủi ro sang tạo ra càng nhiều khoản vay càng tốt bất kể chất lượng để bán sang Phố Wall."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-29.png"
             alt="Cấu trúc phát hành trái phiếu Mortgage-Backed Security (MBS)"
-            caption="Mortgage-Backed Security (MBS) — Đóng gói hàng nghìn hợp đồng vay mua nhà thành các lát cắt chứng khoán (Tranches) bán cho các quỹ đầu tư toàn cầu."
+            caption="Mortgage-Backed Security (MBS): Đóng gói hàng nghìn hợp đồng vay mua nhà thành các lát cắt chứng khoán (Tranches) bán cho các quỹ đầu tư toàn cầu."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-30.jpg"
             alt="Phân bổ cấu trúc các tầng lát cắt rủi ro Senior, Mezzanine và Equity trong MBS/ABS"
-            caption="Tranche Structure — Chia đống nợ thành Senior (AAA), Mezzanine (BBB) và Equity/Junior để tạo ảo ảnh về sự an toàn tuyệt đối."
+            caption="Tranche Structure: Chia đống nợ thành Senior (AAA), Mezzanine (BBB) và Equity/Junior để tạo ảo ảnh an toàn không thể vỡ."
             containerClassName="my-0"
           />
         </div>
@@ -295,37 +286,34 @@ export function Part2SecuritizationDerivativesDidmca() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-31.jpg"
-            alt="Các vấn đề cốt lõi của các cơ quan xếp hạng tín dụng Moody's và S&P"
-            caption="Credit Rating Agencies Crisis — Moody's và S&P đóng dấu AAA cho đống rác tài chính chỉ để giữ chân khách hàng và kiếm phí thẩm định béo bở."
+            alt="Lỗ hổng gốc rễ của các cơ quan xếp hạng tín dụng Moody's và S&P"
+            caption="Credit Rating Agencies Crisis: Moody's và S&P đóng dấu AAA cho đống rác tài chính chỉ để giữ chân khách hàng và kiếm phí thẩm định béo bở."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-32.png"
             alt="Thị trường thế chấp thứ cấp mở rộng nhờ Đạo luật SMMEA 1984"
-            caption="Secondary Mortgage Market Enhancement Act (SMMEA 1984) — Tước quyền kiểm soát của các tiểu bang, buộc các quỹ hưu trí được mua MBS tư nhân dán mác AAA ngang hàng trái phiếu chính phủ."
+            caption="Secondary Mortgage Market Enhancement Act (SMMEA 1984): Tước quyền kiểm soát của các tiểu bang, buộc các quỹ hưu trí được mua MBS tư nhân dán mác AAA ngang hàng trái phiếu chính phủ."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-33.jpg"
             alt="Cải cách thuế REMIC năm 1986 tạo bước ngoặt cho chứng khoán hóa nợ"
-            caption="Martin Feldstein on 1986 Tax Reform — REMIC tạo cấu trúc 'Pass-through' không bị đánh thuế hai lần, biến chứng khoán hóa thành cỗ máy siêu lợi nhuận."
+            caption="Martin Feldstein on 1986 Tax Reform: REMIC tạo cấu trúc 'Pass-through' không bị đánh thuế hai lần, biến chứng khoán hóa thành cỗ máy siêu lợi nhuận."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-34.jpg"
             alt="Báo cáo đặc biệt 25 năm sau đạo luật cải cách thuế REMIC"
-            caption="REMIC Special Report — Khung pháp lý hoàn hảo để Phố Wall thái nợ thành các lớp CDO phức tạp."
+            caption="REMIC Special Report: Khung pháp lý hoàn hảo để Phố Wall thái nợ thành các lớp CDO phức tạp."
             containerClassName="my-0"
           />
         </div>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 8: SEC RULE 3a-7 & SHADOW BANKING                    */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="sec-rule-3a7-shadow-banking"
         title="SEC Rule 3a-7 (1992): Bật Đèn Xanh Cho Hệ Thống 'Ngân Hàng Bóng Tối'"
@@ -338,18 +326,15 @@ export function Part2SecuritizationDerivativesDidmca() {
         </ArticleParagraph>
 
         <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] space-y-2">
-          <div className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase">3 Nhát Búa Hoàn Thiện Cỗ Máy Sản Xuất Nợ:</div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            <strong>1. SMMEA 1984:</strong> Tạo ra nhu cầu khổng lồ và cái mác AAA giả tạo.<br />
-            <strong>2. REMIC 1986:</strong> Cung cấp dây chuyền sản xuất phân tầng tranches miễn thuế.<br />
-            <strong>3. SEC Rule 3a-7 (1992):</strong> Tắt hết đèn trong nhà máy, cho phép hệ thống <strong>Shadow Banking System</strong> hoạt động trong bóng tối mà không có bất kỳ cơ quan nhà nước nào giám sát.
-          </p>
+          <div className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase">Ba nhát búa hoàn thiện cỗ máy sản xuất nợ</div>
+          <ol className="text-xs text-muted-foreground leading-relaxed space-y-1 pl-4 list-decimal">
+            <li>SMMEA 1984 tạo nhu cầu khổng lồ và gắn nhãn AAA giả tạo.</li>
+            <li>REMIC 1986 cung cấp dây chuyền phân tầng tranches miễn thuế.</li>
+            <li>SEC Rule 3a-7 (1992) tắt hết đèn trong nhà máy, để hệ thống <strong>Shadow Banking System</strong> hoạt động trong bóng tối mà không cơ quan nhà nước nào giám sát.</li>
+          </ol>
         </div>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 9: REPEAL OF GLASS-STEAGALL & CITIGROUP              */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="sup-do-glass-steagall-citigroup"
         title="Cuộc Đảo Chính Thể Chế: Vụ Sáp Nhập Citigroup &amp; Khai Tử Glass-Steagall 1999"
@@ -365,69 +350,69 @@ export function Part2SecuritizationDerivativesDidmca() {
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-35.jpg"
             alt="Trụ sở National City Bank tại 415 Broadway New York thập niên 1920"
-            caption="National City Bank (1927) — Ngân hàng thương mại khổng lồ từng gây ra thảm kịch 1929 khi lấy tiền gửi của dân phục vụ đầu cơ chứng khoán."
+            caption="National City Bank (1927): Ngân hàng thương mại khổng lồ từng gây ra thảm kịch 1929 khi lấy tiền gửi của dân phục vụ đầu cơ chứng khoán."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-36.jpg"
             alt="Charles Mitchell - CEO National City Bank kẻ bị điều trần năm 1929"
-            caption="The Banker Who Caused the 1929 Crash — Charles Mitchell biến giao dịch viên thành đội quân lùa gà bán trái phiếu rác Peru cho người gửi tiết kiệm."
+            caption="The Banker Who Caused the 1929 Crash: Charles Mitchell biến giao dịch viên thành đội quân lùa gà bán trái phiếu rác Peru cho người gửi tiết kiệm."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-37.png"
             alt="Charles Mitchell tại phiên điều trần Pecora của Thượng viện Mỹ"
-            caption="Pecora Commission Hearings — Phiên điều trần phơi bày trò lừa đảo của National City Bank, đặt nền móng ra đời đạo luật Glass-Steagall."
+            caption="Pecora Commission Hearings: Phiên điều trần phơi bày trò lừa đảo của National City Bank, đặt nền móng ra đời đạo luật Glass-Steagall."
             containerClassName="my-0"
           />
         </div>
 
         <ArticleParagraph>
-          Nhưng đến năm 1998, <strong>Sanford &quot;Sandy&quot; Weill</strong> (Travelers Group) và <strong>John S. Reed</strong> (Citicorp) đã thực hiện một nước cờ táo tợn: sáp nhập bất hợp pháp 70 tỷ USD để tạo ra <strong>Citigroup</strong> — một siêu thị tài chính đa năng, vi phạm trực diện Glass-Steagall.
+          Nhưng đến năm 1998, <strong>Sanford &quot;Sandy&quot; Weill</strong> (Travelers Group) và <strong>John S. Reed</strong> (Citicorp) đã thực hiện một nước cờ táo tợn: sáp nhập bất hợp pháp 70 tỷ USD để tạo ra <strong>Citigroup</strong>, một siêu thị tài chính đa năng, vi phạm trực diện Glass-Steagall.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 my-5">
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-38.jpg"
             alt="Sanford Sandy Weill - Kiến trúc sư thương vụ Citigroup"
-            caption="Sanford 'Sandy' Weill — Tay trùm M&A đặt cược rằng chính phủ sẽ không dám giải thể một tập đoàn tài chính quá lớn vừa thành lập."
+            caption="Sanford 'Sandy' Weill: Tay trùm M&A đặt cược rằng chính phủ sẽ không dám giải thể một tập đoàn tài chính quá lớn vừa thành lập."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-39.png"
             alt="Logo Travelers Group và thương vụ sáp nhập tạo nên Citigroup"
-            caption="The Citigroup Merger (1998) — Bức tường lửa ngăn cách ngân hàng thương mại và ngân hàng đầu tư chính thức bị chọc thủng."
+            caption="The Citigroup Merger (1998): Bức tường lửa ngăn cách ngân hàng thương mại và ngân hàng đầu tư chính thức bị chọc thủng."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-40.jpg"
             alt="John Reed - Đồng CEO Citigroup thời kỳ đầu sáp nhập"
-            caption="John Reed — Nhà chiến lược kỹ trị của Citicorp sau đó bị Sandy Weill hất cẳng khỏi ban lãnh đạo Citigroup vào năm 2000."
+            caption="John Reed: Nhà chiến lược kỹ trị của Citicorp sau đó bị Sandy Weill hất cẳng khỏi ban lãnh đạo Citigroup vào năm 2000."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-41.jpg"
             alt="Tham vọng ngân hàng toàn cầu của Citigroup"
-            caption="Global Banking Ambitions — Citigroup trở thành con quái vật quá lớn, thâu tóm mọi dịch vụ từ tiền gửi, bảo hiểm đến phái sinh rủi ro."
+            caption="Global Banking Ambitions: Citigroup trở thành con quái vật quá lớn, thâu tóm mọi dịch vụ từ tiền gửi, bảo hiểm đến phái sinh rủi ro."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-42.jpg"
             alt="Citigroup và các sự cố tài chính sau này"
-            caption="Citigroup Legacy — Tập đoàn từng là biểu tượng bãi bỏ Glass-Steagall sau này trở thành ổ nợ độc hại lớn nhất phải nhận gói cứu trợ khổng lồ từ tiền thuế của dân năm 2008."
+            caption="Citigroup Legacy: Tập đoàn từng là biểu tượng bãi bỏ Glass-Steagall sau này trở thành ổ nợ độc hại lớn nhất phải nhận gói cứu trợ khổng lồ từ tiền thuế của dân năm 2008."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-43.png"
             alt="Chủ tịch FED Alan Greenspan người ủng hộ phi điều tiết tài chính"
-            caption="Alan Greenspan — Chủ tịch FED cấp giấy phép miễn trừ tạm thời cho Citigroup, mở đường cho Quốc hội bãi bỏ luật."
+            caption="Alan Greenspan: Chủ tịch FED cấp giấy phép miễn trừ tạm thời cho Citigroup, mở đường cho Quốc hội bãi bỏ luật."
             containerClassName="my-0"
           />
         </div>
@@ -441,7 +426,7 @@ export function Part2SecuritizationDerivativesDidmca() {
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-44.jpg"
           alt="Bộ trưởng Tài chính Robert Rubin cựu lãnh đạo Goldman Sachs"
-          caption="Robert Rubin — Cựu lãnh đạo Goldman Sachs, Bộ trưởng Tài chính thời Clinton, người dọn đường xóa bỏ Glass-Steagall trước khi sang hưởng lương 126 triệu USD tại Citigroup."
+          caption="Robert Rubin: Cựu lãnh đạo Goldman Sachs, Bộ trưởng Tài chính thời Clinton, người dọn đường xóa bỏ Glass-Steagall trước khi sang hưởng lương 126 triệu USD tại Citigroup."
         />
 
         <ArticleParagraph>
@@ -451,13 +436,10 @@ export function Part2SecuritizationDerivativesDidmca() {
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-45.png"
           alt="Đạo luật Gramm-Leach-Bliley Act năm 1999 chính thức xóa bỏ Glass-Steagall"
-          caption="Gramm-Leach-Bliley Act (1999) — Chiếc đinh cuối cùng đóng vào cỗ quan tài của Glass-Steagall, hợp pháp hóa các đế chế tài chính 'Too Big To Fail'."
+          caption="Gramm-Leach-Bliley Act (1999): Chiếc đinh cuối cùng đóng vào cỗ quan tài của Glass-Steagall, hợp pháp hóa các đế chế tài chính 'Too Big To Fail'."
         />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 10: DERIVATIVES, CFMA 2000 & CDS                     */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="derivatives-cfma-2000-cds"
         title="Vũ Khí Hủy Diệt Phái Sinh: CFMA 2000, Credit Default Swaps (CDS) &amp; Cỗ Máy AIGFP"
@@ -472,7 +454,7 @@ export function Part2SecuritizationDerivativesDidmca() {
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-46.jpg"
           alt="Cấu trúc hợp đồng hoán đổi rủi ro tín dụng Credit Default Swaps (CDS)"
-          caption="Credit Default Swaps (CDS) — Hợp đồng bảo hiểm nợ xấu biến 'rủi ro vỡ nợ' thành món hàng phái sinh được mua bán đầu cơ tự do."
+          caption="Credit Default Swaps (CDS): Hợp đồng bảo hiểm nợ xấu biến 'rủi ro vỡ nợ' thành món hàng phái sinh được mua bán đầu cơ tự do."
         />
 
         <ArticleParagraph>
@@ -483,35 +465,35 @@ export function Part2SecuritizationDerivativesDidmca() {
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-47.jpg"
             alt="Blythe Masters - Người tiên phong sáng tạo ra sản phẩm CDS tại JP Morgan"
-            caption="Blythe Masters (J.P. Morgan) — Người phụ nữ được mệnh danh là 'mẹ đẻ' của Credit Default Swaps (CDS)."
+            caption="Blythe Masters (J.P. Morgan): Người phụ nữ được mệnh danh là 'mẹ đẻ' của Credit Default Swaps (CDS)."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-48.jpg"
             alt="Tập đoàn dầu khí Exxon Mobil đối tác trong thương vụ CDS đầu tiên"
-            caption="Exxon Credit Line — Khoản vay 4.8 tỷ USD mở đầu cho cuộc cách mạng tách rời rủi ro tín dụng khỏi tài sản gốc."
+            caption="Exxon Credit Line: Khoản vay 4.8 tỷ USD mở đầu cho cuộc cách mạng tách rời rủi ro tín dụng khỏi tài sản gốc."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-49.jpg"
             alt="Lịch sử phát triển ExxonMobil"
-            caption="Corporate Debt — Nền tảng ra đời của thị trường phái sinh tín dụng toàn cầu."
+            caption="Corporate Debt: Nền tảng ra đời của thị trường phái sinh tín dụng toàn cầu."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-50.png"
             alt="Ngân hàng Tái thiết và Phát triển Châu Âu (EBRD)"
-            caption="EBRD — Định chế đầu tiên mua lại rủi ro Exxon từ J.P. Morgan để nhận dòng tiền phí bảo hiểm đều đặn."
+            caption="EBRD: Định chế đầu tiên mua lại rủi ro Exxon từ J.P. Morgan để nhận dòng tiền phí bảo hiểm đều đặn."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-51.jpg"
             alt="Chi nhánh AIG Financial Products tại London sụp đổ năm 2008"
-            caption="AIG Financial Products (AIGFP) — Chi nhánh tại London của Joe Cassano bán hơn 527 tỷ USD hợp đồng bảo hiểm CDS cho các CDO rác rưởi mà không giữ bất kỳ đồng vốn dự phòng nào."
+            caption="AIG Financial Products (AIGFP): Chi nhánh tại London của Joe Cassano bán hơn 527 tỷ USD hợp đồng bảo hiểm CDS cho các CDO rác rưởi mà không giữ bất kỳ đồng vốn dự phòng nào."
             containerClassName="my-0"
           />
 
@@ -551,26 +533,26 @@ export function Part2SecuritizationDerivativesDidmca() {
 
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-53.png"
-          alt="Hướng dẫn toàn diện về Collateralized Debt Obligations (CDO)"
-          caption="CDO Mechanics — Phố Wall nhét các lát cắt rủi ro cao nhất vào một chiếc hộp mới, mua bảo hiểm từ AIG rồi bán cho các quỹ hưu trí với giá hạng nhất."
+          alt="Cấu trúc vận hành của Collateralized Debt Obligations (CDO)"
+          caption="CDO Mechanics: Phố Wall nhét các lát cắt rủi ro cao nhất vào một chiếc hộp mới, mua bảo hiểm từ AIG rồi bán cho các quỹ hưu trí với giá hạng nhất."
         />
 
         <ArticleParagraph>
-          Tháng 12/2000, Thượng nghị sĩ <strong>Phil Gramm</strong> đã bí mật nhét <strong>Đạo luật Hiện đại hóa Hợp đồng Tương lai Hàng hóa (CFMA 2000)</strong> dài 262 trang vào dự luật ngân sách liên bang dài 11.000 trang vào lúc nửa đêm.
+          Tháng 12/2000, Thượng nghị sĩ <strong>Phil Gramm</strong> âm thầm cài <strong>Đạo luật Hiện đại hóa Hợp đồng Tương lai Hàng hóa (CFMA 2000)</strong> dài 262 trang vào dự luật ngân sách liên bang dài 11.000 trang vào lúc nửa đêm.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-54.jpg"
             alt="Commodity Futures Modernization Act of 2000 (CFMA)"
-            caption="CFMA 2000 — Đạo luật cấm cả SEC lẫn CFTC giám sát thị trường phái sinh OTC (bao gồm CDS), dập tắt mọi cảnh báo của Chủ tịch CFTC Brooksley Born."
+            caption="CFMA 2000: Đạo luật cấm cả SEC lẫn CFTC giám sát thị trường phái sinh OTC (bao gồm CDS), dập tắt mọi cảnh báo của Chủ tịch CFTC Brooksley Born."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-55.jpg"
             alt="Thượng nghị sĩ Phil Gramm tác giả của GLBA và CFMA"
-            caption="Senator Phil Gramm — Sau khi giúp Phố Wall dỡ bỏ toàn bộ rào chắn pháp lý, Gramm về làm cố vấn cấp cao cho ngân hàng Thụy Sĩ UBS với mức thù lao triệu đô."
+            caption="Senator Phil Gramm: Sau khi giúp Phố Wall dỡ bỏ toàn bộ rào chắn pháp lý, Gramm về làm cố vấn cấp cao cho ngân hàng Thụy Sĩ UBS với mức thù lao triệu đô."
             containerClassName="my-0"
           />
         </div>

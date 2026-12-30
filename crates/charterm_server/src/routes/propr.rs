@@ -18,6 +18,7 @@ use crate::propr::safety::{
     SafetyCheckInput, SafetyConfig, SafetyVerdict, IDEMPOTENCY_TTL_MS,
 };
 use crate::propr::symbol_map::resolve_propr_asset;
+use crate::propr::{account::to_f64, break_even};
 use crate::propr::{
     fetch_propr_asset_trading_meta, fetch_propr_live_mark, fetch_propr_live_spread_bps,
     fetch_propr_snapshot, get_propr_config_status, load_propr_credentials, propr_request,
@@ -174,6 +175,7 @@ pub struct ProprCancelQuery {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProprUpdateTpSlBody {
+    pub auto_break_even: Option<break_even::Basis>,
     pub account_id: String,
     pub symbol: String,
     pub position_id: String,
@@ -1056,6 +1058,7 @@ pub async fn delete_propr_orders(
     if !verify_lan_access_req(&headers, peer.0).authorized {
         return forbidden_response(Some("Huỷ lệnh Propr yêu cầu localhost hoặc LAN PIN."));
     }
+    let _stop_lock = state.propr_stop_lock.lock().await;
     let cancel_all = matches!(q.all.as_deref(), Some("1") | Some("true"));
     if q.account_id.trim().is_empty()
         || (!cancel_all
@@ -1226,6 +1229,7 @@ pub async fn put_propr_orders(
         );
     };
 
+    let _stop_lock = state.propr_stop_lock.lock().await;
     let ref_px = body.mark_price.filter(|p| *p > 0.0).unwrap_or(0.0);
     let is_long = body.position_side == "long";
     if ref_px > 0.0 {
@@ -1287,12 +1291,124 @@ pub async fn put_propr_orders(
     let enc_acc = encode_uri_component(body.account_id.trim());
     let list_path = format!("/accounts/{enc_acc}/orders?limit=100");
     let existing = match propr_request(&state, "GET", &list_path, &creds, None).await {
+        Ok(v) if body.auto_break_even.is_some() && !v["data"].is_array() => {
+            return api_error(StatusCode::BAD_GATEWAY, "BE_ORDERS", "Cannot verify current stops.");
+        }
         Ok(v) => v["data"].as_array().cloned().unwrap_or_default(),
         Err(err) => {
             return map_propr_err(err, "PROPR_TPSL_REJECTED", "Propr TP/SL update rejected");
         }
     };
 
+    let sl = match body.conditional_legs.as_deref() {
+        None => body.sl_price,
+        Some(legs) => {
+            let mut stops = legs.iter().filter(|l| l.kind == "sl");
+            stops
+                .next()
+                .filter(|l| {
+                    l.quantity == body.quantity && l.limit_price.is_none() && stops.next().is_none()
+                })
+                .map(|l| l.trigger_price)
+        }
+    };
+    let watch = if let Some(basis) = body.auto_break_even {
+        let conflict = || {
+            api_error(
+                StatusCode::CONFLICT,
+                "BE_CHANGED",
+                "Position, costs or stop changed. Refresh before confirming break-even.",
+            )
+        };
+        let Some(stop) = sl else { return conflict() };
+        let Ok(positions) = propr_request(
+            &state,
+            "GET",
+            &format!("/accounts/{enc_acc}/positions?limit=100"),
+            &creds,
+            None,
+        )
+        .await
+        else {
+            return conflict();
+        };
+        let Some(position) = positions["data"].as_array().and_then(|rows| {
+            rows.iter().find(|p| {
+                p["positionId"] == body.position_id
+                    && p["status"] == "open"
+                    && p["asset"] == preset.asset
+                    && p["positionSide"] == body.position_side
+                    && p["accountId"] == body.account_id
+            })
+        }) else {
+            return conflict();
+        };
+        let dir = if is_long { 1.0 } else { -1.0 };
+        let mark = to_f64(&position["markPrice"], 0.0);
+        let net = break_even::target(
+            is_long,
+            basis.entry,
+            body.quantity,
+            to_f64(&position["cumulativeTradingFees"], f64::NAN),
+            basis.funding,
+            basis.rate,
+            preset.price_decimals,
+        );
+        if to_f64(&position["entryPrice"], 0.0) != basis.entry
+            || to_f64(&position["quantity"], 0.0).abs() != body.quantity
+            || to_f64(&position["cumulativeFunding"], f64::NAN) != basis.funding
+            || mark <= 0.0
+            || (mark - stop) * dir <= 0.0
+            || net != Some(stop)
+        {
+            return conflict();
+        }
+        let current: Vec<_> = existing
+            .iter()
+            .filter(|o| break_even::active_stop(o, &body.position_id, &preset.asset))
+            .collect();
+        let mut watch = break_even::Watch {
+            account: body.account_id.clone(),
+            position: body.position_id.clone(),
+            asset: preset.asset.clone(),
+            side: body.position_side.clone(),
+            basis,
+            stop,
+        };
+        if watch.basis.watch_only {
+            let [old] = current.as_slice() else {
+                return conflict();
+            };
+            let px = to_f64(&old["triggerPrice"], 0.0);
+            if old["type"] != "stop_market"
+                || old["positionId"] != body.position_id
+                || to_f64(&old["quantity"], 0.0) != body.quantity
+                || px <= 0.0
+                || (px - stop) * dir < 0.0
+            {
+                return conflict();
+            }
+            watch.stop = px;
+            if watch.save(&state, &creds.env).is_err() {
+                return api_error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "BE_STORAGE",
+                    "Cannot save BE tracking",
+                );
+            }
+            *state.propr_cache.lock() = None;
+            return ok_json(json!({"orders": [], "cancelledOrderIds": [], "autoBreakEven": true}));
+        }
+        if current.iter().any(|o| {
+            let px = to_f64(&o["triggerPrice"], 0.0);
+            px <= 0.0 || (stop - px) * dir <= 0.0
+        }) {
+            return conflict();
+        }
+        Some(watch)
+    } else {
+        None
+    };
     let mut cancelled_ids = Vec::new();
     for ord in existing {
         let st = ord["status"].as_str().unwrap_or("").to_ascii_lowercase();
@@ -1365,6 +1481,20 @@ pub async fn put_propr_orders(
     };
 
     *state.propr_cache.lock() = None;
+    let saved = if let Some(watch) = watch {
+        watch.save(&state, &creds.env)
+    } else if body.conditional_legs.is_some() && sl.is_none() {
+        break_even::forget(&state, &creds.env, &body.account_id, &body.position_id)
+    } else {
+        Ok(())
+    };
+    if saved.is_err() {
+        return api_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "BE_STORAGE",
+            "Orders updated. Could not save BE tracking.",
+        );
+    }
     ok_json(json!({
         "cancelledOrderIds": cancelled_ids,
         "orders": created

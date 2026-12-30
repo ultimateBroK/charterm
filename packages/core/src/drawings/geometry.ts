@@ -457,7 +457,7 @@ export function drawingsToPrimitives(
         id: `udraw-${d.id}`,
         price: d.p1,
         title: d.label
-          ? `${d.label} · ${d.p1.toFixed(decimals)}`
+          ? `${d.label} ${d.p1.toFixed(decimals)}`
           : `Line ${d.p1.toFixed(decimals)}`,
         color: resolveDrawingDisplayColor(d.color, d.type, isDark),
         dashed: style !== "solid",
@@ -507,7 +507,7 @@ export function drawingsToPrimitives(
         id: `udraw-${d.id}`,
         price: d.p1,
         title: d.label
-          ? `${d.label} · ${d.p1.toFixed(decimals)}`
+          ? `${d.label} ${d.p1.toFixed(decimals)}`
           : `Cross ${d.p1.toFixed(decimals)}`,
         color,
         dashed: style !== "solid",
@@ -776,7 +776,7 @@ export function filterActiveDragPrimitives(
     const orig = drawings.find((d) => d.id === dragItem.id);
     if (orig?.type === "horizontal") {
       const expectedTitle = orig.label
-        ? `${orig.label} · ${orig.p1.toFixed(decimals)}`
+        ? `${orig.label} ${orig.p1.toFixed(decimals)}`
         : `Line ${orig.p1.toFixed(decimals)}`;
       const expectedColor = resolveDrawingDisplayColor(orig.color, orig.type, isDark);
       for (let i = filteredLevels.length - 1; i >= 0; i--) {

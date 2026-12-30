@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createMemoryStorageAdapter } from "../src/adapters";
-import { createSmcLayerPlugin } from "../../smc/src";
+import { createSessionLayerPlugin } from "../../sessions/src";
 import { getAuroraTheme } from "../src/theme";
 import type { Candle } from "../src/types";
 import { CandleSyncController } from "../src/engine/candle-sync";
@@ -273,7 +273,7 @@ describe("createChart headless Vanilla TS engine", () => {
     }
   });
 
-  it("supports ChartLayerPlugin lifecycle and createSmcLayerPlugin session rendering", () => {
+  it("supports ChartLayerPlugin lifecycle and createSessionLayerPlugin session rendering", () => {
     const { container, cleanup } = createMockDomContainer();
     try {
       const calls: string[] = [];
@@ -282,11 +282,11 @@ describe("createChart headless Vanilla TS engine", () => {
         renderBackground: () => calls.push("bg"),
         renderOverlay: () => calls.push("ov"),
       };
-      const smcPlugin = createSmcLayerPlugin();
+      const sessionPlugin = createSessionLayerPlugin();
       const candles = makeCandles(30);
       const chart = createChart(container, {
         candles,
-        layers: [smcPlugin, customLayer],
+        layers: [sessionPlugin, customLayer],
         overlays: {
           boxes: [
             {

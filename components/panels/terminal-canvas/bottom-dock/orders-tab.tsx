@@ -22,6 +22,7 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
 import { cn } from "@/lib/utils";
 import { DockViewTransition } from "../dock-view-transition";
+import { useDeckStepScroll } from "./use-deck-step-scroll";
 
 function formatOrderKindLabel(rawType: string, isVi: boolean): string {
   const t = String(rawType || "").toLowerCase();
@@ -56,6 +57,7 @@ export interface OrdersTabProps {
   onCancelOrder: (orderId: string) => Promise<void>;
   onSelectSymbol: (symbol: string) => void;
   orderCardClassName: string;
+  disableInnerScroll?: boolean;
 }
 
 export function OrdersTab({
@@ -71,7 +73,18 @@ export function OrdersTab({
   onCancelOrder,
   onSelectSymbol,
   orderCardClassName,
+  disableInnerScroll = false,
 }: OrdersTabProps) {
+  const {
+    scrollRef: deckScrollRef,
+    isMulti: hasMultipleDeckOrders,
+    onKeyDown: handleDeckKeyDown,
+  } = useDeckStepScroll({
+    enabled: viewMode === "deck" && !disableInnerScroll,
+    itemSelector: '[data-slot="order-deck-row"]',
+    itemCount: filteredOpenOrders.length,
+  });
+
   const openOrderColumns = useMemo<ColumnDef<ProprOrder>[]>(
     () => [
       {
@@ -240,15 +253,6 @@ export function OrdersTab({
           100
         : 0;
 
-    const trackFillPct = hasLinkedEntry
-      ? Math.max(0, Math.min(100, linkedProgressPct))
-      : hasDistance
-        ? Math.max(6, Math.min(96, 100 / (1 + Math.abs(diffPct) * 2.2)))
-        : hasPartial && qtyNum > 0
-          ? Math.max(8, Math.min(100, (filledNum / qtyNum) * 100))
-          : 24;
-    const dotPosPct = Math.max(2, Math.min(98, trackFillPct));
-
     const estOutcomeUsd = (() => {
       if (!isTpSlOrder || !matchingPos || matchingPos.openPrice <= 0 || targetPxNum <= 0) {
         return null;
@@ -263,21 +267,55 @@ export function OrdersTab({
       return isStopLoss ? estSlPnl : estTpPnl;
     })();
 
-    const barFillColor = isStopLoss
-      ? hasLinkedEntry && linkedProgressPct <= 0
-        ? "bg-muted-foreground/45"
-        : "bg-bear/80"
-      : isTakeProfit
-        ? "bg-bull/80"
-        : "bg-primary/80";
+    const isProfitLockedSl = Boolean(
+      isStopLoss && estOutcomeUsd !== null && estOutcomeUsd >= 0,
+    );
+    const isExactBeSl = Boolean(
+      isStopLoss && estOutcomeUsd !== null && Math.abs(estOutcomeUsd) < 0.005,
+    );
 
-    const dotColor = isStopLoss
-      ? hasLinkedEntry && linkedProgressPct <= 0
-        ? "bg-muted-foreground"
-        : "bg-bear"
-      : isTakeProfit
+    // Normalize progress bar: 0 = safe/far, 100 = at trigger price
+    const trackFillPct = hasLinkedEntry
+      ? isProfitLockedSl
+        ? Math.max(4, Math.min(96, 100 - Math.min(100, Math.abs(diffPct) * 14)))
+        : Math.max(0, Math.min(100, linkedProgressPct))
+      : hasDistance
+        ? Math.max(6, Math.min(96, 100 / (1 + Math.abs(diffPct) * 2.2)))
+        : hasPartial && qtyNum > 0
+          ? Math.max(8, Math.min(100, (filledNum / qtyNum) * 100))
+          : 24;
+    const dotPosPct = Math.max(2, Math.min(98, trackFillPct));
+
+    const tone: "bull" | "bear" | "neutral" = isProfitLockedSl
+      ? "bull"
+      : isStopLoss
+        ? hasLinkedEntry && linkedProgressPct <= 0
+          ? "neutral"
+          : "bear"
+        : isTakeProfit
+          ? "bull"
+          : "neutral";
+
+    const barFillColor =
+      tone === "bull"
         ? "bg-bull"
-        : "bg-primary";
+        : tone === "bear"
+          ? "bg-bear/85"
+          : "bg-primary/80";
+
+    const dotColor =
+      tone === "bull"
+        ? "bg-bull"
+        : tone === "bear"
+          ? "bg-bear"
+          : "bg-primary";
+
+    const capColor =
+      tone === "bull"
+        ? "bg-bull/80"
+        : tone === "bear"
+          ? "bg-bear/80"
+          : "bg-foreground/55";
 
     const formattedTargetPx =
       targetPxNum > 0
@@ -288,72 +326,357 @@ export function OrdersTab({
             ? "Thị trường"
             : "Market";
 
-    const closedPositionSide =
-      ord.positionSide === "short" || ord.positionSide === "long"
-        ? ord.positionSide
-        : isBuyOrd
-          ? "short"
-          : "long";
+    // Derive closed side from matching live position first to avoid stale venue metadata
+    const closedPositionSide: "short" | "long" = matchingPos
+      ? matchingPos.type.toUpperCase() === "SELL"
+        ? "short"
+        : "long"
+      : isBuyOrd
+        ? "short"
+        : "long";
 
     const kindLabel = formatOrderKindLabel(ord.type, isVi);
     const tifLabel = formatTimeInForceLabel(ord.timeInForce, isVi);
     const createdStr = ord.createdAt
       ? formatToLocalDateTime(ord.createdAt, false, serverOffsetHours)
       : "—";
+    const createdShortMatch = createdStr.match(/^(\d{2}\/\d{2})\/\d{4}\s+(\d{2}:\d{2})/);
+    const createdShort = createdShortMatch
+      ? `${createdShortMatch[1]} ${createdShortMatch[2]}`
+      : createdStr;
+
+    const reduceOnlyLabel = isVi
+      ? closedPositionSide === "short"
+        ? "Chỉ giảm vị thế (Đóng Bán)"
+        : "Chỉ giảm vị thế (Đóng Mua)"
+      : closedPositionSide === "short"
+        ? "Reduce Only (Close Short)"
+        : "Reduce Only (Close Long)";
+
+    const outcomeLabel = isExactBeSl
+      ? isVi
+        ? "Hòa vốn khi cắt lỗ"
+        : "Break-Even at Stop"
+      : isProfitLockedSl
+        ? isVi
+          ? "Lãi khóa tại cắt lỗ (BE+)"
+          : "Locked Profit at Stop"
+        : isStopLoss
+          ? isVi
+            ? "Lỗ dự kiến nếu cắt lỗ"
+            : "Estimated Loss at Stop"
+          : isVi
+            ? "Lãi dự kiến nếu chốt lời"
+            : "Estimated Profit at Target";
+
+    const statusBadgeText = isExactBeSl
+      ? "BE"
+      : isProfitLockedSl
+        ? "BE+"
+        : hasDistance && hasLinkedEntry
+          ? isStopLoss
+            ? linkedProgressPct <= 0
+              ? isVi
+                ? "Vùng an toàn"
+                : "Safe buffer"
+              : `${Math.round(Math.min(100, linkedProgressPct))}% ${isVi ? "tới SL" : "to SL"}`
+            : linkedProgressPct >= 0
+              ? `${Math.round(Math.min(100, linkedProgressPct))}% ${isVi ? "tới TP" : "to Take Profit"}`
+              : isVi
+                ? "Chờ TP"
+                : "Target"
+          : hasPartial
+            ? `${Math.round((filledNum / Math.max(qtyNum, 1e-9)) * 100)}%`
+            : isTriggerType
+              ? isVi
+                ? "Chờ kích hoạt"
+                : "Waiting"
+              : isVi
+                ? "Chờ khớp"
+                : "Pending";
+
+    const distText = hasDistance
+      ? isStopLoss || isTakeProfit
+        ? `${absDiffPrice.toFixed(dec)} ${isVi ? "điểm" : "pts"}`
+        : `${diffPrice >= 0 ? "+" : ""}${diffPrice.toFixed(dec)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`
+      : null;
+
+    const statusBadgeClass =
+      tone === "bull"
+        ? "bg-bull/12 text-bull"
+        : tone === "bear"
+          ? "bg-bear/12 text-bear"
+          : "bg-muted/60 text-muted-foreground";
+
+    const statusDotClass =
+      tone === "bull" ? "bg-bull" : tone === "bear" ? "bg-bear" : "bg-muted-foreground/70";
 
     return (
       <article
         key={`${keyPrefix}-ord-${ord.orderId}`}
         data-slot={keyPrefix === "d" ? "order-deck-row" : undefined}
+        data-layout="two-tier"
         onClick={() => onSelectSymbol(displaySym)}
         className={cn(
-          "group relative shrink-0 overflow-hidden rounded-xl p-2 sm:p-2.5 transition-[background-color,border-color,box-shadow] duration-150 cursor-pointer shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
-          "flex flex-col gap-1.5 xl:grid xl:grid-cols-[minmax(220px,265px)_minmax(300px,1fr)_minmax(245px,285px)] xl:items-stretch xl:gap-2.5",
-          orderCardClassName,
+          "group relative shrink-0 snap-start snap-always overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150 cursor-pointer hover:border-border-strong hover:bg-card",
+          "flex flex-col h-[var(--dock-card-h,auto)]",
         )}
       >
-        {/* Mobile / Tablet Balanced Layout (< xl) — matches Position card height & rhythm */}
-        <div className="xl:hidden min-h-[172px] flex flex-col justify-between gap-2 min-w-0">
-          {/* Row 1: Identity + Hero Outcome/Target */}
-          <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40 dark:border-white/[0.08] min-w-0">
-            <div className="flex flex-col gap-1 min-w-0">
-              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectSymbol(displaySym);
-                  }}
-                  className="font-mono text-sm font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer"
-                >
-                  {displaySym}
-                </button>
-                <DirectionBadge
-                  type={isBuyOrd ? (isVi ? "MUA" : "BUY") : isVi ? "BÁN" : "SELL"}
-                  variant="outline"
-                  size="sm"
-                />
-                <VolumeDisplay
-                  volume={qtyNum}
-                  unit={ord.base}
-                  size="xs"
-                  className="font-semibold text-foreground"
-                />
-                {ord.reduceOnly && (
-                  <Badge variant="outline" size="sm" className="h-4.5 px-1.5 text-micro font-medium">
-                    {isVi ? "Giảm VT" : "Reduce"}
-                  </Badge>
+        {/* Tier 1: Command Header (matches Position card) */}
+        <div
+          data-slot="order-tier-header"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-0.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1 px-2.5 py-1.5 sm:px-4 sm:py-2 border-b border-border/60 min-w-0 shrink-0"
+        >
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectSymbol(displaySym);
+              }}
+              className="min-h-6 sm:min-h-0 h-auto p-0 font-mono text-sm font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer touch-manipulation"
+            >
+              {displaySym}
+            </button>
+            <DirectionBadge
+              type={isBuyOrd ? (isVi ? "MUA" : "BUY") : isVi ? "BÁN" : "SELL"}
+              variant="outline"
+              size="sm"
+            />
+            <VolumeDisplay
+              volume={qtyNum}
+              unit={ord.base}
+              size="xs"
+              className="font-semibold text-foreground"
+            />
+            <span className="text-xs font-medium text-foreground/85 truncate">
+              {kindLabel}
+            </span>
+            {ord.reduceOnly && (
+              <Badge
+                variant="outline"
+                size="sm"
+                className="hidden md:inline-flex h-5 px-1.5 text-micro font-medium text-muted-foreground border-border/70"
+              >
+                {reduceOnlyLabel}
+              </Badge>
+            )}
+          </div>
+
+          <div className="contents sm:ml-auto sm:flex sm:items-center sm:justify-end sm:gap-x-4">
+            <div className="text-right leading-tight">
+              <div className="flex flex-col items-end gap-0.5 sm:flex-row sm:items-baseline sm:justify-end sm:gap-2 font-mono tabular-nums">
+                {estOutcomeUsd !== null ? (
+                  <>
+                    <span
+                      className={cn(
+                        "text-sm sm:text-base font-bold leading-none",
+                        estOutcomeUsd >= 0 ? "text-bull" : "text-bear",
+                      )}
+                    >
+                      {formatEstimatedPnlUsd(estOutcomeUsd)}
+                    </span>
+                    <span className="hidden sm:inline font-sans text-xs text-muted-foreground leading-none">
+                      {outcomeLabel}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-sm sm:text-base font-bold leading-none text-foreground">
+                    {formattedTargetPx}
+                  </span>
                 )}
               </div>
-              <span className="text-micro font-semibold text-foreground/85 leading-none">
-                {kindLabel}
-              </span>
+              <div className="mt-1 font-sans text-micro sm:text-xs text-muted-foreground leading-none">
+                {hasPartial
+                  ? `${isVi ? "Đã khớp" : "Filled"} ${formatProprQuantity(filledNum)}/${formatProprQuantity(qtyNum)} ${ord.base}`
+                  : isTriggerType
+                    ? isVi
+                      ? "Đang chờ kích hoạt"
+                      : "Waiting for trigger"
+                    : isVi
+                      ? "Chờ khớp lệnh Limit"
+                      : "Waiting for Limit fill"}
+              </div>
             </div>
 
-            <div className="flex flex-col items-end gap-0.5 shrink-0 text-right">
-              <span
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+              onClick={(e) => {
+                e.stopPropagation();
+                void onCancelOrder(ord.orderId);
+              }}
+              className="hidden sm:inline-flex h-7 px-2.5 gap-1.5 text-xs font-medium border-border/70 text-muted-foreground hover:not-disabled:border-bear/45 hover:not-disabled:bg-bear/10 hover:not-disabled:text-bear shrink-0"
+            >
+              <Trash2Icon className="size-3.5" />
+              <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Tier 2: Machined Trigger Ruler (left, 8 cols) | Exposure Matrix (right, 4 cols) */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/60">
+          <div className="md:col-span-8 min-w-0 flex items-center px-2.5 py-1.5 sm:px-4 sm:py-2.5">
+            <div className="flex flex-col gap-1 sm:gap-2 min-w-0 w-full select-none">
+              {/* Top Telemetry Row */}
+              <div className="flex flex-wrap items-center justify-between gap-x-2 sm:gap-x-3 gap-y-0.5 text-micro sm:text-xs font-mono tabular-nums leading-none">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <span className="font-sans text-muted-foreground">
+                    {isVi ? "Giá TT" : "Mark"}
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {markPxNum > 0 ? `$${markPxNum.toFixed(dec)}` : "—"}
+                  </span>
+                  <span className="text-muted-foreground/70">→</span>
+                  <span className="font-sans text-muted-foreground">
+                    {isTriggerType ? (isVi ? "Kích hoạt" : "Trigger") : "Limit"}
+                  </span>
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      tone === "bull"
+                        ? "text-bull"
+                        : tone === "bear"
+                          ? "text-bear"
+                          : "text-foreground",
+                    )}
+                  >
+                    {formattedTargetPx}
+                  </span>
+                </span>
+
+                <div className="inline-flex items-center gap-2 shrink-0 ml-auto">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-semibold",
+                      statusBadgeClass,
+                    )}
+                  >
+                    <span
+                      className={cn("size-1.5 rounded-full shrink-0", statusDotClass)}
+                      aria-hidden="true"
+                    />
+                    {statusBadgeText}
+                  </span>
+                  {distText && (
+                    <span className="text-muted-foreground">{distText}</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Machined Ruler Track */}
+              <div className="relative w-full h-3.5 sm:h-5 flex items-center" aria-hidden="true">
+                <div className="relative w-full h-1.5 rounded-full overflow-hidden bg-muted/65 border border-border/55">
+                  <div
+                    className={cn(
+                      "absolute inset-y-0 left-0 transition-[width] duration-300 ease-out",
+                      barFillColor,
+                    )}
+                    style={{ width: `${trackFillPct}%` }}
+                  />
+                </div>
+                <span className="absolute left-0 w-[2px] h-3 rounded-full bg-foreground/50 pointer-events-none" />
+                <span
+                  className={cn("absolute right-0 w-[2px] h-3 rounded-full pointer-events-none", capColor)}
+                />
+                <span
+                  className={cn(
+                    "absolute -translate-x-1/2 size-3 rotate-45 rounded-[2px] border-2 border-card ring-1 ring-foreground/20 pointer-events-none transition-[left] duration-300 ease-out",
+                    dotColor,
+                  )}
+                  style={{ left: `${dotPosPct}%` }}
+                />
+              </div>
+
+              {/* Bottom Anchor Row */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-micro sm:text-xs font-mono tabular-nums leading-none">
+                <span className="inline-flex items-baseline gap-1 min-w-0 text-muted-foreground">
+                  <span className="font-sans">
+                    {isTriggerType
+                      ? isVi
+                        ? "Giá kích hoạt:"
+                        : "Trigger Price:"
+                      : isVi
+                        ? "Giá đặt Limit:"
+                        : "Limit Price:"}
+                  </span>
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      tone === "bull"
+                        ? "text-bull"
+                        : tone === "bear"
+                          ? "text-bear"
+                          : "text-foreground",
+                    )}
+                  >
+                    {formattedTargetPx}
+                  </span>
+                </span>
+                <span
+                  className="hidden sm:inline-flex items-baseline gap-1 min-w-0 ml-auto text-muted-foreground"
+                  title={tifLabel}
+                >
+                  <span className="font-sans">{isVi ? "Hiệu lực:" : "TIF:"}</span>
+                  <span className="font-medium text-foreground/85">{tifLabel}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            data-slot="order-exposure-matrix"
+            className="md:col-span-4 min-w-0 grid grid-cols-2 content-center gap-x-4 md:gap-x-6 gap-y-1 sm:gap-y-2 px-2.5 py-1.5 sm:px-4 sm:py-2.5 text-micro sm:text-xs leading-tight"
+          >
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <div className="font-sans text-muted-foreground truncate">
+                {isVi ? "Giá trị lệnh" : "Order Value"}
+              </div>
+              <div className="font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                {orderValueUsd > 0 ? (
+                  <RollingNumber
+                    value={orderValueUsd}
+                    format={{
+                      style: "currency",
+                      currency: "USD",
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    }}
+                    duration={260}
+                  />
+                ) : (
+                  "—"
+                )}
+              </div>
+            </div>
+
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <div className="font-sans text-muted-foreground truncate">
+                {isVi ? "Hiệu lực" : "Time in Force"}
+              </div>
+              <div
+                className="font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate"
+                title={tifLabel}
+              >
+                {String(ord.timeInForce || "GTC").toUpperCase()}
+              </div>
+            </div>
+
+            <div className="min-w-0 flex flex-col gap-0.5">
+              <div className="font-sans text-muted-foreground truncate">
+                {isTriggerType
+                  ? isVi
+                    ? "Trạng thái SL/TP"
+                    : "Outcome"
+                  : isVi
+                    ? "Đã khớp"
+                    : "Filled"}
+              </div>
+              <div
                 className={cn(
-                  "font-mono text-sm font-bold tabular-nums leading-tight",
+                  "font-mono text-micro sm:text-xs tabular-nums font-semibold truncate",
                   estOutcomeUsd !== null
                     ? estOutcomeUsd >= 0
                       ? "text-bull"
@@ -361,381 +684,42 @@ export function OrdersTab({
                     : "text-foreground",
                 )}
               >
-                {estOutcomeUsd !== null ? formatEstimatedPnlUsd(estOutcomeUsd) : formattedTargetPx}
-              </span>
-              <span className="text-micro font-mono text-muted-foreground leading-none tabular-nums">
                 {estOutcomeUsd !== null
-                  ? isStopLoss
-                    ? isVi ? "Lỗ dự kiến" : "Est. Loss"
-                    : isVi ? "Lãi dự kiến" : "Est. Profit"
-                  : isTriggerType
-                    ? isVi ? "Chờ kích hoạt" : "Waiting trigger"
-                    : isVi ? "Chờ khớp Limit" : "Pending fill"}
-              </span>
-            </div>
-          </div>
-
-          {/* Row 2: Distance Readout + Progress Track */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2 text-micro leading-none min-w-0">
-              <span className="text-muted-foreground font-sans">
-                {hasPartial
-                  ? `${isVi ? "Đã khớp" : "Filled"} ${formatProprQuantity(filledNum)}/${formatProprQuantity(qtyNum)}`
-                  : isTriggerType
-                    ? isVi ? "Tiến độ kích hoạt" : "Trigger distance"
-                    : isVi ? "Khoảng cách Limit" : "Limit distance"}
-              </span>
-              <span className="font-mono font-semibold tabular-nums text-foreground/90 shrink-0">
-                {hasDistance
-                  ? hasLinkedEntry
-                    ? isStopLoss
-                      ? `${absDiffPrice.toFixed(dec)} pts`
-                      : `${linkedProgressPct >= 0 ? `${Math.round(Math.min(100, linkedProgressPct))}% · ` : ""}${absDiffPrice.toFixed(dec)} pts`
-                    : `${diffPrice >= 0 ? "+" : ""}${diffPrice.toFixed(dec)} (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(2)}%)`
-                  : isVi ? "Đang chờ" : "Waiting"}
-              </span>
-            </div>
-
-            <div className="relative w-full h-2.5 flex items-center" aria-hidden="true">
-              <div className="relative w-full h-[5px] rounded-full overflow-hidden border border-border/45 bg-card">
-                <div
-                  className={cn(
-                    "absolute inset-y-0 left-0 rounded-full transition-[width] duration-300",
-                    barFillColor,
-                  )}
-                  style={{ width: `${trackFillPct}%` }}
-                />
+                  ? formatEstimatedPnlUsd(estOutcomeUsd)
+                  : `${formatProprQuantity(filledNum)} / ${formatProprQuantity(qtyNum)}`}
               </div>
-              <span
-                className={cn(
-                  "absolute -translate-x-1/2 size-2.5 rounded-full border-2 border-card",
-                  dotColor,
-                )}
-                style={{ left: `${dotPosPct}%` }}
-              />
             </div>
-          </div>
 
-          {/* Row 3: 2x2 Metrics Grid (matches Position card) */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-micro font-mono tabular-nums leading-tight">
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="font-sans text-muted-foreground">
-                {isTriggerType ? (isVi ? "Kích hoạt" : "Trigger Price") : "Limit Price"}
-              </span>
-              <strong className="text-foreground">{formattedTargetPx}</strong>
+            <div className="min-w-0 flex flex-col gap-0.5" title={createdStr}>
+              <div className="font-sans text-muted-foreground truncate">
+                {isVi ? "Đặt lúc" : "Placed"}
+              </div>
+              <div className="font-mono text-micro sm:text-xs tabular-nums font-semibold text-foreground truncate">
+                {createdShort}
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="font-sans text-muted-foreground">
-                {isVi ? "Giá TT" : "Current Mark"}
-              </span>
-              <strong className="text-foreground">
-                {markPxNum > 0 ? `$${markPxNum.toFixed(dec)}` : "—"}
-              </strong>
-            </div>
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="font-sans text-muted-foreground">
-                {isVi ? "Giá trị lệnh" : "Order Value"}
-              </span>
-              <strong className="text-foreground">
-                {orderValueUsd > 0
-                  ? `$${orderValueUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                  : "—"}
-              </strong>
-            </div>
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <span className="font-sans text-muted-foreground">
-                {isVi ? "Hiệu lực" : "TIF"}
-              </span>
-              <strong className="text-foreground">{ord.timeInForce || "GTC"}</strong>
-            </div>
-          </div>
-
-          {/* Row 4: Timestamp + Balanced Action Button */}
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/40">
-            <span className="text-micro font-mono text-muted-foreground tabular-nums truncate">
-              {createdStr}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={cancellingOrderId === ord.orderId || !proprAccountId}
-              onClick={(e) => {
-                e.stopPropagation();
-                void onCancelOrder(ord.orderId);
-              }}
-              className="h-7 min-w-[116px] px-3 gap-1.5 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0"
-            >
-              <Trash2Icon className="size-3" />
-              <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
-            </Button>
           </div>
         </div>
 
-        {/* Module 1 (Left): Identity + Order Value (Desktop xl+) */}
-        <div className="hidden xl:flex lg:order-1 flex-col justify-between gap-2.5 min-w-0 xl:pr-3.5 xl:border-r xl:border-border/45">
-          <div className="flex flex-col gap-1.5 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectSymbol(displaySym);
-                }}
-                className="font-mono text-heading font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer"
-              >
-                {displaySym}
-              </button>
-              <DirectionBadge
-                type={isBuyOrd ? (isVi ? "MUA" : "BUY") : isVi ? "BÁN" : "SELL"}
-                size="xs"
-              />
-              {ord.reduceOnly && (
-                <Badge variant="outline" size="sm" className="h-5 px-1.5 text-micro font-medium">
-                  {isVi
-                    ? closedPositionSide === "short"
-                      ? "Chỉ giảm vị thế (Đóng Bán)"
-                      : "Chỉ giảm vị thế (Đóng Mua)"
-                    : closedPositionSide === "short"
-                      ? "Reduce Only (Close Short)"
-                      : "Reduce Only (Close Long)"}
-                </Badge>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap text-micro font-mono tabular-nums text-muted-foreground">
-              <span className="font-sans">{isVi ? "Khối lượng:" : "Size:"}</span>
-              <VolumeDisplay
-                volume={qtyNum}
-                unit={ord.base}
-                size="xs"
-                className="font-semibold text-foreground"
-              />
-              {hasPartial && (
-                <span className="font-sans font-medium text-primary">
-                  ({isVi ? "Đã khớp" : "Filled"} {formatProprQuantity(filledNum)})
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border/50 bg-muted/35 px-2.5 py-2 flex items-center justify-between gap-2 text-micro font-mono tabular-nums leading-none">
-            <span className="font-sans text-muted-foreground">
-              {isVi ? "Giá trị lệnh" : "Order Value"}
-            </span>
-            <span className="font-semibold text-foreground">
-              {orderValueUsd > 0 ? (
-                <RollingNumber
-                  value={orderValueUsd}
-                  format={{
-                    style: "currency",
-                    currency: "USD",
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  }}
-                  duration={260}
-                />
-              ) : (
-                "—"
-              )}
-            </span>
-          </div>
-        </div>
-
-        {/* Module 2 (Center): Trigger/Limit vs Live Market Distance Spectrum (Desktop xl+) */}
-        <div className="hidden xl:flex min-w-0 lg:col-span-2 lg:order-3 xl:col-span-1 xl:order-2 rounded-lg border border-border/45 bg-muted/30 px-3.5 py-2.5 flex-col justify-between gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-micro">
-            <span className="font-semibold text-foreground">{kindLabel}</span>
-            <span className="font-mono tabular-nums text-muted-foreground">
-              {hasDistance ? (
-                hasLinkedEntry ? (
-                  isStopLoss ? (
-                    linkedProgressPct <= 0 ? (
-                      <span className="text-muted-foreground">
-                        <span className="font-sans">
-                          {isVi ? "Vùng an toàn · Cách " : "Safe buffer · "}
-                        </span>
-                        <strong className="text-foreground">
-                          {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
-                        </strong>
-                      </span>
-                    ) : (
-                      <span className="text-bear">
-                        <strong className="font-semibold">
-                          {Math.round(Math.min(100, linkedProgressPct))}%
-                        </strong>{" "}
-                        <span className="font-sans">
-                          {isVi ? "tới Cắt lỗ · Còn" : "to Stop Loss ·"}{" "}
-                          {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
-                        </span>
-                      </span>
-                    )
-                  ) : (
-                    <span className={linkedProgressPct >= 0 ? "text-bull" : "text-muted-foreground"}>
-                      {linkedProgressPct >= 0 ? (
-                        <>
-                          <strong className="font-semibold">
-                            {Math.round(Math.min(100, linkedProgressPct))}%
-                          </strong>{" "}
-                          <span className="font-sans">
-                            {isVi ? "tới Chốt lời · Còn" : "to Take Profit ·"}{" "}
-                            {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="font-sans">
-                          {isVi ? "Cách Chốt lời " : "Away from target · "}
-                          <strong className="font-mono text-foreground">
-                            {absDiffPrice.toFixed(dec)} {isVi ? "điểm" : "points"}
-                          </strong>
-                        </span>
-                      )}
-                    </span>
-                  )
-                ) : (
-                  <>
-                    <span className="font-sans">
-                      {isVi ? "Cách giá hiện tại:" : "From current price:"}
-                    </span>{" "}
-                    <strong className="text-foreground">
-                      {diffPrice >= 0 ? "+" : ""}
-                      {diffPrice.toFixed(dec)} {isVi ? "điểm" : "points"} ({diffPct >= 0 ? "+" : ""}
-                      {diffPct.toFixed(2)}%)
-                    </strong>
-                  </>
-                )
-              ) : (
-                <span className="font-sans">
-                  {hasPartial
-                    ? `${isVi ? "Đã khớp" : "Filled"} ${formatProprQuantity(filledNum)} / ${formatProprQuantity(qtyNum)} ${ord.base}`
-                    : isTriggerType
-                      ? isVi
-                        ? "Đang chờ kích hoạt"
-                        : "Waiting for trigger"
-                      : isVi
-                        ? "Chờ khớp lệnh Limit"
-                        : "Waiting for Limit fill"}
-                </span>
-              )}
-            </span>
-          </div>
-
-          <div className="relative w-full h-2.5 flex items-center" aria-hidden="true">
-            <div className="relative w-full h-[5px] rounded-full overflow-hidden border border-border/45 bg-card">
-              <div
-                className={cn(
-                  "absolute inset-y-0 left-0 rounded-full transition-[width] duration-300",
-                  barFillColor,
-                )}
-                style={{ width: `${trackFillPct}%` }}
-              />
-            </div>
-            <span
-              className={cn(
-                "absolute -translate-x-1/2 size-2.5 rounded-full border-2 border-card",
-                dotColor,
-              )}
-              style={{ left: `${dotPosPct}%` }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-micro tabular-nums text-muted-foreground leading-none">
-            <span>
-              <span className="font-sans">
-                {isTriggerType
-                  ? isVi
-                    ? "Giá kích hoạt:"
-                    : "Trigger Price:"
-                  : isVi
-                    ? "Giá đặt Limit:"
-                    : "Limit Price:"}
-              </span>{" "}
-              <strong className="text-foreground">{formattedTargetPx}</strong>
-            </span>
-            {markPxNum > 0 && (
-              <span>
-                <span className="font-sans">{isVi ? "Giá thị trường:" : "Current Mark:"}</span>{" "}
-                <strong className="text-foreground">${markPxNum.toFixed(dec)}</strong>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Module 3 (Right): Estimated Outcome / Target Price + TIF + Cancel Action (Desktop xl+) */}
-        <div className="hidden xl:flex min-w-0 lg:order-2 xl:order-3 flex-col justify-between gap-2.5 xl:pl-3.5 xl:border-l xl:border-border/45">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col gap-0.5 min-w-0">
-              {estOutcomeUsd !== null ? (
-                <>
-                  <span className="text-micro text-muted-foreground leading-none">
-                    {isStopLoss
-                      ? isVi
-                        ? "Lỗ dự kiến nếu cắt lỗ"
-                        : "Estimated Loss at Stop"
-                      : isVi
-                        ? "Lãi dự kiến nếu chốt lời"
-                        : "Estimated Profit at Target"}
-                  </span>
-                  <span
-                    className={cn(
-                      "font-mono text-sm font-bold tabular-nums leading-tight",
-                      estOutcomeUsd >= 0 ? "text-bull" : "text-bear",
-                    )}
-                  >
-                    {formatEstimatedPnlUsd(estOutcomeUsd)}
-                  </span>
-                  <span className="text-micro text-muted-foreground leading-none">
-                    {isVi ? "Đang chờ kích hoạt" : "Waiting for trigger"}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="font-mono text-sm font-bold text-foreground tabular-nums leading-tight">
-                    {formattedTargetPx}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-micro leading-none",
-                      hasPartial ? "text-primary font-medium" : "text-muted-foreground",
-                    )}
-                  >
-                    {hasPartial
-                      ? `${isVi ? "Đã khớp" : "Filled"} ${formatProprQuantity(filledNum)} / ${formatProprQuantity(qtyNum)} ${ord.base}`
-                      : isTriggerType
-                        ? isVi
-                          ? "Đang chờ kích hoạt"
-                          : "Waiting for trigger"
-                        : isVi
-                          ? "Chờ khớp lệnh Limit"
-                          : "Waiting for Limit fill"}
-                  </span>
-                </>
-              )}
-            </div>
-            <span className="font-mono text-micro text-muted-foreground tabular-nums text-right shrink-0">
-              {createdStr}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/45 flex-wrap">
-            <span className="text-micro text-muted-foreground truncate">
-              {tifLabel}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              disabled={cancellingOrderId === ord.orderId || !proprAccountId}
-              onClick={(e) => {
-                e.stopPropagation();
-                void onCancelOrder(ord.orderId);
-              }}
-              className="h-6 px-2 gap-1 text-micro font-semibold border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 hover:not-disabled:border-bear/60 shrink-0 ml-auto"
-            >
-              <Trash2Icon className="size-3" />
-              <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
-            </Button>
-          </div>
+        {/* Mobile Action Footer */}
+        <div className="sm:hidden border-t border-border/60 px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0">
+          <span className="font-mono text-micro text-muted-foreground tabular-nums truncate">
+            {ord.reduceOnly ? reduceOnlyLabel : tifLabel}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            disabled={cancellingOrderId === ord.orderId || !proprAccountId}
+            onClick={(e) => {
+              e.stopPropagation();
+              void onCancelOrder(ord.orderId);
+            }}
+            className="h-7 px-3 gap-1.5 text-micro font-medium border-bear/35 bg-bear/10 text-bear hover:not-disabled:bg-bear/20 shrink-0"
+          >
+            <Trash2Icon className="size-3" />
+            <span>{isVi ? "Hủy lệnh" : "Cancel Order"}</span>
+          </Button>
         </div>
       </article>
     );
@@ -774,14 +758,19 @@ export function OrdersTab({
               </div>
             ) : (
               <div
+                ref={deckScrollRef}
                 role="region"
                 aria-label={isVi ? "Lệnh chờ đang mở" : "Open orders"}
-                tabIndex={0}
+                tabIndex={hasMultipleDeckOrders ? 0 : -1}
+                onKeyDown={handleDeckKeyDown}
                 className={cn(
-                  "flex-1 min-h-0 overscroll-contain scrollbar-thin p-1 sm:p-1.5 overflow-y-auto",
+                  "flex-1 min-h-0 overscroll-contain p-1.5",
+                  hasMultipleDeckOrders && !disableInnerScroll
+                    ? "overflow-y-auto snap-y snap-mandatory scroll-pt-1.5 scrollbar-thin sm:[scrollbar-gutter:stable]"
+                    : "overflow-y-hidden",
                 )}
               >
-                <div data-dock-measure="true" className="flex flex-col gap-1">
+                <div data-dock-measure="true" className="flex flex-col gap-2">
                   {filteredOpenOrders.map((ord) => renderOrderSpectrumCard(ord, "d"))}
                 </div>
               </div>

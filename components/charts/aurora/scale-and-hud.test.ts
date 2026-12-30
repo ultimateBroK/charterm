@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { computeTopHudReservedRects, findHoveredBox, findHoveredSegment, HUDController } from "@auroragl/core";
 import { renderBoxes, renderSegments } from "@auroragl/core";
-import { renderSessionBox } from "@auroragl/smc";
+import { renderSessionBox } from "@auroragl/sessions";
 import { generatePriceTicks, generateTimeTicks, snap, ScaleRenderer } from "@auroragl/core";
 import type { AuroraTheme, BoxOverlay, SubPane, SegmentOverlay, ViewportState } from "@auroragl/core";
 describe("ScaleRenderer & HUDController", () => {
@@ -617,7 +617,7 @@ describe("ScaleRenderer & HUDController", () => {
     };
 
     hud.render(ctx, viewport, mockTheme, times, undefined, 0, [kzWithRange], 474);
-    expect(texts).toContain("NY PM · Δ 62.56 (625.6 pts) · 50% 3556.86");
+    expect(texts).toContain("NY PM, Δ 62.56 (625.6 pts), 50% 3556.86");
     expect(strokeRectCalls).toBe(0);
 
     texts.length = 0;
@@ -626,7 +626,7 @@ describe("ScaleRenderer & HUDController", () => {
       rangeText: undefined,
     };
     hud.render(ctx, viewport, mockTheme, times, undefined, 0, [kzFallback], 474);
-    expect(texts).toContain("NY PM · Δ 62.56 · 50% 3556.86");
+    expect(texts).toContain("NY PM, Δ 62.56, 50% 3556.86");
 
     hud.destroy();
   });
@@ -1198,7 +1198,7 @@ describe("ScaleRenderer & HUDController", () => {
     const logical4X = (4 / 10) * 735;
     hud.setPointerPosition(logical4X, 10, viewport, buf, 10, times);
     hud.render(ctx, viewport, theme, times, buf, 10, [ribbonKz], 474, [compactRay]);
-    expect(texts).toContain("NY AM · Δ 60.00 · 50% 3550.00");
+    expect(texts).toContain("NY AM, Δ 60.00, 50% 3550.00");
 
     // Hover near compact analysis ray at price 3550 (y = 237) -> reveals full price label "PDH 3550.00"
     texts.length = 0;

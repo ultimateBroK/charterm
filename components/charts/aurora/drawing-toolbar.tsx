@@ -1,56 +1,33 @@
 "use client";
 
+import { DrawingFlyout } from "./drawing-flyout";
+import { DrawingPalette } from "./drawing-palette";
+import { DrawingQuickActions } from "./drawing-quick-actions";
+
 import React, { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  AlignHorizontalSpaceAroundIcon,
-  ArrowDownRightIcon,
-  ArrowLeftToLineIcon,
-  ArrowRightToLineIcon,
-  ArrowUpRightIcon,
-  BoxSelectIcon,
-  BrushIcon,
-  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  CopyIcon,
   EyeIcon,
   EyeOffIcon,
-  GitCommitHorizontalIcon,
   LayersIcon,
-  LockIcon,
   MagnetIcon,
-  Maximize2Icon,
-  MinusIcon,
-  MousePointer2Icon,
-  MoveUpRightIcon,
   PenToolIcon,
-  PercentIcon,
   PinIcon,
-  PlusIcon,
   RotateCcwIcon,
   RotateCwIcon,
   RulerIcon,
-  SeparatorVerticalIcon,
-  SlashIcon,
-  SlidersHorizontalIcon,
-  SquareIcon,
-  TagIcon,
   Trash2Icon,
-  TrendingUpIcon,
-  TypeIcon,
-  UnlockIcon,
-  WaypointsIcon,
   XIcon,
 } from "lucide-react";
 import { AlertDialog } from "@/components/panelui/alert-dialog";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { Input } from "@/components/panelui/input";
 import { Toolbar } from "@/components/panelui/toolbar";
 import { cn } from "@/lib/utils";
-import { FROSTED_CHART_HUD_CARD, FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
+import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
 import type { AuroraLocale } from "@auroragl/core";
 import {
   getDrawingColorPresets,
@@ -60,10 +37,17 @@ import {
   type DrawingLineStyle,
   type MagnetMode,
 } from "@auroragl/core";
+import { DrawingPropertiesPopover } from "./drawing-inspector-popovers";
+
 import {
-  DrawingObjectManagerPopover,
-  DrawingPropertiesPopover,
-} from "./drawing-inspector-popovers";
+  TOOL_GROUPS,
+  findGroupByTool,
+  getGroupTools,
+  type DrawingToolDef,
+  type DrawingToolGroup,
+  type DrawingToolGroupId,
+} from "./drawing-tool-groups";
+export type { DrawingToolGroupId } from "./drawing-tool-groups";
 
 export interface AuroraDrawingToolbarProps {
   isOpen: boolean;
@@ -115,286 +99,10 @@ export interface AuroraDrawingToolbarProps {
   locale?: AuroraLocale;
 }
 
-export type DrawingToolGroupId =
-  | "cursor"
-  | "lines"
-  | "zones"
-  | "positions"
-  | "annotation"
-  | "measure";
-
-interface DrawingToolDef {
-  id: ChartDrawingTool;
-  labelVi: string;
-  labelEn: string;
-  shortcut?: string;
-  Icon: React.ComponentType<{ className?: string }>;
-  iconClass?: string;
-}
-
-interface DrawingToolSection {
-  titleVi: string;
-  titleEn: string;
-  tools: DrawingToolDef[];
-}
-
-interface DrawingToolGroup {
-  id: DrawingToolGroupId;
-  groupLabelVi: string;
-  groupLabelEn: string;
-  defaultTool: ChartDrawingTool;
-  sections: DrawingToolSection[];
-}
-
-const TOOL_GROUPS: DrawingToolGroup[] = [
-  {
-    id: "cursor",
-    groupLabelVi: "Con trỏ",
-    groupLabelEn: "Cursor",
-    defaultTool: "cursor",
-    sections: [
-      {
-        titleVi: "ĐIỀU HƯỚNG",
-        titleEn: "NAVIGATION",
-        tools: [
-          {
-            id: "cursor",
-            labelVi: "Con trỏ (Pan / Zoom)",
-            labelEn: "Cursor (Pan / Zoom)",
-            shortcut: "Esc",
-            Icon: MousePointer2Icon,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "lines",
-    groupLabelVi: "Đường kẻ & Kênh giá",
-    groupLabelEn: "Lines & Channels",
-    defaultTool: "trendline",
-    sections: [
-      {
-        titleVi: "ĐƯỜNG KẺ",
-        titleEn: "LINES",
-        tools: [
-          {
-            id: "trendline",
-            labelVi: "Đường xu hướng",
-            labelEn: "Trendline",
-            shortcut: "Alt+T",
-            Icon: TrendingUpIcon,
-          },
-          {
-            id: "ray",
-            labelVi: "Tia xu hướng",
-            labelEn: "Ray",
-            Icon: SlashIcon,
-          },
-          {
-            id: "extended_line",
-            labelVi: "Đường kéo dài",
-            labelEn: "Extended line",
-            Icon: Maximize2Icon,
-          },
-          {
-            id: "arrow",
-            labelVi: "Mũi tên chỉ hướng",
-            labelEn: "Arrow",
-            Icon: MoveUpRightIcon,
-          },
-          {
-            id: "horizontal",
-            labelVi: "Đường ngang",
-            labelEn: "Horizontal line",
-            shortcut: "Alt+L",
-            Icon: MinusIcon,
-            iconClass: "text-warn",
-          },
-          {
-            id: "horizontal_ray",
-            labelVi: "Tia ngang",
-            labelEn: "Horizontal ray",
-            Icon: GitCommitHorizontalIcon,
-            iconClass: "text-warn",
-          },
-          {
-            id: "vertical",
-            labelVi: "Đường dọc",
-            labelEn: "Vertical line",
-            Icon: SeparatorVerticalIcon,
-          },
-          {
-            id: "crossline",
-            labelVi: "Đường chữ thập",
-            labelEn: "Crossline",
-            Icon: PlusIcon,
-          },
-        ],
-      },
-      {
-        titleVi: "KÊNH GIÁ",
-        titleEn: "CHANNELS",
-        tools: [
-          {
-            id: "channel",
-            labelVi: "Kênh giá song song",
-            labelEn: "Parallel channel",
-            shortcut: "Alt+C",
-            Icon: AlignHorizontalSpaceAroundIcon,
-            iconClass: "text-info",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "zones",
-    groupLabelVi: "Fibonacci & Vùng",
-    groupLabelEn: "Fib & Zones",
-    defaultTool: "fib_retracement",
-    sections: [
-      {
-        titleVi: "FIBONACCI",
-        titleEn: "FIBONACCI",
-        tools: [
-          {
-            id: "fib_retracement",
-            labelVi: "Fibonacci Thoái lui",
-            labelEn: "Fib Retracement",
-            shortcut: "Alt+F",
-            Icon: PercentIcon,
-            iconClass: "text-warn",
-          },
-        ],
-      },
-      {
-        titleVi: "VÙNG & HÌNH KHỐI",
-        titleEn: "ZONES & SHAPES",
-        tools: [
-          {
-            id: "fvg_box",
-            labelVi: "Vùng FVG / OB (CE 50%)",
-            labelEn: "FVG / OB Zone (50% CE)",
-            shortcut: "Alt+B",
-            Icon: BoxSelectIcon,
-            iconClass: "text-info",
-          },
-          {
-            id: "rect",
-            labelVi: "Hình chữ nhật",
-            labelEn: "Rectangle",
-            Icon: SquareIcon,
-            iconClass: "text-info",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "positions",
-    groupLabelVi: "Kế hoạch lệnh (R:R)",
-    groupLabelEn: "Positions (R:R)",
-    defaultTool: "position_long",
-    sections: [
-      {
-        titleVi: "KẾ HOẠCH LỆNH (R:R)",
-        titleEn: "PROJECTION & R:R",
-        tools: [
-          {
-            id: "position_long",
-            labelVi: "Kế hoạch Long (R:R)",
-            labelEn: "Long Position (R:R)",
-            Icon: ArrowUpRightIcon,
-            iconClass: "text-bull",
-          },
-          {
-            id: "position_short",
-            labelVi: "Kế hoạch Short (R:R)",
-            labelEn: "Short Position (R:R)",
-            Icon: ArrowDownRightIcon,
-            iconClass: "text-bear",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "annotation",
-    groupLabelVi: "Vẽ tay & Ghi chú",
-    groupLabelEn: "Draw & Annotate",
-    defaultTool: "brush",
-    sections: [
-      {
-        titleVi: "VẼ TỰ DO & ĐƯỜNG SÓNG",
-        titleEn: "FREEHAND & PATH",
-        tools: [
-          {
-            id: "brush",
-            labelVi: "Bút vẽ tự do",
-            labelEn: "Freehand Brush",
-            Icon: BrushIcon,
-            iconClass: "text-warn",
-          },
-          {
-            id: "path",
-            labelVi: "Đường đa điểm / Sóng",
-            labelEn: "Multi-point Path",
-            Icon: WaypointsIcon,
-          },
-        ],
-      },
-      {
-        titleVi: "CHÚ THÍCH",
-        titleEn: "ANNOTATION",
-        tools: [
-          {
-            id: "text",
-            labelVi: "Ghi chú văn bản",
-            labelEn: "Text Note",
-            shortcut: "Alt+N",
-            Icon: TypeIcon,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "measure",
-    groupLabelVi: "Thước đo",
-    groupLabelEn: "Measure",
-    defaultTool: "measure",
-    sections: [
-      {
-        titleVi: "ĐO LƯỜNG",
-        titleEn: "MEASURE",
-        tools: [
-          {
-            id: "measure",
-            labelVi: "Thước đo giá & nến (Shift+Kéo)",
-            labelEn: "Measure price & bars (Shift+Drag)",
-            shortcut: "Shift",
-            Icon: RulerIcon,
-            iconClass: "text-info",
-          },
-        ],
-      },
-    ],
-  },
-];
-
-function getGroupTools(group: DrawingToolGroup): DrawingToolDef[] {
-  return group.sections.flatMap((s) => s.tools);
-}
-
-function findGroupByTool(tool: ChartDrawingTool): DrawingToolGroup | undefined {
-  return TOOL_GROUPS.find((g) => getGroupTools(g).some((t) => t.id === tool));
-}
-
 const STROKE_WIDTH_OPTIONS = [1, 2, 3] as const;
 const LINE_STYLE_OPTIONS: DrawingLineStyle[] = ["solid", "dashed", "dotted"];
 
-export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
+function useDrawingToolbarModel({
   isOpen,
   onToggleOpen,
   activeTool,
@@ -538,8 +246,9 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!openFlyoutGroup) return;
+    if (!openFlyoutGroup && !defaultPaletteOpen && !objectManagerOpen && !propertiesOpen && !quickColorOpen) return;
     const onPointerDown = (e: PointerEvent) => {
+      if (!openFlyoutGroup) return;
       const target = e.target as Node | null;
       if (!target) return;
       if (flyoutRef.current?.contains(target)) return;
@@ -549,6 +258,10 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpenFlyoutGroup(null);
+        setDefaultPaletteOpen(false);
+        setObjectManagerOpen(false);
+        setPropertiesOpen(false);
+        setQuickColorOpen(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -557,7 +270,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [openFlyoutGroup]);
+  }, [openFlyoutGroup, defaultPaletteOpen, objectManagerOpen, propertiesOpen, quickColorOpen]);
 
   useEffect(() => {
     setPortalTarget(
@@ -762,6 +475,45 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
     };
   }, [onSideDrawerOpenChange]);
 
+  return {
+    isOpen, activeFlyoutGroup, flyoutRef, isVi, prefersReducedMotion, isDesktop, flyoutTransition,
+    flyoutTop, setOpenFlyoutGroup, activeTool, setGroupToolSelection, onSelectTool,
+    defaultPaletteOpen, onDefaultColorChange, setDefaultPaletteOpen, defaultColor, colorPresets,
+    isDark, objectManagerOpen, allDrawings, onSelectDrawingFromManager, onUpdateDrawingById,
+    onDeleteDrawingById, selectedDrawingId, resolvedSelectedIds, decimals, setObjectManagerOpen,
+    onReorderDrawing, onExportDrawings, onImportDrawings, hasSelection, primarySelectedDrawing,
+    isMultiSelect, resolvedSelectedDrawings, onUpdateSelectedDrawing, supportsStyle,
+    setQuickColorOpen, quickColorOpen, currentColor, hasUniformColor, cycleStrokeWidth,
+    hasUniformWidth, currentWidth, cycleLineStyle, currentLineStyle, supportsExtendLeft,
+    allExtendLeft, supportsExtendRight, allExtendRight, supportsMidline, allMidline,
+    supportsArrowEnd, allArrowEnd, supportsPropertiesPopover, propertiesOpen, setPropertiesOpen,
+    editingLabel, commitLabel, labelDraft, setLabelDraft, setEditingLabel, onCloneSelected,
+    allLocked, onDeleteSelected, resolveGroupActiveTool, openFlyoutGroup, toggleGroupFlyout,
+    chevronTransition, activeDefaultSwatch, magnetLabel, magnetMode, onCycleMagnet,
+    onToggleStayInDrawingMode, stayInDrawingMode, onToggleHideAllDrawings, hideAllDrawings,
+    canUndo, onUndo, onRedo, canRedo, hasDrawings, setConfirmClearOpen, onToggleOpen,
+    onReorderSelectedDrawings, statusMessage, dockRef, slideTransition, hideFloatingTriggers,
+    drawingCount, portalTarget, confirmClearOpen, onClearDrawings,
+  } as const;
+}
+
+export type DrawingToolbarModel = ReturnType<typeof useDrawingToolbarModel>;
+
+export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar(props: AuroraDrawingToolbarProps) {
+  const model = useDrawingToolbarModel(props);
+  const {
+    activeTool, setOpenFlyoutGroup, onSelectTool, isVi, resolveGroupActiveTool, openFlyoutGroup,
+    toggleGroupFlyout, prefersReducedMotion, chevronTransition, onDefaultColorChange, defaultColor,
+    isDark, activeDefaultSwatch, defaultPaletteOpen, setDefaultPaletteOpen, magnetLabel,
+    magnetMode, onCycleMagnet, onToggleStayInDrawingMode, stayInDrawingMode,
+    onToggleHideAllDrawings, hideAllDrawings, canUndo, onUndo, onRedo, canRedo, hasDrawings,
+    setConfirmClearOpen, allDrawings, objectManagerOpen, setObjectManagerOpen, onToggleOpen,
+    hasSelection, primarySelectedDrawing, propertiesOpen, onUpdateSelectedDrawing,
+    resolvedSelectedDrawings, decimals, isOpen, isMultiSelect, onReorderSelectedDrawings,
+    onReorderDrawing, setPropertiesOpen, statusMessage, dockRef, slideTransition,
+    hideFloatingTriggers, drawingCount, portalTarget, isDesktop, confirmClearOpen, onClearDrawings,
+  } = model;
+
   const renderToolbarItems = (vertical: boolean) => (
     <>
       <Toolbar.Group
@@ -915,8 +667,8 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
       <Toolbar.Button
         label={
           isVi
-            ? `Hút nến OHLC: ${magnetLabel} (Alt+M · giữ Ctrl)`
-            : `OHLC Magnet: ${magnetLabel} (Alt+M · hold Ctrl)`
+            ? `Hút nến OHLC: ${magnetLabel} (Alt+M, giữ Ctrl)`
+            : `OHLC Magnet: ${magnetLabel} (Alt+M, hold Ctrl)`
         }
         aria-pressed={magnetMode !== "off"}
         onClick={onCycleMagnet}
@@ -1045,602 +797,11 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar({
 
   const floatingOverlays = (
     <>
-      {/* Grouped Drawing Tools Flyout Menu (TradingView-style animated sectioned drawer) */}
-      <AnimatePresence initial={false}>
-        {isOpen && activeFlyoutGroup && (
-          <motion.div
-            key={`drawing-flyout-${activeFlyoutGroup.id}`}
-            ref={flyoutRef}
-            data-testid={`drawing-flyout-${activeFlyoutGroup.id}`}
-            role="menu"
-            aria-label={isVi ? activeFlyoutGroup.groupLabelVi : activeFlyoutGroup.groupLabelEn}
-            onPointerDown={(e) => e.stopPropagation()}
-            initial={
-              prefersReducedMotion
-                ? false
-                : isDesktop
-                  ? { opacity: 0, x: -10, scale: 0.96 }
-                  : { opacity: 0, y: 10, scale: 0.96 }
-            }
-            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-            exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : isDesktop
-                  ? { opacity: 0, x: -8, scale: 0.96 }
-                  : { opacity: 0, y: 8, scale: 0.96 }
-            }
-            transition={flyoutTransition}
-            style={
-              isDesktop
-                ? { top: `max(calc(var(--desk-chart-top-inset, 0px) + 6px), ${flyoutTop}px)` }
-                : undefined
-            }
-            className={cn(
-              "pointer-events-auto absolute z-[26] flex w-56 max-h-[min(24rem,calc(100%-var(--desk-chart-top-inset,0px)-1rem))] origin-left flex-col gap-0.5 overflow-y-auto scrollbar-none rounded-2xl p-1.5 text-xs",
-              isDesktop
-                ? "left-[50px]"
-                : "bottom-[76px] left-1/2 -translate-x-1/2 origin-bottom",
-              FROSTED_CHART_HUD_CARD,
-            )}
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-              style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-            />
-            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-border/60 px-2 pb-1 pt-0.5">
-              <span className="truncate text-micro font-semibold text-foreground/90">
-                {isVi ? activeFlyoutGroup.groupLabelVi : activeFlyoutGroup.groupLabelEn}
-              </span>
-              <motion.button
-                type="button"
-                data-testid={`drawing-flyout-close-${activeFlyoutGroup.id}`}
-                aria-label={isVi ? "Đóng nhóm công cụ" : "Close tool group"}
-                title={isVi ? "Đóng (Esc)" : "Close (Esc)"}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.88 }}
-                onClick={() => setOpenFlyoutGroup(null)}
-                className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted/70 hover:text-foreground cursor-pointer focus-visible:outline-none"
-              >
-                <XIcon className="size-3" aria-hidden="true" />
-              </motion.button>
-            </div>
-            {activeFlyoutGroup.sections.map((section, sIdx) => (
-              <div key={section.titleEn} className="relative z-10 flex flex-col gap-0.5">
-                {sIdx > 0 && <div className="my-1 h-px bg-border/60" />}
-                <div className="px-2.5 pt-1 pb-0.5 text-micro font-semibold text-muted-foreground">
-                  {isVi ? section.titleVi : section.titleEn}
-                </div>
-                {section.tools.map((tool) => {
-                  const Icon = tool.Icon;
-                  const label = isVi ? tool.labelVi : tool.labelEn;
-                  const isSelected = activeTool === tool.id;
-                  return (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={isSelected}
-                      data-testid={`drawing-flyout-tool-${tool.id}`}
-                      onClick={() => {
-                        setGroupToolSelection((prev) => ({
-                          ...prev,
-                          [activeFlyoutGroup.id]: tool.id,
-                        }));
-                        onSelectTool(tool.id);
-                        setOpenFlyoutGroup(null);
-                      }}
-                      className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.98] cursor-pointer",
-                        isSelected
-                          ? "bg-primary/14 text-primary font-medium"
-                          : "text-foreground/90 hover:bg-muted/60 hover:text-foreground",
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <Icon
-                          className={cn("size-4 shrink-0", !isSelected && tool.iconClass)}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{label}</span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {tool.shortcut && (
-                          <kbd className="font-mono text-micro text-muted-foreground">
-                            {tool.shortcut}
-                          </kbd>
-                        )}
-                        {isSelected && (
-                          <CheckIcon className="size-3.5 text-primary" aria-hidden="true" />
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <DrawingFlyout model={model} />
 
-      {/* Selected Drawing Floating Quick-Action Bar */}
-      <AnimatePresence initial={false}>
-        {isOpen && defaultPaletteOpen && onDefaultColorChange && (
-          <div
-            key="drawing-default-color-anchor"
-            className={cn(
-              "pointer-events-none absolute z-[26]",
-              isDesktop
-                ? "left-[52px] top-[max(calc(var(--desk-chart-top-inset,0px)+0.5rem),50%)] -translate-y-1/2"
-                : "bottom-[76px] left-1/2 -translate-x-1/2",
-            )}
-          >
-            <motion.div
-              data-testid="drawing-default-color-popover"
-              onPointerDown={(e) => e.stopPropagation()}
-              initial={
-                prefersReducedMotion
-                  ? false
-                  : isDesktop
-                    ? { opacity: 0, x: -8, scale: 0.96 }
-                    : { opacity: 0, y: 8, scale: 0.96 }
-              }
-              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : isDesktop
-                    ? { opacity: 0, x: -6, scale: 0.96 }
-                    : { opacity: 0, y: 6, scale: 0.96 }
-              }
-              transition={flyoutTransition}
-              className={cn(
-                "pointer-events-auto relative flex items-center gap-1.5 rounded-2xl px-2.5 py-1.5 text-micro font-mono",
-                isDesktop ? "origin-left" : "origin-bottom",
-                FROSTED_COCKPIT_ISLAND,
-              )}
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-              />
-              <button
-                type="button"
-                data-testid="drawing-default-color-auto"
-                onClick={() => {
-                  onDefaultColorChange(null);
-                  setDefaultPaletteOpen(false);
-                }}
-                aria-pressed={defaultColor == null}
-                className={cn(
-                  "relative z-10 rounded-md px-1.5 py-0.5 text-micro transition-colors cursor-pointer",
-                  defaultColor == null
-                    ? "bg-foreground text-background font-semibold"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
-                )}
-              >
-                {isVi ? "Tự động" : "Auto"}
-              </button>
-              <div className="relative z-10 h-3.5 w-px bg-border/70" />
-              <div
-                className="relative z-10 flex items-center gap-1"
-                role="group"
-                aria-label={isVi ? "Màu mặc định theo nền biểu đồ" : "Theme-aware default colors"}
-              >
-                {colorPresets.map((preset) => {
-                  const active =
-                    defaultColor != null &&
-                    resolveDrawingDisplayColor(defaultColor, activeTool, isDark).toLowerCase() ===
-                      preset.toLowerCase();
-                  return (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => {
-                        onDefaultColorChange(preset);
-                        setDefaultPaletteOpen(false);
-                      }}
-                      aria-label={preset}
-                      aria-pressed={active}
-                      className={cn(
-                        "size-3.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                        active
-                          ? "border-foreground ring-1 ring-foreground/60 scale-110"
-                          : "border-foreground/25",
-                      )}
-                      style={{ backgroundColor: preset }}
-                    />
-                  );
-                })}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <DrawingPalette model={model} />
 
-      <AnimatePresence initial={false}>
-        {isOpen && objectManagerOpen && allDrawings && onSelectDrawingFromManager && onUpdateDrawingById && onDeleteDrawingById && (
-          <DrawingObjectManagerPopover
-            key="drawing-object-manager"
-            drawings={allDrawings}
-            selectedDrawingId={selectedDrawingId}
-            selectedDrawingIds={resolvedSelectedIds}
-            decimals={decimals}
-            isDark={isDark}
-            isVi={isVi}
-            isDesktop={isDesktop}
-            onClose={() => setObjectManagerOpen(false)}
-            onSelectDrawing={(id, toggle) => {
-              onSelectDrawingFromManager(id, toggle);
-              if (!toggle) setObjectManagerOpen(false);
-            }}
-            onUpdateDrawing={onUpdateDrawingById}
-            onReorderDrawing={onReorderDrawing}
-            onDeleteDrawing={onDeleteDrawingById}
-            onExportDrawings={onExportDrawings}
-            onImportDrawings={onImportDrawings}
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence initial={false}>
-        {hasSelection && (
-          <div
-            key="drawing-quickbar-anchor"
-            onPointerDown={(e) => e.stopPropagation()}
-            className={cn(
-              "pointer-events-none absolute left-[calc((100%-var(--aurora-price-scale-width,64px))/2)] top-[calc(var(--desk-chart-top-inset,0px)+4.5rem)] z-[26] -translate-x-1/2 flex max-w-[calc(100%-var(--aurora-price-scale-width,64px)-16px)] flex-col items-center gap-1.5 transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:left-1/2 sm:top-[calc(var(--desk-chart-top-inset,0px)+0.5rem)] sm:max-w-[calc(100%-1rem)]",
-              isOpen && "sm:left-[calc(50%+26px)] sm:max-w-[calc(100%-4.5rem)]",
-            )}
-          >
-            <motion.div
-              data-slot="aurora-drawing-quickbar"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: -8, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
-              transition={flyoutTransition}
-              className={cn(
-                "pointer-events-auto relative flex max-w-full origin-top flex-nowrap items-center gap-0.5 overflow-x-auto scrollbar-none rounded-xl p-1 text-micro font-mono",
-                FROSTED_COCKPIT_ISLAND,
-              )}
-            >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-            style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-          />
-          <span className={primarySelectedDrawing ? "sr-only" : "px-1.5 text-muted-foreground whitespace-nowrap"}>
-            {isMultiSelect
-              ? (isVi ? `Đã chọn ${resolvedSelectedDrawings.length} hình vẽ` : `${resolvedSelectedDrawings.length} drawings selected`)
-              : (isVi ? "Đã chọn hình vẽ" : "Drawing selected")}
-          </span>
-
-          {isMultiSelect && (
-            <>
-              <span
-                data-testid="drawing-multi-count"
-                className="px-1.5 text-micro font-semibold text-primary whitespace-nowrap tabular-nums"
-              >
-                {isVi ? `${resolvedSelectedDrawings.length} đã chọn` : `${resolvedSelectedDrawings.length} selected`}
-              </span>
-              <div className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
-            </>
-          )}
-
-          {primarySelectedDrawing && onUpdateSelectedDrawing && (
-            <>
-              {supportsStyle && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setQuickColorOpen((v) => !v)}
-                    aria-expanded={quickColorOpen}
-                    aria-label={isVi ? "Đổi màu hình vẽ" : "Change drawing color"}
-                    title={isVi ? "Màu hình vẽ" : "Drawing color"}
-                    className="md:hidden inline-flex size-6 shrink-0 items-center justify-center rounded-lg hover:bg-muted/50 cursor-pointer"
-                  >
-                    <span
-                      className="size-3.5 rounded-full border border-foreground/30"
-                      style={{ backgroundColor: currentColor }}
-                    />
-                  </button>
-
-                  <div className="hidden md:flex shrink-0 items-center gap-1 px-1" role="group" aria-label={isVi ? "Màu hình vẽ" : "Drawing color"}>
-                    {colorPresets.map((preset) => {
-                      const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
-                      return (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => onUpdateSelectedDrawing({ color: preset })}
-                          aria-label={preset}
-                          aria-pressed={active}
-                          className={cn(
-                            "size-3.5 shrink-0 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                            active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-foreground/20",
-                          )}
-                          style={{ backgroundColor: preset }}
-                        />
-                      );
-                    })}
-                  </div>
-
-                  <div className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={cycleStrokeWidth}
-                    title={isVi ? "Độ dày nét" : "Stroke width"}
-                    aria-label={isVi ? "Đổi độ dày nét" : "Cycle stroke width"}
-                    className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-micro tabular-nums text-foreground"
-                  >
-                    {hasUniformWidth ? `${Math.round(currentWidth)}px` : "~px"}
-                  </Button>
-
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={cycleLineStyle}
-                    title={isVi ? `Kiểu nét: ${currentLineStyle}` : `Line style: ${currentLineStyle}`}
-                    aria-label={isVi ? "Đổi kiểu nét" : "Cycle line style"}
-                    className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-micro text-foreground"
-                  >
-                    {currentLineStyle === "solid" ? "—" : currentLineStyle === "dashed" ? "- -" : "···"}
-                  </Button>
-                </>
-              )}
-
-              {supportsExtendLeft && (
-                <Button
-                  type="button"
-                  variant={allExtendLeft ? "secondary" : "ghost"}
-                  size="xs"
-                  onClick={() =>
-                    onUpdateSelectedDrawing({ extendLeft: !allExtendLeft })
-                  }
-                  aria-pressed={allExtendLeft}
-                  title={isVi ? "Kéo dài sang trái" : "Extend left"}
-                  aria-label={isVi ? "Kéo dài sang trái" : "Extend left"}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0"
-                >
-                  <ArrowLeftToLineIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-
-              {supportsExtendRight && (
-                <Button
-                  type="button"
-                  variant={allExtendRight ? "secondary" : "ghost"}
-                  size="xs"
-                  onClick={() =>
-                    onUpdateSelectedDrawing({ extendRight: !allExtendRight })
-                  }
-                  aria-pressed={allExtendRight}
-                  title={isVi ? "Kéo dài sang phải" : "Extend right"}
-                  aria-label={isVi ? "Kéo dài sang phải" : "Extend right"}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0"
-                >
-                  <ArrowRightToLineIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-
-              {supportsMidline && (
-                <Button
-                  type="button"
-                  variant={allMidline ? "secondary" : "ghost"}
-                  size="xs"
-                  onClick={() =>
-                    onUpdateSelectedDrawing({
-                      showMidline: !allMidline,
-                    })
-                  }
-                  aria-pressed={allMidline}
-                  title={isVi ? "Bật/tắt đường trung bình 50%" : "Toggle 50% midline"}
-                  className="h-6 shrink-0 rounded-lg px-1.5 sm:px-2 text-micro whitespace-nowrap"
-                >
-                  {resolvedSelectedDrawings.every((d) => d.type === "fvg_box") ? "CE 50%" : "50%"}
-                </Button>
-              )}
-
-              {supportsArrowEnd && (
-                <Button
-                  type="button"
-                  variant={allArrowEnd ? "secondary" : "ghost"}
-                  size="xs"
-                  onClick={() =>
-                    onUpdateSelectedDrawing({
-                      arrowEnd: !allArrowEnd,
-                    })
-                  }
-                  aria-pressed={allArrowEnd}
-                  title={isVi ? "Đầu mũi tên" : "Arrowhead"}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0 text-micro"
-                >
-                  →
-                </Button>
-              )}
-
-              {supportsPropertiesPopover && (
-                <Button
-                  type="button"
-                  variant={propertiesOpen ? "secondary" : "ghost"}
-                  size="xs"
-                  onClick={() => setPropertiesOpen((v) => !v)}
-                  aria-expanded={propertiesOpen}
-                  title={isMultiSelect ? (isVi ? "Thuộc tính chung" : "Common Properties") : (isVi ? "Thông số & Tọa độ" : "Coordinates & Style")}
-                  aria-label={isMultiSelect ? (isVi ? "Thuộc tính chung" : "Common Properties") : (isVi ? "Thông số & Tọa độ" : "Coordinates & Style")}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0"
-                >
-                  <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-
-              {!isMultiSelect && (
-                editingLabel ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      commitLabel();
-                    }}
-                    className="flex shrink-0 items-center gap-1"
-                  >
-                    <Input
-                      value={labelDraft}
-                      onChange={(e) => setLabelDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key === "Escape") {
-                          setEditingLabel(false);
-                          setLabelDraft(primarySelectedDrawing.label ?? "");
-                        }
-                      }}
-                      placeholder={isVi ? "Nhãn..." : "Label..."}
-                      autoFocus
-                      className="h-6 w-24 rounded-lg px-1.5 py-0 text-micro font-mono"
-                    />
-                    <Button
-                      type="submit"
-                      variant="secondary"
-                      size="xs"
-                      aria-label={isVi ? "Lưu nhãn" : "Save label"}
-                      className="h-6 w-6 shrink-0 rounded-lg p-0"
-                    >
-                      <CheckIcon className="size-3.5" aria-hidden="true" />
-                    </Button>
-                  </form>
-                ) : (
-                  <Button
-                    type="button"
-                    variant={primarySelectedDrawing.label ? "secondary" : "ghost"}
-                    size="xs"
-                    onClick={() => {
-                      setLabelDraft(primarySelectedDrawing.label ?? "");
-                      setEditingLabel(true);
-                    }}
-                    title={isVi ? "Sửa nhãn chữ" : "Edit label"}
-                    aria-label={isVi ? "Sửa nhãn chữ" : "Edit label"}
-                    className="h-6 w-6 shrink-0 rounded-lg p-0"
-                  >
-                    <TagIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                )
-              )}
-
-              <div className="mx-0.5 h-3.5 w-px shrink-0 bg-border/80" />
-
-              {onCloneSelected && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={onCloneSelected}
-                  title={isVi ? "Nhân bản (Ctrl+D)" : "Clone (Ctrl+D)"}
-                  aria-label={isVi ? "Nhân bản hình vẽ (Ctrl+D)" : "Clone drawing (Ctrl+D)"}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0"
-                >
-                  <CopyIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-
-              {isMultiSelect && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => onUpdateSelectedDrawing({ visible: false })}
-                  title={isVi ? "Ẩn các hình đã chọn" : "Hide selected drawings"}
-                  aria-label={isVi ? "Ẩn các hình đã chọn" : "Hide selected drawings"}
-                  className="h-6 w-6 shrink-0 rounded-lg p-0"
-                >
-                  <EyeOffIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-
-              <Button
-                type="button"
-                variant={allLocked ? "secondary" : "ghost"}
-                size="xs"
-                onClick={() =>
-                  onUpdateSelectedDrawing({ locked: !allLocked })
-                }
-                aria-pressed={allLocked}
-                title={allLocked ? (isVi ? "Mở khóa" : "Unlock") : (isVi ? "Khóa vị trí" : "Lock position")}
-                aria-label={allLocked ? (isVi ? "Mở khóa hình vẽ" : "Unlock drawing") : (isVi ? "Khóa hình vẽ" : "Lock drawing")}
-                className={cn("h-6 w-6 shrink-0 rounded-lg p-0", allLocked && "text-warn")}
-              >
-                {allLocked ? (
-                  <LockIcon className="size-3.5" aria-hidden="true" />
-                ) : (
-                  <UnlockIcon className="size-3.5" aria-hidden="true" />
-                )}
-              </Button>
-            </>
-          )}
-
-          <Button
-            type="button"
-            variant="destructive"
-            size="xs"
-            onClick={onDeleteSelected}
-            aria-label={isVi ? "Xóa hình vẽ đã chọn (Delete)" : "Delete selected drawing (Delete)"}
-            title={isVi ? "Xóa hình vẽ đã chọn (Delete / Backspace)" : "Delete selected drawing (Delete / Backspace)"}
-            className="h-6 shrink-0 gap-1 rounded-lg px-1.5 sm:px-2 text-micro"
-          >
-            <Trash2Icon className="size-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{isVi ? "Xóa" : "Delete"}</span>
-          </Button>
-        </motion.div>
-
-        <AnimatePresence initial={false}>
-          {quickColorOpen && primarySelectedDrawing && supportsStyle && onUpdateSelectedDrawing && (
-            <motion.div
-              key="drawing-quick-color-popover"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
-              transition={flyoutTransition}
-              className={cn(
-                "pointer-events-auto relative origin-top overflow-hidden md:hidden flex items-center gap-1.5 rounded-xl px-2.5 py-1.5",
-                FROSTED_COCKPIT_ISLAND,
-              )}
-              role="group"
-              aria-label={isVi ? "Chọn màu hình vẽ" : "Pick drawing color"}
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
-                style={{ backgroundImage: "var(--hud-glass-sheen)" }}
-              />
-              {colorPresets.map((preset) => {
-                const active = hasUniformColor && currentColor.toLowerCase() === preset.toLowerCase();
-                return (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      onUpdateSelectedDrawing({ color: preset });
-                      setQuickColorOpen(false);
-                    }}
-                    aria-label={preset}
-                    aria-pressed={active}
-                    className={cn(
-                      "size-4.5 rounded-full border transition-transform hover:scale-110 cursor-pointer",
-                      active ? "border-foreground ring-1 ring-foreground/60 scale-110" : "border-foreground/20",
-                    )}
-                    style={{ backgroundColor: preset }}
-                  />
-                );
-              })}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </div>
-        )}
-      </AnimatePresence>
+      <DrawingQuickActions model={model} />
 
       <AnimatePresence initial={false}>
         {hasSelection && primarySelectedDrawing && propertiesOpen && onUpdateSelectedDrawing && (

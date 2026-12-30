@@ -86,10 +86,6 @@ const SECTIONS: BlogSectionItem[] = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Verified Data Constants (GFT & TradersYard Q4/2026)                */
-/* ------------------------------------------------------------------ */
-
 const KEY_FACTS: readonly ArticleKeyFactItem[] = [
   {
     value: "$1,16M / $65,2K",
@@ -128,10 +124,10 @@ const COMPARE_25K_ROWS = [
   },
   {
     metric: "Mục tiêu lợi nhuận",
-    gft2Step: "V1: $2.000 (8%) · V2: $1.500 (6%)",
-    gft1Step: "V1: $2.500 (10%)",
-    tyStd: "V1: $1.250 (5%)",
-    tyPrm: "V1: $1.500 (6%)",
+    gft2Step: "Vòng 1: $2.000 (8%), Vòng 2: $1.500 (6%)",
+    gft1Step: "Vòng 1: $2.500 (10%)",
+    tyStd: "Vòng 1: $1.250 (5%)",
+    tyPrm: "Vòng 1: $1.500 (6%)",
   },
   {
     metric: "Lỗ ngày (Daily DD)",
@@ -156,31 +152,31 @@ const COMPARE_25K_ROWS = [
   },
   {
     metric: "Đòn bẩy / Hợp đồng",
-    gft2Step: "Eval FX 1:100, Vàng/Idx 1:20 · Funded giảm 50%",
-    gft1Step: "Eval FX 1:100, Vàng/Idx 1:20 · Funded giảm 50%",
-    tyStd: "Tối đa 1 Mini / 10 Micros ($0 Swap)",
-    tyPrm: "Tối đa 2 Minis / 20 Micros ($0 Swap)",
+    gft2Step: "Eval FX 1:100, Vàng/Chỉ số 1:20; lên Funded giảm còn nửa",
+    gft1Step: "Eval FX 1:100, Vàng/Chỉ số 1:20; lên Funded giảm còn nửa",
+    tyStd: "Tối đa 1 Mini hoặc 10 Micros ($0 Swap)",
+    tyPrm: "Tối đa 2 Minis hoặc 20 Micros ($0 Swap)",
   },
   {
     metric: "Ngày lãi tối thiểu",
-    gft2Step: "3N Eval · 4N (>=0,5%, $125) Funded",
-    gft1Step: "3N Eval · 4N (>=0,5%, $125) Funded",
-    tyStd: "0N Eval · 5N (>=0,3%, $75) Funded",
-    tyPrm: "0N Eval · 0N Funded",
+    gft2Step: "3 ngày Eval; 4 ngày Funded (>=0,5%, $125)",
+    gft1Step: "3 ngày Eval; 4 ngày Funded (>=0,5%, $125)",
+    tyStd: "0 ngày Eval; 5 ngày Funded (>=0,3%, $75)",
+    tyPrm: "Không yêu cầu ở cả Eval lẫn Funded",
   },
   {
     metric: "Consistency",
     gft2Step: "Không có",
     gft1Step: "Không có",
-    tyStd: "< 40% Step 1 · Không có Funded",
-    tyPrm: "< 51% Step 1 · < 40% cộng dồn vĩnh viễn Funded",
+    tyStd: "< 40% ở Step 1; bỏ khi Funded",
+    tyPrm: "< 51% ở Step 1; < 40% cộng dồn vĩnh viễn khi Funded",
   },
   {
     metric: "Chu kỳ & trần rút",
-    gft2Step: "14N · Chia 80% (add-on 100%) · 2 kỳ đầu trần 6% ($1.500)",
-    gft1Step: "14N · Chia 80% (add-on 100%) · 2 kỳ đầu trần 6% ($1.500)",
-    tyStd: "10N · Rút 50% · 100/90% · Trần $930 net",
-    tyPrm: "10N · Rút 50% · 100/90% · Trần $1.830 net",
+    gft2Step: "14 ngày; chia 80% (add-on 100%); 2 kỳ đầu trần 6% ($1.500)",
+    gft1Step: "14 ngày; chia 80% (add-on 100%); 2 kỳ đầu trần 6% ($1.500)",
+    tyStd: "10 ngày; rút 50% bậc 100/90%; trần $930 net",
+    tyPrm: "10 ngày; rút 50% bậc 100/90%; trần $1.830 net",
   },
   {
     metric: "Mở rộng vốn",
@@ -210,7 +206,7 @@ const SIM_INSTRUMENTS: Record<SimInstrumentId, SimInstrumentConfig> = {
   gold: {
     id: "gold",
     label: "Vàng (XAU / MGC)",
-    gftSymbol: "XAUUSD (CFD · 1 lot = $100/giá)",
+    gftSymbol: "XAUUSD (CFD, 1 lot = $100/giá)",
     tySymbol: "MGC Micro Gold ($10/ounce)",
     slDescription: "SL 10 giá (100 pips)",
     gftLotFormula: (risk) => `${(risk / 1000).toFixed(2)} lot`,
@@ -221,7 +217,7 @@ const SIM_INSTRUMENTS: Record<SimInstrumentId, SimInstrumentConfig> = {
   nasdaq: {
     id: "nasdaq",
     label: "Nasdaq 100 (NAS100 / MNQ)",
-    gftSymbol: "NAS100 (CFD · $1/điểm trên 1 lot)",
+    gftSymbol: "NAS100 (CFD, $1/điểm trên 1 lot)",
     tySymbol: "MNQ Micro Nasdaq ($2/điểm)",
     slDescription: "SL 25 điểm",
     gftLotFormula: (risk) => `${(risk / 25).toFixed(1)} lot ($1/pt)`,
@@ -232,13 +228,13 @@ const SIM_INSTRUMENTS: Record<SimInstrumentId, SimInstrumentConfig> = {
   sp500: {
     id: "sp500",
     label: "S&P 500 (US500 / MES)",
-    gftSymbol: "US500 (CFD · $1/điểm trên 1 lot)",
+    gftSymbol: "US500 (CFD, $1/điểm trên 1 lot)",
     tySymbol: "MES Micro S&P 500 ($5/điểm)",
     slDescription: "SL 10 điểm",
     gftLotFormula: (risk) => `${(risk / 10).toFixed(1)} lot ($1/pt)`,
     tyMicroCount: (risk) => Math.max(1, Math.round(risk / 50)),
     tyMicroRiskPerUnit: 50,
-    tyMiniWarning: "Tránh ES Mini: 1 ES với SL 10 điểm lỗ $500, khoảng 1,5 lệnh thua là hết TY Standard.",
+    tyMiniWarning: "Tránh ES Mini: 1 ES với SL 10 điểm đã mất $500, chưa tới hai lệnh thua là cháy TY Standard.",
   },
 };
 
@@ -322,9 +318,9 @@ export function GftVsTradersyard25kArticle() {
       readTime="9 phút đọc"
     >
       <ArticleEpigraph
-        kicker="SO SÁNH QUỸ PROP · TÀI KHOẢN $25.000"
-        quote="Cùng mua tài khoản $25.000, nhưng GFT cấp $2.500 đệm lỗ kèm Goat Guard -$500 và yêu cầu giữ lệnh trên 2 phút; TradersYard chỉ cấp $750 đệm EoD trên CME nhưng bỏ hẳn Daily Drawdown."
-        author="Charterm Research Desk · GFT CFD vs. TradersYard Futures"
+        kicker="SO SÁNH QUỸ PROP, TÀI KHOẢN $25.000"
+        quote="Cùng bỏ tiền mua gói $25.000, nhưng hai quỹ mở ra hai sân chơi khác hẳn. GFT cho đệm lỗ $2.500 kèm Goat Guard -$500 và buộc giữ lệnh trên 2 phút; TradersYard chỉ cấp $750 đệm EoD trên CME nhưng bỏ hẳn Daily Drawdown."
+        author="Charterm Research Desk, GFT CFD vs. TradersYard Futures"
         themeColor="amber"
       />
 
@@ -333,11 +329,11 @@ export function GftVsTradersyard25kArticle() {
       <ArticleSection
         id="tong-quan-hai-quy"
         title="Tổng quan: CFD vs. CME Futures"
-        subtitle="Hai quỹ vận hành trên hai cấu trúc thị trường khác nhau, nên thói quen đặt lệnh cũng phải tách riêng."
+        subtitle="Hai quỹ chạy trên hai cơ chế khớp lệnh khác nhau, nên cách đặt lệnh cũng cần tách riêng."
         icon={ScaleIcon}
       >
         <ArticleParagraph>
-          So sánh Goat Funded Trader (GFT) và TradersYard thực chất là chọn giữa hai cách khớp lệnh và quản trị vốn: CFD đa tài sản với đệm lỗ rộng, hay hợp đồng tương lai CME chi phí thấp.
+          Đặt Goat Funded Trader (GFT) cạnh TradersYard thực ra là cân nhắc giữa hai cách chơi: đánh CFD đa tài sản với đệm lỗ rộng, hay đánh hợp đồng tương lai CME có phí giao dịch thấp.
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
@@ -378,7 +374,7 @@ export function GftVsTradersyard25kArticle() {
         icon={BarChart3Icon}
       >
         <ArticleParagraph>
-          Bảng dưới đây đặt bốn gói $25.000 cạnh nhau. Đừng chỉ nhìn phí vào cửa: con số quyết định cách đánh nằm ở Max DD, Goat Guard và tần suất rút.
+          Bảng dưới đặt bốn gói $25.000 cạnh nhau. Đừng chỉ nhìn giá thi: ba chỗ quyết định cách đánh nằm ở Max DD, Goat Guard và tần suất rút tiền.
         </ArticleParagraph>
 
         <ArticleCard className="p-0 overflow-hidden">
@@ -411,7 +407,7 @@ export function GftVsTradersyard25kArticle() {
         <ArticleImage
           src="/images/blog/so-sanh-gft-goat-funded-trader-va-tradersyard-tai-khoan-25k/so-sanh-von-rui-ro-25k.png"
           alt="So sánh định lượng vốn rủi ro thực tế, mục tiêu vòng 1 và phân bổ payout +$2.000 trên tài khoản $25.000 giữa GFT và TradersYard"
-          caption="GFT 2-Step GOAT có đệm Max DD $2.500 (gấp 3,3 lần TradersYard Standard $750), nhưng thêm Vòng 2 và Goat Guard -$500. Biểu đồ phải đo tiền thực nhận khi lãi +$2.000 trong 1 chu kỳ rút Funded."
+          caption="GFT 2-Step GOAT cấp Max DD $2.500 (gấp 3,3 lần mức $750 của TradersYard Standard), nhưng thêm Vòng 2 và Goat Guard -$500. Biểu đồ bên phải tính số tiền thực nhận khi lãi +$2.000 trong một chu kỳ rút Funded."
         />
       </ArticleSection>
 
@@ -431,7 +427,7 @@ export function GftVsTradersyard25kArticle() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
             <div>
               <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                Mô phỏng sizing · Tài khoản $25.000
+                Mô phỏng sizing, Tài khoản $25.000
               </div>
               <h4 className="font-serif text-lg font-semibold text-foreground mt-1">
                 {inst.label} ({inst.slDescription})
@@ -502,7 +498,7 @@ export function GftVsTradersyard25kArticle() {
                 </div>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed pt-1">
-                Funded giảm nửa đòn bẩy (Vàng/Chỉ số 1:20 về 1:10), xóa lãi lệnh đóng dưới 120 giây và yêu cầu 4 ngày lãi &gt;= $125/ngày (0,5%) mới được rút.
+                Lên Funded, GFT giảm nửa đòn bẩy (Vàng và Chỉ số từ 1:20 về 1:10), xóa lãi lệnh đóng dưới 120 giây và yêu cầu 4 ngày lãi từ $125 trở lên (0,5%) mới mở nút rút.
               </p>
             </div>
 
@@ -554,13 +550,13 @@ export function GftVsTradersyard25kArticle() {
         />
 
         <ArticleParagraph>
-          Với $150 rủi ro/lệnh, GFT 2-Step GOAT ($2.500 Static DD) chịu được 16,7 lệnh thua liên tiếp, còn TradersYard Standard ($750 EoD) chỉ chịu được 5 lệnh. Khi sang TradersYard $25K, bạn cần hạ rủi ro xuống $50–$75/lệnh và chỉ đánh Micro (<code>MGC</code>, <code>MNQ</code>, <code>MES</code>).
+          Cùng đặt $150 rủi ro mỗi lệnh, GFT 2-Step GOAT ($2.500 Static DD) chịu được 16,7 lệnh thua liên tiếp, còn TradersYard Standard ($750 EoD) chỉ chịu nổi 5 lệnh. Sang TradersYard $25K, bạn phải hạ rủi ro xuống $50–$75 một lệnh và chỉ nên đánh Micro (<code>MGC</code>, <code>MNQ</code>, <code>MES</code>).
         </ArticleParagraph>
 
         <ArticleList spacing="tight">
           <li>GFT cắt đòn bẩy xuống một nửa khi lên Funded: Forex từ <code>1:100</code> còn <code>1:50</code>, Vàng và Chỉ số từ <code>1:20</code> còn <code>1:10</code>.</li>
-          <li>Trên TK $25K Funded, đòn bẩy 1:10 tương đương $250.000 sức mua danh nghĩa. Với giá Vàng $2.650–$4.000/oz, trần mở lệnh khoảng 0,6–0,9 lot XAUUSD.</li>
-          <li>TradersYard không giới hạn theo tỷ lệ đòn bẩy kiểu CFD mà khóa cứng số hợp đồng: tối đa 1 Mini / 10 Micros (Standard) hoặc 2 Minis / 20 Micros (Premium).</li>
+          <li>Trên tài khoản $25K Funded, đòn bẩy 1:10 cho sức mua danh nghĩa $250.000. Ở vùng giá Vàng $2.650–$4.000/oz, trần mở lệnh rơi vào khoảng 0,6–0,9 lot XAUUSD.</li>
+          <li>TradersYard không giới hạn bằng tỷ lệ đòn bẩy mà khóa cứng số hợp đồng: tối đa 1 Mini hoặc 10 Micros (Standard), 2 Minis hoặc 20 Micros (Premium).</li>
         </ArticleList>
 
         <ArticleSubheading
@@ -573,7 +569,7 @@ export function GftVsTradersyard25kArticle() {
           title="Cơ chế Goat Guard trên GFT Funded $25K"
           icon={AlertTriangleIcon}
         >
-          GFT theo dõi tổng lỗ thả nổi trên các gói Funded (trừ Instant và Pay Later). Khi tổng âm chạm <strong>2% (-$500)</strong>, lần đầu lệnh có thể bị cắt/cảnh báo và split rớt từ 80% xuống 50%; lần thứ hai tài khoản bị khóa. Nếu mua tùy chọn 1% Floating Loss Limit để giảm phí, ngưỡng hạ còn -$250 và khóa ngay lần đầu. TradersYard bỏ cả Goat Guard lẫn Daily DD, chỉ kiểm tra sàn EoD lúc 17:00 EST.
+          GFT theo dõi tổng lỗ thả nổi trên các gói Funded (trừ gói Instant và Pay Later). Khi tổng âm chạm <strong>2% (-$500)</strong>, lần đầu lệnh có thể bị cắt kèm cảnh báo và tỷ lệ chia rớt từ 80% xuống 50%; lần thứ hai tài khoản bị khóa. Nếu mua tùy chọn 1% Floating Loss Limit để giảm phí thi, ngưỡng hạ còn -$250 và khóa ngay lần đầu. TradersYard không có Goat Guard lẫn Daily DD, quỹ chỉ kiểm tra sàn EoD lúc 17:00 EST.
         </ArticleCallout>
       </ArticleSection>
 
@@ -619,7 +615,7 @@ export function GftVsTradersyard25kArticle() {
         icon={CoinsIcon}
       >
         <ArticleParagraph>
-          Tỷ lệ chia 100% ($300 đầu) rồi 90% của TradersYard nghe cao hơn 80% của GFT, nhưng thực nhận còn chịu cơ chế giữ lại 50% Carry-Forward và trần rút từng kỳ.
+          Tỷ lệ chia 100% ($300 đầu) rồi 90% của TradersYard trông cao hơn mức 80% bên GFT. Tuy nhiên tiền thực nhận về ví còn chịu cơ chế giữ lại 50% Carry-Forward và trần rút từng kỳ.
         </ArticleParagraph>
 
         <GftTradersyard25kPayoutChart />
@@ -627,23 +623,23 @@ export function GftVsTradersyard25kArticle() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
           <ArticleCard variant="amber" className="p-4 sm:p-5 space-y-2.5">
             <div className="font-serif font-semibold text-foreground">
-              GFT $25K (14 ngày · Scaling $2M)
+              GFT $25K (14 ngày, Scaling $2M)
             </div>
             <ArticleList spacing="tight" className="text-xs sm:text-sm">
-              <li>2 kỳ đầu trần 6% ($1.500): lãi $1.500, split 80% thực nhận <strong>$1.200</strong> (hoặc $1.500 với add-on 100%).</li>
-              <li>Từ kỳ 3 bỏ trần 6%, mở đường lên Scaling Plan $2.000.000 (trần lãi ngày $3.000, cần 4 ngày lãi &gt;= $125/kỳ).</li>
-              <li>Sau 42 ngày (3 kỳ × 14N), tổng thực nhận đạt <strong>$3.600</strong>.</li>
+              <li>Hai kỳ đầu có trần 6% ($1.500): lãi $1.500 với chia 80% bạn thực nhận <strong>$1.200</strong> (hoặc $1.500 nếu mua add-on 100%).</li>
+              <li>Từ kỳ 3 quỹ bỏ trần 6%, mở đường lên Scaling Plan $2.000.000 (trần lãi ngày $3.000, yêu cầu 4 ngày lãi &gt;= $125 mỗi kỳ).</li>
+              <li>Sau 42 ngày (3 kỳ × 14 ngày), tổng thực nhận đạt <strong>$3.600</strong>.</li>
             </ArticleList>
           </ArticleCard>
 
           <ArticleCard variant="emerald" className="p-4 sm:p-5 space-y-2.5">
             <div className="font-serif font-semibold text-foreground">
-              TradersYard $25K (10 ngày · Move to Live)
+              TradersYard $25K (10 ngày, Move to Live)
             </div>
             <ArticleList spacing="tight" className="text-xs sm:text-sm">
-              <li>Kỳ 1 rút 50% của $1.500 ($750), thực nhận <strong>$705</strong> (94% trên số rút) và giữ $750 làm đệm.</li>
-              <li>Standard trần $930 net/kỳ (3 kỳ = <strong>$2.565 net</strong> sau 30 ngày). Premium trần $1.830 net/kỳ (3 kỳ = <strong>$2.961 net</strong>).</li>
-              <li>Sau kỳ 3 (ngày 30), tài khoản xét Move to Live (góp tối đa $375 Standard hoặc $500 Premium, sau đó rút ngày không trần 90/10).</li>
+              <li>Kỳ 1 rút 50% của $1.500 ($750), thực nhận <strong>$705</strong> (94% số rút) và để lại $750 làm đệm.</li>
+              <li>Standard trần $930 net mỗi kỳ (3 kỳ = <strong>$2.565 net</strong> sau 30 ngày). Premium trần $1.830 net mỗi kỳ (3 kỳ = <strong>$2.961 net</strong>).</li>
+              <li>Hết kỳ 3 (ngày 30), tài khoản vào diện xét Move to Live (góp tối đa $375 Standard hoặc $500 Premium, sau đó rút ngày không trần 90/10).</li>
             </ArticleList>
           </ArticleCard>
         </div>
@@ -716,12 +712,12 @@ export function GftVsTradersyard25kArticle() {
         </div>
 
         <ArticleQuote
-          quote="GFT $25K mạnh ở đệm lỗ rộng, swing qua tuần và lịch sử chi trả $1,16M/tháng. TradersYard $25K mạnh ở phí $49, không Daily DD và sổ lệnh CME. Chọn lệch thói quen giữ lệnh mới là nguồn rủi ro lớn nhất."
-          context="Charterm Research Desk · GFT vs. TradersYard ($25K)"
+          quote="GFT $25K ăn điểm ở đệm lỗ rộng, cho giữ swing qua tuần và lịch sử trả $1,16M mỗi tháng. TradersYard $25K hấp dẫn nhờ giá thi $49, không có Daily DD và sổ lệnh CME. Chọn ngược với thói quen giữ lệnh mới là chỗ dễ mất tiền nhất."
+          context="Charterm Research Desk, GFT vs. TradersYard ($25K)"
         />
 
         <ArticleParagraph>
-          Tóm lại: chọn <strong>GFT 2-Step GOAT</strong> nếu bạn đánh swing, đánh tin hoặc dùng MT5 + EA (và canh chặt Goat Guard -$500, giữ lệnh trên 120 giây). Chọn <strong>TradersYard $25K Standard</strong> nếu bạn đánh trong ngày trên CME Micros với phí $49, không muốn Daily DD (và tắt VPN/VPS, né giờ tin mạnh).
+          Tóm lại: hãy chọn <strong>GFT 2-Step GOAT</strong> nếu bạn đánh swing, đánh tin hoặc dùng MT5 kèm EA (nhớ canh Goat Guard -$500 và giữ lệnh trên 120 giây). Hãy chọn <strong>TradersYard $25K Standard</strong> nếu bạn đánh trong ngày trên CME Micros với phí $49 và không muốn dính Daily DD (nhớ tắt VPN/VPS và đứng ngoài khi ra tin đỏ).
         </ArticleParagraph>
 
         <ArticleSubheading

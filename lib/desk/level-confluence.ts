@@ -163,7 +163,7 @@ export function mergeConfluentAnalysisRays(
     const visibleTags = tags.slice(0, 2);
     const hasExtraOverflow = tags.length > 2 || (visibleTags.length === 2 && cluster.length > 2);
     const suffixCount = hasExtraOverflow ? ` +${cluster.length - 2}` : "";
-    const tagStr = visibleTags.join(" · ") + suffixCount;
+    const tagStr = visibleTags.join(" / ") + suffixCount;
     const priceStr = formatPriceValue(primary.seg.y1, options.decimals);
 
     const bestProximity = Math.max(...cluster.map((c) => c.seg.proximity ?? 0));

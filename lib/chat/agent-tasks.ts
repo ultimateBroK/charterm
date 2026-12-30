@@ -36,7 +36,6 @@ export type ThreadMessageLike = {
 const TOOL_LABELS: Record<string, { en: string; vi: string }> = {
   [TOOLS.marketAnalyze]: { en: "Price & Technical Analysis", vi: "Phân tích giá & kỹ thuật" },
   [TOOLS.marketPlan]: { en: "PA & S/R Multi-TF Plan", vi: "Kế hoạch PA & S/R đa khung" },
-  market_smc: { en: "Legacy SMC Analysis", vi: "Phân tích SMC (cũ)" },
   [TOOLS.marketCompare]: { en: "Compare & Correlation", vi: "So sánh & Tương quan" },
   [TOOLS.marketScan]: { en: "Multi-Pair Market Scan", vi: "Quét đồng loạt đa cặp" },
   [TOOLS.marketSession]: { en: "Sessions & Killzones", vi: "Phiên giao dịch & Killzones" },
@@ -83,7 +82,7 @@ function formatToolLabel(part: MessagePartLike, locale: Locale): string {
   const symbol = typeof args.symbol === "string" ? args.symbol.trim().toUpperCase() : "";
   const tf = typeof args.timeframe === "string" ? args.timeframe.trim().toUpperCase() : "";
   const suffix = [symbol, tf].filter(Boolean).join(" ");
-  return suffix ? `${base} · ${suffix}` : base;
+  return suffix ? `${base} (${suffix})` : base;
 }
 
 function resolveToolCallOutcome(

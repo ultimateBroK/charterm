@@ -23,21 +23,21 @@ export type IndicatorPreset = IndicatorPresetId | "custom";
 export function renderPresetIcon(preset: IndicatorPreset | string, className = "size-3.5"): React.ReactNode {
   switch (preset) {
     case "pa_sr":
-      return <CrosshairIcon className={cn(className, "text-bull")} />;
+      return <CrosshairIcon className={className} />;
     case "pivot_range":
-      return <WavesIcon className={cn(className, "text-info")} />;
+      return <WavesIcon className={className} />;
     case "smc_core":
-      return <BoxesIcon className={cn(className, "text-primary")} />;
+      return <BoxesIcon className={className} />;
     case "price_structure":
-      return <GitForkIcon className={cn(className, "text-info")} />;
+      return <GitForkIcon className={className} />;
     case "xau_session_edge":
-      return <ClockIcon className={cn(className, "text-warn")} />;
+      return <ClockIcon className={className} />;
     case "orb_fvg":
-      return <TargetIcon className={cn(className, "text-warn")} />;
+      return <TargetIcon className={className} />;
     case "clean":
-      return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
+      return <CircleSlashIcon className={className} />;
     default:
-      return <SlidersHorizontalIcon className={cn(className, "text-primary")} />;
+      return <SlidersHorizontalIcon className={className} />;
   }
 }
 
@@ -88,7 +88,7 @@ export function PresetIconBadge({
       className={cn(
         "flex size-6 items-center justify-center rounded-lg shadow-2xs shrink-0 transition-colors",
         isSelected
-          ? "bg-primary/20 text-primary"
+          ? "bg-muted text-foreground"
           : "bg-background/80 text-muted-foreground group-hover:text-foreground",
         className,
       )}

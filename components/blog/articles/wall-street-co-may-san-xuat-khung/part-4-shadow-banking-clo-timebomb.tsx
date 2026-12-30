@@ -43,9 +43,6 @@ export function Part4ShadowBankingCloTimebomb() {
 
   return (
     <>
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 17: DODD-FRANK & VOLCKER RULE RETAIL                 */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="tro-he-cai-cach-dodd-frank"
         title="Hồi Kết Của Màn Hài Kịch: Đạo Luật Dodd-Frank 2010 &amp; Quy Tắc Volcker Bị Rút Ruột"
@@ -61,21 +58,21 @@ export function Part4ShadowBankingCloTimebomb() {
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-76.jpg"
             alt="Tổng thống Barack Obama và quyết định không truy tố hình sự Phố Wall"
-            caption="Obama &amp; Wall Street — Lời hứa cải cách mạnh mẽ nhanh chóng bị thỏa hiệp khi đội ngũ kinh tế do Timothy Geithner dẫn dắt chủ trương 'chữa trị' thay vì phẫu thuật."
+            caption="Obama &amp; Wall Street: Lời hứa cải cách mạnh mẽ nhanh chóng bị thỏa hiệp khi đội ngũ kinh tế do Timothy Geithner dẫn dắt chủ trương 'chữa trị' thay vì phẫu thuật."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-77.png"
             alt="Tranh biếm họa về các gói cứu trợ ngân hàng của chính phủ Mỹ"
-            caption="Federal Bailouts Cartoon — Dodd-Frank chỉ bắt các ngân hàng lớn viết 'di chúc sống' (living wills) chứ không dám chia nhỏ các đế chế Too Big To Fail."
+            caption="Federal Bailouts Cartoon: Dodd-Frank chỉ bắt các ngân hàng lớn viết 'di chúc sống' (living wills) chứ không dám chia nhỏ các đế chế Too Big To Fail."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-78.jpg"
             alt="Cách Phố Wall đục khoét và vô hiệu hóa đạo luật cải cách tài chính"
-            caption="How Wall Street Killed Financial Reform — Ngành tài chính chi hơn 1.3 tỷ USD trong 2 năm 2009-2010 để cài cắm hàng trăm lỗ hổng miễn trừ, biến Quy tắc Volcker thành tờ giấy lộn."
+            caption="How Wall Street Killed Financial Reform: Ngành tài chính chi hơn 1.3 tỷ USD trong 2 năm 2009-2010 để cài cắm hàng trăm lỗ hổng miễn trừ, biến Quy tắc Volcker thành tờ giấy lộn."
             containerClassName="my-0"
           />
         </div>
@@ -84,7 +81,7 @@ export function Part4ShadowBankingCloTimebomb() {
           <ArticleCard variant="default">
             <div className="text-xs font-bold text-rose-500 font-mono">Quy tắc Volcker bị vô hiệu hóa</div>
             <p className="text-xs text-muted-foreground mt-1">
-              Cấm tự doanh (Proprietary Trading) nhưng cho phép giao dịch &quot;phòng hộ&quot; (Hedging) và &quot;tạo lập thị trường&quot; — cái cớ hoàn hảo để đầu cơ dưới tên mới.
+              Cấm tự doanh (Proprietary Trading) nhưng cho phép giao dịch &quot;phòng hộ&quot; (Hedging) và &quot;tạo lập thị trường&quot;, cái cớ hoàn hảo để đầu cơ dưới tên mới.
             </p>
           </ArticleCard>
           <ArticleCard variant="default">
@@ -102,9 +99,6 @@ export function Part4ShadowBankingCloTimebomb() {
         </div>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 18: SHADOW BANKING & SVB COLLAPSE 2023               */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="shadow-banking-svb-2023"
         title="Con Thú Cũ, Trò Chơi Mới: Rủi Ro Chuyển Nhà Sang Shadow Banking &amp; Vụ Sụp Đổ SVB 2023"
@@ -123,12 +117,9 @@ export function Part4ShadowBankingCloTimebomb() {
         </ArticleCallout>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 19: CLO TIMEBOMB                                     */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="clo-qua-bom-hen-gio"
-        title="CLO (Collateralized Loan Obligations) — Quả Bom Hẹn Giờ Nghìn Tỷ Đôla Thế Kỷ 21"
+        title="CLO (Collateralized Loan Obligations): Quả Bom Hẹn Giờ Nghìn Tỷ Đôla Thế Kỷ 21"
         subtitle="Cấu trúc đóng gói nợ vay doanh nghiệp đòn bẩy cao covenant-lite tái lặp kịch bản CDO năm 2008 ở quy mô 1,4 nghìn tỷ USD."
         icon={BombIcon}
         badge="Đứa em song sinh của CDO 2008"
@@ -141,14 +132,14 @@ export function Part4ShadowBankingCloTimebomb() {
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-79.jpg"
             alt="Cấu trúc sản phẩm Collateralized Loan Obligation (CLO)"
-            caption="The Collateralized Loan Obligation (CLO) — Cỗ máy chứng khoán hóa nợ doanh nghiệp có đòn bẩy cao (Leveraged Loans) được phân tầng thành 6 lớp từ AAA đến Equity."
+            caption="The Collateralized Loan Obligation (CLO): Cỗ máy chứng khoán hóa nợ doanh nghiệp có đòn bẩy cao (Leveraged Loans) được phân tầng thành 6 lớp từ AAA đến Equity."
             containerClassName="my-0"
           />
 
           <ArticleImage
             src="/images/blog/wall-street-co-may-san-xuat-khung/fig-80.jpg"
             alt="Cơ chế hoạt động của Collateralized Debt Obligation và CLO"
-            caption="CDO/CLO Mechanics — Bằng cách chia tách dòng tiền trả nợ, Phố Wall lại một lần nữa tạo ra 70% giá trị gói nợ đạt nhãn an toàn AAA giả tạo."
+            caption="CDO/CLO Mechanics: Bằng cách chia tách dòng tiền trả nợ, Phố Wall lại một lần nữa tạo ra 70% giá trị gói nợ đạt nhãn an toàn AAA giả tạo."
             containerClassName="my-0"
           />
         </div>
@@ -156,14 +147,14 @@ export function Part4ShadowBankingCloTimebomb() {
         <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/[0.05] my-4 space-y-2">
           <div className="font-bold text-xs text-rose-500 uppercase font-mono">Bản Chất Vụ Thâu Tóm Đòn Bẩy (LBO) Của Private Equity:</div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Các quỹ cá mập như <strong>Blackstone, Apollo, KKR, Carlyle</strong> đi mua lại các công ty. Họ chỉ bỏ <strong>20-40% tiền thật</strong>, còn lại <strong>60-80% đi vay ngân hàng</strong>. Điểm mấu chốt: <strong>Họ bắt chính công ty bị mua phải gánh và trả toàn bộ khoản nợ đó!</strong> Sau đó họ vắt kiệt dòng tiền, sa thải nhân sự, làm đẹp sổ sách rồi quăng đống nợ vào CLO bán cho thiên hạ.
+            Các quỹ cá mập như <strong>Blackstone, Apollo, KKR, Carlyle</strong> đi mua lại công ty chỉ bỏ <strong>20-40% tiền thật</strong>, còn <strong>60-80% đi vay ngân hàng</strong>. Phần ác hiểm nằm ở chỗ chính công ty bị mua lại phải gánh toàn bộ khoản nợ đó. Sau thương vụ, họ vắt dòng tiền, cắt nhân sự, làm đẹp sổ sách rồi quăng đống nợ vào CLO bán cho thiên hạ.
           </p>
         </div>
 
         <ArticleImage
           src="/images/blog/wall-street-co-may-san-xuat-khung/fig-81.jpg"
           alt="Bi kịch Toys R Us bị các quỹ Private Equity vắt kiệt dòng tiền đến phá sản"
-          caption="Who Killed Toys 'R' Us? — Hãng đồ chơi biểu tượng của Mỹ bị các quỹ PE mua bằng đòn bẩy nợ, bòn rút sạch dòng tiền trả lãi cho đến khi sụp đổ hoàn toàn năm 2017."
+          caption="Who Killed Toys 'R' Us? Hãng đồ chơi biểu tượng của Mỹ bị các quỹ PE mua bằng đòn bẩy nợ, bòn rút sạch dòng tiền trả lãi cho đến khi sụp đổ hoàn toàn năm 2017."
         />
 
         <div className="my-6">
@@ -213,9 +204,6 @@ export function Part4ShadowBankingCloTimebomb() {
         <WallStreetBubbleEvolutionChart />
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 20: EXPLOSION SCENARIOS & VIETNAM IMPACT             */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="kich-ban-no-clo-viet-nam"
         title="Kịch Bản Quả Bom CLO Phát Nổ &amp; Tác Động Khủng Khiếp Đến Việt Nam"
@@ -228,11 +216,11 @@ export function Part4ShadowBankingCloTimebomb() {
         </ArticleParagraph>
 
         <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/[0.05] space-y-3">
-          <div className="font-bold text-xs text-rose-500 uppercase font-mono">Dự Báo Thiệt Hại Toàn Cầu:</div>
+          <div className="font-bold text-xs text-rose-500 uppercase font-mono">Dự báo thiệt hại toàn cầu</div>
           <ul className="space-y-1.5 text-xs text-muted-foreground pl-4 list-disc">
-            <li><strong>Tài chính trực tiếp:</strong> Xóa sổ 40-50% giá trị thị trường Private Credit (~<strong>1.5 đến 2 nghìn tỷ USD</strong>).</li>
-            <li><strong>Thiệt hại GDP toàn cầu:</strong> Co hẹp <strong>5 đến 10 nghìn tỷ USD</strong> trong vòng 2-3 năm.</li>
-            <li><strong>Thất nghiệp tại Mỹ:</strong> Tăng vọt lên <strong>9-12%</strong> (8 đến 12 triệu người mất việc làm).</li>
+            <li>Thị trường Private Credit có thể mất 40-50% giá trị trực tiếp (~<strong>1.5 đến 2 nghìn tỷ USD</strong>).</li>
+            <li>GDP toàn cầu co hẹp <strong>5 đến 10 nghìn tỷ USD</strong> trong vòng 2-3 năm.</li>
+            <li>Thất nghiệp tại Mỹ tăng vọt lên <strong>9-12%</strong> (8 đến 12 triệu người mất việc).</li>
           </ul>
         </div>
 
@@ -289,9 +277,6 @@ export function Part4ShadowBankingCloTimebomb() {
         </div>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 21: CONCLUSION & 5 REBUTTALS                        */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ket-luan-triet-hoc-5-don-dap-tra"
         title="Bản Cáo Trạng 80 Năm: Vạch Trần 5 Ngón Đòn Ngụy Biện Của Giới Kỹ Trị"
@@ -300,12 +285,12 @@ export function Part4ShadowBankingCloTimebomb() {
         badge="Triết học chính trị & Đòn phản biện"
       >
         <ArticleParagraph>
-          Lòng tham của Wall Street sẽ không dừng lại bất chấp Washington D.C có đổi chủ hay không. Khủng hoảng 2008 không phải là tai nạn — nó là kết quả logic của một dự án kéo dài 80 năm: bắt đầu từ ý tưởng phòng hội thảo của Hayek và Friedman, thử nghiệm đẫm máu ở Chile, và được giới tài phiệt phố Wall thực thi tàn nhẫn.
+          Lòng tham của Wall Street không dừng lại dù Washington D.C đổi chủ. Khủng hoảng 2008 là kết quả tất yếu của một dự án kéo dài 80 năm: khởi nguồn từ phòng hội thảo của Hayek và Friedman, thử nghiệm đẫm máu tại Chile, rồi được giới tài phiệt Phố Wall thực thi tàn nhẫn.
         </ArticleParagraph>
 
         <ArticleQuote
-          quote="Họ cắt giảm chi phí bằng mọi giá để làm đẹp báo cáo tài chính hàng quý và đẩy giá cổ phiếu lên — và chi phí dễ cắt nhất chính là con người. Chúng nó xây dựng một sòng bạc, và khi sòng bạc đó sụp đổ, chúng nó bắt những người chưa bao giờ được bước vào chơi phải trả tiền để dọn dẹp."
-          context="Bocchi981 (r/VietTalk) — Bản chất của 80 năm Chủ nghĩa tư bản tài chính hóa"
+          quote="Họ cắt giảm chi phí bằng mọi giá để làm đẹp báo cáo tài chính hàng quý và đẩy giá cổ phiếu lên, và chi phí dễ cắt nhất chính là con người. Chúng nó xây dựng một sòng bạc, và khi sòng bạc đó sụp đổ, chúng nó bắt những người chưa bao giờ được bước vào chơi phải trả tiền để dọn dẹp."
+          context="Bocchi981 (r/VietTalk): Bản chất của 80 năm Chủ nghĩa tư bản tài chính hóa"
         />
 
         <div className="space-y-4 my-6">
@@ -318,7 +303,7 @@ export function Part4ShadowBankingCloTimebomb() {
             <div className="font-bold text-xs text-rose-500 font-mono">Đòn 1: Gán mác &quot;Thuyết âm mưu&quot; (Ad Hominem)</div>
             <p className="text-xs text-muted-foreground mt-1">
               <em>Kỹ trị nói:</em> &quot;Anh quy kết 80 năm lịch sử thành một âm mưu được dàn xếp.&quot;<br />
-              <strong>Đáp trả:</strong> Đánh tráo giữa <em>Âm mưu (Conspiracy)</em> và <em>Sự hội tụ ý thức hệ (Ideological Convergence)</em>. Một bầy sói không cần họp kín để cùng săn một con nai — chúng hành động theo cùng một bản năng và hệ điều hành tư duy Neoliberalism.
+              Câu đó đánh tráo giữa âm mưu (Conspiracy) và sự hội tụ ý thức hệ (Ideological Convergence). Một bầy sói không cần họp kín để cùng săn một con nai. Chúng hành động theo cùng bản năng và hệ điều hành tư duy Neoliberalism.
             </p>
           </ArticleCard>
 
@@ -326,7 +311,7 @@ export function Part4ShadowBankingCloTimebomb() {
             <div className="font-bold text-xs text-amber-500 font-mono">Đòn 2: &quot;Whataboutism&quot; về Lạm phát đình trệ thập niên 70</div>
             <p className="text-xs text-muted-foreground mt-1">
               <em>Kỹ trị nói:</em> &quot;Anh khen ngợi Glass-Steagall nhưng quên rằng mô hình Keynesian đã thất bại vào những năm 1970.&quot;<br />
-              <strong>Đáp trả:</strong> Việc thừa nhận thuốc độc A có hại không làm cho thuốc độc B bớt độc đi. Khủng hoảng thập niên 70 không thể là cái cớ biện minh cho một hệ thống cướp bóc tài chính hóa tồi tệ hơn.
+              Thừa nhận thuốc độc A có hại không làm thuốc độc B bớt độc đi. Khủng hoảng thập niên 70 không thể bào chữa cho một hệ thống tài chính hóa tồi tệ hơn.
             </p>
           </ArticleCard>
 
@@ -334,7 +319,7 @@ export function Part4ShadowBankingCloTimebomb() {
             <div className="font-bold text-xs text-blue-500 font-mono">Đòn 3: Ngụy biện Lựa chọn Sai lầm (False Dichotomy) về &quot;Đổi mới tài chính&quot;</div>
             <p className="text-xs text-muted-foreground mt-1">
               <em>Kỹ trị nói:</em> &quot;Anh bài xích sự đổi mới tài chính như MBS/CLO, đòi quay về thời kỳ đồ đá.&quot;<br />
-              <strong>Đáp trả:</strong> Chỉ trích một chiếc xe có hệ thống phanh lỗi không có nghĩa là muốn quay lại cưỡi xe ngựa. Chúng ta hoàn toàn có thể xây dựng một hệ thống đổi mới tài chính an toàn, phục vụ nền kinh tế thực.
+              Chỉ trích một chiếc xe phanh lỗi không có nghĩa là muốn quay lại cưỡi xe ngựa. Chúng ta vẫn có thể tạo ra đổi mới tài chính an toàn, phục vụ nền kinh tế thực.
             </p>
           </ArticleCard>
 
@@ -342,7 +327,7 @@ export function Part4ShadowBankingCloTimebomb() {
             <div className="font-bold text-xs text-purple-500 font-mono">Đòn 4: Lấy cây che rừng (Jargon kỹ thuật CLO vs CDO)</div>
             <p className="text-xs text-muted-foreground mt-1">
               <em>Kỹ trị nói:</em> &quot;CLO khác CDO vì tài sản cơ sở là nợ doanh nghiệp có đảm bảo, rủi ro thấp hơn.&quot;<br />
-              <strong>Đáp trả:</strong> Cả hai đều cùng một logic hệ thống: biến nợ rủi ro thành tài sản AAA giả tạo, dựa vào cơ quan xếp hạng có xung đột lợi ích, và chuyển rủi ro sang người đóng thuế. Tranh cãi màu sắc kíp nổ không làm thay đổi sức công phá của quả bom.
+              Cả hai chạy chung một công thức: biến nợ rủi ro thành tài sản AAA giả tạo, dựa vào cơ quan xếp hạng có xung đột lợi ích, rồi đẩy rủi ro sang người đóng thuế. Cãi nhau về màu kíp nổ không làm quả bom bớt nổ to.
             </p>
           </ArticleCard>
 
@@ -350,15 +335,12 @@ export function Part4ShadowBankingCloTimebomb() {
             <div className="font-bold text-xs text-emerald-600 dark:text-emerald-400 font-mono">Đòn 5: Đánh tráo gánh nặng chứng minh (&quot;Giải pháp của anh đâu?&quot;)</div>
             <p className="text-xs text-muted-foreground mt-1">
               <em>Kỹ trị nói:</em> &quot;Anh chỉ trích nhưng không đưa ra được giải pháp chính sách khả thi.&quot;<br />
-              <strong>Đáp trả:</strong> Một người không cần là đầu bếp 5 sao để biết món súp bị khét, không cần là kiến trúc sư để nhận ra tòa nhà sắp sập. Nhiệm vụ của người nghiên cứu là <strong>chẩn đoán chính xác căn bệnh</strong>, còn kê đơn phẫu thuật là trách nhiệm của toàn thể xã hội.
+              Không cần là đầu bếp 5 sao để biết món súp bị khét, chẳng cần là kiến trúc sư để nhận ra tòa nhà sắp sập. Việc của người viết là chẩn đoán đúng bệnh. Kê đơn phẫu thuật là trách nhiệm của cả xã hội.
             </p>
           </ArticleCard>
         </div>
       </ArticleSection>
 
-      {/* ------------------------------------------------------------ */}
-      {/* SECTION 22: REFERENCES & BIBLIOGRAPHY                        */}
-      {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="nguon-tai-lieu-tham-khao"
         title="Danh Mục Tài Liệu Tham Khảo &amp; Nguồn Tư Liệu Lịch Sử"
@@ -373,14 +355,14 @@ export function Part4ShadowBankingCloTimebomb() {
         <div className="grid grid-cols-1 gap-2 text-xs font-mono">
           {[
             { title: "Financial Crisis Inquiry Report (FCIC, 2011)", link: "https://www.govinfo.gov/content/pkg/GPO-FCIC/pdf/GPO-FCIC.pdf" },
-            { title: "Inside Job (2010) — Phim tài liệu của Charles Ferguson đoạt giải Oscar", link: "https://www.imdb.com/title/tt1645089/" },
-            { title: "The Great Recession and Its Aftermath — Federal Reserve History", link: "https://www.federalreservehistory.org/essays/great-recession-and-its-aftermath" },
-            { title: "Banking Act of 1933 (Glass-Steagall) — Federal Reserve History", link: "https://www.federalreservehistory.org/essays/glass-steagall-act" },
-            { title: "Structured finance then and now: a comparison of CDOs and CLOs — BIS (2019)", link: "https://www.bis.org/publ/qtrpdf/r_qt1909w.htm" },
-            { title: "The Credit Rating Crisis — NBER Research Summary", link: "http://nber.org/reporter/2010number1/credit-rating-crisis" },
-            { title: "Commodity Futures Modernization Act (CFMA) — Investopedia", link: "https://www.investopedia.com/terms/c/cfma.asp" },
-            { title: "Troubled Asset Relief Program (TARP) Reports — U.S. Department of the Treasury", link: "https://home.treasury.gov/data/troubled-asset-relief-program" },
-            { title: "Understanding the Subprime Mortgage Crisis — Federal Reserve Bank of St. Louis", link: "https://www.stlouisfed.org/-/media/project/frbstl/stlouisfed/files/pdfs/banking/spa_2007_05.pdf" },
+            { title: "Inside Job (2010): Phim tài liệu của Charles Ferguson đoạt giải Oscar", link: "https://www.imdb.com/title/tt1645089/" },
+            { title: "The Great Recession and Its Aftermath (Federal Reserve History)", link: "https://www.federalreservehistory.org/essays/great-recession-and-its-aftermath" },
+            { title: "Banking Act of 1933 (Glass-Steagall), Federal Reserve History", link: "https://www.federalreservehistory.org/essays/glass-steagall-act" },
+            { title: "Structured finance then and now: a comparison of CDOs and CLOs (BIS, 2019)", link: "https://www.bis.org/publ/qtrpdf/r_qt1909w.htm" },
+            { title: "The Credit Rating Crisis (NBER Research Summary)", link: "http://nber.org/reporter/2010number1/credit-rating-crisis" },
+            { title: "Commodity Futures Modernization Act (CFMA), Investopedia", link: "https://www.investopedia.com/terms/c/cfma.asp" },
+            { title: "Troubled Asset Relief Program (TARP) Reports (U.S. Department of the Treasury)", link: "https://home.treasury.gov/data/troubled-asset-relief-program" },
+            { title: "Understanding the Subprime Mortgage Crisis (Federal Reserve Bank of St. Louis)", link: "https://www.stlouisfed.org/-/media/project/frbstl/stlouisfed/files/pdfs/banking/spa_2007_05.pdf" },
           ].map((ref, idx) => (
             <div
               key={idx}

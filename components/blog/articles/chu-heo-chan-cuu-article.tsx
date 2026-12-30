@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  SparklesIcon,
   BookOpenIcon,
   GlobeIcon,
   FlameIcon,
@@ -54,15 +53,11 @@ import {
 import { ViolenceCostChart } from "../diagrams/charts/violence-cost-chart";
 import { PersonaMatrixChart } from "../diagrams/charts/persona-matrix-chart";
 
-/* ------------------------------------------------------------------ */
-/* Table of Contents Sections                                         */
-/* ------------------------------------------------------------------ */
-
 const SECTIONS: BlogSectionItem[] = [
-  { id: "ngu-ngon-mo-dau", label: "Ngụ ngôn mở đầu & Bản năng", icon: SparklesIcon, cat: "Ngụ ngôn" },
+  { id: "ngu-ngon-mo-dau", label: "Ngụ ngôn mở đầu & Bản năng", icon: CompassIcon, cat: "Ngụ ngôn" },
   { id: "heo-tien-si", label: "Con heo mặc áo Tiến sĩ", icon: BookOpenIcon, cat: "Thẩm quyền" },
   { id: "ho-so-venezuela", label: "Hồ sơ Venezuela & Bẫy học thuật", icon: GlobeIcon, cat: "Case Study" },
-  { id: "sung-va-tien", label: "Thế giới vận hành bằng Súng & Tiền", icon: FlameIcon, cat: "Bản chất" },
+  { id: "sung-va-tien", label: "Thế giới vận hành bằng Súng & Tiền", icon: FlameIcon, cat: "Quyền lực" },
   { id: "khe-uoc-va-bao-luc", label: "Khế ước xã hội & Chi phí bạo lực", icon: ScaleIcon, cat: "Cơ chế" },
   { id: "nguy-bien-tham-quyen", label: "Bệnh 'Đem đít lộn ngược lên đầu'", icon: AlertTriangleIcon, cat: "Ngụy biện" },
   { id: "bay-complexity", label: "Bẫy Complexity & Thần chú học thuật", icon: LayersIcon, cat: "Tâm lý" },
@@ -71,17 +66,13 @@ const SECTIONS: BlogSectionItem[] = [
   { id: "thuoc-giai-doc-khao-sat", label: "Thuốc giải độc & Khảo sát cộng đồng", icon: RadioIcon, cat: "Tương tác" },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Interactive Academic Jargon vs Reality Decoder                     */
-/* ------------------------------------------------------------------ */
-
 const JARGON_DECODERS = [
   {
     jargon: "Sự già dơ về mặt pháp lý / Vùng xám / Bypass rào cản",
     field: "Công pháp Quốc tế (R2P & ICJ)",
     academicText: "Hoa Kỳ khai thác khoảng trống định chế giữa Law of Recognition và Law on Use of Force nhằm tạo ra fait accompli mà không chịu trách nhiệm pháp lý kéo dài.",
     rawReality: "Cường quốc điều chiến đấu cơ, thả lính dù xuống bắt cóc nguyên thủ quốc gia khác và kiểm soát mỏ dầu lớn nhất thế giới. Kẻ mạnh tạo ra luật.",
-    impactColor: "border-blue-500/30 text-blue-400 bg-blue-500/10",
+    impactColor: "border-sky-500/30 text-sky-700 dark:text-sky-400 bg-sky-500/10",
   },
   {
     jargon: "Failed State / Vấn đề Khủng hoảng Nhân đạo",
@@ -106,9 +97,7 @@ const JARGON_DECODERS = [
   },
 ];
 
-/* ------------------------------------------------------------------ */
 /* 3 Personas Spectrum Data                                           */
-/* ------------------------------------------------------------------ */
 
 const PERSONAS = [
   {
@@ -137,18 +126,14 @@ const PERSONAS = [
     id: "predator",
     title: "3. Kẻ Săn mồi Thận trọng (Sói mặc Vest)",
     tag: "Hòa nhập nhưng Không hòa tan",
-    subtitle: "Hành động vì 'TÍNH TOÁN LỢI ÍCH & SINH TỒN'",
+    subtitle: "Hành động vì tính toán lợi ích & sinh tồn",
     Icon: EyeOffIcon,
     color: "amber",
     behavior: "Dừng đèn đỏ vì tính toán: 'Vượt đèn tiết kiệm 30s nhưng rủi ro tai nạn/phạt là quá cao'. Đóng thuế như 'chi phí kinh doanh' trả cho băng mafia lớn nhất để yên ổn làm ăn. Luôn tích lũy Vàng, Tiền mặt, Tri thức thực chiến, Phương án B & C.",
-    fatalFlaw: "Bị đám đông gọi là 'thực dụng' hoặc 'hèn nhát' — nhưng chính là kẻ duy nhất sống sót nguyên vẹn khi biến cố lớn ập đến.",
+    fatalFlaw: "Bị đám đông gọi là 'thực dụng' hoặc 'hèn nhát', nhưng chính là kẻ duy nhất sống sót nguyên vẹn khi biến cố lớn ập đến.",
     quote: "“Con sói khôn ngoan không bao giờ hú hét vô cớ để thợ săn biết vị trí. Nó đi nhẹ, nói khẽ, quan sát kỹ và chỉ nhe răng khi cần thiết.”",
   },
 ];
-
-/* ------------------------------------------------------------------ */
-/* Cui Bono Policy Simulator Data                                     */
-/* ------------------------------------------------------------------ */
 
 const CUI_BONO_CASES = [
   {
@@ -230,27 +215,21 @@ export function ChuHeoChanCuuArticle() {
       topicLabel="Triết học Xã hội & Quyền lực"
       readTime="12 phút đọc"
     >
-        {/* ============================================================ */}
-        {/* HERO BANNER & QUOTE                                          */}
-        {/* ============================================================ */}
         <ArticleEpigraph
           kicker="Ngụ ngôn & Bản năng Sinh tồn"
-          icon={SparklesIcon}
+          icon={CompassIcon}
           themeColor="emerald"
           sourceUrl="https://viettalk.substack.com/p/chu-heo-chan-cuu"
           sourceLabel="Nguồn bài viết: VietTalk Substack"
           quote="“Anh hùng trong mắt cừu, quái thai trong mắt đời. Sự ngu dốt nhiệt tình của kẻ có học còn phá hoại khủng khiếp hơn sự tàn độc của kẻ lưu manh.”"
-          author="Tác giả: Bocchi981 • r/VietTalk"
+          author="Tác giả: Bocchi981 (r/VietTalk)"
           date="Xuất bản: 16 Tháng 8, 2026"
         />
 
-        {/* ============================================================ */}
-        {/* SECTION 1: NGỤ NGÔN MỞ ĐẦU                                    */}
-        {/* ============================================================ */}
         <ArticleSection
           id="ngu-ngon-mo-dau"
           badge="Phần 1: Khởi nguồn"
-          icon={SparklesIcon}
+          icon={CompassIcon}
           title="Một con heo có thể chăn cừu được không?"
           subtitle="Chuyện ngụ ngôn về những sinh vật không bao giờ tự quyết định số phận"
           themeColor="emerald"
@@ -265,14 +244,11 @@ export function ChuHeoChanCuuArticle() {
             </ArticleParagraph>
 
             <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Ảo ảnh về kẻ chăn dắt">
-              Vậy nếu bất chợt, chú heo chăn cừu này biến thành con sói hung ác, giết hết con này đến con khác thì cả lũ chết gần hết rồi mới biết: Vì chúng <strong>mù quáng tin ở kẻ chăn dắt</strong> chứ không còn tin ở <strong>bản năng sinh tồn</strong> của mình — thứ vốn dĩ dẫn chúng đến những đồng cỏ xanh và nguồn nước mát.
+              Vậy nếu bất chợt, chú heo chăn cừu này biến thành con sói hung ác, giết hết con này đến con khác thì cả lũ chết gần hết rồi mới biết: Vì chúng <strong>mù quáng tin ở kẻ chăn dắt</strong> chứ không còn tin ở <strong>bản năng sinh tồn</strong> của mình, thứ vốn dĩ dẫn chúng đến những đồng cỏ xanh và nguồn nước mát.
             </ArticleCallout>
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 2: CON HEO MẶC ÁO TIẾN SĨ                            */}
-        {/* ============================================================ */}
         <ArticleSection
           id="heo-tien-si"
           badge="Phần 2: Thẩm quyền"
@@ -287,9 +263,9 @@ export function ChuHeoChanCuuArticle() {
             </ArticleParagraph>
 
             <ArticleCard variant="emerald" className="space-y-3">
-              <div className="text-base font-bold text-emerald-500">Câu trả lời ngắn gọn: CÓ. Thậm chí là &quot;CÓ MỘT CÁCH CUỒNG TÍN&quot;.</div>
+              <div className="text-base font-bold text-emerald-500">Câu trả lời ngắn gọn: có. Thậm chí là cuồng tín.</div>
               <ArticleParagraph>
-                Một con heo khi được khoác lên cái bằng Tiến sĩ Havard, Oxford hay Toronto thì trong mắt bầy cừu nó không còn là một con heo nữa. &quot;Con heo có bằng cấp&quot; này còn nguy hiểm hơn sự sợ hãi trước con sói.
+                Một con heo khi được khoác lên cái bằng Tiến sĩ Harvard, Oxford hay Toronto thì trong mắt bầy cừu nó không còn là một con heo nữa. Con heo có bằng cấp này còn nguy hiểm hơn cả nỗi sợ trước con sói.
               </ArticleParagraph>
               <ArticleParagraph>
                 Con heo bình thường chỉ biết kêu &quot;éc éc&quot; đòi cám. Nhưng con heo Tiến sĩ biết dùng những thuật ngữ như: <em>&quot;Lạm phát cấu trúc&quot;</em>, <em>&quot;Địa chính trị phi đối xứng&quot;</em>, <em>&quot;Hegemony&quot;</em>, <em>&quot;Paradigm shift&quot;</em>...
@@ -298,9 +274,7 @@ export function ChuHeoChanCuuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 3: HỒ SƠ VENEZUELA & BẪY HỌC THUẬT                   */}
-        {/* ============================================================ */}
         <ArticleSection
           id="ho-so-venezuela"
           badge="Phần 3: Case Study Thực tế"
@@ -314,13 +288,12 @@ export function ChuHeoChanCuuArticle() {
               Khi giải thích về khủng hoảng Venezuela, bài vở khuôn mẫu của đám heo Tiến sĩ sẽ diễn ra như thế này:
             </ArticleParagraph>
 
-            {/* Academic Paper Quote Box */}
-            <div className="rounded-2xl border border-blue-500/30 bg-blue-950/20 p-4 sm:p-5 space-y-2.5 relative overflow-hidden">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+            <div className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 sm:p-5 space-y-2.5 relative overflow-hidden">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400 flex items-center gap-1.5">
                 <FileTextIcon className="size-3.5" /> Mẫu bài phân tích Công pháp Quốc tế tiêu chuẩn
               </div>
               <h3 className="text-sm sm:text-base font-bold text-foreground">
-                Hồ sơ Venezuela: Giữa lằn ranh Can thiệp Nhân đạo (Humanitarian Intervention) và Vi phạm Chủ quyền — Một tiếp cận từ lý thuyết R2P
+                Hồ sơ Venezuela: Giữa lằn ranh Can thiệp Nhân đạo (Humanitarian Intervention) và Vi phạm Chủ quyền (Một tiếp cận từ lý thuyết R2P)
               </h3>
               <ArticleQuote
                 quote="“Chào mừng quý khán thính giả quay trở lại. Hôm nay chúng ta sẽ không bàn về cảm xúc hay những tranh cãi chính trị thông thường, mà sẽ cùng nhau ‘tập thể dục cho não bộ’ để nhìn nhận sự kiện tại Venezuela dưới góc độ khoa học chính trị và công pháp quốc tế... Liệu hành động của Hoa Kỳ có cấu thành hành vi xâm lược (Act of Aggression) theo Nghị quyết 3314 của ĐHĐ LHQ? Hay đây là sự va chạm giữa ‘The Law of Recognition’ và ‘The Law on the Use of Force’? Việc áp dụng R2P mà không có sự ủy quyền của Hội đồng Bảo an sẽ tạo ra tiền lệ nguy hiểm cho trật tự Westphalia...”"
@@ -336,7 +309,7 @@ export function ChuHeoChanCuuArticle() {
             />
 
             <ArticleParagraph>
-              Thay vì nói về việc Maduro khiến dân bới rác kiếm ăn vì siêu lạm phát biến đồng tiền quốc gia thành giấy vụn, hay việc Mỹ nhảy vào kiểm soát mỏ dầu lớn nhất thế giới, thì nó mời gọi mày “tập thể dục cho não” — biến nỗi đau của hàng triệu người Venezuela đang vật lộn sinh tồn suốt 17 năm thành một <strong>case study lạnh lùng trên giấy</strong> cho đám sinh viên ngồi ngáp trên giảng đường.
+              Thay vì nói về việc Maduro khiến dân bới rác kiếm ăn vì siêu lạm phát biến đồng tiền quốc gia thành giấy vụn, hay việc Mỹ nhảy vào kiểm soát mỏ dầu lớn nhất thế giới, thì nó mời gọi mày “tập thể dục cho não”, biến nỗi đau của hàng triệu người Venezuela đang vật lộn sinh tồn suốt 17 năm thành một <strong>case study lạnh lùng trên giấy</strong> cho đám sinh viên ngồi ngáp trên giảng đường.
             </ArticleParagraph>
 
             {/* Interactive Jargon Decoder Widget */}
@@ -345,7 +318,7 @@ export function ChuHeoChanCuuArticle() {
                 <div className="text-sm font-bold text-emerald-500 flex items-center gap-1.5">
                   <SlidersIcon className="size-4" /> Bảng đối chiếu: Ngôn từ Hàn lâm vs. Thực tế Trần trụi
                 </div>
-                <span className="text-xs text-muted-foreground">Nhấn để xem bóc trần bản chất</span>
+                <span className="text-xs text-muted-foreground">Nhấn để bóc trần</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -362,7 +335,7 @@ export function ChuHeoChanCuuArticle() {
                     )}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <Badge variant="outline" className={cn("text-[10px] font-mono", item.impactColor)}>
+                      <Badge variant="outline" className={cn("text-micro font-mono", item.impactColor)}>
                         {item.field}
                       </Badge>
                       {selectedJargon === idx && <CheckIcon className="size-3.5 text-emerald-400" />}
@@ -404,19 +377,16 @@ export function ChuHeoChanCuuArticle() {
             <ArticleImage
               src="/images/blog/chu-heo-chan-cuu/fig-02.jpg"
               alt="Two Scales Justice Dozens Workers Have Stock Illustration - Cán cân công lý"
-              caption="Hình ảnh minh họa: Cán cân công lý và mâu thuẫn giai cấp — Luật pháp không viết ra cho người yếu thế."
+              caption="Hình ảnh minh họa: Cán cân công lý và mâu thuẫn giai cấp. Luật pháp không viết ra cho người yếu thế."
             />
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 4: THẾ GIỚI VẬN HÀNH BẰNG SÚNG & TIỀN                */}
-        {/* ============================================================ */}
         <ArticleSection
           id="sung-va-tien"
-          badge="Phần 4: Bản chất Quyền lực"
+          badge="Phần 4: Quyền lực Thật"
           icon={FlameIcon}
-          title="Thế giới vận hành bằng Súng & Tiền — Không phải Mực in"
+          title="Thế giới vận hành bằng Súng & Tiền, không phải Mực in"
           subtitle="Sức sát thương thực tế và sự vô dụng của cuốn sách luật khi đối mặt với bạo lực"
           themeColor="emerald"
         >
@@ -426,7 +396,7 @@ export function ChuHeoChanCuuArticle() {
             </ArticleParagraph>
 
             <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Sợ mất cái vẻ 'Trung lập Học thuật'">
-              Tại sao đám trí thức không bao giờ dám nói thẳng vào bản chất: <strong>THẾ GIỚI NÀY VẬN HÀNH BẰNG SÚNG VÀ TIỀN, CHỨ KHÔNG PHẢI MỰC IN TRÊN GIẤY?</strong> Vì nếu thừa nhận điều đó, chúng nó sẽ tự tay xóa bỏ tư cách &ldquo;chuyên gia&rdquo;, tự tay đạp đổ cái bục giảng êm ấm và tước đi sự tôn sùng mù quáng của bầy cừu.
+              Tại sao đám trí thức không bao giờ dám nói thẳng: <strong>Thế giới này vận hành bằng súng và tiền, không phải bằng mực in trên giấy.</strong> Vì thừa nhận điều đó là tự xóa tư cách &ldquo;chuyên gia&rdquo;, tự đạp đổ cái bục giảng êm ấm và tước luôn sự tôn sùng mù quáng của bầy cừu.
             </ArticleCallout>
 
             <ArticleCard variant="emerald" className="space-y-3">
@@ -434,7 +404,7 @@ export function ChuHeoChanCuuArticle() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
                 <div className="p-3 rounded-xl bg-card border border-border/60 space-y-1">
                   <div className="font-bold text-foreground flex items-center gap-1.5">
-                    <FileTextIcon className="size-4 text-blue-400" /> Nghị quyết của Liên Hợp Quốc
+                    <FileTextIcon className="size-4 text-primary" /> Nghị quyết của Liên Hợp Quốc
                   </div>
                   <p className="text-muted-foreground">
                     In trên giấy bóng loáng, đóng dấu mộc đỏ chót, từ ngữ hoa mỹ. Nhưng khi xung đột nổ ra, nó không chặn nổi một viên đạn 9mm và không mua nổi một ổ bánh mì cho đứa trẻ tị nạn.
@@ -450,7 +420,7 @@ export function ChuHeoChanCuuArticle() {
                 </div>
               </div>
               <div className="text-xs text-muted-foreground italic border-t border-border/40 pt-2">
-                Sự khác biệt nằm ở đâu? Không nằm ở cuốn sách luật dày cộp nó cầm, mà nằm ở KHẢ NĂNG GÂY SÁT THƯƠNG của nó.
+                Sự khác biệt nằm ở đâu? Không nằm ở cuốn sách luật dày cộp nó cầm, mà ở khả năng gây sát thương của nó.
               </div>
             </ArticleCard>
 
@@ -463,9 +433,7 @@ export function ChuHeoChanCuuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 5: KHẾ ƯỚC XÃ HỘI & CHI PHÍ BẠO LỰC                  */}
-        {/* ============================================================ */}
         <ArticleSection
           id="khe-uoc-va-bao-luc"
           badge="Phần 5: Cơ chế Thể chế"
@@ -485,7 +453,7 @@ export function ChuHeoChanCuuArticle() {
 
             <ArticlePillarCard pillarNumber="1" title="Tại sao xã hội cần lũ heo Tiến sĩ đọc sách luật?" badgeColor="emerald">
               <p className="text-xs sm:text-sm leading-relaxed text-foreground/90 font-semibold">
-                Là để TIẾT KIỆM CHI PHÍ BẠO LỰC.
+                Để tiết kiệm chi phí bạo lực.
               </p>
               <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
                 Nếu ngày nào kẻ cai trị cũng phải vác súng dí vào đầu từng người dân bắt họ làm việc, chi phí quản lý sẽ cực cao, và rủi ro bạo loạn rất lớn vì con người bị dồn vào chân tường sẽ làm liều. Súng đạn tốn tiền mua, lính tráng tốn tiền nuôi. Vậy nên tụi nó đẻ ra một lớp đệm ở giữa: <strong>Luật pháp và Đạo đức</strong>.
@@ -515,9 +483,7 @@ export function ChuHeoChanCuuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 6: BỆNH ĐEM ĐÍT LỘN NGƯỢC LÊN ĐẦU                    */}
-        {/* ============================================================ */}
         <ArticleSection
           id="nguy-bien-tham-quyen"
           badge="Phần 6: Lỗi Ngụy biện"
@@ -536,9 +502,9 @@ export function ChuHeoChanCuuArticle() {
             </ArticleCallout>
 
             <ArticleCard variant="red" className="space-y-3">
-              <div className="text-sm sm:text-base font-bold text-rose-500">Sự thật trần trụi:</div>
+              <div className="text-sm sm:text-base font-bold text-rose-500">Thực tế thì ngược lại:</div>
               <div className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                Tụi nó tin &quot;Luật pháp đẻ ra Trật tự&quot;. Trong khi thực tế: BẠO LỰC ĐẺ RA TRẬT TỰ, và Luật pháp được viết ra sau đó để hợp thức hóa cái trật tự ấy.
+                Tụi nó tin luật pháp đẻ ra trật tự. Nhưng thực tế, bạo lực đẻ ra trật tự, còn luật pháp chỉ được viết ra sau đó để hợp thức hóa cái trật tự ấy.
               </div>
               <ArticleParagraph className="text-sm sm:text-base text-muted-foreground">
                 Nhìn lên quả địa cầu: Những đường biên giới chia cắt các quốc gia không được vẽ bởi các luật sư cầm bút chì trong phòng máy lạnh. Nó được vẽ bằng máu, dừng lại ở đúng chỗ những chiếc xe tăng hết xăng hoặc chỗ xác lính chất cao không vượt qua được nữa. Sau khi tiếng súng ngưng hẳn, kẻ thắng cuộc mới ngồi xuống lấy giấy bút vẽ lại đường biên đó và gọi là &quot;Hiệp ước biên giới&quot;.
@@ -554,14 +520,12 @@ export function ChuHeoChanCuuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 7: BẪY COMPLEXITY & THẦN CHÚ HỌC THUẬT               */}
-        {/* ============================================================ */}
         <ArticleSection
           id="bay-complexity"
           badge="Phần 7: Tâm lý Đám đông"
           icon={LayersIcon}
-          title="Bẫy Complexity — Khi sự Phức tạp biến thành Thần chú"
+          title="Bẫy Complexity: Khi sự Phức tạp biến thành Thần chú"
           subtitle="Càng khó hiểu, bầy cừu càng vững tin và bám đuôi con heo để được khai sáng"
           themeColor="emerald"
         >
@@ -594,14 +558,11 @@ export function ChuHeoChanCuuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 8: MA TRẬN 3 CÂU HỎI CUI BONO?                       */}
-        {/* ============================================================ */}
         <ArticleSection
           id="bo-loc-cui-bono"
           badge="Phần 8: Bộ lọc Tư duy"
           icon={SearchIcon}
-          title="Ma trận 3 Câu hỏi 'Cui Bono?' — Bóc trần Logic Lợi ích"
+          title="Ma trận 3 Câu hỏi 'Cui Bono?': Bóc trần Logic Lợi ích"
           subtitle="Nhìn vào mục đích, động cơ và dòng tiền thay vì những lời hoa mỹ"
           themeColor="emerald"
         >
@@ -676,8 +637,8 @@ export function ChuHeoChanCuuArticle() {
                       <div className="text-xs font-bold text-emerald-500">1. Cui Bono (Ai lợi)?</div>
                       <div className="text-xs text-foreground/90">{CUI_BONO_CASES[selectedCuiBono].cuiBono}</div>
                     </div>
-                    <div className="p-3 rounded-xl border border-blue-500/30 bg-blue-50/5 space-y-1">
-                      <div className="text-xs font-bold text-blue-400">2. Dòng tiền về đâu?</div>
+                    <div className="p-3 rounded-xl border border-border bg-muted/40 space-y-1">
+                      <div className="text-xs font-bold text-primary">2. Dòng tiền về đâu?</div>
                       <div className="text-xs text-foreground/90">{CUI_BONO_CASES[selectedCuiBono].cashFlow}</div>
                     </div>
                     <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-1">
@@ -693,37 +654,34 @@ export function ChuHeoChanCuuArticle() {
             <ArticleImage
               src="/images/blog/chu-heo-chan-cuu/fig-07.jpg"
               alt="Political Satire In Art By Pawel Kuczynski - Củ cà rốt và vặt lông cừu"
-              caption="Tranh Pawel Kuczynski: Củ cà rốt treo trước mũi — Ảo ảnh kéo dài để duy trì guồng máy vặt lông."
+              caption="Tranh Pawel Kuczynski: Củ cà rốt treo trước mũi, tạo ảo ảnh kéo dài để duy trì guồng máy vặt lông."
             />
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 9: HÒA NHẬP NHƯNG KHÔNG HÒA TAN                      */}
-        {/* ============================================================ */}
         <ArticleSection
           id="hoa-nhap-khong-hoa-tan"
           badge="Phần 9: Chiến lược Sinh tồn"
           icon={ShieldCheckIcon}
-          title="Hòa nhập nhưng không Hòa tan — Sự Thận trọng của Kẻ Săn Mồi"
+          title="Hòa nhập nhưng không Hòa tan: Sự Thận trọng của Kẻ Săn Mồi"
           subtitle="Cách sống khôn ngoan nhất trong một thế giới đầy cạm bẫy và bạo lực ngầm"
           themeColor="emerald"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Đó là cách sống thực tế nhất thay vì chỉ biết ra giữa chợ đứng gào lên <em>&quot;Luật pháp là dối trá!&quot;</em>. Làm thế chỉ tổ ăn đạn lạc. Cách sống khôn ngoan nhất là: <strong>HÒA NHẬP NHƯNG KHÔNG HÒA TAN.</strong>
+              Đó là cách sống thực tế nhất thay vì chỉ biết ra giữa chợ đứng gào lên <em>&quot;Luật pháp là dối trá!&quot;</em>. Làm thế chỉ tổ ăn đạn lạc. Cách sống khôn ngoan nhất là: <strong>hòa nhập nhưng không hòa tan.</strong>
             </ArticleParagraph>
 
             <ArticleCallout variant="success" icon={CheckIcon} title="3 Nguyên tắc 'Hòa nhập không hòa tan'">
               <ol className="list-decimal list-inside space-y-2 text-sm sm:text-base">
                 <li>
-                  <strong>Ngoài mặt đóng vai công dân tốt:</strong> Vẫn gật đầu dạ vâng trước kẻ cầm súng; vẫn dùng những từ ngữ văn minh khi cần để giao tiếp với lũ heo tiến sĩ, tránh để chúng nghĩ mình là mối đe dọa.
+                  Ngoài mặt đóng vai công dân tốt: gật đầu dạ vâng trước kẻ cầm súng, dùng ngôn từ văn minh khi cần giao tiếp với lũ heo tiến sĩ để chúng không xem mình là mối đe dọa.
                 </li>
                 <li>
-                  <strong>Luôn giữ đầu óc tỉnh táo:</strong> Biết khi nào chúng nó đang diễn, khi nào đang lùa gà; không bao giờ dốc hết vốn liếng niềm tin vào bất kỳ cái “bánh vẽ” nào.
+                  Luôn giữ đầu óc tỉnh táo để biết lúc nào chúng nó đang diễn, lúc nào đang lùa gà. Đừng dốc hết niềm tin vào bất kỳ cái bánh vẽ nào.
                 </li>
                 <li>
-                  <strong>Tích lũy nguồn lực thật:</strong> Tiền mặt, Vàng vật chất, Kiến thức thực chiến, Sức khỏe và Mối quan hệ chất lượng. Khi biến cố xảy ra (sói đến), trong khi bầy cừu chờ giải cứu thì mày đã có phương án B, phương án C để tẩu thoát.
+                  Tích lũy nguồn lực thật gồm tiền mặt, vàng vật chất, kiến thức thực chiến, sức khỏe và mối quan hệ chất lượng. Khi sói đến và bầy cừu còn chờ giải cứu, mày đã có phương án B, phương án C để tẩu thoát.
                 </li>
               </ol>
             </ArticleCallout>
@@ -775,10 +733,10 @@ export function ChuHeoChanCuuArticle() {
                     </Badge>
                   </div>
                   <p className="text-sm text-foreground/90 leading-relaxed">
-                    <strong>Đặc trưng hành vi:</strong> {PERSONAS[selectedPersona].behavior}
+                    {PERSONAS[selectedPersona].behavior}
                   </p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    <strong>Điểm chí mạng:</strong> {PERSONAS[selectedPersona].fatalFlaw}
+                    Điểm chết người: {PERSONAS[selectedPersona].fatalFlaw}
                   </p>
                   <p className="font-serif italic text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 border-s-2 border-emerald-500/60 ps-3 py-1 bg-emerald-500/5 rounded-e">
                     “{PERSONAS[selectedPersona].quote}”
@@ -792,9 +750,7 @@ export function ChuHeoChanCuuArticle() {
           </div>
         </ArticleSection>
 
-        {/* ============================================================ */}
         {/* SECTION 10: THUỐC GIẢI ĐỘC & KHẢO SÁT CỘNG ĐỒNG             */}
-        {/* ============================================================ */}
         <ArticleSection
           id="thuoc-giai-doc-khao-sat"
           badge="Phần 10: Tương tác"
@@ -828,7 +784,7 @@ export function ChuHeoChanCuuArticle() {
                     <VoteIcon className="size-4.5" />
                     Khảo sát 1: Bao nhiêu thằng ở đây biết dùng ví Crypto?
                   </div>
-                  <Badge variant="outline" className="text-[10px] font-mono text-muted-foreground">
+                  <Badge variant="outline" className="text-micro font-mono text-muted-foreground">
                     {poll1Total} lượt bình chọn
                   </Badge>
                 </div>
@@ -887,7 +843,7 @@ export function ChuHeoChanCuuArticle() {
                     <VoteIcon className="size-4.5" />
                     Khảo sát 2: Nếu tao quăng cái địa chỉ ví Crypto lên thì mày sẽ làm gì?
                   </div>
-                  <Badge variant="outline" className="text-[10px] font-mono text-muted-foreground">
+                  <Badge variant="outline" className="text-micro font-mono text-muted-foreground">
                     {poll2Total} lượt bình chọn
                   </Badge>
                 </div>
@@ -949,23 +905,23 @@ export function ChuHeoChanCuuArticle() {
               <ul className="space-y-2 text-xs sm:text-sm text-foreground/90">
                 <li className="flex items-start gap-2">
                   <span className="font-bold text-emerald-500 shrink-0">1.</span>
-                  <span><strong>Không bao giờ tắt phản biện:</strong> Bằng cấp, học hàm, comple cà vạt chỉ chứng minh khả năng thi cử và viết lách trong viện hàn lâm, không chứng minh đạo đức hay khả năng đối phó với sói.</span>
+                  <span>Không bao giờ tắt phản biện. Bằng cấp, học hàm, comple cà vạt chỉ chứng minh khả năng thi cử và viết lách trong viện hàn lâm, chưa nói lên đạo đức hay sức chống chọi trước sói.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="font-bold text-emerald-500 shrink-0">2.</span>
-                  <span><strong>Nhìn vào Súng & Tiền:</strong> Mọi bộ luật, khế ước xã hội đều được bảo lãnh bằng năng lực sát thương và cưỡng chế. Đừng nhầm lẫn giữa &quot;lớp phấn son đạo đức&quot; và &quot;bộ máy bạo lực thực tế&quot;.</span>
+                  <span>Nhìn thẳng vào súng và tiền. Mọi bộ luật hay khế ước xã hội đều đứng sau năng lực sát thương và cưỡng chế; đừng lẫn giữa lớp phấn son đạo đức và bộ máy bạo lực thật.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="font-bold text-emerald-500 shrink-0">3.</span>
-                  <span><strong>Luôn hỏi 3 câu Cui Bono:</strong> Ai hưởng lợi? Dòng tiền chảy về đâu? Tại sao lại ban hành vào lúc này?</span>
+                  <span>Luôn hỏi 3 câu Cui Bono: ai hưởng lợi, dòng tiền chảy về đâu, và tại sao lại ban hành vào lúc này?</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="font-bold text-emerald-500 shrink-0">4.</span>
-                  <span><strong>Hòa nhập nhưng không hòa tan:</strong> Tuân thủ luật vì tính toán rủi ro/lợi ích kinh doanh, không phải vì ngây thơ tin vào lời hoa mỹ. Giữ mình an toàn và vô hại trước mắt kẻ cầm quyền.</span>
+                  <span>Hòa nhập nhưng không hòa tan. Tuân thủ luật vì tính toán rủi ro và lợi ích kinh doanh, không vì ngây thơ tin vào lời hoa mỹ, đồng thời giữ mình vô hại trước mắt kẻ cầm quyền.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="font-bold text-emerald-500 shrink-0">5.</span>
-                  <span><strong>Tích lũy tài sản phòng vệ:</strong> Vàng, Tiền mặt, Sức khỏe, Kỹ năng thực chiến và Phương án B & C trước khi biến cố xảy đến.</span>
+                  <span>Tích lũy tài sản phòng vệ như vàng, tiền mặt, sức khỏe, kỹ năng thực chiến cùng phương án B &amp; C trước khi biến cố ập tới.</span>
                 </li>
               </ul>
             </ArticleCard>

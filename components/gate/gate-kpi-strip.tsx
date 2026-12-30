@@ -52,8 +52,8 @@ export function GateKpiStrip({
 
   const fmt = rollingFormatFor(currency);
   const suffix = currency === "BTC" ? " BTC" : currency === "VND" ? " ₫" : "";
-  const pnlPositive = unrealizedPnlUsdt >= 0;
-  const todayPositive = todayPnlUsdt >= 0;
+  const pnlColor = (amount: number) =>
+    amount === 0 ? "text-muted-foreground" : amount > 0 ? "text-[var(--success)]" : "text-destructive";
   const pnlPct =
     m && m.stocksCostBasisUsdt > 0
       ? (unrealizedPnlUsdt / m.stocksCostBasisUsdt) * 100
@@ -67,12 +67,12 @@ export function GateKpiStrip({
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 lg:grid-cols-4 shrink-0 [&_[data-slot=stat-content]]:basis-36 [&_[data-slot=frame-title]]:whitespace-normal [&_[data-slot=stat-value]]:text-xl xl:[&_[data-slot=stat-value]]:text-2xl">
-      {/* Card 1: Net asset value — Segmented NAV composition */}
+      {/* Card 1: Net Asset Value */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "Tổng tài sản" : "Net asset value"}
+        title={isVi ? "Tổng tài sản" : "Net Asset Value"}
         action={snapshot?.unifiedMode ? snapshot.unifiedMode.toUpperCase() : "GATE"}
-        label={`UID ${snapshot?.accountUid || "—"}`}
+        label={`${isVi ? "Tài khoản" : "Account"} ${snapshot?.accountUid || "—"}`}
         value={
           <>
             <RollingNumber value={navDisplay} format={fmt} />
@@ -101,10 +101,10 @@ export function GateKpiStrip({
         />
       </StatBandCard>
 
-      {/* Card 2: Position P&L — Kpi.Trend + Today footer */}
+      {/* Card 2: Position Profit & Loss */}
       <StatBandCard
         compact={compact}
-        title={isVi ? "Lãi lỗ vị thế" : "Position P&L"}
+        title={isVi ? "Lãi lỗ vị thế" : "Position Profit & Loss"}
         action={<Kpi.Trend value={pnlPct} variant="badge" />}
         label={isVi ? "Lãi / lỗ chưa chốt" : "Unrealized return"}
         value={
@@ -114,16 +114,12 @@ export function GateKpiStrip({
             {suffix}
           </>
         }
-        valueClassName={pnlPositive ? "text-[var(--success)]" : "text-destructive"}
+        valueClassName={pnlColor(unrealizedPnlUsdt)}
         footer={
           <>
             <span>{isVi ? "Hôm nay:" : "Today:"}</span>
             <span
-              className={
-                todayPositive
-                  ? "font-mono font-semibold text-[var(--success)]"
-                  : "font-mono font-semibold text-destructive"
-              }
+              className={`font-mono font-semibold ${pnlColor(todayPnlUsdt)}`}
             >
               {formatMoney(todayPnlUsdt, currency, fx, { signed: true })}
             </span>
@@ -131,11 +127,13 @@ export function GateKpiStrip({
         }
       />
 
-      {/* Card 3: Gate Stocks / ETF — Share of NAV progress */}
+      {/* Card 3: Gate Stocks and ETFs */}
       <StatBandCard
         compact={compact}
-        title="Gate Stocks / ETF"
-        action={`${snapshot?.stockPositions.length ?? 0} ${isVi ? "mã" : "pos"}`}
+        title={isVi ? "Cổ phiếu và Quỹ ETF" : "Stocks and ETFs"}
+        action={`${snapshot?.stockPositions.length ?? 0} ${
+          isVi ? "mã" : (snapshot?.stockPositions.length ?? 0) === 1 ? "position" : "positions"
+        }`}
         label={isVi ? "Giá trị cổ phiếu" : "Equities value"}
         value={
           <>
@@ -149,13 +147,13 @@ export function GateKpiStrip({
           value={stocksSharePct}
           size="sm"
           color="info"
-          label={isVi ? "Tỷ trọng NAV" : "Share of NAV"}
+          label={isVi ? "Tỷ trọng tài sản" : "Share of Total Value"}
           showValueLabel
-          aria-label="Stocks share of NAV"
+          aria-label="Stocks share of total asset value"
         />
       </StatBandCard>
 
-      {/* Card 4: Dividends, Earn & Spot — Compact footer breakdown */}
+      {/* Card 4: Dividends, Earn & Spot */}
       <StatBandCard
         compact={compact}
         title={isVi ? "Cổ tức, Earn & Spot" : "Dividends, Earn & Spot"}
@@ -170,7 +168,7 @@ export function GateKpiStrip({
         footer={
           <>
             <span>
-              {isVi ? "Cổ tức:" : "Div:"}{" "}
+              {isVi ? "Cổ tức:" : "Dividends:"}{" "}
               <strong className="font-mono text-foreground">
                 {formatMoney(totalDividendsUsdt, currency, fx, {
                   decimals: currency === "USDT" ? 4 : undefined,

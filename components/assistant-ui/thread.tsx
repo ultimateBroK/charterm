@@ -17,7 +17,6 @@ import {
 import { toolSummaryLabel } from "./tool-summary";
 import { getToolError } from "@/components/tool-ui/shared/create-tool-renderer";
 import { ToolFallback } from "@/components/assistant-ui/tool-fallback";
-import { MarketSmcRender } from "@/toolkit/forex/renders";
 import {
   ToolGroupContent,
   ToolGroupRoot,
@@ -180,7 +179,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         data-slot="aui_thread-viewport"
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
-          // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
+          // No turnAnchor="top"; its reserve spacer left empty scroll room after full replies.
           "scrollbar-thin [color-scheme:light] dark:[color-scheme:dark] relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto motion-safe:scroll-smooth px-2 @[480px]/chat:px-6 pt-2.5 @[480px]/chat:pt-3 pb-2",
         )}
       >
@@ -380,7 +379,7 @@ const Composer: FC = () => {
       value: `deepseek::${m.id}`,
       label: m.name,
       icon: <CpuIcon />,
-      description: `${t.chat.visionSupported} · ${t.chat.thinking} · 1M`,
+      description: `${t.chat.visionSupported}, ${t.chat.thinking}, 1M`,
     }));
 
     const seenGoogle = new Set<string>();
@@ -391,7 +390,7 @@ const Composer: FC = () => {
         value: `google::${m.id}`,
         label: m.name,
         icon: <CpuIcon />,
-        description: `Google AI · ${t.chat.visionSupported} · 1M`,
+        description: `Google AI, ${t.chat.visionSupported}, 1M`,
       });
     }
     if (settings.provider === "google" && settings.modelId && !seenGoogle.has(settings.modelId)) {
@@ -399,7 +398,7 @@ const Composer: FC = () => {
         value: `google::${settings.modelId}`,
         label: settings.modelId,
         icon: <CpuIcon />,
-        description: `Google AI · ${t.chat.visionSupported}`,
+        description: `Google AI, ${t.chat.visionSupported}`,
       });
     }
 
@@ -557,9 +556,9 @@ const Composer: FC = () => {
             </>
           ) : prefilledPrompt ? (
             <>
-              <LineChartIcon className="text-primary shrink-0" />
+              <LineChartIcon className="shrink-0" />
               <div className="min-w-0 flex-1 basis-44 text-xs">
-                <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
+                <span className="font-medium text-primary">{t.chat.fromDesk}: </span>
                 <span className="line-clamp-2 [overflow-wrap:anywhere] text-muted-foreground" title={prefilledPrompt}>{prefilledPrompt}</span>
               </div>
               <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -928,11 +927,7 @@ const AssistantMessage: FC = () => {
                   case "reasoning":
                     return <Reasoning {...part} />;
                   case "tool-call":
-                    return part.toolUI ?? (
-                      part.toolName === "market_smc"
-                        ? <MarketSmcRender result={part.result} status={part.status} args={part.args as Parameters<typeof MarketSmcRender>[0]["args"]} />
-                        : <ToolFallbackComponent {...part} />
-                    );
+                    return part.toolUI ?? <ToolFallbackComponent {...part} />;
                   case "data":
                     return part.dataRendererUI;
                   case "indicator":
@@ -967,7 +962,7 @@ const MessageMetadataHeader: FC = () => {
   const formatted = formatDateTimeSeparated(createdAt);
 
   return (
-    <div className="px-2.5 py-1 text-micro font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between gap-2">
+    <div className="px-2.5 py-1 text-micro font-medium text-muted-foreground border-b border-border/15 mb-1 flex items-center justify-between gap-2">
       <span className="shrink-0 font-sans">{t.chat.sent}</span>
       <span className="font-mono text-foreground/80 truncate">{formatted}</span>
     </div>
@@ -1017,13 +1012,13 @@ const AssistantActionBar: FC = () => {
         >
           <MessageMetadataHeader />
           <ActionBarPrimitive.Copy asChild>
-            <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
+            <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
               <CopyIcon className="size-4" />
               {t.chat.copyMessage}
             </ActionBarMorePrimitive.Item>
           </ActionBarPrimitive.Copy>
           <ActionBarPrimitive.ExportMarkdown asChild>
-            <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
+            <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
               <DownloadIcon className="size-4" />
               {t.chat.exportMarkdown}
             </ActionBarMorePrimitive.Item>
@@ -1104,7 +1099,7 @@ const EditComposer: FC = () => {
         )}
       >
         <ComposerPrimitive.Input
-          className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-sm sm:px-4 sm:text-[0.9375rem] outline-none"
+          className="aui-edit-composer-input text-foreground min-h-14 w-full resize-none rounded-(--composer-radius) bg-transparent px-3.5 pt-3 pb-1 text-sm sm:px-4 sm:text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           autoFocus
         />
         <div className="aui-edit-composer-footer mx-2.5 mb-2.5 flex items-center gap-1.5 self-end">

@@ -227,7 +227,7 @@ interface Slots {
   grid?: { rows: number; dashArray: string; opacity: number };
   candles?: { rising: string; falling: string; cornerRadius: number };
   xAxis?: Pick<CandlestickChartXAxisProps, 'ticks' | 'format'>;
-  yAxis?: { ticks: number; format: CandlestickChartYAxisProps['format'] };
+  yAxis?: { ticks: number; format: CandlestickChartYAxisProps['format']; side: 'left' | 'right' };
   tooltip?: {
     className: string | undefined;
     latest: { current: Pick<CandlestickChartTooltipProps, 'formatValue' | 'formatX' | 'showChange'> };
@@ -764,6 +764,7 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
 
       const y = {
         scale: scaleLinear(extent, [0, 1]),
+        side: yAxis?.side ?? 'left',
         grid: grid ? { stroke: 'var(--border)', strokeOpacity: grid.opacity, strokeDasharray: grid.dashArray } : false,
         axis:
           tickCount !== undefined
@@ -789,7 +790,9 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
             : [...bandMarks, ...referenceMarks, ...markerMarks, wicks, bodies, ...annotationLabelMarks],
         scales: { x, y },
         ...(compact ? { guides: false as const, margin: 0 } : {}),
-        ...(loading && yAxis ? { margin: { left: LOADING_GUTTER } } : {}),
+        ...(loading && yAxis
+          ? { margin: yAxis.side === 'right' ? { right: LOADING_GUTTER } : { left: LOADING_GUTTER } }
+          : {}),
         focusRing: false,
         /*
          * Candles grow in one after another and all finish inside the one
@@ -861,6 +864,7 @@ const CandlestickChartRoot = forwardRef<CandlestickChartHandle, CandlestickChart
       candlesSlot,
       xAxis !== undefined,
       yAxis !== undefined,
+      yAxis?.side,
       priceLabels,
       periodLabels,
       tooltip,
@@ -1108,15 +1112,17 @@ export interface CandlestickChartYAxisProps {
   ticks?: number;
   /** Format a price for its label. Defaults to a compact number. */
   format?: (value: number) => string;
+  /** Side of the plot where the price axis sits (`right` matches trading terminals). */
+  side?: 'left' | 'right';
 }
 
 /** Price labels down the side, on the grid lines, with room made for them. */
-function CandlestickChartYAxis({ ticks = 4, format }: CandlestickChartYAxisProps) {
+function CandlestickChartYAxis({ ticks = 4, format, side = 'left' }: CandlestickChartYAxisProps) {
   const { setSlot } = useChart('CandlestickChart.YAxis');
   useEffect(() => {
-    setSlot('yAxis', { ticks, format });
+    setSlot('yAxis', { ticks, format, side });
     return () => setSlot('yAxis', undefined);
-  }, [ticks, format, setSlot]);
+  }, [ticks, format, side, setSlot]);
   return null;
 }
 CandlestickChartYAxis.displayName = 'CandlestickChart.YAxis';

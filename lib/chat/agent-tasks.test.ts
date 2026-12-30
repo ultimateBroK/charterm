@@ -59,8 +59,8 @@ describe("deriveAgentTasks", () => {
       summary.items.map((i) => i.status),
       ["done", "done", "active", "pending"],
     );
-    assert.equal(summary.items[2]?.label, "PA & S/R Multi-TF Plan · XAUUSD H1");
-    assert.equal(summary.title, "PA & S/R Multi-TF Plan · XAUUSD H1");
+    assert.equal(summary.items[2]?.label, "PA & S/R Multi-TF Plan (XAUUSD H1)");
+    assert.equal(summary.title, "PA & S/R Multi-TF Plan (XAUUSD H1)");
   });
 
   it("supports propr_account and legacy market_smc cleanly", () => {
@@ -79,10 +79,10 @@ describe("deriveAgentTasks", () => {
           {
             type: "tool-call",
             toolCallId: "p2",
-            toolName: "market_smc",
+            toolName: "market_plan",
             args: { symbol: "BTCUSD" },
             status: { type: "complete" },
-            result: { kind: "forex_smc" },
+            result: { kind: "market_plan_full" },
           },
           { type: "text", text: "Done." },
         ],
@@ -92,7 +92,7 @@ describe("deriveAgentTasks", () => {
     const doneSummary = deriveAgentTasks(proprTurn, false, "vi");
     assert.ok(doneSummary);
     assert.equal(doneSummary.items[0]?.label, "Soi tài khoản quỹ Propr");
-    assert.equal(doneSummary.items[1]?.label, "Phân tích SMC (cũ) · BTCUSD");
+    assert.equal(doneSummary.items[1]?.label, "Kế hoạch PA & S/R đa khung (BTCUSD)");
     assert.deepEqual(
       doneSummary.items.map((i) => i.status),
       ["done", "done", "done"],

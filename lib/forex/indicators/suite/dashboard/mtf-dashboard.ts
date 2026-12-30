@@ -1,6 +1,13 @@
+import { normalizeTimeframe, TIMEFRAME_SECONDS } from "@charterm/market-data/candle-aggregator";
 import type { SuiteBar } from "../types";
 import { getBarTime } from "../types";
 import { computeTwinTrendVolatility } from "../volatility/twin-trend";
+
+function scaleSeconds(raw = "") {
+  const tf = raw.trim().toLowerCase();
+  const alias = /^\d+$/.test(tf) ? "m" + tf : tf === "d" || tf === "w" ? tf + "1" : tf;
+  return TIMEFRAME_SECONDS[normalizeTimeframe(alias)];
+}
 
 export type MtfTimeframeStatus = {
   tf: string;
@@ -174,45 +181,7 @@ export function computeMtfDashboard(
   const closes = candles.map((c) => c.close);
   const lastClose = closes[n - 1]!;
 
-  const TF_SECONDS: Record<string, number> = {
-    m1: 60,
-    "1m": 60,
-    "1": 60,
-    m3: 180,
-    "3m": 180,
-    "3": 180,
-    m5: 300,
-    "5m": 300,
-    "5": 300,
-    m15: 900,
-    "15m": 900,
-    "15": 900,
-    m30: 1800,
-    "30m": 1800,
-    "30": 1800,
-    h1: 3600,
-    "1h": 3600,
-    "60": 3600,
-    h2: 7200,
-    "2h": 7200,
-    "120": 7200,
-    h4: 14400,
-    "4h": 14400,
-    "240": 14400,
-    h8: 28800,
-    "8h": 28800,
-    "480": 28800,
-    d1: 86400,
-    "1d": 86400,
-    d: 86400,
-    w1: 604800,
-    "1w": 604800,
-    w: 604800,
-  };
-
-  let barSec = options?.timeframe
-    ? TF_SECONDS[options.timeframe.toLowerCase()]
-    : undefined;
+  let barSec = scaleSeconds(options?.timeframe);
   if (!barSec && n > 1) {
     const t0 = getBarTime(candles[0]!);
     const tn = getBarTime(candles[n - 1]!);
@@ -506,7 +475,7 @@ export function computeMtfDashboard(
     htfBullCount >= 3 ? "bull" : htfBullCount <= 2 ? "bear" : "neutral";
   const currentBadge = timeframes.find((t) => {
     const scaleSec =
-      TF_SECONDS[t.name.toLowerCase()] ?? TF_SECONDS[t.tf.toLowerCase()];
+      scaleSeconds(t.name) ?? scaleSeconds(t.tf);
     return scaleSec && Math.abs(scaleSec - barSec) < barSec * 0.25;
   });
 

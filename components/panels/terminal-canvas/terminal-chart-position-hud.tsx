@@ -68,7 +68,6 @@ export function TerminalChartPositionHud({
                           <span className="text-muted-foreground text-micro tabular-nums">
                             @{pos.openPrice.toFixed(decimals)}
                           </span>
-                          <span className="text-muted-foreground/40 text-micro">•</span>
                           <span
                             className={cn(
                               "font-bold text-micro tabular-nums inline-flex items-baseline",
@@ -108,6 +107,7 @@ export function TerminalChartPositionHud({
                             size="icon-xs"
                             onClick={handleOpenPositionsTab}
                             className="ml-0.5 size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
+                            aria-label={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                             title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                           >
                             <ExternalLinkIcon className="size-3" />
@@ -137,7 +137,7 @@ export function TerminalChartPositionHud({
                               className="font-mono text-micro font-bold border-primary/35 bg-primary/12 text-primary inline-flex items-baseline gap-1"
                             >
                               <RollingNumber value={currentSymbolPositions.length} format={{ maximumFractionDigits: 0 }} duration={260} />
-                              <span>{locale === "vi" ? "VỊ THẾ" : "POS"} •</span>
+                              <span>{locale === "vi" ? "VỊ THẾ" : "POS"}</span>
                               <RollingNumber
                                 value={totalVol}
                                 format={
@@ -156,7 +156,6 @@ export function TerminalChartPositionHud({
                             <span className="text-muted-foreground text-micro tabular-nums">
                               @{avgPrice.toFixed(decimals)}
                             </span>
-                            <span className="text-muted-foreground/40 text-micro">•</span>
                             <span
                               className={cn(
                                 "font-bold text-micro tabular-nums inline-flex items-baseline gap-1",
@@ -182,6 +181,7 @@ export function TerminalChartPositionHud({
                               aria-expanded={isPositionHudExpanded}
                               onClick={onToggleExpanded}
                               className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation transition-colors duration-150"
+                              aria-label={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn danh sách vị thế" : "Collapse positions") : (locale === "vi" ? "Xem từng vị thế" : "Expand positions")}
                               title={isPositionHudExpanded ? (locale === "vi" ? "Thu gọn" : "Collapse") : (locale === "vi" ? "Xem từng vị thế" : "Expand details")}
                             >
                               <ToggleChevron
@@ -197,6 +197,7 @@ export function TerminalChartPositionHud({
                               size="icon-xs"
                               onClick={handleOpenPositionsTab}
                               className="size-9 pointer-fine:size-6 text-muted-foreground touch-manipulation"
+                              aria-label={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                               title={locale === "vi" ? "Xem chi tiết tab Vị Thế" : "View positions tab"}
                             >
                               <ExternalLinkIcon className="size-3" />

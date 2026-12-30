@@ -35,7 +35,7 @@ describe("Stream Latency & Micro-Tick Optimization Suite", () => {
       const avgMs = elapsed / ROUNDS;
 
       expect(avgMs).toBeLessThanOrEqual(0.05);
-      const candle = agg.getCandle("XAUUSD", "m1");
+      const candle = agg.getCandle("XAUUSD", "m1", "mt5");
       expect(candle).not.toBeNull();
       expect(candle!.symbol).toBe("XAUUSD");
     });

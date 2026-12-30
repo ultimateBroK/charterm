@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useMemo } from "react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse } from "@/lib/desk";
@@ -34,6 +35,7 @@ export function useMtfAnchorBars({
   enabled: boolean;
   htfEnabled?: boolean;
 }): MtfAnchorBars {
+  const feed = useDemo() ? "gate-tradfi" : dataSource;
   const mtfFetchOpts = {
     enabled: Boolean(enabled && symbol),
     staleTime: 60_000,
@@ -46,23 +48,23 @@ export function useMtfAnchorBars({
   };
 
   const m1Res = useDeskFetch<DeskSeriesResponse>(
-    enabled ? buildAnchorUrl(symbol, "m1", dataSource, 500) : null,
+    enabled ? buildAnchorUrl(symbol, "m1", feed, 500) : null,
     mtfFetchOpts,
   );
   const m5Res = useDeskFetch<DeskSeriesResponse>(
-    enabled ? buildAnchorUrl(symbol, "m5", dataSource, 500) : null,
+    enabled ? buildAnchorUrl(symbol, "m5", feed, 500) : null,
     mtfFetchOpts,
   );
   const h1Res = useDeskFetch<DeskSeriesResponse>(
-    enabled ? buildAnchorUrl(symbol, "h1", dataSource, 400) : null,
+    enabled ? buildAnchorUrl(symbol, "h1", feed, 400) : null,
     mtfFetchOpts,
   );
   const h4Res = useDeskFetch<DeskSeriesResponse>(
-    enabled ? buildAnchorUrl(symbol, "h4", dataSource, 300) : null,
+    enabled ? buildAnchorUrl(symbol, "h4", feed, 300) : null,
     mtfFetchOpts,
   );
   const d1Res = useDeskFetch<DeskSeriesResponse>(
-    enabled || htfEnabled ? buildAnchorUrl(symbol, "d1", dataSource, 400) : null,
+    enabled || htfEnabled ? buildAnchorUrl(symbol, "d1", feed, 400) : null,
     d1FetchOpts,
   );
 

@@ -129,7 +129,7 @@ describe("AccountSpine Component", () => {
       />
     );
     const html = rawHtml.replace(/<!--.*?-->/g, "");
-    expect(html).toContain("Funded ·");
+    expect(html).toContain("Funded (");
     expect(html).toContain(">Soft Pause<");
     expect(html).toContain("Tạm dừng ngày");
   });
@@ -292,5 +292,45 @@ describe("AccountSpine Component", () => {
     ).replace(/<!--.*?-->/g, "");
     expect(customHtml).toContain(">Custom<");
     expect(customHtml).not.toContain("Tùy biến");
+  });
+
+  it("renders real Gate Demo account with amber DEMO badge and no mock trades when source='gate-demo'", () => {
+    const gateDemoAccount: Mt5AccountSummary = {
+      login: 0,
+      broker: "Gate TradFi",
+      server: "gate-demo",
+      currency: "USD",
+      name: "Demo Trading",
+      balance: 10000,
+      equity: 10250.5,
+      margin: 200,
+      freeMargin: 10050.5,
+      marginLevel: 5125.25,
+      floatingProfit: 250.5,
+      leverage: 100,
+      isLive: false,
+      initialBalance: 10000,
+      totalRealizedProfit: 0,
+      lastUpdated: "2026-12-29T00:00:00.000Z",
+    };
+    const risk = calculateRiskGuard(gateDemoAccount, [], []);
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <AccountSpine
+          account={gateDemoAccount}
+          positions={[]}
+          history={[]}
+          risk={risk}
+          biasReport={analyzeBehavioralBiases([], {})}
+          source="gate-demo"
+          isLiveConnected={true}
+          collapsed={true}
+        />
+      </I18nProvider>
+    ).replace(/<!--.*?-->/g, "");
+    expect(html).toContain("$10,250.50");
+    expect(html).toContain("DEMO");
+    expect(html).not.toContain("OFFLINE");
+    expect(html).toContain("0 trades");
   });
 });

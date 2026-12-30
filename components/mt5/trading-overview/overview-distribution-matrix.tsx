@@ -1,5 +1,8 @@
 "use client";
 
+import { formatCompactSignedUsd, formatUsdAxisTick } from "@charterm/ui/format";
+import { formatCurrency } from "@/lib/mt5/format";
+
 import { Micro } from "@/components/panelui/micro";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ClockIcon, ShieldCheckIcon } from "lucide-react";
@@ -20,16 +23,11 @@ export interface OverviewDistributionMatrixProps {
 
 type WeeklyMode = "count" | "pnl" | "expectancy";
 
-function formatSignedUsd(v: number): string {
-  const sign = v > 0.005 ? "+" : v < -0.005 ? "-" : "";
-  return `${sign}$${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 1)}`;
-}
 
-const formatWeeklyAxisUsd = (val: number) =>
-  val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`;
+const formatWeeklyAxisUsd = (val: number) => formatUsdAxisTick(val, { ticks: 4 });
 
 const formatWeeklyTooltipUsd = (v: number) =>
-  v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `+$${v.toFixed(2)}`;
+  formatCurrency(v, { showSign: true, currencySymbol: "$" });
 
 function getLiveSessionKey(utcHour: number): "Asia" | "London" | "New York" | "Outside" {
   if (utcHour < 7) return "Asia";
@@ -341,7 +339,7 @@ export const OverviewDistributionMatrix: React.FC<
                       row.pnl > 0.01 ? "text-bull" : row.pnl < -0.01 ? "text-bear" : "text-muted-foreground",
                     )}
                   >
-                    {row.trades > 0 ? formatSignedUsd(row.pnl) : "—"}
+                    {row.trades > 0 ? formatCompactSignedUsd(row.pnl) : "—"}
                   </div>
                   <div className="text-micro text-muted-foreground">
                     {row.trades > 0 ? `${row.winRate.toFixed(0)}% WR` : "0%"}
@@ -355,18 +353,18 @@ export const OverviewDistributionMatrix: React.FC<
           <div className="pt-1.5 border-t border-border/60 flex-1 min-h-0 flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-caption shrink-0">
               <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
-                <ClockIcon className="size-3.5 text-info" />
+                <ClockIcon className="size-3.5" />
                 <span>{isVi ? "Hiệu Suất Theo Giờ (UTC+7)" : "24h Hourly Edge (UTC+7)"}</span>
               </div>
               <div className="flex items-center gap-2 font-mono text-micro">
                 {hourlyExtremes.best && (
                   <span className="px-1.5 py-0.5 rounded bg-bull/10 text-bull border border-bull/25">
-                    Best {hourlyExtremes.best.label} ({formatSignedUsd(hourlyExtremes.best.netPnl)})
+                    Best {hourlyExtremes.best.label} ({formatCompactSignedUsd(hourlyExtremes.best.netPnl)})
                   </span>
                 )}
                 {hourlyExtremes.worst && (
                   <span className="px-1.5 py-0.5 rounded bg-bear/10 text-bear border border-bear/25">
-                    Worst {hourlyExtremes.worst.label} ({formatSignedUsd(hourlyExtremes.worst.netPnl)})
+                    Worst {hourlyExtremes.worst.label} ({formatCompactSignedUsd(hourlyExtremes.worst.netPnl)})
                   </span>
                 )}
               </div>
@@ -379,8 +377,8 @@ export const OverviewDistributionMatrix: React.FC<
                   const isPos = h.netPnl >= 0;
                   const tooltip =
                     h.trades > 0
-                      ? `${h.label} UTC+7 · ${h.trades} ${isVi ? "lệnh" : "trades"} · ${h.winRate.toFixed(0)}% WR · ${formatSignedUsd(h.netPnl)}`
-                      : `${h.label} UTC+7 · 0 ${isVi ? "lệnh" : "trades"}`;
+                      ? `${h.label} UTC+7: ${h.trades} ${isVi ? "lệnh" : "trades"}, ${h.winRate.toFixed(0)}% WR, ${formatCompactSignedUsd(h.netPnl)}`
+                      : `${h.label} UTC+7: 0 ${isVi ? "lệnh" : "trades"}`;
                   return (
                     <div
                       key={h.hour}
@@ -449,9 +447,8 @@ export const OverviewDistributionMatrix: React.FC<
               <span className="text-muted-foreground font-medium">
                 {isVi ? "Tỷ trọng lợi nhuận phiên" : "Session P&L share"}
               </span>
-              <span className="font-mono font-semibold flex items-center gap-1.5">
+              <span className="font-mono font-semibold flex items-center gap-2">
                 <span className="text-muted-foreground">{sessionSummary.totalTrades}T</span>
-                <span className="opacity-45">·</span>
                 <span
                   className={cn(
                     sessionSummary.totalNetPnl > 0.005
@@ -461,7 +458,7 @@ export const OverviewDistributionMatrix: React.FC<
                         : "text-muted-foreground",
                   )}
                 >
-                  {formatSignedUsd(sessionSummary.totalNetPnl)}
+                  {formatCompactSignedUsd(sessionSummary.totalNetPnl)}
                 </span>
               </span>
             </div>
@@ -477,7 +474,7 @@ export const OverviewDistributionMatrix: React.FC<
                       key={s.name}
                       className={cn("h-full transition-[width] duration-300", segColor)}
                       style={{ width: `${sharePct}%` }}
-                      title={`${s.name}: ${sharePct.toFixed(0)}% (${formatSignedUsd(s.netPnl ?? 0)})`}
+                      title={`${s.name}: ${sharePct.toFixed(0)}% (${formatCompactSignedUsd(s.netPnl ?? 0)})`}
                     />
                   );
                 })}
@@ -631,7 +628,7 @@ export const OverviewDistributionMatrix: React.FC<
                                 : "text-foreground",
                           )}
                         >
-                          {formatSignedUsd(sess.netPnl)}
+                          {formatCompactSignedUsd(sess.netPnl)}
                         </span>
                         <span
                           className={cn(
@@ -732,7 +729,7 @@ export const OverviewDistributionMatrix: React.FC<
                                 : "text-foreground",
                         )}
                       >
-                        {sess.trades > 0 ? formatSignedUsd(sess.expectancy ?? 0) : "—"}
+                        {sess.trades > 0 ? formatCompactSignedUsd(sess.expectancy ?? 0) : "—"}
                       </div>
                     </div>
                     <div className="min-w-0">
@@ -755,7 +752,7 @@ export const OverviewDistributionMatrix: React.FC<
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1 text-micro">
                   <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold truncate">
-                    <ShieldCheckIcon className="size-3 text-primary shrink-0" />
+                    <ShieldCheckIcon className="size-3 shrink-0" />
                     <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
                   </span>
                   <span
@@ -811,7 +808,7 @@ export const OverviewDistributionMatrix: React.FC<
                         {quant.tradesToday} {isVi ? "hôm nay" : "today"}
                       </strong>
                       <span className="text-micro text-muted-foreground">
-                        · {quant.avgTradesPerDay.toFixed(1)}/d
+                        {quant.avgTradesPerDay.toFixed(1)}/d
                       </span>
                     </>
                   ) : (
@@ -849,10 +846,10 @@ export const OverviewDistributionMatrix: React.FC<
                       return (
                         <span
                           key={`empty-${idx}`}
-                          className="size-5 rounded-sm inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/40"
+                          className="size-5 rounded-sm inline-flex items-center justify-center text-micro font-mono leading-none border border-dashed border-border/60 text-muted-foreground/75"
                           title={isVi ? "Chưa có lệnh" : "No trade"}
                         >
-                          ·
+                          -
                         </span>
                       );
                     }

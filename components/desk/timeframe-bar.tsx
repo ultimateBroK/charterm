@@ -312,7 +312,7 @@ function TimeframeBarImpl({
           {/* Pinned Section Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">
             <div className="flex items-center gap-1.5 text-muted-foreground font-semibold">
-              <ClockIcon className="size-3.5 text-primary" />
+              <ClockIcon className="size-3.5" />
               <span className="text-micro font-bold text-foreground">{isVi ? "Đã ghim" : "Pinned"}</span>
             </div>
             <Button
@@ -354,7 +354,7 @@ function TimeframeBarImpl({
                   >
                     <span>{tf.label}</span>
                     {isEditing && (
-                      <XIcon className="ml-1 size-3 text-destructive" aria-label={isVi ? "Bỏ ghim" : "Unpin"} />
+                      <XIcon className="ml-1 size-3" aria-label={isVi ?"Bỏ ghim" :"Unpin"} />
                     )}
                   </Button>
                 </div>
@@ -408,7 +408,7 @@ function TimeframeBarImpl({
                                   : "text-primary opacity-100"
                                 : isActive
                                   ? "text-primary-foreground/70 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 hover:not-disabled:bg-primary-foreground/15 hover:not-disabled:text-primary-foreground"
-                                  : "text-muted-foreground/60 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
+                                  : "text-muted-foreground opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
                             )}
                           >
                             <IconMorph

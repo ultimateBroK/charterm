@@ -27,8 +27,8 @@ export function TradersyardEodDrawdownChart() {
       tone="success"
       icon={ShieldCheckIcon}
       title="Mô phỏng EoD Trailing Drawdown & Khóa sàn vĩnh viễn tại 0% ($100K Standard)"
-      description="Sàn cắt lỗ chỉ cập nhật lúc 17:00 EST theo đỉnh đóng phiên mới và dừng hẳn khi chạm vốn gốc $100.000 — tránh bẫy Intraday Trailing."
-      badge="EOD TRAILING · $100K STANDARD"
+      description="Sàn cắt lỗ chỉ cập nhật lúc 17:00 EST theo đỉnh đóng phiên mới và dừng hẳn khi chạm vốn gốc $100.000, tránh bẫy Intraday Trailing."
+      badge="EOD TRAILING ($100K STANDARD)"
       footer={
         <>
           <span>
@@ -64,7 +64,7 @@ export function TradersyardEodDrawdownChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.session} — ${d.note}`}
+          formatX={(d) => `${d.session}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

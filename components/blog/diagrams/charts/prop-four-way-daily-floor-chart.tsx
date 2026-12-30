@@ -13,21 +13,21 @@ const DAILY_FLOOR_DATA: BarChartDatum[] = [
     note: "Ngày đầu: FTMO & GFT/The5ers cùng cho đệm $5.000; E8 One 4% cho $4.000",
   },
   {
-    state: "Lãi nổi (Bal $105K · Eq $107K)",
+    state: "Lãi nổi (Bal $105K, Eq $107K)",
     ftmoFixed5: 5000,
     maxBalEq5: 3350,
     e8Fixed4: 4000,
     note: "GFT/The5ers lấy max(105K, 107K) - 5% = sàn $101.650 -> đệm tính từ Balance tụt còn $3.350",
   },
   {
-    state: "Chốt lãi ($115K · Eq $115K)",
+    state: "Chốt lãi ($115K, Eq $115K)",
     ftmoFixed5: 5000,
     maxBalEq5: 5750,
     e8Fixed4: 4000,
     note: "Tài khoản lớn lên: % linh hoạt phình ra $5.750; khoản $ cố định FTMO giữ nguyên $5.000 (4,35%)",
   },
   {
-    state: "Đang âm ($96K · Eq $96K)",
+    state: "Đang âm ($96K, Eq $96K)",
     ftmoFixed5: 5000,
     maxBalEq5: 4800,
     e8Fixed4: 4000,
@@ -48,7 +48,7 @@ export function PropFourWayDailyFloorChart() {
       icon={ActivityIcon}
       title="Đệm lỗ ngày thực tế tính từ Balance ($) giữa 2 họ công thức sàn ngày trên TK $100K"
       description="So sánh trực tiếp công thức khoản $ cố định (FTMO, E8) với công thức % của max(Balance, Equity) (Goat Funded Trader, The5ers) qua 4 trạng thái tài khoản."
-      badge="2 HỌ CÔNG THỨC SÀN NGÀY · $100K"
+      badge="2 HỌ CÔNG THỨC SÀN NGÀY ($100K)"
       footer={
         <>
           <span>
@@ -76,7 +76,7 @@ export function PropFourWayDailyFloorChart() {
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.state} · ${d.note}`}
+          formatX={(d) => `${d.state}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

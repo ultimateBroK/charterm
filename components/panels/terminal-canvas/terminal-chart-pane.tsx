@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback, type CSSProperties, type ReactNode } from "react";
+import { useDemo } from "@/lib/gate/use-demo";
+import { ReplayPaperBar } from "@/components/gate/replay-paper-bar";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse, DeskSmcResponse } from "@/lib/desk";
 import type { Mt5HistoryTrade, Mt5PendingOrder, Mt5Position } from "@/lib/mt5/types";
@@ -77,7 +79,7 @@ export function canonicalizeSmcUrl(symbol: string, timeframe: string, source: st
   const sym = symbol.trim().toUpperCase();
   const tf = normalizeTimeframe(timeframe);
   const src = source.trim().toLowerCase();
-  return `/api/desk/smc?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}&source=${encodeURIComponent(src)}`;
+  return `/api/desk/structure?symbol=${encodeURIComponent(sym)}&timeframe=${encodeURIComponent(tf)}&source=${encodeURIComponent(src)}`;
 }
 
 export type PanePriceReport = {
@@ -365,7 +367,9 @@ export function TerminalChartPane({
       })
     : freshness;
 
-  const smcUrl = canonicalizeSmcUrl(symbol, timeframe, dataSource);
+  const demo = useDemo();
+  // The normal SMC endpoint resolves crypto symbols to spot and aliases unknown tickers.
+  const smcUrl = demo ? null : canonicalizeSmcUrl(symbol, timeframe, dataSource);
   const { data: smcData } = useDeskFetch<DeskSmcResponse>(smcUrl, {
     refreshIntervalMs,
     staleTime: SMC_STALE_TIME_MS,
@@ -574,8 +578,8 @@ export function TerminalChartPane({
             ? `Đã xác nhận quét ${entry.sideLabel} @ ${entry.levelText}`
             : `Confirmed ${entry.sideLabel} sweep @ ${entry.levelText}`,
           description: isVi
-            ? `${symbol} ${timeframe.toUpperCase()} · Nến đã đóng rút râu`
-            : `${symbol} ${timeframe.toUpperCase()} · Candle closed with rejection`,
+            ? `${symbol} ${timeframe.toUpperCase()}: Nến đã đóng rút râu`
+            : `${symbol} ${timeframe.toUpperCase()}: Candle closed with rejection`,
           type: "success",
           timeout: 4500,
         });
@@ -598,8 +602,8 @@ export function TerminalChartPane({
           ? `Đang quét ${sideLabel} @ ${levelText}`
           : `Sweeping ${sideLabel} @ ${levelText}`,
         description: isVi
-          ? `${symbol} ${timeframe.toUpperCase()} · Chờ đóng nến xác nhận`
-          : `${symbol} ${timeframe.toUpperCase()} · Wait for candle close`,
+          ? `${symbol} ${timeframe.toUpperCase()}: Chờ đóng nến xác nhận`
+          : `${symbol} ${timeframe.toUpperCase()}: Wait for candle close`,
         type: "warning",
         timeout: 6500,
         data: { effect: "timer" },
@@ -699,6 +703,21 @@ export function TerminalChartPane({
       : isSwitchingUncached
         ? lastReadyChartRef.current
         : null;
+
+  // A CFD session can reopen a few minutes after the generic forex session.
+  const session = demo?.snapshot?.quote;
+  const displayBoxes = useMemo(() => {
+    const boxes = displayChart?.overlays.boxes ?? [];
+    if (!demo || isReplayActive) return boxes;
+    if (!session || session.symbol !== displayChart?.symbol || session.open || !session.reopens)
+      return boxes.filter((box) => !box.isLiveHalt);
+    const local = new Date(session.reopens + 7 * 3600_000).toISOString().slice(0, 16).replace("T", " ");
+    return boxes.map((box) => box.isLiveHalt ? {
+      ...box,
+      label: isVi ? "Gate CFD đã đóng cửa" : "Gate CFD closed",
+      reopenTimeStr: local + " (UTC+7)",
+    } : box);
+  }, [displayChart?.overlays.boxes, displayChart?.symbol, session, demo, isReplayActive, isVi]);
 
   const chartSceneRef = useRef<HTMLDivElement>(null);
   const mobileHudOffsets = useMobileChartHudLayout(chartSceneRef, {
@@ -1068,7 +1087,7 @@ export function TerminalChartPane({
             {layoutControlSlot}
             <Toolbar.Button
               label={
-                isVi
+                demo ? (isVi ? "Cài đặt biểu đồ (Gate CFD)" : "Chart settings (Gate CFD)") : isVi
                   ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
                   : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
               }
@@ -1130,7 +1149,7 @@ export function TerminalChartPane({
                       <span className="truncate sm:hidden">
                         {isVi
                           ? `SL #${activeSlWarning.ticket} sát ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Dời ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`
-                          : `SL #${activeSlWarning.ticket} · ${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)} → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
+                          : `SL #${activeSlWarning.ticket} (${activeSlWarning.side === "BUY" ? "SSL" : "BSL"} ${activeSlWarning.poolLevel.toFixed(decimals)}) → Safe ${activeSlWarning.suggestedSafeSl.toFixed(decimals)}`}
                       </span>
                       <span className="hidden sm:inline truncate">
                         {isVi
@@ -1203,7 +1222,7 @@ export function TerminalChartPane({
               onDrawingCountChange={setChartDrawingCount}
               priceScale={seamlessPriceScale}
               lines={displayChart.overlays.lines}
-              boxes={displayChart.overlays.boxes}
+              boxes={displayBoxes}
               segments={displayChart.overlays.segments}
               polylines={displayChart.overlays.polylines}
               levels={displayChart.overlays.levels}
@@ -1336,6 +1355,18 @@ export function TerminalChartPane({
                   replay={barReplay}
                   className="max-w-full"
                 />
+                {demo && (
+                  <div className="mt-1.5 flex justify-center">
+                    <ReplayPaperBar
+                      symbol={symbol}
+                      contractSize={demo.snapshot?.spec.symbol === symbol.toUpperCase() ? demo.snapshot.spec.contract : 100}
+                      fx={demo.snapshot?.spec.symbol === symbol.toUpperCase() && demo.snapshot.spec.fx ? demo.snapshot.spec.fx / 1e8 : 1}
+                      initialUsd={(demo.snapshot?.totals?.balance ?? demo.snapshot?.account.initial ?? 1_000_000) / 100}
+                      currentBar={barReplay.currentReplayCandle}
+                      vi={locale === "vi"}
+                    />
+                  </div>
+                )}
               </div>
             )}
           </div>

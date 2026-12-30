@@ -94,7 +94,7 @@ export async function buildDeskCorrelation(options?: {
 
   if (ok.length < 2) {
     throw new Error(
-      errors.map((e) => e.error).join(" · ") ||
+      errors.map((e) => e.error).join("; ") ||
         "Need ≥2 valid series for correlation",
     );
   }

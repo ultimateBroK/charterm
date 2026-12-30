@@ -88,7 +88,7 @@ describe("ContextRail Visual & Collapse Verification", () => {
     );
 
     // Phase label badge in Account card
-    expect(html).toContain("Phase 1 · Đánh giá");
+    expect(html).toContain("Phase 1: Đánh giá");
     // Quick switcher label and phase buttons
     expect(html).toContain("Giai đoạn");
     expect(html).toContain(">P1<");

@@ -70,7 +70,6 @@ export function DualClock({
                 <span className="text-foreground/80">-- ---, --:--:--</span>
                 <span className="ml-1 text-muted-foreground">{LABEL_UTC}</span>
               </span>
-              <span className="text-muted-foreground/40">·</span>
             </>
           ) : null}
           <span>
@@ -90,10 +89,9 @@ export function DualClock({
           aria-hidden
         >
           {!localOnly ? (
-            <>
+            <span className="mr-1.5">
               --:--:-- {LABEL_UTC}
-              <span className="mx-1 opacity-40">·</span>
-            </>
+            </span>
           ) : null}
           --:--:-- {LABEL_UTC7}
         </span>
@@ -143,7 +141,7 @@ export function DualClock({
         title={
           localOnly
             ? `${pair.utc7} ${LABEL_UTC7}`
-            : `${pair.utc} ${LABEL_UTC} · ${pair.utc7} ${LABEL_UTC7}`
+            : `${pair.utc} ${LABEL_UTC}, ${pair.utc7} ${LABEL_UTC7}`
         }
       >
         {!localOnly ? (
@@ -154,7 +152,6 @@ export function DualClock({
               </span>
               <span className="text-muted-foreground">{LABEL_UTC}</span>
             </span>
-            <span className="text-muted-foreground/40">·</span>
           </>
         ) : null}
         <span className="inline-flex items-baseline gap-1">
@@ -177,10 +174,9 @@ export function DualClock({
         )}
       >
         {!localOnly ? (
-          <>
+          <span className="mr-1">
             <TimeFlow time={pair.utc} duration={280} className="font-mono" /> {LABEL_UTC}
-            <span className="mx-0.5 opacity-40">·</span>
-          </>
+          </span>
         ) : null}
         <TimeFlow time={pair.utc7} duration={280} className="font-mono" /> {LABEL_UTC7}
       </span>

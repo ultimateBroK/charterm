@@ -668,7 +668,7 @@ function MacroTicksLane({
       const cleanLabel = w.label.replace(/\s*\(.*?\)$/, "");
       const utc7Range = `${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))}`;
       const isActive = !isClosed && isInWindow(windowMinuteOfDay(baseDate, w), w);
-      const tooltip = `${cleanLabel} · ${utc7Range} ${LABEL_UTC7}`;
+      const tooltip = `${cleanLabel} (${utc7Range} ${LABEL_UTC7})`;
       return windowSegmentsOnUtcMap(w, baseDate).map((seg, i) => ({
         key: `${w.id}-${i}`,
         centerPct: seg.leftPct + seg.widthPct / 2,
@@ -770,8 +770,7 @@ function MacroTicksLane({
                       : "left-1/2 -translate-x-1/2",
                 )}
               >
-                <span className="font-semibold text-info">{cleanLabel}</span>
-                <span className="text-muted-foreground"> · </span>
+                <span className="font-semibold text-info">{cleanLabel}</span>{" "}
                 <span className="font-semibold text-primary">{utc7Range}</span>
                 <span className="text-muted-foreground"> {LABEL_UTC7}</span>
               </div>

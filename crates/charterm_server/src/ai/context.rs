@@ -1,4 +1,4 @@
-use crate::ai::memory::{get_asset_profile_brief, get_pattern_stats_brief, get_symbol_memory_brief};
+use crate::ai::memory::{get_asset_profile_brief, get_symbol_memory_brief};
 use crate::ai::sanitizer::ChatUiMessage;
 use crate::market::cache::ForexCache;
 use crate::market::calendar::{
@@ -27,7 +27,6 @@ pub struct DynamicContextExtras {
     pub killzones_line: Option<String>,
     pub news_line: Option<String>,
     pub trade_memory_brief: Option<String>,
-    pub pattern_stats_brief: Option<String>,
     pub asset_profile_brief: Option<String>,
     pub client_system: Option<String>,
 }
@@ -65,7 +64,7 @@ pub fn format_session_now_line(s: &DeskSessionResponse) -> Option<String> {
             .as_deref()
             .filter(|r| !r.is_empty())
             .unwrap_or("cuối tuần/lễ");
-        return Some(format!("🕐 Thị trường đóng cửa ({reason})"));
+        return Some(format!("Thị trường đóng cửa ({reason})"));
     }
     let mut parts = Vec::new();
     if !s.sessions.is_empty() {
@@ -87,12 +86,12 @@ pub fn format_session_now_line(s: &DeskSessionResponse) -> Option<String> {
         parts.push(format!("Killzone: {labels}"));
     }
     if s.silver_bullets.iter().any(|x| x.active) {
-        parts.push("⚡ Silver Bullet ACTIVE".to_string());
+        parts.push("Silver Bullet ACTIVE".to_string());
     }
     if parts.is_empty() {
         None
     } else {
-        Some(format!("🕐 {}", parts.join(" | ")))
+        Some(parts.join(", "))
     }
 }
 
@@ -118,22 +117,22 @@ pub fn format_dynamic_context_block(now: DateTime<Utc>, extras: DynamicContextEx
             .as_deref()
             .unwrap_or("Đang đóng cửa");
         format!(
-            "THÔNG TIN NGÀY VÀ TRẠNG THÁI THỊ TRƯỜNG:\n- Hôm nay: {day_vn} ({day_en}), ngày {} (UTC+7).\n- Trạng thái Forex / Vàng (XAUUSD) / Chỉ số: 🔴 {reason}. Crypto (BTCUSD/ETHUSD) vẫn chạy 24/7.",
+            "THÔNG TIN NGÀY VÀ TRẠNG THÁI THỊ TRƯỜNG:\n- Hôm nay: {day_vn} ({day_en}), ngày {} (UTC+7).\n- Trạng thái Forex / Vàng (XAUUSD) / Chỉ số: [ĐÓNG CỬA] {reason}. Crypto (BTCUSD/ETHUSD) vẫn chạy 24/7.",
             utc7.format("%d/%m/%Y")
         )
     } else {
         let edt = is_us_edt(now);
         let closing_hint = if utc7.weekday() == Weekday::Fri {
             if edt {
-                " (Lưu ý thứ Sáu — đóng cửa cuối tuần lúc 04:00 sáng Thứ Bảy UTC+7)"
+                " (Lưu ý thứ Sáu: đóng cửa cuối tuần lúc 04:00 sáng Thứ Bảy UTC+7)"
             } else {
-                " (Lưu ý thứ Sáu — đóng cửa cuối tuần lúc 05:00 sáng Thứ Bảy UTC+7)"
+                " (Lưu ý thứ Sáu: đóng cửa cuối tuần lúc 05:00 sáng Thứ Bảy UTC+7)"
             }
         } else {
             ""
         };
         format!(
-            "THÔNG TIN NGÀY VÀ TRẠNG THÁI THỊ TRƯỜNG:\n- Hôm nay: {day_vn} ({day_en}), ngày {} (UTC+7).\n- Trạng thái Forex / Vàng (XAUUSD) / Chỉ số: 🟢 ĐANG MỞ CỬA GIAO DỊCH BÌNH THƯỜNG{closing_hint}.",
+            "THÔNG TIN NGÀY VÀ TRẠNG THÁI THỊ TRƯỜNG:\n- Hôm nay: {day_vn} ({day_en}), ngày {} (UTC+7).\n- Trạng thái Forex / Vàng (XAUUSD) / Chỉ số: [ĐANG MỞ] GIAO DỊCH BÌNH THƯỜNG{closing_hint}.",
             utc7.format("%d/%m/%Y")
         )
     };
@@ -158,7 +157,6 @@ pub fn format_dynamic_context_block(now: DateTime<Utc>, extras: DynamicContextEx
         extras.news_line,
         extras.price_snapshot,
         extras.trade_memory_brief,
-        extras.pattern_stats_brief,
         extras.asset_profile_brief,
         extras.client_system,
     ]
@@ -271,7 +269,7 @@ pub async fn load_upcoming_high_impact_news_line(
     if formatted.is_empty() {
         None
     } else {
-        Some(format!("⚠️ Tin HIGH-impact (24h tới): {}", formatted.join(" | ")))
+        Some(format!("High-impact news (24h): {}", formatted.join(", ")))
     }
 }
 
@@ -425,7 +423,7 @@ pub async fn assemble_dynamic_request_context(
     let active_desk_line = resolved_default.as_ref().map(|sym| {
         let tf_part = default_timeframe
             .filter(|t| !t.trim().is_empty())
-            .map(|t| format!(" | Khung: {}", t.trim().to_ascii_uppercase()))
+            .map(|t| format!(", Khung: {}", t.trim().to_ascii_uppercase()))
             .unwrap_or_default();
         format!(
             "Symbol đang chọn trên Desk: {sym}{tf_part} (nếu người dùng không nêu tên cặp cụ thể, ưu tiên phân tích {sym})."
@@ -457,10 +455,6 @@ pub async fn assemble_dynamic_request_context(
         }
         None => None,
     };
-    let pattern_stats_brief = detected_sym
-        .as_deref()
-        .map(get_pattern_stats_brief)
-        .filter(|s| !s.is_empty());
     let asset_profile_brief = detected_sym
         .as_deref()
         .map(get_asset_profile_brief)
@@ -475,7 +469,6 @@ pub async fn assemble_dynamic_request_context(
             killzones_line: format_session_now_line(&build_desk_session(None, now)),
             news_line,
             trade_memory_brief,
-            pattern_stats_brief,
             asset_profile_brief,
             client_system: client_system.map(str::to_string),
         },

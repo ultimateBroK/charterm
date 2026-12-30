@@ -181,7 +181,7 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
     const okHtml = renderToString(
       React.createElement(I18nProvider, { locale: "en", children: React.createElement(StatusBar) }),
     );
-    expect(okHtml).toContain("text-muted-foreground/85");
+    expect(okHtml).toContain("text-foreground/80");
 
     publishMt5ConnectionSnapshot({
       isConnected: true,
@@ -204,5 +204,22 @@ describe("useMt5Connection shared live snapshot & cadence sync", () => {
       React.createElement(I18nProvider, { locale: "en", children: React.createElement(StatusBar) }),
     );
     expect(bearHtml).toContain("text-bear");
+  });
+
+  it("re-syncs server prefs in DeskProviders when leaving demo mode and reconnects Propr reliably", () => {
+    const deskProvidersSrc = readFileSync(
+      join(process.cwd(), "components/layout/desk-providers.tsx"),
+      "utf8",
+    );
+    expect(deskProvidersSrc).toMatch(/useEffect\([\s\S]*fetchServerDataSource\(\)[\s\S]*\[isDemoMode\]/);
+    expect(deskProvidersSrc).not.toMatch(/if\s*\(\s*demo\s*\)\s*return;[\s\S]*?fetchServerDataSource\(\)[\s\S]*?\[\s*\]/);
+
+    const connSrc = readFileSync(
+      join(process.cwd(), "lib/mt5/use-mt5-connection.ts"),
+      "utf8",
+    );
+    expect(connSrc).toContain('!mt5PreferenceLoaded() && tracking.mode !== "propr"');
+    expect(connSrc).toContain('return proprUnconfigured ? "unconfigured" : "failed";');
+    expect(connSrc).toContain("force: !globalStatus.isConnected && !proprUnconfigured");
   });
 });

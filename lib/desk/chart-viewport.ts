@@ -66,6 +66,23 @@ export function effectiveVisibleBarsForWidth(
   return base + Math.round(extra * 0.8);
 }
 
+/**
+ * Default visible bar span and right margin for the secondary pane (`pane-1`)
+ * in vertical split mode so candles stay crisp inside the narrower pane.
+ */
+export function secondarySplitViewportForWidth(
+  viewportWidth: number,
+  splitRatio: number,
+  preset: RightMarginPreset = DEFAULT_RIGHT_MARGIN_PRESET,
+): { visibleBars: number; extraRightBars: number } {
+  const safeRatio = Number.isFinite(splitRatio) ? Math.min(75, Math.max(25, splitRatio)) : 50;
+  const paneWidth = Math.max(1, viewportWidth * ((100 - safeRatio) / 100));
+  return {
+    visibleBars: effectiveVisibleBarsForWidth(paneWidth, preset),
+    extraRightBars: rightMarginBarsForWidth(paneWidth, preset),
+  };
+}
+
 function getViewportStorage(): Storage | null {
   if (typeof window !== "undefined" && window.localStorage) {
     return window.localStorage;
@@ -109,10 +126,16 @@ export function isPhoneLayoutViewport(width: number, height: number): boolean {
  * Phone keeps 32px, desktop mouse uses 34px for clean concentric rounded-xl framing,
  * and large coarse-pointer screens keep the 44px touch target.
  */
-export function dockStripPx(width: number, height: number, coarsePointer: boolean): number {
-  if (isPhoneLayoutViewport(width, height)) return 38;
-  if (coarsePointer) return 44;
-  return 34;
+export function dockStripPx(
+  width: number,
+  height: number,
+  coarsePointer: boolean,
+  rootFontPx = 17,
+): number {
+  const base = isPhoneLayoutViewport(width, height) ? 38 : coarsePointer ? 44 : 34;
+  if (!Number.isFinite(rootFontPx) || rootFontPx <= 17) return base;
+  const clamped = Math.min(32, rootFontPx);
+  return Math.round(base * (clamped / 17));
 }
 
 /**
@@ -127,7 +150,7 @@ export const PHONE_CHROME_PAD = "desk-phone-pad";
 export const PHONE_CHROME_MIN0 = "desk-phone-min0";
 export const PHONE_CHROME_TOOLBAR = "desk-phone-toolbar";
 
-/** The plot keeps the majority of a short or narrow group. */
-export function chartPanelMinSize(width: number, height: number): "58%" | "40%" {
-  return isPhoneLayoutViewport(width, height) ? "58%" : "40%";
+/** Phone lets the bottom dock expand up to 72% (like a trade sheet) while desktop keeps a 40% chart floor. */
+export function chartPanelMinSize(width: number, height: number): "28%" | "40%" {
+  return isPhoneLayoutViewport(width, height) ? "28%" : "40%";
 }

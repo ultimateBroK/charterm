@@ -132,6 +132,7 @@ export function ShadowAuditDashboard({
   }, [shared, mt5Enabled, fetchStandaloneData]);
 
   const isProprActive = shared?.activeProvider === "propr";
+  const isGateDemoActive = shared?.activeProvider === "demo";
   const liveHistory = shared
     ? shared.isLiveConnected
       ? shared.history
@@ -502,24 +503,24 @@ export function ShadowAuditDashboard({
     const lines: string[] = [
       `# Behavioral Bias & Shadow Audit Report`,
       `Date: ${new Date().toISOString()}`,
-      `Dataset: ${isDemo ? "Sample Trade Dataset (Not Live)" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
+      `Dataset: ${isDemo ? "Sample Trade Dataset (Not Live)" : isGateDemoActive ? "Gate Demo & Journal" : isProprActive ? "Propr Live & Journal" : "MT5 Live & Journal"}`,
       ``,
       `## Summary`,
       `- Delta-PnL: ${formatSignedUsd(report.summary.deltaTotalPnl)}`,
-      `- Actual PnL: ${formatCurrency(report.summary.actualTotalPnl)} | Shadow: ${formatCurrency(report.summary.shadowTotalPnl)}`,
+      `- Actual PnL: ${formatCurrency(report.summary.actualTotalPnl)}, Shadow: ${formatCurrency(report.summary.shadowTotalPnl)}`,
       `- Discipline Score: ${report.biasMetrics.overallDisciplineScore}/100 (${report.summary.disciplineRate}% clean)`,
       `- Trades: ${report.summary.totalTrades} (${report.summary.violationCount} violations)`,
       ``,
       `## Top Biases by $ Impact`,
       ...rankedBiases.map(
         (b) =>
-          `- ${isVi ? b.labelVi : b.labelEn}: ${b.count} trades | Net ${formatSignedUsd(b.signedDeltaUsd)} (Gross $${b.absImpactUsd.toFixed(2)})`,
+          `- ${isVi ? b.labelVi : b.labelEn}: ${b.count} trades, Net ${formatSignedUsd(b.signedDeltaUsd)} (Gross $${b.absImpactUsd.toFixed(2)})`,
       ),
       ``,
       `## Prescriptions`,
       ...report.recommendations.map(
         (r, i) =>
-          `${i + 1}. ${isVi ? r.titleVi : r.titleEn} — ${isVi ? r.descVi : r.descEn}`,
+          `${i + 1}. ${isVi ? r.titleVi : r.titleEn}: ${isVi ? r.descVi : r.descEn}`,
       ),
     ];
 
@@ -536,7 +537,7 @@ export function ShadowAuditDashboard({
 
   return (
     <div className="flex flex-col gap-2.5 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      {/* ── Unified Command Toolbar ── */}
+      {/* Unified Command Toolbar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-border/70 min-w-0">
         <div className="order-1 flex items-center gap-1.5 shrink-0">
           <ButtonGroup aria-label={isVi ? "Nguồn dữ liệu" : "Data source"}>
@@ -551,13 +552,15 @@ export function ShadowAuditDashboard({
               }}
               className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium"
             >
-              {isProprActive
-                ? isVi
-                  ? "Propr thực tế"
-                  : "Live Propr"
-                : isVi
-                  ? "MT5 thực tế"
-                  : "Live MT5"}
+              {isGateDemoActive
+                ? "Gate Demo"
+                : isProprActive
+                  ? isVi
+                    ? "Propr thực tế"
+                    : "Live Propr"
+                  : isVi
+                    ? "MT5 thực tế"
+                    : "Live MT5"}
             </Button>
             <Button
               type="button"
@@ -570,7 +573,7 @@ export function ShadowAuditDashboard({
               }}
               className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium gap-1"
             >
-              <FlaskConical className={cn("size-3", isDemo && "text-warn")} />
+              <FlaskConical className={cn("size-3", isDemo )} />
               <span>{isVi ? "Mẫu đối soát" : "Sample"}</span>
             </Button>
           </ButtonGroup>
@@ -659,17 +662,6 @@ export function ShadowAuditDashboard({
             </Button>
           )}
 
-          {report.summary.replayVerifiedCount > 0 && (
-            <Badge
-              variant="success"
-              size="sm"
-              className="hidden sm:inline-flex font-mono tabular-nums"
-            >
-              {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
-              {isVi ? "nến xác thực" : "replay verified"}
-            </Badge>
-          )}
-
           <ButtonGroup aria-label={isVi ? "Thao tác báo cáo" : "Report actions"}>
             <Button
               variant="ghost"
@@ -680,7 +672,7 @@ export function ShadowAuditDashboard({
               aria-label={isVi ? "Phương pháp" : "Method"}
               className="h-9 sm:h-7 gap-1 text-micro transition-colors duration-150"
             >
-              <Info className={cn("size-3", showMethodology && "text-info")} />
+              <Info className={cn("size-3", showMethodology )} />
               <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
             </Button>
 
@@ -692,11 +684,11 @@ export function ShadowAuditDashboard({
               className="h-9 sm:h-7 gap-1 text-micro"
             >
               {copiedReport ? (
-                <Check className="size-3 text-bull" />
+                <Check className="size-3" />
               ) : (
                 <Copy className="size-3" />
               )}
-              <span className="hidden sm:inline">{copiedReport ? (isVi ? "Đã chép" : "Copied") : "MD"}</span>
+              <span className="hidden sm:inline">{copiedReport ? (isVi ? "Đã chép" : "Copied") : "Markdown"}</span>
             </Button>
 
             <Button
@@ -743,7 +735,7 @@ export function ShadowAuditDashboard({
         )}
       </CollapsibleContent>
 
-      {/* ── 4-Cell Executive Behavioral Pulse Band ── */}
+      {/* 4-Cell Executive Behavioral Pulse Band */}
       <ShadowPulseBand
         report={report}
         topBias={activeBiases[0] ?? null}
@@ -755,8 +747,8 @@ export function ShadowAuditDashboard({
         className="shrink-0"
       />
 
-      {/* ── Main 12-Col Cockpit: Divergence Ledger (8) + Tactical Rail (4) ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-y-auto xl:overflow-hidden">
+      {/* Main 12-Col Cockpit: Divergence Ledger (8) + Tactical Rail (4) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-y-auto xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden">
         <ShadowDivergencePanel
           report={report}
           sortedComparisons={sortedComparisons}

@@ -87,15 +87,12 @@ const CONSUMER_FROSTED_SURFACE_FILES = [
   "components/desk/trade-journal-page.tsx",
   "components/desk/correlation-panel.tsx",
   "components/desk/session-timeline.tsx",
-  "components/mt5/open-positions-table.tsx",
   "components/mt5/history-trades-table.tsx",
   "components/mt5/mt5-dashboard.tsx",
   "components/shell/desk-shell.tsx",
   "components/shell/context-rail.tsx",
   "components/shell/challenge-meters.tsx",
-  "components/shell/context-rail/account-cockpit-card.tsx",
   "components/shell/context-rail/session-cockpit-card.tsx",
-  "components/shell/context-rail/news-radar-card.tsx",
   "components/shell/context-rail/propr-order-space.tsx",
   "components/shell/command-bar.tsx",
   "components/assistant-ui/tool-group.tsx",
@@ -281,6 +278,15 @@ describe("Shared frosted-glass window surface framework", () => {
     expect(html).not.toMatch(/frosted-card|backdrop-blur|bg-(?:card|popover|background)\b/);
   });
 
+  it("keeps account and news sections flat inside the shared context rail", () => {
+    for (const file of ["account-cockpit-card", "news-radar-card"]) {
+      const src = readFileSync(join(process.cwd(), `components/shell/context-rail/${file}.tsx`), "utf8");
+      const section = src.match(/<section className="([^"]+)"/)?.[1];
+      expect(section).toContain("text-card-foreground");
+      expect(section).not.toMatch(/bg-|backdrop-blur|shadow-/);
+    }
+  });
+
   it("wires consumer HUDs, cards, and toolkit panels to frosted-surface tokens without opaque overrides", () => {
     const prefixedInterpolationRe = /:[^{}\s`]*\$\{FROSTED_/;
     for (const rel of [...SHARED_OVERLAY_PRIMITIVES, ...CONSUMER_FROSTED_SURFACE_FILES]) {
@@ -385,8 +391,8 @@ describe("Shared frosted-glass window surface framework", () => {
       "utf8",
     );
     expect(commandBarSrc).toContain("dark:bg-[rgb(0_0_0/0.84)]");
-    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-[rgb(8_8_8/0.88)]");
-    expect(FROSTED_PANEL_CARD).toContain("dark:bg-[rgb(8_8_8/0.88)]");
-    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-black/48");
+    expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-card/95");
+    expect(FROSTED_PANEL_CARD).toContain("dark:bg-card");
+    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-muted/90");
   });
 });

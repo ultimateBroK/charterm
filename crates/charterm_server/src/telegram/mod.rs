@@ -170,7 +170,7 @@ pub fn mock_demo_positions() -> Vec<Mt5Position> {
             swap: 2.1,
             commission: -14.0,
             open_time: t2,
-            comment: Some("ICT FVG Sell".into()),
+            comment: Some("Imbalance Zone Sell".into()),
         },
     ]
 }

@@ -8,7 +8,6 @@ export type PriceActionSetupType =
   | "liquidity_sweep_reversal"
   | "range_fade"
   | "false_breakout"
-  | "smc_a_sequence"
   | "none";
 
 export type ExecutionModel = "market_close" | "confirmation" | "limit_ce" | "retest";

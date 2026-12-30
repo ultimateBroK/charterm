@@ -711,12 +711,12 @@ export function formatIndicatorParamSummary(
     case "sr": {
       const m = params.sr.method === "aio_pattern" ? "AIO" : "Swing";
       const sw = params.sr.swingLength === 0 ? "Auto" : `${params.sr.swingLength}`;
-      return `${m} · ${sw} · ${params.sr.maxLevels}`;
+      return `${m} ${sw} ${params.sr.maxLevels}`;
     }
     case "ema":
       return params.ema.source === "close"
         ? `${params.ema.period}`
-        : `${params.ema.period} · ${params.ema.source.toUpperCase()}`;
+        : `${params.ema.period} ${params.ema.source.toUpperCase()}`;
     case "vwap": {
       const anc = params.vwap.anchor === "Weekly" ? (isVi ? "Tuần" : "W") : (isVi ? "Ngày" : "D");
       if (!params.vwap.showBands) return anc;
@@ -741,32 +741,32 @@ export function formatIndicatorParamSummary(
       };
       const enabledCount = PIVOT_LEVEL_KEYS.filter((k) => params.pp.levels[k]).length;
       return enabledCount < PIVOT_LEVEL_KEYS.length
-        ? `${methodLabel[params.pp.method]} · ${ancLabel[params.pp.anchor]} · ${enabledCount}/${PIVOT_LEVEL_KEYS.length}`
-        : `${methodLabel[params.pp.method]} · ${ancLabel[params.pp.anchor]}`;
+        ? `${methodLabel[params.pp.method]} ${ancLabel[params.pp.anchor]} ${enabledCount}/${PIVOT_LEVEL_KEYS.length}`
+        : `${methodLabel[params.pp.method]} ${ancLabel[params.pp.anchor]}`;
     }
     case "ob": {
       const sw = params.ob.swingLen === 0 ? "Auto" : `SW ${params.ob.swingLen}`;
-      return `${sw} · ${params.ob.maxCount}`;
+      return `${sw} ${params.ob.maxCount}`;
     }
     case "liq": {
       const sw = params.liq.swingLen === 0 ? "Auto" : `SW ${params.liq.swingLen}`;
-      return `${sw} · ${params.liq.maxPoolsPerSide}`;
+      return `${sw} ${params.liq.maxPoolsPerSide}`;
     }
     case "kz":
       return `${params.kz.maxSessions} ${isVi ? "phiên" : "sess"}`;
     case "structure": {
       const sw = params.structure.swingLen === 0 ? "Auto" : `SW ${params.structure.swingLen}`;
-      return `${sw} · ${params.structure.maxEvents}`;
+      return `${sw} ${params.structure.maxEvents}`;
     }
     case "htf": {
       const tags: string[] = [];
       if (params.htf.showPdhPdl) tags.push("PD");
       if (params.htf.show2d) tags.push("2D");
       if (params.htf.showPwhPwl) tags.push("PW");
-      return tags.length > 0 ? tags.join("·") : (isVi ? "Ẩn hết" : "None");
+      return tags.length > 0 ? tags.join(" ") : (isVi ? "Ẩn hết" : "None");
     }
     case "orb_fvg":
-      return params.orb_fvg.showStatsHud ? "30m · HUD" : "30m";
+      return params.orb_fvg.showStatsHud ? "30m HUD" : "30m";
     case "mtf_dash":
       return "m1–h4";
     case "breaks":
@@ -779,7 +779,7 @@ export function formatIndicatorParamSummary(
         supertrend: "ST",
         range_filter: "RF",
       };
-      return `${engShort[params.trend_signals.engine]} · ${params.trend_signals.sensitivity.toFixed(1)}x`;
+      return `${engShort[params.trend_signals.engine]} ${params.trend_signals.sensitivity.toFixed(1)}x`;
     }
   }
 }

@@ -39,7 +39,7 @@ export function AudioMasterCard({
     >
       <div className="flex items-center gap-2.5 min-w-0">
         {audible ? (
-          <Volume2Icon className="size-4 text-primary shrink-0" aria-hidden="true" />
+          <Volume2Icon className="size-4 shrink-0" aria-hidden="true" />
         ) : (
           <VolumeXIcon
             className="size-4 text-muted-foreground shrink-0"

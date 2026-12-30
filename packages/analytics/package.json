@@ -1,0 +1,30 @@
+{
+  "name": "@charterm/analytics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Daily and cumulative PnL analytics and backtest statistics",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./daily-analytics": {
+      "types": "./dist/daily-analytics.d.ts",
+      "import": "./dist/daily-analytics.js"
+    },
+    "./cumulative-analytics": {
+      "types": "./dist/cumulative-analytics.d.ts",
+      "import": "./dist/cumulative-analytics.js"
+    },
+    "./statistics": {
+      "types": "./dist/statistics.d.ts",
+      "import": "./dist/statistics.js"
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

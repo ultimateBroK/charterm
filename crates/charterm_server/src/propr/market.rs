@@ -280,7 +280,10 @@ pub async fn fetch_propr_asset_trading_meta(state: &AppState, asset_or_symbol: &
                             continue;
                         };
                         let maker = to_f64(&item["feeSchedule"]["maker"], 0.00015);
-                        let taker = to_f64(&item["feeSchedule"]["taker"], 0.00045);
+                        // A ticket can show an indicative fee, but a net break-even stop
+                        // must distinguish it from the exchange's actual schedule.
+                        let taker = to_f64(&item["feeSchedule"]["taker"], f64::NAN);
+                        let estimated = !(0.0..1.0).contains(&taker);
                         let max_notional = item["maxOrderNotionalValue"]
                             .as_f64()
                             .or_else(|| {
@@ -298,7 +301,8 @@ pub async fn fetch_propr_asset_trading_meta(state: &AppState, asset_or_symbol: &
                             json!({
                                 "asset": asset,
                                 "makerFeeRate": maker,
-                                "takerFeeRate": taker,
+                                "takerFeeRate": if estimated { 0.00045 } else { taker },
+                                "takerFeeRateEstimated": estimated,
                                 "maxOrderNotionalValue": max_notional,
                                 "status": status
                             }),

@@ -71,7 +71,7 @@ export function RegimeCollapseChart() {
       icon={LayersIcon}
       title="Mô Hình Động Lực Học: 3 Trụ Cột Sụp Đổ Của Chế Độ Độc Tài"
       description="Dân Ngừng Sợ (Bụng đói) → Súng Ngừng Tin (Hết ngân khố) → Cường Quốc Buông Tay"
-      badge="XÃ HỘI HỌC CHÍNH TRỊ • ĐỘNG LỰC HỌC"
+      badge="XÃ HỘI HỌC CHÍNH TRỊ: ĐỘNG LỰC HỌC"
       footer={
         <>
           <span>Quy luật Lưỡng nan: Đàn áp quá mạnh tạo thánh tử đạo; đàn áp yếu dân nổi dậy</span>
@@ -103,7 +103,7 @@ export function RegimeCollapseChart() {
               <Stat>
                 <Stat.Content>
                   <Stat.Label className="text-xs font-mono uppercase text-destructive">
-                    Chỉ Số Nguy Cơ Sụp Đổ Toàn Diện (Fragility Index)
+                    Chỉ Số Nguy Cơ Sụp Đổ Hệ Thống (Fragility Index)
                   </Stat.Label>
                   <Stat.Value size="md" className="font-mono text-destructive">
                     <RollingNumber value={regimeFragility} locales="en-US" />

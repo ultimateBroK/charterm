@@ -127,7 +127,7 @@ export const InterpretPanel = memo(function InterpretPanel({
             {tierLabel}
           </Badge>
           <span className="font-mono text-muted-foreground">
-            {symbol.toUpperCase()} · {timeframe.toUpperCase()} @ {last}
+            {symbol.toUpperCase()} {timeframe.toUpperCase()} @ {last}
           </span>
         </div>
 
@@ -180,7 +180,7 @@ export const InterpretPanel = memo(function InterpretPanel({
                   <span
                     key={family}
                     className={cn(
-                      "rounded border px-1.5 py-0.5 font-mono text-[10px]",
+                      "rounded border px-1.5 py-0.5 font-mono text-micro",
                       net > 0
                         ? "border-bull/30 bg-bull/10 text-bull"
                         : net < 0
@@ -235,7 +235,7 @@ export const InterpretPanel = memo(function InterpretPanel({
                   <div className="flex items-start gap-2 min-w-0">
                     <span
                       className={cn(
-                        "mt-0.5 shrink-0 rounded border px-1.5 py-0.2 font-mono text-[10px] font-semibold uppercase",
+                        "mt-0.5 shrink-0 rounded border px-1.5 py-0.2 font-mono text-micro font-semibold uppercase",
                         sideBadge,
                       )}
                     >
@@ -243,8 +243,8 @@ export const InterpretPanel = memo(function InterpretPanel({
                     </span>
                     <div className="flex flex-col min-w-0">
                       <span className="text-foreground">{f.detail}</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {familyLabel(f.family, isVi)} · {f.id}
+                      <span className="text-micro text-muted-foreground">
+                        {familyLabel(f.family, isVi)} ({f.id})
                       </span>
                     </div>
                   </div>
@@ -260,7 +260,7 @@ export const InterpretPanel = memo(function InterpretPanel({
 
       {/* Educational Disclaimer */}
       {disclaimer && (
-        <div className="border-t border-border/30 pt-2 text-[10px] italic text-muted-foreground">
+        <div className="border-t border-border/30 pt-2 text-micro italic text-muted-foreground">
           {disclaimer}
         </div>
       )}

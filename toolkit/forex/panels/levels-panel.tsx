@@ -59,8 +59,8 @@ export function LevelsPanel({
     >
       {/* Flat ATR strip */}
       {atr && atr.value != null ? (
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[11px] tabular-nums">
-          <span className="font-sans text-[10px] font-medium text-muted-foreground">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-micro tabular-nums">
+          <span className="font-sans text-micro font-medium text-muted-foreground">
             ATR ({atr.period ?? 14})
           </span>
           <span className="font-semibold text-foreground">
@@ -86,21 +86,25 @@ export function LevelsPanel({
         <div className="grid gap-1.5 sm:grid-cols-2">
           {resistances?.length ? (
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="w-16 shrink-0 text-[10px] font-medium text-bear">
+              <span className="w-16 shrink-0 text-micro font-medium text-bear">
                 {isVi ? "Kháng cự" : "Resist."}
               </span>
-              <span className="font-mono text-[11px] font-medium tabular-nums text-bear">
-                {resistances.map((r) => fmt(r, decimals)).join("  ·  ")}
+              <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-micro font-medium tabular-nums text-bear">
+                {resistances.map((r, i) => (
+                  <span key={`${r}-${i}`}>{fmt(r, decimals)}</span>
+                ))}
               </span>
             </div>
           ) : null}
           {supports?.length ? (
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="w-16 shrink-0 text-[10px] font-medium text-bull">
+              <span className="w-16 shrink-0 text-micro font-medium text-bull">
                 {isVi ? "Hỗ trợ" : "Support"}
               </span>
-              <span className="font-mono text-[11px] font-medium tabular-nums text-bull">
-                {supports.map((s) => fmt(s, decimals)).join("  ·  ")}
+              <span className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-micro font-medium tabular-nums text-bull">
+                {supports.map((s, i) => (
+                  <span key={`${s}-${i}`}>{fmt(s, decimals)}</span>
+                ))}
               </span>
             </div>
           ) : null}
@@ -110,14 +114,19 @@ export function LevelsPanel({
       {/* Flat Pivot Fib horizontal hairline strip */}
       {pivot ? (
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-muted-foreground">
             <span>
-              Pivot Fib{pivot.anchor ? ` · ${pivot.anchor}` : ""}
+              Pivot Fib{pivot.anchor ? ` (${pivot.anchor})` : ""}
             </span>
             {pivot.basis ? (
-              <span className="font-mono tabular-nums text-muted-foreground/75">
-                {pivot.basis.period}
-                {pivot.basis.periodKey ? ` (${pivot.basis.periodKey})` : ""} · H {fmt(pivot.basis.high, decimals)} · L {fmt(pivot.basis.low, decimals)} · C {fmt(pivot.basis.close, decimals)}
+              <span className="flex flex-wrap items-center gap-x-2 font-mono tabular-nums text-muted-foreground">
+                <span>
+                  {pivot.basis.period}
+                  {pivot.basis.periodKey ? ` (${pivot.basis.periodKey})` : ""}
+                </span>
+                <span>H {fmt(pivot.basis.high, decimals)}</span>
+                <span>L {fmt(pivot.basis.low, decimals)}</span>
+                <span>C {fmt(pivot.basis.close, decimals)}</span>
               </span>
             ) : null}
           </div>
@@ -134,8 +143,8 @@ export function LevelsPanel({
               ] as const
             ).map(([k, v, cls]) => (
               <div key={k} className="min-w-0">
-                <div className="text-[9px] font-medium text-muted-foreground">{k}</div>
-                <div className={cn("font-mono text-[11px] tabular-nums", cls)}>
+                <div className="text-micro font-medium text-muted-foreground">{k}</div>
+                <div className={cn("font-mono text-micro tabular-nums", cls)}>
                   {fmt(v, decimals)}
                 </div>
               </div>

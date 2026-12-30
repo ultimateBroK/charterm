@@ -10,7 +10,7 @@ const HYPERNOVA_DRAWDOWN_DATA: AreaChartDatum[] = [
     equity: 50000,
     dailyFloor: 48500,
     staticFloor: 47000,
-    note: "Khởi tạo $50K Low Risk: Daily Loss 3% = $48.500 · Static Max DD 6% = $47.000",
+    note: "Khởi tạo $50K Low Risk: Daily Loss 3% = $48.500, Static Max DD 6% = $47.000",
   },
   {
     stage: "N2 (+$3K)",
@@ -45,13 +45,13 @@ const HYPERNOVA_DRAWDOWN_DATA: AreaChartDatum[] = [
     equity: 50000,
     dailyFloor: 48500,
     staticFloor: 47000,
-    note: "Sang ngày UTC mới sau payout: tài khoản quay lại trạng thái chuẩn Balance $50K · Daily $48.500 · Static $47.000",
+    note: "Sang ngày UTC mới sau payout: tài khoản quay lại trạng thái chuẩn Balance $50K, Daily $48.500, Static $47.000",
   },
 ];
 
 const SERIES_LABELS: Record<string, string> = {
   equity: "Đường Equity / Balance ($50K Low Risk)",
-  dailyFloor: "Sàn Daily Loss 3% (chốt 00:00 UTC · hấp thụ Payout)",
+  dailyFloor: "Sàn Daily Loss 3% (chốt 00:00 UTC, hấp thụ Payout)",
   staticFloor: "Sàn Static Max DD 6% (cố định vĩnh viễn $47.000)",
 };
 
@@ -62,19 +62,19 @@ export function HypernovaDrawdownMechanicsChart() {
       icon={ShieldCheckIcon}
       title="Cơ chế 2 giới hạn Equity trên tài khoản $50.000 Low Risk: Daily Reset 00:00 UTC, Static Floor & Ngày Rút Tiền"
       description="Dựng theo ví dụ chính thức tại Rulebook v1.6 (Mục 05, 06 và 10): sàn Max Drawdown cố định vĩnh viễn ở $47.000, còn Daily Loss tính theo Balance chốt lúc 00:00 UTC (07:00 sáng VN) nhưng tự động hạ đúng bằng số tiền payout để không gây cháy khi rút lời."
-      badge="RULEBOOK v1.6 · $50K LOW RISK"
+      badge="RULEBOOK v1.6 ($50K LOW RISK)"
       footer={
         <>
           <span>
             • Static Max DD (6%):{" "}
             <strong className="text-emerald-600 dark:text-emerald-400">
-              Cố định $47.000 — không bao giờ đuổi theo lãi
+              Cố định $47.000, không bao giờ đuổi theo lãi
             </strong>
           </span>
           <span>
             • Daily Loss (3%):{" "}
             <strong className="text-amber-600 dark:text-amber-400">
-              Tính theo Balance 00:00 UTC · Quét theo Equity thả nổi
+              Tính theo Balance 00:00 UTC, quét theo Equity thả nổi
             </strong>
           </span>
           <span>
@@ -107,7 +107,7 @@ export function HypernovaDrawdownMechanicsChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.stage} · ${d.note}`}
+          formatX={(d) => `${d.stage}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

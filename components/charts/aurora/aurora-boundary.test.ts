@@ -64,8 +64,8 @@ describe("Aurora Engine Package Boundary Guard", () => {
     expect(violations).toEqual([]);
   });
 
-  test("@auroragl/smc only depends on @auroragl/core", () => {
-    const files = walkSourceFiles(join(ROOT_DIR, "packages/smc/src"));
+  test("@auroragl/sessions only depends on @auroragl/core", () => {
+    const files = walkSourceFiles(join(ROOT_DIR, "packages/sessions/src"));
     const violations: Array<{ file: string; specifier: string }> = [];
     for (const { rel, full } of files) {
       const content = readFileSync(full, "utf8");
@@ -112,7 +112,7 @@ describe("Aurora Engine Package Boundary Guard", () => {
     const allFiles = [
       ...walkSourceFiles(join(ROOT_DIR, "packages/core/src")),
       ...walkSourceFiles(join(ROOT_DIR, "packages/react/src")),
-      ...walkSourceFiles(join(ROOT_DIR, "packages/smc/src")),
+      ...walkSourceFiles(join(ROOT_DIR, "packages/sessions/src")),
       ...walkSourceFiles(join(ROOT_DIR, "packages/ui/src")),
     ];
     const hits: string[] = [];

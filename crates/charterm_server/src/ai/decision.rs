@@ -17,7 +17,7 @@ const MAX_CACHE_ENTRIES: usize = 100;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DecisionSmcContext {
+pub struct DecisionStructureContext {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bias: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -49,7 +49,7 @@ pub struct DecisionInput {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tier: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub smc: Option<DecisionSmcContext>,
+    pub smc: Option<DecisionStructureContext>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sessions: Option<DecisionSessionsContext>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -762,8 +762,8 @@ pub fn format_decision_brief(res: &DecisionResult) -> String {
         return String::new();
     }
     let decision_tag = match res.decision {
-        Some(true) => "✅ XÁC NHẬN ĐẠT CHUẨN (GO)",
-        Some(false) => "⚠️ CẢNH BÁO RỦI RO / CHƯA ĐẠT (NO-GO)",
+        Some(true) => "[GO] XÁC NHẬN ĐẠT CHUẨN",
+        Some(false) => "[NO-GO] CẢNH BÁO RỦI RO / CHƯA ĐẠT",
         None => "CHƯA XÁC ĐỊNH",
     };
     let win_pct = res

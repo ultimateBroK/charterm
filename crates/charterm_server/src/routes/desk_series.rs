@@ -164,9 +164,9 @@ pub fn build_series_response_with_htf(
         candle: CandleChartPayload {
             kind: "candle",
             id: format!("candle-{}-{}", series.symbol, series.timeframe),
-            title: format!("{} · {}", series.symbol, series.label),
+            title: format!("{}: {}", series.symbol, series.label),
             description: format!(
-                "{} candles · {} -> {} · {}",
+                "{} candles, {} to {}, {}",
                 series.timeframe.to_uppercase(),
                 from_short,
                 to_short,
@@ -201,6 +201,9 @@ pub async fn get_desk_series(
         .or_else(|| load_saved_data_source(&state));
 
     let norm_tf = normalize_timeframe(&timeframe);
+    if source.as_deref()==Some("gate-tradfi"){
+        return super::gate_market::series(&state,&symbol,&norm_tf,q.before_ts,q.limit.unwrap_or(500),candles_only).await;
+    }
     let needs_htf_anchor = !candles_only && !matches!(norm_tf.as_str(), "d1" | "w1" | "mn");
 
     let progressive = headers.get(header::ACCEPT).is_some_and(|v| v == "application/x-ndjson")

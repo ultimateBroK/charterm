@@ -157,12 +157,14 @@ test("narrow Portfolio keeps navigation, position details and journal filters ac
     await view.selectOption("positions");
     await expect(page).toHaveURL(/subtab=positions/);
     const list = page.locator('main [data-slot="trading-table-container"]');
-    await expect(list.locator("summary")).toHaveCount(2);
-    await list.getByRole("combobox", { name: "Sắp xếp" }).selectOption("profit:desc");
-    const summary = list.locator("summary").first();
-    await summary.focus();
+    const expand = list.getByRole("button", { name: "Mở rộng chi tiết" });
+    await expect(expand).toHaveCount(2);
+    await list.getByRole("button", { name: /Lợi Nhuận Tạm Tính/i }).click();
+    await expect(list.locator('[data-slot="compact-row"]').first()).toContainText("XAUUSD");
+    await expand.first().focus();
     await page.keyboard.press("Enter");
-    await expect(list.locator("details[open] dl")).toBeVisible();
+    await expect(list.getByRole("button", { name: "Thu gọn chi tiết" })).toHaveAttribute("aria-expanded", "true");
+    await expect(list.locator("dl:visible")).toHaveCount(1);
     expect(await list.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
 
     await view.selectOption("analytics");
@@ -216,7 +218,7 @@ test("the daily trade dialog fits a narrow phone and opens by keyboard", async (
 
   try {
     await page.goto("/portfolio?subtab=analytics&lens=calendar");
-    const day = page.getByRole("button", { name: /^\d{4}-\d{2}-12 ·/ });
+    const day = page.getByRole("button", { name: /^\d{4}-\d{2}-12,/ });
     await expect(day).toBeEnabled();
     await day.focus();
     await page.keyboard.press("Enter");

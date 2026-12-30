@@ -2,18 +2,24 @@
 # Build:  docker build -t charterm:local .
 # Run:    docker run --rm -p 3000:3000 --env-file .env.local charterm:local
 #
-# Pure-Rust production runtime: charterm_server serves both the 47 /api/*
+# Pure-Rust production runtime: charterm_server serves the /api/*
 # endpoints and the pre-built static React SPA (dist/client) with zero Bun,
 # zero node_modules, and zero Python runtime dependencies.
-# Requires DEEPSEEK_API_KEY at runtime (never bake secrets into the image).
+# For hosted Chat, supply the selected provider key at runtime. Keep keys out of the image.
 
 FROM oven/bun:1 AS ui-builder
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY packages/core/package.json ./packages/core/
 COPY packages/react/package.json ./packages/react/
-COPY packages/smc/package.json ./packages/smc/
+COPY packages/sessions/package.json ./packages/sessions/
 COPY packages/ui/package.json ./packages/ui/
+COPY packages/market-data/package.json ./packages/market-data/
+COPY packages/risk/package.json ./packages/risk/
+COPY packages/analytics/package.json ./packages/analytics/
+COPY packages/trading-ui/package.json ./packages/trading-ui/
+COPY packages/streaming/package.json ./packages/streaming/
+COPY packages/trading-time/package.json ./packages/trading-time/
 RUN bun install --frozen-lockfile
 COPY . .
 ARG PUBLIC_BRAND_ID=

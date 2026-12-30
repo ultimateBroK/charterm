@@ -161,14 +161,14 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
           className="flex items-center gap-1.5 min-w-0 text-left touch-manipulation"
         >
           <span className={cn("size-1.5 rounded-full shrink-0", phaseDotClass)} aria-hidden="true" />
-          <TargetIcon className="size-3.5 text-warn shrink-0" aria-hidden="true" />
+          <TargetIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="font-mono text-xs font-bold tracking-tight text-foreground truncate">
             ORB + FVG
           </span>
           {!expanded ? (
             stats.unsupportedTimeframe ? (
               <span className="font-mono text-[0.6875rem] font-medium text-warn whitespace-nowrap">
-                · {isVi ? `Cần ${stats.recommendedTimeframe.toUpperCase()}` : `Use ${stats.recommendedTimeframe.toUpperCase()}`}
+                {isVi ? `Cần ${stats.recommendedTimeframe.toUpperCase()}` : `Use ${stats.recommendedTimeframe.toUpperCase()}`}
               </span>
             ) : (
               <span className="flex items-center gap-1.5 font-mono text-[0.6875rem] tabular-nums whitespace-nowrap">
@@ -176,7 +176,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
                   {stats.totalPnlR >= 0 ? `+${stats.totalPnlR}R` : `${stats.totalPnlR}R`}
                 </span>
                 <span className="text-muted-foreground font-medium">
-                  WR {stats.winRatePct}% · PF {stats.profitFactor}
+                  WR {stats.winRatePct}%, PF {stats.profitFactor}
                 </span>
               </span>
             )
@@ -360,8 +360,8 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
               ) : (
                 <div className="text-[0.6875rem] text-muted-foreground">
                   {isVi
-                    ? `Đã quét ${stats.sessionsScanned} phiên NY trên biểu đồ — chưa có tín hiệu ORB+FVG.`
-                    : `Scanned ${stats.sessionsScanned} NY sessions on chart — no ORB+FVG signals yet.`}
+                    ? `Đã quét ${stats.sessionsScanned} phiên NY trên biểu đồ, chưa có tín hiệu ORB+FVG.`
+                    : `Scanned ${stats.sessionsScanned} NY sessions on chart, no ORB+FVG signals yet.`}
                 </div>
               )}
 
@@ -394,7 +394,7 @@ export const OrbIndicatorHud = memo(function OrbIndicatorHud({
                       return (
                         <span
                           key={s.id}
-                          title={`${s.sessionDate} · ${s.stance.toUpperCase()} · ${shortStatusLabel(s.status, isVi)}`}
+                          title={`${s.sessionDate}, ${s.stance.toUpperCase()}, ${shortStatusLabel(s.status, isVi)}`}
                           className={cn(
                             "inline-flex h-4 min-w-4 items-center justify-center rounded border px-1 font-mono text-micro font-bold",
                             tone,

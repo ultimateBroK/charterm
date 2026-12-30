@@ -121,7 +121,7 @@ export function TelegramConfigPanel({
         onConfigChange?.(hydrated.config);
       })
       .catch(() => {
-        // non-fatal — localStorage fallback already applied
+        // Non-fatal: localStorage fallback is already applied
       });
 
     return () => controller.abort();
@@ -373,8 +373,8 @@ export function TelegramConfigPanel({
       </div>
       <p className="text-micro text-muted-foreground leading-relaxed">
         {isVi
-          ? "Token từ @BotFather — chỉ đọc số dư & gửi thông báo, không tự vào lệnh."
-          : "Token from @BotFather — read-only alerts & chart snapshots, never executes orders."}
+          ? "Token từ @BotFather: chỉ đọc số dư & gửi thông báo, không tự vào lệnh."
+          : "Token from @BotFather: read-only alerts & chart snapshots, never executes orders."}
       </p>
     </div>
   );
@@ -467,7 +467,7 @@ export function TelegramConfigPanel({
     <div className="p-3.5 rounded-xl border border-border flex flex-col justify-between gap-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
+          <SendHorizonalIcon className="size-3.5 shrink-0" />
           <span className="text-xs font-semibold text-foreground">
             {m.tgManualPushSectionTitle}
           </span>
@@ -510,7 +510,7 @@ export function TelegramConfigPanel({
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
             className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
           >
-            <SendIcon className="size-3.5 text-info shrink-0" />
+            <SendIcon className="size-3.5 shrink-0" />
             <span>{isVi ? "Tóm tắt" : "Summary"}</span>
           </Button>
 
@@ -521,7 +521,7 @@ export function TelegramConfigPanel({
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
             className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
           >
-            <TrendingUpIcon className="size-3.5 text-bull shrink-0" />
+            <TrendingUpIcon className="size-3.5 shrink-0" />
             <span>{isVi ? "Tăng trưởng" : "Growth"}</span>
           </Button>
         </div>
@@ -533,7 +533,7 @@ export function TelegramConfigPanel({
     <ConfigSubPanel
       title={
         <>
-          <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
+          <FlaskConicalIcon className="size-3.5 shrink-0" />
           <span className="whitespace-normal">{m.tgTestSectionTitle}</span>
         </>
       }
@@ -556,7 +556,7 @@ export function TelegramConfigPanel({
           {testLoading ? (
             <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="shrink-0 text-primary" />
           ) : (
-            <ZapIcon className="size-3.5 shrink-0 text-primary" />
+            <ZapIcon className="size-3.5 shrink-0" />
           )}
           <span>{testLoading ? "..." : "Ping"}</span>
         </Button>
@@ -597,7 +597,7 @@ export function TelegramConfigPanel({
     <ConfigSubPanel
       title={
         <>
-          <BellIcon className="size-3.5 text-info shrink-0" />
+          <BellIcon className="size-3.5 shrink-0" />
           <span>{m.tgSectionEvents}</span>
         </>
       }
@@ -651,7 +651,7 @@ export function TelegramConfigPanel({
     <ConfigSubPanel
       title={
         <>
-          <EyeIcon className="size-3.5 text-primary shrink-0" />
+          <EyeIcon className="size-3.5 shrink-0" />
           <span>{m.tgSectionDisplay}</span>
         </>
       }
@@ -737,11 +737,11 @@ export function TelegramConfigPanel({
             <Badge variant="success" size="sm" dot className="font-mono text-micro">
               {configSource === "server"
                 ? isVi
-                  ? `Đã đồng bộ · ${selectedChannels.length} kênh`
-                  : `Synced · ${selectedChannels.length} ch`
+                  ? `Đã đồng bộ (${selectedChannels.length} kênh)`
+                  : `Synced (${selectedChannels.length} ch)`
                 : isVi
-                  ? `Đã cấu hình · ${selectedChannels.length} kênh`
-                  : `Configured · ${selectedChannels.length} ch`}
+                  ? `Đã cấu hình (${selectedChannels.length} kênh)`
+                  : `Configured (${selectedChannels.length} ch)`}
             </Badge>
           ) : (
             <Badge variant="warning" size="sm" className="font-mono text-micro">

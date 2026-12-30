@@ -355,7 +355,7 @@ export function buildPositionChartSvg(
   );
   parts.push(`<rect x="0" y="0" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" fill="${CHART_COLORS.bg}"/>`);
 
-  // ── Header (Matches Sample Exactly: Seamless, Uncluttered, Pure Black) ────
+  // Header
   const badgeColor = isHedge ? "#f59e0b" : isBuy ? CHART_COLORS.badgeBuy : CHART_COLORS.badgeSell;
   const badgeText = isHedge ? "HEDGE" : isBuy ? "LONG" : "SHORT";
   const badgeTextColor = isHedge || isBuy ? "#000000" : "#ffffff";
@@ -420,7 +420,7 @@ export function buildPositionChartSvg(
     parts.push(`<text text-anchor="end" x="${plotX1}" y="132" font-family="${CHART_FONT}" font-size="22" font-weight="bold" fill="${pnlColor}">P/L ${esc(pnlText)}</text>`);
   }
 
-  // ── Price Y-Axis (Left Gutter, Clean Dark Canvas, No Distracting Grids) ──
+  // Price Y-axis
   const gridLines = 8;
   for (let g = 0; g <= gridLines; g++) {
     const t = g / gridLines;
@@ -429,7 +429,7 @@ export function buildPositionChartSvg(
     parts.push(`<text x="${plotX0 - 24}" y="${(y + 7).toFixed(1)}" text-anchor="end" font-family="${CHART_FONT}" font-size="20" fill="${CHART_COLORS.axisLabel}">${esc(fmtPrice(price, digits))}</text>`);
   }
 
-  // ── Candlesticks ─────────────────────────────────────────────────────────
+  // Candlesticks
   const candleSlot = plotW / Math.max(n, 1);
   const bodyW = Math.max(2, Math.min(candleSlot * 0.62, 14));
   for (let i = 0; i < n; i++) {
@@ -449,7 +449,7 @@ export function buildPositionChartSvg(
     parts.push(`<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${color}"/>`);
   }
 
-  // ── Entry Candle Markers (Vertical Dotted Line, Dot, Triangle Arrow) ─────
+  // Entry candle markers
   let earliestEntryX = candleX1;
   const lastBarX = n > 0 ? xAt(n - 1) : candleX1;
 
@@ -536,7 +536,7 @@ export function buildPositionChartSvg(
   }
   if (earliestEntryX >= plotX1) earliestEntryX = candleX1 - 50;
 
-  // ── Smart Level Definition (Consolidated & Clean) ────────────────────────
+  // Price levels
   type LevelDef = {
     key: "ENTRY" | "TP" | "SL" | "NOW" | "CLOSE";
     price: number;
@@ -625,7 +625,7 @@ export function buildPositionChartSvg(
     });
   }
 
-  // ── Right Side Level Lines & Left-Aligned Text Labels ─────────────────────
+  // Right-side level lines and labels
   const minTextGap = 28;
 
   type FormattedLabel = LevelDef & {
@@ -665,7 +665,7 @@ export function buildPositionChartSvg(
     lvl.labelY = Math.max(plotY0 + 10, Math.min(plotY1 - 10, lvl.labelY));
   }
 
-  // ── Render Level Lines and Clean Text Labels ─────────────────────────────
+  // Render level lines and labels
   for (const lvl of renderedLabels) {
     const dashAttr = lvl.dash ? ` stroke-dasharray="${lvl.dash}"` : "";
     const startLineX = lvl.startX !== undefined ? lvl.startX : earliestEntryX;
@@ -688,7 +688,7 @@ export function buildPositionChartSvg(
     );
   }
 
-  // ── Time axis + footer ───────────────────────────────────────────────────
+  // Time axis and footer
   if (n > 1) {
     const tIdx = (t: number) => Math.min(n - 1, Math.round(t * (n - 1)));
     const fmtTime = (ts: number): string => {

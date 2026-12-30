@@ -83,25 +83,25 @@ export function PropBudgetFirmTierChart() {
       icon={ShieldCheckIcon}
       title="Thang điểm đối chiếu 3 trụ cột cho người đánh 'rau dưa' (trích từ 17 quỹ trong danh sách)"
       description="Điểm tổng hợp định lượng từ dữ liệu FAQ chính thức, hồ sơ Trustpilot / on-chain dashboard và độ dày của các điều khoản hạn chế payout tính đến 04/12/2026. Quỹ 'rẻ' nhưng điểm Uy tín hoặc Độ sạch luật dưới 50 đều nằm trong danh sách loại trừ."
-      badge="PHÂN TẦNG 17 QUỸ · 3 TRỤ CỘT"
+      badge="PHÂN TẦNG 17 QUỸ (3 TRỤ CỘT)"
       footer={
         <>
           <span>
             • Bộ ba CFD nòng cốt:{" "}
             <strong className="text-emerald-600 dark:text-emerald-400">
-              The5ers · FTMO · Maven Trading
+              The5ers, FTMO, Maven Trading
             </strong>
           </span>
           <span>
             • Bộ ba Crypto 24/7:{" "}
             <strong className="text-blue-600 dark:text-blue-400">
-              Breakout (Kraken) · Propr (Hyperliquid) · HyroTrader (Bybit)
+              Breakout (Kraken), Propr (Hyperliquid), HyroTrader (Bybit)
             </strong>
           </span>
           <span>
             • Ngưỡng loại trừ Tier 3:{" "}
             <strong className="text-rose-600 dark:text-rose-400">
-              MFF · UZO · Next Level · Funding Traders · Equity Edge · Vest
+              MFF, UZO, Next Level, Funding Traders, Equity Edge, Vest
             </strong>
           </span>
         </>
@@ -123,7 +123,7 @@ export function PropBudgetFirmTierChart() {
         <BarChart.YAxis format={(v) => `${v}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.firm} · ${d.note}`}
+          formatX={(d) => `${d.firm}: ${d.note}`}
           formatValue={(v) => `${v} / 100 điểm`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

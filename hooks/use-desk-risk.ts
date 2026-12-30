@@ -1,5 +1,6 @@
 "use client";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useEffect, useMemo, useState } from "react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
@@ -49,6 +50,7 @@ export type DeskRiskState = {
  */
 export function useDeskRisk(): DeskRiskState {
   const { locale } = useI18n();
+  const demo=useDemo();
   const { refreshIntervalMs, isAutoRefreshEnabled } = useMt5AutoRefresh();
   const mt5Conn = useMt5Connection();
   const [tracking, setTracking] = useState<TrackingAccountPreference>(DEFAULT_TRACKING_ACCOUNT);
@@ -109,19 +111,19 @@ export function useDeskRisk(): DeskRiskState {
     return adaptProprSnapshotToMt5(proprData);
   }, [shouldPollPropr, proprData]);
 
-  const activeAccount = adaptedPropr
+  const activeAccount = demo ? demo.view.account : adaptedPropr
     ? adaptedPropr.account
     : shouldPollPropr && proprLoading && !mt5IsLive
       ? null
       : (mt5Data?.account ?? null);
-  const activePositions = adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
-  const activeHistory = adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
+  const activePositions = demo ? demo.view.positions : adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
+  const activeHistory = demo ? demo.view.history : adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
 
   const { config: storedConfig } = useRiskGuardConfig(activeAccount ?? undefined);
   const effectiveConfig = adaptedPropr ? adaptedPropr.riskConfig : storedConfig;
 
   const risk = useMemo(() => {
-    if (!activeAccount) return null;
+    if (!activeAccount || activeAccount.server === "gate-demo") return null;
     return calculateRiskGuard(
       activeAccount,
       activeHistory,
@@ -134,7 +136,7 @@ export function useDeskRisk(): DeskRiskState {
   return {
     risk,
     account: activeAccount,
-    isConnected: Boolean(adaptedPropr || mt5IsLive),
+    isConnected: Boolean(activeAccount && demo || adaptedPropr || mt5IsLive),
     loading: mt5Loading && proprLoading,
     provider: adaptedPropr ? "propr" : "mt5",
     proprSnapshot: adaptedPropr ? (proprData ?? null) : null,

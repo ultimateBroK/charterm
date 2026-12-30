@@ -70,9 +70,97 @@ describe("computePositionCorridor", () => {
       tp: 0,
     });
     expect(unbracketed.hasSl).toBe(false);
+    expect(unbracketed.slState).toBe("none");
     expect(unbracketed.hasTp).toBe(false);
     expect(unbracketed.rMultiple).toBeNull();
     expect(unbracketed.entryRatio).toBeNull();
+  });
+
+  it("reports BE and BE+ (profit-locked SL) honestly instead of No SL", () => {
+    const be = computePositionCorridor({
+      type: "BUY",
+      openPrice: 3565.9,
+      currentPrice: 3580.0,
+      sl: 3565.9,
+      tp: 3600.0,
+    });
+    expect(be.hasSl).toBe(true);
+    expect(be.slState).toBe("be");
+    expect(be.rMultiple).toBeNull();
+    expect(be.plannedRr).toBeNull();
+
+    const beEst = computeEstimatedSlTpPnl({
+      type: "BUY",
+      volume: 2,
+      openPrice: 3565.9,
+      sl: 3565.9,
+      tp: 3600.0,
+    });
+    expect(beEst.estSlPnl).toBe(0);
+
+    const profitLock = computePositionCorridor({
+      type: "SELL",
+      openPrice: 3565.9,
+      currentPrice: 3542.85,
+      sl: 3564.63,
+      tp: 3530.24,
+    });
+    expect(profitLock.hasSl).toBe(true);
+    expect(profitLock.slState).toBe("profit_lock");
+    expect(profitLock.rMultiple).toBeNull();
+    expect(profitLock.tpProgressPct!).toBeCloseTo(64.6, 1);
+
+    const lockHtml = renderToString(
+      <PositionRangeCorridor
+        position={{
+          ticket: 10,
+          symbol: "XAUUSD",
+          type: "SELL",
+          volume: 2,
+          openPrice: 3565.9,
+          currentPrice: 3542.85,
+          sl: 3564.63,
+          tp: 3530.24,
+          profit: 46.1,
+          swap: 0,
+          commission: -1.1,
+          openTime: "2026-12-30T07:09:00.000Z",
+        }}
+        decimals={2}
+        locale="en"
+        showEstimatedPnl
+        layout="pro"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(lockHtml).toContain("BE+");
+    expect(lockHtml).not.toContain("No SL");
+    expect(lockHtml).not.toContain("bg-bear/[0.12]");
+
+    const beHtml = renderToString(
+      <PositionRangeCorridor
+        position={{
+          ticket: 11,
+          symbol: "XAUUSD",
+          type: "BUY",
+          volume: 2,
+          openPrice: 3565.9,
+          currentPrice: 3580.0,
+          sl: 3565.9,
+          tp: 3600.0,
+          profit: 28.2,
+          swap: 0,
+          commission: -1.1,
+          openTime: "2026-12-30T07:09:00.000Z",
+        }}
+        decimals={2}
+        locale="vi"
+        showEstimatedPnl
+        layout="pro"
+      />,
+    ).replace(/<!--.*?-->/g, "");
+    expect(beHtml).toContain(">BE<");
+    expect(beHtml).not.toContain("Không SL");
+    expect(beHtml).not.toContain("bg-bear/[0.12]");
   });
 
   it("renders PositionRangeCorridor cleanly for full and unbracketed states", () => {
@@ -608,6 +696,11 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain("+$38.60");
     expect(html).toContain("Waiting for trigger");
     expect(html).not.toContain('width:92%');
+    expect(html).toContain("snap-y");
+    expect(html).toContain("snap-mandatory");
+    expect(html).toContain("snap-start");
+    expect(html).toContain("h-[var(--dock-card-h,auto)]");
+    expect(html).toContain('data-layout="two-tier"');
   });
 
   it("renders Propr units (GOLD instead of Lots) and TP/SL + Close buttons only for Propr positions", () => {
@@ -693,7 +786,7 @@ describe("TerminalBottomDock", () => {
     expect(proprHtml).toContain("1 GOLD");
     expect(proprHtml).not.toContain("1.00L");
     expect(proprHtml).not.toContain("Vol 1.00L");
-    expect(proprHtml).toContain("Edit TP/SL");
+    expect(proprHtml).toContain("Targets");
     expect(proprHtml).toContain("Close");
     expect(proprHtml).toContain("Position Value:");
 
@@ -789,5 +882,14 @@ describe("TerminalBottomDock", () => {
     expect(html).toContain("3778.31");
     expect(html).not.toContain("3755.6999999999994");
     expect(html).not.toContain("3778.313097");
+    expect(html).toContain("snap-y");
+    expect(html).toContain("snap-mandatory");
+    expect(html).toContain("snap-start");
+    expect(html).toContain("h-[var(--dock-card-h,auto)]");
+    expect(html).toContain('data-layout="two-tier"');
+    // Win extends right from centered 50% Entry; loss extends left with proportional shorter bar
+    expect(html).toContain("left:50%");
+    expect(html).toContain("width:48%");
+    expect(html).toContain("width:12.9");
   });
 });

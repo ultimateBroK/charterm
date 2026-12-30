@@ -1,5 +1,7 @@
 "use client";
 
+import {useDemo} from "@/lib/gate/use-demo";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircleIcon,
@@ -66,6 +68,7 @@ export function SignalDetailDrawer({
   onSelectSymbol,
   onExecutionLinked,
 }: SignalDetailDrawerProps) {
+  const demo=useDemo();
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkSource, setLinkSource] = useState<"propr" | "mt5">("propr");
   const [linkOrderId, setLinkOrderId] = useState("");
@@ -161,7 +164,7 @@ export function SignalDetailDrawer({
     <Sheet open={open} onOpenChange={onOpenChange} side="right">
       <Sheet.Content
         inline={useInline}
-        className="w-full max-w-lg bg-background/95 dark:bg-black/95 border border-border/60 dark:border-white/[0.08]"
+        className="w-full max-w-lg bg-popover/98 border border-border"
       >
         <Sheet.Header
           title={
@@ -185,7 +188,7 @@ export function SignalDetailDrawer({
           }
           description={
             signal
-              ? `${setupLabel} · ${signal.score}/${signal.maxScore} · R:R ${signal.rr.toFixed(1)} · ${signal.status}`
+              ? `${setupLabel} (${signal.score}/${signal.maxScore}, R:R ${signal.rr.toFixed(1)}, ${signal.status})`
               : undefined
           }
         />
@@ -222,7 +225,7 @@ export function SignalDetailDrawer({
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-medium text-muted-foreground">
                     {signal.snapshotTimeframe
-                      ? `${isVi ? "Ảnh nến tại mốc tín hiệu" : "Milestone snapshot"} · ${signal.snapshotTimeframe.toUpperCase()}`
+                      ? `${isVi ? "Ảnh nến tại mốc tín hiệu" : "Milestone snapshot"} (${signal.snapshotTimeframe.toUpperCase()})`
                       : isVi ? "Ảnh chụp nến xác nhận" : "Confirmation Snapshot"}
                   </h3>
                   <span className="font-mono text-micro text-muted-foreground">
@@ -230,7 +233,7 @@ export function SignalDetailDrawer({
                   </span>
                 </div>
                 {signal.snapshotCandles && signal.snapshotCandles.length > 0 ? (
-                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/60 p-2">
+                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-muted/75 p-2">
                     <CandlestickChart
                       id={`signal-snapshot-${signal.id}`}
                       data={signal.snapshotCandles}
@@ -242,7 +245,7 @@ export function SignalDetailDrawer({
                     />
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-border/60 dark:border-white/[0.12] bg-card/30 dark:bg-black/40 px-3 py-4 text-center text-micro text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-border/60 dark:border-white/[0.12] bg-card/30 dark:bg-muted/50 px-3 py-4 text-center text-micro text-muted-foreground">
                     {isVi
                       ? "Chưa lưu ảnh chụp nến xác nhận"
                       : "No confirmation snapshot stored"}
@@ -256,26 +259,26 @@ export function SignalDetailDrawer({
                   {isVi ? "Mức giá & Điều kiện hủy" : "Levels & Invalidation"}
                 </h3>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2">
+                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2">
                     <div className="text-micro uppercase text-muted-foreground">Entry</div>
                     <div className="font-mono tabular-nums text-xs font-semibold text-foreground">
                       {formatSignalPrice(signal.entryPrice, signal.symbol)}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2">
+                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2">
                     <div className="text-micro uppercase text-muted-foreground">SL</div>
                     <div className="font-mono tabular-nums text-xs font-semibold text-bear">
                       {formatSignalPrice(signal.stopLoss, signal.symbol)}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2">
+                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2">
                     <div className="text-micro uppercase text-muted-foreground">TP1</div>
                     <div className="font-mono tabular-nums text-xs font-semibold text-bull">
                       {formatSignalPrice(signal.takeProfit1, signal.symbol)}
                     </div>
                   </div>
                 </div>
-                <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/50 px-2.5 py-2 text-micro">
+                <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-muted/70 px-2.5 py-2 text-micro">
                   <span className="text-muted-foreground mr-1.5">
                     {isVi ? "Điều kiện hủy:" : "Invalidation:"}
                   </span>
@@ -298,7 +301,7 @@ export function SignalDetailDrawer({
                       </Badge>
                     ) : hasVenueLink ? (
                       <Badge variant="info" size="sm" className="text-micro">
-                        {isVi ? "Linked · Unverified" : "Linked · Unverified"}
+                        {isVi ? "Linked (Unverified)" : "Linked (Unverified)"}
                       </Badge>
                     ) : (
                       <Badge variant="warning" size="sm" className="text-micro">
@@ -330,10 +333,18 @@ export function SignalDetailDrawer({
                         }}
                         className="h-5 px-1.5 text-micro gap-1"
                       >
-                        <span>{isVi ? "Chuẩn bị lệnh" : "Prepare Order"}</span>
+                        <span>
+                          {demo
+                            ? isVi
+                              ? "Chuẩn bị lệnh Demo"
+                              : "Prepare Demo"
+                            : isVi
+                              ? "Chuẩn bị lệnh"
+                              : "Prepare Order"}
+                        </span>
                       </Button>
                     )}
-                    {!hasVenueLink && (
+                    {!demo && !hasVenueLink && (
                       <Button
                         type="button"
                         variant="outline"
@@ -363,10 +374,10 @@ export function SignalDetailDrawer({
                       {formatSignalPrice(signal.simulatedFillPrice, signal.symbol)}
                     </div>
                     <div className="text-micro text-muted-foreground">
-                      {isVi ? "Shadow · không trộn PnL thật" : "Shadow only · isolated from live PnL"}
+                      {isVi ? "Shadow, không trộn PnL thật" : "Shadow only, isolated from live PnL"}
                     </div>
                   </div>
-                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2 space-y-0.5">
+                  <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2 space-y-0.5">
                     <div className="text-micro uppercase text-muted-foreground font-medium">
                       {isVi ? "Giá khớp broker thật" : "Actual Broker Fill"}
                     </div>
@@ -376,22 +387,22 @@ export function SignalDetailDrawer({
                     <div className="text-micro font-mono text-muted-foreground break-all">
                       {signal.executionVenueOrderId
                         ? signal.mt5Ticket !== null
-                          ? `${signal.executionVenueOrderId} · MT5 #${signal.mt5Ticket}`
+                          ? `${signal.executionVenueOrderId}, MT5 #${signal.mt5Ticket}`
                           : signal.executionVenueOrderId
                         : signal.mt5Ticket !== null
                           ? `MT5 #${signal.mt5Ticket}`
                           : isVi
                             ? "Chưa liên kết lệnh thật"
                             : "Unlinked"}
-                      {signal.slippagePoints != null ? ` · slip ${signal.slippagePoints.toFixed(2)}` : ""}
-                      {signal.sourceDivergenceBps != null ? ` · div ${signal.sourceDivergenceBps.toFixed(1)}bps` : ""}
+                      {signal.slippagePoints != null ? `, slip ${signal.slippagePoints.toFixed(2)}` : ""}
+                      {signal.sourceDivergenceBps != null ? `, div ${signal.sourceDivergenceBps.toFixed(1)}bps` : ""}
                     </div>
                   </div>
                 </div>
                 <CollapsibleContent open={!hasVenueLink && linkOpen} fast>
                   <div
                     data-slot="signal-link-form"
-                    className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/60 p-2.5 space-y-2"
+                    className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-muted/75 p-2.5 space-y-2"
                   >
                     <div className="flex items-center gap-1.5">
                       {(["propr", "mt5"] as const).map((venue) => (
@@ -492,7 +503,7 @@ export function SignalDetailDrawer({
                   </Micro>
                 </div>
                 {signal.criteria.length > 0 ? (
-                  <ul className="divide-y divide-border/40 dark:divide-white/[0.06] rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-black/50">
+                  <ul className="divide-y divide-border/40 dark:divide-white/[0.06] rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/40 dark:bg-muted/70">
                     {signal.criteria.map((c) => (
                       <li
                         key={c.id}
@@ -500,9 +511,9 @@ export function SignalDetailDrawer({
                       >
                         <div className="flex items-start gap-1.5 min-w-0">
                           {c.passed ? (
-                            <CheckCircle2Icon className="size-3.5 text-bull shrink-0 mt-0.5" />
+                            <CheckCircle2Icon className="size-3.5 shrink-0 mt-0.5" />
                           ) : (
-                            <XCircleIcon className="size-3.5 text-bear shrink-0 mt-0.5" />
+                            <XCircleIcon className="size-3.5 shrink-0 mt-0.5" />
                           )}
                           <div className="min-w-0">
                             <div className="font-medium text-foreground">
@@ -549,7 +560,7 @@ export function SignalDetailDrawer({
                 </h3>
                 {signal.comparableStats && signal.comparableStats.count > 0 ? (
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2">
+                    <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2">
                       <div className="text-micro uppercase text-muted-foreground">
                         {isVi ? "Số mẫu" : "Sample"}
                       </div>
@@ -557,13 +568,13 @@ export function SignalDetailDrawer({
                         {signal.comparableStats.count}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2">
+                    <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2">
                       <div className="text-micro uppercase text-muted-foreground">Win Rate</div>
                       <div className="font-mono tabular-nums text-xs font-semibold text-foreground">
                         {formatWinRatePct(signal.comparableStats.winRate)}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-black/60 px-2.5 py-2">
+                    <div className="rounded-lg border border-border/55 dark:border-white/[0.08] bg-card/50 dark:bg-muted/80 px-2.5 py-2">
                       <div className="text-micro uppercase text-muted-foreground">Avg R</div>
                       <div className="font-mono tabular-nums text-xs font-semibold text-foreground">
                         {signal.comparableStats.avgR !== null
@@ -573,7 +584,7 @@ export function SignalDetailDrawer({
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-border/60 dark:border-white/[0.12] bg-card/30 dark:bg-black/40 px-3 py-2.5 text-micro text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-border/60 dark:border-white/[0.12] bg-card/30 dark:bg-muted/50 px-3 py-2.5 text-micro text-muted-foreground">
                     {isVi ? "Không đủ mẫu thống kê" : "Insufficient sample"}
                   </div>
                 )}

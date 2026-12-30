@@ -81,27 +81,27 @@ export const BLOG_POSTS: BlogPost[] = [
       "Onchain Transparency",
     ],
     stats: [
-      { label: "Chi trả onchain", value: "$5,06M USDC · 8.929 lệnh" },
-      { label: "Tỷ lệ đậu trả phí", value: "14,52% · Trung vị 1,32 ngày" },
-      { label: "Phiên bản luật", value: "Rulebook v1.0.6 · Max No-DLL" },
+      { label: "Chi trả onchain", value: "$5,06M USDC (8.929 lệnh)" },
+      { label: "Tỷ lệ đậu trả phí", value: "14,52% (Trung vị 1,32 ngày)" },
+      { label: "Phiên bản luật", value: "Rulebook v1.0.6, Max No-DLL" },
     ],
   },
   {
     slug: "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026",
-    title: "Charterm Di Chuyển Sang Rust: Đối Chiếu Tốc Độ 14 Tác Vụ Trước & Sau Cutover (1.580× Nhanh Hơn, Giảm 93% RAM)",
+    title: "Charterm sang Rust: 7 crate, 50 API và 15 phép đo Trước vs Sau",
     subtitle:
-      "Phân tích kiến trúc workspace 6 crates Rust (charterm_core, charterm_server, charterm_news, charterm_tts, charterm_julia, charterm_ws_bridge) thay thế Bun SSR + TypeScript compute + 6 script Python/Pixi, kèm số liệu benchmark đo trực tiếp trước và sau cutover trên Linux x86_64.",
+      "Cập nhật kiến trúc 7 crate Rust (88.106 dòng code, 50 route /api/*, 12 công cụ AI, Julia-2-Flash) thay thế Bun SSR và Python/Pixi, kèm 15 phép đo thực tế mốc cutover.",
     excerpt:
-      "Đo trực tiếp 14 phép thử Trước (TS/Python/Bun) vs Sau (Rust): SMC Scan tăng tốc 1.580×, GET / nhanh hơn 570×, RAM server giảm từ 172,8 MB xuống 11,6 MB.",
+      "7 crate Rust (gồm charterm_curl mới) thay hẳn Bun SSR và Python/Pixi. Giữ 15 phép đo mốc cutover: SMC Scan 1.580×, GET / 570×, RAM giảm từ 172,8 MB xuống 11,6 MB.",
     category: "tech-ai-philosophy",
-    categoryName: "Kỹ thuật Hệ thống · Rust Migration",
+    categoryName: "Kỹ thuật Hệ thống: Rust Migration",
     themeColor: "emerald",
     readTime: "12 phút đọc",
     date: "13 Tháng 12, 2026",
     author: {
       name: "Charterm Engineering",
       avatar: "CE",
-      role: "Kiến trúc Hệ thống & Tối ưu Hiệu năng Rust",
+      role: "Kiến trúc Hệ thống & Hiệu năng Rust",
     },
     coverImage: "/images/blog/charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026/cover.jpg",
     featured: true,
@@ -116,20 +116,20 @@ export const BLOG_POSTS: BlogPost[] = [
       "Hiệu năng",
     ],
     stats: [
-      { label: "SMC Scan 500 nến", value: "Python 357,1 ms → Rust FFI 0,226 ms (1.580×)" },
-      { label: "HTTP / & Cold Start", value: "99,16 ms → 0,174 ms (570×) · Boot 12,5 ms" },
-      { label: "RAM & Footprint", value: "172,8 MB → 11,6 MB (-93,3%) · 16,8 MB binary" },
+      { label: "Workspace hiện tại", value: "7 crate Rust (88.106 dòng), 50 API, 12 AI Tools" },
+      { label: "Tốc độ mốc cutover", value: "SMC Scan 1.580×, GET / 570× (Boot 12,5 ms)" },
+      { label: "RAM & Release binary", value: "172,8 MB xuống 11,6 MB; 6 binary tổng 24 MB" },
     ],
   },
   {
     slug: "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026",
-    title: "Fibonacci Pivot Point: Giải Mã Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
+    title: "Fibonacci Pivot Point: Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
     subtitle:
       "Vì sao nến phản ứng rất chuẩn với Fibonacci Pivot Point dù không có phép màu tỷ lệ vàng? Phân tích ba lớp sự thật (Ảo giác lưới 7 đường + Placebo Test trên 46.239 nến H1 XAUUSD, Địa lý PDH/PDL và Điểm hội tụ Schelling), thực nghiệm 10.791 ngày trên XAUUSD, EURUSD, NAS100, BTCUSD, 3 chiến thuật thực chiến và Bộ tính Regime tương tác.",
     excerpt:
-      "Giải mã lý do nến phản ứng sát với Fibonacci Pivot Point bằng dữ liệu 10.791 ngày và bài kiểm tra Placebo, tách chế độ Nén vs Giãn và áp dụng 3 chiến thuật có kỳ vọng dương.",
+      "Phân tích lý do nến phản ứng sát với Fibonacci Pivot Point bằng dữ liệu 10.791 ngày và bài kiểm tra Placebo, tách chế độ Nén vs Giãn và áp dụng 3 chiến thuật có kỳ vọng dương.",
     category: "trading-craft",
-    categoryName: "Định lượng · Fibonacci Pivot & Regime",
+    categoryName: "Định lượng: Fibonacci Pivot & Regime",
     themeColor: "amber",
     readTime: "15 phút đọc",
     date: "11 Tháng 12, 2026",
@@ -152,9 +152,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Price Action",
     ],
     stats: [
-      { label: "Dữ liệu thực nghiệm", value: "10.791 ngày D1 (4 tài sản) · 46.239 nến H1 XAUUSD" },
-      { label: "Địa lý PDH/PDL", value: "R1 ≤ PDH (83,1%) · R2 > PDH (87,3% vùng Sweep)" },
-      { label: "Đảo chiều Regime", value: "Ngày Nén: 67,4% tới R3/S3 · Ngày Giãn: 59,4% kẹt [S2, R2]" },
+      { label: "Dữ liệu thực nghiệm", value: "10.791 ngày D1 (4 tài sản), 46.239 nến H1 XAUUSD" },
+      { label: "Địa lý PDH/PDL", value: "R1 ≤ PDH (83,1%), R2 > PDH (87,3% vùng Sweep)" },
+      { label: "Đảo chiều Regime", value: "Ngày Nén: 67,4% tới R3/S3; Ngày Giãn: 59,4% kẹt [S2, R2]" },
     ],
   },
   {
@@ -165,7 +165,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Làm chủ bộ ba Volume Profile, TPO Market Profile và Delta theo trình tự Bối cảnh -> Bản đồ -> Dòng lệnh, phân biệt Hấp thụ với Phá vỡ thật và áp dụng 4 Setup chuẩn xác.",
     category: "trading-craft",
-    categoryName: "Orderflow · VP, TPO & Delta",
+    categoryName: "Orderflow: VP, TPO & Delta",
     themeColor: "indigo",
     readTime: "16 phút đọc",
     date: "11 Tháng 12, 2026",
@@ -189,19 +189,19 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     stats: [
       { label: "Kiến trúc 3 lớp", value: "TPO (Bối cảnh) → VP (Bản đồ) → Delta (Cò súng)" },
-      { label: "Value Area chuẩn", value: "68%–70% Khối lượng · Quy tắc 80% (2 TPO)" },
-      { label: "Bộ Setup cốt lõi", value: "VA Fade · LVN Pullback · Poor Sweep · 80% Rule" },
+      { label: "Value Area chuẩn", value: "68%–70% Khối lượng, Quy tắc 80% (2 TPO)" },
+      { label: "Bộ Setup chính", value: "VA Fade / LVN Pullback / Poor Sweep / 80% Rule" },
     ],
   },
   {
     slug: "chien-thuat-orderflow-ny-orb-fvg-vang-va-chi-so-my-2026",
     title: "Chiến Thuật Orderflow NY ORB(30m) + FVG Cho Vàng & Chỉ Số Mỹ (NAS100, US500, US30): Cơ Chế Imbalance & Thực Nghiệm Tài Khoản $10.000",
     subtitle:
-      "Phân tích bản chất dữ liệu Orderflow trên 3 hạ tầng (CME Futures có Volume thật, Propr Hyperliquid xyz:*, Gate TradFi CFD), giải phẫu quy tắc cơ học 5 bước NY Opening Range 09:30–10:00 + Fair Value Gap Retest, kiểm chứng 65–71 ngày cho XAUUSD, NAS100, US500, US30 và bộ tính Lot tài khoản $10.000.",
+      "Phân tích bản chất dữ liệu Orderflow trên 3 hạ tầng (CME Futures có Volume thật, Propr Hyperliquid xyz:*, Gate TradFi CFD), bóc tách quy tắc cơ học 5 bước NY Opening Range 09:30–10:00 + Fair Value Gap Retest, kiểm chứng 65–71 ngày cho XAUUSD, NAS100, US500, US30 và bộ tính Lot tài khoản $10.000.",
     excerpt:
       "Cẩm nang thực chiến chiến thuật Orderflow NY ORB(30m) + FVG trên Vàng và 3 chỉ số Mỹ: đạt PF 1,67–2,18 trên CME (+lọc Volume) và +29,34% (+$2.934, MaxDD 5,49%) trong 65 ngày Gate TradFi.",
     category: "trading-craft",
-    categoryName: "Orderflow · NY ORB & FVG",
+    categoryName: "Orderflow: NY ORB & FVG",
     themeColor: "emerald",
     readTime: "14 phút đọc",
     date: "11 Tháng 12, 2026",
@@ -224,20 +224,20 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị vốn",
     ],
     stats: [
-      { label: "CME 5m (+Vol > 1,1x)", value: "PF 1,67–2,18 · DD 1,00%–2,08%" },
-      { label: "Gate 65N ($10K · Risk 0,5%)", value: "+$2.934 (+29,34%) · MaxDD 5,49%" },
-      { label: "Top hiệu suất Gate", value: "XAUUSD PF 2,13 · NAS100 PF 1,92 · US30 m15 PF 1,80" },
+      { label: "CME 5m (+Vol > 1,1x)", value: "PF 1,67–2,18, DD 1,00%–2,08%" },
+      { label: "Gate 65N ($10K, Risk 0,5%)", value: "+$2.934 (+29,34%), MaxDD 5,49%" },
+      { label: "Top hiệu suất Gate", value: "XAUUSD PF 2,13, NAS100 PF 1,92, US30 m15 PF 1,80" },
     ],
   },
   {
     slug: "chien-thuat-intraday-xauusd-va-us500-pass-quy-10k-2026",
     title: "Chiến Thuật Intraday Thuần Trong Ngày Cho XAUUSD & US500: Lộ Trình Pass Quỹ 10K 2-Step GOAT Không Giữ Lệnh Qua Đêm",
     subtitle:
-      "Giải phẫu hai bản tính vi cấu trúc đối lập giữa Vàng (động lượng phá vỡ) và S&P 500 (quét thanh khoản đỉnh/đáy ngày trước), kèm quy tắc vào lệnh từng bước cho XAUUSD Asia Range Breakout (H1/M15), US500 PDH/PDL Liquidity Sweep & NY-ORB (H1), bộ tính Lot 10K tương tác và lịch thực chiến giờ Việt Nam đóng sạch trước 03:00 sáng.",
+      "Đối chiếu hai bản tính vi cấu trúc đối lập giữa Vàng (động lượng phá vỡ) và S&P 500 (quét thanh khoản đỉnh/đáy ngày trước), kèm quy tắc vào lệnh từng bước cho XAUUSD Asia Range Breakout (H1/M15), US500 PDH/PDL Liquidity Sweep & NY-ORB (H1), bộ tính Lot 10K tương tác và lịch thực chiến giờ Việt Nam đóng sạch trước 03:00 sáng.",
     excerpt:
       "Cẩm nang thực chiến chọn 1 cặp duy nhất (XAUUSD hoặc US500) để pass quỹ 10K 2-Step GOAT nhanh và êm với kỷ luật 1 lệnh/ngày, TP 2R và 0 giữ lệnh qua đêm.",
     category: "trading-craft",
-    categoryName: "Chiến thuật Intraday · XAUUSD & US500",
+    categoryName: "Chiến thuật Intraday: XAUUSD & US500",
     themeColor: "amber",
     readTime: "18 phút đọc",
     date: "10 Tháng 12, 2026",
@@ -261,8 +261,8 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     stats: [
       { label: "XAUUSD Asia BO (H1 / M15)", value: "PF 1,50 (322L) / PF 2,01 (57L)" },
-      { label: "US500 PDH/PDL Sweep (H1)", value: "WR 58% · PF 1,63 · Giữ TB 4,1h" },
-      { label: "Pass 10K 2-Step (Risk 1,5%)", value: "91%–99% · 0,0% lỗi Daily 4%" },
+      { label: "US500 PDH/PDL Sweep (H1)", value: "WR 58%, PF 1,63, Giữ TB 4,1h" },
+      { label: "Pass 10K 2-Step (Risk 1,5%)", value: "91%–99%, 0,0% lỗi Daily 4%" },
     ],
   },
   {
@@ -271,9 +271,9 @@ export const BLOG_POSTS: BlogPost[] = [
     subtitle:
       "Khảo cứu 5 chiến thuật không dùng chỉ báo (Donchian/Turtle 20N, Turtle Soup & Wyckoff Spring, ORB của Toby Crabel, S/R Flip và Session Liquidity) kết hợp kiểm chứng thực nghiệm trên 2.022 ngày H1 XAUUSD (2018–2026), BTCUSD, EURUSD, USDJPY & GBPUSD: hướng đi giữa các phiên gần như bằng 0 (r = -0,019), biên độ truyền dẫn cực mạnh (r = 0,615), và sự thật phía sau kịch bản Á nén vs Á rộng cùng Judas Sweep đầu phiên London.",
     excerpt:
-      "Giải phẫu 5 chiến thuật không chỉ báo dựa trên OHLC, đỉnh đáy lịch sử và đồng hồ phiên, kèm kiểm chứng định lượng trực tiếp trên dữ liệu SQLite trả lời câu hỏi: phiên trước phản ứng ra sao thì phiên sau chạy thế nào?",
+      "Phân tích 5 chiến thuật không chỉ báo dựa trên OHLC, đỉnh đáy lịch sử và đồng hồ phiên, kèm kiểm chứng định lượng trực tiếp trên dữ liệu SQLite trả lời câu hỏi: phiên trước phản ứng ra sao thì phiên sau chạy thế nào?",
     category: "trading-craft",
-    categoryName: "Nghiên cứu Chiến thuật · Không chỉ báo & Phiên",
+    categoryName: "Nghiên cứu Chiến thuật: Không chỉ báo & Phiên",
     themeColor: "emerald",
     readTime: "22 phút đọc",
     date: "10 Tháng 12, 2026",
@@ -308,9 +308,9 @@ export const BLOG_POSTS: BlogPost[] = [
     subtitle:
       "Phân tích vi cấu trúc sổ lệnh (Osler 2003, Kavajecz & Odders-White 2004, Lo–Mamaysky–Wang 2000) kết hợp backtest no-lookahead trên XAUUSD, EURUSD, GBPUSD và BTCUSD (5.000–5.500 nến M15/H1): so sánh S/R Breakout Retest (+0,45R Limit CE + Killzone), PA Trend Pullback (-0,07R đến -0,18R), SMC Sweep thiếu POI (-0,52R) và chuỗi SMC 'A' (+0,19R), kèm phòng thí nghiệm chẩn đoán và phễu hợp nhất 4 tầng.",
     excerpt:
-      "Nghiên cứu đối chiếu toàn diện ba trường phái Support & Resistance, Price Action và Smart Money Concepts (SMC): cơ chế sổ lệnh giải thích cả hiệu ứng bouncing lẫn stop-run quét thanh khoản, dữ liệu thực nghiệm trên 4 tài sản cho thấy vì sao từng trường phái gãy khi đứng một mình, và cách ghép thành phễu 4 tầng giảm hơn nửa Max Drawdown.",
+      "Nghiên cứu đối chiếu ba trường phái Support & Resistance, Price Action và Smart Money Concepts (SMC): cơ chế sổ lệnh giải thích cả hiệu ứng bouncing lẫn stop-run quét thanh khoản, dữ liệu thực nghiệm trên 4 tài sản cho thấy vì sao từng trường phái gãy khi đứng một mình, và cách ghép thành phễu 4 tầng giảm hơn nửa Max Drawdown.",
     category: "trading-craft",
-    categoryName: "Nghiên cứu Chiến thuật · S/R · PA · SMC",
+    categoryName: "Nghiên cứu Chiến thuật: S/R, PA, SMC",
     themeColor: "indigo",
     readTime: "24 phút đọc",
     date: "6 Tháng 12, 2026",
@@ -334,7 +334,7 @@ export const BLOG_POSTS: BlogPost[] = [
       "Backtest",
     ],
     stats: [
-      { label: "S/R Breakout + Limit CE + KZ", value: "+0,45R · PF 1,82 (XAUUSD)" },
+      { label: "S/R Breakout + Limit CE + KZ", value: "+0,45R, PF 1,82 (XAUUSD)" },
       { label: "SMC Sweep thiếu POI vs Chuỗi A", value: "-0,52R vs +0,19R (XAUUSD)" },
       { label: "Giảm Max Drawdown XAUUSD", value: "13,13% -> 5,58% (Limit CE + KZ)" },
     ],
@@ -343,11 +343,11 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "tinh-gian-chi-bao-don-gian-hoa-doc-thi-truong-2026",
     title: "Ít Đường Kẻ Hơn, Đọc Giá Rõ Hơn: Nghiên Cứu Tinh Giản Bộ Chỉ Báo & Đơn Giản Hóa Cách Đọc Thị Trường",
     subtitle:
-      "Giải phẫu nguyên nhân bộ 9 chỉ báo biểu đồ (mặc định bật 6/9 lớp và smc_pro 8/9 lớp) gây tê liệt não bộ: trùng lặp ngữ nghĩa PDH/PDL–Pivot–Liquidity, bão hòa kênh thị giác, giới hạn 4 khối trí nhớ làm việc (Cowan, 2001), định luật Hick–Hyman và nghiên cứu Barber–Odean. Kèm bảng phán quyết 9 chỉ báo, bộ đo tải nhận thức tương tác và lộ trình đọc thị trường 60 giây.",
+      "Phân tích nguyên nhân bộ 9 chỉ báo biểu đồ (mặc định bật 6/9 lớp và smc_pro 8/9 lớp) gây tê liệt não bộ: trùng lặp ngữ nghĩa PDH/PDL–Pivot–Liquidity, bão hòa kênh thị giác, giới hạn 4 khối trí nhớ làm việc (Cowan, 2001), định luật Hick–Hyman và nghiên cứu Barber–Odean. Kèm bảng phán quyết 9 chỉ báo, bộ đo tải nhận thức tương tác và lộ trình đọc thị trường 60 giây.",
     excerpt:
       "Vì sao càng bật nhiều chỉ báo càng khó ra quyết định? Bài nghiên cứu kiểm toán toàn bộ 9 công tắc chỉ báo trên Charterm, chỉ ra 3 điểm trùng lặp lớn nhất và đề xuất 3 cấu hình tối giản (0–2 lớp) cùng quy trình đọc biểu đồ trong 60 giây.",
     category: "trading-craft",
-    categoryName: "Nghiên cứu & Tinh giản · Cognitive Load",
+    categoryName: "Nghiên cứu & Tinh giản: Cognitive Load",
     themeColor: "emerald",
     readTime: "18 phút đọc",
     date: "5 Tháng 12, 2026",
@@ -373,7 +373,7 @@ export const BLOG_POSTS: BlogPost[] = [
     stats: [
       { label: "Từ quá tải -> Tinh gọn", value: "6–8/9 lớp -> 0–2 lớp" },
       { label: "Ngưỡng trí nhớ (Cowan)", value: "<= 4 khối thông tin" },
-      { label: "Nhịp đọc trước phiên", value: "60 giây · 3 câu hỏi" },
+      { label: "Nhịp đọc trước phiên", value: "60 giây, 3 câu hỏi" },
     ],
   },
   {
@@ -384,7 +384,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Đối chiếu 4 quỹ prop firm lớn (GFT, FTMO, The5ers, E8 Markets) cập nhật 05/12/2026: 4 kiểu sàn tổng, 2 họ công thức sàn ngày, GFT Instant Daily & E8 Classic (v.2), bộ mô phỏng giờ reset Việt Nam, 8 mâu thuẫn đã rà soát và Trustpilot 12/2026.",
     category: "prop-firms",
-    categoryName: "Nghiên cứu Quỹ Prop · Đối chiếu 4 Quỹ",
+    categoryName: "Nghiên cứu Quỹ Prop: Đối chiếu 4 Quỹ",
     themeColor: "indigo",
     readTime: "13 phút đọc",
     date: "5 Tháng 12, 2026",
@@ -408,9 +408,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Phạm vi kiểm toán", value: "4 Quỹ · 32 Gói (10–12/2026)" },
-      { label: "Reset VN (Mùa đông)", value: "05:00 (GFT/5ers/E8) · 06:00 (FTMO)" },
-      { label: "Trustpilot 12/2026", value: "FTMO 4,8 · 5ers 4,8 · GFT 3,5 · E8 Flagged" },
+      { label: "Phạm vi kiểm toán", value: "4 Quỹ, 32 Gói (10–12/2026)" },
+      { label: "Reset VN (Mùa đông)", value: "05:00 (GFT/5ers/E8), 06:00 (FTMO)" },
+      { label: "Trustpilot 12/2026", value: "FTMO 4,8, 5ers 4,8, GFT 3,5, E8 Flagged" },
     ],
   },
   {
@@ -421,7 +421,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Cẩm nang chọn quỹ Prop Firm vừa túi tiền cho trader kiếm dòng tiền phụ ('rau dưa') cuối 2026: rà soát FAQ 17 quỹ, công thức Chi phí / $100 Static DD, bộ lọc tương tác và lộ trình 3 tầng từ $5K lên $10K–$25K.",
     category: "prop-firms",
-    categoryName: "Cẩm nang Chọn Quỹ · 17 Prop Firms",
+    categoryName: "Cẩm nang Chọn Quỹ: 17 Prop Firms",
     themeColor: "emerald",
     readTime: "12 phút đọc",
     date: "4 Tháng 12, 2026",
@@ -445,9 +445,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Phạm vi rà soát FAQ", value: "17 Quỹ · 12 CFD + 5 Crypto" },
-      { label: "Điểm ngọt ngân sách", value: "$35–$89 · Cỡ $5K–$10K Static" },
-      { label: "Mục tiêu rau dưa", value: "3%–5%/tháng · Rủi ro 0,5%/lệnh" },
+      { label: "Phạm vi rà soát FAQ", value: "17 Quỹ (12 CFD + 5 Crypto)" },
+      { label: "Điểm ngọt ngân sách", value: "$35–$89, Cỡ $5K–$10K Static" },
+      { label: "Mục tiêu rau dưa", value: "3%–5%/tháng, Rủi ro 0,5%/lệnh" },
     ],
   },
   {
@@ -458,7 +458,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Tổng hợp luật và số liệu Hypernova (hypernova.xyz) cập nhật 04/12/2026: kiến trúc Hyperliquid và Arbitrum, $4,33M payout (6,2 giây), 4 gói Static DD, mô phỏng phí + add-on 90/10, 108 Perps 24/7, Nova Score và so sánh với Propr.",
     category: "prop-firms",
-    categoryName: "Nghiên cứu Quỹ Prop · Hypernova",
+    categoryName: "Nghiên cứu Quỹ Prop: Hypernova",
     themeColor: "indigo",
     readTime: "14 phút đọc",
     date: "4 Tháng 12, 2026",
@@ -483,9 +483,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Payout & Tốc độ", value: "$4,33M · 6,2s Arbitrum" },
-      { label: "Dự trữ & Quy mô", value: "$638,1K USDC · $9,57M AuM" },
-      { label: "Cơ chế & Chia lời", value: "1-Step Static · 80%–90%" },
+      { label: "Payout & Tốc độ", value: "$4,33M (6,2s Arbitrum)" },
+      { label: "Dự trữ & Quy mô", value: "$638,1K USDC / $9,57M AuM" },
+      { label: "Cơ chế & Chia lời", value: "1-Step Static (80%–90%)" },
     ],
   },
   {
@@ -496,7 +496,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Tổng hợp số liệu và luật giao dịch Equity Edge (equityedge.io) cập nhật 12/2026: pháp nhân Saint Lucia, phí $3/$6/lot, so sánh 7 mô hình, Consistency 15%, Scaling VIP $2M và đối chiếu Trustpilot / PropFirmMatch.",
     category: "prop-firms",
-    categoryName: "Nghiên cứu Quỹ Prop · Equity Edge",
+    categoryName: "Nghiên cứu Quỹ Prop: Equity Edge",
     themeColor: "emerald",
     readTime: "11 phút đọc",
     date: "4 Tháng 12, 2026",
@@ -521,9 +521,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Quy mô tự công bố", value: "$1M+ Payout · 280K+ Trader" },
-      { label: "Cấu trúc & Trần vốn", value: "7 Mô hình · $200K + $300K" },
-      { label: "Split & Thanh toán", value: "80%–90% · 14 ngày / 48h" },
+      { label: "Quy mô tự công bố", value: "$1M+ Payout, 280K+ Trader" },
+      { label: "Cấu trúc & Trần vốn", value: "7 Mô hình ($200K + $300K)" },
+      { label: "Split & Thanh toán", value: "80%–90%, 14 ngày / 48h" },
     ],
   },
   {
@@ -534,7 +534,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Ghi chép về quỹ E8 Markets (tiền thân E8 Funding, lập 2021 tại Dallas): 5 gói 1-Phase SimFi™, giá gốc $29–$2.598, 4 cơ chế Drawdown, Best Day 40%/35%, Buffer 50/50 + Cap 2%/ngày của E8 Pro, số liệu $76,7M+ (11h/24h), cờ Trustpilot và bộ mô phỏng Payout.",
     category: "prop-firms",
-    categoryName: "Nghiên cứu Quỹ Prop · E8 Markets",
+    categoryName: "Nghiên cứu Quỹ Prop: E8 Markets",
     themeColor: "blue",
     readTime: "12 phút đọc",
     date: "4 Tháng 12, 2026",
@@ -559,27 +559,27 @@ export const BLOG_POSTS: BlogPost[] = [
       "Trader Việt Nam",
     ],
     stats: [
-      { label: "Tổng chi trả công bố", value: "$76,7M+ · 22.606 payouts" },
-      { label: "Trung vị duyệt / về ví", value: "11h duyệt · 24h (Rise/WM)" },
-      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K · Hạn chế Futures" },
+      { label: "Tổng chi trả công bố", value: "$76,7M+ (22.606 payouts)" },
+      { label: "Trung vị duyệt / về ví", value: "11h duyệt, 24h (Rise/WM)" },
+      { label: "Hạn mức KYC Việt Nam", value: "E8 One $200K, Hạn chế Futures" },
     ],
   },
   {
     slug: "hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te",
     title: "Học lại căn bản giao dịch Vàng (XAUUSD) từ con số 0: Cứu tâm lý, đọc nến trên dữ liệu thực, 3 Setup chuẩn và bộ 6 Template chỉ báo",
     subtitle:
-      "Cẩm nang cấp cứu tinh thần cho trader đang bị Vàng hành hạ: mổ xẻ vì sao biên độ thực $107,99/ngày năm 2026 nghiền nát thói quen SL cũ, hướng dẫn đọc cấu trúc trực tiếp trên 3 biểu đồ nến XAUUSD M15 thực tế (26/11, 02/12 và 03/12/2026), giải phẫu 3 bộ Setup + 6 Template chỉ báo Charterm và máy tính Lot sống còn.",
+      "Cẩm nang cấp cứu tinh thần cho trader đang bị Vàng hành hạ: mổ xẻ vì sao biên độ thực $107,99/ngày năm 2026 nghiền nát thói quen SL cũ, hướng dẫn đọc cấu trúc trực tiếp trên 3 biểu đồ nến XAUUSD M15 thực tế (26/11, 02/12 và 03/12/2026), phân tích 3 bộ Setup + 6 Template chỉ báo Charterm và máy tính Lot sống còn.",
     excerpt:
-      "Bài hướng dẫn thực chiến từ gốc rễ cho người đang bị XAUUSD quay cuồng: giải mã cơ chế biến động $107,99/ngày từ dữ liệu thật, sửa 4 thói quen khiến bạn liên tục dính SL 2 đầu, học trực tiếp trên 3 chart nến XAUUSD M15 thực tế (Thuận Sóng 03/12, Săn Sweep 02/12, Biên VWAP 26/11) với nút chuyển Template chỉ báo ngay trên biểu đồ và phác đồ 14 ngày hồi phục kỷ luật.",
+      "Bài hướng dẫn thực chiến từ gốc rễ cho người đang bị XAUUSD quay cuồng: phân tích cơ chế biến động $107,99/ngày từ dữ liệu thật, sửa 4 thói quen khiến bạn liên tục dính SL 2 đầu, học trực tiếp trên 3 chart nến XAUUSD M15 thực tế (Thuận Sóng 03/12, Săn Sweep 02/12, Biên VWAP 26/11) với nút chuyển Template chỉ báo ngay trên biểu đồ và phác đồ 14 ngày hồi phục kỷ luật.",
     category: "trading-craft",
-    categoryName: "Cẩm nang Thực chiến · XAUUSD",
+    categoryName: "Cẩm nang Thực chiến: XAUUSD",
     themeColor: "amber",
     readTime: "24 phút đọc",
     date: "3 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
       avatar: "CR",
-      role: "Hướng dẫn Thực chiến · Vàng XAUUSD & Price Action",
+      role: "Hướng dẫn Thực chiến Vàng XAUUSD & Price Action",
     },
     coverImage: "/images/blog/hoc-lai-can-ban-giao-dich-vang-xauusd-tren-chart-thuc-te/cover.jpg",
     featured: false,
@@ -597,7 +597,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     stats: [
       { label: "Biên độ D1 thực (20N)", value: "$107,99/ngày (M15: $9,13)" },
-      { label: "Dữ liệu thực chiến", value: "3 chart thật 26/11 · 02/12 · 03/12" },
+      { label: "Dữ liệu thực chiến", value: "3 chart thật (26/11, 02/12, 03/12)" },
       { label: "Hệ thống thực thi", value: "3 Setup × 6 Template Charterm" },
     ],
   },
@@ -607,7 +607,7 @@ export const BLOG_POSTS: BlogPost[] = [
     subtitle:
       "Từ nguyên lý Hợp lưu Trực giao (Xu hướng × Vị trí × Dòng tiền × Thời điểm) đến 3 bộ combo thực chiến và 6 Preset biểu đồ mới trên Charterm với MTF Dashboard, EMA 89, Anchored VWAP ±1.5σ, Fibonacci Pivot, Order Blocks 50% MT, Liquidity Sweeps và ICT Killzones.",
     excerpt:
-      "Hướng dẫn minh họa toàn diện cách sử dụng 9 chỉ báo và 6 Preset trên Charterm: tránh bẫy đa cộng tuyến khi ghép chỉ báo, thực hành tương tác trên biểu đồ XAU/USD M15 (Entry 2638.50 · R:R 1:3,0), 3 công thức kết hợp kiếm tiền theo từng trạng thái thị trường, toán học Expectancy và bộ chấm điểm A+ 9 điểm.",
+      "Hướng dẫn minh họa cách sử dụng 9 chỉ báo và 6 Preset trên Charterm: tránh bẫy đa cộng tuyến khi ghép chỉ báo, thực hành tương tác trên biểu đồ XAU/USD M15 (Entry 2638.50, R:R 1:3,0), 3 công thức kết hợp kiếm tiền theo từng trạng thái thị trường, toán học Expectancy và bộ chấm điểm A+ 9 điểm.",
     category: "trading-craft",
     categoryName: "Chỉ báo & Chiến lược Hợp lưu",
     themeColor: "emerald",
@@ -633,18 +633,18 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Kiến trúc chỉ báo", value: "9 chỉ báo · 4 lớp trực giao" },
-      { label: "Chuẩn lọc kèo", value: "A+ >= 7/9 · R:R >= 2.0:1" },
-      { label: "Số bộ chiến lược", value: "3 Combo · 6 Presets" },
+      { label: "Kiến trúc chỉ báo", value: "9 chỉ báo, 4 lớp trực giao" },
+      { label: "Chuẩn lọc kèo", value: "A+ >= 7/9, R:R >= 2.0:1" },
+      { label: "Số bộ chiến lược", value: "3 Combo, 6 Presets" },
     ],
   },
   {
     slug: "giai-phau-111-lenh-mt5-xauusd-hanh-trinh-giao-dich-quy",
-    title: "Giải phẫu 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
+    title: "Kiểm toán 114 lệnh MT5 XAUUSD: 6 lỗi đắt giá và 7 lời khuyên trên hành trình giao dịch quỹ",
     subtitle:
-      "Kiểm toán toàn bộ lịch sử thực chiến tài khoản Goat Funded Phase 1 ($10.000 · Login 476790922 · cập nhật 03/12/2026): hệ thống gốc đã đậu quỹ ở lệnh #74, nhưng thuế can thiệp tay (-$441,04), 9 ngày overtrading (-$685,79) và chuỗi 10 lệnh thua liên tiếp (-$409,04) đã kéo số dư từ $10.747 về $10.312,82.",
+      "Kiểm toán toàn bộ lịch sử thực chiến tài khoản Goat Funded Phase 1 ($10.000, Login 476790922, cập nhật 03/12/2026): hệ thống gốc đã đậu quỹ ở lệnh #74, nhưng thuế can thiệp tay (-$441,04), 9 ngày overtrading (-$685,79) và chuỗi 10 lệnh thua liên tiếp (-$409,04) đã kéo số dư từ $10.747 về $10.312,82.",
     excerpt:
-      "Phân tích dữ liệu MT5 thực tế trên 114 lệnh XAUUSD.X (15/10 – 02/12/2026): từ kỷ luật khối lượng 0,04 lot và R:R 1:3 tới 6 lỗ hổng hành vi — vách đá 5+ lệnh/ngày (-$685,79), bất đối xứng 4,2 lần khi đóng tay sớm (-$1.036,04), bắt đáy ngược sóng (-$241,11), hai hố đen khung giờ H06–07 & H15–16 (-$729,59) và chuỗi 10 thua liên tiếp sau cú trượt $10.800,30.",
+      "Phân tích dữ liệu MT5 thực tế trên 114 lệnh XAUUSD.X (15/10 – 02/12/2026): từ kỷ luật khối lượng 0,04 lot và R:R 1:3 tới 6 lỗ hổng hành vi: vách đá 5+ lệnh/ngày (-$685,79), bất đối xứng 4,2 lần khi đóng tay sớm (-$1.036,04), bắt đáy ngược sóng (-$241,11), hai hố đen khung giờ H06–07 & H15–16 (-$729,59) và chuỗi 10 thua liên tiếp sau cú trượt $10.800,30.",
     category: "trading-craft",
     categoryName: "Tâm lý & Kỷ luật Quỹ",
     themeColor: "amber",
@@ -672,7 +672,7 @@ export const BLOG_POSTS: BlogPost[] = [
     stats: [
       { label: "Thực tế vs. Shadow", value: "+$312,82 vs. +$753,86" },
       { label: "Thuế can thiệp tay", value: "-$441,04 (10 EarlyExit)" },
-      { label: "Max DD & Chuỗi thua", value: "4,04% · 10 thua (-$409,04)" },
+      { label: "Max DD & Chuỗi thua", value: "4,04%, 10 thua (-$409,04)" },
     ],
   },
   {
@@ -683,14 +683,14 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Hướng dẫn từng bước cho trader quen đánh CFD XAUUSD muốn chuyển sang giao dịch CME Futures trên quỹ TradersYard $25K 1-Step ($49) từ GFT 2-Step GOAT: cách tính Tick/Point cho MGC và GC, xử lý Basis & Rollover (G/J/M/Q/V/Z), đồng hồ phiên CME theo giờ Việt Nam, bài toán $750 EoD Trailing vs. $2.500 Static + Goat Guard, cách đặt lệnh Bracket/OCO trên WebTrader và lộ trình chuyển dịch 30 ngày không sốc luật.",
     category: "prop-firms",
-    categoryName: "Hướng dẫn Thực chiến · CME Futures",
+    categoryName: "Hướng dẫn Thực chiến: CME Futures",
     themeColor: "amber",
     readTime: "11 phút đọc",
     date: "3 Tháng 12, 2026",
     author: {
       name: "Charterm Research Desk",
       avatar: "CR",
-      role: "Hướng dẫn Thực chiến · CME Futures & Quỹ Prop",
+      role: "Hướng dẫn Thực chiến CME Futures & Quỹ Prop",
     },
     coverImage: "/images/blog/huong-dan-giao-dich-futures-tu-cfd-xauusd-sang-tradersyard-25k/cover.jpg",
     sourceUrl: "https://www.cmegroup.com/markets/metals/precious/e-micro-gold.contractSpecs.html",
@@ -708,9 +708,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Quy đổi Vàng chuẩn", value: "1 MGC = 0,10 lot · 1 GC = 1,00 lot" },
+      { label: "Quy đổi Vàng chuẩn", value: "1 MGC = 0,10 lot, 1 GC = 1,00 lot" },
       { label: "Phí $25K & Max DD", value: "$49 ($750 EoD) vs. $79–$158 ($2.500)" },
-      { label: "Cửa sổ sống còn (VN)", value: "Đóng trước 04:55 · Cấm tin -10/+5p" },
+      { label: "Cửa sổ sống còn (VN)", value: "Đóng trước 04:55, Cấm tin -10/+5p" },
     ],
   },
   {
@@ -746,9 +746,9 @@ export const BLOG_POSTS: BlogPost[] = [
       "Prop Firm Việt Nam",
     ],
     stats: [
-      { label: "Giấy phép CME", value: "$117.120/năm · 66 hợp đồng" },
-      { label: "Cấu trúc & Drawdown", value: "1-Step · 0% Daily · EoD 3–4%" },
-      { label: "Payout On-Chain (30N)", value: "$65.209 · 39 lệnh · 8,5/10" },
+      { label: "Giấy phép CME", value: "$117.120/năm, 66 hợp đồng" },
+      { label: "Cấu trúc & Drawdown", value: "1-Step, 0% Daily, EoD 3–4%" },
+      { label: "Payout On-Chain (30N)", value: "$65.209 (39 lệnh, 8,5/10)" },
     ],
   },
   {
@@ -759,7 +759,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "So sánh cách giao dịch trên cùng tài khoản $25.000 tại GFT (CFD) và TradersYard (CME Futures): lot XAUUSD/NAS100 vs. MGC/MNQ, đòn bẩy Funded, Goat Guard 2%, luật tin tức và dòng tiền 3 chu kỳ ($3.600 vs. $2.565–$2.961).",
     category: "prop-firms",
-    categoryName: "So sánh Quỹ Prop · $25K",
+    categoryName: "So sánh Quỹ Prop ($25K)",
     themeColor: "amber",
     readTime: "9 phút đọc",
     date: "3 Tháng 12, 2026",
@@ -797,7 +797,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt:
       "Phân tích quỹ IQ Capital (iqcapital.io) cập nhật 12/2026: pháp lý, mâu thuẫn số liệu, bộ mô phỏng gồm Activation Fee $129–$999, EoD Trailing, Max Position Loss 0,5%, Consistency 30%, Scalping 15 giây, luật 8 ngày, phí Volumetrica vs. MT5 và IQ Elite.",
     category: "prop-firms",
-    categoryName: "Nghiên cứu Quỹ Prop · Đa tài sản",
+    categoryName: "Nghiên cứu Quỹ Prop: Đa tài sản",
     themeColor: "blue",
     readTime: "12 phút đọc",
     date: "3 Tháng 12, 2026",
@@ -822,16 +822,16 @@ export const BLOG_POSTS: BlogPost[] = [
       "Quản trị rủi ro",
     ],
     stats: [
-      { label: "Quy mô công bố", value: "20.000+ Trader · $5,5M+ Payout" },
-      { label: "Trustpilot (697)", value: "4,7/5 (89% 5 sao · 12% reply)" },
-      { label: "Split & Đệm rủi ro", value: "90/10 phẳng · EoD khóa vốn gốc" },
+      { label: "Quy mô công bố", value: "20.000+ Trader, $5,5M+ Payout" },
+      { label: "Trustpilot (697)", value: "4,7/5 (89% 5 sao, 12% reply)" },
+      { label: "Split & Đệm rủi ro", value: "90/10 phẳng, EoD khóa vốn gốc" },
     ],
   },
   {
     slug: "ba-tang-mien-tru-bo-luat-hinh-su-2026",
     title: "Ba tầng miễn trừ: Một bộ máy tự bảo hiểm trong Bộ luật Hình sự 2026",
     subtitle:
-      "Tám tháng, bốn văn bản, một cấu trúc: người trong guồng máy được luật che trước, người ngoài guồng máy bị siết sau — giải phẫu gói hình sự 2026, Điều 26a, Nghị quyết 37/2026/QH16 và gói đãi ngộ lực lượng vũ trang",
+      "Tám tháng, bốn văn bản, một cấu trúc: người trong guồng máy được luật che trước, người ngoài guồng máy bị siết sau. Phân tích gói hình sự 2026, Điều 26a, Nghị quyết 37/2026/QH16 và gói đãi ngộ lực lượng vũ trang",
     excerpt:
       "Bản đọc thẳng Bộ luật Hình sự (sửa đổi) 2026 và gói văn bản đi kèm: cơ chế loại trừ trách nhiệm hình sự (Điều 26a dự thảo), hành lang tạm hoãn 2+1 năm và hồi tố Nghị quyết 37/2026/QH16, miễn kỷ luật Đảng – Nhà nước theo Điều 9, gói phụ cấp 15–45% và hưu sớm theo NĐ 370 & 426/2026, cùng phân tích cách guồng máy đơn đảng chuyển kiểm soát pháp lý thành kiểm soát chính trị nội bộ.",
     category: "social-political-analysis",
@@ -860,15 +860,15 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     stats: [
       { label: "Phiếu thuận Quốc hội", value: "463 / 472 (92,79%)" },
-      { label: "Quy mô bộ luật", value: "417 Điều · Hiệu lực 01/03/2027" },
-      { label: "Phụ cấp đặc thù CAND", value: "15–45% (23 nhóm · NĐ 370)" },
+      { label: "Quy mô bộ luật", value: "417 Điều (Hiệu lực 01/03/2027)" },
+      { label: "Phụ cấp đặc thù CAND", value: "15–45% (23 nhóm, NĐ 370)" },
     ],
   },
   {
     slug: "viet-nam-trung-quoc-mini-kiem-duyet",
     title: "Việt Nam: Trung Quốc phiên bản mini hay lối đi riêng? Kiểm duyệt, Tự do ngôn luận và Ngụ ngôn Trại súc vật",
     subtitle: "Từ 'Vạn lý Hỏa thành' đến 'Bức tường Tre', Điều 331, lực lượng tác chiến mạng và bài học nhức nhối từ kiệt tác của George Orwell",
-    excerpt: "Khảo cứu toàn diện về bức tranh tự do ngôn luận tại Việt Nam: So sánh cơ chế kiểm duyệt 'Bức tường Tre' với Great Firewall của Trung Quốc, hiệu ứng gây tê liệt (chilling effect) của Điều 331 & 117 BLHS, và sự tương đồng đáng kinh ngạc với ngụ ngôn Trại súc vật (Animal Farm).",
+    excerpt: "Khảo cứu tổng hợp về thực trạng tự do ngôn luận tại Việt Nam: So sánh cơ chế kiểm duyệt 'Bức tường Tre' với Great Firewall của Trung Quốc, hiệu ứng gây tê liệt (chilling effect) của Điều 331 & 117 BLHS, và sự tương đồng đáng kinh ngạc với ngụ ngôn Trại súc vật (Animal Farm).",
     category: "social-political-analysis",
     categoryName: "Xã hội, Kiểm duyệt & Thể chế",
     themeColor: "red",
@@ -877,7 +877,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Political Analyst • r/VietTalk",
+      role: "Political Analyst (r/VietTalk)",
     },
     coverImage: "/images/blog/viet-nam-trung-quoc-mini-kiem-duyet/cover.jpg",
     featured: false,
@@ -907,7 +907,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "tham-hoa-cong-ly-vu-an-nguyen-sy",
     title: "Thảm họa công lý: Vụ án “Nguyễn Sỹ Cương-BMW” ngày 30/5/2025",
     subtitle: "Bê bối che giấu tội ác giết người của vợ chồng Lâm Thị Phương Thanh",
-    excerpt: "Công trình khảo cứu toàn diện và chấn động của Bocchi981 (r/VietTalk): Từ hiện trường tai nạn BMW 30/5/2025 trên phố Nguyễn Huy Tự, sự đào tẩu của người phụ nữ ghế phụ, màn kịch nồng độ cồn 0.000, mạng lưới quyền lực Hưng Yên - Bộ VHTT-DL, đến phong trào hoa tưởng niệm Gốc cây 55 của Gen Z và phản ứng quốc tế.",
+    excerpt: "Công trình khảo cứu về vụ án BMW 30/5/2025 của Bocchi981 (r/VietTalk): Từ hiện trường tai nạn trên phố Nguyễn Huy Tự, sự đào tẩu của người phụ nữ ghế phụ, màn kịch nồng độ cồn 0.000, mạng lưới quyền lực Hưng Yên - Bộ VHTT-DL, đến phong trào hoa tưởng niệm Gốc cây 55 của Gen Z và phản ứng quốc tế.",
     category: "social-political-analysis",
     categoryName: "Tư pháp & Thể chế Chính trị",
     themeColor: "red",
@@ -916,7 +916,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher & Legal Analyst • r/VietTalk",
+      role: "Philosopher & Legal Analyst (r/VietTalk)",
     },
     coverImage: "/images/blog/tham-hoa-cong-ly-vu-an-nguyen-sy/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/tham-hoa-cong-ly-vu-an-nguyen-sy",
@@ -947,8 +947,8 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "nguyen-sy-cuong-case-study",
     title: "Nghiên cứu vụ việc Nguyễn Sỹ Cương và tác động chính trị - xã hội",
-    subtitle: "Biểu tượng pháp lý, khủng hoảng truyền thông, giải mã 'miễn truy cứu TNHS sau 14 tháng' và thử thách niềm tin thể chế",
-    excerpt: "Công trình nghiên cứu chuyên sâu: Từ hiện trường tai nạn BMW 30/5/2025, 14 tháng im lặng đến bản tin Thời sự 17/8/2026 về 'miễn truy cứu TNHS'; giải mã kỹ thuật Điều 260 vs Điều 29 K3 BLHS, vũ khí hóa nhãn dán 'phản động', và tác động xói mòn tính chính danh của chế độ.",
+    subtitle: "Biểu tượng pháp lý, khủng hoảng truyền thông, làm rõ 'miễn truy cứu TNHS sau 14 tháng' và thử thách niềm tin thể chế",
+    excerpt: "Hồ sơ phân tích vụ án: Từ hiện trường tai nạn BMW 30/5/2025, 14 tháng im lặng đến bản tin Thời sự 17/8/2026 về 'miễn truy cứu TNHS'; bóc tách kỹ thuật Điều 260 vs Điều 29 K3 BLHS, vũ khí hóa nhãn dán 'phản động', và tác động xói mòn tính chính danh của chế độ.",
     category: "social-political-analysis",
     categoryName: "Xã hội & Tư pháp",
     themeColor: "blue",
@@ -981,7 +981,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Financial & Political Analyst • r/VietTalk",
+      role: "Financial & Political Analyst (r/VietTalk)",
     },
     coverImage: "/images/blog/wall-street-co-may-san-xuat-khung/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/wall-street-co-may-san-xuat-khung",
@@ -1017,7 +1017,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "man-kich-bat-coc-thu-o-e-cuu-mot",
     title: "Màn kịch bắt cóc Thủ đô để cứu một Chaebol nửa mùa khỏi phá sản: Vinfast, Chỉ thị 20, Vành Đai 1 có gì liên quan với nhau?",
     subtitle: "Đây là câu chuyện về một con nợ đầm đìa sẵn sàng làm mọi thứ để sống còn kể cả chà đạp lên người dân và mặt mũi chế độ nuôi nó lớn.",
-    excerpt: "Bản khảo cứu địa hạt tài chính - thể chế chính sách của Bocchi981 (r/VietTalk): Từ Chỉ thị 20, nghịch lý sạc xe điện nuôi nhiệt điện than, bẫy ESG quốc tế, đến màn kịch dọn đường cấm xe máy Vành Đai 1 và bức tường nợ nghìn tỷ đè nặng lên hệ sinh thái Vingroup - Vinhomes - VinFast.",
+    excerpt: "Bản khảo cứu địa hạt tài chính - thể chế chính sách của Bocchi981 (r/VietTalk): Từ Chỉ thị 20, câu chuyện sạc xe điện nuôi nhiệt điện than, bẫy ESG quốc tế, đến màn kịch dọn đường cấm xe máy Vành Đai 1 và bức tường nợ nghìn tỷ đè nặng lên hệ sinh thái Vingroup - Vinhomes - VinFast.",
     category: "social-political-analysis",
     categoryName: "Kinh tế Chính trị & Thể chế",
     themeColor: "amber",
@@ -1026,7 +1026,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Geopolitical Analyst • r/VietTalk",
+      role: "Geopolitical Analyst (r/VietTalk)",
     },
     coverImage: "/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/man-kich-bat-coc-thu-o-e-cuu-mot",
@@ -1055,7 +1055,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "bi-kich-tan-the-gioi",
     title: "Bi kịch tân thế giới",
-    subtitle: "Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề — Từ sai số của Columbus, cuộc săn lùng hương liệu đến cái chết của nền dân chủ Venezuela",
+    subtitle: "Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề: Từ sai số của Columbus, cuộc săn lùng hương liệu đến cái chết của nền dân chủ Venezuela",
     excerpt: "Công trình khảo cứu địa chính trị đồ sộ của Bocchi981 (r/VietTalk): Sai số 25% của Columbus, cơn khát hương liệu 60.000% lợi nhuận, Kỷ nguyên Lãnh chúa Caudillismo, Học thuyết Monroe, và cú trượt dài xuống địa ngục của Venezuela từ Hugo Chávez đến Nicolás Maduro.",
     category: "social-political-analysis",
     categoryName: "Địa chính trị & Lịch sử Kinh tế",
@@ -1065,7 +1065,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Geopolitical Analyst • r/VietTalk",
+      role: "Geopolitical Analyst (r/VietTalk)",
     },
     coverImage: "/images/blog/bi-kich-tan-the-gioi/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/bi-kich-tan-the-gioi",
@@ -1081,7 +1081,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "nen-giao-duc-chuyen-tuyen-quang-ctq",
     title: "Nền giáo dục 'Chuyên Tuyên Quang' (CTQ)",
     subtitle: "“Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức”",
-    excerpt: "Phân tích toàn diện đại án gian lận thi cử Chuyên Tuyên Quang 2026: Vết nhơ 147 điểm 10 môn Toán, mạng lưới lợi ích nhóm bảo kê con em quan chức, bản chất của kỳ thi 2-trong-1 và cú lừa thế kỷ về sự công bằng khoa cử.",
+    excerpt: "Phân tích đại án gian lận thi cử Chuyên Tuyên Quang 2026: Vết nhơ 147 điểm 10 môn Toán, mạng lưới lợi ích nhóm bảo kê con em quan chức, bản chất của kỳ thi 2-trong-1 và cú lừa thế kỷ về sự công bằng khoa cử.",
     category: "social-political-analysis",
     categoryName: "Xã hội & Giáo dục",
     themeColor: "red",
@@ -1090,7 +1090,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher • r/VietTalk",
+      role: "Philosopher (r/VietTalk)",
     },
     coverImage: "/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq",
@@ -1104,7 +1104,7 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "zen-psychology",
-    title: "Triết lý Zen & Tâm lý Giao dịch — Nghệ thuật Giữ tâm bất biến",
+    title: "Triết lý Zen & Tâm lý Giao dịch: Nghệ thuật Giữ tâm bất biến",
     subtitle: "Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm.",
     excerpt: "Thị trường tài chính là tấm gương phản chiếu trần trụi nhất bản ngã con người: Lòng tham, sự sợ hãi, hy vọng ảo tưởng và tiếc nuối. Khám phá 4 nguyên lý Zen, ma trận RAIN và lộ trình rèn luyện tâm bất biến.",
     category: "trading-craft",
@@ -1122,13 +1122,13 @@ export const BLOG_POSTS: BlogPost[] = [
     tags: ["Zen", "Trading Psychology", "FOMO & FUD", "RAIN Matrix", "Discipline", "Mindset"],
     stats: [
       { label: "Yếu tố thành công", value: "80% Tâm lý & QTRR" },
-      { label: "Trụ cột cốt lõi", value: "4 Nguyên lý Zen" },
+      { label: "Trụ cột nền tảng", value: "4 Nguyên lý Zen" },
       { label: "Công cụ xử lý", value: "Ma trận R.A.I.N" },
     ],
   },
   {
     slug: "market-structure",
-    title: "Cấu trúc Thị trường & Ma trận Thuật toán — Đọc vị Bẫy Thanh khoản",
+    title: "Cấu trúc Thị trường & Ma trận Thuật toán: Đọc vị Bẫy Thanh khoản",
     subtitle: "Hiểu rõ Order Flow của các tổ chức tài chính lớn, SMC và cách tránh bị 'dừng lỗ ảo'",
     excerpt: "Khám phá cách thuật toán định giá liên ngân hàng IPDA vận hành: Cấu trúc đa khung, Ma trận thanh khoản BSL/SSL, Inducement, High Probability OB, FVG và quy trình 5 bước Sweep & Reclaim.",
     category: "trading-craft",
@@ -1146,14 +1146,14 @@ export const BLOG_POSTS: BlogPost[] = [
     tags: ["Market Structure", "SMC", "Liquidity", "Order Flow", "IPDA", "Trading System"],
     stats: [
       { label: "Thuật toán lõi", value: "IPDA & Order Flow" },
-      { label: "Phương pháp", value: "SMC Chuyên Sâu" },
+      { label: "Phương pháp", value: "SMC Thực Chiến" },
       { label: "Mô hình chính", value: "Sweep & Reclaim" },
     ],
   },
   {
     slug: "chu-heo-chan-cuu",
     title: "Chú heo chăn cừu",
-    subtitle: "Anh hùng trong mắt cừu, quái thai trong mắt đời — Giải mã quyền lực, bẫy học thuật và bản năng sinh tồn",
+    subtitle: "Anh hùng trong mắt cừu, quái thai trong mắt đời: Bóc tách quyền lực, bẫy học thuật và bản năng sinh tồn",
     excerpt: "Một con heo có thể chăn cừu được không? Bài luận châm biếm sâu sắc của Bocchi981 (r/VietTalk) về sự ngụy biện dựa vào thẩm quyền (Argument from Authority), chi phí bạo lực của nhà nước, và nghệ thuật 'Hòa nhập nhưng không hòa tan'.",
     category: "social-political-analysis",
     categoryName: "Triết học Xã hội & Quyền lực",
@@ -1163,23 +1163,23 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher • r/VietTalk",
+      role: "Philosopher (r/VietTalk)",
     },
     coverImage: "/images/blog/chu-heo-chan-cuu/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/chu-heo-chan-cuu",
     featured: false,
     tags: ["Chú Heo Chăn Cừu", "Bocchi981", "VietTalk", "Khế ước xã hội", "Triết học Xã hội", "Bạo lực & Pháp luật", "Cui Bono", "Bản năng sinh tồn"],
     stats: [
-      { label: "Tác giả / Diễn đàn", value: "Bocchi981 • r/VietTalk" },
-      { label: "Lăng kính cốt lõi", value: "Cui Bono & Power Dynamics" },
+      { label: "Tác giả / Diễn đàn", value: "Bocchi981 (r/VietTalk)" },
+      { label: "Lăng kính phân tích", value: "Cui Bono & Power Dynamics" },
       { label: "Chủ đề chính", value: "Bản năng vs Thẩm quyền" },
     ],
   },
   {
     slug: "trai-suc-vat-ky-thuat-so-digital",
     title: "Trại súc vật kỹ thuật số (Digital Panopticon)",
-    subtitle: "Là cơn ác mộng hay địa đàng trần gian? — Giải mã huyền thoại Social Credit, Estonia X-Road, và tham vọng Siêu ứng dụng VNeID",
-    excerpt: "Công trình khảo cứu chuyên sâu của Bocchi981 (r/VietTalk): Bóc trần huyền thoại Social Credit Trung Quốc vs thực tế, thí nghiệm bi hài Vinh Thành, kiến trúc X-Road của Estonia và công nghệ SplitKey, đến bài toán kiến trúc hệ thống, Single Point of Failure và tham vọng biến VNeID thành siêu ứng dụng kiểm soát công dân.",
+    subtitle: "Là cơn ác mộng hay địa đàng trần gian? Làm rõ huyền thoại Social Credit, Estonia X-Road, và tham vọng Siêu ứng dụng VNeID",
+    excerpt: "Công trình khảo cứu của Bocchi981 (r/VietTalk): Bóc trần huyền thoại Social Credit Trung Quốc vs thực tế, thí nghiệm bi hài Vinh Thành, kiến trúc X-Road của Estonia và công nghệ SplitKey, đến bài toán kiến trúc hệ thống, Single Point of Failure và tham vọng biến VNeID thành siêu ứng dụng kiểm soát công dân.",
     category: "social-political-analysis",
     categoryName: "Xã hội, Công nghệ & Thể chế",
     themeColor: "indigo",
@@ -1188,7 +1188,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher & Tech Analyst • r/VietTalk",
+      role: "Philosopher & Tech Analyst (r/VietTalk)",
     },
     coverImage: "/images/blog/trai-suc-vat-ky-thuat-so-digital/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/trai-suc-vat-ky-thuat-so-digital",
@@ -1230,7 +1230,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher • r/VietTalk",
+      role: "Philosopher (r/VietTalk)",
     },
     coverImage: "/images/blog/con-nguoi-khong-thuc-su-them-khat/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat",
@@ -1246,7 +1246,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: "cuoc-ai-phau-co-may-quoc-gia-172025",
     title: "Cuộc đại phẫu cỗ máy quốc gia 1.7.2025: Ngày 'Phép Vua' Kết Liễu 'Lệ Làng'",
     subtitle: "Muốn biết chuyện gì đã, đang và sẽ xảy ra trong 5-10 năm tới với chính đất nước không? Đừng bỏ qua bài viết này",
-    excerpt: "Phân tích chiến lược bước ngoặt 1.7.2025: Tinh giản bộ máy, sáp nhập tỉnh huyện xã, thu hồi ngân sách và quyền tài phán về Trung ương. Kết thúc kỷ nguyên 'Sứ quân tỉnh lẻ' và tái định hình toàn diện kinh tế, đất đai, quản trị số.",
+    excerpt: "Phân tích chiến lược bước ngoặt 1.7.2025: Tinh giản bộ máy, sáp nhập tỉnh huyện xã, thu hồi ngân sách và quyền tài phán về Trung ương. Kết thúc kỷ nguyên 'Sứ quân tỉnh lẻ' và tái định hình kinh tế, đất đai, quản trị số.",
     category: "social-political-analysis",
     categoryName: "Cải cách Thể chế & Kinh tế",
     themeColor: "amber",
@@ -1255,7 +1255,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher • r/VietTalk",
+      role: "Philosopher (r/VietTalk)",
     },
     coverImage: "/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025",
@@ -1280,7 +1280,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Bocchi981",
       avatar: "BC",
-      role: "Philosopher • r/VietTalk",
+      role: "Philosopher (r/VietTalk)",
     },
     coverImage: "/images/blog/khi-bao-chua-sinh-ra-tu-nen-dan-chu/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu",

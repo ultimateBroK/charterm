@@ -11,6 +11,7 @@ import {
   LayersIcon,
 } from "lucide-react";
 
+import { useDemo } from "@/lib/gate/use-demo";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PHONE_CHROME_H } from "@/lib/desk/chart-viewport";
@@ -79,7 +80,10 @@ export function ChartMarketStatusBadge({
   const isPerp247 = isPerp247Source(dataSource) || Boolean(profile.isContinuous247 && profile.assetClass !== "crypto");
 
   // The feed can still deliver ticks during a scheduled closure.
-  const scheduledStatus = status.status;
+  const demo = useDemo();
+  const quote = demo?.snapshot?.quote?.symbol === symbol ? demo.snapshot.quote : null;
+  const scheduledStatus = quote ? (quote.open ? "open" : "off_hours") : status.status;
+  const boundary = quote?.open ? quote.until : quote?.reopens;
   const showHolidayFeed = scheduledStatus === "holiday_closed" && isLiveFeedActive;
   const presentation = {
     open: { label: isVi ? "Mở" : "Open", icon: null, tone: "text-bull", variant: "success" },
@@ -90,7 +94,7 @@ export function ChartMarketStatusBadge({
     off_hours: { label: isVi ? "Ngoài giờ" : "Off hours", icon: ClockIcon, tone: "text-muted-foreground", variant: "secondary" },
   } as const satisfies Record<MarketStatusKind, unknown>;
   const { label, icon: StatusIcon, tone, variant } = presentation[scheduledStatus];
-  const reason = (isVi ? status.localeReason.vi : status.localeReason.en) ??
+  const reason = quote ? `Gate CFD (${symbol}): ${label}` : (isVi ? status.localeReason.vi : status.localeReason.en) ??
     (isVi ? `Thị trường đang mở (${profile.exchange})` : `Market open (${profile.exchange})`);
 
   const handleToggleBreaks = (checked: boolean) => {
@@ -113,7 +117,7 @@ export function ChartMarketStatusBadge({
               className,
             )}
             title={reason}
-            aria-label={isVi ? `Lịch giao dịch · ${label}` : `Market hours · ${label}`}
+            aria-label={isVi ? `Lịch giao dịch: ${label}` : `Market hours: ${label}`}
           >
             {StatusIcon ? (
               <StatusIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -143,13 +147,13 @@ export function ChartMarketStatusBadge({
             </span>
             <div>
               <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <span>{profile.symbol}</span>
+                <span>{quote ? symbol : profile.symbol}</span>
                 <Badge variant="secondary" size="sm" className="h-4 px-1.5 text-micro font-mono">
-                  {profile.exchange}
+                  {quote ? "Gate CFD" : profile.exchange}
                 </Badge>
               </div>
               <div className="text-micro text-muted-foreground mt-0.5">
-                {profile.timezone}
+                {quote ? (isVi ? "Giờ địa phương" : "Local time") : profile.timezone}
               </div>
             </div>
           </div>
@@ -168,7 +172,9 @@ export function ChartMarketStatusBadge({
             </p>
           )}
 
-          {status.countdown ? (
+          {quote ? (boundary ? <div className="font-mono text-caption text-primary">
+            {quote.open ? (isVi ? "Đóng lúc" : "Closes") : (isVi ? "Mở lại" : "Reopens")} {new Date(boundary).toLocaleString(isVi ? "vi-VN" : "en-GB")}
+          </div> : null) : status.countdown ? (
             <div className="text-micro font-mono font-semibold text-primary flex items-center gap-1">
               <ClockIcon className="size-3 shrink-0" />
               {(() => {
@@ -219,7 +225,7 @@ export function ChartMarketStatusBadge({
         {onShowMarketBreaksChange && (
           <div className="flex items-center justify-between p-2 rounded-lg border border-border/60 bg-muted/20 hover:bg-muted/30 transition-colors">
             <div className="flex items-center gap-2 min-w-0 pr-2">
-              <LayersIcon className="size-3.5 text-primary shrink-0" />
+              <LayersIcon className="size-3.5 shrink-0" />
               <div>
                 <div className="text-xs font-semibold text-foreground">
                   {isVi ? "Giờ nghỉ trên biểu đồ" : "Market breaks on chart"}
@@ -237,6 +243,7 @@ export function ChartMarketStatusBadge({
           </div>
         )}
 
+        {!quote && <>
         {/* 7-Day Mini Schedule Preview */}
         <div className="space-y-1.5 pt-1">
           <div className="text-micro font-medium text-foreground flex flex-col gap-1">
@@ -285,7 +292,7 @@ export function ChartMarketStatusBadge({
         {!profile.isContinuous247 && profile.assetClass !== "crypto" && holidays.length > 0 && (
           <div className="space-y-1.5 pt-1 border-t border-border/40">
             <div className="text-micro font-medium text-foreground flex items-center gap-1.5">
-              <CalendarIcon className="size-3 text-info" />
+              <CalendarIcon className="size-3" />
               <span>{isVi ? "Ngày nghỉ sắp tới" : "Upcoming holidays"}</span>
             </div>
 
@@ -327,6 +334,7 @@ export function ChartMarketStatusBadge({
             <ExternalLinkIcon className="size-3" />
           </Link>
         </div>
+        </>}
       </PopoverContent>
     </Popover>
   );

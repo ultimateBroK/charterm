@@ -9,7 +9,6 @@ import {
   ShipIcon,
   DollarSignIcon,
   AlertTriangleIcon,
-  SparklesIcon,
   ShieldAlertIcon,
   SwordsIcon,
   Building2Icon,
@@ -33,9 +32,6 @@ import { Badge } from "@/components/panelui/badge";
 export function Part3HoaKy() {
   return (
     <>
-      {/* ================================================================== */}
-      {/* P3.1: SỰ TRỖI DẬY CỦA ĐẾ QUỐC HOA KỲ — CÔNG NGHIỆP & HỌC THUYẾT MONROE */}
-      {/* ================================================================== */}
       <ArticleSection
         id="troi-day-hoa-ky-monroe"
         badge="Phần 3: Đế quốc Hoa Kỳ"
@@ -43,7 +39,6 @@ export function Part3HoaKy() {
         title="Sự Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe 'Sân Sau'"
         subtitle="Cỗ máy công nghiệp hóa không đối thủ, kiểm soát tài nguyên Nam Mỹ và các cuộc khủng hoảng pháo hạm 1895–1903."
       >
-        {/* --- Ý 1: BA LÀN SÓNG NHẬP CƯ & MIỀN ĐẤT HỨA --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.1
@@ -54,7 +49,7 @@ export function Part3HoaKy() {
         </div>
 
         <ArticleParagraph>
-          Trong khi Bolívar mài gươm đánh nhau ở dải Andes, phía bắc bán cầu một cỗ máy khổng lồ bắt đầu tăng tốc. Những lá thư <em>&quot;America Letters&quot;</em> gửi về các làng quê châu Âu đói rách mang theo tờ 5 đô la và lời nhắn ma mị: <strong>&quot;Ở đây anh ăn thịt 3 bữa một ngày, không phải ngả nón chào thằng bá tước nào cả!&quot;</strong> đã thổi bùng làn sóng di cư vô tiền khoáng hậu.
+          Trong khi Bolívar mài gươm ở dải Andes, phía bắc bán cầu đã dựng lên một cỗ máy công nghiệp bắt đầu tăng tốc. Những lá thư <em>America Letters</em> gửi về các làng quê châu Âu đói rách, kèm tờ 5 đô la và lời nhắn: <strong>&quot;Ở đây anh ăn thịt 3 bữa một ngày, không phải ngả nón chào thằng bá tước nào cả!&quot;</strong>. Lời hứa ấy kích hoạt một làn sóng di cư chưa từng thấy.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -105,7 +100,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-57.jpg"
           alt="Pioneer Family Sod House Kansas"
-          caption="Gia đình người khai hoang bên căn nhà Sod House ở Kansas — Bão tuyết mùa đông và bầy châu chấu ăn sạch mùa màng." containerClassName="my-0"
+          caption="Gia đình người khai hoang bên căn nhà Sod House ở Kansas: bão tuyết mùa đông và bầy châu chấu ăn sạch mùa màng." containerClassName="my-0"
         />
 
           <ArticleImage
@@ -117,7 +112,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-59.jpg"
           alt="Homestead Act Poster"
-          caption="Áp phích quảng cáo Đạo luật Định cư Homestead Act 1862 — Mồi nhử đất miễn phí thu hút hàng triệu di dân." containerClassName="my-0"
+          caption="Áp phích quảng cáo Đạo luật Định cư Homestead Act 1862: mồi nhử đất miễn phí thu hút hàng triệu di dân." containerClassName="my-0"
         />
         </div>
 
@@ -125,19 +120,19 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-60.jpg"
           alt="John Deere Steel Plow"
-          caption="Cày thép đánh bóng John Deere 1837 — Phát minh cứu cánh cắt đứt rễ cỏ dai như da trâu vùng Great Plains." containerClassName="my-0"
+          caption="Cày thép đánh bóng John Deere 1837: phát minh cứu cánh cắt đứt rễ cỏ dai như da trâu vùng Great Plains." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-61.jpg"
           alt="McCormick Reaper Machine"
-          caption="Máy gặt cơ khí McCormick — Giải phóng sức lao động và đẩy năng suất thu hoạch lúa mì lên gấp 10 lần." containerClassName="my-0"
+          caption="Máy gặt cơ khí McCormick: giải phóng sức lao động và đẩy năng suất thu hoạch lúa mì lên gấp 10 lần." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-62.jpg"
           alt="Sears Roebuck Catalogue 1897"
-          caption="Danh mục bưu chính Sears, Roebuck & Co. — Cuốn &quot;kinh thánh tiêu dùng&quot; kết nối mọi trang trại hẻo lánh với công nghiệp." containerClassName="my-0"
+          caption="Danh mục bưu chính Sears, Roebuck & Co.: cuốn &quot;kinh thánh tiêu dùng&quot; kết nối mọi trang trại hẻo lánh với công nghiệp." containerClassName="my-0"
         />
         </div>
 
@@ -146,15 +141,14 @@ export function Part3HoaKy() {
           <h4 className="font-bold text-foreground mb-2">Động cơ tiêu dùng cưỡng bức nuôi lớn nền công nghiệp Mỹ</h4>
           <div className="space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
             <p>
-              Khác với tá điền Nam Mỹ không có tiền, tiểu địa chủ Mỹ buộc phải vay nợ mua <strong>cày thép John Deere, máy gặt cơ khí McCormick, súng lục Colt, và đặt hàng qua cuốn danh mục bưu chính khổng lồ của Sears Roebuck</strong>.
+              Khác với tá điền Nam Mỹ không có tiền, tiểu địa chủ Mỹ buộc phải vay nợ mua cày thép John Deere, máy gặt cơ khí McCormick, súng lục Colt và đặt hàng qua danh mục bưu chính khổng lồ của Sears Roebuck.
             </p>
             <p>
-              Nông nghiệp nuôi sống công nghiệp, công nghiệp trang bị cho nông nghiệp. Áp lực trả nợ ngân hàng đã biến hàng triệu hộ nông dân thành thị trường tiêu thụ nội địa khổng lồ nhất hành tinh.
+              Nông nghiệp nuôi sống công nghiệp; công nghiệp trang bị lại cho nông nghiệp. Áp lực trả nợ ngân hàng biến hàng triệu hộ nông dân thành thị trường tiêu thụ nội địa lớn nhất hành tinh.
             </p>
           </div>
         </ArticleCard>
 
-        {/* --- Ý 2: ĂN CẮP BẢN QUYỀN & NHÀ MÁY SLATER MILL --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.2
@@ -165,20 +159,20 @@ export function Part3HoaKy() {
         </div>
 
         <ArticleParagraph>
-          Năm 1789, nước Mỹ treo thưởng 100 bảng vàng và Alexander Hamilton tổ chức mạng lưới săn đầu người quốc tế để ăn cắp công nghệ dệt may Anh. <strong>Samuel Slater</strong> — một thợ dệt trẻ người Anh — đã ghi nhớ toàn bộ từng bánh răng của cỗ máy dệt <em>Arkwright Water Frame</em> trong đầu, cải trang thành nông dân trốn sang Mỹ để nhận lời mời chia sẻ cổ phần (<em>Equity</em>) từ nhà tư bản <strong>Moses Brown</strong>.
+          Năm 1789, nước Mỹ treo thưởng 100 bảng vàng và Alexander Hamilton tổ chức mạng lưới săn đầu người quốc tế để ăn cắp công nghệ dệt may Anh. <strong>Samuel Slater</strong> (một thợ dệt trẻ người Anh) đã ghi nhớ toàn bộ từng bánh răng của cỗ máy dệt <em>Arkwright Water Frame</em> trong đầu, cải trang thành nông dân trốn sang Mỹ để nhận lời mời chia sẻ cổ phần (<em>Equity</em>) từ nhà tư bản <strong>Moses Brown</strong>.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-3">
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-64.jpg"
           alt="Samuel Slater Father of American Manufactures"
-          caption="Samuel Slater — Bị Anh Quốc gọi là &quot;Kẻ phản bội Slater&quot;, nhưng Tổng thống Jackson tôn xưng là &quot;Cha đẻ công nghiệp Mỹ&quot;." containerClassName="my-0"
+          caption="Samuel Slater: bị Anh Quốc gọi là &quot;Kẻ phản bội Slater&quot;, nhưng Tổng thống Jackson tôn xưng là &quot;Cha đẻ công nghiệp Mỹ&quot;." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-65.jpg"
           alt="Inside Slater Mill"
-          caption="Bên trong Slater Mill ở Rhode Island — Nhà máy kéo sợi bông chạy bằng sức nước đầu tiên của nước Mỹ." containerClassName="my-0"
+          caption="Bên trong Slater Mill ở Rhode Island: nhà máy kéo sợi bông chạy bằng sức nước đầu tiên của nước Mỹ." containerClassName="my-0"
         />
 
           <ArticleImage
@@ -201,7 +195,6 @@ export function Part3HoaKy() {
           caption="Hệ thống Waltham-Lowell: Hàng ngàn cô gái &quot;Mill Girls&quot; vận hành máy dệt chạy điện, khai sinh ngành may mặc sẵn (Ready-made clothing)"
         />
 
-        {/* --- Ý 3: NGÂN HÀNG BARING BROTHERS & VÒNG TRÒN MA QUỶ --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.3
@@ -219,19 +212,19 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-68.jpg"
           alt="Baring Brothers Bank London"
-          caption="Baring Brothers — Cường quốc thứ 6 của châu Âu, ngân hàng bơm máu tài chính xây dựng hạ tầng kênh đào và đường sắt Mỹ." containerClassName="my-0"
+          caption="Baring Brothers: cường quốc thứ 6 của châu Âu, ngân hàng bơm máu tài chính xây dựng hạ tầng kênh đào và đường sắt Mỹ." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-69.jpg"
           alt="Building the Erie Canal"
-          caption="Đại công trường Kênh đào Erie — Cắt xuyên qua rừng rậm và vách đá nối Ngũ Đại Hồ với Đại Tây Dương." containerClassName="my-0"
+          caption="Đại công trường Kênh đào Erie: cắt xuyên qua rừng rậm và vách đá nối Ngũ Đại Hồ với Đại Tây Dương." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-70.jpg"
           alt="Erie Canal Watercolor Drawing 1829"
-          caption="Kênh đào Erie năm 1829 — Dòng chảy hàng hóa đưa New York vượt qua Philadelphia để trở thành thủ phủ tài chính số 1 nước Mỹ." containerClassName="my-0"
+          caption="Kênh đào Erie năm 1829: dòng chảy hàng hóa đưa New York vượt qua Philadelphia để trở thành thủ phủ tài chính số 1 nước Mỹ." containerClassName="my-0"
         />
         </div>
 
@@ -252,7 +245,7 @@ export function Part3HoaKy() {
               3. <strong>Nhà máy Anh</strong> dệt vải bán đi khắp thế giới kiếm lời khổng lồ. Lợi nhuận tích lũy lại tái đầu tư mua <strong>trái phiếu đường sắt Mỹ</strong> do các ngân hàng Phố Wall (như J.P. Morgan) phát hành.
             </p>
             <p>
-              4. <strong>Đường sắt Mỹ</strong> vận chuyển lúa mì miền Tây và bông miền Nam ra cảng New York để chở sang Anh!
+              4. <strong>Đường sắt Mỹ</strong> vận chuyển lúa mì miền Tây và bông miền Nam ra cảng New York để chở sang Anh.
             </p>
           </div>
         </ArticleCard>
@@ -273,11 +266,10 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-73.jpg"
           alt="Rehabilitating King Cotton"
-          caption="&quot;Vua Bông&quot; (King Cotton) — Nền kinh tế bóc lột nô lệ cung ứng 80% sản lượng bông cho ngành dệt may toàn cầu." containerClassName="my-0"
+          caption="&quot;Vua Bông&quot; (King Cotton): nền kinh tế bóc lột nô lệ cung ứng 80% sản lượng bông cho ngành dệt may toàn cầu." containerClassName="my-0"
         />
         </div>
 
-        {/* --- Ý 4: NỘI CHIẾN HOA KỲ & KHỦNG HOẢNG 1893 --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.4
@@ -307,19 +299,19 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-76.jpg"
           alt="Emerging Civil War"
-          caption="Hỏa lực pháo binh và súng liên thanh — Cuộc chiến tranh công nghiệp hóa toàn diện đầu tiên." containerClassName="my-0"
+          caption="Hỏa lực pháo binh và súng liên thanh: cuộc chiến đầu tiên được vận hành như một dây chuyền công nghiệp." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-77.jpg"
           alt="American Civil War Soldier Artillery"
-          caption="Pháo binh Liên minh Miền Nam — 620.000 lính thiệt mạng để xóa sổ chế độ đồn điền cũ." containerClassName="my-0"
+          caption="Pháo binh Liên minh Miền Nam: 620.000 lính thiệt mạng để xóa sổ chế độ đồn điền cũ." containerClassName="my-0"
         />
         </div>
 
         <ArticleCallout variant="danger" title="Cuộc Khủng Hoảng Kinh Hoàng 1893 (Panic of 1893)">
           <ArticleParagraph>
-            Vụ vỡ nợ đường sắt <em>Philadelphia and Reading Railroad</em> và Đạo luật Bạc 1873 (&quot;Tội ác 1873&quot;) đã gây ra cuộc tháo chạy vàng sang London. Hơn 500 ngân hàng sụp đổ, 15.000 doanh nghiệp phá sản, tỷ lệ thất nghiệp vượt 20%. Giới tài phiệt Phố Wall nhận ra: <strong>Nước Mỹ đã sản xuất dư thừa quá nhiều so với sức mua trong nước — Bắt buộc phải bành trướng ra toàn cầu để tìm thị trường tiêu thụ và nguồn dầu mỏ sống còn!</strong>
+            Vụ vỡ nợ đường sắt <em>Philadelphia and Reading Railroad</em> cùng Đạo luật Bạc 1873 (Tội ác 1873) châm ngòi cho đợt tháo chạy vàng sang London. Hơn 500 ngân hàng sụp đổ, 15.000 doanh nghiệp phá sản, thất nghiệp vượt 20%. Tài phiệt Phố Wall nhận ra sản lượng nội địa đã dư thừa quá sức mua trong nước: <strong>nước Mỹ buộc phải vươn ra ngoài tìm thị trường và nguồn dầu mỏ.</strong>
           </ArticleParagraph>
         </ArticleCallout>
 
@@ -337,7 +329,6 @@ export function Part3HoaKy() {
         />
         </div>
 
-        {/* --- Ý 5: HỌC THUYẾT MONROE & ĐỘI TÀU BẠCH HẠM --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.5
@@ -355,7 +346,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-82.jpg"
           alt="Constitutional Convention 1787"
-          caption="Hội nghị Lập hiến Philadelphia 1787 — Thiết lập nền móng thể chế bảo vệ quyền sở hữu tư nhân tuyệt đối." containerClassName="my-0"
+          caption="Hội nghị Lập hiến Philadelphia 1787: thiết lập nền móng thể chế bảo vệ chặt quyền sở hữu tư nhân." containerClassName="my-0"
         />
 
           <ArticleImage
@@ -367,7 +358,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-84.jpg"
           alt="American Progress John Gast painting"
-          caption="Bức họa kinh điển &quot;American Progress&quot; (John Gast 1872) — Nữ thần mang ánh sáng văn minh và đường sắt đi khai phá miền Tây." containerClassName="my-0"
+          caption="Bức họa kinh điển &quot;American Progress&quot; (John Gast 1872): nữ thần mang ánh sáng văn minh và đường sắt đi khai phá miền Tây." containerClassName="my-0"
         />
         </div>
 
@@ -375,7 +366,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-79.jpg"
           alt="Theodore Roosevelt & the Great White Fleet"
-          caption="Theodore Roosevelt & Đội tàu Bạch Hạm — Biểu dương sức mạnh hải quân Hoa Kỳ thị uy vòng quanh thế giới." containerClassName="my-0"
+          caption="Theodore Roosevelt & Đội tàu Bạch Hạm: biểu dương sức mạnh hải quân Hoa Kỳ thị uy vòng quanh thế giới." containerClassName="my-0"
         />
 
           <ArticleImage
@@ -387,7 +378,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-81.jpg"
           alt="The Great White Fleet during daytime"
-          caption="Đội hình chiến hạm hùng hậu — Thông điệp đanh thép gửi tới các cường quốc thực dân châu Âu." containerClassName="my-0"
+          caption="Đội hình chiến hạm hùng hậu: thông điệp đanh thép gửi tới các cường quốc thực dân châu Âu." containerClassName="my-0"
         />
         </div>
 
@@ -401,17 +392,16 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-86.jpg"
           alt="Keep Off Monroe Doctrine Respected"
-          caption="Tranh biếm họa 1896: &quot;Tránh xa ra! Học thuyết Monroe phải được tôn trọng!&quot; — Cảnh cáo các đế quốc châu Âu." containerClassName="my-0"
+          caption="Tranh biếm họa 1896: &quot;Tránh xa ra! Học thuyết Monroe phải được tôn trọng!&quot;, cảnh cáo các đế quốc châu Âu." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-87.jpg"
           alt="The Plumb-pudding in danger"
-          caption="Tranh kinh điển &quot;The Plumb-pudding in danger&quot; — Các cường quốc xâu xé và chia cắt bản đồ địa cầu." containerClassName="my-0"
+          caption="Tranh kinh điển &quot;The Plumb-pudding in danger&quot;: các cường quốc xâu xé và chia cắt bản đồ địa cầu." containerClassName="my-0"
         />
         </div>
 
-        {/* --- Ý 6: KHỦNG HOẢNG PHÁO HẠM VENEZUELA 1902-1903 --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.6
@@ -422,14 +412,14 @@ export function Part3HoaKy() {
         </div>
 
         <ArticleParagraph>
-          Độc tài <strong>Cipriano Castro</strong> lên nắm quyền ở Venezuela, cậy xa chính quốc đã quỵt toàn bộ các khoản nợ đường sắt khổng lồ của ngân hàng Anh, Đức và Ý. Tháng 12/1902, liên quân Anh - Đức - Ý xua 15 chiến hạm phong tỏa bờ biển, bắn phá các pháo đài Puerto Cabello và đánh chìm toàn bộ tàu chiến của Venezuela để xiết nợ!
+          Độc tài <strong>Cipriano Castro</strong> lên nắm quyền ở Venezuela, cậy ở xa châu Âu nên quỵt sạch các khoản nợ đường sắt của ngân hàng Anh, Đức và Ý. Tháng 12/1902, liên quân Anh - Đức - Ý điều 15 chiến hạm phong tỏa bờ biển, nã pháo vào pháo đài Puerto Cabello và đánh chìm toàn bộ tàu chiến Venezuela để siết nợ.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-3">
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-88.jpg"
           alt="Monroe Doctrine Cartoon Live Wire"
-          caption="&quot;That&apos;s a live wire, gentlemen!&quot; — Chú Sam cầm dây điện cao thế Học thuyết Monroe giật điện các ông vua châu Âu." containerClassName="my-0"
+          caption="&quot;That&apos;s a live wire, gentlemen!&quot;: Chú Sam cầm dây điện cao thế Học thuyết Monroe giật điện các ông vua châu Âu." containerClassName="my-0"
         />
 
           <ArticleImage
@@ -441,7 +431,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-90.png"
           alt="Great Venezuela Railway"
-          caption="Đường sắt Great Venezuela Railway của công ty Đức Krupp — Khởi nguồn xung đột dẫn tới cuộc phong tỏa pháo hạm." containerClassName="my-0"
+          caption="Đường sắt Great Venezuela Railway của công ty Đức Krupp: khởi nguồn xung đột dẫn tới cuộc phong tỏa pháo hạm." containerClassName="my-0"
         />
         </div>
 
@@ -466,17 +456,13 @@ export function Part3HoaKy() {
         </div>
       </ArticleSection>
 
-      {/* ================================================================== */}
-      {/* P3.2: CƠN KHÁT DẦU MỎ TOÀN CẦU — TỪ ĐÈN CHIẾU ĐẾN ĐỘNG CƠ ĐỐT TRONG */}
-      {/* ================================================================== */}
       <ArticleSection
         id="con-khat-dau-mo"
         badge="Phần 3: Đế quốc Hoa Kỳ"
         icon={DropletsIcon}
-        title="Cơn Khát Dầu Mỏ Toàn Cầu — Từ Đèn Chiếu Đến Động Cơ Đốt Trong"
+        title="Cơn Khát Dầu Mỏ Toàn Cầu: Từ Đèn Chiếu Đến Động Cơ Đốt Trong"
         subtitle="Cuộc săn lùng 'vàng đen' toàn cầu, Standard Oil, chính sách Cửa Mở Trung Đông và phòng tuyến dầu mỏ Mexico."
       >
-        {/* --- Ý 7: KỶ NGUYÊN ÁNH SÁNG & GIẾNG DẦU EDWIN DRAKE --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.7
@@ -532,13 +518,13 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-100.jpg"
           alt="Colonel Edwin Drake"
-          caption="&quot;Đại tá&quot; Edwin Drake — Cựu nhân viên soát vé xe lửa bị coi là kẻ điên trước khi khoan trúng túi dầu đầu tiên." containerClassName="my-0"
+          caption="&quot;Đại tá&quot; Edwin Drake: cựu nhân viên soát vé xe lửa bị coi là kẻ điên trước khi khoan trúng túi dầu đầu tiên." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-101.jpg"
           alt="Edwin Drake Oil Pioneer Britannica"
-          caption="Tháp khoan Titusville 1859 sâu 21m — Khai sinh ngành công nghiệp dầu mỏ hiện đại của nhân loại." containerClassName="my-0"
+          caption="Tháp khoan Titusville 1859 sâu 21m: khai sinh ngành công nghiệp dầu mỏ hiện đại của nhân loại." containerClassName="my-0"
         />
         </div>
 
@@ -546,17 +532,16 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-102.jpg"
           alt="Pithole Pennsylvania Boomtown"
-          caption="Thị trấn ma Pithole (Pennsylvania) — Từ bãi đất hoang mọc lên 15.000 dân với 54 khách sạn trong 9 tháng rồi sập sạch khi giếng cạn dầu." containerClassName="my-0"
+          caption="Thị trấn ma Pithole (Pennsylvania): từ bãi đất hoang mọc lên 15.000 dân với 54 khách sạn trong 9 tháng rồi sập sạch khi giếng cạn dầu." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-103.jpg"
           alt="Oil Boom Era Museum"
-          caption="Kỷ nguyên Cơn Sốt Vàng Đen — Hàng trăm tháp khoan san sát nhau biến vùng đồi núi Pennsylvania thành biển bùn lầy và lửa." containerClassName="my-0"
+          caption="Kỷ nguyên Cơn Sốt Vàng Đen: hàng trăm tháp khoan san sát nhau biến vùng đồi núi Pennsylvania thành biển bùn lầy và lửa." containerClassName="my-0"
         />
         </div>
 
-        {/* --- Ý 8: BẠCH TUỘC STANDARD OIL & JOHN D. ROCKEFELLER --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.8
@@ -567,7 +552,7 @@ export function Part3HoaKy() {
         </div>
 
         <ArticleParagraph>
-          <strong>John D. Rockefeller</strong> nhận ra khoan dầu là canh bạc đỏ đen, người nắm quyền kiểm soát thực sự là kẻ làm chủ khâu <strong>Lọc dầu và Vận chuyển</strong>. Bằng thỏa thuận bí mật hoàn tiền cước đường sắt (<em>South Improvement Company</em>) và thâu tóm tàn nhẫn các đối thủ, năm 1879 Standard Oil đã kiểm soát <strong>90% công suất lọc dầu và đường ống của nước Mỹ</strong>!
+          <strong>John D. Rockefeller</strong> sớm nhận ra khoan dầu là canh bạc đỏ đen; kẻ nắm quyền thật sự là người làm chủ khâu lọc dầu và vận chuyển. Bằng thỏa thuận ngầm hoàn tiền cước đường sắt (<em>South Improvement Company</em>) và thâu tóm thẳng tay các đối thủ, đến năm 1879 Standard Oil kiểm soát <strong>90% công suất lọc dầu và đường ống nước Mỹ</strong>.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -586,7 +571,7 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-106.jpg"
           alt="Ford Model T Assembly Line"
-          caption="Henry Ford và dây chuyền lắp ráp Model T — Hạ giá xe từ 850 USD xuống 260 USD, đưa 15 triệu ô tô ra đường và bùng nổ cơn khát xăng." containerClassName="my-0"
+          caption="Henry Ford và dây chuyền lắp ráp Model T: hạ giá xe từ 850 USD xuống 260 USD, đưa 15 triệu ô tô ra đường và bùng nổ cơn khát xăng." containerClassName="my-0"
         />
         </div>
 
@@ -594,13 +579,13 @@ export function Part3HoaKy() {
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-107.jpg"
           alt="Night Shift 1941 Factory Workers"
-          caption="Ca làm việc ban đêm trong các đại nhà máy cơ khí — Năng lượng dầu mỏ vận hành cỗ máy sản xuất 24/7." containerClassName="my-0"
+          caption="Ca làm việc ban đêm trong các đại nhà máy cơ khí: năng lượng dầu mỏ vận hành cỗ máy sản xuất 24/7." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-108.jpg"
           alt="Lewis Hine Girl Operating Machinery"
-          caption="Bộ ảnh phóng sự xã hội của Lewis Hine — Ghi lại cái giá sinh mạng con người nuôi dưỡng guồng máy tư bản." containerClassName="my-0"
+          caption="Bộ ảnh phóng sự xã hội của Lewis Hine: ghi lại cái giá sinh mạng con người nuôi dưỡng guồng máy tư bản." containerClassName="my-0"
         />
 
           <ArticleImage
@@ -610,7 +595,6 @@ export function Part3HoaKy() {
         />
         </div>
 
-        {/* --- Ý 9: CỦ BẢN ROBBER BARONS & CUỘC CHIẾN TÀI NGUYÊN --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 3.9
@@ -621,20 +605,24 @@ export function Part3HoaKy() {
         </div>
 
         <ArticleParagraph>
-          Năm 1920, Cục Khảo sát Địa chất Hoa Kỳ (USGS) tung ra báo cáo chấn động: <em>&quot;Dầu của nước Mỹ chỉ còn đủ dùng trong 9 năm nữa&quot;</em>. Dù đây là dự báo sai số lớn do chưa phát hiện mỏ Đông Texas, nhưng giới tài phiệt Rockefeller (Standard Oil) và Mellon (Gulf Oil) đã chớp lấy cơ hội để yêu cầu chính phủ bảo trợ cho chiến dịch <strong>săn lùng dầu toàn cầu</strong> với chiến lược thâm sâu: <strong>&quot;Mua để đấy&quot;</strong> — thà mua mỏ dầu rồi đắp chiếu nhằm độc quyền kiểm soát nguồn cung, ngăn đối thủ khai thác làm rớt giá.
+          Năm 1920, Cục Khảo sát Địa chất Hoa Kỳ (USGS) ra báo cáo gây chấn động: <em>&quot;Dầu của nước Mỹ chỉ còn đủ dùng trong 9 năm nữa&quot;</em>. Dù dự báo lệch xa thực tế vì chưa phát hiện mỏ Đông Texas, nhóm tài phiệt Rockefeller (Standard Oil) và Mellon (Gulf Oil) lập tức tận dụng để đòi chính phủ bảo trợ chiến dịch săn dầu ra toàn cầu.
+        </ArticleParagraph>
+
+        <ArticleParagraph>
+          Chiến lược của họ gọn lỏn trong ba chữ <strong>&quot;mua để đấy&quot;</strong>: thâu tóm mỏ dầu rồi đắp chiếu để giữ độc quyền nguồn cung, ngăn đối thủ khai thác làm sụt giá.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-110.jpg"
           alt="Oil Refinery Factory River Reflection"
-          caption="Tổ hợp lọc dầu ven sông của Standard Oil — Trái tim của đế chế năng lượng thống trị thương mại toàn cầu." containerClassName="my-0"
+          caption="Tổ hợp lọc dầu ven sông của Standard Oil: trái tim của đế chế năng lượng thống trị thương mại toàn cầu." containerClassName="my-0"
         />
 
           <ArticleImage
           src="/images/blog/bi-kich-tan-the-gioi/fig-111.jpg"
           alt="Tycoons of the Gilded Age Robber Barons"
-          caption="Giới tài phiệt &quot;Robber Barons&quot; thời Hoàng Kim (Gilded Age): Rockefeller, Morgan, Carnegie, Vanderbilt — Quyền lực vượt trên cả chính phủ." containerClassName="my-0"
+          caption="Giới tài phiệt &quot;Robber Barons&quot; thời Hoàng Kim (Gilded Age): Rockefeller, Morgan, Carnegie, Vanderbilt, với quyền lực vượt trên cả chính phủ." containerClassName="my-0"
         />
         </div>
 
@@ -643,14 +631,14 @@ export function Part3HoaKy() {
           <ArticleCard variant="default">
             <h4 className="font-bold text-foreground mb-2">1. Mặt trận Trung Đông: Hiệp định Lằn Ranh Đỏ (1928)</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Sau khi Ottoman sụp đổ (Hiệp ước San Remo 1920), Mỹ dùng chiêu bài <strong>&quot;Chính sách Cửa Mở&quot; (Open Door Policy)</strong> ép Anh - Pháp chia phần tại Iraq. Năm 1928, Calouste Gulbenkian (&quot;Ngài 5%&quot;) khoanh bút chì đỏ toàn bộ lãnh thổ Ottoman thành <strong>Hiệp định Đường ranh giới Đỏ (Red Line Agreement)</strong> — liên minh độc quyền Cartel giữa BP, Shell, CFP và Standard Oil cam kết không đánh lẻ, kiểm soát chặt chẽ van dầu thế giới.
+              Sau khi Ottoman sụp đổ (Hiệp ước San Remo 1920), Mỹ dùng chiêu bài <strong>&quot;Chính sách Cửa Mở&quot; (Open Door Policy)</strong> ép Anh - Pháp chia phần tại Iraq. Năm 1928, Calouste Gulbenkian (&quot;Ngài 5%&quot;) khoanh bút chì đỏ toàn bộ lãnh thổ Ottoman thành <strong>Hiệp định Đường ranh giới Đỏ (Red Line Agreement)</strong>, liên minh độc quyền Cartel giữa BP, Shell, CFP và Standard Oil cam kết không đánh lẻ, kiểm soát chặt chẽ van dầu thế giới.
             </p>
           </ArticleCard>
 
           <ArticleCard variant="red">
             <h4 className="font-bold text-foreground mb-2">2. Mặt trận Mexico: Hiến Pháp 1917 & Lối Thoát Venezuela</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Tại Mexico, Cách mạng 1910-1920 đẩy chủ nghĩa dân tộc lên cao. <strong>Hiến pháp Mexico 1917 (Điều khoản 27)</strong> tuyên bố: <em>&quot;Dầu trong lòng đất thuộc về quốc gia, không thuộc về bất kỳ thế lực ngoại quốc nào&quot;</em>. Các hợp đồng thời Porfirio Díaz bị đe dọa thành giấy lộn; ông trùm Edward Doheny phải thuê lính đánh thuê bảo vệ mỏ Tampico. Trước nguy cơ bị quốc hữu hóa, tư bản Mỹ hoảng sợ rút vốn và chuyển toàn bộ tầm ngắm sang <strong>Venezuela</strong> — mở đầu cho Part 4!
+              Tại Mexico, Cách mạng 1910-1920 đẩy chủ nghĩa dân tộc lên cao. <strong>Hiến pháp Mexico 1917 (Điều khoản 27)</strong> tuyên bố: <em>&quot;Dầu trong lòng đất thuộc về quốc gia, không thuộc về bất kỳ thế lực ngoại quốc nào&quot;</em>. Hợp đồng thời Porfirio Díaz đứng trước nguy cơ thành giấy lộn; ông trùm Edward Doheny phải thuê lính đánh thuê bảo vệ mỏ Tampico. Lo ngại bị quốc hữu hóa, tư bản Mỹ rút vốn và chuyển hướng sang <strong>Venezuela</strong>, mở màn cho Phần 4.
             </p>
           </ArticleCard>
         </div>

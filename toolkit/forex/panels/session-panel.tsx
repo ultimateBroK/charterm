@@ -74,13 +74,10 @@ export const SessionPanel = memo(function SessionPanel({
       )}
       data-slot="forex-session"
     >
-      <div className="mb-2 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center gap-x-2.5 text-micro text-muted-foreground">
         <span className="font-medium text-foreground">{symbol}</span>
-        <span className="opacity-40">·</span>
         <span className="uppercase">{timeframe}</span>
-        <span className="opacity-40">·</span>
         <span>{locale === "vi" ? "Phiên" : "Sessions"} {dayKey}</span>
-        <span className="opacity-40">·</span>
         <span className="tabular-nums">{locale === "vi" ? "Giá" : "Last"} {fmt(last, decimals)}</span>
       </div>
 
@@ -128,8 +125,8 @@ export const SessionPanel = memo(function SessionPanel({
       {silverBullet ? (
         <div className="mt-2">
           <div className="mb-1 text-xs font-medium text-muted-foreground">
-            Silver Bullet · NY {silverBullet.dayKeyNy}
-            <span className="ml-1 normal-case opacity-70">
+            Silver Bullet (NY {silverBullet.dayKeyNy})
+            <span className="ml-1.5 normal-case opacity-80">
               ({silverBullet.nowNy})
             </span>
           </div>
@@ -138,7 +135,7 @@ export const SessionPanel = memo(function SessionPanel({
               <div
                 key={w.id}
                 className={cn(
-                  "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded border px-2 py-1 text-[11px]",
+                  "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded border px-2 py-1 text-micro",
                   w.activeNow
                     ? "border-info/40 bg-info/10"
                     : "border-border/40",
@@ -146,11 +143,11 @@ export const SessionPanel = memo(function SessionPanel({
               >
                 <span className="font-medium">
                   {w.label}
-                  {w.activeNow ? (locale === "vi" ? " · Đang mở" : " · Now") : ""}
+                  {w.activeNow ? (locale === "vi" ? " (Đang mở)" : " (Now)") : ""}
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {w.bars > 0 && w.high != null && w.low != null
-                    ? `H ${fmt(w.high, decimals)} · L ${fmt(w.low, decimals)}`
+                    ? `H ${fmt(w.high, decimals)}, L ${fmt(w.low, decimals)}`
                     : "—"}
                   {w.changePct != null ? (
                     <span
@@ -170,8 +167,8 @@ export const SessionPanel = memo(function SessionPanel({
         </div>
       ) : null}
 
-      <p className="mt-1.5 text-[11px] text-muted-foreground">
-        Killzones ICT America/New_York (AIO) · Silver Bullet NY (DST).
+      <p className="mt-1.5 text-micro text-muted-foreground">
+        Killzones ICT America/New_York (AIO), Silver Bullet NY (DST).
       </p>
     </div>
   );
@@ -208,8 +205,9 @@ function StatTable({
             className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded border border-border/40 px-2 py-1 text-[11px]"
           >
             <span className="font-medium">{r.label}</span>
-            <span className="tabular-nums text-muted-foreground">
-              H {fmt(r.high, decimals)} · L {fmt(r.low, decimals)} ·{" "}
+            <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums text-muted-foreground">
+              <span>H {fmt(r.high, decimals)}</span>
+              <span>L {fmt(r.low, decimals)}</span>
               <span
                 className={
                   r.changePct >= 0 ? "text-bull" : "text-bear"

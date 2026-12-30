@@ -46,6 +46,8 @@ export function AuroraToolbar({
       <button
         type="button"
         onClick={onToggleOpen}
+        aria-expanded={isOpen}
+        aria-label={isOpen ? "Close drawing toolbar" : "Open drawing toolbar"}
         style={{
           padding: "4px 6px",
           borderRadius: 6,

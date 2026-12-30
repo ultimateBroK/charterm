@@ -34,8 +34,8 @@ export function buildSessionNow(
     } else {
       const reg = getRegionalHolidayInfo(at);
       if (reg) {
-        holidayNotice = `Nghỉ Lễ ${reg.date} (${reg.vi}) — Thanh khoản mỏng`;
-        holidayNoticeEn = `Market Holiday ${reg.date} (${reg.en}) — Thin Liquidity`;
+        holidayNotice = `Nghỉ Lễ ${reg.date} (${reg.vi}): thanh khoản mỏng`;
+        holidayNoticeEn = `Market Holiday ${reg.date} (${reg.en}): thin liquidity`;
       }
     }
   }

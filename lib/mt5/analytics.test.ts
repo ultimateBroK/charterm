@@ -333,3 +333,41 @@ describe("calculateTradingOverview", () => {
   });
 });
 
+
+it("uses the same commission and swap aliases for the native and browser overview", () => {
+  const row = {
+    ...trade({ ticket: 21, profit: 100, closeTime: "2026-08-08T09:00:00Z" }),
+    storage: -2, fee: -3,
+  };
+  const previous = process.env.CHARTERM_FORCE_TS;
+  try {
+    for (const forceTs of ["0", "1"]) {
+      process.env.CHARTERM_FORCE_TS = forceTs;
+      const result = calculateTradingOverview([row], [], ACCOUNT);
+      assert.equal(result.netPnL, 95);
+      assert.equal(result.costsAndFees.totalCommissions, -3);
+      assert.equal(result.costsAndFees.totalSwap, -2);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CHARTERM_FORCE_TS;
+    else process.env.CHARTERM_FORCE_TS = previous;
+  }
+});
+
+it("counts a loss of -1.05R but excludes exactly -1R in both overview paths", () => {
+  const history = [2379, 2380, 2440].map((closePrice, i) =>
+    trade({ ticket: i + 1, sl: 2380, closePrice, profit: closePrice - 2400, closeTime: "2026-08-08T09:00:00Z" }),
+  );
+  const previous = process.env.CHARTERM_FORCE_TS;
+  try {
+    for (const forceTs of ["0", "1"]) {
+      process.env.CHARTERM_FORCE_TS = forceTs;
+      const result = calculateTradingOverview(history, [], ACCOUNT);
+      assert.equal(result.rDistribution?.belowMinus1RCount, 1);
+      assert.equal(result.rDistribution?.above2RCount, 1);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CHARTERM_FORCE_TS;
+    else process.env.CHARTERM_FORCE_TS = previous;
+  }
+});

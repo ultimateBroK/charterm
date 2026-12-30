@@ -11,10 +11,10 @@ export function localizeBias(raw: string, bias: Messages["bias"]): string {
   const s = raw.toLowerCase().trim();
   // Prefer full confluence tokens before bare bull/bear matches
   if (s.includes("aligned") && s.includes("bull")) {
-    return `${bias.aligned} · ${bias.bullish}`;
+    return `${bias.aligned}, ${bias.bullish}`;
   }
   if (s.includes("aligned") && s.includes("bear")) {
-    return `${bias.aligned} · ${bias.bearish}`;
+    return `${bias.aligned}, ${bias.bearish}`;
   }
   if (s.includes("mix") || s.includes("conflict")) return bias.mixed;
   if (s.includes("bull")) return bias.bullish;

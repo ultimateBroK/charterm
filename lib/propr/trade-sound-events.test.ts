@@ -294,7 +294,7 @@ describe("Propr Trade Sound Event Mappers", () => {
       },
       false,
     );
-    expect(closeSpec.title).toBe("Manual close · XAUUSD");
+    expect(closeSpec.title).toBe("Manual close: XAUUSD");
     expect(closeSpec.title).not.toContain("+$2.10");
     expect(closeSpec.profitText).toBe("+$2.10");
     expect(closeSpec.sizeText).toBe("");

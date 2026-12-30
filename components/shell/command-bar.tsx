@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
   SearchIcon,
@@ -15,6 +15,7 @@ import {
   HUB_SUBTABS,
   SHELL_HUBS,
   isSubtabActive,
+  resolveDemoAwareHref,
   type SubtabItem,
 } from "@/lib/shell/nav";
 import { useI18n } from "@/lib/i18n";
@@ -30,6 +31,7 @@ import { Button } from "@/components/panelui/button";
 import { FROSTED_GLASS_FILL } from "@/components/panelui/frosted-surface";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { Switch } from "@/components/panelui/switch";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import {
@@ -78,8 +80,12 @@ export function CommandBar({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const location = useLocation();
-  const pathname = location.pathname || "/";
+  const navigate = useNavigate();
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
+  const isDemoRoute = location.pathname === "/demo";
+  const isPortfolioRoute = location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/");
+  const demo = isDemoRoute || (isPortfolioRoute && searchParams.get("mode") === "demo");
+  const pathname = isDemoRoute ? "/" : location.pathname || "/";
   const isMacroRoute = pathname === "/macro";
   const separateSubtabs = isMacroRoute || pathname === "/portfolio";
   // Fetch calendar events to detect high-impact news window (30m before/after) outside /macro
@@ -130,7 +136,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
+        "relative h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.08] bg-[rgb(245_248_252/0.84)] dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -158,7 +164,7 @@ export function CommandBar({
             <Breadcrumb.Item className="shrink-0">
               <Breadcrumb.Link
                 render={<NavAnchor to="/" />}
-                title={`${brand.name} · Terminal`}
+                title={`${brand.name} Terminal`}
                 className="inline-flex items-center justify-center gap-2 min-h-10 md:min-h-8 pointer-fine:min-h-6 min-w-10 md:min-w-8 pointer-fine:min-w-0 px-1.5 pointer-fine:px-1 -ml-1 rounded-md text-foreground/90 hover:text-foreground no-underline touch-manipulation"
               >
                 <ProductLogo markClassName="size-[22px] md:size-[18px]" showName={false} />
@@ -207,7 +213,7 @@ export function CommandBar({
                 ) : null}
               </>
             ) : (
-              <Breadcrumb.Item>
+              <Breadcrumb.Item className={pathname === "/" ? "hidden sm:flex" : undefined}>
                 <Breadcrumb.Page className="inline-flex items-center min-h-7 px-1 max-[359px]:px-0 text-caption font-semibold">
                   {currentHubInfo.label}
                 </Breadcrumb.Page>
@@ -215,6 +221,77 @@ export function CommandBar({
             )}
           </Breadcrumb.List>
         </Breadcrumb>
+
+        {(pathname === "/" || (isPortfolioRoute && currentTab !== "gate")) && (
+          <label
+            data-slot="terminal-mode-switch"
+            className={cn(
+              "inline-flex h-7 md:h-6 pointer-fine:h-[1.375rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-1.5 text-micro leading-none select-none touch-manipulation transition-colors duration-200",
+              demo
+                ? "border-warn/35 bg-warn/8"
+                : "border-border/75 bg-muted/40 dark:bg-white/[0.03]",
+            )}
+            title={
+              demo
+                ? isVi
+                  ? "Đang ở chế độ Demo: nhấn để chuyển về Prop Firm"
+                  : "Demo mode: click to switch to Prop Firm"
+                : isVi
+                  ? "Đang ở chế độ Prop Firm: nhấn để chuyển sang Demo"
+                  : "Prop Firm mode: click to switch to Demo"
+            }
+          >
+            <span
+              className={cn(
+                "hidden sm:inline-flex items-center gap-1 ps-0.5 font-medium transition-colors duration-200",
+                !demo ? "text-primary font-semibold" : "text-muted-foreground/75",
+              )}
+            >
+              <ShieldCheckIcon className="size-3 shrink-0" />
+              <span>Prop Firm</span>
+            </span>
+            <Switch
+              size="xs"
+              color="warning"
+              checked={demo}
+              data-gate-demo={demo ? "" : undefined}
+              label={
+                demo
+                  ? isVi
+                    ? "Thoát Demo Trading"
+                    : "Exit Demo Trading"
+                  : "Demo Trading"
+              }
+              onCheckedChange={(checked) => {
+                if (isPortfolioRoute) {
+                  void navigate({
+                    to: "/portfolio",
+                    search: (prev) => {
+                      const next: Record<string, unknown> = { ...prev };
+                      if (checked) next.mode = "demo";
+                      else delete next.mode;
+                      return next;
+                    },
+                    replace: true,
+                  });
+                } else {
+                  void navigate({
+                    to: checked ? "/demo" : "/",
+                    search: true,
+                  });
+                }
+              }}
+            />
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 pe-0.5 font-medium transition-colors duration-200",
+                demo ? "text-warn font-semibold" : "text-muted-foreground/75",
+              )}
+            >
+              <span>Demo</span>
+            </span>
+          </label>
+        )}
 
         {/* Subtabs fallback inline on narrow viewports (< lg) */}
         {!hasSubtabs ? <div id="chat-topbar-target" className="contents" /> : null}
@@ -240,9 +317,9 @@ export function CommandBar({
                 <NavigationMenu.Item key={tab.id} className="shrink-0 h-full flex items-center">
                   <NavigationMenu.Link
                     active={active}
-                    render={<NavAnchor to={tab.href} />}
+                    render={<NavAnchor to={resolveDemoAwareHref(tab.href, demo)} />}
                     className={cn(
-                      "relative h-8 md:h-7 pointer-fine:h-[26px] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
+                      "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
                       "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",
@@ -391,7 +468,7 @@ export function CommandBar({
                   "inline-flex size-7 md:size-[22px] pointer-fine:size-5 rounded-full touch-manipulation transition-[color,background-color] duration-150",
                   soundEnabled
                     ? "text-foreground/85 hover:text-foreground"
-                    : "text-muted-foreground/55 hover:text-foreground",
+                    : "text-muted-foreground/75 hover:text-foreground",
                 )}
                 title={
                   soundEnabled

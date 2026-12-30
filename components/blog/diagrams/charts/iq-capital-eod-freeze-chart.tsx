@@ -69,7 +69,7 @@ export function IqCapitalEodFreezeChart() {
       icon={ShieldCheckIcon}
       title="Mô phỏng EoD Trailing Drawdown & Khóa sàn sau Payout đầu tiên ($100K Core)"
       description="Theo ví dụ chuẩn từ Help Center IQ Capital: sàn bám đỉnh đóng phiên (~17:15 EST) rồi nhảy lên khóa vĩnh viễn tại vốn gốc $100.000 ngay sau lần rút đầu."
-      badge="EOD TRAILING · $100K CORE"
+      badge="EOD TRAILING ($100K CORE)"
       footer={
         <>
           <span>
@@ -107,7 +107,7 @@ export function IqCapitalEodFreezeChart() {
         <AreaChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <AreaChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.session} — ${d.note}`}
+          formatX={(d) => `${d.session}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <AreaChart.Legend labels={SERIES_LABELS} />

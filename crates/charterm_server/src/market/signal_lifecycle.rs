@@ -15,13 +15,12 @@ pub const CHASE_THRESHOLD_RATIO: f64 = 0.65;
 pub const EARLY_BE_R: f64 = 1.2;
 pub const TERMINAL_DISPLAY_WINDOW_MS: i64 = 24 * 3_600_000;
 
-pub const CORE_SETUPS: [&str; 6] = [
+pub const CORE_SETUPS: [&str; 5] = [
     "trend_pullback",
     "breakout_retest",
     "liquidity_sweep_reversal",
     "range_fade",
     "false_breakout",
-    "smc_a_sequence",
 ];
 
 fn setup_section(setup: &str) -> &'static str {
@@ -31,7 +30,6 @@ fn setup_section(setup: &str) -> &'static str {
         "liquidity_sweep_reversal" => "6.3",
         "range_fade" => "6.4",
         "false_breakout" => "6.5",
-        "smc_a_sequence" => "6.6",
         _ => "6.0",
     }
 }
@@ -324,13 +322,16 @@ pub fn compute_signal_r_multiples(signal: &TrackedSignalRecord) -> (f64, f64, f6
     )
 }
 
-fn to_normalized_bars(
-    bars: &[CandleBar],
+/// Normalize times, prefer supplemental bars, then extend the matching range
+/// with the live quote while preserving the historical open and volume.
+pub(crate) fn merge_ohlc_sources(
+    historical: &[CandleBar],
+    extra: &[CandleBar],
     live_bar: Option<&LiveBarLike>,
-    reference_price: f64,
+    reference_price: Option<f64>,
 ) -> Vec<CandleBar> {
-    let mut map: BTreeMap<i64, CandleBar> = BTreeMap::new();
-    for b in bars {
+    let mut by_ts: BTreeMap<i64, CandleBar> = BTreeMap::new();
+    for b in historical.iter().chain(extra.iter()) {
         let ts = to_unix_millis(b.timestamp);
         let probe = LiveBarLike {
             timestamp: Some(ts),
@@ -340,30 +341,30 @@ fn to_normalized_bars(
             low: b.low,
             close: b.close,
         };
-        if ts <= 0 || !is_plausible_bar_for_entry(&probe, Some(reference_price)) {
-            continue;
+        if ts > 0 && is_plausible_bar_for_entry(&probe, reference_price) {
+            by_ts.insert(
+                ts,
+                CandleBar {
+                    timestamp: ts,
+                    open: b.open,
+                    high: b.high,
+                    low: b.low,
+                    close: b.close,
+                    volume: b.volume,
+                },
+            );
         }
-        map.insert(
-            ts,
-            CandleBar {
-                timestamp: ts,
-                open: b.open,
-                high: b.high,
-                low: b.low,
-                close: b.close,
-                volume: b.volume,
-            },
-        );
     }
     if let Some(lb) = live_bar {
-        if is_plausible_bar_for_entry(lb, Some(reference_price)) {
-            let raw_ts = lb
-                .timestamp
-                .or(lb.time)
-                .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
-            let ts = to_unix_millis(raw_ts);
+        if is_plausible_bar_for_entry(lb, reference_price) {
+            let ts = to_unix_millis(
+                lb.timestamp
+                    .or(lb.time)
+                    .unwrap_or_else(|| chrono::Utc::now().timestamp_millis()),
+            );
             if ts > 0 {
-                map.entry(ts)
+                by_ts
+                    .entry(ts)
                     .and_modify(|prev| {
                         prev.high = prev.high.max(lb.high);
                         prev.low = prev.low.min(lb.low);
@@ -380,7 +381,7 @@ fn to_normalized_bars(
             }
         }
     }
-    map.into_values().collect()
+    by_ts.into_values().collect()
 }
 
 const MAX_GAP_PROBE_BARS: i64 = 5_000;
@@ -417,7 +418,7 @@ pub fn advance_signal_lifecycle(
     now_ms: Option<i64>,
 ) -> TrackedSignalRecord {
     let safe_live = live_bar.filter(|lb| is_plausible_live_bar_for_signal(lb, record));
-    let mut normalized_bars = to_normalized_bars(bars, safe_live, record.entry_price);
+    let mut normalized_bars = merge_ohlc_sources(bars, &[], safe_live, Some(record.entry_price));
     let confirmed_ts = to_unix_millis(record.confirmed_bar_time);
     // All writers (worker, price action and shadow sync) must advance the same
     // contiguous prefix. Never replay an already closed bar after TP1.
@@ -1461,6 +1462,27 @@ pub fn compute_signal_stats(records: &[TrackedSignalRecord]) -> SignalStatsSumma
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn merge_prefers_supplemental_bar_and_keeps_volume_on_live_update() {
+        let bar = |timestamp, open| CandleBar {
+            timestamp, open, high: 102.0, low: 98.0, close: 100.0, volume: 7.0,
+        };
+        let live = LiveBarLike {
+            timestamp: None, time: Some(1_700_000_000),
+            open: 100.0, high: 105.0, low: 99.0, close: 104.0,
+        };
+        let bars = merge_ohlc_sources(
+            &[bar(1_700_000_000, 100.0), bar(0, 20.0)],
+            &[bar(1_700_000_000_000, 101.0)],
+            Some(&live),
+            Some(100.0),
+        );
+        assert_eq!(bars.len(), 1);
+        let b = &bars[0];
+        assert_eq!(b.timestamp, 1_700_000_000_000);
+        assert_eq!((b.open, b.high, b.low, b.close, b.volume), (101.0, 105.0, 98.0, 104.0, 7.0));
+    }
 
     fn pending_buy(exec_model: &str, confirmed_ms: i64) -> TrackedSignalRecord {
         TrackedSignalRecord {

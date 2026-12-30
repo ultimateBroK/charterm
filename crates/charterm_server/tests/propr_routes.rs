@@ -69,7 +69,10 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
             Json(json!({ "xyz:GOLD": "2650.5" }))
         }))
         .route("/__universe/config", get(|| async {
-            Json(json!({ "data": [{ "asset": "xyz:GOLD", "status": "whitelisted", "maxOrderNotionalValue": "50000", "feeSchedule": { "maker": "0.00015", "taker": "0.00045" } }] }))
+            Json(json!({ "data": [
+                { "asset": "xyz:GOLD", "status": "whitelisted", "maxOrderNotionalValue": "50000", "feeSchedule": { "maker": "0.00015", "taker": "0.00045" } },
+                { "asset": "xyz:SILVER", "feeSchedule": { "maker": "0.00015" } }
+            ] }))
         }));
 
     let ws_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -199,6 +202,9 @@ async fn propr_routes_enforce_lan_guard_config_orders_tp_sl_and_sse_stream() {
     assert_eq!(mc_get["ok"], true);
     assert_eq!(mc_get["config"]["configId"], "cfg-1");
     assert_eq!(mc_get["tradingMeta"]["takerFeeRate"], 0.00045);
+    assert_eq!(mc_get["tradingMeta"]["takerFeeRateEstimated"], false);
+    let no_taker: Value = client.get(format!("http://{addr}/api/propr/margin-config?accountId=acc-1&symbol=XAGUSD")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(no_taker["tradingMeta"]["takerFeeRateEstimated"], true);
 
     let put_mc: Value = client
         .put(format!("http://{addr}/api/propr/margin-config"))

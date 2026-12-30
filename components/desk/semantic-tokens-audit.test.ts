@@ -105,7 +105,7 @@ describe("PanelUI migration static regression guards", () => {
       "components/desk/chart-settings-dialog.tsx",
       "components/mt5/trading-overview-card.tsx",
       "components/mt5/trading-overview/equity-hero-card.tsx",
-      "components/panels/terminal-canvas/terminal-bottom-dock.tsx",
+      "components/panels/terminal-canvas/dock-display-menu.tsx",
     ];
     const switchTagRe = /<Switch\b[\s\S]*?\/>/g;
     for (const rel of targets) {
@@ -121,7 +121,7 @@ describe("PanelUI migration static regression guards", () => {
 
   it("ensures RiskGuardCard Select provides items map and nullable value", () => {
     const src = readFileSync(
-      join(process.cwd(), "components/mt5/risk-guard-card.tsx"),
+      join(process.cwd(), "components/mt5/risk-guard-settings.tsx"),
       "utf8",
     );
     expect(src).toContain("value={tempConfig.modelId || null}");

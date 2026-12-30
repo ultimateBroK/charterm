@@ -10,42 +10,42 @@ const PAYOUT_CAPS_DATA: BarChartDatum[] = [
     coreNet: 1350,
     flexNet: 900,
     rapid3dNet: 1600,
-    note: "Core $1.500 (90%) · Flex $1.000 (90%) · Rapid 3D $2.000 (80%)",
+    note: "Core $1.500 (90%), Flex $1.000 (90%), Rapid 3D $2.000 (80%)",
   },
   {
     cycle: "Payout 2",
     coreNet: 1350,
     flexNet: 1125,
     rapid3dNet: 1600,
-    note: "Core $1.500 (90%) · Flex $1.250 (90%) · Rapid 3D $2.000 (80%)",
+    note: "Core $1.500 (90%), Flex $1.250 (90%), Rapid 3D $2.000 (80%)",
   },
   {
     cycle: "Payout 3",
     coreNet: 1800,
     flexNet: 1350,
     rapid3dNet: 1600,
-    note: "Core $2.000 (90%) · Flex $1.500 (90%) · Rapid 3D $2.000 (80%)",
+    note: "Core $2.000 (90%), Flex $1.500 (90%), Rapid 3D $2.000 (80%)",
   },
   {
     cycle: "Payout 4",
     coreNet: 1800,
     flexNet: 1575,
     rapid3dNet: 1600,
-    note: "Core $2.000 (90%) · Flex $1.750 (90%) · Rapid 3D $2.000 (80%)",
+    note: "Core $2.000 (90%), Flex $1.750 (90%), Rapid 3D $2.000 (80%)",
   },
   {
     cycle: "Payout 5",
     coreNet: 2250,
     flexNet: 1800,
     rapid3dNet: 1600,
-    note: "Core $2.500 (90%, tiếp tục mở) · Flex $2.000 & Rapid $2.000 (Đóng TK)",
+    note: "Core $2.500 (90%, tiếp tục mở), Flex $2.000 & Rapid $2.000 (Đóng TK)",
   },
 ];
 
 const SERIES_LABELS: Record<string, string> = {
-  coreNet: "Core 50K · 90/10 · 10 ngày (TK sống tiếp)",
-  flexNet: "Flex Futures 50K · 90/10 · 5 ngày lãi (Đóng sau kỳ 5)",
-  rapid3dNet: "Rapid 3D Futures 50K · 80/20 · 3 ngày (Đóng sau kỳ 5)",
+  coreNet: "Core 50K (90/10, 10 ngày, TK sống tiếp)",
+  flexNet: "Flex Futures 50K (90/10, 5 ngày lãi, Đóng sau kỳ 5)",
+  rapid3dNet: "Rapid 3D Futures 50K (80/20, 3 ngày, Đóng sau kỳ 5)",
 };
 
 export function IqCapitalPayoutCapsChart() {
@@ -55,7 +55,7 @@ export function IqCapitalPayoutCapsChart() {
       icon={CoinsIcon}
       title="Trần Payout thực nhận (Net sau Split) qua 5 chu kỳ trên cỡ $50.000"
       description="So sánh số tiền thực về túi tối đa ở mỗi lần rút giữa Core (90%, không giới hạn lần rút), Flex Futures (90%, tối đa 5 lần) và Rapid 3D Futures (80%, tối đa 5 lần)."
-      badge="TRẦN PAYOUT 5 CHU KỲ · $50K"
+      badge="TRẦN PAYOUT 5 CHU KỲ ($50K)"
       footer={
         <>
           <span>
@@ -86,7 +86,7 @@ export function IqCapitalPayoutCapsChart() {
         <BarChart.YAxis format={(v) => `$${v.toLocaleString("en-US")}`} />
         <BarChart.Tooltip
           labels={SERIES_LABELS}
-          formatX={(d) => `${d.cycle} · ${d.note}`}
+          formatX={(d) => `${d.cycle}: ${d.note}`}
           formatValue={(v) => `$${v.toLocaleString("en-US")}`}
         />
         <BarChart.Legend labels={SERIES_LABELS} />

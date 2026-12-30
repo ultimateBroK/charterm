@@ -50,7 +50,7 @@ export interface Mt5TradeEvent {
   tp?: number;
   slChanged?: boolean;
   tpChanged?: boolean;
-  venue?: "mt5" | "propr";
+  venue?: "mt5" | "propr" | "demo";
   volumeLabel?: string;
   orderType?: TradeOrderType;
   orderStatus?: TradeOrderStatus;
@@ -341,7 +341,7 @@ export function detectMt5TradeEvents(
   return events;
 }
 
-// ── Server-Side In-Memory Event Bus (HMR-safe singleton) ────────────────
+// Server-side in-memory event bus (HMR-safe singleton)
 
 const MAX_EVENT_BUFFER = 100;
 

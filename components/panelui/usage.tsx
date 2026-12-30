@@ -154,9 +154,7 @@ const usageVariants = tv({
   defaultVariants: { variant: 'ring' },
 });
 
-/* -------------------------------------------------------------------------- */
-/* Reading the figures                                                        */
-/* -------------------------------------------------------------------------- */
+/* Reading the figures */
 
 function levelOf(ratio: number, state: UsageState, warning: number, critical: number): UsageLevel {
   if (state === 'idle') return 'idle';
@@ -221,9 +219,7 @@ function useDrawn() {
   return drawn;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Root                                                                       */
-/* -------------------------------------------------------------------------- */
+/* Root */
 
 export interface UsageProps extends Omit<Popover.Root.Props, 'children'> {
   /** How much there is in all, in the unit of the values: tokens, requests, dollars. */
@@ -303,9 +299,7 @@ function UsageRoot({
 }
 UsageRoot.displayName = 'Usage';
 
-/* -------------------------------------------------------------------------- */
-/* Indicators                                                                 */
-/* -------------------------------------------------------------------------- */
+/* Indicators */
 
 /** A dot that shrinks and grows while the amount is still changing. */
 const breathe = (on: boolean): CSSProperties | undefined =>
@@ -585,9 +579,7 @@ function UsageTrigger({ variant = 'ring', className, style, children, ...props }
 }
 UsageTrigger.displayName = 'Usage.Trigger';
 
-/* -------------------------------------------------------------------------- */
-/* The popover                                                                */
-/* -------------------------------------------------------------------------- */
+/* The popover */
 
 export interface UsageContentProps extends Popover.Popup.Props {
   /** Which side of the trigger it opens on. Default `top`, since the trigger usually sits low in a composer. */

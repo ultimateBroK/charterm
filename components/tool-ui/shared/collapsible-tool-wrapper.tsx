@@ -56,11 +56,11 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
         {status === "running" ? (
           <Spinner variant="dither" size="md" label={locale === "vi" ? "Đang xử lý" : "Running"} className="shrink-0 text-info" />
         ) : status === "error" ? (
-          <AlertCircle className="size-4 shrink-0 text-destructive" />
+          <AlertCircle className="size-4 shrink-0" />
         ) : status === "unavailable" ? (
-          <Info className="size-4 shrink-0 text-warn" />
+          <Info className="size-4 shrink-0" />
         ) : (
-          icon ?? <CheckCircle2 className="size-4 shrink-0 text-bull" />
+          icon ?? <CheckCircle2 className="size-4 shrink-0" />
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 [overflow-wrap:anywhere] @[480px]/tool:flex-row @[480px]/tool:items-baseline @[480px]/tool:justify-between">
           <span className="text-xs font-medium text-foreground @[440px]/tool:text-body">{title}</span>

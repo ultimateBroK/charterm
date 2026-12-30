@@ -112,8 +112,10 @@ export default defineConfig({
             reuseExistingChunk: true,
           },
           default: {
+            // Keep tiny shared helpers with their routes instead of preloading
+            // a separate request for each one. Vendor groups stay independent.
             minChunks: 2,
-            minSize: 0,
+            minSize: 8192,
             priority: -20,
             reuseExistingChunk: true,
           },

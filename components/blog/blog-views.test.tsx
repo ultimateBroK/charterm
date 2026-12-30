@@ -557,7 +557,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("90,9%");
     expect(html).toContain("59,4%");
     expect(html).toContain("PF 1,24");
-    expect(html).toContain("Setup 1: Regime Fade tại R2/S2");
+    expect(html).toContain("Setup 1: Fade tại R2/S2 sau phiên Giãn rộng");
     expect(html).toContain("Chẩn đoán bối cảnh Fibonacci Pivot trước phiên");
     expect(html).not.toContain(
       "/images/blog/fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026/cover.jpg",

@@ -209,8 +209,9 @@ export function TerminalChartSyncBadge({
       )}
     >
       <Spinner size="sm" variant="dither" />
-      <span className="font-semibold text-foreground">
-        {`${symbol} · ${timeframe.toUpperCase()}`}
+      <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+        <span>{symbol}</span>
+        <span>{timeframe.toUpperCase()}</span>
       </span>
       <span className="font-sans">{t.chart.syncingData}</span>
     </div>
@@ -246,7 +247,7 @@ export function TerminalChartEmptyState({
     >
       <div className="size-9 rounded-lg border border-border bg-muted/50 flex items-center justify-center text-muted-foreground">
         {localizedErr ? (
-          <AlertTriangleIcon className="size-4 text-warn" aria-hidden="true" />
+          <AlertTriangleIcon className="size-4" aria-hidden="true" />
         ) : (
           <CandlestickChartIcon className="size-4" aria-hidden="true" />
         )}

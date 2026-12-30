@@ -41,7 +41,7 @@ describe("GestureKinematicsController", () => {
     // Initial state before step
     expect(controller.getLogicalRange().from).toBe(0);
 
-    // Step 50ms
+    // Advance 50ms
     controller.step(1050);
     const rangeStep1 = controller.getLogicalRange();
     expect(rangeStep1.from).toBeGreaterThan(0);

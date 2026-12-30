@@ -4,13 +4,12 @@
  *
  * Strict Rules:
  * 1. Multi-timeframe structure confluence (HTF D1/H4 + LTF M15/M5).
- * 2. 6 Core Setups detection:
- *    - 6.1: trend_pullback (Core bread-and-butter)
+ * 2. 5 Core Setups detection:
+ *    - 6.1: trend_pullback (Core trend continuation pullback)
  *    - 6.2: breakout_retest (Breakout + confirmed retest)
- *    - 6.3: liquidity_sweep_reversal (Sweep of key liquidity + MSS)
- *    - 6.4: range_fade (HTF sideways, fade boundaries to EQ)
- *    - 6.5: false_breakout (Trap / failed breakout)
- *    - 6.6: smc_a_sequence (Sweep -> MSS -> FVG/OB Consequent Encroachment)
+ *    - 6.3: liquidity_sweep_reversal (Failed break / sweep + rejection)
+ *    - 6.4: range_fade (HTF sideways, fade boundaries to equilibrium)
+ *    - 6.5: false_breakout (Trap / failed breakout reversal)
  * 3. 3 Execution Models: confirmation, retest, limit_ce.
  * 4. Section 9.2 9-Point Scorecard A+ Gatekeeper:
  *    - Grade A (>= 7/9) AND R:R >= 2.0 AND no red news -> executable: true.
@@ -277,7 +276,6 @@ export type PriceActionSetupType =
   | "liquidity_sweep_reversal"
   | "range_fade"
   | "false_breakout"
-  | "smc_a_sequence"
   | "none";
 
 export type ExecutionModel = "confirmation" | "retest" | "limit_ce";
@@ -384,11 +382,6 @@ export const SETUP_METADATA: Record<
     en: "False Breakout Trap",
     section: "6.5",
   },
-  smc_a_sequence: {
-    vi: "Chuỗi SMC (Sweep → MSS → FVG)",
-    en: "SMC Sweep–MSS–FVG",
-    section: "6.6",
-  },
   none: {
     vi: "Chưa có setup đạt chuẩn",
     en: "No Qualified Setup",
@@ -417,7 +410,6 @@ const SETUP_CODE_MAP: Record<PriceActionSetupType, number> = {
   liquidity_sweep_reversal: 2,
   range_fade: 3,
   false_breakout: 4,
-  smc_a_sequence: 5,
   none: -1,
 };
 
@@ -466,36 +458,6 @@ function buildLocalizedCandidateCopy(
   const isBuy = c.direction === "buy";
 
   switch (c.setup) {
-    case "smc_a_sequence":
-      return isBuy
-        ? {
-            invalidationEn: `LTF candle closes below root POI low ${refAStr}`,
-            invalidationVi: `Nến LTF đóng cửa phá vỡ dưới đáy vùng POI ${refAStr}`,
-            notesVi: [
-              "Quét thanh khoản Sell-Side (SSL) rõ rệt trước nhịp đảo chiều.",
-              "Xung lực Displacement tạo cấu trúc MSS kèm FVG/OB tươi đạt chuẩn biên độ.",
-              `Vào lệnh theo mô hình ${executionModel} tại vùng POI [${refAStr} - ${refBStr}].`,
-            ],
-            notesEn: [
-              "Clear Sell-Side Liquidity (SSL) raid prior to reversal.",
-              "Displacement impulse generated MSS leaving a qualified fresh FVG/OB.",
-              `Executed via ${executionModel} model inside POI [${refAStr} - ${refBStr}].`,
-            ],
-          }
-        : {
-            invalidationEn: `LTF candle closes above root POI high ${refBStr}`,
-            invalidationVi: `Nến LTF đóng cửa phá vỡ trên đỉnh vùng POI ${refBStr}`,
-            notesVi: [
-              "Quét thanh khoản Buy-Side (BSL) rõ rệt trước nhịp đảo chiều.",
-              "Xung lực Displacement tạo cấu trúc MSS kèm FVG/OB giảm tươi đạt chuẩn biên độ.",
-              `Vào lệnh theo mô hình ${executionModel} tại vùng POI [${refAStr} - ${refBStr}].`,
-            ],
-            notesEn: [
-              "Clear Buy-Side Liquidity (BSL) raid prior to reversal.",
-              "Displacement impulse generated MSS leaving a qualified bearish FVG/OB.",
-              `Executed via ${executionModel} model inside POI [${refAStr} - ${refBStr}].`,
-            ],
-          };
     case "liquidity_sweep_reversal":
       return isBuy
         ? {
@@ -1021,8 +983,8 @@ function tryNativePriceActionSignal(params: {
     if (!raw.ok) return null;
 
     if (!raw.winner) {
-      const reasonVi = "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook) — Kiên nhẫn chờ";
-      const reasonEn = "No qualified setup detected from the 6 core playbook setups — Waiting patiently per SOP";
+      const reasonVi = "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook), kiên nhẫn chờ";
+      const reasonEn = "No qualified setup detected from the 6 core playbook setups, waiting patiently per SOP";
       const baseScorecard = scorePriceActionSetup({
         direction: "wait",
         htfBias: raw.htfBias,
@@ -1459,14 +1421,13 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
   // 6. Candidate evaluation through 9-point scorecard (Section 9.2 Gatekeeper)
   if (candidates.length === 0) {
     return emptySignal(
-      "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook) — Kiên nhẫn chờ",
-      "No qualified setup detected from the 6 core playbook setups — Waiting patiently per SOP",
+      "Không phát hiện mẫu hình đạt chuẩn trong 5 setup cốt lõi, kiên nhẫn chờ",
+      "No qualified setup detected from the 5 core price action setups, waiting patiently",
       htfBias,
     );
   }
 
   const SETUP_PRIORITY: Record<PriceActionSetupType, number> = {
-    smc_a_sequence: 6,
     liquidity_sweep_reversal: 5,
     trend_pullback: 4,
     false_breakout: 3,

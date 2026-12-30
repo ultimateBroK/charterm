@@ -207,9 +207,9 @@ pub fn evaluate_orb_live_state(
             status_label_vi: if in_win { "Đúng phiên" } else { "Ngoài giờ" }.into(),
             status_label_en: if in_win { "Active" } else { "Standby" }.into(),
             detail_vi: format!(
-                "Giờ NY {ny_time_formatted} ({tz_label}) · Giờ VN {vn_time_formatted}"
+                "Giờ NY {ny_time_formatted} ({tz_label}), giờ VN {vn_time_formatted}"
             ),
-            detail_en: format!("NY {ny_time_formatted} ({tz_label}) · VN {vn_time_formatted}"),
+            detail_en: format!("NY {ny_time_formatted} ({tz_label}), VN {vn_time_formatted}"),
         },
         OrbGateCheck {
             step: 2,
@@ -239,7 +239,7 @@ pub fn evaluate_orb_live_state(
             .into(),
             detail_vi: if has_or {
                 format!(
-                    "ORH {} · ORL {} · Biên {}",
+                    "ORH {}, ORL {}, Biên {}",
                     round_dec(or_high, decimals),
                     round_dec(or_low, decimals),
                     round_dec(or_high - or_low, decimals)
@@ -249,7 +249,7 @@ pub fn evaluate_orb_live_state(
             },
             detail_en: if has_or {
                 format!(
-                    "ORH {} · ORL {} · Range {}",
+                    "ORH {}, ORL {}, Range {}",
                     round_dec(or_high, decimals),
                     round_dec(or_low, decimals),
                     round_dec(or_high - or_low, decimals)
@@ -278,11 +278,11 @@ pub fn evaluate_orb_live_state(
             .into(),
             detail_vi: cand_ref.map_or_else(
                 || "Chờ nến đóng vượt biên OR kèm khoảng trống FVG".into(),
-                |s| format!("FVG [{} – {}] · Entry {}", s.fvg_bottom, s.fvg_top, s.entry_price),
+                |s| format!("FVG [{} - {}], Entry {}", s.fvg_bottom, s.fvg_top, s.entry_price),
             ),
             detail_en: cand_ref.map_or_else(
                 || "Waiting for close outside OR with FVG".into(),
-                |s| format!("FVG [{} – {}] · Entry {}", s.fvg_bottom, s.fvg_top, s.entry_price),
+                |s| format!("FVG [{} - {}], Entry {}", s.fvg_bottom, s.fvg_top, s.entry_price),
             ),
         },
         OrbGateCheck {
@@ -333,16 +333,16 @@ pub fn evaluate_orb_live_state(
         OrbGateCheck {
             step: 5,
             id: "risk_cap",
-            title_vi: "Kỷ luật 1 lệnh/ngày · Risk 0,5% ($50) · TP 2,0R",
-            title_en: "1 Trade/Day · 0.5% Risk ($50) · 2.0R TP",
+            title_vi: "Kỷ luật 1 lệnh/ngày, Risk 0,5% ($50), TP 2,0R",
+            title_en: "1 Trade/Day, 0.5% Risk ($50), 2.0R TP",
             passed: true,
             status_label_vi: "Khóa 0,5%".into(),
             status_label_en: "0.5% Lock".into(),
             detail_vi: cand_ref.map_or_else(
-                || "Vốn $10,000 · Tối đa $50/lệnh/mã · Hết hạn sau 10 nến".into(),
+                || "Vốn $10,000, tối đa $50/lệnh/mã, hết hạn sau 10 nến".into(),
                 |s| {
                     format!(
-                        "Lot {} · SL -${:.2} · TP +${:.2}",
+                        "Lot {}, SL -${:.2}, TP +${:.2}",
                         s.lot_size,
                         s.risk_usd,
                         s.risk_usd * 2.0
@@ -350,10 +350,10 @@ pub fn evaluate_orb_live_state(
                 },
             ),
             detail_en: cand_ref.map_or_else(
-                || "$10,000 base · Max $50/trade/symbol · 10-bar expiry".into(),
+                || "$10,000 base, max $50/trade/symbol, 10-bar expiry".into(),
                 |s| {
                     format!(
-                        "Lot {} · SL -${:.2} · TP +${:.2}",
+                        "Lot {}, SL -${:.2}, TP +${:.2}",
                         s.lot_size,
                         s.risk_usd,
                         s.risk_usd * 2.0

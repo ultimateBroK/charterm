@@ -355,7 +355,7 @@ function MtfHudImpl({
       ? "HTF ↑"
       : mtf.htfBias === "bear"
         ? "HTF ↓"
-        : "HTF ·"
+        : "HTF"
     : null;
 
   const isTopDocked = position.startsWith("top-");
@@ -409,7 +409,7 @@ function MtfHudImpl({
       {/* Row 1: Persistent Morphing 28px Header Bar */}
       <div
         className={cn(
-          "relative z-10 flex items-center gap-1 sm:gap-1.5 h-[28px] pl-2 pr-1 sm:pl-2.5 sm:pr-1.5 border-b transition-colors duration-200 motion-reduce:transition-none",
+          "relative z-10 flex items-center gap-1 sm:gap-1.5 min-h-[1.75rem] pl-2 pr-1 sm:pl-2.5 sm:pr-1.5 border-b transition-colors duration-200 motion-reduce:transition-none",
           isOpen ? "border-border-subtle/70" : "border-transparent"
         )}
       >
@@ -417,10 +417,15 @@ function MtfHudImpl({
           type="button"
           onClick={() => setForcedOpen((v) => !v)}
           aria-expanded={isOpen}
+          aria-label={
+            isOpen
+              ? `${ratingLabel}: ${isVi ? "Thu gọn ma trận đa khung" : "Collapse timeframe matrix"}`
+              : `${ratingLabel}${htfSummary ? ` (${htfSummary})` : ""}: ${isVi ? "Mở ma trận đa khung" : "Expand timeframe matrix"}`
+          }
           title={
             isOpen
-              ? `${ratingLabel} — ${isVi ? "Bấm để thu gọn" : "Click to collapse"}`
-              : `${ratingLabel}${htfSummary ? ` · ${htfSummary}` : ""} — ${isVi ? "Bấm để mở ma trận đa khung" : "Click to expand timeframe matrix"}`
+              ? `${ratingLabel}: ${isVi ? "Bấm để thu gọn" : "Click to collapse"}`
+              : `${ratingLabel}${htfSummary ? ` (${htfSummary})` : ""}: ${isVi ? "Bấm để mở ma trận đa khung" : "Click to expand timeframe matrix"}`
           }
           className="flex-1 min-w-0 h-full flex items-center gap-1 sm:gap-1.5 font-mono text-[0.6875rem] cursor-pointer touch-manipulation rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
@@ -455,7 +460,7 @@ function MtfHudImpl({
                 ))}
               </span>
               {hasConflict && (
-                <AlertTriangleIcon className="size-2.5 text-warn shrink-0" aria-hidden />
+                <AlertTriangleIcon className="size-2.5 shrink-0" aria-hidden />
               )}
             </span>
 
@@ -566,9 +571,9 @@ function MtfHudImpl({
                   >
                     <span>{t.name}</span>
                     {t.isBull ? (
-                      <ArrowUpIcon className="size-2.5 shrink-0 text-bull" />
+                      <ArrowUpIcon className="size-2.5 shrink-0" />
                     ) : (
-                      <ArrowDownIcon className="size-2.5 shrink-0 text-bear" />
+                      <ArrowDownIcon className="size-2.5 shrink-0" />
                     )}
                   </button>
                 );
@@ -579,7 +584,7 @@ function MtfHudImpl({
             {hasConflict && (
               <div className="mx-1.5 mb-1.5 flex items-center justify-between gap-1.5 rounded bg-warn/12 px-1.5 py-0.5 text-micro text-warn">
                 <div className="flex items-center gap-1 min-w-0">
-                  <AlertTriangleIcon className="size-2.5 text-warn shrink-0" />
+                  <AlertTriangleIcon className="size-2.5 shrink-0" />
                   <span className="font-medium truncate">{conflictMessage}</span>
                 </div>
                 {onSelectTimeframe && (
@@ -601,7 +606,7 @@ function MtfHudImpl({
               <div className="px-2 pb-1.5 pt-0.5 flex items-center justify-between text-micro font-mono text-muted-foreground">
                 <span>{isVi ? "Phiên" : "ICT"}</span>
                 <span className="font-semibold text-info tabular-nums">
-                  {currentKz.name} · Δ {currentKz.range}
+                  {currentKz.name} (Δ {currentKz.range})
                 </span>
               </div>
             )}

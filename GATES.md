@@ -1,6 +1,19 @@
 # Acceptance Gates: Charterm
 
-Last verified: 2026-12-23 — Living verification checklist for Pure Price Action invariants, pure-Rust runtime parity, build/test integrity, and shell architecture.
+## Verification scope
+
+The gate descriptions below include historical measurements from the 2026-12-23 baseline and subsequent updates. Each result applies only to the run that produced it. Use the [operations guide](docs/3-operations/workflows.md) to repeat the checks. Browser coverage uses simulated accounts. Live execution requires separate verification.
+
+### Latest run (2026-12-30, Linux, working tree over `da178d00`)
+
+- **Docs parity (`bun run test:docs`)**: 19 pass, 0 fail (898 assertions).
+- **Workspace packages (`bun test ./packages/ scripts/workspace-packages.test.ts`)**: 166 pass, 0 fail (22 files).
+- **Full Bun (`bun test`)**: 2,322 pass, 0 fail (287 files, 29,135 assertions, 8.95s).
+- **Rust workspace (`cargo test --workspace --locked`)**: 314 pass, 0 fail, 2 ignored (`shared_local_inference_runs_once_and_reuses_the_result`, `propr_free_trial_live_execution_roundtrip`).
+- **Builds & budgets**: `packages:build`, `typecheck`, `build` (client 5.42s / ssr 1.98s), `build:rust` (release, 34.74s), `check:bundle` (`preloads=29 rawBytes=2046379 css=1 cssBytes=857762`), and `check:any` (`handwritten=0 rawTotal=11`) exited 0.
+- **Playwright E2E (`bun run test:e2e`)**: 27 discovered across 10 files. Full 12-worker run: 26 passed, 1 failed (`tests/e2e/portfolio.spec.ts:241`, `GET /api/storage?key=charterm%3Athreads` count 2 vs 1); isolated re-run of that test passed (1/1 in 13.9s).
+- **Clean-start smoke test**: Release `charterm_server` booted against an empty temp `data/` directory, returned `/healthz` 200, `/readyz` `{"ready":true}`, `/api/desk/session?symbol=XAUUSD` 200, and HTTP 200 for `/`, `/demo`, `/macro`, `/portfolio`, `/chat`, `/blog`.
+- **Not verified in this run**: macOS/Windows installs, live brokerage/Telegram/AI calls, and external prop-firm fee tables.
 
 ## Gate 1: No Lagging Indicators in Factor Scoring
 CHECK: bun test lib/desk/interpret-confluence.test.ts
@@ -42,7 +55,7 @@ STATUS: VERIFIED PASS (4/4 "No such file or directory")
 
 ## Gate 8: Full Bun Test Suite Inventory & Tiered Runners
 CHECK: bun test (tiers: `bun run test:unit`, `bun run test:ui`, `bun run test:docs`, `bun run test:rust`, `bun run test:all`)
-EXPECT: 0 fail across all 267 TS test files
+EXPECT: 0 failed tests in the current Bun suite
 STATUS: VERIFIED PASS (2,204 pass, 0 fail across 267 files; 28,212 expect() calls)
 
 ## Gate 9: TypeScript + Rsbuild Production Build Zero Error
@@ -72,13 +85,13 @@ NOTE: Verifies MT5 risk/calendar math, confluence scoring, and sub-millisecond R
 CHECK: bun test scripts/verify-docs.test.ts
 EXPECT: 0 fail
 STATUS: VERIFIED PASS
-NOTE: Enforces parity for 7 Rust crates (incl. `charterm_curl`), `@auroragl/*`, 48 REST APIs, 12 AI tools, 68 PanelUI entries, 13 series styles, 19 drawing tools, 13 indicator keys / 7 presets, SQLite schemas (`charterm.sqlite` 8 tables: `kv`, `trade_memories`, `trading_signals` 57 cols, `signal_state_events` 8 cols, `gate_equity_snapshots` 13 cols, `orb_fvg_signals` 31 cols, `execution_audit_log` 15 cols, `execution_idempotency_keys` 6 cols), Before/After Rust comparison, and 11 doc screenshots (10 desktop + `mobile-showcase.png`).
+NOTE: Check published Markdown links and anchors, workspace imports, the two AI registries, Rust router method/path pairs, migration-derived column counts, source-aware candle identity, chart terminology, offline research pages and screenshot dimensions. The image set contains four showcases and eight individual screens. See [the actual assertions](scripts/verify-docs.test.ts).
 
 ## Gate 14: Pure-Rust Server & Workspace Parity
 CHECK: cargo test --workspace --locked --no-fail-fast
 EXPECT: 0 fail across 7 crates
 STATUS: VERIFIED PASS (278 pass, 0 fail, 1 ignored across 38 test binaries / 7 crates)
-NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 48 `/api/*` endpoints without Bun or Python. Ignored test: `propr_free_trial_live_execution_roundtrip` (hits live Propr Free Trial account).
+NOTE: Includes `spa_cutover`, verifying `charterm_server` serves static `dist/client` SPA routes and all 50 `/api/*` endpoints without Bun or Python. Ignored test: `propr_free_trial_live_execution_roundtrip` (hits live Propr Free Trial account).
 
 ## Gate 15: Shell Bundle Preload Budget
 CHECK: bun run check:bundle
@@ -92,7 +105,7 @@ STATUS: VERIFIED PASS (`handwritten=0 (budget<=0) rawTotal=10`)
 
 ## Gate 17: Playwright E2E Suite
 CHECK: bun run test:e2e
-EXPECT: 0 fail across 8 tests
+EXPECT: 0 failures in the configured Playwright projects
 STATUS: VERIFIED PASS (8 passed, 0 failed in 15.6s)
 
 ---
@@ -103,8 +116,8 @@ STATUS: VERIFIED PASS (8 passed, 0 failed in 15.6s)
 |---|---|---|
 | Zero gamification references | `grep -rnE "lib/progression\|RankChip\|QuestList\|StreakStrip" src components hooks lib --include="*.ts" --include="*.tsx"` → 0 lines; risk guard isolated to `components/shell/challenge-meters.tsx` + `hooks/use-desk-risk.ts` | VERIFIED PASS (0 lines) |
 | 5 Hub navigation & shortcuts | `components/shell/desk-shell.tsx`: `/` (Terminal), `/macro`, `/portfolio`, `/chat`, `/blog` via `Ctrl/Cmd+1..5`; `⌘K/Ctrl+K` Command Palette (`components/terminal/command-palette.tsx`); `Ctrl/Cmd+,` Settings; `Ctrl/Cmd+B` Terminal ContextRail toggle | VERIFIED |
-| Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (14 legacy paths; `next.config.js` and Vite stack removed) | VERIFIED |
-| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 48 APIs | VERIFIED |
+| Legacy 308 redirects | Consolidated in `src/routes/$.tsx` (13 legacy paths in `lib/shell/legacy-redirects.json`; `next.config.js` and Vite stack removed) | VERIFIED |
+| Build & Runtime stack | Dev/Build: TanStack Start + Rsbuild (`rsbuild.config.ts`) · Prod: Pure-Rust `charterm_server` (`crates/charterm_server`) serving static `dist/client` + 50 APIs | VERIFIED |
 
 ---
 
@@ -116,3 +129,4 @@ STATUS: VERIFIED PASS (8 passed, 0 failed in 15.6s)
 - **2026-12-13**: Pure-Rust `charterm_server` cutover (`charterm_tts`, `charterm_news`, `charterm_julia`, `charterm_ws_bridge`), later reconciled to `45` `/api/*` endpoints and `12` AI tools after `/api/desk/playbook` and `/api/system/health` removals.
 - **2026-12-19**: Refreshed all docs, parity gates, and desktop + mobile showcase screenshots (`11` PNGs incl. `mobile-showcase.png`) to match `@auroragl/*`, `7` Rust crates (incl. `charterm_curl`), `13` series styles, `19` drawing tools, Trend Signals Pro, Biquote/UTC+7 Macro, frosted AMOLED tokens, and measured live Bun/Cargo test baselines.
 - **2026-12-23**: Phase 6 acceptance closeout baseline sync: `50` `/api/*` endpoints, `8` `charterm.sqlite` tables (incl. `execution_audit_log` and `execution_idempotency_keys`), `2,168` Bun / `259` Cargo (`1` ignored) / `8` Playwright E2E passing (`0 fail`), plus Gates 15–17 (`check:bundle`, `check:any`, `test:e2e`).
+- **2026-12-30**: Docs & README rewrite closeout on `feat/gate-demo` (working tree over `da178d00`): 26 managed Markdown docs, 4 offline HTML editions, 12 screenshot PNGs (incl. `docs/assets/screens/demo.png`), 8 README TS examples typechecked and executed, clean temp-dir boot verified, `2,322` Bun / `314` Cargo (`2` ignored) / `19` docs / `166` package tests passing, and E2E `26/27` parallel (`portfolio.spec.ts:241` passed `1/1` isolated).
