@@ -139,7 +139,7 @@ function HighlightMenu({
           />
         }
       >
-        <ActiveIcon className={cn("size-3.5", mode !== "none" ? "text-warn" : "text-muted-foreground")} />
+        <ActiveIcon className={cn("size-3.5", mode !=="none" ?"" :"text-muted-foreground")} />
         <span>{active.label}</span>
       </Menu.Trigger>
       <Menu.Content align="end" className="min-w-40">
@@ -518,7 +518,7 @@ export const TradingRadarCards = React.memo(function TradingRadarCards({
         <div className="flex-1 min-h-0 flex flex-col gap-2">
         <div className="rounded-xl bg-primary/[0.06] border border-primary/25 p-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <CrosshairIcon className="size-4 text-primary shrink-0" />
+            <CrosshairIcon className="size-4 shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-bold font-mono text-foreground truncate">
                 {deepDive.primarySymbol}

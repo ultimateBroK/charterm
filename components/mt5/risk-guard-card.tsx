@@ -259,7 +259,7 @@ export function RiskGuardCard(props: RiskGuardCardProps) {
                   className="hidden sm:inline-flex font-mono font-semibold border-border/40 bg-muted/40 text-muted-foreground"
                   title={isVi ? `Khớp tự động từ thông tin tài khoản (${risk.autoDetection.detectedFrom})` : `Auto-detected from account (${risk.autoDetection.detectedFrom})`}
                 >
-                  <ZapIcon className="size-2.5 text-warn" />
+                  <ZapIcon className="size-2.5" />
                   <span>{isVi ? "Tự nhận diện" : "Auto-detect"}</span>
                 </Badge>
               )}
@@ -375,7 +375,7 @@ export function RiskGuardCard(props: RiskGuardCardProps) {
                 <>
                   <Menu.Separator />
                   <Menu.Item onClick={handleResetToAutoDetect}>
-                    <RotateCcwIcon className="text-warn" />
+                    <RotateCcwIcon  />
                     <span className="text-warn">
                       {overridePreview
                         ? isVi

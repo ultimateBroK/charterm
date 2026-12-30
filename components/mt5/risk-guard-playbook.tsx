@@ -357,7 +357,7 @@ export function RiskPlaybook({ model }: { model: RiskCardModel }) {
                         onClick={() => handleSelectAssetClass(asset.id)}
                         className="h-9 sm:h-7 flex-1 gap-1.5 px-1 sm:px-2 text-micro sm:text-xs font-medium select-none"
                       >
-                        <Icon className={cn("hidden sm:block size-3.5", isSelected ? "text-primary" : "text-current")} />
+                        <Icon className={cn("hidden sm:block size-3.5", isSelected ?"" :"text-current")} />
                         <span>{isVi ? asset.labelVi.split("(")[0].trim() : asset.labelEn}</span>
                       </Button>
                     );

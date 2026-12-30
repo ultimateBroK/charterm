@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Tabs } from "@/components/panelui/tabs";
+import { formatUsdAxisTick } from "@charterm/ui/format";
 import { formatCurrency } from "@/lib/mt5/format";
 import {
   Popover,
@@ -346,11 +347,6 @@ export function TradingOverviewCard({
     (val: string | number) => dailyAxisLabelMap.get(String(val)) ?? String(val),
     [dailyAxisLabelMap],
   );
-  const formatDailyYAxisTick = useCallback(
-    (val: number) => (val < 0 ? `-$${Math.abs(val)}` : `$${val}`),
-    [],
-  );
-
   const dailyYDomain = React.useMemo<[number, number]>(() => {
     let yMin = 0;
     let yMax = 0;
@@ -361,6 +357,15 @@ export function TradingOverviewCard({
     }
     return [Math.min(0, Math.floor(yMin * 1.18)), Math.max(0, Math.ceil(yMax * 1.18))];
   }, [computedDailyPnlData.points]);
+
+  const formatDailyYAxisTick = useCallback(
+    (val: number) =>
+      formatUsdAxisTick(val, {
+        span: dailyYDomain[1] - dailyYDomain[0],
+        ticks: 4,
+      }),
+    [dailyYDomain],
+  );
 
   // Compute Long / Short / All statistics dynamically based on directionFilter
   const computedLongShortStats = React.useMemo(() => {
@@ -524,7 +529,7 @@ export function TradingOverviewCard({
               onClick={() => onNavigateTab("positions")}
               className="text-xs font-semibold gap-1.5"
             >
-              <LayersIcon className="size-3.5 text-bull" />
+              <LayersIcon className="size-3.5" />
               <span>{positions.length} {isVi ? "vị thế mở" : "open"}</span>
               <ArrowRightIcon className="size-3 text-muted-foreground" />
             </Button>
@@ -1081,7 +1086,7 @@ export function TradingOverviewCard({
           {positions.length > 0 ? (
             <div className="relative z-10 shrink-0 bg-muted/50 border border-border px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <LayersIcon className="size-3.5 text-primary shrink-0" />
+                <LayersIcon className="size-3.5 shrink-0" />
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2">
                   <span className="font-medium text-foreground">
                     {positions.length} {isVi ? "lệnh mở" : "open"}
@@ -1104,7 +1109,7 @@ export function TradingOverviewCard({
                   className="h-6 px-2 text-micro font-semibold gap-1"
                 >
                   <span>{isVi ? "Quản lý" : "Manage"}</span>
-                  <ArrowRightIcon className="size-3 text-bull" />
+                  <ArrowRightIcon className="size-3" />
                 </Button>
               )}
             </div>
@@ -1166,7 +1171,7 @@ export function TradingOverviewCard({
           <div className="relative z-10 flex-1 min-h-0 flex flex-col bg-muted/50 border border-border p-2.5 rounded-xl gap-1.5">
             <div className="flex items-center justify-between gap-2 text-xs shrink-0">
               <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-                <HistoryIcon className="size-3.5 text-info" />
+                <HistoryIcon className="size-3.5" />
                 {isVi ? "Lệnh đã đóng gần đây" : "Recent trades"}
               </span>
               <div className="flex items-center gap-1.5">
@@ -1246,7 +1251,7 @@ export function TradingOverviewCard({
               className="relative z-10 text-xs font-semibold gap-1.5 shrink-0"
             >
               <span>{isVi ? "Xem lịch sử lệnh" : "View trade history"}</span>
-              <ArrowRightIcon className="size-3 text-primary" />
+              <ArrowRightIcon className="size-3" />
             </Button>
           )}
 

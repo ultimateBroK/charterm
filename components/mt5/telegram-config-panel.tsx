@@ -467,7 +467,7 @@ export function TelegramConfigPanel({
     <div className="p-3.5 rounded-xl border border-border flex flex-col justify-between gap-3 min-w-0">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <SendHorizonalIcon className="size-3.5 text-info shrink-0" />
+          <SendHorizonalIcon className="size-3.5 shrink-0" />
           <span className="text-xs font-semibold text-foreground">
             {m.tgManualPushSectionTitle}
           </span>
@@ -510,7 +510,7 @@ export function TelegramConfigPanel({
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
             className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
           >
-            <SendIcon className="size-3.5 text-info shrink-0" />
+            <SendIcon className="size-3.5 shrink-0" />
             <span>{isVi ? "Tóm tắt" : "Summary"}</span>
           </Button>
 
@@ -521,7 +521,7 @@ export function TelegramConfigPanel({
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
             className="min-h-9 h-auto whitespace-normal gap-1 px-1 text-caption font-medium shadow-none max-sm:[&>svg]:hidden"
           >
-            <TrendingUpIcon className="size-3.5 text-bull shrink-0" />
+            <TrendingUpIcon className="size-3.5 shrink-0" />
             <span>{isVi ? "Tăng trưởng" : "Growth"}</span>
           </Button>
         </div>
@@ -533,7 +533,7 @@ export function TelegramConfigPanel({
     <ConfigSubPanel
       title={
         <>
-          <FlaskConicalIcon className="size-3.5 text-primary shrink-0" />
+          <FlaskConicalIcon className="size-3.5 shrink-0" />
           <span className="whitespace-normal">{m.tgTestSectionTitle}</span>
         </>
       }
@@ -556,7 +556,7 @@ export function TelegramConfigPanel({
           {testLoading ? (
             <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} className="shrink-0 text-primary" />
           ) : (
-            <ZapIcon className="size-3.5 shrink-0 text-primary" />
+            <ZapIcon className="size-3.5 shrink-0" />
           )}
           <span>{testLoading ? "..." : "Ping"}</span>
         </Button>
@@ -597,7 +597,7 @@ export function TelegramConfigPanel({
     <ConfigSubPanel
       title={
         <>
-          <BellIcon className="size-3.5 text-info shrink-0" />
+          <BellIcon className="size-3.5 shrink-0" />
           <span>{m.tgSectionEvents}</span>
         </>
       }
@@ -651,7 +651,7 @@ export function TelegramConfigPanel({
     <ConfigSubPanel
       title={
         <>
-          <EyeIcon className="size-3.5 text-primary shrink-0" />
+          <EyeIcon className="size-3.5 shrink-0" />
           <span>{m.tgSectionDisplay}</span>
         </>
       }

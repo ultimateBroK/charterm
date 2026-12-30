@@ -23,6 +23,7 @@ import { Frame } from "@/components/panelui/frame";
 import { PieChart } from "@/components/panelui/pie-chart";
 import { Stat } from "@/components/panelui/stat";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
+import { formatUsdAxisTick } from "@charterm/ui/format";
 import { cn } from "@/lib/utils";
 
 export interface DetailedAnalyticsSectionProps {
@@ -169,12 +170,12 @@ export function DetailedAnalyticsSection({
               <Frame.Action className="flex items-center gap-2 font-mono text-micro">
                 {computedDailyPnlData.bestDayDate && (
                   <Badge variant="success" size="sm">
-                    Best: +${computedDailyPnlData.bestDayVal.toFixed(0)}
+                    Best: {formatCurrency(computedDailyPnlData.bestDayVal, { showSign: true, roundWhole: true, currencySymbol: "$" })}
                   </Badge>
                 )}
                 {computedDailyPnlData.worstDayDate && (
                   <Badge variant="destructive" size="sm">
-                    Worst: -${Math.abs(computedDailyPnlData.worstDayVal).toFixed(0)}
+                    Worst: {formatCurrency(computedDailyPnlData.worstDayVal, { showSign: true, roundWhole: true, currencySymbol: "$" })}
                   </Badge>
                 )}
                 <span className="text-muted-foreground">
@@ -200,14 +201,14 @@ export function DetailedAnalyticsSection({
                   <BarChart.XAxis ticks={8} />
                   <BarChart.YAxis
                     ticks={4}
-                    format={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`)}
+                    format={(val) => formatUsdAxisTick(val, { ticks: 4 })}
                   />
                   <BarChart.Tooltip
                     labels={{
                       pnlPos: isVi ? "Lãi ngày" : "Daily Profit",
                       pnlNeg: isVi ? "Lỗ ngày" : "Daily Loss",
                     }}
-                    formatValue={(v) => (v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `+$${v.toFixed(2)}`)}
+                    formatValue={(v) => formatCurrency(v, { showSign: true, currencySymbol: "$" })}
                   />
                 </BarChart>
               ) : (

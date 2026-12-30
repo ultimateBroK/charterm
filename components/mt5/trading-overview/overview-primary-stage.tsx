@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCompactSignedUsd } from "@charterm/ui/format";
+import { formatCompactSignedUsd, formatCompactUsdCell, formatUsdAxisTick } from "@charterm/ui/format";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -38,22 +38,9 @@ export interface OverviewPrimaryStageProps {
 }
 
 
-const formatCellPnl = (v: number): string => {
-  const abs = Math.abs(v);
-  const sign = v > 0.005 ? "+" : v < -0.005 ? "-" : "";
-  if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}k`;
-  if (abs >= 10) return `${sign}$${Math.round(abs)}`;
-  return `${sign}$${abs.toFixed(1)}`;
-};
+const formatCellPnl = (v: number): string => formatCompactUsdCell(v, "$");
 
-const formatCompactAxisUsd = (v: number): string => {
-  const abs = Math.abs(v);
-  const sign = v < 0 ? "-" : "";
-  if (abs >= 1000) {
-    return `${sign}$${(abs / 1000).toFixed(1)}k`;
-  }
-  return `${sign}$${Math.round(abs)}`;
-};
+const formatCompactAxisUsd = (v: number): string => formatUsdAxisTick(v, { ticks: 4 });
 
 const formatTooltipUsd = (v: number): string =>
   formatCurrency(v, { showSign: false, currencySymbol: "$" });
@@ -226,6 +213,25 @@ export function OverviewPrimaryStage({
   }, [equitySig, rawEquitySeries]);
 
   const isNetPos = (Number(account.equity) || startingCapital) >= startingCapital;
+
+  const equityAxisSpan = useMemo(() => {
+    const vals = equitySeries.map((pt) => pt.equity).filter(Number.isFinite);
+    vals.push(startingCapital);
+    if (targetEquity !== null) vals.push(targetEquity);
+    if (vals.length === 0) return 0;
+    return Math.max(...vals) - Math.min(...vals);
+  }, [equitySeries, startingCapital, targetEquity]);
+
+  const drawdownAxisSpan = useMemo(() => {
+    const vals = equitySeries.map((pt) => pt.drawdown).filter(Number.isFinite);
+    if (vals.length === 0) return 0;
+    return Math.max(0, ...vals) - Math.min(0, ...vals);
+  }, [equitySeries]);
+
+  const formatEquityAxisUsd = (v: number) =>
+    formatUsdAxisTick(v, { span: equityAxisSpan, ticks: 4 });
+  const formatDrawdownAxisUsd = (v: number) =>
+    formatUsdAxisTick(v, { span: drawdownAxisSpan, ticks: 4 });
 
   // Signature-stabilized Weekly & Hourly series
   const rawWeeklyRows = useMemo(() => {
@@ -775,7 +781,7 @@ export function OverviewPrimaryStage({
                     />
                   )}
                   <LineChart.XAxis ticks={6} />
-                  <LineChart.YAxis ticks={4} format={formatCompactAxisUsd} />
+                  <LineChart.YAxis ticks={4} format={formatEquityAxisUsd} />
                   <LineChart.Tooltip
                     labels={isVi ? EQUITY_LABELS_VI : EQUITY_LABELS_EN}
                     formatValue={formatTooltipUsd}
@@ -807,7 +813,7 @@ export function OverviewPrimaryStage({
                     dashArray="2 3"
                   />
                   <LineChart.XAxis ticks={6} />
-                  <LineChart.YAxis ticks={4} format={formatCompactAxisUsd} />
+                  <LineChart.YAxis ticks={4} format={formatDrawdownAxisUsd} />
                   <LineChart.Tooltip
                     labels={DD_LABELS}
                     formatValue={formatTooltipUsd}
@@ -837,7 +843,7 @@ export function OverviewPrimaryStage({
                   )}
                 >
                   {maxDdUsd < -0.01
-                    ? `-$${Math.abs(maxDdUsd).toFixed(0)} (-${Math.abs(maxDdPct).toFixed(1)}%)`
+                    ? `${formatCurrency(maxDdUsd, { roundWhole: true, currencySymbol: "$" })} (-${Math.abs(maxDdPct).toFixed(1)}%)`
                     : "$0 (0.0%)"}
                 </div>
               </div>
@@ -848,7 +854,7 @@ export function OverviewPrimaryStage({
                 <div className="font-mono font-semibold text-foreground mt-0.5">
                   {payoffRatio.toFixed(2)}:1
                   <span className="text-micro font-normal text-muted-foreground block sm:inline sm:ml-1.5">
-                    (${avgWin.toFixed(0)}/${avgLoss.toFixed(0)})
+                    ({formatCurrency(avgWin, { roundWhole: true, currencySymbol: "$" })}/{formatCurrency(avgLoss, { roundWhole: true, currencySymbol: "$" })})
                   </span>
                 </div>
               </div>

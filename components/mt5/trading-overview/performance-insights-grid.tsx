@@ -94,7 +94,7 @@ function SideCard({
     <div className="bg-muted/45 border border-border rounded-xl p-2 space-y-1">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold">
-          <Icon className={cn("size-3.5", accent === "bull" ? "text-bull" : "text-info")} />
+          <Icon className={cn("size-3.5", accent ==="bull" ?"" :"")} />
           <span>{title}</span>
         </div>
         <span className="font-mono text-micro tabular-nums text-muted-foreground">
@@ -330,7 +330,7 @@ export function DirectionAndDurationPanel({
         <div className="pt-1.5 border-t border-border/70 flex-1 min-h-0 flex flex-col gap-1.5 relative z-10">
           <div className="flex items-center justify-between text-xs shrink-0">
             <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
-              <ClockIcon className="size-3.5 text-warn" />
+              <ClockIcon className="size-3.5" />
               <span>{isVi ? "Lợi nhuận theo thời gian giữ lệnh" : "P&L by holding time"}</span>
             </div>
             <span className="text-micro font-mono text-muted-foreground">

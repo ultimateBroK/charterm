@@ -11,6 +11,7 @@ import {
   createReplayState,
   placeReplayOrder,
   replayMetrics,
+  validateReplayProtection,
   type ReplayBar,
   type ReplayPaperState,
 } from "@/lib/gate/replay-paper";
@@ -24,30 +25,41 @@ const usd = new Intl.NumberFormat("en-US", {
 export function ReplayPaperBar({
   symbol,
   contractSize = 100,
+  fx = 1,
   initialUsd = 10_000,
   currentBar,
   vi,
 }: {
   symbol: string;
   contractSize?: number;
+  fx?: number;
   initialUsd?: number;
   currentBar: ReplayBar | null;
   vi: boolean;
 }) {
   const [state, setState] = useState<ReplayPaperState>(() =>
-    createReplayState(initialUsd, contractSize),
+    createReplayState(initialUsd, contractSize, fx),
   );
   const [lots, setLots] = useState("0.10");
   const [slInput, setSlInput] = useState("");
   const [tpInput, setTpInput] = useState("");
+  const [validationError, setValidationError] = useState("");
   const lastSymbolRef = useRef(symbol);
 
   useEffect(() => {
     if (lastSymbolRef.current !== symbol) {
       lastSymbolRef.current = symbol;
-      setState(createReplayState(initialUsd, contractSize));
+      setValidationError("");
+      setState(createReplayState(initialUsd, contractSize, fx));
+    } else {
+      // Keep live spec contract/fx aligned when snapshot arrives right after symbol switch.
+      setState((prev) =>
+        prev.contractSize === contractSize && prev.fx === fx
+          ? prev
+          : { ...prev, contractSize: Math.max(1, contractSize), fx: fx > 0 ? fx : 1 },
+      );
     }
-  }, [symbol, initialUsd, contractSize]);
+  }, [symbol, initialUsd, contractSize, fx]);
 
   useEffect(() => {
     if (!currentBar) return;
@@ -66,6 +78,24 @@ export function ReplayPaperBar({
 
   const submit = (side: "buy" | "sell") => {
     if (!currentBar || !canTrade) return;
+    const err = validateReplayProtection(side, currentBar.close, parsedSl, parsedTp);
+    if (err === "sl") {
+      setValidationError(
+        vi
+          ? `SL không hợp lệ cho lệnh ${side === "buy" ? "Mua" : "Bán"}`
+          : `Invalid SL side for ${side.toUpperCase()}`,
+      );
+      return;
+    }
+    if (err === "tp") {
+      setValidationError(
+        vi
+          ? `TP không hợp lệ cho lệnh ${side === "buy" ? "Mua" : "Bán"}`
+          : `Invalid TP side for ${side.toUpperCase()}`,
+      );
+      return;
+    }
+    setValidationError("");
     setState((prev) =>
       placeReplayOrder(prev, {
         symbol,
@@ -83,9 +113,9 @@ export function ReplayPaperBar({
   return (
     <div
       data-slot="replay-paper-bar"
-      className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-xl border border-primary/30 bg-background/92 px-2.5 py-1.5 shadow-sm backdrop-blur-md text-micro"
+      className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 shadow-sm backdrop-blur-md text-micro"
     >
-      <Badge variant="outline" size="sm" className="font-mono text-micro border-primary/40 text-primary">
+      <Badge variant="outline" size="sm" className="font-mono text-micro border-warn/40 text-warn shrink-0">
         {vi ? "Luyện Replay" : "Replay Paper"}
       </Badge>
 
@@ -94,7 +124,10 @@ export function ReplayPaperBar({
           aria-label="Replay lots"
           inputMode="decimal"
           value={lots}
-          onChange={(e) => setLots(e.target.value)}
+          onChange={(e) => {
+            setLots(e.target.value);
+            setValidationError("");
+          }}
           className="h-6 w-14 px-1.5 font-mono text-micro tabular-nums"
           placeholder="Lot"
         />
@@ -102,7 +135,10 @@ export function ReplayPaperBar({
           aria-label="Replay SL"
           inputMode="decimal"
           value={slInput}
-          onChange={(e) => setSlInput(e.target.value)}
+          onChange={(e) => {
+            setSlInput(e.target.value);
+            setValidationError("");
+          }}
           className="h-6 w-20 px-1.5 font-mono text-micro tabular-nums"
           placeholder="SL"
         />
@@ -110,7 +146,10 @@ export function ReplayPaperBar({
           aria-label="Replay TP"
           inputMode="decimal"
           value={tpInput}
-          onChange={(e) => setTpInput(e.target.value)}
+          onChange={(e) => {
+            setTpInput(e.target.value);
+            setValidationError("");
+          }}
           className="h-6 w-20 px-1.5 font-mono text-micro tabular-nums"
           placeholder="TP"
         />
@@ -137,18 +176,18 @@ export function ReplayPaperBar({
 
       <div className="h-3.5 w-px bg-border/60" aria-hidden="true" />
 
-      <span className="font-mono tabular-nums text-muted-foreground">
+      <span className="font-mono tabular-nums text-muted-foreground whitespace-nowrap">
         Eq <strong className="text-foreground">{usd.format(metrics.equity)}</strong>
       </span>
       <span
         className={
-          "font-mono font-semibold tabular-nums " +
+          "font-mono font-semibold tabular-nums whitespace-nowrap " +
           (metrics.floating > 0 ? "text-bull" : metrics.floating < 0 ? "text-bear" : "text-muted-foreground")
         }
       >
         {metrics.floating >= 0 ? "+" : ""}{usd.format(metrics.floating)}
       </span>
-      <span className="inline-flex items-center gap-2 font-mono tabular-nums text-muted-foreground">
+      <span className="inline-flex items-center gap-2 font-mono tabular-nums text-muted-foreground whitespace-nowrap shrink-0">
         <span>{state.positions.length} {vi ? "mở" : "open"}</span>
         <span>{state.history.length} {vi ? "đóng" : "closed"}</span>
       </span>
@@ -166,7 +205,7 @@ export function ReplayPaperBar({
               ),
             )
           }
-          className="h-6 px-1.5 gap-1 text-micro border-bear/35 text-bear"
+          className="h-6 px-1.5 gap-1 text-micro border-border text-muted-foreground hover:not-disabled:border-bear/45 hover:not-disabled:text-bear"
         >
           <XIcon className="size-3" />
           <span>{vi ? "Đóng hết" : "Close all"}</span>
@@ -179,11 +218,20 @@ export function ReplayPaperBar({
         variant="ghost"
         aria-label={vi ? "Đặt lại replay" : "Reset replay paper"}
         title={vi ? "Đặt lại replay" : "Reset replay paper"}
-        onClick={() => setState(createReplayState(initialUsd, contractSize))}
+        onClick={() => {
+          setValidationError("");
+          setState(createReplayState(initialUsd, contractSize, fx));
+        }}
         className="size-6 text-muted-foreground hover:text-foreground"
       >
         <RotateCcwIcon className="size-3" />
       </Button>
+
+      {validationError && (
+        <span role="alert" className="text-micro font-medium text-bear whitespace-nowrap">
+          {validationError}
+        </span>
+      )}
     </div>
   );
 }

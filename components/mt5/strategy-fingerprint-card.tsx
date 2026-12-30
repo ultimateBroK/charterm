@@ -1059,13 +1059,13 @@ export function StrategyFingerprintCard({
       {openPositions.length > 0 && (
         <div className={cn("rounded-xl p-3.5 flex flex-col gap-2.5", FROSTED_CARD_SURFACE)}>
           <div className="flex items-center gap-1.5 text-caption font-semibold text-foreground">
-            <CrosshairIcon className="size-3.5 text-primary" aria-hidden="true" />
+            <CrosshairIcon className="size-3.5" aria-hidden="true" />
             <span>{isVi ? "Vị thế đang mở trên biểu đồ" : "Live Open Position Context"}</span>
           </div>
           <div className="flex flex-col divide-y divide-border/30">
-            {openPositions.map((p) => (
+            {openPositions.map((p, idx) => (
               <div
-                key={p.ticket}
+                key={`${p.ticket}-${idx}`}
                 className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
                 <div className="flex flex-col gap-0.5">
@@ -1128,10 +1128,10 @@ export function StrategyFingerprintCard({
 
         {/* Mobile stacked trade cards (zero horizontal clipping at 390px) */}
         <div className="flex flex-col divide-y divide-border/30 md:hidden">
-          {filteredTrades.map((t) => {
+          {filteredTrades.map((t, idx) => {
             const extraZones = Math.max(0, t.matchedZones.length - 2);
             return (
-              <div key={t.ticket} className="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5 text-micro font-mono">
+              <div key={`${t.ticket}-${t.openTimeUtcMs ?? ""}-${idx}`} className="py-2.5 first:pt-0 last:pb-0 flex flex-col gap-1.5 text-micro font-mono">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span
@@ -1220,10 +1220,10 @@ export function StrategyFingerprintCard({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredTrades.map((t) => {
+            {filteredTrades.map((t, idx) => {
               const extraZones = Math.max(0, t.matchedZones.length - 2);
               return (
-                <TableRow key={t.ticket} className="border-border/25">
+                <TableRow key={`${t.ticket}-${t.openTimeUtcMs ?? ""}-${idx}`} className="border-border/25">
                   <TableCell className="py-1.5 pr-2 pl-2 text-muted-foreground tabular-nums">
                     #{t.ticket}
                   </TableCell>

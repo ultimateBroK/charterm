@@ -1,6 +1,7 @@
 "use client";
 
-import { formatCompactSignedUsd } from "@charterm/ui/format";
+import { formatCompactSignedUsd, formatUsdAxisTick } from "@charterm/ui/format";
+import { formatCurrency } from "@/lib/mt5/format";
 
 import { Micro } from "@/components/panelui/micro";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -23,11 +24,10 @@ export interface OverviewDistributionMatrixProps {
 type WeeklyMode = "count" | "pnl" | "expectancy";
 
 
-const formatWeeklyAxisUsd = (val: number) =>
-  val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`;
+const formatWeeklyAxisUsd = (val: number) => formatUsdAxisTick(val, { ticks: 4 });
 
 const formatWeeklyTooltipUsd = (v: number) =>
-  v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `+$${v.toFixed(2)}`;
+  formatCurrency(v, { showSign: true, currencySymbol: "$" });
 
 function getLiveSessionKey(utcHour: number): "Asia" | "London" | "New York" | "Outside" {
   if (utcHour < 7) return "Asia";
@@ -353,7 +353,7 @@ export const OverviewDistributionMatrix: React.FC<
           <div className="pt-1.5 border-t border-border/60 flex-1 min-h-0 flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-caption shrink-0">
               <div className="flex items-center gap-1.5 font-semibold text-foreground/90">
-                <ClockIcon className="size-3.5 text-info" />
+                <ClockIcon className="size-3.5" />
                 <span>{isVi ? "Hiệu Suất Theo Giờ (UTC+7)" : "24h Hourly Edge (UTC+7)"}</span>
               </div>
               <div className="flex items-center gap-2 font-mono text-micro">
@@ -752,7 +752,7 @@ export const OverviewDistributionMatrix: React.FC<
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-1 text-micro">
                   <span className="inline-flex items-center gap-1 text-muted-foreground font-sans font-semibold truncate">
-                    <ShieldCheckIcon className="size-3 text-primary shrink-0" />
+                    <ShieldCheckIcon className="size-3 shrink-0" />
                     <span className="truncate">{isVi ? "Nhất quán quỹ" : "Best Day %"}</span>
                   </span>
                   <span

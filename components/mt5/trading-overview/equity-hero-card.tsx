@@ -19,11 +19,12 @@ import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { formatUsdAxisTick } from "@charterm/ui/format";
 import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { useContainerHeight } from "./use-container-height";
 
-const HERO_CHART_MARGIN = { top: 18, right: 18, left: 54, bottom: 24 };
+const HERO_CHART_MARGIN = { top: 18, right: 18, left: 62, bottom: 24 };
 const SHARPE_Y_DOMAIN: [number, number] = [-3.5, 3.5];
 const SHARPE_Y_TICKS = [-3, 0, 3];
 
@@ -367,7 +368,10 @@ export function EquityHeroCard({ data, expectancy, isVi }: EquityHeroCardProps) 
             yDomain={cumYDomain}
             yTicks={cumYTicks}
             yTickFormatter={(val) =>
-              val < 0 ? `-$${Math.abs(val).toFixed(0)}` : `$${val.toFixed(0)}`
+              formatUsdAxisTick(val, {
+                span: cumYDomain[1] - cumYDomain[0],
+                ticks: cumYTicks?.length ?? 5,
+              })
             }
           >
             <ComposedChart.Grid opacity={0.45} dashArray="3 3" />

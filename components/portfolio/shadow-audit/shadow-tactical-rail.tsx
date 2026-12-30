@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Lightbulb } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Lightbulb, ShieldCheck } from "lucide-react";
 import type { BehavioralAuditReport } from "@/lib/desk/behavioral-bias-engine";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { Badge } from "@/components/panelui/badge";
@@ -10,6 +10,7 @@ import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsi
 import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
 import { RollingNumber } from "@/components/panelui/rolling-number";
+import { formatUsdAxisTick } from "@charterm/ui/format";
 import { formatCurrency } from "@/lib/common/formatting";
 import { cn } from "@/lib/utils";
 import { formatSignedUsd, type RankedBiasRow, type ViolationFilter } from "./shared";
@@ -53,7 +54,7 @@ export function ShadowTacticalRail({
   return (
     <aside
       className={cn(
-        "flex flex-col gap-3 min-w-0 lg:h-full lg:min-h-0 lg:overflow-y-auto scrollbar-thin",
+        "flex flex-col gap-3 min-w-0 xl:h-full xl:min-h-0 xl:overflow-y-auto scrollbar-thin",
         className,
       )}
     >
@@ -66,7 +67,7 @@ export function ShadowTacticalRail({
           <Frame.Action className="flex items-center gap-2.5 text-micro font-mono tabular-nums">
             <span className="inline-flex items-center gap-1 text-info">
               <span className="size-1.5 rounded-full bg-info" />
-              <span className="text-muted-foreground">{isVi ? "Thực" : "Actual"}</span>
+              <span className="text-muted-foreground">{isVi ? "Thực tế" : "Actual"}</span>
               <RollingNumber
                 value={report.summary.actualTotalPnl}
                 format={{
@@ -114,10 +115,7 @@ export function ShadowTacticalRail({
               <AreaChart.XAxis ticks={3} />
               <AreaChart.YAxis
                 ticks={4}
-                format={(value) => {
-                  const rounded = Math.round(value);
-                  return rounded < 0 ? `-$${Math.abs(rounded)}` : `$${rounded}`;
-                }}
+                format={(value) => formatUsdAxisTick(value, { ticks: 4 })}
               />
               <AreaChart.Tooltip
                 labels={{
@@ -131,10 +129,10 @@ export function ShadowTacticalRail({
         </Frame.Panel>
       </Frame>
 
-      {/* Panel 2: Biases Ranked by $ */}
+      {/* Panel 2: Biases by Impact */}
       <Frame className="flex flex-col shrink-0">
         <Frame.Header>
-          <Frame.Title>{isVi ? "Xếp hạng bias theo $" : "Biases Ranked by $"}</Frame.Title>
+          <Frame.Title>{isVi ? "Xếp hạng lỗi theo tác động" : "Biases by Impact"}</Frame.Title>
           <Frame.Action>
             <Badge
               variant={
@@ -168,19 +166,16 @@ export function ShadowTacticalRail({
                     isActiveFilter && "bg-primary/[0.08] shadow-[inset_2px_0_0_var(--primary)]",
                   )}
                 >
-                  <Frame.Media
-                    className={cn(
-                      "size-8 rounded-lg font-mono text-micro font-bold",
-                      bias.isViolationTone
-                        ? "bg-warn/12 text-warn"
-                        : "bg-info/12 text-info",
+                  <Frame.Media className="size-8 rounded-lg bg-muted text-foreground/85">
+                    {bias.isViolationTone ? (
+                      <AlertTriangle className="size-4" aria-hidden="true" />
+                    ) : (
+                      <ShieldCheck className="size-4" aria-hidden="true" />
                     )}
-                  >
-                    {bias.code}
                   </Frame.Media>
 
                   <Frame.Content className="gap-1">
-                    <Frame.Title as="p" className="flex items-center gap-1.5 text-caption">
+                    <Frame.Title as="p" className="flex flex-wrap items-center gap-1.5 text-caption whitespace-normal">
                       <span className="whitespace-normal">{isVi ? bias.labelVi : bias.labelEn}</span>
                       {bias.metricTag && (
                         <Badge variant="secondary" size="sm" className="font-mono">
@@ -189,7 +184,7 @@ export function ShadowTacticalRail({
                       )}
                     </Frame.Title>
 
-                    <Frame.Description className="text-micro font-mono tabular-nums">
+                    <Frame.Description className="text-micro font-mono tabular-nums whitespace-normal">
                       {hasMixedSigns ? (
                         isVi ? (
                           <>
@@ -243,7 +238,7 @@ export function ShadowTacticalRail({
             })
           ) : (
             <div className="px-3.5 py-5 flex items-center gap-2.5 text-xs text-muted-foreground">
-              <CheckCircle2 className="size-4 text-bull shrink-0" />
+              <CheckCircle2 className="size-4 shrink-0" />
               <span>
                 {isVi
                   ? "Chưa ghi nhận lỗi tâm lý nào trong tập lệnh hiện tại."
@@ -254,40 +249,19 @@ export function ShadowTacticalRail({
         </Frame.Panel>
 
         {zeroBiases.length > 0 && (
-          <Frame.Footer className="flex-col items-stretch gap-1.5 border-t border-border/60 py-2.5 px-3">
-            <div className="flex items-center justify-between text-micro font-mono text-muted-foreground">
-              <span>{isVi ? "Không phát hiện" : "Clear checks"}</span>
-              <span>{zeroBiases.length}/6</span>
+          <Frame.Footer className="flex-col items-stretch gap-1 border-t border-border/60 py-2.5 px-3 text-micro text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 font-medium">
+              <span className="inline-flex items-center gap-1.5 text-foreground/85">
+                <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{isVi ? "Không phát hiện" : "Clear checks"}</span>
+              </span>
+              <span className="font-mono tabular-nums">{zeroBiases.length}/6</span>
             </div>
-            <div className="flex flex-wrap gap-1">
-              {zeroBiases.map((bias) => {
-                const subText =
-                  report.summary.totalTrades === 0
-                    ? isVi
-                      ? "0 lệnh"
-                      : "0 trades"
-                    : bias.key === "ProtectiveExit" && report.summary.replayVerifiedCount === 0
-                      ? isVi
-                        ? "cần quét nến"
-                        : "needs replay"
-                      : isVi
-                        ? "0 phát hiện"
-                        : "0 detected";
-                return (
-                  <span
-                    key={bias.key}
-                    title={`${isVi ? bias.labelVi : bias.labelEn}: ${subText}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-border/50 px-1.5 py-0.5 text-micro text-muted-foreground/85"
-                  >
-                    <span className="size-1 rounded-full bg-bull/70 shrink-0" />
-                    <span className="truncate max-w-[115px]">
-                      {isVi ? bias.labelVi : bias.labelEn}
-                    </span>
-                    <span className="font-mono text-muted-foreground/85">{subText}</span>
-                  </span>
-                );
-              })}
-            </div>
+            <p className="leading-relaxed">
+              {zeroBiases
+                .map((bias) => (isVi ? bias.labelVi : bias.labelEn))
+                .join(", ")}
+            </p>
           </Frame.Footer>
         )}
       </Frame>
@@ -297,7 +271,7 @@ export function ShadowTacticalRail({
         <Frame className="shrink-0">
           <Frame.Header>
             <Frame.Title className="inline-flex items-center gap-1.5">
-              <Lightbulb className="size-3.5 text-warn shrink-0" />
+              <Lightbulb className="size-3.5 shrink-0" />
               <span>{isVi ? "Gợi ý xem lại" : "Review notes"}</span>
             </Frame.Title>
             <Frame.Action>

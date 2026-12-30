@@ -21,6 +21,7 @@ import {
   toDateKey,
   type DayTradeData,
 } from "@/lib/mt5/calendar-calc";
+import { formatCompactUsdCell } from "@charterm/ui/format";
 import { formatCurrency } from "@/lib/mt5/format";
 import { formatDateTimeSeparated } from "@/lib/time/display";
 import { Badge } from "@/components/panelui/badge";
@@ -135,11 +136,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
       const sign = percentVal > 0 ? "+" : percentVal < 0 ? "-" : "";
       return `${sign}${Math.abs(percentVal).toFixed(1)}%`;
     }
-    const abs = Math.abs(val);
-    const sign = val > 0.005 ? "+" : val < -0.005 ? "-" : "";
-    if (abs >= 1000) return `${sign}${currencySymbol}${(abs / 1000).toFixed(1)}k`;
-    if (abs >= 100) return `${sign}${currencySymbol}${Math.round(abs)}`;
-    return `${sign}${currencySymbol}${abs.toFixed(abs >= 10 ? 0 : 1)}`;
+    return formatCompactUsdCell(val, currencySymbol);
   };
 
   // Rolling N-week activity strip for PanelUI HeatmapChart
@@ -666,7 +663,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             {/* Top: Section Header */}
             <div className="flex items-center justify-between border-b border-border/75 pb-1.5 shrink-0">
               <div className="flex items-center gap-1.5">
-                <PieChartIcon className="size-3.5 text-primary" />
+                <PieChartIcon className="size-3.5" />
                 <span className="text-micro font-bold text-muted-foreground">
                   Distribution
                 </span>
@@ -985,7 +982,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
           <Dialog.Content variant="plain" className="sm:max-w-lg">
             <Dialog.Header className="gap-3 border-b border-border/40 pb-4 text-left">
               <Dialog.Title className="flex items-center gap-2 text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                <CalendarIcon className="size-5 text-primary shrink-0" />
+                <CalendarIcon className="size-5 shrink-0" />
                 <span>{isVi ? "Giao dịch" : "Trade details"}{" "}
                   <time className="block sm:inline font-mono text-sm whitespace-nowrap">{inspectedDay.dateKey}</time>
                 </span>
@@ -1027,7 +1024,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
             </Dialog.Header>
 
             <Dialog.Body className="gap-3 pt-4">
-              {inspectedDay.trades.map((trade) => {
+              {inspectedDay.trades.map((trade, idx) => {
                 const pnl = getTradePnl(trade);
                 const isProfit = pnl > 0.01;
                 const isLoss = pnl < -0.01;
@@ -1043,7 +1040,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
 
                 return (
                   <div
-                    key={trade.ticket}
+                    key={`${trade.ticket}-${trade.closeTime ?? ""}-${idx}`}
                     className="min-w-0 p-2 sm:p-3.5 rounded-xl bg-muted/20 border border-border-subtle space-y-2.5 text-xs [overflow-wrap:anywhere]"
                   >
                     {/* Row 1: Badges + Symbol + Lots & Profit */}

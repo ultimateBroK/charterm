@@ -228,7 +228,8 @@ export function AccountPulseBand({
               </span>
               {margin > 0 && marginLevel > 0 ? (
                 <span className="hidden sm:inline font-mono shrink-0">
-                  Margin {marginLevel.toFixed(0)}%
+                  {isVi ? "Mức ký quỹ" : "Margin Level"}{" "}
+                  {marginLevel.toLocaleString("en-US", { maximumFractionDigits: 0 })}%
                 </span>
               ) : Math.abs(netFees) > 0.05 ? (
                 <span className="hidden sm:inline font-mono shrink-0">

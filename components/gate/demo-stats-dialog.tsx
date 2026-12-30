@@ -23,13 +23,17 @@ function formatSigned(val: number): string {
 
 function EquityCurveSvg({
   points,
+  vi,
 }: {
   points: { index: number; balanceUsd: number }[];
+  vi: boolean;
 }) {
   if (points.length < 2) {
     return (
-      <div className="flex h-28 items-center justify-center rounded-xl border border-border/55 bg-muted/20 text-caption text-muted-foreground">
-        Need at least 1 closed trade to plot equity curve.
+      <div className="flex h-28 items-center justify-center rounded-xl border border-border/55 bg-muted/60 text-caption text-muted-foreground">
+        {vi
+          ? "Cần ít nhất 1 lệnh đã đóng để vẽ đường vốn."
+          : "Need at least 1 closed trade to plot equity curve."}
       </div>
     );
   }
@@ -157,7 +161,7 @@ export function DemoStatsDialog({
         <Dialog.Header
           title={
             <span className="inline-flex items-center gap-2">
-              <TrendingUpIcon className="size-4 text-primary" />
+              <TrendingUpIcon className="size-4" />
               <span>{vi ? "Thống kê & Shadow Audit Demo" : "Demo Analytics & Shadow Audit"}</span>
             </span>
           }
@@ -169,21 +173,21 @@ export function DemoStatsDialog({
         />
 
         <Dialog.Body>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {kpis.map((item) => (
               <div
                 key={item.label}
-                className="flex flex-col gap-0.5 rounded-xl border border-border/60 bg-muted/25 dark:bg-white/[0.02] px-2.5 py-2"
+                className="flex flex-col gap-0.5 rounded-xl border border-border/60 bg-muted/65 px-3 py-2 min-w-0"
               >
-                <span className="text-micro text-muted-foreground truncate">{item.label}</span>
-                <strong className={`font-mono text-caption font-semibold tabular-nums truncate ${item.tone ?? "text-foreground"}`}>
+                <span className="text-micro text-muted-foreground">{item.label}</span>
+                <strong className={`font-mono text-caption font-semibold tabular-nums ${item.tone ?? "text-foreground"}`}>
                   {item.value}
                 </strong>
               </div>
             ))}
           </div>
 
-          <EquityCurveSvg points={stats.equityCurve} />
+          <EquityCurveSvg points={stats.equityCurve} vi={vi} />
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 rounded-xl border border-border/50 px-3 py-2 text-micro">
             <span className="text-muted-foreground">{vi ? "Kỳ vọng/lệnh" : "Expectancy"}</span>
@@ -191,7 +195,9 @@ export function DemoStatsDialog({
             <span className="text-muted-foreground">{vi ? "TB Thắng" : "Avg Win"}</span>
             <span className="text-right font-mono tabular-nums text-bull">{usd.format(stats.avgWinUsd)}</span>
             <span className="text-muted-foreground">{vi ? "TB Thua" : "Avg Loss"}</span>
-            <span className="text-right font-mono tabular-nums text-bear">-{usd.format(stats.avgLossUsd)}</span>
+            <span className="text-right font-mono tabular-nums text-bear">
+              {stats.avgLossUsd > 0 ? `-${usd.format(stats.avgLossUsd)}` : "$0.00"}
+            </span>
             <span className="text-muted-foreground">{vi ? "Phí + Swap" : "Fees + Swap"}</span>
             <span className="text-right font-mono tabular-nums text-foreground">
               {formatSigned(stats.totalSwap - stats.totalFees)}
@@ -201,7 +207,7 @@ export function DemoStatsDialog({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-foreground">
-                <ShieldAlertIcon className="size-3.5 text-warn" />
+                <ShieldAlertIcon className="size-3.5" />
                 {vi ? "Cảnh báo hành vi (Shadow Audit)" : "Behavior Audit (Shadow)"}
               </span>
               <Badge variant={stats.biases.length > 0 ? "warning" : "success"} size="sm">

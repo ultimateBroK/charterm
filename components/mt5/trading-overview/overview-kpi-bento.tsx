@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { formatCurrency } from "@/lib/mt5/format";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { Frame } from "@/components/panelui/frame";
@@ -174,7 +175,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
                 <LineChart.ReferenceLine y={0} dashArray="2 3" color="muted-foreground" />
                 <LineChart.Tooltip
                   showLabel={false}
-                  formatValue={(v) => (v < 0 ? `-$${Math.abs(v).toFixed(2)}` : "$0.00")}
+                  formatValue={(v) => (v < 0 ? formatCurrency(v, { currencySymbol: "$" }) : "$0.00")}
                 />
               </LineChart>
             </Kpi.Content>
@@ -198,7 +199,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data, classN
               <span className="inline-flex items-baseline gap-1">
                 <span>{isVi ? "Hiện tại" : "Current"}</span>
                 <strong className={cn("font-semibold font-mono", isAtPeak ? "text-bull" : "text-warn")}>
-                  {isAtPeak ? "$0" : `-$${Math.abs(currentDdUsd).toFixed(0)}`}
+                  {isAtPeak ? "$0" : formatCurrency(currentDdUsd, { roundWhole: true, currencySymbol: "$" })}
                 </strong>
                 {longestRecTrades > 0 && (
                   <span className="text-muted-foreground font-mono">({longestRecTrades}T)</span>

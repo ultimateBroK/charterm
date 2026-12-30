@@ -327,7 +327,7 @@ export function RiskQuota({ model }: { model: RiskCardModel }) {
                   >
                     <div className="flex items-center justify-between pb-2 border-b border-border/40">
                       <div className="flex items-center gap-1.5">
-                        <TargetIcon className="size-4 text-bull" />
+                        <TargetIcon className="size-4" />
                         <span className="font-bold text-foreground text-xs">
                           {isVi ? "Mục tiêu Lợi nhuận (Lưu DB)" : "Custom Profit Target"}
                         </span>
@@ -573,7 +573,7 @@ export function RiskQuota({ model }: { model: RiskCardModel }) {
               </div>
               <span className="text-xs font-mono shrink-0">
                 {risk.tradingDays.isRequirementMet ? (
-                  <CheckCircle2Icon className="size-4 text-bull" />
+                  <CheckCircle2Icon className="size-4" />
                 ) : (
                   <XIcon className="size-4 text-muted-foreground" />
                 )}

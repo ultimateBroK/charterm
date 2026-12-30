@@ -40,8 +40,9 @@ export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
             {symbol}
           </strong>
           <span
+            title={isMarketOpen ? (vi ? "Mở" : "Open") : statusText}
             className={
-              "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-micro font-medium leading-none " +
+              "inline-flex min-w-0 max-w-[132px] items-center gap-1 rounded-full px-1.5 py-0.5 text-micro font-medium leading-none " +
               (demo.offline
                 ? "bg-warn/12 text-warn"
                 : isMarketOpen
@@ -52,11 +53,11 @@ export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
             <span
               aria-hidden="true"
               className={
-                "size-1.5 rounded-full " +
+                "size-1.5 shrink-0 rounded-full " +
                 (demo.offline ? "bg-warn" : isMarketOpen ? "bg-bull" : "bg-muted-foreground")
               }
             />
-            {isMarketOpen ? (vi ? "Mở" : "Open") : statusText}
+            <span className="truncate">{isMarketOpen ? (vi ? "Mở" : "Open") : statusText}</span>
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">

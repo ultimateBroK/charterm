@@ -478,7 +478,7 @@ export function ShadowTradeInspectionDialog({
                 aria-label={isVi ? "Sao chép" : "Copy"}
                 className="hover:not-disabled:text-bull hover:not-disabled:border-bull/40"
               >
-                {copied ? <Check className="size-3 text-bull" /> : <Copy className="size-3" />}
+                {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
               </Button>
             </div>
           </div>
@@ -521,7 +521,7 @@ export function ShadowTradeInspectionDialog({
               onClick={handleCopyAnalysis}
               className="text-micro hover:not-disabled:text-bull hover:not-disabled:border-bull/40"
             >
-              {copied ? <Check className="size-3 text-bull" /> : <Copy className="size-3" />}
+              {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
               {copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}
             </Button>
 
@@ -601,7 +601,7 @@ export function ShadowTradeInspectionDialog({
             <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Activity className="h-3.5 w-3.5 text-bull shrink-0" />
+                  <Activity className="h-3.5 w-3.5 shrink-0" />
                   <span className="text-micro font-medium text-foreground/90 whitespace-normal">
                     {isProtective
                       ? (isVi ? "Thước Đo Bảo Toàn Vốn" : "Protective Capital Preservation")
@@ -817,7 +817,7 @@ export function ShadowTradeInspectionDialog({
               <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD_TINTED)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <Brain className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <Brain className="h-3.5 w-3.5 shrink-0" />
                     <span className="text-micro font-medium text-primary whitespace-normal">
                       {isVi ? "Khám Nghiệm Thiên Vị" : "Behavioral Forensic Audit"}
                     </span>
@@ -869,7 +869,7 @@ export function ShadowTradeInspectionDialog({
               {/* 3. Context-Matched Actionable Prescription (Compact, No Scroll Needed) */}
               <div className={cn("rounded-2xl p-3 space-y-2 shrink-0", FROSTED_PANEL_CARD)}>
                 <div className="flex items-center gap-1.5">
-                  <ShieldAlert className="h-3.5 w-3.5 text-bull shrink-0" />
+                  <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                   <span className="text-micro font-medium text-foreground/90">
                     {isVi ? "Kế Hoạch Khắc Phục" : "Actionable Prescription"}
                   </span>

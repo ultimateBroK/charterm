@@ -150,6 +150,11 @@ export function DemoOrderSize({ model }: { model: DemoTicketModel }) {
                   variant="outline"
                   key={pct}
                   disabled={freeMargin <= 0 || !entry}
+                  title={
+                    vi
+                      ? `Dùng ${pct}% ký quỹ khả dụng (chuyển sang đơn vị Ký quỹ)`
+                      : `Use ${pct}% of free margin (switches to Cost unit)`
+                  }
                   className="h-6 rounded-lg border-border/60 font-mono text-micro tabular-nums text-muted-foreground hover:text-foreground"
                   onClick={() => applyFreeMarginPct(pct)}
                 >

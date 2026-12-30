@@ -365,12 +365,12 @@ export function Mt5Dashboard({
     },
     { id: "analytics" as const, label: isVi ? "Phân tích" : "Analytics", icon: LineChartIcon },
     { id: "rules" as const, label: isVi ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
-    { id: "integrations" as const, label: isVi ? "Kết nối & TG" : "Connections", icon: CpuIcon },
+    { id: "integrations" as const, label: isVi ? "Kết nối & Telegram" : "Connections", icon: CpuIcon },
   ];
 
   const analyticsLenses = [
-    { id: "charts" as const, label: isVi ? "Biểu đồ P&L" : "P&L Charts", icon: TrendingUpIcon },
-    { id: "calendar" as const, label: isVi ? "Lịch P&L" : "Calendar", icon: CalendarIcon },
+    { id: "charts" as const, label: isVi ? "Biểu đồ Lãi/Lỗ" : "Profit Charts", icon: TrendingUpIcon },
+    { id: "calendar" as const, label: isVi ? "Lịch Lãi/Lỗ" : "Calendar", icon: CalendarIcon },
     { id: "performance" as const, label: isVi ? "Hiệu suất" : "Performance", icon: BarChart2Icon },
     { id: "radars" as const, label: isVi ? "Radar phân tích" : "Radars", icon: TargetIcon },
     { id: "strategy" as const, label: isVi ? "Chiến thuật" : "Strategy", icon: CompassIcon },
@@ -449,8 +449,8 @@ export function Mt5Dashboard({
         : "OFF"
       : activeProvider === "propr"
         ? shared?.proprWsConnected
-          ? "WS"
-          : "LIVE"
+          ? "LIVE"
+          : "API"
         : isLiveConnected
           ? "LIVE"
           : source === "disconnected"
@@ -686,7 +686,7 @@ export function Mt5Dashboard({
         <div className="order-3 flex basis-full gap-2 pb-2 sm:hidden">
           <select
             aria-label={isVi ? "Mục MT5" : "MT5 view"}
-            className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-9 min-w-0 flex-1 appearance-auto rounded-lg border border-border bg-card px-2.5 py-0 text-xs font-medium leading-9 focus-visible:ring-2 focus-visible:ring-primary"
             value={activeTab}
             onChange={(event) => handleSelectTab(event.target.value as DashboardTab)}
           >
@@ -697,7 +697,7 @@ export function Mt5Dashboard({
           {activeTab === "analytics" && (
             <select
               aria-label={isVi ? "Phân tích" : "Analytics view"}
-              className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-card px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-primary"
+              className="h-9 min-w-0 flex-1 appearance-auto rounded-lg border border-border bg-card px-2.5 py-0 text-xs font-medium leading-9 focus-visible:ring-2 focus-visible:ring-primary"
               value={analyticsLens}
               onChange={(event) => handleOpenAnalytics(event.target.value as AnalyticsLens)}
             >
@@ -779,7 +779,7 @@ export function Mt5Dashboard({
               className="max-sm:[&>span[aria-hidden]]:w-6 max-[365px]:[&>span[aria-hidden]]:hidden max-sm:px-1.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
             >
               <span className="text-muted-foreground font-sans font-medium">
-                {isVi ? "DD" : "Prop DD"}
+                {isVi ? "Sụt giảm" : "Drawdown"}
               </span>
             </Usage.Trigger>
             <Usage.Content side="bottom" align="end" className="w-72 max-w-[calc(100vw-1.5rem)]">
@@ -793,7 +793,7 @@ export function Mt5Dashboard({
               >
                 {propBufferVm.hasDailyLimit && (
                   <Usage.Meter
-                    label={isVi ? "Giới hạn ngày" : "Daily DD"}
+                    label={isVi ? "Giới hạn ngày" : "Daily Drawdown"}
                     value={Math.round(dailyUsedPct)}
                     note={`${isVi ? "Còn" : "Left"} ${formatCurrency(effectiveRisk.daily.bufferRemaining, { currencySymbol: "$" })}`}
                   />
@@ -1111,7 +1111,7 @@ export function Mt5Dashboard({
                 <div className={cn("rounded-xl p-3.5 space-y-2.5", FROSTED_CARD_SURFACE)}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <KeyRoundIcon className="size-4 text-primary shrink-0" />
+                      <KeyRoundIcon className="size-4 shrink-0" />
                       <span className="text-caption font-semibold text-foreground truncate">
                         Propr.xyz
                       </span>

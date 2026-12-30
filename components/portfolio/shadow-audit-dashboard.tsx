@@ -573,7 +573,7 @@ export function ShadowAuditDashboard({
               }}
               className="h-9 sm:h-7 px-1.5 sm:px-2.5 text-micro font-medium gap-1"
             >
-              <FlaskConical className={cn("size-3", isDemo && "text-warn")} />
+              <FlaskConical className={cn("size-3", isDemo )} />
               <span>{isVi ? "Mẫu đối soát" : "Sample"}</span>
             </Button>
           </ButtonGroup>
@@ -662,17 +662,6 @@ export function ShadowAuditDashboard({
             </Button>
           )}
 
-          {report.summary.replayVerifiedCount > 0 && (
-            <Badge
-              variant="success"
-              size="sm"
-              className="hidden sm:inline-flex font-mono tabular-nums"
-            >
-              {report.summary.replayVerifiedCount}/{report.summary.totalTrades}{" "}
-              {isVi ? "nến xác thực" : "replay verified"}
-            </Badge>
-          )}
-
           <ButtonGroup aria-label={isVi ? "Thao tác báo cáo" : "Report actions"}>
             <Button
               variant="ghost"
@@ -683,7 +672,7 @@ export function ShadowAuditDashboard({
               aria-label={isVi ? "Phương pháp" : "Method"}
               className="h-9 sm:h-7 gap-1 text-micro transition-colors duration-150"
             >
-              <Info className={cn("size-3", showMethodology && "text-info")} />
+              <Info className={cn("size-3", showMethodology )} />
               <span className="hidden sm:inline">{isVi ? "Phương pháp" : "Method"}</span>
             </Button>
 
@@ -695,11 +684,11 @@ export function ShadowAuditDashboard({
               className="h-9 sm:h-7 gap-1 text-micro"
             >
               {copiedReport ? (
-                <Check className="size-3 text-bull" />
+                <Check className="size-3" />
               ) : (
                 <Copy className="size-3" />
               )}
-              <span className="hidden sm:inline">{copiedReport ? (isVi ? "Đã chép" : "Copied") : "MD"}</span>
+              <span className="hidden sm:inline">{copiedReport ? (isVi ? "Đã chép" : "Copied") : "Markdown"}</span>
             </Button>
 
             <Button
@@ -759,7 +748,7 @@ export function ShadowAuditDashboard({
       />
 
       {/* Main 12-Col Cockpit: Divergence Ledger (8) + Tactical Rail (4) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-y-auto xl:overflow-hidden">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch lg:flex-1 lg:min-h-0 lg:overflow-y-auto xl:grid-rows-[minmax(0,1fr)] xl:overflow-hidden">
         <ShadowDivergencePanel
           report={report}
           sortedComparisons={sortedComparisons}

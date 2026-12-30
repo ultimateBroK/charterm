@@ -330,7 +330,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         <ConfigSubPanel bodyClassName="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <RadioIcon className="size-3.5 text-primary" />
+              <RadioIcon className="size-3.5" />
               {isVi ? "Chọn nhanh cổng MCP" : "MCP ports"}
             </span>
             <span className="text-micro text-muted-foreground font-mono whitespace-nowrap">
@@ -387,7 +387,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         <ConfigSubPanel bodyClassName="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <TimerIcon className="size-3.5 text-primary" />
+              <TimerIcon className="size-3.5" />
               <span>{m.autoRefresh || (locale === "vi" ? "Tự động làm mới MT5" : "MT5 Auto-Refresh")}</span>
             </span>
             <Badge variant="secondary" size="sm" className="font-mono text-micro">
@@ -413,7 +413,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
         {/* Bridge Spec & Test CTA */}
         <div className="mt-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-2.5 border-t border-border">
           <div className="text-micro text-muted-foreground flex items-start sm:items-center gap-1.5 min-w-0 leading-snug">
-            <ShieldCheckIcon className="size-3.5 text-bull shrink-0 mt-0.5 sm:mt-0" />
+            <ShieldCheckIcon className="size-3.5 shrink-0 mt-0.5 sm:mt-0" />
             <span>{m.mcpSafetyNotice}</span>
           </div>
 

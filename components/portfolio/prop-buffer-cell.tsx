@@ -245,7 +245,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
       title={
         <span className="inline-flex items-center gap-1.5">
           {vm.tone === "danger" || vm.tone === "warn" ? (
-            <AlertTriangleIcon className={cn("size-3.5 shrink-0", vm.tone === "danger" ? "text-bear" : "text-warn")} />
+            <AlertTriangleIcon className={cn("size-3.5 shrink-0", vm.tone ==="danger" ?"" :"")} />
           ) : null}
           <span className="sm:hidden">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
           <span className="hidden sm:inline">{isVi ? "Quỹ Prop" : "Prop Buffer"}</span>
@@ -363,7 +363,7 @@ export function PropBufferCell({ risk, isVi, onOpenRules }: PropBufferCellProps)
                 )}
               >
                 <span className="text-muted-foreground">
-                  Max DD ({risk.maxDrawdown.limitPercent}%)
+                  {isVi ? "Sụt giảm tối đa" : "Max Drawdown"} ({risk.maxDrawdown.limitPercent}%)
                   {vm.bindingSource === "max" ? " *" : ""}
                 </span>
                 <span className="tabular-nums text-foreground">

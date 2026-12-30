@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AreaChart } from "@/components/panelui/area-chart";
 import { Button } from "@/components/panelui/button";
-import { Card } from "@/components/panelui/card";
+import { Frame } from "@/components/panelui/frame";
 import { PieChart, type PieDatum } from "@/components/panelui/pie-chart";
 import { convertUsdtToCurrency, formatDate, formatDateTime, formatMoney } from "@/lib/gate/format";
 import type {
@@ -27,14 +27,8 @@ type GateChartsRowProps = {
 type AllocationMode = "wallet" | "holding";
 type CurveMode = "equity" | "dividends";
 
-const PIE_COLORS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const;
-const PIE_CSS_VARS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-] as const;
+const PIE_COLORS = ["chart-1", "chart-3", "chart-4", "chart-2", "chart-5", "primary"] as const;
+const PIE_CSS_VARS = PIE_COLORS.map((color) => `var(--${color})`);
 
 export function GateChartsRow({
   snapshot,
@@ -145,25 +139,25 @@ export function GateChartsRow({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-2 lg:grid-cols-12 lg:flex-[46] lg:min-h-[290px]">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 items-stretch shrink-0">
       {/* Allocation Donut + Live Share Breakdown */}
-      <Card className="lg:col-span-5 rounded-2xl p-3 flex flex-col min-h-0 lg:h-full overflow-hidden">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <Frame variant="band" className="lg:col-span-5 flex flex-col min-w-0 overflow-hidden">
+        <Frame.Header className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            <Frame.Title className="text-sm font-semibold tracking-tight text-foreground">
               {isVi ? "Phân bổ tài sản" : "Asset Allocation"}
-            </h3>
-            <p className="text-micro text-muted-foreground">
+            </Frame.Title>
+            <Frame.Description className="text-micro text-muted-foreground">
               {allocMode === "wallet"
                 ? isVi
                   ? "Tỷ trọng theo từng ví Gate"
                   : "Share across Gate wallets"
                 : isVi
-                  ? "Tỷ trọng theo từng mã & ví"
-                  : "Share across holdings & wallets"}
-            </p>
+                  ? "Tỷ trọng theo từng mã và ví"
+                  : "Share across holdings and wallets"}
+            </Frame.Description>
           </div>
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-black/48 p-0.5 shrink-0">
+          <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-muted/85 p-0.5 shrink-0">
             <Button
               type="button"
               size="xs"
@@ -181,7 +175,9 @@ export function GateChartsRow({
               {isVi ? "Theo ví" : "Wallets"}
             </Button>
           </div>
-        </div>
+        </Frame.Header>
+
+        <Frame.Panel className="p-3 flex flex-col flex-1 min-h-0">
 
         {pieData.length === 0 ? (
           <div className="flex flex-1 items-center justify-center py-6 text-xs text-muted-foreground">
@@ -207,7 +203,7 @@ export function GateChartsRow({
                     return (
                       <div className="flex flex-col items-center justify-center text-center leading-tight px-1">
                         <span className="max-w-[84px] truncate text-micro text-muted-foreground">
-                          {matched ? matched.label : isVi ? "Tổng NAV" : "Total NAV"}
+                          {matched ? matched.label : isVi ? "Tổng tài sản" : "Total Value"}
                         </span>
                         <span className="mt-0.5 font-mono text-caption font-semibold tabular-nums text-foreground">
                           {matched
@@ -272,40 +268,41 @@ export function GateChartsRow({
             </div>
           </div>
         )}
-      </Card>
+        </Frame.Panel>
+      </Frame>
 
       {/* Equity & Dividend Curve + Inline Range Telemetry */}
-      <Card className="lg:col-span-7 rounded-2xl p-3 flex flex-col min-h-0 lg:h-full overflow-hidden">
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <Frame variant="band" className="lg:col-span-7 flex flex-col min-w-0 overflow-hidden">
+        <Frame.Header className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            <Frame.Title className="text-sm font-semibold tracking-tight text-foreground">
               {curveMode === "equity"
                 ? isVi
-                  ? "Đường cong tăng trưởng NAV"
-                  : "NAV Equity Curve"
+                  ? "Đường cong tăng trưởng tài sản"
+                  : "Net Asset Value Curve"
                 : isVi
-                  ? "Cổ tức tích lũy (Dividends)"
+                  ? "Cổ tức tích lũy"
                   : "Cumulative Dividends"}
-            </h3>
-            <p className="text-micro text-muted-foreground">
+            </Frame.Title>
+            <Frame.Description className="text-micro text-muted-foreground">
               {curveMode === "equity"
                 ? isVi
-                  ? `${history.length} snapshot (5 phút), đường nét đứt: Stocks Equity`
-                  : `${history.length} 5-minute snapshot(s), dashed line: Stocks Equity`
+                  ? `${history.length} mốc 5 phút, đường nét đứt là giá trị cổ phiếu`
+                  : `${history.length} 5-minute snapshot(s), dashed line shows stocks equity`
                 : isVi
                   ? `Tổng cổ tức: ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`
                   : `Total dividends: ${formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, { decimals: currency === "USDT" ? 4 : undefined })}`}
-            </p>
+            </Frame.Description>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-black/48 p-0.5">
+            <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-muted/85 p-0.5">
               <Button
                 type="button"
                 size="xs"
                 variant={curveMode === "equity" ? "secondary" : "ghost"}
                 onClick={() => setCurveMode("equity")}
               >
-                NAV
+                {isVi ? "Tài sản" : "Equity"}
               </Button>
               <Button
                 type="button"
@@ -317,7 +314,7 @@ export function GateChartsRow({
               </Button>
             </div>
             {curveMode === "equity" && (
-              <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-black/48 p-0.5">
+              <div className="inline-flex items-center gap-0.5 rounded-lg border border-border dark:border-white/[0.08] bg-muted/40 dark:bg-muted/85 p-0.5">
                 {(["24h", "7d", "30d", "all"] as const).map((r) => (
                   <Button
                     key={r}
@@ -333,31 +330,33 @@ export function GateChartsRow({
               </div>
             )}
           </div>
-        </div>
+        </Frame.Header>
+
+        <Frame.Panel className="p-3 flex flex-col flex-1 min-h-0">
 
         {/* Compact Inline Telemetry Strip */}
         <div className="mb-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4 shrink-0">
           {curveMode === "equity" ? (
             <>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Cao nhất" : "High"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(navStats.highUsdt, currency, fx)}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Thấp nhất" : "Low"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(navStats.lowUsdt, currency, fx)}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Giá vốn" : "Cost Basis"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.stocksCostBasisUsdt, currency, fx)}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tiền mặt" : "Cash"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.stocksCashUsdt, currency, fx)}
@@ -366,7 +365,7 @@ export function GateChartsRow({
             </>
           ) : (
             <>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tổng cổ tức" : "Dividends"}</span>
                 <span className="font-mono text-xs font-semibold text-[var(--success)] tabular-nums">
                   {formatMoney(snapshot.metrics.totalDividendsUsdt, currency, fx, {
@@ -374,13 +373,13 @@ export function GateChartsRow({
                   })}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Số lần nhận" : "Payouts"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {snapshot.metrics.dividendCurve.length}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Gần nhất" : "Latest"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {snapshot.metrics.dividendCurve.length > 0
@@ -388,7 +387,7 @@ export function GateChartsRow({
                     : "—"}
                 </span>
               </div>
-              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-black/48 px-2.5 py-1 flex items-center justify-between gap-2">
+              <div className="rounded-lg border border-border/60 dark:border-white/[0.075] bg-muted/20 dark:bg-muted/80 px-2.5 py-1 flex items-center justify-between gap-2">
                 <span className="text-micro text-muted-foreground">{isVi ? "Tổng phí" : "Total Fees"}</span>
                 <span className="font-mono text-micro xl:text-xs font-semibold tabular-nums">
                   {formatMoney(snapshot.metrics.totalStockFeesUsdt, currency, fx)}
@@ -422,13 +421,13 @@ export function GateChartsRow({
               >
                 <AreaChart.Grid />
                 <AreaChart.Area dataKey="nav" color="chart-1" fillOpacity={0.3} />
-                <AreaChart.Line dataKey="stocks" color="chart-2" dashArray="4 3" />
+                <AreaChart.Line dataKey="stocks" color="chart-3" dashArray="4 3" />
                 <AreaChart.XAxis ticks={4} />
                 <AreaChart.YAxis ticks={4} />
                 <AreaChart.Tooltip
                   labels={{
-                    nav: isVi ? "Tổng NAV" : "Total NAV",
-                    stocks: "Stocks Equity",
+                    nav: isVi ? "Tổng tài sản" : "Total Value",
+                    stocks: isVi ? "Giá trị cổ phiếu" : "Stocks Equity",
                   }}
                 />
               </AreaChart>
@@ -457,7 +456,8 @@ export function GateChartsRow({
             </AreaChart>
           )}
         </div>
-      </Card>
+        </Frame.Panel>
+      </Frame>
     </div>
   );
 }

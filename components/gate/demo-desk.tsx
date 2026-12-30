@@ -291,6 +291,11 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
       ? formatCountdown(boundaryTs - nowMs)
       : null;
   const isMarketOpen = data.live && !demo.offline;
+  const hasExcessDecimals = (raw: string, maxDecimals: number) => {
+    const trimmed = raw.trim().replace(",", ".");
+    const dot = trimmed.indexOf(".");
+    return dot >= 0 && trimmed.length - dot - 1 > maxDecimals;
+  };
   const errors: Record<string, string> = {
     unavailable:
       data.live && quote?.mode === "4"
@@ -298,23 +303,42 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
           ? "Giá đã thay đổi. Kiểm tra lại lệnh."
           : "Quote changed. Review order."
         : statusText,
-    size: !validSize
-      ? size > maximum
-        ? vi
-          ? `Khối lượng tối đa ${maximum / 100} lot cho ${symbol}`
-          : `Maximum volume is ${maximum / 100} lot for ${symbol}`
-        : size > 0 && size < spec.min
+    size: hasExcessDecimals(sizeUnit === "lots" ? lots : usdInput, 2)
+      ? vi
+        ? "Tối đa 2 chữ số thập phân."
+        : "Maximum 2 decimal places."
+      : !validSize
+        ? size > maximum
           ? vi
-            ? `Khối lượng tối thiểu ${spec.min / 100} lot`
-            : `Minimum volume is ${spec.min / 100} lot`
-          : vi
-            ? `Khối lượng phải theo bước ${spec.step / 100} lot`
-            : `Volume must match ${spec.step / 100} lot step`
-      : vi
-        ? "Máy chủ từ chối khối lượng này (kiểm tra giới hạn hợp đồng)"
-        : "Server rejected this volume (check contract limit)",
+            ? `Khối lượng tối đa ${maximum / 100} lot cho ${symbol}`
+            : `Maximum volume is ${maximum / 100} lot for ${symbol}`
+          : size > 0 && size < spec.min
+            ? vi
+              ? `Khối lượng tối thiểu ${spec.min / 100} lot`
+              : `Minimum volume is ${spec.min / 100} lot`
+            : vi
+              ? `Khối lượng phải theo bước ${spec.step / 100} lot`
+              : `Volume must match ${spec.step / 100} lot step`
+        : vi
+          ? "Máy chủ từ chối khối lượng này (kiểm tra giới hạn hợp đồng)"
+          : "Server rejected this volume (check contract limit)",
     limit: vi ? "Giá chờ sai chiều hoặc quá gần" : "Invalid trigger distance",
-    levels: vi ? "Kiểm tra khoảng cách SL/TP" : "Invalid SL/TP distance",
+    levels:
+      (!points &&
+        ((sl && hasExcessDecimals(sl, precision)) ||
+          (tp && hasExcessDecimals(tp, precision)))) ||
+      (points &&
+        ((sl && hasExcessDecimals(sl, 0)) || (tp && hasExcessDecimals(tp, 0))))
+        ? vi
+          ? points
+            ? "Điểm SL/TP phải là số nguyên."
+            : `SL/TP tối đa ${precision} chữ số thập phân.`
+          : points
+            ? "SL/TP points must be whole numbers."
+            : `SL/TP supports up to ${precision} decimals.`
+        : vi
+          ? "Kiểm tra khoảng cách SL/TP"
+          : "Invalid SL/TP distance",
     margin: vi ? "Không đủ ký quỹ sau phí" : "Insufficient free margin",
     changed: vi
       ? "Tài khoản đã thay đổi. Kiểm tra lại trước khi gửi."
@@ -378,6 +402,9 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
   async function submit() {
     if (!issue && (await demo.send({ action: "place", ticket }))) {
       setNotice("");
+      setSl("");
+      setTp("");
+      if (limit) setTarget("");
     }
   }
 
@@ -396,7 +423,12 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
           ? "Ký quỹ (USD)"
           : "Cost (USD)";
 
-  const feedbackMessage = issue
+  const isEmptyPendingTarget = limit && target.trim() === "";
+  const isEmptyUsdSize = sizeUnit !== "lots" && usdInput.trim() === "";
+  const suppressEarlyIssue =
+    (issue === "limit" && isEmptyPendingTarget) ||
+    (issue === "size" && isEmptyUsdSize);
+  const feedbackMessage = issue && !suppressEarlyIssue
     ? errors[issue]
     : demo.error
       ? (errors[demo.error] ??

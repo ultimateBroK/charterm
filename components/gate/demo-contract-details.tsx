@@ -85,7 +85,7 @@ export function ContractDetailsBody({
   ];
   const updatedText = spec.fetched
     ? new Date(spec.fetched).toLocaleString(vi ? "vi-VN" : "en-GB")
-    : "27/12/2026";
+    : "—";
 
   return (
     <div className="space-y-3 text-caption text-muted-foreground">
