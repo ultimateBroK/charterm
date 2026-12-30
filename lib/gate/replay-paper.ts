@@ -44,6 +44,8 @@ export interface ReplayPaperState {
   nextId: number;
   lastBarTime: number | null;
   contractSize: number;
+  /** Settlement-to-USD multiplier (e.g. 1 for USD-quoted, ~0.0063 for USDJPY). */
+  fx: number;
   pending: ReplayPendingOrder[];
   positions: ReplayPosition[];
   history: ReplayClosedTrade[];
@@ -52,16 +54,35 @@ export interface ReplayPaperState {
 export function createReplayState(
   initialUsd = 10_000,
   contractSize = 100,
+  fx = 1,
 ): ReplayPaperState {
   return {
     initialUsd: Math.max(1, initialUsd),
     nextId: 1,
     lastBarTime: null,
     contractSize: Math.max(1, contractSize),
+    fx: Number.isFinite(fx) && fx > 0 ? fx : 1,
     pending: [],
     positions: [],
     history: [],
   };
+}
+
+export function validateReplayProtection(
+  side: ReplaySide,
+  entry: number,
+  sl: number | null,
+  tp: number | null,
+): "sl" | "tp" | null {
+  if (!Number.isFinite(entry) || entry <= 0) return null;
+  const dir = side === "buy" ? 1 : -1;
+  if (sl !== null) {
+    if (!Number.isFinite(sl) || sl <= 0 || (entry - sl) * dir <= 0) return "sl";
+  }
+  if (tp !== null) {
+    if (!Number.isFinite(tp) || tp <= 0 || (tp - entry) * dir <= 0) return "tp";
+  }
+  return null;
 }
 
 function calcPnl(
@@ -70,9 +91,11 @@ function calcPnl(
   exit: number,
   lots: number,
   contractSize: number,
+  fx = 1,
 ): number {
   const dir = side === "buy" ? 1 : -1;
-  return Number(((exit - entry) * dir * lots * contractSize).toFixed(2));
+  const safeFx = Number.isFinite(fx) && fx > 0 ? fx : 1;
+  return Number(((exit - entry) * dir * lots * contractSize * safeFx).toFixed(2));
 }
 
 export function placeReplayOrder(
@@ -92,8 +115,11 @@ export function placeReplayOrder(
     return state;
   }
   const id = state.nextId;
-  const sl = input.sl && Number.isFinite(input.sl) && input.sl > 0 ? input.sl : null;
-  const tp = input.tp && Number.isFinite(input.tp) && input.tp > 0 ? input.tp : null;
+  const sl = input.sl !== undefined && input.sl !== null && Number.isFinite(input.sl) && input.sl > 0 ? input.sl : null;
+  const tp = input.tp !== undefined && input.tp !== null && Number.isFinite(input.tp) && input.tp > 0 ? input.tp : null;
+  if (validateReplayProtection(input.side, input.price, sl, tp)) {
+    return state;
+  }
 
   if (input.kind === "market") {
     return {
@@ -150,7 +176,7 @@ export function closeReplayPosition(
     exit,
     closedAt,
     reason,
-    pnlUsd: calcPnl(pos.side, pos.entry, exit, pos.lots, state.contractSize),
+    pnlUsd: calcPnl(pos.side, pos.entry, exit, pos.lots, state.contractSize, state.fx),
   };
   return {
     ...state,
@@ -174,7 +200,11 @@ export function modifyReplaySlTp(
 ): ReplayPaperState {
   return {
     ...state,
-    positions: state.positions.map((p) => (p.id === id ? { ...p, sl, tp } : p)),
+    positions: state.positions.map((p) => {
+      if (p.id !== id) return p;
+      if (validateReplayProtection(p.side, p.entry, sl, tp)) return p;
+      return { ...p, sl, tp };
+    }),
   };
 }
 
@@ -234,7 +264,7 @@ export function advanceReplayBar(state: ReplayPaperState, bar: ReplayBar): Repla
         exit: pos.sl!,
         closedAt: bar.time,
         reason: "SL",
-        pnlUsd: calcPnl(pos.side, pos.entry, pos.sl!, pos.lots, state.contractSize),
+        pnlUsd: calcPnl(pos.side, pos.entry, pos.sl!, pos.lots, state.contractSize, state.fx),
       });
     } else if (tpHit) {
       nextHistory.unshift({
@@ -242,7 +272,7 @@ export function advanceReplayBar(state: ReplayPaperState, bar: ReplayBar): Repla
         exit: pos.tp!,
         closedAt: bar.time,
         reason: "TP",
-        pnlUsd: calcPnl(pos.side, pos.entry, pos.tp!, pos.lots, state.contractSize),
+        pnlUsd: calcPnl(pos.side, pos.entry, pos.tp!, pos.lots, state.contractSize, state.fx),
       });
     } else {
       remainingPositions.push(pos);
@@ -263,7 +293,7 @@ export function replayMetrics(state: ReplayPaperState, markPrice: number | null)
   const floating =
     markPrice && Number.isFinite(markPrice) && markPrice > 0
       ? state.positions.reduce(
-          (sum, p) => sum + calcPnl(p.side, p.entry, markPrice, p.lots, state.contractSize),
+          (sum, p) => sum + calcPnl(p.side, p.entry, markPrice, p.lots, state.contractSize, state.fx),
           0,
         )
       : 0;

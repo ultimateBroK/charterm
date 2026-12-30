@@ -379,9 +379,49 @@ pub struct Position {
     pub entry: i64,
     pub fee: i64,
     pub swap: i64,
+    /// Signed swap already covered by the last confirmed break-even stop.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    be_swap: Option<i64>,
     rollover: i64,
 }
 impl Position {
+    fn break_even(&self, s: &Spec) -> Option<i64> {
+        let value = self.order.t.size as i128 * s.contract as i128 * s.fx as i128;
+        if value <= 0 || s.digits > 8 {
+            return None;
+        }
+        let cost = (self.fee as i128 - self.swap as i128) * 10i128.pow(s.digits) * FX as i128;
+        let offset = -(-cost).div_euclid(value);
+        let target = self.entry as i128 + if self.order.t.buy() { offset } else { -offset };
+        (1..=100_000_000).contains(&target).then_some(target as i64)
+    }
+
+    fn update_break_even(&mut self, s: &Spec, q: Option<&Quote>, now: i64) -> bool {
+        let Some(covered) = self.be_swap else {
+            return false;
+        };
+        if covered == self.swap {
+            return false;
+        }
+        let (Some(sl), Some(target)) = (self.order.t.sl, self.break_even(s)) else {
+            return false;
+        };
+        let dir = if self.order.t.buy() { 1 } else { -1 };
+        if (target - sl) * dir > 0 {
+            // Keep the original protection and retry on later ticks if the new
+            // level would cross the exit price or the broker's stop distance.
+            let Some(q) = q.filter(|q| q.live(now) && q.at >= self.opened) else {
+                return false;
+            };
+            if (q.entry(!self.order.t.buy()) - target) * dir < s.distance.max(1) {
+                return false;
+            }
+            self.order.t.sl = Some(target);
+        }
+        self.be_swap = Some(self.swap);
+        true
+    }
+
     pub fn gross(&self, q: &Quote, s: &Spec) -> i64 {
         let t = &self.order.t;
         s.cents(
@@ -534,6 +574,7 @@ impl Account {
             entry,
             fee,
             swap: 0,
+            be_swap: None,
             rollover: q.at,
         });
         match self.portfolio(book) {
@@ -627,6 +668,9 @@ impl Account {
         let closed_swap = ((orig.swap as i128 * close_size as i128) / orig_size as i128) as i64;
         orig.order.t.size = remain_size;
         orig.fee -= closed_fee;
+        if orig.be_swap == Some(orig.swap) {
+            orig.be_swap = Some(orig.swap - closed_swap);
+        }
         orig.swap -= closed_swap;
 
         let mut closed_order = orig.order.clone();
@@ -637,6 +681,7 @@ impl Account {
             entry: orig.entry,
             fee: closed_fee,
             swap: closed_swap,
+            be_swap: None,
             rollover: orig.rollover,
         };
         let exit = q.entry(!closed_pos.order.t.buy());
@@ -810,9 +855,21 @@ impl Account {
                 return Err("levels");
             }
         }
+        let old_sl = order.t.sl;
         order.t = ticket;
         if pending {
             order.placed = q.at;
+        } else if let Some(p) = self.positions.iter_mut().find(|p| p.order.id == id) {
+            let dir = if p.order.t.buy() { 1 } else { -1 };
+            if sl.is_some() && sl == p.break_even(s) {
+                p.be_swap = Some(p.swap);
+            } else if sl.is_none()
+                || sl
+                    .zip(old_sl)
+                    .is_some_and(|(next, old)| (next - old) * dir < 0)
+            {
+                p.be_swap = None;
+            }
         }
         Ok(())
     }
@@ -862,8 +919,16 @@ impl Account {
         for p in &mut self.positions {
             if let Some((s, q)) = book.get(&p.order.t.symbol) {
                 let last = p.rollover;
+                // Older ledgers predate the tracking field. Recognize an exact
+                // net BE before accruing the new debit, never an arbitrary SL.
+                if p.be_swap.is_none() && p.order.t.sl.is_some() && p.order.t.sl == p.break_even(s)
+                {
+                    p.be_swap = Some(p.swap);
+                    changed = true;
+                }
                 p.accrue(s, now, q.as_ref());
                 changed |= p.rollover != last;
+                changed |= p.update_break_even(s, q.as_ref(), now);
             }
         }
         self.liquidate(book, now);
@@ -1045,6 +1110,62 @@ mod tests {
         let t = a.totals(&spec(), None).unwrap();
         assert_eq!((t.realized, t.balance, t.used), (8400, 1008400, 0));
         assert!(a.close(1, &q, &spec(), now()).is_err());
+    }
+    #[test]
+    fn break_even_retries_rollover_and_preserves_manual_protection() {
+        for buy in [true, false] {
+            let mut a = Account::new();
+            let mut s = spec();
+            s.short = s.long;
+            let dir = if buy { 1 } else { -1 };
+            let q = quote(300000);
+            let mut t = ticket();
+            if !buy {
+                t.side = Side::Sell;
+            }
+            a.place(t, &s, &q, now()).unwrap();
+            let before = a.positions[0].entry + dir * 6;
+            let tp = before + dir * 2000;
+            let far = quote(before + dir * 1000);
+            a.modify(
+                1,
+                Some(before),
+                Some(tp),
+                None,
+                &book(&s, Some(&far)),
+                now(),
+            )
+            .unwrap();
+            assert_eq!(a.positions[0].be_swap, Some(0));
+            a.advance(&s, None, now() + 2000);
+            let mut a: Account = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
+            a.advance(&s, Some(&quote(before + dir * 100)), now() + 2000);
+            assert_eq!(a.positions[0].order.t.sl, Some(before));
+            assert!(a.advance(&s, Some(&far), now() + 2000));
+            let after = before + dir * 185;
+            assert_eq!(a.positions[0].order.t.sl, Some(after));
+            assert_eq!(a.positions[0].order.t.tp, Some(tp));
+            assert!(!a.advance(&s, Some(&far), now() + 2000));
+            let stronger = before + dir * 500;
+            a.modify(
+                1,
+                Some(stronger),
+                Some(tp),
+                None,
+                &book(&s, Some(&far)),
+                now() + 2000,
+            )
+            .unwrap();
+            a.positions[0].swap -= 100;
+            a.advance(&s, Some(&far), now() + 2000);
+            assert_eq!(a.positions[0].order.t.sl, Some(stronger));
+            a.positions[0].swap += 30000;
+            a.advance(&s, Some(&far), now() + 2000);
+            assert_eq!(a.positions[0].order.t.sl, Some(stronger));
+            a.modify(1, None, Some(tp), None, &book(&s, Some(&far)), now() + 2000)
+                .unwrap();
+            assert_eq!(a.positions[0].be_swap, None);
+        }
     }
     #[test]
     fn wednesday_rollover_once_with_weekend_and_restart() {

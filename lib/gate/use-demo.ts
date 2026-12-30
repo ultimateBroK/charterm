@@ -20,13 +20,15 @@ export function useDemoSession(chart: string, enabled = true) {
   const queryKey = ["gate-demo", symbol];
   const client = useQueryClient();
   const busy = useRef(false);
+  const pollEpoch = useRef(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [adminError, setAdminError] = useState("");
   async function request(
     signal: AbortSignal,
     body?: string,
-  ): Promise<Snapshot> {
+  ): Promise<{ value: Snapshot; rttMs: number }> {
+    const started = performance.now();
     const response = await fetch(
       "/api/gate/demo?symbol=" + encodeURIComponent(symbol),
       {
@@ -42,13 +44,24 @@ export function useDemoSession(chart: string, enabled = true) {
     );
     const value = await response.json();
     if (!response.ok || !value.account) throw Error(value.error ?? "offline");
-    return value;
+    return { value, rttMs: Math.max(1, Math.round(performance.now() - started)) };
   }
+  const [latencyMs, setLatencyMs] = useState<number | undefined>(undefined);
   const query = useQuery({
     queryKey,
     enabled,
-    queryFn: ({ signal }) =>
-      request(AbortSignal.any([signal, AbortSignal.timeout(6000)])),
+    queryFn: async ({ signal }) => {
+      const startEpoch = pollEpoch.current;
+      const { value, rttMs } = await request(
+        AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      );
+      setLatencyMs(rttMs);
+      // Discard stale poll responses that raced with an in-flight POST mutation.
+      if (startEpoch !== pollEpoch.current) {
+        return client.getQueryData<Snapshot>(queryKey) ?? value;
+      }
+      return value;
+    },
     refetchInterval: enabled ? 1000 : false,
     retry: false,
     staleTime: 0,
@@ -94,21 +107,24 @@ export function useDemoSession(chart: string, enabled = true) {
       unlockTradingAudio();
     }
     busy.current = true;
+    pollEpoch.current += 1;
     setPending(true);
     if (isAdminAction) setAdminError("");
     else setError("");
     try {
-      const updated = await request(
+      await client.cancelQueries({ queryKey });
+      const { value: updated, rttMs } = await request(
         AbortSignal.timeout(8000),
         JSON.stringify({ ...cmd, revision: snapshot.account.revision }),
       );
+      setLatencyMs(rttMs);
+      pollEpoch.current += 1;
       const prev = prevSnapshotRef.current ?? snapshot;
       prevSnapshotRef.current = updated;
       if (isTradeAction) {
         const events = detectDemoSnapshotTradeEvents(prev, updated);
         emitDemoTradeEvents(events, updated.account.revision, true);
       }
-      await client.cancelQueries({ queryKey });
       client.setQueryData(queryKey, updated);
       return true;
     } catch (err) {
@@ -133,6 +149,7 @@ export function useDemoSession(chart: string, enabled = true) {
     clearAdminError: () => setAdminError(""),
     reason: query.error?.message,
     offline: query.isError || query.isPaused,
+    latencyMs,
     chart,
   };
 }

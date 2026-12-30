@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import {
   adaptDemo,
+  demoBreakEvenTicks,
+  canSetDemoBreakEven,
   demoLotPresets,
   demoMaxLot,
   scaled,
@@ -168,4 +170,32 @@ test("demoMaxLot and demoLotPresets scale appropriately per symbol class and ste
   expect(demoLotPresets({ min: 1, step: 1 }, 20_000)).toEqual([10, 100, 500, 1_000]);
   expect(demoLotPresets({ min: 1, step: 1 }, 100_000)).toEqual([100, 500, 1_000, 5_000]);
   expect(demoLotPresets({ min: 10, step: 25 }, 9_985)).toEqual([10, 35, 85, 485]);
+});
+
+test("Gate net BE uses the remaining ticket fee and signed swap, once per position", () => {
+  const spec = { symbol: "XAUUSD", digits: 2, contract: 100, fx: 100000000 } as Spec;
+  for (const side of ["buy", "sell"] as const) {
+    const dir = side === "buy" ? 1 : -1;
+    const pos = { entry: 356351, side, size: 2000, fee: 12000, swap: 0, sl: null };
+    const target = demoBreakEvenTicks(spec, pos)!;
+    expect(target).toBe(pos.entry + dir * 6);
+    expect(canSetDemoBreakEven(pos, target, target + dir * 49, 50)).toBe(false);
+    expect(canSetDemoBreakEven(pos, target, target + dir * 50, 50)).toBe(true);
+    expect(canSetDemoBreakEven({ ...pos, sl: target + dir }, target, target + dir * 51, 50)).toBe(false);
+    for (const swap of [-12345, -4000, 0, 16000, 16001]) {
+      const sl = demoBreakEvenTicks(spec, { ...pos, swap })!;
+      const net = (ticks: number) => contractCents(spec, (ticks - pos.entry) * dir, pos.size) + swap - pos.fee;
+      expect(net(sl)).toBeGreaterThanOrEqual(0);
+      expect(net(sl - dir)).toBeLessThan(0);
+    }
+  }
+});
+
+test("Gate BE supports sub-cent tick values, conversion and invalid contract data", () => {
+  const stock = { symbol: "AAPL", digits: 2, contract: 1, fx: 100000000 } as Spec;
+  const pos = { entry: 17100, side: "buy" as const, size: 10, fee: 20, swap: -3 };
+  expect(demoBreakEvenTicks(stock, pos)).toBe(17330);
+  expect(demoBreakEvenTicks({ ...stock, fx: 50000000 }, pos)).toBe(17560);
+  expect(demoBreakEvenTicks({ ...stock, fx: 0 }, pos)).toBeNull();
+  expect(demoBreakEvenTicks(stock, { ...pos, size: 0 })).toBeNull();
 });

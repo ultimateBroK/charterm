@@ -92,4 +92,47 @@ describe("replay-paper ledger", () => {
     const afterBack = advanceReplayBar(afterFirst, { ...bar, time: 150 });
     expect(afterBack).toBe(afterFirst);
   });
+
+  test("rejects inverted SL/TP levels and converts non-USD quote PnL via fx", () => {
+    let s = createReplayState(10_000, 100_000, 0.0065);
+    // Inverted SL above Buy entry must be rejected
+    const badSl = placeReplayOrder(s, {
+      symbol: "USDJPY",
+      side: "buy",
+      kind: "market",
+      lots: 1,
+      price: 150,
+      sl: 155,
+      time: 100,
+    });
+    expect(badSl.positions).toHaveLength(0);
+
+    // Inverted TP above Sell entry must be rejected
+    const badTp = placeReplayOrder(s, {
+      symbol: "USDJPY",
+      side: "sell",
+      kind: "market",
+      lots: 1,
+      price: 150,
+      tp: 151,
+      time: 100,
+    });
+    expect(badTp.positions).toHaveLength(0);
+
+    // Valid USDJPY Buy: +1.00 JPY * 100,000 * 0.0065 = $650.00
+    s = placeReplayOrder(s, {
+      symbol: "USDJPY",
+      side: "buy",
+      kind: "market",
+      lots: 1,
+      price: 150,
+      sl: 149,
+      tp: 152,
+      time: 100,
+    });
+    expect(s.positions).toHaveLength(1);
+    expect(replayMetrics(s, 151).floating).toBe(650);
+    s = closeReplayPosition(s, 1, 151, 200, "manual");
+    expect(s.history[0]?.pnlUsd).toBe(650);
+  });
 });

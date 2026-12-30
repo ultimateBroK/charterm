@@ -34,6 +34,7 @@ export type Ticket = {
 };
 export type Order = Ticket & { digits?: number; id: number; placed: number };
 type Position = Order & {
+  be_swap?: number;
   entry: number;
   opened: number;
   fee: number;
@@ -162,6 +163,38 @@ export function contractCents(
     10n ** BigInt(precision) * 100000000n * BigInt(Math.round(divisor * 100));
   return Math.sign(ticks) * Number((num + den / 2n) / den);
 }
+/** The Gate ledger charges commission once. Both fee and swap already reflect partial exits. */
+export function demoBreakEvenTicks(
+  spec: Spec,
+  position: Pick<Position, "side" | "entry" | "size" | "fee" | "swap">,
+): number | null {
+  const { side, entry, size, fee, swap } = position;
+  const precision = spec.digits ?? digits(spec.symbol);
+  const contract = spec.contract ?? 10 ** precision;
+  const fx = spec.fx ?? 1e8;
+  if (![entry, size, fee, swap, precision, contract, fx].every(Number.isSafeInteger) ||
+      entry <= 0 || size <= 0 || contract <= 0 || fx <= 0 || precision < 0 || precision > 8) return null;
+
+  // Invert contractCents before rounding. One tick can be worth less than a cent.
+  const cost = (BigInt(fee) - BigInt(swap)) * 10n ** BigInt(precision) * 100000000n;
+  const tickValue = BigInt(size) * BigInt(contract) * BigInt(fx);
+  // BigInt division truncates toward zero, which already rounds credits toward safety.
+  const offset = Number(cost > 0n ? (cost + tickValue - 1n) / tickValue : cost / tickValue);
+  const target = entry + (side === "buy" ? offset : -offset);
+  return target >= 1 && target <= 100_000_000 ? target : null;
+}
+
+export function canSetDemoBreakEven(
+  position: Pick<Position, "side" | "sl">,
+  target: number | null,
+  exit: number,
+  distance: number,
+): target is number {
+  const dir = position.side === "buy" ? 1 : -1;
+  return target !== null && exit > 0 && (exit - target) * dir >= Math.max(1, distance) &&
+    (!position.sl || (target - position.sl) * dir > 0);
+}
+
 export type OrderSizeUnit = "lots" | "value" | "cost";
 
 function alignLotDown(value: number, min: number, step: number): number {

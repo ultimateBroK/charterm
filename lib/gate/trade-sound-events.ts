@@ -352,6 +352,7 @@ export function detectDemoSnapshotTradeEvents(
   }
 
   // 6. Cancelled pending orders (removed from pending without opening a position)
+  const hadLiquidation = events.some((e) => e.actionLabel?.en === "Account Liquidated");
   for (const prevOrd of prev.account.pending) {
     if (nextPending.has(prevOrd.id) || nextPositions.has(prevOrd.id)) continue;
     const orderType = toOrderType(prevOrd);
@@ -366,7 +367,18 @@ export function detectDemoSnapshotTradeEvents(
       price: toPrice(prevOrd, prevOrd.limit),
       orderType,
       orderStatus: "cancelled",
-      actionLabel: buildPendingActionLabel(orderType, "cancelled"),
+      actionLabel: hadLiquidation
+        ? {
+            en:
+              orderType === "stop_market"
+                ? "Stop Order Cancelled (Liquidation)"
+                : "Limit Order Cancelled (Liquidation)",
+            vi:
+              orderType === "stop_market"
+                ? "Huỷ lệnh Stop do thanh lý"
+                : "Huỷ lệnh Limit do thanh lý",
+          }
+        : buildPendingActionLabel(orderType, "cancelled"),
       timestamp: now,
     });
   }
