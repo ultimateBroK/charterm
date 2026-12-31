@@ -40,6 +40,7 @@ export function ProprOrderSummary({ model }: { model: ProprOrderModel }) {
           <div className="flex items-center justify-between gap-1 min-w-0">
             <DottedMetricLabel
               label="Order Value"
+              side="bottom"
               className="truncate"
               tooltip={
                 isVi
@@ -55,6 +56,7 @@ export function ProprOrderSummary({ model }: { model: ProprOrderModel }) {
           <div className="flex items-center justify-between gap-1 min-w-0">
             <DottedMetricLabel
               label="Margin Required"
+              side="bottom"
               className="truncate"
               tooltip={
                 isVi

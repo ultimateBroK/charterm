@@ -138,7 +138,7 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
       <button
         type="button"
         onClick={() => onChoose(item.symbol)}
-        className="flex h-8.5 flex-1 min-w-0 items-center gap-2 px-2 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+        className="flex h-8.5 flex-1 min-w-0 items-center gap-2 px-2 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-xl"
       >
         <SymbolLogo
           symbol={item.symbol}
@@ -439,7 +439,7 @@ export function DeskSymbolPickerPanel({
       </div>
 
       {/* Flush Spotlight Search Header */}
-      <div className="flex h-9.5 items-center gap-2 border-b border-border/55 bg-foreground/[0.02] px-3">
+      <div className="flex h-9.5 items-center gap-2 border-b border-border/55 bg-foreground/[0.02] px-3 focus-within:bg-foreground/[0.035] transition-colors">
         <SearchIcon
           className={cn(
             "size-3.5 shrink-0 transition-colors duration-150",
@@ -462,7 +462,7 @@ export function DeskSymbolPickerPanel({
                 ? "Tìm mã (XAUUSD, EURUSD, BTC...)"
                 : "Search symbol (XAUUSD, EURUSD, BTC...)"
           }
-          className="h-full min-w-0 flex-1 rounded bg-transparent px-1 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring placeholder:font-sans placeholder:text-muted-foreground/75"
+          className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none focus-visible:outline-none placeholder:font-sans placeholder:text-muted-foreground/75"
           autoFocus
         />
         {query ? (
@@ -727,9 +727,7 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
         align="start"
         sideOffset={6}
         data-dropdown-motion="true"
-        className={cn("p-0 overflow-hidden rounded-2xl z-50", demo
-          ? "w-[min(30rem,calc(100dvw-1rem))]"
-          : "w-[min(22rem,calc(100dvw-1rem))]")}
+        className="w-[min(22rem,calc(100dvw-1rem))] p-0 overflow-hidden rounded-2xl z-50"
       >
         <DeskSymbolPickerPanel
           symbol={symbol}

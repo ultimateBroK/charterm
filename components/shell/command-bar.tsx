@@ -136,7 +136,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "relative h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.08] bg-card/88 dark:bg-[rgb(0_0_0/0.84)] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
+        "relative h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.12] bg-card/88 dark:bg-black/95 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -321,7 +321,7 @@ export function CommandBar({
                     className={cn(
                       "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
-                      "data-active:bg-primary/10 data-active:text-primary data-active:font-semibold data-active:hover:bg-primary/12",
+                      "data-active:bg-primary/14 data-active:text-primary data-active:ring-1 data-active:ring-inset data-active:ring-primary/42 data-active:font-semibold data-active:hover:bg-primary/16",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",
                       separateSubtabs && "max-md:h-9! max-md:rounded-lg max-md:px-2",
                       pathname === "/portfolio" && "max-sm:px-1 max-[360px]:text-micro",

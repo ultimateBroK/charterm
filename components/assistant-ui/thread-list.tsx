@@ -85,7 +85,7 @@ export const ThreadListSearch = forwardRef<
         aria-label={t.chat.searchPlaceholder}
         placeholder={t.chat.searchPlaceholder}
         className={cn(
-          "h-8 border-border/50 bg-transparent dark:border-white/[0.085] dark:bg-white/[0.03] focus-visible:bg-background dark:focus-visible:bg-black/80 focus-visible:border-primary/45 text-xs transition-[background-color,border-color] duration-150 shadow-none rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+          "h-8 border-border/50 bg-transparent dark:border-white/[0.085] dark:bg-white/[0.03] focus-visible:bg-background dark:focus-visible:bg-black/80 focus-visible:border-border-strong focus-visible:ring-0 text-xs transition-[background-color,border-color] duration-150 shadow-none rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
           className,
         )}
         {...props}
@@ -384,11 +384,11 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex min-h-10 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
+      className="group relative flex min-h-10 w-full min-w-0 items-center rounded-lg px-2 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring hover:bg-accent/55 dark:hover:bg-white/[0.045] focus-visible:bg-accent/55 dark:focus-visible:bg-white/[0.045] data-active:bg-primary/[0.09] has-focus-visible:bg-accent/55 dark:has-focus-visible:bg-white/[0.045] has-data-[state=open]:bg-accent/55 dark:has-data-[state=open]:bg-white/[0.045] select-none cursor-pointer"
     >
       <ThreadListItemPrimitive.Trigger
         data-slot="aui_thread-list-item-trigger"
-        className="focus-visible:ring-2 focus-visible:ring-ring flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md py-2 pe-8 text-start outline-none"
+        className="focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md py-2 pe-8 text-start outline-none"
       >
         <MessageSquareIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
         <span className="min-w-0 flex-1">
@@ -446,7 +446,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         <ThreadListItemPrimitive.Archive asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
-            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
+            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
           >
             <ArchiveIcon className="size-3.5 text-muted-foreground" />
             {t.chat.archive}
@@ -455,7 +455,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         <ThreadListItemPrimitive.Delete asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive focus-visible:ring-2 focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
           >
             <TrashIcon className="size-3.5" />
             {t.chat.delete}

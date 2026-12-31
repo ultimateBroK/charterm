@@ -207,7 +207,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
           <span
             className={cn(
               "font-mono font-bold tracking-tight text-foreground truncate",
-              compact ? "text-[0.65625rem]" : "text-[0.6875rem]",
+              "text-micro",
             )}
           >
             {isVi ? "Uy tín tín hiệu" : "Signal stats"}
@@ -301,7 +301,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                 <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   {isVi ? "Tổng R" : "Net R"}
                 </div>
-                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", netColor)}>
+                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-micro" : "text-caption", netColor)}>
                   {formatSignedR(stats.netR)}
                 </div>
                 <div className="text-micro font-medium text-muted-foreground truncate leading-tight">
@@ -313,7 +313,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                 <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   {isVi ? "Thắng" : "WR TP1+"}
                 </div>
-                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", wrGood ? "text-bull" : "text-bear")}>
+                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-micro" : "text-caption", wrGood ? "text-bull" : "text-bear")}>
                   {stats.winRatePct}%
                 </div>
                 <div className="text-micro font-medium text-muted-foreground truncate leading-tight">
@@ -325,7 +325,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                 <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   Split
                 </div>
-                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]", splitColor)}>
+                <div className={cn("font-bold leading-tight whitespace-nowrap", compact ? "text-micro" : "text-caption", splitColor)}>
                   {formatSignedR(stats.splitNetR)}
                 </div>
                 <div className="text-micro font-semibold text-foreground/85 truncate leading-tight">
@@ -337,7 +337,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                 <div className="text-micro font-semibold text-muted-foreground leading-tight">
                   SL / BE
                 </div>
-                <div className={cn("font-bold leading-tight text-bear whitespace-nowrap", compact ? "text-[0.71875rem]" : "text-[0.75rem]")}>
+                <div className={cn("font-bold leading-tight text-bear whitespace-nowrap", compact ? "text-micro" : "text-caption")}>
                   {stats.slRatePct}%
                 </div>
                 <div className="text-micro font-semibold text-info truncate leading-tight">
@@ -456,7 +456,7 @@ export const TrendSignalsHud = memo(function TrendSignalsHud({
                 </div>
               </div>
             ) : (
-              <div className={cn("font-mono text-muted-foreground", compact ? "px-2 py-1 text-[0.5625rem]" : "px-2.5 py-1.5 text-[0.6875rem]")}>
+              <div className={cn("font-mono text-micro text-muted-foreground", compact ? "px-2 py-1" : "px-2.5 py-1.5")}>
                 {isVi
                   ? `Động cơ ${engineMeta.short}: chưa có tín hiệu đảo chiều trên khung này.`
                   : `${engineMeta.short} engine: no crossover signals on loaded bars.`}

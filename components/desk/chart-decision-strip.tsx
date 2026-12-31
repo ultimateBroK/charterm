@@ -79,7 +79,7 @@ export const ChartDecisionStrip = memo(function ChartDecisionStrip({
       data-testid="chart-decision-strip"
       aria-hidden={!shown || undefined}
       className={cn(
-        "pointer-events-none absolute left-1.5 z-[14] hidden max-w-[calc(100%-5rem)] items-center gap-x-2.5 overflow-hidden whitespace-nowrap rounded-lg border border-border-strong/70 bg-background/95 px-2.5 py-1.5 font-mono text-micro leading-none text-foreground tabular-nums shadow-none transition-[left,bottom,max-width,opacity,translate] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex dark:border-white/[0.14] dark:bg-[#0d1117]/95",
+        "pointer-events-none absolute left-1.5 z-[14] hidden max-w-[calc(100%-5rem)] items-center gap-x-2.5 overflow-hidden whitespace-nowrap rounded-lg border border-border-strong/70 bg-background/95 px-2.5 py-1.5 font-mono text-micro leading-none text-foreground tabular-nums shadow-none transition-[left,bottom,max-width,opacity,translate] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:inline-flex dark:border-white/[0.14] dark:bg-black/95",
         shown ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1.5",
         hasTimelineMarks
           ? "bottom-[calc(var(--aurora-time-scale-height,22px)+28px)]"

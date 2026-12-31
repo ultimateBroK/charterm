@@ -30,10 +30,12 @@ export const DottedMetricLabel = memo(function DottedMetricLabel({
   label,
   tooltip,
   className,
+  side = "left",
 }: {
   label: string;
   tooltip: string;
   className?: string;
+  side?: "top" | "bottom" | "left" | "right";
 }) {
   return (
     <Tooltip>
@@ -49,7 +51,7 @@ export const DottedMetricLabel = memo(function DottedMetricLabel({
           </span>
         }
       />
-      <Tooltip.Content side="left" className="max-w-[240px]">
+      <Tooltip.Content side={side} arrow={false} sideOffset={6} className="max-w-[240px]">
         <Tooltip.Description>{tooltip}</Tooltip.Description>
       </Tooltip.Content>
     </Tooltip>

@@ -59,8 +59,10 @@ import {
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import {
+  DEFAULT_LAB_SETTINGS,
   DEFAULT_TRACKING_ACCOUNT,
   loadLabSettings,
+  normalizeColorPalette,
   persistDataSourceToServer,
   sanitizeTrackingAccountPreference,
   saveLabSettings,
@@ -653,14 +655,20 @@ export function TerminalCanvas({
 
   const deskContext = useDeskContext();
   const [fallbackTextScale, setFallbackTextScale] = useState<UiTextScale>("standard");
+  const [fallbackColorPalette, setFallbackColorPalette] = useState(
+    () => normalizeColorPalette(DEFAULT_LAB_SETTINGS.colorPalette),
+  );
 
   useEffect(() => {
     if (deskContext) return;
-    setFallbackTextScale(normalizeUiTextScale(loadLabSettings().textScale));
+    const loaded = loadLabSettings();
+    setFallbackTextScale(normalizeUiTextScale(loaded.textScale));
+    setFallbackColorPalette(normalizeColorPalette(loaded.colorPalette));
     const onSettingsChanged = (e: Event) => {
       const detail = (e as CustomEvent<LabSettings>).detail;
       if (detail) {
         setFallbackTextScale(normalizeUiTextScale(detail.textScale));
+        setFallbackColorPalette(normalizeColorPalette(detail.colorPalette));
       }
     };
     window.addEventListener("charterm:settings-changed", onSettingsChanged);
@@ -670,10 +678,13 @@ export function TerminalCanvas({
   const activeTextScale = normalizeUiTextScale(
     deskContext ? deskContext.settings.textScale : fallbackTextScale,
   );
+  const activeColorPalette = normalizeColorPalette(
+    deskContext ? deskContext.settings.colorPalette : fallbackColorPalette,
+  );
 
   const resolvedAuroraTheme = useMemo(
-    () => resolveChartTheme(isDark, chartAppearance, activeTextScale),
-    [isDark, chartAppearance, activeTextScale],
+    () => resolveChartTheme(isDark, chartAppearance, activeTextScale, activeColorPalette),
+    [isDark, chartAppearance, activeTextScale, activeColorPalette],
   );
 
   const handleOpenPositionsTabSetting = useCallback(() => {

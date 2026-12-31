@@ -393,7 +393,7 @@ export function CorrelationPage({
                     placeholder={t.correlation.searchSymbol}
                     aria-label={t.correlation.searchSymbol}
                     className={cn(
-                      "h-9 w-full rounded-xl pl-9 pr-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus:border-primary",
+                      "h-9 w-full rounded-xl pl-9 pr-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:border-border-strong",
                       FROSTED_PANEL_SUBCARD,
                     )}
                   />

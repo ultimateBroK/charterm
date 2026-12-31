@@ -923,8 +923,10 @@ export const ProprOrderSpace = memo(function ProprOrderSpace(props: ProprOrderSp
                 transform: isBuy ? "translate3d(0%, 0, 0)" : "translate3d(100%, 0, 0)",
               }}
               className={cn(
-                "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md transition-[transform,background-color] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-                isBuy ? "bg-bull/12 ring-1 ring-bull/20" : "bg-bear/12 ring-1 ring-bear/20",
+                "pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md transition-[transform,background-color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                isBuy
+                  ? "bg-bull/14 ring-1 ring-bull/45 dark:bg-bull/14 dark:ring-bull/55 dark:shadow-(--active-edge-glow)"
+                  : "bg-bear/14 ring-1 ring-bear/45 dark:bg-bear/14 dark:ring-bear/55",
               )}
             />
             <button
@@ -1202,10 +1204,10 @@ export const ProprOrderSpace = memo(function ProprOrderSpace(props: ProprOrderSp
             disabled={!symbolSupported}
             onClick={handlePrimarySubmit}
             className={cn(
-              "h-9 text-xs font-bold tracking-tight shrink-0 backdrop-blur-none transition-[background-color,color,border-color,transform] duration-200",
+              "h-10 rounded-xl text-xs font-extrabold tracking-[0.01em] shrink-0 backdrop-blur-none transition-[background-color,color,border-color,box-shadow,transform] duration-200 active:scale-[0.99]",
               isBuy
-                ? "bg-bull border-bull/50 text-bull-foreground hover:not-disabled:bg-bull/90"
-                : "bg-bear border-bear/50 text-bear-foreground hover:not-disabled:bg-bear/90",
+                ? "bg-bull border border-bull/85 text-bull-foreground hover:not-disabled:bg-bull/90 dark:bg-bull dark:border-bull/85 dark:text-bull-foreground dark:shadow-[0_0_18px_rgba(0,212,143,0.32),0_0_6px_rgba(0,212,143,0.20)] dark:hover:not-disabled:shadow-[0_0_24px_rgba(0,212,143,0.44),0_0_8px_rgba(0,212,143,0.28)]"
+                : "bg-bear border border-bear/85 text-bear-foreground hover:not-disabled:bg-bear/90 dark:bg-bear dark:border-bear/85 dark:text-bear-foreground dark:shadow-[0_0_16px_rgba(255,77,106,0.30),0_0_6px_rgba(255,77,106,0.18)] dark:hover:not-disabled:shadow-[0_0_22px_rgba(255,77,106,0.42)]",
             )}
           >
             {submitting

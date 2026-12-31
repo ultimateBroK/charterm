@@ -537,7 +537,7 @@ function ContextRailImpl({
           data-slot="cockpit-space-toggle"
           onKeyDown={handleSpaceTabKeyDown}
           className={cn(
-            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-lg select-none overflow-hidden border border-border/65 bg-muted/45 dark:bg-white/[0.03]",
+            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-full select-none border border-border/65 bg-muted/45 dark:bg-black dark:border-white/[0.12]",
             isProprAccount ? "grid-cols-3" : "grid-cols-2",
           )}
         >
@@ -549,9 +549,9 @@ function ContextRailImpl({
               transform: `translate3d(${activeSpaceIndex * 100}%, 0, 0)`,
             }}
             className={cn(
-              "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-md overflow-hidden",
+              "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-full",
               "transition-[transform,border-color] duration-150 ease-out motion-reduce:transition-none",
-              "bg-card dark:bg-white/[0.10] border border-border/80 shadow-xs",
+              "bg-(--tab-active-bg) ring-1 ring-inset ring-(--tab-active-ring)",
             )}
           />
           {availableSpaces.map((spaceKey) => {

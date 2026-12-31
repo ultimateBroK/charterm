@@ -586,7 +586,7 @@ export function TradeJournalPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label={isVi ? "Tìm giao dịch" : "Search trades"}
               placeholder={isVi ? "Tìm ticket, giá, ghi chú…" : "Search ticket, price, notes…"}
-              className="w-full h-9 sm:h-8 pl-8 pr-3 text-xs bg-background/70 dark:bg-black/45 border border-border/70 dark:border-white/[0.10] rounded-lg text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:border-primary/55 focus-visible:ring-1 focus-visible:ring-ring transition-colors"
+              className="w-full h-9 sm:h-8 pl-8 pr-3 text-xs bg-background/70 dark:bg-black/45 border border-border/70 dark:border-white/[0.10] rounded-lg text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:border-border-strong transition-colors"
             />
           </div>
 
@@ -712,7 +712,7 @@ export function TradeJournalPage() {
                 {savedViews.length > 0 && (
                   <div className="space-y-1 max-h-28 overflow-y-auto">
                     {savedViews.map((v) => (
-                      <div key={v.id} className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-slate-900/[0.045] dark:bg-white/[0.05] border border-transparent hover:border-border/50 dark:hover:border-white/[0.08] transition-colors">
+                      <div key={v.id} className="flex items-center justify-between gap-1 px-2 py-1 rounded bg-slate-900/[0.045] dark:bg-black border border-transparent dark:border-white/[0.09] hover:border-border/50 dark:hover:border-primary/40 transition-colors">
                         <Button
                           variant="ghost"
                           size="xs"
@@ -1181,7 +1181,7 @@ export function TradeJournalPage() {
                           </span>
                         )}
                         {entry?.tags?.[0] && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-900/[0.05] dark:bg-white/[0.06] text-muted-foreground border border-border/60 dark:border-white/[0.10]">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-900/[0.05] dark:bg-black text-muted-foreground border border-border/60 dark:border-white/[0.11]">
                             {entry.tags[0]}
                           </span>
                         )}
@@ -1433,7 +1433,7 @@ export function JournalDayGroupRows({
                   {tags.map((tag) => (
                     <span
                       key={tag}
-                      className="shrink-0 px-1.5 py-0.5 rounded bg-slate-900/[0.04] dark:bg-white/[0.05] border border-border/60 dark:border-white/[0.10] text-micro text-muted-foreground leading-none"
+                      className="shrink-0 px-1.5 py-0.5 rounded bg-slate-900/[0.04] dark:bg-black border border-border/60 dark:border-white/[0.11] text-micro text-muted-foreground leading-none"
                     >
                       {tag}
                     </span>

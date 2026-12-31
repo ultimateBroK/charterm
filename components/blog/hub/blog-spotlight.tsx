@@ -232,7 +232,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     <Link
                       to="/blog/$slug"
                       params={{ slug: activePost.slug }}
-                      className="group relative block size-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group relative block size-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <motion.img
                         src={activePost.coverImage}
@@ -259,7 +259,7 @@ export function BlogSpotlight({ posts }: BlogSpotlightProps) {
                     <Link
                       to="/blog/$slug"
                       params={{ slug: activePost.slug }}
-                      className="group relative flex size-full flex-col items-center justify-center gap-2 p-6 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group relative flex size-full flex-col items-center justify-center gap-2 p-6 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       <span className="font-mono text-xs font-semibold text-foreground/85">
                         PLATE {folioNumber}

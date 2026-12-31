@@ -58,7 +58,7 @@ export const ProprAccountFooter = memo(function ProprAccountFooter({
   return (
     <div
       data-slot="propr-account-footer"
-      className="shrink-0 mt-auto flex flex-col gap-1 px-2.5 py-1.5 border-t border-border/65 dark:border-white/[0.075] bg-card/50 dark:bg-black/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]"
+      className="shrink-0 mt-auto flex flex-col gap-1 px-2.5 py-1.5 border-t border-border/65 dark:border-white/[0.12] bg-card/50 dark:bg-black shadow-none"
     >
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-2 min-w-0">
@@ -152,7 +152,7 @@ export const ProprAccountFooter = memo(function ProprAccountFooter({
         {(profitTargetUsd != null || dailyMaxLossUsd > 0) && (
           <div className="grid grid-cols-2 gap-1">
             {profitTargetUsd != null && (
-              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 min-w-0">
+              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 dark:bg-black dark:border dark:border-white/[0.09] min-w-0">
                 <span className="text-micro leading-3 text-muted-foreground truncate">
                   Profit Target
                 </span>
@@ -166,7 +166,7 @@ export const ProprAccountFooter = memo(function ProprAccountFooter({
             )}
 
             {dailyMaxLossUsd > 0 && (
-              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 min-w-0">
+              <div className="flex flex-col gap-0.5 px-2 py-1 rounded-md bg-muted/25 dark:bg-black dark:border dark:border-white/[0.09] min-w-0">
                 <span className="text-micro leading-3 text-muted-foreground truncate">
                   Daily Loss
                 </span>
@@ -191,7 +191,7 @@ export const ProprAccountFooter = memo(function ProprAccountFooter({
         )}
 
         <div className="grid grid-cols-3 gap-1">
-          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
+          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 dark:bg-black dark:border dark:border-white/[0.09] min-w-0">
             <span className="text-micro leading-3 text-muted-foreground truncate">
               Drawdown Used
             </span>
@@ -212,7 +212,7 @@ export const ProprAccountFooter = memo(function ProprAccountFooter({
             </span>
           </div>
 
-          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
+          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 dark:bg-black dark:border dark:border-white/[0.09] min-w-0">
             <span className="text-micro leading-3 text-muted-foreground truncate">
               Unrealized PnL
             </span>
@@ -230,7 +230,7 @@ export const ProprAccountFooter = memo(function ProprAccountFooter({
             </span>
           </div>
 
-          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 min-w-0">
+          <div className="flex flex-col gap-0.5 px-1.5 py-1 rounded-md bg-muted/25 dark:bg-black dark:border dark:border-white/[0.09] min-w-0">
             <DottedMetricLabel
               label="Margin Ratio"
               className="text-micro leading-3 truncate"

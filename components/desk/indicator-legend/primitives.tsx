@@ -13,7 +13,7 @@ export const FROSTED_PANEL_CARD =
   "border border-border/75 bg-card/55 dark:bg-white/[0.035] text-foreground backdrop-blur-none shadow-none";
 
 export const CHIP_ACTIVE_NEUTRAL =
-  "border border-border-strong/80 bg-background dark:bg-white/[0.12] text-foreground font-semibold shadow-xs hover:not-disabled:bg-background dark:hover:not-disabled:bg-white/[0.14]";
+  "border border-(--tab-active-ring) bg-(--tab-active-bg) text-(--tab-active-fg) font-semibold shadow-none hover:not-disabled:bg-(--tab-active-bg)";
 
 export const CHIP_IDLE_NEUTRAL = cn(
   FROSTED_PANEL_CHIP,
@@ -128,7 +128,7 @@ export function SegmentedTray<T extends string | number>({
   return (
     <div
       className={cn(
-        "grid gap-0.5 rounded-lg p-0.5 bg-muted/65 dark:bg-white/[0.045] border border-border/55",
+        "grid gap-0.5 rounded-full p-0.5 bg-muted/65 dark:bg-black border border-border/55 dark:border-white/[0.11]",
         gridCols,
       )}
     >
@@ -141,9 +141,9 @@ export function SegmentedTray<T extends string | number>({
             aria-pressed={active}
             onClick={() => onChange(opt.id)}
             className={cn(
-              "min-h-8 px-1 rounded-md text-micro transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "min-h-8 px-1 rounded-full text-micro transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               active
-                ? "bg-background dark:bg-white/[0.12] text-foreground font-semibold shadow-xs border border-border/70"
+                ? "bg-(--tab-active-bg) text-(--tab-active-fg) font-semibold ring-1 ring-inset ring-(--tab-active-ring)"
                 : "text-muted-foreground hover:text-foreground border border-transparent",
             )}
           >
