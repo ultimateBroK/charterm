@@ -124,28 +124,28 @@ const paginationVariants = tv({
     size: {
       default: {
         list: 'gap-1',
-        item: 'h-9 min-w-9 rounded-lg text-sm',
-        nav: 'h-9 min-w-9 rounded-lg text-sm',
-        ellipsis: 'size-9 rounded-lg',
-        status: 'text-sm',
-        summary: 'px-2 text-sm',
+        item: 'h-8 min-w-8 rounded-full text-xs',
+        nav: 'h-8 min-w-8 rounded-full text-xs',
+        ellipsis: 'size-8 rounded-full',
+        status: 'text-xs',
+        summary: 'px-2 text-xs',
         icon: 'size-4',
       },
       sm: {
         list: 'gap-0.5',
-        item: 'h-8 min-w-8 rounded-md px-1.5 text-xs',
-        nav: 'h-8 min-w-8 rounded-md px-1.5 text-xs',
-        ellipsis: 'size-8 rounded-md',
-        status: 'text-xs',
-        summary: 'px-1.5 text-xs',
+        item: 'h-7 min-w-7 rounded-full px-2 text-micro',
+        nav: 'h-7 min-w-7 rounded-full px-1.5 text-micro',
+        ellipsis: 'size-7 rounded-full',
+        status: 'text-micro',
+        summary: 'px-1.5 text-micro',
         icon: 'size-3.5',
       },
     },
-    /** The page you are on, in the weight the collection uses for a chosen item. */
+    /** The page you are on, matching the unified neutral elevated pill token. */
     current: {
       true: {
         item:
-          'border border-primary/40 bg-primary/88 text-primary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:bg-primary hover:text-primary-foreground',
+          'border-transparent bg-(--tab-active-bg) text-(--tab-active-fg) font-semibold ring-1 ring-inset ring-(--tab-active-ring) shadow-none hover:border-transparent hover:bg-(--tab-active-bg) hover:text-(--tab-active-fg)',
       },
     },
   },

@@ -11,11 +11,11 @@ export const FROSTED_DOCK_SURFACE =
 
 /** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (flat hairline surface). */
 export const FROSTED_COCKPIT_ISLAND =
-  "border border-border-strong/80 dark:border-white/[0.11] bg-card/95 dark:bg-card/95 backdrop-blur-md shadow-none";
+  "border border-border-strong/80 dark:border-white/[0.13] bg-card/95 dark:bg-black backdrop-blur-md shadow-none";
 
 /** Frosted chart HUD card & floating inspector surface over live candlesticks (flat hairline surface). */
 export const FROSTED_CHART_HUD_CARD =
-  "frosted-host border border-border-strong/80 dark:border-white/[0.11] bg-card/92 dark:bg-popover/90 text-popover-foreground backdrop-blur-md shadow-none";
+  "frosted-host border border-border-strong/80 dark:border-white/[0.14] bg-card/92 dark:bg-black/92 text-popover-foreground backdrop-blur-md shadow-none";
 
 /** Standalone cards: Card, TiltCard, Frame panels, inline Command/Combobox, feature cards. */
 export const FROSTED_CARD_SURFACE =
@@ -50,11 +50,11 @@ export const FROSTED_PANEL_CHROME = "bg-muted/85 dark:bg-muted/85";
 
 /** Uniform static inner card inside frosted windows & glass shells (clears nested blur, crisp light hairline). */
 export const FROSTED_PANEL_CARD =
-  "border border-border-strong/70 dark:border-white/[0.10] bg-card/90 dark:bg-card text-foreground backdrop-blur-none shadow-none";
+  "border border-border-strong/70 dark:border-white/[0.12] bg-card/90 dark:bg-black text-foreground backdrop-blur-none shadow-none";
 
 /** Uniform nested recessed sub-card / input well / row inside FROSTED_PANEL_CARD. */
 export const FROSTED_PANEL_SUBCARD =
-  "border border-border/90 dark:border-white/[0.08] bg-muted/72 dark:bg-muted/90 text-foreground backdrop-blur-none shadow-none";
+  "border border-border/90 dark:border-white/[0.10] bg-muted/72 dark:bg-black text-foreground backdrop-blur-none shadow-none";
 
 /** Uniform interactive inner card inside frosted windows & glass shells (clears blur, crisp hairline hover). */
 export const FROSTED_PANEL_CARD_INTERACTIVE =

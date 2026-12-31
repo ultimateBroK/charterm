@@ -12,7 +12,7 @@ export const promptVariants = tv({
     band: 'grid transition-[grid-template-rows,margin] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
     bandClip: 'min-h-0 overflow-hidden',
     bandInner:
-      'flex items-center gap-2.5 border-x border-border/75 bg-muted/85 px-3.5 text-[0.8125rem] text-muted-foreground transition-opacity duration-300 motion-reduce:transition-none sm:px-4 sm:text-sm dark:border-white/[0.08] dark:bg-[rgb(8_8_8/0.86)] [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
+      'flex items-center gap-2.5 border-x border-border/75 bg-muted/85 px-3.5 text-body text-muted-foreground transition-opacity duration-300 motion-reduce:transition-none sm:px-4 sm:text-sm dark:border-white/[0.08] dark:bg-[rgb(8_8_8/0.86)] [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
     bannerAction: 'ms-auto h-7 px-3 text-xs',
     // The card. It sits over the bands, so its rounded corners show the tray behind them.
     field: [
@@ -24,7 +24,7 @@ export const promptVariants = tv({
       'data-[layout=inline]:flex-row data-[layout=inline]:flex-wrap data-[layout=inline]:items-end data-[layout=inline]:gap-1.5 data-[layout=inline]:rounded-[1.75rem] data-[layout=inline]:p-2',
     ],
     textarea:
-      'px-3.5 pb-1 pt-3 text-sm leading-5 sm:px-4 sm:pb-1 sm:pt-3.5 sm:text-[0.9375rem] sm:leading-6 in-data-[layout=inline]:min-w-0 in-data-[layout=inline]:flex-1 in-data-[layout=inline]:basis-40 in-data-[layout=inline]:px-1.5 in-data-[layout=inline]:py-2',
+      'px-3.5 pb-1 pt-3 text-sm leading-5 sm:px-4 sm:pb-1 sm:pt-3.5 sm:text-heading sm:leading-6 in-data-[layout=inline]:min-w-0 in-data-[layout=inline]:flex-1 in-data-[layout=inline]:basis-40 in-data-[layout=inline]:px-1.5 in-data-[layout=inline]:py-2',
     attachments:
       'flex flex-wrap gap-2 px-3 pt-2.5 sm:pt-3 in-data-[layout=inline]:basis-full in-data-[layout=inline]:px-1 in-data-[layout=inline]:pb-1 in-data-[layout=inline]:pt-1',
     attachment: [
@@ -129,7 +129,7 @@ export const promptVariants = tv({
     tlStepsFold:
       'relative grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
     tlSteps: 'flex flex-col ps-[36px] pe-2 pt-0.5 pb-1',
-    tlStep: 'relative flex h-7 items-center text-[0.8125rem] text-muted-foreground',
+    tlStep: 'relative flex h-7 items-center text-body text-muted-foreground',
     // A step that added or removed something is set on a tint of its own,
     // green or red, reaching back under its dot.
     tlStepChange:
@@ -139,12 +139,12 @@ export const promptVariants = tv({
     tlStepCurrent:
       'absolute -start-[14.5px] top-1/2 flex size-3 -translate-y-1/2 items-center justify-center rounded-full bg-info/20 after:size-1.5 after:rounded-full after:bg-info after:content-[""]',
     tlStepMeta: 'ms-auto shrink-0 ps-3 text-xs tabular-nums text-muted-foreground/80',
-    approval: 'basis-full flex flex-col gap-2 py-1 text-[0.8125rem] leading-snug text-muted-foreground',
+    approval: 'basis-full flex flex-col gap-2 py-1 text-body leading-snug text-muted-foreground',
     approvalActions: 'flex items-center justify-end gap-1',
     approvalDecline:
-      'inline-flex h-7 items-center rounded-full px-3 text-[0.8125rem] font-medium text-foreground outline-none transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring',
+      'inline-flex h-7 items-center rounded-full px-3 text-body font-medium text-foreground outline-none transition-colors hover:bg-foreground/[0.06] focus-visible:ring-2 focus-visible:ring-ring',
     approvalApprove:
-      'inline-flex h-7 items-center rounded-full bg-foreground px-3.5 text-[0.8125rem] font-medium text-background shadow-xs outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring',
+      'inline-flex h-7 items-center rounded-full bg-foreground px-3.5 text-body font-medium text-background shadow-xs outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring',
     taskMark: 'mt-0.5 flex size-4 shrink-0 items-center justify-center',
     // Pops in as the task finishes.
     taskDone:
@@ -157,12 +157,12 @@ export const promptVariants = tv({
       'flex flex-col gap-0.5 overflow-y-auto overscroll-contain px-2 pb-1.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]',
     command:
       'group/cmd flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-foreground transition-colors hover:bg-muted aria-selected:bg-primary/10 [&_svg]:text-muted-foreground aria-selected:[&_svg]:text-primary @max-[380px]/chat:[&_svg]:hidden',
-    commandName: 'shrink-0 font-mono text-[0.8125rem] font-semibold group-aria-selected/cmd:text-primary',
+    commandName: 'shrink-0 font-mono text-body font-semibold group-aria-selected/cmd:text-primary',
     commandDescription: 'min-w-0 flex-1 text-xs leading-snug whitespace-normal text-muted-foreground group-aria-selected/cmd:text-foreground/95',
     commandKeyHint:
       'ms-auto shrink-0 font-mono text-micro text-primary opacity-0 group-aria-selected/cmd:opacity-100 @max-[380px]/chat:hidden',
     recorder: 'flex flex-col',
-    recorderTranscript: 'min-h-[3.25rem] px-4 pb-1 pt-3.5 text-[0.9375rem] leading-6 text-foreground',
+    recorderTranscript: 'min-h-[3.25rem] px-4 pb-1 pt-3.5 text-heading leading-6 text-foreground',
     recorderListening:
       'bg-[linear-gradient(90deg,var(--muted-foreground)_35%,var(--foreground)_50%,var(--muted-foreground)_65%)] bg-[length:250%_100%] bg-clip-text text-transparent',
     recorderControls: 'flex items-center gap-1.5 p-2.5 pt-1.5',
@@ -174,7 +174,7 @@ export const promptVariants = tv({
     recorderTime: 'flex shrink-0 items-center gap-1.5 ps-1.5 text-xs font-medium tabular-nums text-muted-foreground',
     recorderDot: 'size-2 animate-pulse rounded-full bg-destructive motion-reduce:animate-none',
     recorderDone: 'size-10 p-0 [&_svg]:size-[18px]',
-    hint: 'px-3.5 pt-2 text-micro sm:px-4 sm:text-xs text-muted-foreground [&_kbd]:rounded-[0.3rem] [&_kbd]:border [&_kbd]:border-border/75 [&_kbd]:bg-muted/75 [&_kbd]:px-1 [&_kbd]:py-px [&_kbd]:font-sans [&_kbd]:text-[0.6875rem] [&_kbd]:text-foreground dark:[&_kbd]:border-white/[0.10] dark:[&_kbd]:bg-white/[0.05]',
+    hint: 'px-3.5 pt-2 text-micro sm:px-4 sm:text-xs text-muted-foreground [&_kbd]:rounded-[0.3rem] [&_kbd]:border [&_kbd]:border-border/75 [&_kbd]:bg-muted/75 [&_kbd]:px-1 [&_kbd]:py-px [&_kbd]:font-sans [&_kbd]:text-micro [&_kbd]:text-foreground dark:[&_kbd]:border-white/[0.10] dark:[&_kbd]:bg-white/[0.05]',
   },
   variants: {
     /** Where a band sits against the card. */

@@ -83,10 +83,12 @@ const tooltipVariants = tv({
   variants: {
     variant: {
       solid: {
-        popup: 'max-w-64 rounded-md bg-foreground/90 px-2 py-1 text-xs leading-4 font-medium text-background backdrop-blur-md shadow-[var(--btn-frosted-shadow)]',
-        arrow: 'before:bg-foreground/90',
-        description: 'opacity-70',
-        key: 'bg-background/15 text-background',
+        popup:
+          'max-w-64 rounded-lg bg-foreground/95 px-2.5 py-1.5 text-xs leading-4 font-medium text-background backdrop-blur-md shadow-[var(--btn-frosted-shadow)] dark:bg-black dark:text-white dark:border dark:border-white/[0.16] dark:shadow-[0_8px_24px_rgba(0,0,0,0.9)]',
+        arrow:
+          'before:bg-foreground/95 dark:before:bg-black dark:before:border-t dark:before:border-l dark:before:border-white/[0.16]',
+        description: 'opacity-85 dark:opacity-100 dark:text-white/95',
+        key: 'bg-background/15 text-background dark:bg-white/10 dark:text-white dark:border dark:border-white/20',
       },
       outline: {
         popup:

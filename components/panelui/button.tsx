@@ -47,11 +47,11 @@ export const buttonVariants = tv({
   variants: {
     variant: {
       default:
-        'border border-primary/40 bg-primary/88 text-primary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-primary hover:not-disabled:border-primary/60',
+        'border border-primary/50 bg-primary/92 text-primary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-primary hover:not-disabled:border-primary/75 dark:border-primary/65 dark:shadow-(--active-edge-glow) dark:hover:not-disabled:shadow-(--active-edge-glow)',
       secondary:
-        'border border-border/85 bg-secondary/72 text-secondary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-secondary/90 hover:not-disabled:border-border-strong dark:bg-input/32 dark:hover:not-disabled:bg-input/48',
+        'border border-border/85 bg-secondary/72 text-secondary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-secondary/90 hover:not-disabled:border-border-strong dark:bg-black dark:border-white/[0.14] dark:hover:not-disabled:border-white/[0.28] dark:hover:not-disabled:bg-white/[0.04]',
       outline:
-        'border border-border bg-card/75 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/80 hover:not-disabled:text-accent-foreground hover:not-disabled:border-border-strong dark:bg-input/30 dark:hover:not-disabled:bg-input/48',
+        'border border-border bg-card/75 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/80 hover:not-disabled:text-accent-foreground hover:not-disabled:border-border-strong dark:bg-black dark:border-white/[0.14] dark:hover:not-disabled:border-white/[0.28] dark:hover:not-disabled:bg-white/[0.04]',
       ghost:
         'text-foreground hover:not-disabled:bg-accent/70 hover:not-disabled:text-accent-foreground dark:hover:not-disabled:bg-input/35',
       destructive:

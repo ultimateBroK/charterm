@@ -444,7 +444,7 @@ function ImageViewerTrigger({
         opacity: hidden ? 0 : style?.opacity,
       }}
       className={cn(
-        'relative overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[viewer-hidden]:pointer-events-none',
+        'relative overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[viewer-hidden]:pointer-events-none',
         className,
       )}
       {...props}

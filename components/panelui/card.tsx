@@ -77,7 +77,7 @@ const cardVariants = tv({
        */
       panel: {
         footer:
-          'mt-auto rounded-b-[calc(var(--radius-xl)-1px)] border-t border-border/75 bg-muted/45 dark:bg-white/[0.03] px-4 py-3 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:py-2.5',
+          'mt-auto rounded-b-[calc(var(--radius-xl)-1px)] border-t border-border/75 bg-muted/45 dark:bg-black px-4 py-3 group-data-[size=sm]/card:px-3 group-data-[size=sm]/card:py-2.5',
       },
     },
   },

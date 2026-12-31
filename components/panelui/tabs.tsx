@@ -92,43 +92,35 @@ const tabsVariants = tv({
   variants: {
     variant: {
       segmented: {
-        list: 'w-fit gap-0.5 rounded-xl border border-border/75 bg-muted/65 p-1 dark:bg-white/[0.035]',
-        trigger: 'h-8 rounded-lg px-3',
+        list: 'w-fit gap-0.5 rounded-full border border-border/75 bg-muted/65 p-1 dark:bg-black dark:border-white/[0.12]',
+        trigger: 'h-8 rounded-full px-3 data-active:text-(--tab-active-fg) data-active:font-semibold data-active:[&_svg]:text-(--tab-active-fg)',
         indicator: [
-          'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) rounded-lg',
-          'bg-card/95 shadow-[var(--btn-frosted-shadow)] ring-1 ring-border dark:bg-white/[0.11] dark:ring-white/[0.12]',
+          'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) rounded-full',
+          'bg-(--tab-active-bg) ring-1 ring-inset ring-(--tab-active-ring)',
           `transition-[left,top,width,height] duration-250 ${EASE} motion-reduce:transition-none`,
         ],
       },
       underline: {
-        list: [
-          'gap-1 data-[orientation=horizontal]:w-full data-[orientation=horizontal]:shadow-[inset_0_-1px_0_var(--border)]',
-          'data-[orientation=vertical]:shadow-[inset_-1px_0_0_var(--border)]',
-        ],
+        list: 'w-fit gap-1 p-0.5 data-[orientation=horizontal]:max-w-full',
         trigger: [
-          'h-10 rounded-md px-3',
-          'group-data-[orientation=vertical]/tabs:h-9 group-data-[orientation=vertical]/tabs:pe-5',
-          'data-active:text-foreground data-active:font-semibold data-active:[&_svg]:text-primary',
-          // The hover fill sits inside the row, clear of the line.
-          "before:absolute before:inset-x-0.5 before:inset-y-1.5 before:-z-10 before:rounded-md before:transition-colors before:content-[''] hover:before:bg-muted/70",
+          'h-8 rounded-full px-3 hover:bg-muted/70',
+          'group-data-[orientation=vertical]/tabs:h-8 group-data-[orientation=vertical]/tabs:pe-4',
+          'data-active:text-(--tab-active-fg) data-active:font-semibold data-active:[&_svg]:text-(--tab-active-fg) data-active:hover:bg-transparent',
         ],
         indicator: [
-          'z-20 bg-primary',
-          'data-[orientation=horizontal]:bottom-0 data-[orientation=horizontal]:h-[2px] data-[orientation=horizontal]:rounded-t-full',
-          'data-[orientation=horizontal]:left-(--active-tab-left) data-[orientation=horizontal]:w-(--active-tab-width)',
-          'data-[orientation=vertical]:right-0 data-[orientation=vertical]:w-[2px] data-[orientation=vertical]:rounded-s-full',
-          'data-[orientation=vertical]:top-(--active-tab-top) data-[orientation=vertical]:h-(--active-tab-height)',
-          `transition-[left,width,top,height] duration-250 ${EASE} motion-reduce:transition-none`,
+          'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) rounded-full',
+          'bg-(--tab-active-bg) ring-1 ring-inset ring-(--tab-active-ring)',
+          `transition-[left,top,width,height] duration-250 ${EASE} motion-reduce:transition-none`,
         ],
       },
       pills: {
         list: 'w-fit gap-1 p-0.5',
         trigger:
-          'h-8 rounded-full px-3.5 hover:bg-muted data-active:text-primary-foreground data-active:hover:bg-transparent',
-        badge: 'in-data-active:bg-primary-foreground/20 in-data-active:text-primary-foreground',
+          'h-8 rounded-full px-3.5 hover:bg-muted/70 data-active:text-(--tab-active-fg) data-active:font-semibold data-active:[&_svg]:text-(--tab-active-fg) data-active:hover:bg-transparent',
+        badge: 'in-data-active:bg-foreground/15 in-data-active:text-(--tab-active-fg)',
         indicator: [
-          'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) rounded-full bg-primary',
-          `transition-[left,top,width,height] duration-300 ${EASE} motion-reduce:transition-none`,
+          'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width) rounded-full bg-(--tab-active-bg) ring-1 ring-inset ring-(--tab-active-ring)',
+          `transition-[left,top,width,height] duration-250 ${EASE} motion-reduce:transition-none`,
         ],
       },
     },
