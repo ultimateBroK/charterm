@@ -4,7 +4,15 @@
 
 The gate descriptions below include historical measurements from the 2026-12-23 baseline and subsequent updates. Each result applies only to the run that produced it. Use the [operations guide](docs/3-operations/workflows.md) to repeat the checks. Browser coverage uses simulated accounts. Live execution requires separate verification.
 
-### Latest run (2026-12-30, Linux, working tree over `da178d00`)
+### Documentation refresh (2026-12-31, Linux, working tree over `c18de698`)
+
+- `bun run test:docs` passed 21 tests. Coverage includes Markdown links, API and tool parity, schema checks, dark palette values, setup priorities, and execution thresholds.
+- `bun run build`, `bun run typecheck`, and `bun run package:check` passed. Playwright captured 13 fixture views at 1440×900 and 390×844. The 12 published PNGs passed dimension, size, and chart checks.
+- 226 focused Bun tests passed across 32 files, covering workspace packages, settings, account loading, Demo, replay, Propr actions, and native price-action parity. The AuroraGL dark theme test now checks the Obsidian surface and Emerald & Crimson candles.
+- Four Rust tests passed across the price-action contract, Demo rollover, and Propr funding checks. The Propr integration test used a local mock broker.
+- This run excluded live provider calls, Docker, cross-platform builds, and the full workspace and E2E suites.
+
+### Previous run (2026-12-30, Linux, working tree over `da178d00`)
 
 - **Docs parity (`bun run test:docs`)**: 19 pass, 0 fail (898 assertions).
 - **Workspace packages (`bun test ./packages/ scripts/workspace-packages.test.ts`)**: 166 pass, 0 fail (22 files).

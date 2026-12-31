@@ -40,6 +40,7 @@
 | **Charting (`@auroragl/*`)** | GPU-instanced WebGL2 `AuroraChart` with Canvas 2D fallback, **13 series styles** (incl. `heikin_ashi`), **19 drawing tools**, OHLC magnet snap, **Bar Replay** (`0.5x`–`5x`), `Alt+V` hide-all, and global `textScale`. |
 | **Pure-Rust Runtime** | Single Axum `0.8` + Tokio binary (`charterm_server`) serving all **50 `/api/*` endpoints**, `/healthz`, `/readyz`, `/metrics`, and the static `dist/client` SPA — **7 workspace crates** with dual SQLite WAL storage. |
 | **Gate Demo Desk** | Server-side USD CFD simulator at `/demo` and `/portfolio?mode=demo` with Market, Limit, and Stop orders, live bid/ask quoting, session-hours checks, and persistent ledger history. |
+| **Position management** | [Gate Demo](docs/1-user-guide/overview.md#adjust-a-demo-stop-for-swap) can adjust a simulated stop after rollover. [Propr](docs/1-user-guide/mt5-telegram.md#manage-a-propr-position) supports live partial closes and opt-in break-even tracking as funding changes. |
 | **Risk & Behavioral Audit** | Real-time Risk Guard, 9-point A+ scorecard, and **Shadow Audit** comparing recorded exits against counterfactual candle replays across six behavioral bias checks. |
 | **Grounded AI Copilot** | Chat workspace on `/chat` powered by **12 unified server tools** for market analysis, multi-frame plans, session clocks, position sizing, account risk, and trade memory lookup. |
 
@@ -136,8 +137,8 @@ Follow the [full Gate Demo walkthrough](docs/1-user-guide/overview.md#practice-i
 <br />
 
 <div align="center">
-  <img src="./docs/assets/theme-split.png" alt="AMOLED Obsidian dark theme vs Cool Paper light theme" width="100%" />
-  <p><sub><em>AMOLED Obsidian (dark) and Cool Paper (light) themes rendered side by side.</em></sub></p>
+  <img src="./docs/assets/theme-split.png" alt="Terminal in AMOLED Obsidian and Bone Paper" width="100%" />
+  <p><sub>Choose a light or dark surface and one of four <a href="./docs/1-user-guide/overview.md#choose-a-color-palette">color palettes</a>.</sub></p>
   <br />
   <img src="./docs/assets/mobile-showcase.png" alt="Mobile responsive layouts for Terminal, Macro, Portfolio, and Shadow Audit" width="100%" />
   <p><sub><em>Mobile layouts at <code>390×844 @2x</code> across Terminal, Macro, Portfolio, and Shadow Audit.</em></sub></p>
@@ -184,6 +185,10 @@ bun run test:e2e         # Playwright E2E suite (requires Chromium installed onc
 ```
 
 See [Operations](docs/3-operations/workflows.md) for targeted checks, SQLite backups, and troubleshooting. [GATES.md](GATES.md) tracks dated verification runs, environments, and known limits.
+
+## License
+
+Copyright © 2026 Hieu Nguyen. All rights reserved. See the [proprietary license](LICENSE) for terms covering the software, documentation, and assets.
 
 ---
 
