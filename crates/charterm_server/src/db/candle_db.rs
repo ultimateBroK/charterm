@@ -108,6 +108,7 @@ pub fn normalize_candle_source(source: &str) -> &'static str {
 
 pub struct CandleDb {
     conn: Mutex<Connection>,
+    read_conn: Option<Mutex<Connection>>,
 }
 
 /// Propr/Hyperliquid candles sit on the plain UTC grid for every instrument (TradFi perps included),
@@ -157,7 +158,7 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
          PRAGMA synchronous = NORMAL;
          PRAGMA busy_timeout = 5000;
          PRAGMA page_size = 4096;
-         PRAGMA cache_size = -8000;
+         PRAGMA cache_size = -32000;
          PRAGMA journal_size_limit = 33554432;
          CREATE TABLE IF NOT EXISTS historical_candles (
             symbol TEXT NOT NULL,
@@ -247,6 +248,7 @@ fn init_candle_schema(conn: Connection, sanitize: bool) -> Result<CandleDb, Stri
 
     Ok(CandleDb {
         conn: Mutex::new(conn),
+        read_conn: None,
     })
 }
 
@@ -358,7 +360,30 @@ impl CandleDb {
     pub fn open_path(target: &Path) -> Result<Self, String> {
         let conn = Connection::open(target)
             .map_err(|e| format!("Open {} failed: {}", target.display(), e))?;
-        init_candle_schema(conn, true)
+        let mut db = init_candle_schema(conn, true)?;
+        let read_flags =
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        if let Ok(rc) = Connection::open_with_flags(target, read_flags) {
+            if rc
+                .execute_batch(
+                    "PRAGMA busy_timeout = 5000;
+                     PRAGMA cache_size = -32000;
+                     PRAGMA query_only = ON;",
+                )
+                .is_ok()
+            {
+                db.read_conn = Some(Mutex::new(rc));
+            }
+        }
+        Ok(db)
+    }
+
+    fn read_lock(&self) -> parking_lot::MutexGuard<'_, Connection> {
+        if let Some(ref rc) = self.read_conn {
+            rc.lock()
+        } else {
+            self.conn.lock()
+        }
     }
 
     pub fn open_in_memory() -> Result<Self, String> {
@@ -607,7 +632,7 @@ impl CandleDb {
             )
         };
 
-        let conn = self.conn.lock();
+        let conn = self.read_lock();
         let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
         let bars = stmt
             .query_map(rusqlite::params_from_iter(params_vec), |r| {
@@ -744,7 +769,7 @@ impl CandleDb {
             )
         };
 
-        let conn = self.conn.lock();
+        let conn = self.read_lock();
         let mut stmt = conn.prepare_cached(&sql).map_err(|e| e.to_string())?;
         let rows = stmt
             .query_map(rusqlite::params_from_iter(params_vec), |r| {
@@ -798,7 +823,7 @@ impl CandleDb {
         let sym = symbol.trim().to_uppercase();
         let canon_tf = normalize_timeframe(timeframe);
         let max_ts = now_ms + 60_000;
-        let conn = self.conn.lock();
+        let conn = self.read_lock();
         let mut stmt = conn
             .prepare_cached(
                 "SELECT MIN(timestamp), MAX(timestamp), COUNT(*)
@@ -823,7 +848,7 @@ impl CandleDb {
     }
 
     pub fn get_database_stats(&self) -> Result<(usize, Vec<CandleSeriesStat>), String> {
-        let conn = self.conn.lock();
+        let conn = self.read_lock();
         let total: i64 = conn
             .query_row("SELECT COUNT(*) FROM historical_candles", [], |r| r.get(0))
             .map_err(|e| e.to_string())?;

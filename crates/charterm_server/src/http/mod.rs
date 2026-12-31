@@ -1,3 +1,4 @@
+pub mod compression;
 pub mod guard;
 pub mod health;
 pub mod logging;

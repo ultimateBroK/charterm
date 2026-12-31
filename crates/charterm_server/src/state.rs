@@ -20,8 +20,16 @@ use std::time::Instant;
 const MAX_GZIP_CACHE_ITEMS: usize = 64;
 
 pub struct GzipCacheEntry {
-    pub body: Vec<u8>,
+    pub body: axum::body::Bytes,
     pub content_type: &'static str,
+}
+
+pub struct ShellCacheEntry {
+    pub path: PathBuf,
+    pub len: u64,
+    pub modified: Option<std::time::SystemTime>,
+    pub raw: axum::body::Bytes,
+    pub gzip: Option<axum::body::Bytes>,
 }
 
 pub struct GzipLruCache {
@@ -77,6 +85,7 @@ pub struct AppState {
     pub client_dir: PathBuf,
     pub public_dir: PathBuf,
     pub gzip_cache: Mutex<GzipLruCache>,
+    pub shell_cache: Mutex<Option<ShellCacheEntry>>,
     pub http: reqwest::Client,
     pub mt5_worker: Arc<Mt5BackgroundWorker>,
     pub feed_hub: Arc<MarketFeedHub>,
@@ -157,6 +166,7 @@ impl AppState {
             client_dir,
             public_dir,
             gzip_cache: Mutex::new(GzipLruCache::new()),
+            shell_cache: Mutex::new(None),
             http,
             mt5_worker,
             feed_hub,

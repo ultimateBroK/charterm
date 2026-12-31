@@ -46,9 +46,19 @@ fn mime_for_path(path: &Path) -> &'static str {
         Some("json") => "application/json; charset=utf-8",
         Some("svg") => "image/svg+xml",
         Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("gif") => "image/gif",
+        Some("avif") => "image/avif",
         Some("ico") => "image/x-icon",
         Some("woff2") => "font/woff2",
         Some("woff") => "font/woff",
+        Some("ttf") => "font/ttf",
+        Some("otf") => "font/otf",
+        Some("mp3") => "audio/mpeg",
+        Some("wav") => "audio/wav",
+        Some("ogg") => "audio/ogg",
+        Some("wasm") => "application/wasm",
         Some("txt") | Some("xml") => "text/plain; charset=utf-8",
         Some("map") => "application/json",
         _ => "application/octet-stream",
@@ -105,12 +115,15 @@ pub async fn serve_asset_handler(
         return (StatusCode::NOT_FOUND, "Not Found").into_response();
     };
     let mime = mime_for_path(&file_path);
-    if want_gzip && bytes.len() >= MIN_COMPRESS_BYTES {
-        if let Ok(gz) = crate::state::gzip_bytes(&bytes) {
+    let raw_bytes = axum::body::Bytes::from(bytes);
+    if want_gzip && raw_bytes.len() >= MIN_COMPRESS_BYTES {
+        let raw_for_gz = raw_bytes.clone();
+        if let Ok(Ok(gz)) = tokio::task::spawn_blocking(move || crate::state::gzip_bytes(&raw_for_gz)).await {
+            let gz_bytes = axum::body::Bytes::from(gz);
             let cached = state.gzip_cache.lock().put(
                 pathname.to_string(),
                 crate::state::GzipCacheEntry {
-                    body: gz,
+                    body: gz_bytes,
                     content_type: mime,
                 },
             );
@@ -127,7 +140,7 @@ pub async fn serve_asset_handler(
         }
     }
 
-    let mut res = Response::new(Body::from(bytes));
+    let mut res = Response::new(Body::from(raw_bytes));
     let h = res.headers_mut();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
     h.insert(
@@ -196,19 +209,71 @@ pub async fn serve_public_or_spa_handler(
     } else {
         state.client_dir.join("index.html")
     };
-    match tokio::fs::read(&fallback_path).await {
-        Ok(html) => {
-            let mut res = Response::new(Body::from(html));
-            res.headers_mut().insert(
+    let Ok(meta) = tokio::fs::metadata(&fallback_path).await else {
+        return (StatusCode::NOT_FOUND, "SPA shell not built (run bun run build)").into_response();
+    };
+    let len = meta.len();
+    let modified = meta.modified().ok();
+    let want_gzip = accepts_gzip(req.headers());
+
+    let cached_pair = {
+        let guard = state.shell_cache.lock();
+        guard
+            .as_ref()
+            .filter(|e| e.path == fallback_path && e.len == len && e.modified == modified)
+            .map(|e| (e.raw.clone(), e.gzip.clone()))
+    };
+
+    let (raw_bytes, gz_bytes) = if let Some(pair) = cached_pair {
+        pair
+    } else {
+        let Ok(html) = tokio::fs::read(&fallback_path).await else {
+            return (StatusCode::NOT_FOUND, "SPA shell not built (run bun run build)").into_response();
+        };
+        let raw_bytes = axum::body::Bytes::from(html);
+        let gz_bytes = if raw_bytes.len() >= MIN_COMPRESS_BYTES {
+            let raw_for_gz = raw_bytes.clone();
+            tokio::task::spawn_blocking(move || crate::state::gzip_bytes(&raw_for_gz))
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .map(axum::body::Bytes::from)
+        } else {
+            None
+        };
+        *state.shell_cache.lock() = Some(crate::state::ShellCacheEntry {
+            path: fallback_path,
+            len,
+            modified,
+            raw: raw_bytes.clone(),
+            gzip: gz_bytes.clone(),
+        });
+        (raw_bytes, gz_bytes)
+    };
+
+    if want_gzip {
+        if let Some(gz) = gz_bytes {
+            let mut res = Response::new(Body::from(gz));
+            let h = res.headers_mut();
+            h.insert(
                 header::CONTENT_TYPE,
                 HeaderValue::from_static("text/html; charset=utf-8"),
             );
-            res.headers_mut()
-                .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
-            res
+            h.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+            h.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+            h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+            return res;
         }
-        Err(_) => (StatusCode::NOT_FOUND, "SPA shell not built (run bun run build)").into_response(),
     }
+
+    let mut res = Response::new(Body::from(raw_bytes));
+    res.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/html; charset=utf-8"),
+    );
+    res.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    res
 }
 
 #[cfg(test)]
@@ -222,7 +287,9 @@ mod tests {
     use tokio::net::TcpListener;
 
     async fn spawn_test_app() -> (String, PathBuf) {
-        let root = std::env::temp_dir().join(format!("charterm_static_test_{}", std::process::id()));
+        static NEXT_ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!("charterm_static_test_{}_{}", std::process::id(), id));
         let _ = fs::remove_dir_all(&root);
         let client_dir = root.join("dist/client");
         let public_dir = root.join("public");
@@ -339,6 +406,41 @@ mod tests {
             .unwrap();
         assert_eq!(spa.status(), StatusCode::OK);
         assert!(spa.text().await.unwrap().contains("SPA"));
+
+        assert_eq!(mime_for_path(Path::new("cover.jpg")), "image/jpeg");
+        assert_eq!(mime_for_path(Path::new("cover.JPEG")), "image/jpeg");
+        assert_eq!(mime_for_path(Path::new("chart.webp")), "image/webp");
+        assert_eq!(mime_for_path(Path::new("alert.mp3")), "audio/mpeg");
+        assert_eq!(mime_for_path(Path::new("font.ttf")), "font/ttf");
+        assert_eq!(mime_for_path(Path::new("engine.wasm")), "application/wasm");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn test_shell_cache_serves_gzip_and_invalidates_on_change() {
+        let (base, root) = spawn_test_app().await;
+        let big_html = format!("<!doctype html><html><body>{}</body></html>", "charterm ".repeat(200));
+        let shell_path = root.join("dist/client/_shell.html");
+        fs::write(&shell_path, &big_html).unwrap();
+
+        let client = reqwest::Client::builder().no_proxy().no_gzip().build().unwrap();
+        let res = client
+            .get(format!("{}/portfolio", base))
+            .header("Accept-Encoding", "gzip")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        assert_eq!(res.headers().get("content-encoding").unwrap(), "gzip");
+        let gz_len = res.bytes().await.unwrap().len();
+        assert!(gz_len < big_html.len() / 2);
+
+        let updated = format!("<!doctype html><html><body>UPDATED-{}</body></html>", "v2 ".repeat(220));
+        fs::write(&shell_path, &updated).unwrap();
+        let plain = client.get(format!("{}/portfolio", base)).send().await.unwrap();
+        assert_eq!(plain.status(), StatusCode::OK);
+        assert!(plain.text().await.unwrap().contains("UPDATED-"));
 
         let _ = fs::remove_dir_all(&root);
     }
