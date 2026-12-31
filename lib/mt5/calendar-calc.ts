@@ -286,9 +286,14 @@ export function calculateCalendarMonth(
  * Best/Worst Month, Best/Worst Week, Win/Loss Streaks, Profitable Days %, Avg Trades/Day.
  */
 export function calculateCalendarGlobalStats(
-  history: Mt5HistoryTrade[]
+  history: Mt5HistoryTrade[],
+  options?: {
+    timeZoneOffsetHours?: number;
+    serverOffsetHours?: number;
+  }
 ): AggregateCalendarStats {
   const trades = history || [];
+  const tzOffsetHours = options?.timeZoneOffsetHours ?? 0;
 
   if (trades.length === 0) {
     return {
@@ -313,13 +318,17 @@ export function calculateCalendarGlobalStats(
   const tradesByWeek: Record<string, { pnl: number; count: number; wins: number; dateLabel: string }> = {};
 
   for (const t of trades) {
-    const d = parseTradeDate(t.closeTime || t.openTime);
-    if (!d) continue;
+    const rawDate = parseTradeDate(t.closeTime || t.openTime, options?.serverOffsetHours);
+    if (!rawDate) continue;
+    const d =
+      tzOffsetHours !== 0
+        ? new Date(rawDate.getTime() + tzOffsetHours * 3600 * 1000)
+        : rawDate;
 
     const pnl = getTradePnl(t);
     const isWin = pnl > 0.01;
 
-    // Date
+    // Date (already shifted to tzOffsetHours)
     const dateKey = toDateKey(d);
     if (!tradesByDate[dateKey]) {
       tradesByDate[dateKey] = { pnl: 0, count: 0, wins: 0 };

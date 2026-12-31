@@ -35,17 +35,31 @@ import {
   normalizeColorPalette,
   type ColorPaletteId,
 } from "@/lib/desk/color-palette";
+import {
+  DEFAULT_DISPLAY_TIMEZONE,
+  DISPLAY_TIMEZONES,
+  DISPLAY_TIMEZONE_IDS,
+  isDisplayTimezoneId,
+  normalizeDisplayTimezone,
+  type DisplayTimezoneId,
+} from "@/lib/time/timezone-pref";
 
 export {
   COLOR_PALETTES,
   COLOR_PALETTE_IDS,
   DEFAULT_COLOR_PALETTE,
+  DEFAULT_DISPLAY_TIMEZONE,
+  DISPLAY_TIMEZONES,
+  DISPLAY_TIMEZONE_IDS,
   UI_TEXT_SCALE_CONFIG,
   applyColorPaletteToDom,
   isColorPaletteId,
+  isDisplayTimezoneId,
   normalizeColorPalette,
+  normalizeDisplayTimezone,
   normalizeUiTextScale,
   type ColorPaletteId,
+  type DisplayTimezoneId,
   type UiTextScale,
 };
 
@@ -311,6 +325,8 @@ export type LabSettings = {
   textScale?: UiTextScale;
   /** Global color template (Emerald & Crimson default, Emerald & Amber) */
   colorPalette?: ColorPaletteId;
+  /** Global display & day-grouping timezone across charts, journals, and calendars */
+  displayTimezone?: DisplayTimezoneId;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
   /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
@@ -327,6 +343,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   trackingAccount: { ...DEFAULT_TRACKING_ACCOUNT },
   textScale: "standard",
   colorPalette: DEFAULT_COLOR_PALETTE,
+  displayTimezone: DEFAULT_DISPLAY_TIMEZONE,
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
@@ -343,6 +360,7 @@ export function loadLabSettings(): LabSettings {
   let textScale: UiTextScale = DEFAULT_LAB_SETTINGS.textScale ?? "standard";
   let hasStoredTextScale = false;
   let colorPalette: ColorPaletteId = DEFAULT_COLOR_PALETTE;
+  let displayTimezone: DisplayTimezoneId = DEFAULT_DISPLAY_TIMEZONE;
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
   let tradingSounds: TradingSoundSettings = { ...DEFAULT_TRADING_SOUND_SETTINGS };
@@ -364,6 +382,9 @@ export function loadLabSettings(): LabSettings {
       }
       if (isColorPaletteId(parsed.colorPalette)) {
         colorPalette = parsed.colorPalette;
+      }
+      if (isDisplayTimezoneId(parsed.displayTimezone)) {
+        displayTimezone = parsed.displayTimezone;
       }
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
@@ -409,6 +430,7 @@ export function loadLabSettings(): LabSettings {
     trackingAccount,
     textScale,
     colorPalette,
+    displayTimezone,
     provider,
     modelId,
     apiKeys,

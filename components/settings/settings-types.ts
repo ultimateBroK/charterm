@@ -64,6 +64,16 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     keywords: ["clock", "time", "utc", "dong ho", "gio", "session", "phien"],
   },
   {
+    id: "display-timezone",
+    deck: "desk",
+    sectionId: "desk-timezone",
+    titleVi: "Múi giờ tính toán & hiển thị (UTC+7 / UTC)",
+    titleEn: "Display & Calculation Timezone (UTC+7 / UTC)",
+    hintVi: "Đồng bộ ngày và giờ cho Trade Journal, Calendar, Shadow và Biểu đồ",
+    hintEn: "Sync date boundaries & timestamps across Journal, Calendar, Shadow & Charts",
+    keywords: ["timezone", "utc", "utc+7", "mui gio", "gio viet nam", "calendar", "journal", "reset", "daily"],
+  },
+  {
     id: "data-source",
     deck: "desk",
     sectionId: "desk-datasource",

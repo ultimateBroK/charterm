@@ -173,8 +173,11 @@ test("save then load round-trips the settings", () => {
     trackingAccount: DEFAULT_TRACKING_ACCOUNT,
     textScale: DEFAULT_LAB_SETTINGS.textScale,
     colorPalette: DEFAULT_LAB_SETTINGS.colorPalette,
+    displayTimezone: DEFAULT_LAB_SETTINGS.displayTimezone,
     tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
   });
+  saveLabSettings({ ...settings, displayTimezone: "utc" });
+  assert.equal(loadLabSettings().displayTimezone, "utc");
 });
 
 test("saveLabSettings and loadLabSettings round-trip textScale and migrate legacy chart textScale", () => {

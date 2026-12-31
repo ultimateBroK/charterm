@@ -34,12 +34,16 @@ import {
   COLOR_PALETTES,
   COLOR_PALETTE_IDS,
   DEFAULT_TRACKING_ACCOUNT,
+  DISPLAY_TIMEZONES,
+  DISPLAY_TIMEZONE_IDS,
   UI_TEXT_SCALE_CONFIG,
   normalizeColorPalette,
+  normalizeDisplayTimezone,
   normalizeUiTextScale,
   persistDataSourceToServer,
   sanitizeTrackingAccountPreference,
   type ColorPaletteId,
+  type DisplayTimezoneId,
   type LabSettings,
   type TrackingAccountPreference,
   type UiTextScale,
@@ -770,9 +774,60 @@ export function DeskDisplayDeck({
         </section>
 
         <section
+          data-setting-section="desk-timezone"
+          className={cn(
+            "space-y-3",
+            SETTINGS_SECTION,
+            highlightedSection === "desk-timezone" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
+          )}
+        >
+          <div>
+            <h3 className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+              {isVi ? "Múi giờ tính toán & hiển thị" : "Calculation & display timezone"}
+            </h3>
+            <p className="mt-0.5 text-micro text-muted-foreground">
+              {isVi
+                ? "Đồng bộ Trade Journal, Calendar, Shadow và Biểu đồ."
+                : "Syncs Trade Journal, Calendar, Shadow, and Charts."}
+            </p>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={isVi ? "Chọn múi giờ hiển thị" : "Select display timezone"}
+            className="grid grid-cols-2 gap-2"
+          >
+            {DISPLAY_TIMEZONE_IDS.map((tzId: DisplayTimezoneId) => {
+              const meta = DISPLAY_TIMEZONES[tzId];
+              const active = normalizeDisplayTimezone(settings.displayTimezone) === tzId;
+              return (
+                <button
+                  key={tzId}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => onChange({ ...settings, displayTimezone: tzId })}
+                  className={cn(
+                    "flex min-h-[44px] sm:min-h-[40px] items-center justify-between gap-2 px-3 py-2 text-left cursor-pointer touch-manipulation outline-none",
+                    SETTINGS_OPTION,
+                  )}
+                >
+                  <div className="min-w-0">
+                    <span className="block text-xs font-semibold font-mono">{meta.label}</span>
+                    <span className="block text-micro text-muted-foreground truncate">
+                      {isVi ? meta.descVi : meta.descEn}
+                    </span>
+                  </div>
+                  {active && <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
           data-setting-section="desk-clock"
           className={cn(
-            "flex flex-col gap-3",
+            "@xl:col-span-2 flex flex-col gap-3",
             SETTINGS_SECTION,
             highlightedSection === "desk-clock" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
           )}
