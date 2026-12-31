@@ -44,8 +44,28 @@ pub struct DeskSessionResponse {
     pub fetched_at: String,
 }
 
+fn is_global_holiday_date(month: u32, day: u32) -> bool {
+    matches!((month, day), (12, 25) | (1, 1))
+}
+
+/// Evaluates full-day global holidays on the NY trading date (session rolls at 17:00 NY),
+/// so e.g. 2026-12-31 18:00 NY (23:00 UTC) belongs to the 2027-01-01 New Year's holiday.
+fn is_global_holiday_for_trading_day(sym: &str, dt: DateTime<Utc>) -> bool {
+    let upper = sym.trim().to_uppercase();
+    if upper.starts_with("GER40") || upper.starts_with("GER") || upper.starts_with("UK100") {
+        return is_global_holiday_date(dt.month(), dt.day());
+    }
+    let ny = dt - Duration::hours(if is_us_edt(dt) { 4 } else { 5 });
+    let trading_date = if ny.hour() * 60 + ny.minute() >= 1020 {
+        ny.date_naive() + Duration::days(1)
+    } else {
+        ny.date_naive()
+    };
+    is_global_holiday_date(trading_date.month(), trading_date.day())
+}
+
 fn is_global_holiday(dt: DateTime<Utc>) -> bool {
-    matches!((dt.month(), dt.day()), (12, 25) | (1, 1))
+    is_global_holiday_date(dt.month(), dt.day())
 }
 
 fn window_active(minute: u32, start: u32, end: u32) -> bool {
@@ -65,8 +85,24 @@ fn find_next_open(sym: &str, from_ms: i64) -> Option<DateTime<Utc>> {
     let mut probe = from_ms + 60_000;
     for _ in 0..(96 * 24) {
         if let Some(dt) = DateTime::from_timestamp_millis(probe) {
-            if !is_symbol_hard_closed(sym, probe) && !is_global_holiday(dt) {
-                return Some(dt);
+            if !is_symbol_hard_closed(sym, probe) && !is_global_holiday_for_trading_day(sym, dt) {
+                let mut exact = probe;
+                for _ in 0..4 {
+                    let candidate = exact - 60_000;
+                    if candidate <= from_ms {
+                        break;
+                    }
+                    let Some(cand_dt) = DateTime::from_timestamp_millis(candidate) else {
+                        break;
+                    };
+                    if is_symbol_hard_closed(sym, candidate)
+                        || is_global_holiday_for_trading_day(sym, cand_dt)
+                    {
+                        break;
+                    }
+                    exact = candidate;
+                }
+                return DateTime::from_timestamp_millis(exact);
             }
         }
         probe += 300_000;
@@ -76,9 +112,15 @@ fn find_next_open(sym: &str, from_ms: i64) -> Option<DateTime<Utc>> {
 
 fn format_countdown(diff_ms: i64) -> (String, String) {
     let total_mins = (diff_ms.max(0) + 59_999) / 60_000;
-    let hours = total_mins / 60;
+    let days = total_mins / 1440;
+    let hours = (total_mins % 1440) / 60;
     let mins = total_mins % 60;
-    if hours > 0 {
+    if days > 0 {
+        (
+            format!("{days} ngày {hours}g {mins}p"),
+            format!("{days}d {hours}h {mins}m"),
+        )
+    } else if hours > 0 {
         (format!("{hours}g {mins}p"), format!("{hours}h {mins}m"))
     } else {
         (format!("{mins} phút"), format!("{mins} min"))
@@ -111,7 +153,12 @@ pub fn build_desk_session(symbol: Option<&str>, now: DateTime<Utc>) -> DeskSessi
     ];
 
     let md = (now.month(), now.day());
-    let holiday_notice = if is_global_holiday(now) {
+    let crypto = is_crypto_symbol(check_sym);
+    let hard_closed = !crypto && is_symbol_hard_closed(check_sym, now_ms);
+    let is_holiday_closed = !crypto && is_global_holiday_for_trading_day(check_sym, now);
+    let is_closed = hard_closed || is_holiday_closed;
+
+    let holiday_notice = if is_holiday_closed || (!crypto && is_global_holiday(now)) {
         Some((
             "Nghỉ lễ toàn cầu — thị trường đóng cửa",
             "Global Market Holiday — closed",
@@ -124,11 +171,6 @@ pub fn build_desk_session(symbol: Option<&str>, now: DateTime<Utc>) -> DeskSessi
     } else {
         None
     };
-
-    let crypto = is_crypto_symbol(check_sym);
-    let hard_closed = !crypto && is_symbol_hard_closed(check_sym, now_ms);
-    let is_holiday_closed = !crypto && is_global_holiday(now);
-    let is_closed = hard_closed || is_holiday_closed;
 
     let (market_status, closed_reason, closed_reason_en) = if is_holiday_closed {
         (

@@ -76,6 +76,7 @@ pub(crate) fn quote(symbol: &str, ticker: &Value) -> Option<Value> {
         "source":"gate", "symbol":symbol, "bid":bid, "ask":ask,
         "at":time("last_update_ts").map_or(timestamp, |at| at.min(timestamp)),
         "open":data["status"] == "open", "closesAt":time("close_time"),
+        "reopens":time("next_open_time"),
         "mode":data["trade_mode"], "change":parse_json_f64(&data["price_change"])
     }))
 }
@@ -86,11 +87,13 @@ mod tests {
     #[test]
     fn gate_requires_two_sides_and_preserves_tick_age() {
         let mut ticker = json!({"timestamp":1798397641632_i64,"data":{
-            "bid_price":"3636.69","ask_price":"3636.78","status":"closed","last_update_ts":0
+            "bid_price":"3636.69","ask_price":"3636.78","status":"closed","last_update_ts":0,
+            "next_open_time":1799017260
         }});
         let q = quote("XAUUSD", &ticker).unwrap();
         assert_eq!(q["open"], false);
         assert_eq!(q["at"], ticker["timestamp"]);
+        assert_eq!(q["reopens"], 1799017260000_i64);
         ticker["data"]["last_update_ts"] = json!(1798397600);
         assert_eq!(quote("XAUUSD", &ticker).unwrap()["at"], 1798397600000_i64);
         for bad in [json!("3600"), Value::Null, json!("NaN")] {

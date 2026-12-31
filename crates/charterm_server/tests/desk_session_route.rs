@@ -29,6 +29,15 @@ fn weekend_and_holiday_reopen_respects_holidays_and_suppresses_windows() {
         "reopen must skip Dec 25 holiday, got {reopen_vn}"
     );
 
+    // Dec 31, 2026 22:52 UTC = 17:52 EST = Jan 1, 2027 05:52 VN -> New Year's trading day holiday
+    let nye_rollover = Utc.with_ymd_and_hms(2026, 12, 31, 22, 52, 44).unwrap();
+    let nye_xau = build_desk_session(Some("XAUUSD"), nye_rollover);
+    assert!(nye_xau.is_closed);
+    assert_eq!(nye_xau.market_status, "holiday_closed");
+    assert_eq!(nye_xau.reopen_time_vn.as_deref(), Some("06:00 04/01 (UTC+7)"));
+    assert!(nye_xau.reopen_countdown_vi.as_deref().unwrap_or("").contains("3 ngày"));
+    assert!(nye_xau.reopen_countdown_en.as_deref().unwrap_or("").contains("3d "));
+
     // Open London window (Tuesday 07:30 UTC in Dec -> EST) matches definitions.ts IDs & hours
     let tuesday = Utc.with_ymd_and_hms(2026, 12, 15, 7, 30, 0).unwrap();
     let open_sess = build_desk_session(Some("EURUSD"), tuesday);
