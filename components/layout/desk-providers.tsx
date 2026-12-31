@@ -16,8 +16,10 @@ import { I18nProvider, isLocale, persistLocale, type Locale } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
   UI_TEXT_SCALE_CONFIG,
+  applyColorPaletteToDom,
   fetchServerDataSource,
   loadLabSettings,
+  normalizeColorPalette,
   normalizeUiTextScale,
   saveLabSettings,
   type LabSettings,
@@ -133,6 +135,10 @@ export function DeskProviders({
     const rootPx = UI_TEXT_SCALE_CONFIG[scaleKey].rootFontPx;
     document.documentElement.style.fontSize = `${rootPx}px`;
   }, [settings.textScale]);
+
+  useEffect(() => {
+    applyColorPaletteToDom(normalizeColorPalette(settings.colorPalette));
+  }, [settings.colorPalette]);
 
 
   const onSettingsChange = useCallback((next: LabSettings) => {

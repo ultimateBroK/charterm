@@ -389,18 +389,18 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): SegmentOverl
     const htfLineStyle = htfParam?.lineStyle ?? "dashed";
 
     const htfItems: Array<{ key: string; name: string; val: number | undefined; color: string }> = [
-      ...(skipPdh || !allowPd ? [] : [{ key: "pdh", name: "PDH", val: pdh, color: isDark ? "#D99B38" : "#D97706" }]),
-      ...(skipPdl || !allowPd ? [] : [{ key: "pdl", name: "PDL", val: pdl, color: isDark ? "#D99B38" : "#D97706" }]),
+      ...(skipPdh || !allowPd ? [] : [{ key: "pdh", name: "PDH", val: pdh, color: isDark ? "#f5c15d" : "#D97706" }]),
+      ...(skipPdl || !allowPd ? [] : [{ key: "pdl", name: "PDL", val: pdl, color: isDark ? "#f5c15d" : "#D97706" }]),
       ...(allow2d
         ? [
-            { key: "d2High", name: "2D High", val: d2High, color: isDark ? "#A78BFA" : "#9333EA" },
-            { key: "d2Low", name: "2D Low", val: d2Low, color: isDark ? "#A78BFA" : "#9333EA" },
+            { key: "d2High", name: "2D High", val: d2High, color: isDark ? "#b794ff" : "#9333EA" },
+            { key: "d2Low", name: "2D Low", val: d2Low, color: isDark ? "#b794ff" : "#9333EA" },
           ]
         : []),
       ...(allowPw
         ? [
-            { key: "pwh", name: "PWH", val: pwh, color: isDark ? "#60A5FA" : "#2563EB" },
-            { key: "pwl", name: "PWL", val: pwl, color: isDark ? "#60A5FA" : "#2563EB" },
+            { key: "pwh", name: "PWH", val: pwh, color: isDark ? "#00e5ff" : "#2563EB" },
+            { key: "pwl", name: "PWL", val: pwl, color: isDark ? "#00e5ff" : "#2563EB" },
           ]
         : []),
     ];

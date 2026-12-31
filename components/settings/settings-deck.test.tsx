@@ -90,8 +90,11 @@ describe("Charterm Settings Command Deck", () => {
     expect(html).toContain("Propr API");
     expect(html).toMatch(/<button[^>]+aria-expanded="false"[^>]*>[^]*?Propr API/);
     expect(html).not.toContain('type="password"');
-    expect(html).toContain("AMOLED Obsidian");
-    expect(html).toContain("Bone Paper Light");
+    expect(html).toContain("Emerald &amp; Crimson");
+    expect(html).toContain("Emerald &amp; Amber");
+    expect(html).toContain("Emerald &amp; Gold");
+    expect(html).toContain("Deep Emerald &amp; Red");
+    expect(html).toContain("Default");
     expect(html).toContain('data-setting-section="desk-text-scale"');
     expect(html).toContain("Text size");
     expect(html).toContain("Compact");

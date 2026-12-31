@@ -220,6 +220,11 @@
 
   --glow-primary: oklch(0.46 0.12 165 / 0.08);
   --glow-secondary: oklch(0.48 0.11 250 / 0.05);
+  --active-edge-glow: none;
+  /* Unified active tab indicator tokens (neutral elevated pill) */
+  --tab-active-bg: var(--card);
+  --tab-active-ring: var(--border-strong);
+  --tab-active-fg: var(--foreground);
 
   --success: oklch(0.460 0.120 168.0);
   --success-foreground: oklch(0.985 0.003 240);
@@ -242,82 +247,85 @@
 }
 
 .dark {
-  /* AMOLED flat: canvas is off. Cards sit one hair above black with zero color cast. */
+  /* True AMOLED pure black: zero dark gray panels, sharp white text, electric cyan & neon green accents. */
   --background: oklch(0 0 0);
-  --foreground: oklch(0.96 0 0);
+  --foreground: oklch(0.985 0 0);
 
   /* Arc interaction tokens — grounded shadow tuned for 0-nits black */
-  --shadow-resting:
-    0 1px 2px oklch(0 0 0 / 0.45),
-    0 4px 14px -2px oklch(0 0 0 / 0.30);
+  --shadow-resting: none;
   --btn-frosted-shadow: none;
   --window-frosted-shadow:
-    0 24px 64px -14px oklch(0 0 0 / 0.82),
-    0 10px 24px -6px oklch(0 0 0 / 0.56);
+    0 24px 64px -14px oklch(0 0 0 / 0.90),
+    0 10px 24px -6px oklch(0 0 0 / 0.72);
   --popover-frosted-shadow:
-    0 18px 44px -10px oklch(0 0 0 / 0.75),
-    0 6px 16px -4px oklch(0 0 0 / 0.52);
+    0 18px 44px -10px oklch(0 0 0 / 0.88),
+    0 6px 16px -4px oklch(0 0 0 / 0.68);
   --hud-glass-shadow:
-    0 12px 28px -8px oklch(0 0 0 / 0.55);
+    0 12px 28px -8px oklch(0 0 0 / 0.72);
   --hud-glass-sheen: none;
   --hud-tile-sheen: none;
 
-  --card: oklch(0.175 0 0);
-  --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.22 0 0);
-  --popover-foreground: oklch(0.96 0 0);
-  /* Primary Accent: Calmed Emerald (Option A — distinct from vivid trading bull green) */
-  --primary: oklch(0.72 0.12 162);
-  --primary-foreground: oklch(0.11 0.02 162);
-  --secondary: oklch(0.205 0 0);
-  --secondary-foreground: oklch(0.93 0 0);
-  --muted: oklch(0.145 0 0);
-  --muted-foreground: oklch(0.74 0 0);
-  --accent: oklch(0.205 0 0);
-  --accent-foreground: oklch(0.96 0 0);
-  --destructive: oklch(0.68 0.205 24);
-  --destructive-foreground: oklch(0.98 0.005 24);
-  --border-subtle: oklch(1 0 0 / 0.07);
-  --border: oklch(1 0 0 / 0.11);
-  --border-strong: oklch(1 0 0 / 0.17);
-  --input: oklch(1 0 0 / 0.13);
-  --ring: oklch(0.72 0.12 162 / 0.75);
+  --card: oklch(0 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.03 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  /* Primary Accent: Rich Emerald Green (#10b981) — OLED optimized default */
+  --primary: oklch(0.696 0.155 163);
+  --primary-foreground: oklch(0.07 0.02 163);
+  --secondary: oklch(0.025 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0 0 0);
+  --muted-foreground: oklch(0.75 0 0);
+  --accent: oklch(0.09 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.645 0.215 16);
+  --destructive-foreground: oklch(0.985 0.005 16);
+  --border-subtle: oklch(1 0 0 / 0.08);
+  --border: oklch(1 0 0 / 0.13);
+  --border-strong: oklch(1 0 0 / 0.22);
+  --input: oklch(1 0 0 / 0.15);
+  --ring: oklch(0.696 0.155 163 / 0.55);
 
-  /* Semantic Trading Market Indicators */
-  --bull: oklch(0.75 0.155 158);
-  --bull-foreground: oklch(0.12 0.02 158);
-  --bear: oklch(0.68 0.205 24);
-  --bear-foreground: oklch(0.12 0.02 24);
-  --warn: oklch(0.78 0.145 74);
-  --info: oklch(0.74 0.125 235);
+  /* Semantic Trading Market Indicators: Rich Emerald (#10b981), Crimson (#f03e5e) & Soft Amber (#f2b041) */
+  --bull: oklch(0.696 0.155 163);
+  --bull-foreground: oklch(0.07 0.02 163);
+  --bear: oklch(0.645 0.215 16);
+  --bear-foreground: oklch(0.985 0.005 16);
+  --warn: oklch(0.78 0.145 78);
+  --info: oklch(0.78 0.145 78);
 
   /* Charts */
-  --chart-1: oklch(0.78 0.145 160);
-  --chart-2: oklch(0.75 0.155 158);
-  --chart-3: oklch(0.74 0.125 235);
-  --chart-4: oklch(0.78 0.145 74);
-  --chart-5: oklch(0.68 0.205 24);
+  --chart-1: oklch(0.696 0.155 163);
+  --chart-2: oklch(0.78 0.145 78);
+  --chart-3: oklch(0.645 0.215 16);
+  --chart-4: oklch(0.75 0.08 163);
+  --chart-5: oklch(0.88 0.01 0);
 
-  /* Obsidian Sidebar System */
+  /* Pure AMOLED Sidebar System */
   --sidebar: oklch(0 0 0);
-  --sidebar-foreground: oklch(0.96 0 0);
-  --sidebar-primary: oklch(0.78 0.145 160);
-  --sidebar-primary-foreground: oklch(0.12 0.02 160);
-  --sidebar-accent: oklch(0.14 0 0);
-  --sidebar-accent-foreground: oklch(0.96 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.696 0.155 163);
+  --sidebar-primary-foreground: oklch(0.07 0.02 163);
+  --sidebar-accent: oklch(0.08 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: var(--border-subtle);
-  --sidebar-ring: oklch(0.78 0.145 160 / 0.8);
-  /* Ambient Mint Emerald Glow */
-  --glow-primary: oklch(0.78 0.145 160 / 0.08);
-  --glow-secondary: oklch(0.72 0.12 230 / 0.04);
+  --sidebar-ring: oklch(0.696 0.155 163 / 0.55);
+  /* Subtle soft glowing edges for active buttons */
+  --glow-primary: oklch(0.696 0.155 163 / 0.16);
+  --glow-secondary: oklch(0.645 0.215 16 / 0.12);
+  --active-edge-glow: 0 0 0 1px rgb(16 185 129 / 0.34), 0 0 14px rgb(16 185 129 / 0.20);
+  /* Unified active tab indicator tokens (neutral elevated pill) */
+  --tab-active-bg: rgb(255 255 255 / 0.14);
+  --tab-active-ring: rgb(255 255 255 / 0.24);
+  --tab-active-fg: var(--foreground);
 
-  --success: oklch(0.75 0.155 158);
-  --success-foreground: oklch(0.12 0.02 158);
-  --info-foreground: oklch(0.98 0.005 235);
-  --warning: oklch(0.78 0.145 74);
-  --warning-foreground: oklch(0.15 0.04 74);
-  --invert: oklch(0.96 0 0);
-  --invert-foreground: oklch(0.08 0 0);
+  --success: oklch(0.696 0.155 163);
+  --success-foreground: oklch(0.07 0.02 163);
+  --info-foreground: oklch(0.12 0.03 78);
+  --warning: oklch(0.78 0.145 78);
+  --warning-foreground: oklch(0.12 0.03 78);
+  --invert: oklch(0.985 0 0);
+  --invert-foreground: oklch(0 0 0);
   /* Sugar High — Vesper Dark Theme */
   --sh-class: #ffb86c;
   --sh-identifier: #f1f3f7;
@@ -329,6 +337,157 @@
   --sh-sign: #a0aab8;
   --sh-comment: #6272a4;
   --sh-space: transparent;
+}
+
+/* Template 2: Emerald + Orange/Amber + White */
+:root[data-palette="emerald_amber"] {
+  --primary: oklch(0.45 0.13 163);
+  --bull: oklch(0.45 0.13 163);
+  --success: oklch(0.45 0.13 163);
+  --bear: oklch(0.55 0.175 45);
+  --destructive: oklch(0.55 0.175 45);
+  --warn: oklch(0.53 0.15 68);
+  --warning: oklch(0.53 0.15 68);
+  --info: oklch(0.32 0.02 240);
+  --chart-1: oklch(0.45 0.13 163);
+  --chart-2: oklch(0.55 0.175 45);
+  --chart-3: oklch(0.53 0.15 68);
+  --chart-4: oklch(0.24 0.015 240);
+  --chart-5: oklch(0.62 0.12 72);
+  --active-edge-glow: none;
+}
+
+.dark[data-palette="emerald_amber"] {
+  --primary: oklch(0.696 0.155 163);
+  --primary-foreground: oklch(0.07 0.02 163);
+  --ring: oklch(0.79 0.155 75 / 0.55);
+  --bull: oklch(0.696 0.155 163);
+  --bull-foreground: oklch(0.07 0.02 163);
+  --bear: oklch(0.70 0.185 45);
+  --bear-foreground: oklch(0.08 0.02 45);
+  --destructive: oklch(0.70 0.185 45);
+  --destructive-foreground: oklch(0.08 0.02 45);
+  --warn: oklch(0.79 0.155 75);
+  --warning: oklch(0.79 0.155 75);
+  --warning-foreground: oklch(0.10 0.03 75);
+  --info: oklch(0.95 0 0);
+  --info-foreground: oklch(0.06 0 0);
+  --success: oklch(0.696 0.155 163);
+  --success-foreground: oklch(0.07 0.02 163);
+  --chart-1: oklch(0.696 0.155 163);
+  --chart-2: oklch(0.79 0.155 75);
+  --chart-3: oklch(0.70 0.185 45);
+  --chart-4: oklch(0.95 0 0);
+  --chart-5: oklch(0.62 0.14 55);
+  --sidebar-primary: oklch(0.696 0.155 163);
+  --sidebar-primary-foreground: oklch(0.07 0.02 163);
+  --sidebar-ring: oklch(0.79 0.155 75 / 0.55);
+  --glow-primary: oklch(0.696 0.155 163 / 0.16);
+  --glow-secondary: oklch(0.79 0.155 75 / 0.14);
+  --active-edge-glow: 0 0 0 1px rgb(245 158 11 / 0.34), 0 0 14px rgb(16 185 129 / 0.18);
+}
+
+/* Template 3: Emerald + Rich Gold + Red */
+:root[data-palette="emerald_gold_red"] {
+  --primary: oklch(0.45 0.13 163);
+  --bull: oklch(0.45 0.13 163);
+  --success: oklch(0.45 0.13 163);
+  --bear: oklch(0.54 0.21 25);
+  --destructive: oklch(0.54 0.21 25);
+  --warn: oklch(0.52 0.14 82);
+  --warning: oklch(0.52 0.14 82);
+  --info: oklch(0.52 0.14 82);
+  --chart-1: oklch(0.45 0.13 163);
+  --chart-2: oklch(0.52 0.14 82);
+  --chart-3: oklch(0.54 0.21 25);
+  --chart-4: oklch(0.32 0.02 240);
+  --chart-5: oklch(0.62 0.14 86);
+  --active-edge-glow: none;
+}
+
+.dark[data-palette="emerald_gold_red"] {
+  --primary: oklch(0.696 0.155 163);
+  --primary-foreground: oklch(0.07 0.02 163);
+  --ring: oklch(0.80 0.16 86 / 0.55);
+  --bull: oklch(0.696 0.155 163);
+  --bull-foreground: oklch(0.07 0.02 163);
+  --bear: oklch(0.635 0.225 25);
+  --bear-foreground: oklch(0.985 0.005 25);
+  --destructive: oklch(0.635 0.225 25);
+  --destructive-foreground: oklch(0.985 0.005 25);
+  --warn: oklch(0.80 0.16 86);
+  --warning: oklch(0.80 0.16 86);
+  --warning-foreground: oklch(0.10 0.03 86);
+  --info: oklch(0.80 0.16 86);
+  --info-foreground: oklch(0.10 0.03 86);
+  --success: oklch(0.696 0.155 163);
+  --success-foreground: oklch(0.07 0.02 163);
+  --chart-1: oklch(0.696 0.155 163);
+  --chart-2: oklch(0.80 0.16 86);
+  --chart-3: oklch(0.635 0.225 25);
+  --chart-4: oklch(0.96 0 0);
+  --chart-5: oklch(0.68 0.14 84);
+  --sidebar-primary: oklch(0.696 0.155 163);
+  --sidebar-primary-foreground: oklch(0.07 0.02 163);
+  --sidebar-ring: oklch(0.80 0.16 86 / 0.55);
+  --glow-primary: oklch(0.696 0.155 163 / 0.16);
+  --glow-secondary: oklch(0.80 0.16 86 / 0.16);
+  --active-edge-glow: 0 0 0 1px rgb(230 184 48 / 0.36), 0 0 14px rgb(16 185 129 / 0.18);
+}
+
+/* Template 4: Deep Emerald + Bright Red + Pure White */
+:root[data-palette="deep_emerald_red"] {
+  --primary: oklch(0.42 0.12 163);
+  --primary-foreground: oklch(1 0 0);
+  --bull: oklch(0.42 0.12 163);
+  --bull-foreground: oklch(1 0 0);
+  --success: oklch(0.42 0.12 163);
+  --success-foreground: oklch(1 0 0);
+  --bear: oklch(0.56 0.23 25);
+  --destructive: oklch(0.56 0.23 25);
+  --warn: oklch(0.32 0.02 240);
+  --warning: oklch(0.32 0.02 240);
+  --info: oklch(0.24 0.02 240);
+  --chart-1: oklch(0.42 0.12 163);
+  --chart-2: oklch(0.56 0.23 25);
+  --chart-3: oklch(0.22 0.01 240);
+  --chart-4: oklch(0.55 0.10 163);
+  --chart-5: oklch(0.48 0.01 240);
+  --active-edge-glow: none;
+}
+
+.dark[data-palette="deep_emerald_red"] {
+  --foreground: oklch(1 0 0);
+  --card-foreground: oklch(1 0 0);
+  --popover-foreground: oklch(1 0 0);
+  --primary: oklch(0.595 0.135 163);
+  --primary-foreground: oklch(1 0 0);
+  --ring: oklch(1 0 0 / 0.45);
+  --bull: oklch(0.595 0.135 163);
+  --bull-foreground: oklch(1 0 0);
+  --bear: oklch(0.655 0.245 25);
+  --bear-foreground: oklch(1 0 0);
+  --destructive: oklch(0.655 0.245 25);
+  --destructive-foreground: oklch(1 0 0);
+  --warn: oklch(0.92 0 0);
+  --warning: oklch(0.92 0 0);
+  --warning-foreground: oklch(0.05 0 0);
+  --info: oklch(1 0 0);
+  --info-foreground: oklch(0.04 0 0);
+  --success: oklch(0.595 0.135 163);
+  --success-foreground: oklch(1 0 0);
+  --chart-1: oklch(0.595 0.135 163);
+  --chart-2: oklch(0.655 0.245 25);
+  --chart-3: oklch(1 0 0);
+  --chart-4: oklch(0.48 0.11 163);
+  --chart-5: oklch(0.80 0 0);
+  --sidebar-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.595 0.135 163);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-ring: oklch(1 0 0 / 0.45);
+  --glow-primary: oklch(0.595 0.135 163 / 0.20);
+  --glow-secondary: oklch(0.655 0.245 25 / 0.16);
+  --active-edge-glow: 0 0 0 1px rgb(5 150 105 / 0.48), 0 0 14px rgb(5 150 105 / 0.24);
 }
 
 /* Chart-surface theme scope so floating chart HUDs harmonize with custom chart themes */
@@ -401,40 +560,98 @@
   --hud-tile-sheen: none;
 
   --background: var(--chart-surface-bg, oklch(0 0 0));
-  --foreground: oklch(0.96 0 0);
-  --card: oklch(0.13 0 0);
-  --card-foreground: oklch(0.96 0 0);
-  --popover: color-mix(in oklab, var(--chart-surface-bg, oklch(0.08 0 0)) 86%, oklch(0.22 0 0));
-  --popover-foreground: oklch(0.96 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: color-mix(in oklab, var(--chart-surface-bg, oklch(0 0 0)) 96%, oklch(0.08 0 0));
+  --popover-foreground: oklch(0.985 0 0);
 
-  --primary: oklch(0.78 0.145 160);
-  --primary-foreground: oklch(0.12 0.02 160);
-  --secondary: oklch(0.15 0 0);
-  --secondary-foreground: oklch(0.93 0 0);
-  --muted: oklch(0.09 0 0);
-  --muted-foreground: oklch(0.78 0 0);
-  --accent: oklch(0.17 0 0);
-  --accent-foreground: oklch(0.96 0 0);
-  --destructive: oklch(0.68 0.205 24);
-  --destructive-foreground: oklch(0.98 0.005 24);
-  --border-subtle: oklch(1 0 0 / 0.065);
-  --border: oklch(1 0 0 / 0.095);
-  --border-strong: oklch(1 0 0 / 0.15);
-  --input: oklch(1 0 0 / 0.12);
-  --ring: oklch(0.78 0.145 160 / 0.8);
+  --primary: oklch(0.696 0.155 163);
+  --primary-foreground: oklch(0.07 0.02 163);
+  --secondary: oklch(0.025 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0 0 0);
+  --muted-foreground: oklch(0.77 0 0);
+  --accent: oklch(0.09 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.645 0.215 16);
+  --destructive-foreground: oklch(0.985 0.005 16);
+  --border-subtle: oklch(1 0 0 / 0.08);
+  --border: oklch(1 0 0 / 0.13);
+  --border-strong: oklch(1 0 0 / 0.22);
+  --input: oklch(1 0 0 / 0.15);
+  --ring: oklch(0.696 0.155 163 / 0.55);
 
-  --bull: oklch(0.75 0.155 158);
-  --bull-foreground: oklch(0.12 0.02 250);
-  --bear: oklch(0.68 0.205 24);
-  --bear-foreground: oklch(0.12 0.02 24);
-  --warn: oklch(0.78 0.145 74);
-  --info: oklch(0.74 0.125 235);
+  --bull: oklch(0.696 0.155 163);
+  --bull-foreground: oklch(0.07 0.02 163);
+  --bear: oklch(0.645 0.215 16);
+  --bear-foreground: oklch(0.985 0.005 16);
+  --warn: oklch(0.78 0.145 78);
+  --info: oklch(0.78 0.145 78);
 
-  --success: oklch(0.75 0.155 158);
-  --success-foreground: oklch(0.12 0.02 250);
-  --info-foreground: oklch(0.98 0.005 235);
-  --warning: oklch(0.78 0.145 74);
-  --warning-foreground: oklch(0.15 0.04 74);
+  --success: oklch(0.696 0.155 163);
+  --success-foreground: oklch(0.07 0.02 163);
+  --info-foreground: oklch(0.12 0.03 78);
+  --warning: oklch(0.78 0.145 78);
+  --warning-foreground: oklch(0.12 0.03 78);
+}
+
+[data-palette="emerald_amber"] [data-chart-theme="dark"] {
+  --primary: oklch(0.696 0.155 163);
+  --primary-foreground: oklch(0.07 0.02 163);
+  --destructive: oklch(0.70 0.185 45);
+  --destructive-foreground: oklch(0.08 0.02 45);
+  --ring: oklch(0.79 0.155 75 / 0.55);
+  --bull: oklch(0.696 0.155 163);
+  --bull-foreground: oklch(0.07 0.02 163);
+  --bear: oklch(0.70 0.185 45);
+  --bear-foreground: oklch(0.08 0.02 45);
+  --warn: oklch(0.79 0.155 75);
+  --warning: oklch(0.79 0.155 75);
+  --warning-foreground: oklch(0.10 0.03 75);
+  --info: oklch(0.95 0 0);
+  --info-foreground: oklch(0.06 0 0);
+  --success: oklch(0.696 0.155 163);
+  --success-foreground: oklch(0.07 0.02 163);
+}
+
+[data-palette="emerald_gold_red"] [data-chart-theme="dark"] {
+  --primary: oklch(0.696 0.155 163);
+  --primary-foreground: oklch(0.07 0.02 163);
+  --destructive: oklch(0.635 0.225 25);
+  --destructive-foreground: oklch(0.985 0.005 25);
+  --ring: oklch(0.80 0.16 86 / 0.55);
+  --bull: oklch(0.696 0.155 163);
+  --bull-foreground: oklch(0.07 0.02 163);
+  --bear: oklch(0.635 0.225 25);
+  --bear-foreground: oklch(0.985 0.005 25);
+  --warn: oklch(0.80 0.16 86);
+  --warning: oklch(0.80 0.16 86);
+  --warning-foreground: oklch(0.10 0.03 86);
+  --info: oklch(0.80 0.16 86);
+  --info-foreground: oklch(0.10 0.03 86);
+  --success: oklch(0.696 0.155 163);
+  --success-foreground: oklch(0.07 0.02 163);
+}
+
+[data-palette="deep_emerald_red"] [data-chart-theme="dark"] {
+  --foreground: oklch(1 0 0);
+  --primary: oklch(0.595 0.135 163);
+  --primary-foreground: oklch(1 0 0);
+  --destructive: oklch(0.655 0.245 25);
+  --destructive-foreground: oklch(1 0 0);
+  --ring: oklch(1 0 0 / 0.45);
+  --bull: oklch(0.595 0.135 163);
+  --bull-foreground: oklch(1 0 0);
+  --bear: oklch(0.655 0.245 25);
+  --bear-foreground: oklch(1 0 0);
+  --warn: oklch(0.92 0 0);
+  --warning: oklch(0.92 0 0);
+  --warning-foreground: oklch(0.05 0 0);
+  --info: oklch(1 0 0);
+  --info-foreground: oklch(0.04 0 0);
+  --success: oklch(0.595 0.135 163);
+  --success-foreground: oklch(1 0 0);
 }
 
 .scrollbar-none {
@@ -706,7 +923,9 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
     opacity: 0.52;
   }
   .dark .blog-spectrum {
-    opacity: 0.88;
+    background: radial-gradient(ellipse at 14% 40%, rgb(0 224 247 / 0.28), transparent 50%),
+      radial-gradient(ellipse at 78% 36%, rgb(0 212 143 / 0.24), transparent 56%);
+    opacity: 0.9;
   }
   .blog-reader-surface {
     background-color: var(--md-surface);
@@ -2295,11 +2514,11 @@ main[data-chart-fullscreen="true"],
   background-color: oklch(1 0 0 / 0.045);
 }
 
-/* Unified pure-AMOLED neutral obsidian surfaces across Portfolio tabs (Live Account, Trade Journal, Shadow & Biases, Gate Finance) in dark mode. */
+/* Unified pure-AMOLED #000000 surfaces across Macro, Portfolio, Chat, and Blog in dark mode. */
 .dark [data-amoled-cards] {
-  --card: rgb(16 16 16);
-  --secondary: rgb(255 255 255 / 0.06);
-  --muted: rgb(10 10 10);
+  --card: #000000;
+  --secondary: #000000;
+  --muted: #000000;
 }
 
 .dark [data-amoled-cards] :is(
@@ -2309,91 +2528,93 @@ main[data-chart-fullscreen="true"],
   .frosted-card,
   [data-slot="trading-table-container"]
 ) {
-  background-color: rgb(16 16 16 / 0.90);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  border-color: rgb(255 255 255 / 0.11);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 10px 28px -12px rgb(0 0 0 / 0.85);
-}
-
-/* Nested table wells drop blur and sit one step recessed (#0A0A0A) inside #101010 cards. */
-.dark [data-amoled-cards] :is([data-slot="card"], [data-slot="frame"], .frosted-card) [data-slot="trading-table-container"] {
-  background-color: rgb(10 10 10 / 0.96);
+  background-color: #000000;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-color: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.13);
   box-shadow: none;
 }
 
-/* Clear nested backdrop-filter inside frosted frames/cards and step inner panels cleanly (#0A0A0A). */
-.dark [data-amoled-cards] [data-slot="frame"] > [data-slot="frame-panel"] {
-  background-color: rgb(10 10 10 / 0.96);
+/* Nested table wells stay pure #000000 with crisp subtle hairline. */
+.dark [data-amoled-cards] :is([data-slot="card"], [data-slot="frame"], .frosted-card) [data-slot="trading-table-container"] {
+  background-color: #000000;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  border-color: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.10);
+  box-shadow: none;
+}
+
+/* Inner Frame panels stay pure #000000 with hairline edge. */
+.dark [data-amoled-cards] [data-slot="frame"] > [data-slot="frame-panel"] {
+  background-color: #000000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: rgb(255 255 255 / 0.10);
   box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="default"] > [data-slot="frame-panel"] {
-  border-top-color: rgb(255 255 255 / 0.09);
+  border-top-color: rgb(255 255 255 / 0.11);
 }
 
-/* Keep Frame band outer tray clean & single-depth without any color cast. */
+/* Keep Frame band outer tray pure #000000. */
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] {
-  background-color: rgb(16 16 16 / 0.90);
-  border-color: rgb(255 255 255 / 0.11);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.13);
 }
 
 .dark [data-amoled-cards] [data-slot="frame"][data-variant="band"] > [data-slot="frame-panel"] {
-  background-color: rgb(10 10 10 / 0.96);
-  border-color: rgb(255 255 255 / 0.075);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.10);
+  box-shadow: none;
 }
 
-/* Frame header & footer chrome strips step gently between well (#0A0A0A) and card (#101010). */
+/* Frame header & footer chrome strips pure #000000. */
 .dark [data-amoled-cards] :is(
   [data-slot="frame-header"],
   [data-slot="frame-footer"],
   [data-slot="card-footer"]
 ) {
-  background-color: rgb(14 14 14 / 0.85);
+  background-color: #000000;
 }
 
 .dark [data-amoled-cards] [data-slot="frame-footer"],
 .dark [data-amoled-cards] [data-slot="card-footer"] {
-  border-color: rgb(255 255 255 / 0.075);
+  border-color: rgb(255 255 255 / 0.10);
 }
 
-/* Neutral inner badges, segmented tracks, and active pills — crisp smoked obsidian, zero blue hue. */
+/* Neutral inner badges, segmented tracks, and active glowing electric-cyan pills. */
 .dark [data-amoled-cards] [data-slot="badge"][data-variant="secondary"] {
-  background-color: rgb(255 255 255 / 0.045);
-  border-color: rgb(255 255 255 / 0.09);
-  color: oklch(0.82 0 0);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.14);
+  color: oklch(0.88 0 0);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="tabs"][data-variant="segmented"] [data-slot="tabs-list"],
 .dark [data-amoled-cards] [data-slot="button-group"]:not(:has(>[data-slot="button-group-separator"],>[data-slot="button-group"])) {
-  background-color: rgb(0 0 0 / 0.72);
-  border-color: rgb(255 255 255 / 0.085);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="tabs"][data-variant="segmented"] [data-slot="tabs-indicator"],
-.dark [data-amoled-cards] [data-slot="button-group"]:not(:has(>[data-slot="button-group-separator"],>[data-slot="button-group"])) > :is([data-variant="outline"],[data-variant="ghost"]):is(:hover:not(:disabled),[aria-pressed="true"],[data-active="true"]) {
-  background-color: rgb(24 24 24 / 0.94);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 1px 2px rgb(0 0 0 / 0.65);
-  --tw-ring-color: rgb(255 255 255 / 0.12);
-  --tw-inset-ring-color: rgb(255 255 255 / 0.12);
+.dark [data-amoled-cards] [data-slot="button-group"]:not(:has(>[data-slot="button-group-separator"],>[data-slot="button-group"])) > :is([data-variant="outline"],[data-variant="ghost"]):is([aria-pressed="true"],[data-active="true"]) {
+  background-color: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+  box-shadow: none;
+  --tw-ring-color: var(--tab-active-ring);
+  --tw-inset-ring-color: var(--tab-active-ring);
+}
+
+.dark [data-amoled-cards] [data-slot="button-group"]:not(:has(>[data-slot="button-group-separator"],>[data-slot="button-group"])) > :is([data-variant="outline"],[data-variant="ghost"]):hover:not(:disabled):not([aria-pressed="true"]):not([data-active="true"]) {
+  background-color: rgb(255 255 255 / 0.06);
+  box-shadow: none;
 }
 
 /* Nested sub-cards, table headers, config wells, and interactive deck rows. */
 .dark [data-amoled-cards] thead.bg-card {
-  background-color: rgb(12 12 12 / 0.96);
+  background-color: #000000;
 }
 
 .dark [data-amoled-cards] :is(
@@ -2402,24 +2623,24 @@ main[data-chart-fullscreen="true"],
   [data-slot="config-subpanel"],
   [data-slot="config-subpanel-header"]
 ) {
-  background-color: rgb(0 0 0 / 0.72);
+  background-color: #000000;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow: none;
-  border-color: rgb(255 255 255 / 0.075);
+  border-color: rgb(255 255 255 / 0.10);
 }
 
 .dark [data-amoled-cards] [data-slot="position-deck-row"] {
-  background-color: rgb(8 8 8 / 0.78);
+  background-color: #000000;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
-  border-color: rgb(255 255 255 / 0.085);
+  box-shadow: none;
+  border-color: rgb(255 255 255 / 0.11);
 }
 
 .dark [data-amoled-cards] [data-slot="position-deck-row"]:hover {
-  background-color: rgb(255 255 255 / 0.04);
-  border-color: rgb(255 255 255 / 0.16);
+  background-color: rgb(255 255 255 / 0.03);
+  border-color: rgb(0 224 247 / 0.40);
 }
 
 /* Unified frosted-glass Prompt tray inside AMOLED workspaces (no nested double-blur on inner controls). */
@@ -2450,18 +2671,14 @@ main[data-chart-fullscreen="true"],
 }
 
 .dark [data-amoled-cards] [data-slot="prompt-field"] {
-  background-color: rgb(8 8 8 / 0.80);
-  border-color: rgb(255 255 255 / 0.10);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 12px 32px -12px rgb(0 0 0 / 0.88);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.15);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="prompt-field"]:focus-within {
-  border-color: color-mix(in oklab, var(--primary) 45%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.10),
-    0 14px 36px -12px rgb(0 0 0 / 0.92);
+  border-color: rgb(255 255 255 / 0.28);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] :is(
@@ -2471,112 +2688,111 @@ main[data-chart-fullscreen="true"],
   [data-slot="prompt-commands"],
   [data-slot="prompt-context"]
 ) > div > div {
-  background-color: rgb(6 6 6 / 0.86);
-  border-color: rgb(255 255 255 / 0.08);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.12);
 }
 
-/* Unified AMOLED obsidian frosted glass across /blog hub & /blog/$slug reader (eliminates milky dark:bg-input/* gray wash). */
+/* Unified pure #000000 AMOLED across /blog hub & /blog/$slug reader. */
 .dark [data-amoled-cards] :is([data-slot="input-group"], [data-slot="select-trigger"], [data-slot="chip"], [data-blog-pill]) {
-  background-color: rgb(8 8 8 / 0.78);
-  border-color: rgb(255 255 255 / 0.10);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.065);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.13);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] :is([data-slot="select-trigger"], [data-blog-pill]):hover:not(:disabled) {
-  background-color: rgb(20 20 20 / 0.88);
-  border-color: rgb(255 255 255 / 0.18);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.28);
 }
 
 .dark [data-amoled-cards] [data-slot="input-group"]:focus-within {
-  background-color: rgb(10 10 10 / 0.90);
-  border-color: color-mix(in oklab, var(--primary) 48%, transparent);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.28);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-blog-pill][aria-pressed="true"] {
-  background-color: color-mix(in oklab, var(--primary) 14%, rgb(6 6 6 / 0.88));
-  border-color: color-mix(in oklab, var(--primary) 52%, transparent);
+  background-color: color-mix(in oklab, var(--primary) 12%, #000000);
+  border-color: color-mix(in oklab, var(--primary) 60%, transparent);
+  box-shadow: none;
   color: var(--primary);
 }
 
 .dark [data-amoled-cards] [data-slot="blog-card"] {
-  background-color: rgb(8 8 8 / 0.80);
-  border-color: rgb(255 255 255 / 0.085);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.05),
-    0 10px 26px -14px rgb(0 0 0 / 0.85);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="blog-card"]:hover {
-  background-color: rgb(12 12 12 / 0.88);
-  border-color: rgb(255 255 255 / 0.16);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.28);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="blog-filter-bar"] {
-  background-color: rgb(6 6 6 / 0.80);
-  border-color: rgb(255 255 255 / 0.085);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .dark [data-amoled-cards] [data-slot="scroll-header-bar"] > [data-slot="scroll-header-surface"] {
-  background-color: rgb(6 6 6 / 0.80);
-  border-bottom-color: rgb(255 255 255 / 0.085);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  background-color: rgb(0 0 0 / 0.94);
+  border-bottom-color: rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .dark [data-amoled-cards] .editorial-code-block {
-  background-color: rgb(4 4 4 / 0.96);
-  border-color: rgb(255 255 255 / 0.085);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] .editorial-code-block > div:first-child {
-  background-color: rgb(10 10 10 / 0.92);
-  border-bottom-color: rgb(255 255 255 / 0.075);
+  background-color: #000000;
+  border-bottom-color: rgb(255 255 255 / 0.10);
 }
 
 .dark [data-amoled-cards] [data-slot="blog-image-frame"] {
-  background-color: rgb(4 4 4 / 0.92);
-  border-color: rgb(255 255 255 / 0.085);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.12);
 }
 
 .dark [data-amoled-cards] .blog-reader-toolbar:not(.bg-transparent) {
-  background-color: rgb(8 8 8 / 0.80);
-  border-color: rgb(255 255 255 / 0.09);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.13);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 .dark [data-amoled-cards] [data-slot="focus-mode-dock"],
 .dark [data-slot="mobile-reader-dock"],
 .dark [data-slot="mobile-reader-back-top"] {
-  background-color: rgb(8 8 8 / 0.82);
-  border-color: rgb(255 255 255 / 0.11);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.09),
-    0 12px 32px -12px rgb(0 0 0 / 0.90);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.72);
 }
 
 .dark [data-slot="mobile-reader-dock"] {
-  --tw-ring-color: rgb(255 255 255 / 0.10);
+  --tw-ring-color: rgb(255 255 255 / 0.13);
 }
 
 .dark [data-slot="mobile-reader-back-top"]:hover:not(:disabled) {
-  background-color: rgb(20 20 20 / 0.90);
-  border-color: rgb(255 255 255 / 0.18);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.28);
 }
 
 .dark [data-amoled-cards] [data-slot="blog-spotlight"] [data-slot="blog-spotlight-inner-pill"] {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background-color: rgb(8 8 8 / 0.78);
-  border-color: rgb(255 255 255 / 0.12);
+  background-color: #000000;
+  border-color: rgb(255 255 255 / 0.14);
 }
 
 /* Flat hairline surfaces inside Settings Command Deck (zero dark button drop shadows) */
@@ -2620,13 +2836,13 @@ main[data-chart-fullscreen="true"],
   [data-testid="terminal-chart-position-hud"] > div,
   [data-testid="replay-toolbar"]
 ) {
-  background-color: rgb(12 12 14 / 0.62);
-  border-color: oklch(1 0 0 / 0.08);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background-color: rgb(0 0 0 / 0.90);
+  border-color: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.045),
-    0 10px 28px -10px rgb(0 0 0 / 0.82);
+    inset 0 1px 0 rgb(0 229 255 / 0.08),
+    0 10px 28px -10px rgb(0 0 0 / 0.92);
 }
 
 

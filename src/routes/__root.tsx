@@ -45,23 +45,23 @@ export const Route = createRootRouteWithContext<{
       { name: "apple-mobile-web-app-title", content: brand.name },
     ],
     links: [
-      { rel: "manifest", href: "/manifest.json" },
+      { rel: "manifest", href: "/manifest.json?v=5" },
       {
         rel: "icon",
-        href: "/favicon-32x32.png",
+        href: "/favicon-32x32.png?v=5",
         sizes: "32x32",
         type: "image/png",
       },
       {
         rel: "icon",
-        href: "/favicon-96x96.png",
+        href: "/favicon-96x96.png?v=5",
         sizes: "96x96",
         type: "image/png",
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.svg?v=5", type: "image/svg+xml" },
       {
         rel: "apple-touch-icon",
-        href: "/apple-touch-icon.png",
+        href: "/apple-touch-icon.png?v=5",
         sizes: "180x180",
         type: "image/png",
       },
@@ -82,7 +82,7 @@ function RootComponent() {
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("charterm-theme")||localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}var pxMap={compact:16,standard:17,large:18};var ts=null;try{var ls=JSON.parse(localStorage.getItem("charterm:settings")||"{}");if(ls&&pxMap[ls.textScale])ts=ls.textScale;}catch(e){}if(!ts){try{var ca=JSON.parse(localStorage.getItem("desk_chart_appearance_v1")||"{}");if(ca&&pxMap[ca.textScale])ts=ca.textScale;}catch(e){}}el.style.fontSize=(pxMap[ts]||17)+"px";}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("charterm-theme")||localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}var pxMap={compact:16,standard:17,large:18};var palMap={emerald_crimson:1,emerald_amber:1,emerald_gold_red:1,deep_emerald_red:1};var ts=null;var pal="emerald_crimson";try{var ls=JSON.parse(localStorage.getItem("charterm:settings")||"{}");if(ls&&pxMap[ls.textScale])ts=ls.textScale;if(ls&&palMap[ls.colorPalette])pal=ls.colorPalette;}catch(e){}if(!ts){try{var ca=JSON.parse(localStorage.getItem("desk_chart_appearance_v1")||"{}");if(ca&&pxMap[ca.textScale])ts=ca.textScale;}catch(e){}}el.setAttribute("data-palette",pal);el.style.fontSize=(pxMap[ts]||17)+"px";}catch(e){}})();`,
           }}
         />
         <HeadContent />

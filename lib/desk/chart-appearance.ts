@@ -6,6 +6,11 @@ import {
 } from "@auroragl/core";
 import type { AuroraTheme, SeriesStyle } from "@auroragl/core";
 import { normalizeSeriesStyle } from "@auroragl/core";
+import {
+  COLOR_PALETTES,
+  readDomColorPalette,
+  type ColorPaletteId,
+} from "@/lib/desk/color-palette";
 
 export const CHART_APPEARANCE_PREF_KEY = "desk_chart_appearance_v1";
 
@@ -171,10 +176,33 @@ export function resolveChartTheme(
   baseIsDark: boolean,
   appearance?: ChartAppearanceConfig,
   textScaleOverride?: UiTextScale,
+  paletteOverride?: ColorPaletteId,
 ): AuroraTheme {
   const customBg = normalizeHexColor(appearance?.background);
   const effectiveIsDark = customBg ? getHexLuminance(customBg) < 0.5 : baseIsDark;
-  const base = getAuroraTheme(effectiveIsDark);
+  const rawBase = getAuroraTheme(effectiveIsDark);
+  const activePalette = paletteOverride ?? readDomColorPalette();
+  const paletteTokens = effectiveIsDark
+    ? COLOR_PALETTES[activePalette].dark
+    : COLOR_PALETTES[activePalette].light;
+  const base: AuroraTheme = customBg
+    ? rawBase
+    : {
+        ...rawBase,
+        bull: paletteTokens.bull,
+        bear: paletteTokens.bear,
+        bullWick: paletteTokens.bull,
+        bearWick: paletteTokens.bear,
+        crosshair: effectiveIsDark
+          ? activePalette === "emerald_amber"
+            ? "rgba(245, 166, 35, 0.45)"
+            : activePalette === "emerald_gold_red"
+              ? "rgba(230, 184, 48, 0.48)"
+              : activePalette === "deep_emerald_red"
+                ? "rgba(255, 255, 255, 0.42)"
+                : "rgba(242, 176, 65, 0.42)"
+          : rawBase.crosshair,
+      };
 
   const background = customBg ?? base.background;
   const bull = normalizeHexColor(appearance?.bullColor) ?? base.bull;

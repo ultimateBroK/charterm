@@ -629,7 +629,7 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(darkTheme.isDark).toBe(true);
       expect(darkTheme.background).toBe("#000000");
       expect(darkTheme.scaleBackground).toBe("#000000");
-      expect(darkTheme.surface).toBe("#0a0a0c");
+      expect(darkTheme.surface).toBe("#000000");
     });
 
     it("normalizeCandles drops non-positive/NaN OHLC bars and clamps inverted high/low bounds", () => {

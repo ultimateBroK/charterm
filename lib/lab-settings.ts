@@ -26,8 +26,28 @@ import {
   normalizeUiTextScale,
   type UiTextScale,
 } from "@/lib/desk/chart-appearance";
+import {
+  COLOR_PALETTES,
+  COLOR_PALETTE_IDS,
+  DEFAULT_COLOR_PALETTE,
+  applyColorPaletteToDom,
+  isColorPaletteId,
+  normalizeColorPalette,
+  type ColorPaletteId,
+} from "@/lib/desk/color-palette";
 
-export { UI_TEXT_SCALE_CONFIG, normalizeUiTextScale, type UiTextScale };
+export {
+  COLOR_PALETTES,
+  COLOR_PALETTE_IDS,
+  DEFAULT_COLOR_PALETTE,
+  UI_TEXT_SCALE_CONFIG,
+  applyColorPaletteToDom,
+  isColorPaletteId,
+  normalizeColorPalette,
+  normalizeUiTextScale,
+  type ColorPaletteId,
+  type UiTextScale,
+};
 
 export function isUiTextScale(raw: unknown): raw is UiTextScale {
   return raw === "compact" || raw === "standard" || raw === "large";
@@ -289,6 +309,8 @@ export type LabSettings = {
   modelId: string;
   /** Global UI & chart axis text scale */
   textScale?: UiTextScale;
+  /** Global color template (Emerald & Crimson default, Emerald & Amber) */
+  colorPalette?: ColorPaletteId;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
   /** Live MT5 trading sound alerts (open, TP/SL, manual close, partial, modify) */
@@ -304,6 +326,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
   trackingAccount: { ...DEFAULT_TRACKING_ACCOUNT },
   textScale: "standard",
+  colorPalette: DEFAULT_COLOR_PALETTE,
   provider: "deepseek",
   modelId: "deepseek-flash",
   apiKeys: {},
@@ -319,6 +342,7 @@ export function loadLabSettings(): LabSettings {
   let trackingAccount: TrackingAccountPreference = { ...DEFAULT_TRACKING_ACCOUNT };
   let textScale: UiTextScale = DEFAULT_LAB_SETTINGS.textScale ?? "standard";
   let hasStoredTextScale = false;
+  let colorPalette: ColorPaletteId = DEFAULT_COLOR_PALETTE;
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
   let tradingSounds: TradingSoundSettings = { ...DEFAULT_TRADING_SOUND_SETTINGS };
@@ -337,6 +361,9 @@ export function loadLabSettings(): LabSettings {
       if (isUiTextScale(parsed.textScale)) {
         textScale = parsed.textScale;
         hasStoredTextScale = true;
+      }
+      if (isColorPaletteId(parsed.colorPalette)) {
+        colorPalette = parsed.colorPalette;
       }
       if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
       if (typeof parsed.modelId === "string") modelId = parsed.modelId;
@@ -381,6 +408,7 @@ export function loadLabSettings(): LabSettings {
     dataSource,
     trackingAccount,
     textScale,
+    colorPalette,
     provider,
     modelId,
     apiKeys,
@@ -407,6 +435,7 @@ export function saveLabSettings(settings: LabSettings) {
     /* ignore */
   }
   persistLocale(settings.locale);
+  applyColorPaletteToDom(normalizeColorPalette(settings.colorPalette));
   try {
     window.dispatchEvent(
       new CustomEvent("charterm:settings-changed", { detail: settings }),

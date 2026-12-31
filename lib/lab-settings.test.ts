@@ -172,6 +172,7 @@ test("save then load round-trips the settings", () => {
     ...settings,
     trackingAccount: DEFAULT_TRACKING_ACCOUNT,
     textScale: DEFAULT_LAB_SETTINGS.textScale,
+    colorPalette: DEFAULT_LAB_SETTINGS.colorPalette,
     tradingSounds: DEFAULT_TRADING_SOUND_SETTINGS,
   });
 });

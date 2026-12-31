@@ -5,7 +5,9 @@ import { PROPR_CONFIG_CHANGED } from "@/lib/propr/account-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
+  MoonIcon,
   RefreshCwIcon,
+  SunIcon,
 } from "lucide-react";
 import { deskToast } from "@/lib/ui/toaster";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
@@ -14,7 +16,6 @@ import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Spinner } from "@/components/panelui/spinner";
 import { ChoiceCards } from "@/components/panelui/choice-cards";
-import { getAuroraTheme } from "@auroragl/core";
 import {
   formatBrokerDelta,
   formatFeedAge,
@@ -30,11 +31,15 @@ import { TOOLS } from "@/lib/ai/prompts/constants";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import { LOCALES, LOCALE_LABEL, useI18n, type Locale } from "@/lib/i18n";
 import {
+  COLOR_PALETTES,
+  COLOR_PALETTE_IDS,
   DEFAULT_TRACKING_ACCOUNT,
   UI_TEXT_SCALE_CONFIG,
+  normalizeColorPalette,
   normalizeUiTextScale,
   persistDataSourceToServer,
   sanitizeTrackingAccountPreference,
+  type ColorPaletteId,
   type LabSettings,
   type TrackingAccountPreference,
   type UiTextScale,
@@ -147,6 +152,7 @@ export function DeskDisplayDeck({
   }, [refreshAccounts]);
 
   const currentTheme = mounted ? resolvedTheme : "dark";
+  const activeColorPalette = normalizeColorPalette(settings.colorPalette);
   const activeTextScale = normalizeUiTextScale(settings.textScale);
   const trackingAccount = sanitizeTrackingAccountPreference(
     settings.trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
@@ -537,7 +543,7 @@ export function DeskDisplayDeck({
         </div>
       </section>
 
-      {/* 3. Appearance Swatch ChoiceCards */}
+      {/* 3. Color Palette Template ChoiceCards */}
       <section
         data-setting-section="desk-appearance"
         className={cn(
@@ -546,46 +552,85 @@ export function DeskDisplayDeck({
           highlightedSection === "desk-appearance" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
         )}
       >
-        <h3 className="text-sm font-semibold text-foreground">{t.settings.appearance}</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-foreground">{t.settings.appearance}</h3>
+          <div
+            role="group"
+            aria-label={isVi ? "Chế độ nền Sáng / Tối" : "Light / Dark base mode"}
+            className="inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-muted/45 p-0.5 dark:bg-black dark:border-white/[0.12]"
+          >
+            {(["dark", "light"] as const).map((mode) => {
+              const active = currentTheme === mode;
+              const Icon = mode === "dark" ? MoonIcon : SunIcon;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={(event) => setTheme(mode, { event })}
+                  className={cn(
+                    "inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-micro font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    active
+                      ? "bg-(--tab-active-bg) text-(--tab-active-fg) ring-1 ring-inset ring-(--tab-active-ring)"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-3" aria-hidden="true" />
+                  <span>{mode === "dark" ? (isVi ? "Tối" : "Dark") : isVi ? "Sáng" : "Light"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div>
           <ChoiceCards
             columns={2}
             aspect="5 / 1"
-            value={currentTheme}
+            value={activeColorPalette}
             onValueChange={(next) => {
-              if (next === "dark" || next === "light") {
-                setTheme(next, { event: lastThemePointerEventRef.current });
+              if (COLOR_PALETTE_IDS.includes(next as ColorPaletteId)) {
+                const nextPalette = next as ColorPaletteId;
+                onChange({ ...settings, colorPalette: nextPalette });
+                if (currentTheme !== "dark") {
+                  setTheme("dark", { event: lastThemePointerEventRef.current });
+                }
               }
             }}
-            aria-label={t.settings.appearance}
+            aria-label={isVi ? "Chọn bảng màu giao diện" : "Select color template"}
           >
-            {(["dark", "light"] as const).map((theme) => {
-              const colors = getAuroraTheme(theme === "dark");
+            {COLOR_PALETTE_IDS.map((paletteId) => {
+              const meta = COLOR_PALETTES[paletteId];
+              const swatch = currentTheme === "light" ? meta.light : meta.dark;
+              const isSelected = activeColorPalette === paletteId;
               return (
                 <ChoiceCards.Item
-                  key={theme}
-                  value={theme}
+                  key={paletteId}
+                  value={paletteId}
                   className={cn(
-                    "rounded-xl border shadow-none dark:shadow-none data-checked:outline-none p-2 transition-[border-color,background-color] duration-150",
-                    currentTheme === theme
-                      ? "border-primary/55 bg-primary/[0.07] dark:bg-primary/[0.09]"
+                    "rounded-xl border shadow-none dark:shadow-none data-checked:outline-none p-2 transition-[border-color,background-color,box-shadow] duration-150",
+                    isSelected
+                      ? "border-primary/60 bg-primary/[0.07] dark:bg-primary/[0.09] dark:shadow-(--active-edge-glow)"
                       : "border-border-subtle bg-card/45 hover:border-border dark:bg-foreground/[0.02] dark:hover:bg-foreground/[0.05]",
                   )}
-                  onClick={(event) => { lastThemePointerEventRef.current = event; }}
+                  onClick={(event) => {
+                    lastThemePointerEventRef.current = event;
+                  }}
                 >
                   <ChoiceCards.Media
                     className="h-16 rounded-lg ring-1 ring-inset ring-border group-data-checked/choice:[&>*]:scale-100 [&>*]:transition-none"
-                    style={{ backgroundColor: theme === "light" ? "#EDF1F5" : colors.background }}
+                    style={{ backgroundColor: swatch.background }}
                   >
                     <svg aria-hidden="true" viewBox="0 0 216 56" preserveAspectRatio="none" className="size-full">
                       {[14, 28, 42].map((y) => (
-                        <path key={y} d={`M0 ${y}h216`} stroke={theme === "dark" ? "white" : "black"} opacity=".1" />
+                        <path key={y} d={`M0 ${y}h216`} stroke={currentTheme === "light" ? "black" : "white"} opacity=".09" />
                       ))}
+                      {/* Soft amber key level line */}
+                      <path d="M0 24h216" stroke={swatch.amber} strokeDasharray="4 3" strokeWidth="1.2" opacity=".8" />
                       {[40, 33, 37, 28, 31, 36, 26, 19, 23, 17, 20, 28, 24, 18, 12, 16, 10].map((close, i, bars) => {
                         const open = bars[i - 1] ?? 34;
                         const top = Math.min(open, close);
-                        const height = Math.abs(close - open);
-                        const color = close < open ? colors.bull : colors.bear;
+                        const height = Math.max(2, Math.abs(close - open));
+                        const color = close < open ? swatch.bull : swatch.bear;
                         return (
                           <g key={i} transform={`translate(${10 + i * 11}, ${top})`}>
                             <path d={`M0 -4V${height + 4}`} stroke={color} />
@@ -596,8 +641,22 @@ export function DeskDisplayDeck({
                     </svg>
                   </ChoiceCards.Media>
                   <ChoiceCards.Label className="mt-1.5 flex items-center justify-between gap-2 whitespace-normal text-caption font-medium leading-snug">
-                    <span>{theme === "dark" ? "AMOLED Obsidian" : isVi ? "Bone Paper sáng" : "Bone Paper Light"}</span>
+                    <span>{isVi ? meta.labelVi : meta.labelEn}</span>
+                    {meta.isDefault && (
+                      <Badge variant="secondary" size="sm" className="h-4 px-1.5 text-micro">
+                        {isVi ? "Mặc định" : "Default"}
+                      </Badge>
+                    )}
                   </ChoiceCards.Label>
+                  <p className="mt-0.5 text-micro text-muted-foreground leading-snug">
+                    {isVi ? meta.descVi : meta.descEn}
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-1.5" aria-hidden="true">
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: swatch.bull }} />
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: swatch.bear }} />
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: swatch.amber }} />
+                    <span className="size-2.5 rounded-full ring-1 ring-border" style={{ backgroundColor: swatch.text }} />
+                  </div>
                 </ChoiceCards.Item>
               );
             })}
