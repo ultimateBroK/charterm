@@ -17,8 +17,8 @@ export type BrandId =
   | "vertex-lab";
 
 export type LogoMark =
-  /** Emerald rounded square — current product default */
-  | "emerald-tile"
+  /** Pure flat white Stepped C on #000000 obsidian tile — current product default */
+  | "stepped-c"
   /** Abstract candle / bar mark */
   | "candle-bar"
   /** Minimal monogram letters in rounded square */
@@ -62,13 +62,13 @@ export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
     title: "Charterm: Research Desk",
     description:
       "Charterm: Institutional price action terminal, SMC quant & AI assistant",
-    mark: "emerald-tile",
+    mark: "stepped-c",
     monogram: "CT",
-    markFrom: "from-emerald-400",
-    markTo: "to-emerald-700",
-    glow: "rgba(0, 223, 129, 0.65)",
-    accent: "#00df81",
-    vibe: "Terminal giao dịch Charterm: Caribbean Green & Dark Pine palette.",
+    markFrom: "from-neutral-950",
+    markTo: "to-black",
+    glow: "rgba(16, 185, 129, 0.45)",
+    accent: "#10b981",
+    vibe: "Flat obsidian #000000 Stepped C mark with #10B981 emerald UI accent.",
   },
   "fx-desk": {
     id: "fx-desk",

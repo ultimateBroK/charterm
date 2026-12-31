@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type FC } from "react";
+import type { FC } from "react";
 
 import { getBrand, type BrandPreset } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -20,20 +20,14 @@ type ProductLogoProps = {
 };
 
 /**
- * Inline SVG logo — emerald 'C' with animated chart arrow.
- * Rendered as inline SVG so CSS animations work on the arrow.
- * IDs are generated per instance via useId — duplicated gradient/filter IDs
- * resolve to the first DOM occurrence, and when that lives inside a hidden
- * container (e.g. desktop sidebar on mobile) every logo renders invisible.
+ * Pure flat geometric "Stepped C" mark (Concept 01 — monochrome white on #000000 obsidian).
+ * Mirrors `scripts/generate-brand-icons.ts` so favicons, PWA icons, README, and in-app chrome
+ * share identical geometry with zero gradients or glow filters.
  */
-function LogoIcon({ className }: { className?: string }) {
-  const uid = useId();
-  const cGradient = `${uid}-c`;
-  const bgGradient = `${uid}-bg`;
-  const borderGradient = `${uid}-border`;
-  const chartGradient = `${uid}-chart`;
-  const glow = `${uid}-glow`;
+export const STEPPED_C_PATH =
+  "M 11.8 6.5 H 20.2 A 1.6 1.6 0 0 1 21.8 8.1 V 9.4 A 1.0 1.0 0 0 0 22.8 10.4 H 24.0 A 1.5 1.5 0 0 1 25.5 11.9 V 13.8 H 21.3 V 11.6 A 0.8 0.8 0 0 0 20.5 10.8 H 11.8 A 0.8 0.8 0 0 0 11.0 11.6 V 20.4 A 0.8 0.8 0 0 0 11.8 21.2 H 20.5 A 0.8 0.8 0 0 0 21.3 20.4 V 18.2 H 25.5 V 20.1 A 1.5 1.5 0 0 1 24.0 21.6 H 22.8 A 1.0 1.0 0 0 0 21.8 22.6 V 23.9 A 1.6 1.6 0 0 1 20.2 25.5 H 11.8 A 1.6 1.6 0 0 1 10.2 23.9 V 22.6 A 1.0 1.0 0 0 0 9.2 21.6 H 8.0 A 1.5 1.5 0 0 1 6.5 20.1 V 11.9 A 1.5 1.5 0 0 1 8.0 10.4 H 9.2 A 1.0 1.0 0 0 0 10.2 9.4 V 8.1 A 1.6 1.6 0 0 1 11.8 6.5 Z";
 
+function LogoIcon({ className }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -41,72 +35,23 @@ function LogoIcon({ className }: { className?: string }) {
       className={cn("size-full rounded-[25%]", className)}
       aria-hidden
     >
-      {/* Background gradient */}
-      <defs>
-        <linearGradient id={cGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00f7be" />
-          <stop offset="100%" stopColor="#008b6e" />
-        </linearGradient>
-        <linearGradient id={bgGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#0a241f" stopOpacity="1" />
-          <stop offset="100%" stopColor="#03120f" stopOpacity="1" />
-        </linearGradient>
-        <linearGradient id={borderGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00f7be" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#008b6e" stopOpacity="0.18" />
-        </linearGradient>
-        <linearGradient id={chartGradient} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#00c59c" />
-          <stop offset="50%" stopColor="#00e0af" />
-          <stop offset="100%" stopColor="#00ffcc" />
-        </linearGradient>
-        <filter id={glow} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="0.65" result="blur" />
-          <feComposite in="SourceGraphic" in2="blur" operator="over" />
-        </filter>
-      </defs>
-
-      {/* App-icon rounded square (rx=8 / 25% radius) */}
+      {/* Pure obsidian app-icon tile (rx=8 / 25% radius) */}
+      <rect width="32" height="32" rx="8" ry="8" fill="#000000" />
+      {/* Inset hairline keeps the #000000 tile legible on AMOLED dark chrome without halos on light paper */}
       <rect
-        x="0.4"
-        y="0.4"
-        width="31.2"
-        height="31.2"
-        rx="8"
-        ry="8"
-        fill={`url(#${bgGradient})`}
-        stroke={`url(#${borderGradient})`}
-        strokeWidth="0.8"
+        x="0.5"
+        y="0.5"
+        width="31"
+        height="31"
+        rx="7.5"
+        ry="7.5"
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity="0.14"
+        strokeWidth="1"
       />
-
-      {/* Stylized 'C' mark with glowing ascending chart arrow */}
-      <g transform="translate(16, 16) scale(0.78) translate(-16, -16)">
-        <path
-          d="M 22 12.5 C 22 9.5, 19.5 7.5, 16 7.5 C 12.5 7.5, 10 9.5, 10 12.5 L 10 19.5 C 10 22.5, 12.5 24.5, 16 24.5 C 19.5 24.5, 22 22.5, 22 19.5"
-          fill="none"
-          stroke={`url(#${cGradient})`}
-          strokeWidth="3.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <polyline
-          points="13,18 17,17 20,14 24,10 27,7"
-          fill="none"
-          stroke={`url(#${chartGradient})`}
-          strokeWidth="1.65"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          filter={`url(#${glow})`}
-        />
-        <polyline
-          points="27,7 25,7 27,7 27,9"
-          fill="none"
-          stroke="#00ffcc"
-          strokeWidth="1.65"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
+      {/* Flat monochrome Stepped C mark */}
+      <path d={STEPPED_C_PATH} fill="#ffffff" />
     </svg>
   );
 }

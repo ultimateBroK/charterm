@@ -176,9 +176,14 @@ pub async fn serve_public_or_spa_handler(
                 let mut res = Response::new(Body::from(bytes));
                 res.headers_mut()
                     .insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
+                let cache_control = if matches!(pathname, "/sw.js" | "/manifest.json") {
+                    "no-cache"
+                } else {
+                    "public, max-age=86400"
+                };
                 res.headers_mut().insert(
                     header::CACHE_CONTROL,
-                    HeaderValue::from_static("public, max-age=86400"),
+                    HeaderValue::from_static(cache_control),
                 );
                 return res;
             }

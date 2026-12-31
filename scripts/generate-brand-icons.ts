@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Generates all unified rounded-square (App Icon, rx=8 / 25% radius) brand SVGs and PNGs in public/.
+ * Generates all unified flat obsidian (#000000) Stepped C brand SVGs and PNGs in public/.
  * Matches `components/brand/product-logo.tsx` so favicons, PWA icons, README, and in-app chrome stay 100% consistent.
  *
  * Run: bun run scripts/generate-brand-icons.ts
@@ -12,65 +12,33 @@ import sharp from "sharp";
 
 const PUBLIC_DIR = path.resolve(import.meta.dir, "../public");
 
-function buildLogoSvg(pixelSize: number, markScale = 0.78): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${pixelSize}" height="${pixelSize}">
-  <defs>
-    <linearGradient id="cGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#00f7be"/>
-      <stop offset="100%" stop-color="#008b6e"/>
-    </linearGradient>
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0a241f"/>
-      <stop offset="100%" stop-color="#03120f"/>
-    </linearGradient>
-    <linearGradient id="borderGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#00f7be" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#008b6e" stop-opacity="0.18"/>
-    </linearGradient>
-    <linearGradient id="chartGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#00c59c"/>
-      <stop offset="50%" stop-color="#00e0af"/>
-      <stop offset="100%" stop-color="#00ffcc"/>
-    </linearGradient>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="0.65" result="blur"/>
-      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
-    </filter>
-  </defs>
+/** Keep in exact sync with STEPPED_C_PATH in components/brand/product-logo.tsx */
+const STEPPED_C_PATH =
+  "M 11.8 6.5 H 20.2 A 1.6 1.6 0 0 1 21.8 8.1 V 9.4 A 1.0 1.0 0 0 0 22.8 10.4 H 24.0 A 1.5 1.5 0 0 1 25.5 11.9 V 13.8 H 21.3 V 11.6 A 0.8 0.8 0 0 0 20.5 10.8 H 11.8 A 0.8 0.8 0 0 0 11.0 11.6 V 20.4 A 0.8 0.8 0 0 0 11.8 21.2 H 20.5 A 0.8 0.8 0 0 0 21.3 20.4 V 18.2 H 25.5 V 20.1 A 1.5 1.5 0 0 1 24.0 21.6 H 22.8 A 1.0 1.0 0 0 0 21.8 22.6 V 23.9 A 1.6 1.6 0 0 1 20.2 25.5 H 11.8 A 1.6 1.6 0 0 1 10.2 23.9 V 22.6 A 1.0 1.0 0 0 0 9.2 21.6 H 8.0 A 1.5 1.5 0 0 1 6.5 20.1 V 11.9 A 1.5 1.5 0 0 1 8.0 10.4 H 9.2 A 1.0 1.0 0 0 0 10.2 9.4 V 8.1 A 1.6 1.6 0 0 1 11.8 6.5 Z";
 
-  <!-- App-icon rounded square (rx=8 / 25% radius) -->
-  <rect x="0.4" y="0.4" width="31.2" height="31.2" rx="8" ry="8"
-        fill="url(#bgGradient)"
-        stroke="url(#borderGradient)"
-        stroke-width="0.8"/>
+function buildLogoSvg(pixelSize: number, opts?: { maskable?: boolean }): string {
+  const maskable = opts?.maskable ?? false;
 
-  <!-- Stylized 'C' mark with glowing ascending chart arrow -->
-  <g transform="translate(16, 16) scale(${markScale}) translate(-16, -16)">
-    <path d="M 22 12.5 C 22 9.5, 19.5 7.5, 16 7.5 C 12.5 7.5, 10 9.5, 10 12.5 L 10 19.5 C 10 22.5, 12.5 24.5, 16 24.5 C 19.5 24.5, 22 22.5, 22 19.5"
-          fill="none"
-          stroke="url(#cGradient)"
-          stroke-width="3.1"
-          stroke-linecap="round"
-          stroke-linejoin="round"/>
-    <polyline points="13,18 17,17 20,14 24,10 27,7"
-              fill="none"
-              stroke="url(#chartGradient)"
-              stroke-width="1.65"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              filter="url(#glow)"/>
-    <polyline points="27,7 25,7 27,7 27,9"
-              fill="none"
-              stroke="#00ffcc"
-              stroke-width="1.65"
-              stroke-linecap="round"
-              stroke-linejoin="round"/>
+  if (maskable) {
+    // Full-bleed obsidian square so OS adaptive masks never clip rounded corners or hairlines.
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${pixelSize}" height="${pixelSize}">
+  <rect width="32" height="32" fill="#000000"/>
+  <g transform="translate(16 16) scale(0.85) translate(-16 -16)">
+    <path d="${STEPPED_C_PATH}" fill="#ffffff"/>
   </g>
+</svg>
+`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${pixelSize}" height="${pixelSize}">
+  <rect width="32" height="32" rx="8" ry="8" fill="#000000"/>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" ry="7.5" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+  <path d="${STEPPED_C_PATH}" fill="#ffffff"/>
 </svg>
 `;
 }
 
-const SVG_TARGETS: ReadonlyArray<{ name: string; size: number; scale?: number }> = [
+const SVG_TARGETS: ReadonlyArray<{ name: string; size: number; maskable?: boolean }> = [
   { name: "favicon.svg", size: 512 },
   { name: "favicon-16x16.svg", size: 16 },
   { name: "favicon-32x32.svg", size: 32 },
@@ -81,12 +49,12 @@ const SVG_TARGETS: ReadonlyArray<{ name: string; size: number; scale?: number }>
   { name: "apple-touch-icon-152x152.svg", size: 152 },
   { name: "apple-touch-icon-180x180.svg", size: 180 },
   { name: "android-chrome-192x192.svg", size: 192 },
-  { name: "android-chrome-192x192-maskable.svg", size: 192, scale: 0.7 },
+  { name: "android-chrome-192x192-maskable.svg", size: 192, maskable: true },
   { name: "android-chrome-512x512.svg", size: 512 },
-  { name: "android-chrome-512x512-maskable.svg", size: 512, scale: 0.7 },
+  { name: "android-chrome-512x512-maskable.svg", size: 512, maskable: true },
 ];
 
-const PNG_TARGETS: ReadonlyArray<{ name: string; size: number; scale?: number }> = [
+const PNG_TARGETS: ReadonlyArray<{ name: string; size: number; maskable?: boolean }> = [
   { name: "favicon-16x16.png", size: 16 },
   { name: "favicon-32x32.png", size: 32 },
   { name: "favicon-48x48.png", size: 48 },
@@ -97,20 +65,20 @@ const PNG_TARGETS: ReadonlyArray<{ name: string; size: number; scale?: number }>
   { name: "apple-touch-icon-180x180.png", size: 180 },
   { name: "apple-touch-icon.png", size: 180 },
   { name: "android-chrome-192x192.png", size: 192 },
-  { name: "android-chrome-192x192-maskable.png", size: 192, scale: 0.7 },
+  { name: "android-chrome-192x192-maskable.png", size: 192, maskable: true },
   { name: "android-chrome-512x512.png", size: 512 },
-  { name: "android-chrome-512x512-maskable.png", size: 512, scale: 0.7 },
+  { name: "android-chrome-512x512-maskable.png", size: 512, maskable: true },
 ];
 
 async function main(): Promise<void> {
   for (const t of SVG_TARGETS) {
-    const svg = buildLogoSvg(t.size, t.scale ?? 0.78);
+    const svg = buildLogoSvg(t.size, { maskable: t.maskable });
     writeFileSync(path.join(PUBLIC_DIR, t.name), svg, "utf8");
   }
 
   for (const t of PNG_TARGETS) {
     // Render from high-res 512px SVG buffer then downscale for razor-sharp antialiased rounded corners
-    const svg = buildLogoSvg(512, t.scale ?? 0.78);
+    const svg = buildLogoSvg(512, { maskable: t.maskable });
     await sharp(Buffer.from(svg), { density: 144 })
       .resize(t.size, t.size, { kernel: sharp.kernel.lanczos3 })
       .png({ compressionLevel: 9 })
@@ -118,7 +86,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `[brand-icons] Generated ${SVG_TARGETS.length} rounded SVGs + ${PNG_TARGETS.length} rounded PNGs in public/`,
+    `[brand-icons] Generated ${SVG_TARGETS.length} flat obsidian SVGs + ${PNG_TARGETS.length} PNGs in public/`,
   );
 }
 

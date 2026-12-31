@@ -11,7 +11,7 @@
 
 | Brand ID | Name | Mark | Accent | Focus |
 | :--- | :--- | :--- | :---: | :--- |
-| `charterm` *(default)* | Charterm | `emerald-tile` | `#00df81` | Emerald AMOLED terminal default |
+| `charterm` *(default)* | Charterm | `stepped-c` | `#10b981` | Flat obsidian `#000000` Stepped C mark |
 | `fx-desk` | FX Desk | `candle-bar` | `#2dd4bf` | Teal/cyan FX desk |
 | `gridline` | Gridline | `monogram` (`GL`) | `#94a3b8` | Monochrome minimal |
 | `pulse-room` | Pulse Room | `pulse-ring` | `#a78bfa` | Session / Killzone pulse |

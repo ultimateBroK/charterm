@@ -1,8 +1,8 @@
 // Charterm service worker: offline shell fallback + cached static assets.
-const VERSION = "charterm-v4";
+const VERSION = "charterm-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/manifest.json", "/favicon.svg", "/android-chrome-192x192.png"];
+const PRECACHE = [OFFLINE_URL, "/manifest.json", "/favicon.svg?v=5", "/android-chrome-192x192.png?v=5"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
