@@ -466,7 +466,8 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
       data-slot="terminal-bottom-dock"
       data-dock-state={isChartMaximized ? "collapsed" : "open"}
       className={cn(
-        "flex flex-col h-full w-full min-h-0 rounded-2xl overflow-hidden pb-[env(safe-area-inset-bottom,0px)] transition-[background-color,border-color,box-shadow] duration-200",
+        "flex flex-col h-full w-full min-h-0 overflow-hidden pb-[env(safe-area-inset-bottom,0px)] transition-[background-color,border-color,border-radius,box-shadow] duration-200",
+        isChartMaximized ? "rounded-lg" : "rounded-2xl",
         FROSTED_COCKPIT_ISLAND,
       )}
     >
@@ -524,7 +525,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                       }
                       className={cn(
                         isChartMaximized
-                          ? "h-6 min-h-0 shrink-0 px-1 max-[359px]:px-0.5 sm:px-2 rounded-lg text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
+                          ? "h-6 min-h-0 shrink-0 px-1 max-[359px]:px-0.5 sm:px-2 rounded-md text-micro font-medium text-muted-foreground hover:text-foreground hover:bg-accent/70 dark:hover:bg-white/[0.06] before:hidden gap-1 sm:gap-1.5 transition-colors"
                           : `h-full shrink-0 rounded-md px-1 max-[359px]:px-0.5 sm:px-2 min-h-9 pointer-fine:min-h-0 ${PHONE_CHROME_MIN0} text-micro gap-1 sm:gap-1.5`,
                         isActive && "font-semibold",
                       )}
@@ -742,7 +743,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                 "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/60 touch-manipulation transition-[color,background-color,border-color] duration-150",
                 isChartMaximized
                   ? cn(
-                      "h-6 min-h-0 w-6 min-w-6 sm:w-auto sm:px-2 gap-1.5 rounded-lg text-micro font-medium hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary",
+                      "h-6 min-h-0 w-6 min-w-6 sm:w-auto sm:px-2 gap-1.5 rounded-md text-micro font-medium hover:not-disabled:border-primary/45 hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary",
                       FROSTED_PANEL_CHIP,
                     )
                   : `size-7 pointer-fine:size-5 ${PHONE_CHROME_SIZE_SM} rounded-md text-muted-foreground hover:not-disabled:text-foreground`,

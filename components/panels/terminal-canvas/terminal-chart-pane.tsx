@@ -137,7 +137,6 @@ export type TerminalChartPaneProps = {
   onMutedIndicatorsChange: (next: IndicatorMutedMap) => void;
   onIndicatorLegendCollapsedChange: (collapsed: boolean) => void;
   calmMode: ChartCalmMode;
-  onCalmModeChange: (next: ChartCalmMode) => void;
   tradeOverlayConfig: TradeOverlayConfig;
   chartAppearance: ChartAppearanceConfig;
   onShowMarketBreaksChange?: (show: boolean) => void;
@@ -204,7 +203,6 @@ export function TerminalChartPane({
   onMutedIndicatorsChange,
   onIndicatorLegendCollapsedChange,
   calmMode,
-  onCalmModeChange,
   tradeOverlayConfig,
   chartAppearance,
   onShowMarketBreaksChange,
@@ -1314,8 +1312,6 @@ export function TerminalChartPane({
                 onCollapsedChange={onIndicatorLegendCollapsedChange}
                 obstructed={isDrawingSideDrawerOpen}
                 timeframe={displayChart.timeframe}
-                calmMode={calmMode}
-                onCalmModeChange={onCalmModeChange}
                 className={cn(
                   "transition-[left,top] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                   chartDrawingToolbarOpen && "sm:left-[50px] sm:max-w-[calc(100%-8.5rem)]",

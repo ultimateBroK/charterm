@@ -17,6 +17,8 @@ import { CollapsibleContent } from "@/components/panelui/collapsible-motion";
 import { Input } from "@/components/panelui/input";
 import { Micro } from "@/components/panelui/micro";
 import { Sheet } from "@/components/panelui/sheet";
+import { FROSTED_WINDOW_SURFACE } from "@/components/panelui/frosted-surface";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatSetupLabel,
@@ -164,7 +166,7 @@ export function SignalDetailDrawer({
     <Sheet open={open} onOpenChange={onOpenChange} side="right">
       <Sheet.Content
         inline={useInline}
-        className="w-full max-w-lg bg-popover/98 border border-border"
+        className={cn("w-full max-w-lg", !useInline && FROSTED_WINDOW_SURFACE, useInline && "border border-border bg-card/90 dark:bg-black/88")}
       >
         <Sheet.Header
           title={

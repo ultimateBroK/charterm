@@ -235,6 +235,7 @@ export function TerminalCanvas({
   });
 
   const [calmMode, setCalmMode] = useState<ChartCalmMode>(DEFAULT_CALM_MODE);
+  const calmModeRef = useRef<ChartCalmMode>(DEFAULT_CALM_MODE);
   const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
   const [chartSettingsTab, setChartSettingsTab] = useState<
     "feed" | "indicators" | "overlays" | "appearance"
@@ -258,6 +259,7 @@ export function TerminalCanvas({
       "pane-1": loadIndicatorMutedForKey(PANE_1_MUTED_KEY),
     });
     const loadedCalm = loadChartCalmMode();
+    calmModeRef.current = loadedCalm;
     setCalmMode(loadedCalm);
     try {
       const savedLegend0 = window.localStorage.getItem(
@@ -605,8 +607,25 @@ export function TerminalCanvas({
   const handlePane1LegendCollapsedChange = useMemo(() => makeLegendCollapsedHandler("pane-1"), [makeLegendCollapsedHandler]);
 
   const handleCalmModeChange = useCallback((next: ChartCalmMode) => {
+    const prev = calmModeRef.current;
+    calmModeRef.current = next;
     setCalmMode(next);
     saveChartCalmMode(next);
+    if (next.compactLegend !== prev.compactLegend) {
+      setLegendCollapsedByPane({ "pane-0": next.compactLegend, "pane-1": next.compactLegend });
+      try {
+        window.localStorage.setItem(
+          scopedViewportStorageKey(IND_LEGEND_COLLAPSED_KEY),
+          next.compactLegend ? "1" : "0",
+        );
+        window.localStorage.setItem(
+          scopedViewportStorageKey(PANE_1_LEGEND_KEY),
+          next.compactLegend ? "1" : "0",
+        );
+      } catch {
+        /* ignore */
+      }
+    }
   }, []);
 
   const effectiveIndicators0 = useMemo(
@@ -1089,7 +1108,6 @@ export function TerminalCanvas({
     isVi,
     isCompactMobileChart,
     calmMode,
-    onCalmModeChange: handleCalmModeChange,
     tradeOverlayConfig,
     chartAppearance,
     onShowMarketBreaksChange: handleShowMarketBreaksChange,
@@ -1511,6 +1529,8 @@ export function TerminalCanvas({
         onRightMarginPresetChange={handleRightMarginPresetChange}
         chartAppearance={chartAppearance}
         onChartAppearanceChange={handleChartAppearanceChange}
+        calmMode={calmMode}
+        onCalmModeChange={handleCalmModeChange}
       />
     </div>
   );

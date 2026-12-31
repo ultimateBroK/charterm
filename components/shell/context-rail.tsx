@@ -288,11 +288,13 @@ function ContextRailImpl({
       setActiveSpace(next);
       onSpaceChangeRef.current?.(next);
       if (typeof window !== "undefined") {
-        try {
-          localStorage.setItem(COCKPIT_SPACE_STORAGE_KEY, next);
-        } catch {
-          /* ignore */
-        }
+        queueMicrotask(() => {
+          try {
+            localStorage.setItem(COCKPIT_SPACE_STORAGE_KEY, next);
+          } catch {
+            /* ignore */
+          }
+        });
       }
     },
     [effectiveSpace, isProprAccount, settleSpaceTransition],
@@ -537,7 +539,7 @@ function ContextRailImpl({
           data-slot="cockpit-space-toggle"
           onKeyDown={handleSpaceTabKeyDown}
           className={cn(
-            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-full select-none bg-foreground/[0.045] dark:bg-white/[0.05] backdrop-blur-md",
+            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-full select-none bg-foreground/[0.045] dark:bg-white/[0.05]",
             isProprAccount ? "grid-cols-3" : "grid-cols-2",
           )}
         >
@@ -550,7 +552,7 @@ function ContextRailImpl({
             }}
             className={cn(
               "pointer-events-none absolute inset-y-0.5 left-0.5 rounded-full",
-              "transition-[transform,border-color] duration-150 ease-out motion-reduce:transition-none",
+              "transition-[transform,border-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               "bg-(--tab-active-bg) ring-1 ring-inset ring-(--tab-active-ring)",
             )}
           />
@@ -630,20 +632,20 @@ function ContextRailImpl({
           aria-hidden={!isCockpitSpace || undefined}
           inert={!isCockpitSpace ? true : undefined}
           style={{
-            transform: `translate3d(${(cockpitIdx - activeSpaceIndex) * 100}%, 0, 0)`,
+            transform: `translate3d(${cockpitIdx === activeSpaceIndex ? 0 : cockpitIdx < activeSpaceIndex ? -24 : 24}px, 0, 0)`,
           }}
           onTransitionEnd={(e) => {
-            if (e.target === e.currentTarget && e.propertyName === "transform") {
+            if (isCockpitSpace && e.target === e.currentTarget && e.propertyName === "transform") {
               settleSpaceTransition();
             }
           }}
           className={cn(
             "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-3 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border/70 [contain:layout_style_paint]",
-            "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isCockpitSpace
-              ? "opacity-100 pointer-events-auto"
-              : "opacity-0 pointer-events-none",
+              ? "opacity-100 pointer-events-auto duration-[280ms] delay-[30ms]"
+              : "opacity-0 pointer-events-none duration-[180ms] delay-0",
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
@@ -670,20 +672,20 @@ function ContextRailImpl({
             aria-hidden={!isProprSpace || undefined}
             inert={!isProprSpace ? true : undefined}
             style={{
-              transform: `translate3d(${(proprIdx - activeSpaceIndex) * 100}%, 0, 0)`,
+              transform: `translate3d(${proprIdx === activeSpaceIndex ? 0 : proprIdx < activeSpaceIndex ? -24 : 24}px, 0, 0)`,
             }}
             onTransitionEnd={(e) => {
-              if (e.target === e.currentTarget && e.propertyName === "transform") {
+              if (isProprSpace && e.target === e.currentTarget && e.propertyName === "transform") {
                 settleSpaceTransition();
               }
             }}
             className={cn(
               "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] flex flex-col overflow-clip [contain:layout_style_paint]",
-              "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isProprSpace && proprLayerReady
-                ? "opacity-100 pointer-events-auto"
-                : "opacity-0 pointer-events-none",
+                ? "opacity-100 pointer-events-auto duration-[280ms] delay-[30ms]"
+                : "opacity-0 pointer-events-none duration-[180ms] delay-0",
             )}
           >
             {demo ? <DemoOrderSpace/> : <ProprOrderSpace
@@ -706,20 +708,20 @@ function ContextRailImpl({
             aria-hidden={!isChatSpace || undefined}
             inert={!isChatSpace ? true : undefined}
             style={{
-              transform: `translate3d(${(chatIdx - activeSpaceIndex) * 100}%, 0, 0)`,
+              transform: `translate3d(${chatIdx === activeSpaceIndex ? 0 : chatIdx < activeSpaceIndex ? -24 : 24}px, 0, 0)`,
             }}
             onTransitionEnd={(e) => {
-              if (e.target === e.currentTarget && e.propertyName === "transform") {
+              if (isChatSpace && e.target === e.currentTarget && e.propertyName === "transform") {
                 settleSpaceTransition();
               }
             }}
             className={cn(
-              "absolute inset-y-0 right-0 w-full xl:w-[26.625rem] 2xl:w-[28.625rem] flex flex-col min-h-0 overflow-hidden select-text [contain:layout_style_paint]",
-              "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              "absolute inset-y-0 left-0 w-full xl:w-[26.625rem] 2xl:w-[28.625rem] flex flex-col min-h-0 overflow-hidden select-text [contain:layout_style_paint]",
+              "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isChatSpace && chatLayerReady
-                ? "opacity-100 pointer-events-auto"
-                : "opacity-0 pointer-events-none",
+                ? "opacity-100 pointer-events-auto duration-[280ms] delay-[30ms]"
+                : "opacity-0 pointer-events-none duration-[180ms] delay-0",
             )}
           >
             <Suspense fallback={<ChatLoading />}>

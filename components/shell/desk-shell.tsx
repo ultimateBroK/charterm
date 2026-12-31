@@ -553,9 +553,11 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
         inert={cockpitPhase === "closed" ? true : undefined}
         className={cn(
           "absolute inset-y-0.5 left-0.5 z-20",
-          isChatExpanded
-            ? "w-[26.625rem] 2xl:w-[28.625rem]"
-            : "w-[21.125rem] 2xl:w-[22.625rem]",
+          cockpitPhase === "open"
+            ? "right-1"
+            : isChatExpanded
+              ? "w-[26.625rem] 2xl:w-[28.625rem]"
+              : "w-[21.125rem] 2xl:w-[22.625rem]",
           cockpitPhase !== "open" && "transform-gpu [contain:layout_style_paint]",
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
