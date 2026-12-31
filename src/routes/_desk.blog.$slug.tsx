@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getBlogPostBySlug } from "@/lib/blog/posts-data";
+import { getBlogPostTitleBySlug } from "@/lib/blog/post-titles";
 
 const BlogPostView = lazy(() =>
   import("@/components/blog/blog-post-view").then((m) => ({
@@ -11,15 +11,12 @@ const BlogPostView = lazy(() =>
 
 export const Route = createFileRoute("/_desk/blog/$slug")({
   head: ({ params }) => {
-    const post = getBlogPostBySlug(params.slug);
-    if (!post) {
+    const title = getBlogPostTitleBySlug(params.slug);
+    if (!title) {
       return { meta: [{ title: "Không tìm thấy bài viết - Charterm Blog" }] };
     }
     return {
-      meta: [
-        { title: `${post.title} - Charterm Blog` },
-        { name: "description", content: post.excerpt },
-      ],
+      meta: [{ title: `${title} - Charterm Blog` }],
     };
   },
   component: BlogSlugRoute,

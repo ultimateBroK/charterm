@@ -2,8 +2,6 @@
 @import "@fontsource-variable/inter/wght-italic.css";
 @import "@fontsource-variable/jetbrains-mono";
 @import "@fontsource-variable/jetbrains-mono/wght-italic.css";
-@import "@fontsource-variable/source-serif-4/opsz.css";
-@import "@fontsource-variable/source-serif-4/opsz-italic.css";
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 
@@ -1274,8 +1272,10 @@ html[data-input="pointer"] :focus:not(input):not(textarea):not(select):not([role
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
@@ -2527,7 +2527,7 @@ main[data-chart-fullscreen="true"],
 }
 
 [data-slot="popover-content"][data-dropdown-motion="true"] {
-  transform-origin: var(--radix-popover-content-transform-origin, top left);
+  transform-origin: var(--transform-origin, var(--radix-popover-content-transform-origin, top left));
   will-change: transform, opacity;
 }
 

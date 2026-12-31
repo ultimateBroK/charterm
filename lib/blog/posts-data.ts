@@ -48,6 +48,47 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
+    title: "Propr (propr.xyz): Luật v1.0.15, hạ phí 1-Step và mảng Predictions",
+    subtitle:
+      "Cập nhật 01/01/2027 (v1.0.15): Classic/Turbo giảm ~20%, ngừng Pro/2-Step/$200K, ra mắt Polymarket Predictions, $5,42M USDC payout và pass rate 14,78%.",
+    excerpt:
+      "Rulebook v1.0.15 (30/12/2026): Classic 1-Step ($48–$800), Turbo ($20–$360), 1-Step Max (No-DLL), ngừng Pro/2-Step/$200K, thêm mảng Polymarket Predictions ($18–$449), payout $5,42M USDC (12h 51m), pass rate Perps 14,78%.",
+    category: "prop-firms",
+    categoryName: "Hạ tầng Quỹ & Perps Onchain",
+    themeColor: "emerald",
+    readTime: "12 phút đọc",
+    date: "1 Tháng 1, 2027",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/cover.jpg",
+    sourceUrl: "https://www.propr.xyz/rules",
+    featured: false,
+    tags: [
+      "Propr",
+      "Prop Firm",
+      "Hyperliquid",
+      "Polymarket",
+      "Predictions",
+      "Perpetual Futures",
+      "Quản trị rủi ro",
+      "Drawdown",
+      "USDC Payout",
+      "A-Book B-Book",
+      "1-Step Max",
+      "BTC 100x",
+      "Onchain Transparency",
+    ],
+    stats: [
+      { label: "Chi trả onchain", value: "$5,42M USDC (9.581 lệnh)" },
+      { label: "Tỷ lệ đậu Perps", value: "14,78% (Trung vị 1,29 ngày)" },
+      { label: "Phiên bản luật", value: "Rulebook v1.0.15 + Predictions" },
+    ],
+  },
+  {
     slug: "phoenix-perps-funding-luat-phi-va-so-sanh-2026",
     title: "Phoenix Perps 2026: Luật Sharp/Steady/Forge và so sánh quỹ Perps",
     subtitle:
@@ -83,45 +124,6 @@ export const BLOG_POSTS: BlogPost[] = [
       { label: "Thị trường 24/7", value: "144 mã (5 nhóm tài sản)" },
       { label: "Profit split", value: "90% (đệm 3–6%)" },
       { label: "Công nghệ nổi bật", value: "MCP OAuth 2.1 + 7 SDK" },
-    ],
-  },
-  {
-    slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
-    title: "Propr (propr.xyz): Luật v1.0.6, phí 5 gói và dữ liệu Hyperliquid",
-    subtitle:
-      "Số liệu 15/12/2026 từ Rulebook v1.0.6 và Transparency Dashboard: $5,06M chi trả USDC, pass rate 14,52%, 1-Step Max No-DLL, BTC 100x và bẫy Full Sweep.",
-    excerpt:
-      "Tóm tắt quỹ Propr trên Hyperliquid: phí 5 gói chính (từ $25 đến 1-Step Max No-DLL 40x), drop BTC 100x, công thức Daily Loss v1.0.5, Static vs. Trailing HWM, Full Profit Sweep 80% USDC, tỷ trọng 97,7% B-Book và 12 luật Anti-Farming.",
-    category: "prop-firms",
-    categoryName: "Hạ tầng Quỹ & Perps Onchain",
-    themeColor: "emerald",
-    readTime: "12 phút đọc",
-    date: "15 Tháng 12, 2026",
-    author: {
-      name: "Charterm Research Desk",
-      avatar: "CR",
-      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
-    },
-    coverImage: "/images/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu/cover.jpg",
-    sourceUrl: "https://www.propr.xyz/rules",
-    featured: false,
-    tags: [
-      "Propr",
-      "Prop Firm",
-      "Hyperliquid",
-      "Perpetual Futures",
-      "Quản trị rủi ro",
-      "Drawdown",
-      "USDC Payout",
-      "A-Book B-Book",
-      "1-Step Max",
-      "BTC 100x",
-      "Onchain Transparency",
-    ],
-    stats: [
-      { label: "Chi trả onchain", value: "$5,06M USDC (8.929 lệnh)" },
-      { label: "Tỷ lệ đậu trả phí", value: "14,52% (Trung vị 1,32 ngày)" },
-      { label: "Phiên bản luật", value: "Rulebook v1.0.6, Max No-DLL" },
     ],
   },
   {

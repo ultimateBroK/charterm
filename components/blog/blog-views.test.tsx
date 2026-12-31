@@ -172,9 +172,11 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
       "/blog/propr-hyperliquid-prop-firm-luat-va-so-lieu",
       <ProprHyperliquidPropFirmArticle />,
     );
-    expect(html).toContain("$5,06M");
-    expect(html).toContain("14,52 %");
+    expect(html).toContain("$5,42M");
+    expect(html).toContain("14,78 %");
+    expect(html).toContain("v1.0.15");
     expect(html).toContain("v1.0.6");
+    expect(html).toContain("Polymarket");
     expect(html).toContain("No-DLL");
     expect(html).toContain("BTC 100x");
     expect(html).toContain("Hyperliquid");

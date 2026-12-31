@@ -1,5 +1,6 @@
 "use client";
 
+import "./blog-fonts.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
