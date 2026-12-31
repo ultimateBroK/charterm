@@ -15,10 +15,10 @@ import {
 import { BLOG_POST_TITLES, getBlogPostTitleBySlug } from "./post-titles";
 
 describe("lib/blog/posts-data", () => {
-  it("contains all 36 unique archived posts with valid cover paths", () => {
-    expect(BLOG_POSTS.length).toBe(36);
+  it("contains all 37 unique archived posts with valid cover paths", () => {
+    expect(BLOG_POSTS.length).toBe(37);
     const slugs = new Set(BLOG_POSTS.map((p) => p.slug));
-    expect(slugs.size).toBe(36);
+    expect(slugs.size).toBe(37);
     for (const post of BLOG_POSTS) {
       expect(post.title.trim().length).toBeGreaterThan(0);
       if (post.coverImage) {
@@ -33,7 +33,7 @@ describe("lib/blog/posts-data", () => {
     expect(getBlogPostBySlug("wall-street-co-may-san-xuat-khung")?.category).toBe("social-political-analysis");
     expect(getBlogPostBySlug("non-existent-slug")).toBeUndefined();
 
-    expect(filterBlogPosts(BLOG_POSTS, "prop-firms", "").length).toBe(10);
+    expect(filterBlogPosts(BLOG_POSTS, "prop-firms", "").length).toBe(11);
     expect(filterBlogPosts(BLOG_POSTS, "trading-craft", "").length).toBe(12);
     expect(filterBlogPosts(BLOG_POSTS, "tech-ai-philosophy", "").length).toBe(1);
     expect(filterBlogPosts(BLOG_POSTS, "social-political-analysis", "").length).toBe(13);

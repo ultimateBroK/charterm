@@ -32,6 +32,10 @@ import { ScrollHeader } from "@/components/panelui/scroll-header";
 import { Spinner } from "@/components/panelui/spinner";
 
 export const ARTICLE_LOADERS: Record<string, () => Promise<{ default: ComponentType }>> = {
+  "phoenix-perps-funding-luat-phi-va-so-sanh-2026": () =>
+    import("./articles/phoenix-perps-funding-article").then((m) => ({
+      default: m.PhoenixPerpsFundingArticle,
+    })),
   "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026": () =>
     import("./articles/charterm-rust-migration-benchmark-2026-article").then((m) => ({
       default: m.ChartermRustMigrationBenchmark2026Article,

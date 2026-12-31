@@ -33,6 +33,7 @@ import { NyOrbFvgOrderflow2026Article } from "./articles/ny-orb-fvg-orderflow-20
 import { VolumeProfileTpoDelta2026Article } from "./articles/volume-profile-tpo-delta-2026-article";
 import { FibonacciPivotPointLogic2026Article } from "./articles/fibonacci-pivot-point-logic-2026-article";
 import { ChartermRustMigrationBenchmark2026Article } from "./articles/charterm-rust-migration-benchmark-2026-article";
+import { PhoenixPerpsFundingArticle } from "./articles/phoenix-perps-funding-article";
 
 async function renderWithRouter(entry: string, node: React.ReactElement) {
   const root = createRootRoute({ component: () => node });
@@ -56,7 +57,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     const html = await renderWithRouter("/blog", <BlogHubPage />);
     expect(html).toContain("Khảo Cứu");
     expect(html).not.toContain("Charterm Monographs");
-    expect(html).toContain("36 bài");
+    expect(html).toContain("37 bài");
     expect(html).toContain("4 chuyên mục");
     expect(html).not.toContain("5 chuyên mục");
     expect(html).toContain('href="/blog/');
@@ -81,7 +82,7 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("blog-spotlight-copy");
     expect(html).toContain('data-amoled-cards="true"');
     expect(html).not.toContain("Tạp chí");
-    expect(html).toContain("36 chuyên khảo");
+    expect(html).toContain("37 chuyên khảo");
     expect(html).not.toContain('data-slot="tilt-card-title"');
     expect(html).not.toContain("/knowledge");
     expect(html).not.toContain("liquid-glass");
@@ -576,6 +577,22 @@ describe("BlogPostView registry & BlogHubPage SSR", () => {
     expect(html).toContain("11,6 MB");
     expect(html).not.toContain(
       "/images/blog/charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026/cover.jpg",
+    );
+  });
+
+  it("renders PhoenixPerpsFundingArticle cleanly under SSR with simulator, charts, and zero leaked cover image", async () => {
+    const html = await renderWithRouter(
+      "/blog/phoenix-perps-funding-luat-phi-va-so-sanh-2026",
+      <PhoenixPerpsFundingArticle />,
+    );
+    expect(html).toContain("132 046 129");
+    expect(html).toContain("Funding Guarantee");
+    expect(html).toContain("mcp.phoenixperpsfunding.com");
+    expect(html).toContain("Breakout");
+    expect(html).toContain("HyroTrader");
+    expect(html).toContain("Hypernova");
+    expect(html).not.toContain(
+      "/images/blog/phoenix-perps-funding-luat-phi-va-so-sanh-2026/cover.jpg",
     );
   });
 });

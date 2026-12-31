@@ -1,4 +1,5 @@
 export const BLOG_POST_TITLES: Record<string, string> = {
+  "phoenix-perps-funding-luat-phi-va-so-sanh-2026": "Phoenix Perps 2026: Luật Sharp/Steady/Forge và so sánh quỹ Perps",
   "charterm-di-chuyen-sang-rust-so-sanh-toc-do-2026": "Charterm sang Rust: 7 crate, 50 API và 15 phép đo Trước vs Sau",
   "fibonacci-pivot-point-logic-thuc-nghiem-va-chien-thuat-2026": "Fibonacci Pivot Point: Logic Thực Sự, Kiểm Chứng Placebo 10.791 Ngày & 3 Chiến Thuật Theo Regime Biến Động",
   "volume-profile-tpo-va-delta-giao-dich-dau-gia-thi-truong-2026": "Giao Dịch Với Volume Profile, TPO (Market Profile) & Delta: Kiến Trúc Đấu Giá 3 Lớp, Quy Tắc 80% & 4 Setup Thực Chiến",

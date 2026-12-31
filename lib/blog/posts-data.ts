@@ -48,6 +48,44 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "phoenix-perps-funding-luat-phi-va-so-sanh-2026",
+    title: "Phoenix Perps 2026: Luật Sharp/Steady/Forge và so sánh quỹ Perps",
+    subtitle:
+      "Dữ liệu 31/12/2026 từ phoenixperpsfunding.com: 144 mã 24/7, MCP AI, Funding Guarantee 6 ngày thua, và so sánh Propr, Breakout, HyroTrader, Hypernova.",
+    excerpt:
+      "Phân tích quỹ Phoenix Perpetuals (SAS, Paris): 3 gói 1-Step (Sharp, Steady, Forge), phí LAUNCH -30%, đệm payout 90%, holding fee thay funding rate, 7 SDK và máy chủ MCP OAuth 2.1, đặt cạnh 5 quỹ perps khác.",
+    category: "prop-firms",
+    categoryName: "Hạ tầng Quỹ & Perps 24/7",
+    themeColor: "amber",
+    readTime: "12 phút đọc",
+    date: "31 Tháng 12, 2026",
+    author: {
+      name: "Charterm Research Desk",
+      avatar: "CR",
+      role: "Nghiên cứu Quỹ Prop & Cấu trúc Thị trường",
+    },
+    coverImage: "/images/blog/phoenix-perps-funding-luat-phi-va-so-sanh-2026/cover.jpg",
+    sourceUrl: "https://phoenixperpsfunding.com/",
+    featured: false,
+    tags: [
+      "Phoenix Perpetuals",
+      "Phoenix Perps",
+      "Prop Firm",
+      "Perpetual Futures",
+      "MCP AI",
+      "Funding Guarantee",
+      "Breakout",
+      "HyroTrader",
+      "Propr",
+      "Hypernova",
+    ],
+    stats: [
+      { label: "Thị trường 24/7", value: "144 mã (5 nhóm tài sản)" },
+      { label: "Profit split", value: "90% (đệm 3–6%)" },
+      { label: "Công nghệ nổi bật", value: "MCP OAuth 2.1 + 7 SDK" },
+    ],
+  },
+  {
     slug: "propr-hyperliquid-prop-firm-luat-va-so-lieu",
     title: "Propr (propr.xyz): Luật v1.0.6, phí 5 gói và dữ liệu Hyperliquid",
     subtitle:
