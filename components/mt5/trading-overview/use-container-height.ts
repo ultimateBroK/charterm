@@ -20,7 +20,7 @@ export function useContainerHeight(
     const measure = () => {
       const next = Math.floor(el.getBoundingClientRect().height);
       if (next < minHeight) return;
-      setHeight((prev) => (Math.abs(prev - next) >= 4 ? next : prev));
+      setHeight((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
     };
 
     measure();

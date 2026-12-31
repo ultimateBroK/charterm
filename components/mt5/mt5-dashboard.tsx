@@ -419,8 +419,8 @@ export function Mt5Dashboard({
       data-amoled-cards="true"
       className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
-      {/* Unified Command Header: [1] Account & Feed Context | [2] Workspace & Setup Tabs | [3] Prop DD & Sync */}
-      <div className="flex flex-wrap items-center gap-x-1 sm:gap-x-2 gap-y-1 border-b border-border/70 dark:border-white/[0.08] min-w-0 shrink-0 xl:flex-nowrap">
+      {/* Unified Command Header: [1] Account & Feed Context | [2] Workspace Views | [3] Prop DD & Sync */}
+      <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-1.5 border-b border-border/60 dark:border-white/[0.08] pb-1.5 min-w-0 shrink-0 xl:flex-nowrap xl:justify-between">
         {/* Left: Unified Account Switcher + Feed Status */}
         <div className="order-1 flex items-center gap-2 min-w-0 max-sm:flex-1 py-1">
           {shared ? (
@@ -431,7 +431,7 @@ export function Mt5Dashboard({
                     variant="outline"
                     size="xs"
                     className={cn(
-                      "h-9 sm:h-7 min-w-0! max-sm:w-full! max-sm:max-w-full! max-sm:px-1.5 max-sm:gap-1 max-w-[200px] sm:max-w-[240px] px-2 rounded-lg font-mono text-micro gap-1.5 border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] shadow-none dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
+                      "h-9 sm:h-8 min-w-0! max-sm:w-full! max-sm:max-w-full! max-sm:px-2.5 max-sm:gap-1.5 max-w-[200px] sm:max-w-[240px] px-3 rounded-full font-sans text-micro gap-1.5 border-border/70 dark:border-white/[0.11] bg-muted/25 dark:bg-black shadow-none backdrop-blur-none hover:not-disabled:bg-muted/50 dark:hover:not-disabled:bg-white/[0.06] touch-manipulation",
                       activeProvider === "demo"
                         ? "border-warn/35 text-foreground"
                         : activeProvider === "propr"
@@ -607,7 +607,7 @@ export function Mt5Dashboard({
               </Menu.Content>
             </Menu>
           ) : (
-            <div className="inline-flex items-center h-7 px-2.5 gap-1.5 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] font-mono text-micro">
+            <div className="inline-flex items-center h-8 px-3 gap-1.5 rounded-full border border-border/70 dark:border-white/[0.11] bg-muted/25 dark:bg-black font-sans text-micro">
               <span
                 className={cn(
                   "size-1.5 rounded-full shrink-0",
@@ -635,12 +635,7 @@ export function Mt5Dashboard({
           )}
         </div>
 
-        <span
-          aria-hidden="true"
-          className="hidden xl:block order-1 h-4 w-px bg-border/60 shrink-0"
-        />
-
-        <div className="order-3 flex basis-full gap-2 pb-2 sm:hidden">
+        <div className="order-3 flex basis-full gap-2 pb-1 sm:hidden">
           <select
             aria-label={isVi ? "Mục MT5" : "MT5 view"}
             className="h-9 min-w-0 flex-1 appearance-auto rounded-lg border border-border bg-card px-2.5 py-0 text-xs font-medium leading-9 focus-visible:ring-2 focus-visible:ring-primary"
@@ -665,65 +660,67 @@ export function Mt5Dashboard({
           )}
         </div>
 
-        {/* Center-Left: PanelUI Underline Tabs (Trading Views + Separated Setup) */}
-        <Tabs
-          variant="underline"
-          value={activeTab}
-          onValueChange={(value) => handleSelectTab(value as DashboardTab)}
-          className="max-sm:hidden! order-3 basis-full min-w-0 gap-0 xl:order-2 xl:basis-auto xl:flex-1"
-        >
-          <Tabs.List
-            aria-label={isVi ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
-            className="h-10 shadow-none max-w-full overflow-x-auto scrollbar-none w-full justify-between xl:w-auto"
+        {/* Center: PanelUI Unified Pill Track (Trading Views + Separated Setup) */}
+        <div className="max-sm:hidden! order-3 basis-full min-w-0 py-0.5 xl:order-2 xl:basis-auto xl:flex xl:justify-center xl:mx-auto">
+          <Tabs
+            variant="segmented"
+            value={activeTab}
+            onValueChange={(value) => handleSelectTab(value as DashboardTab)}
+            className="min-w-0 max-w-full gap-0"
           >
-            {toolbarItems.map((tab) => {
-              const Icon = tab.icon;
-              const isSetupTab = tab.id === "integrations";
-              const isPositionsActiveCount =
-                tab.id === "positions" && (tab.count ?? 0) > 0;
-              return (
-                <Tabs.Trigger
-                  key={tab.id}
-                  value={tab.id}
-                  className={cn(
-                    "h-10 px-1 md:px-2 xl:px-1.5 2xl:px-2.5 text-xs md:text-caption gap-1 shrink-0",
-                    isSetupTab && "ml-2.5",
-                  )}
-                >
-                  {isSetupTab && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-1.5 top-1/2 -translate-y-1/2 h-3.5 w-px bg-border/70 pointer-events-none"
-                    />
-                  )}
-                  <Icon className="hidden md:block size-3.5 shrink-0" />
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <Tabs.Badge
-                      className={cn(
-                        "font-mono text-micro h-4 min-w-4 px-1",
-                        isPositionsActiveCount
-                          ? "bg-primary/15 text-primary font-semibold"
-                          : tab.count === 0
-                            ? "opacity-60"
-                            : undefined,
-                      )}
-                    >
-                      <RollingNumber
-                        value={tab.count}
-                        format={{ maximumFractionDigits: 0 }}
-                        duration={260}
+            <Tabs.List
+              aria-label={isVi ? "Mục bảng điều khiển MT5" : "MT5 dashboard views"}
+              className="max-w-full overflow-x-auto scrollbar-none p-0.5 gap-0.5 h-8 items-center"
+            >
+              {toolbarItems.map((tab) => {
+                const Icon = tab.icon;
+                const isSetupTab = tab.id === "integrations";
+                const isPositionsActiveCount =
+                  tab.id === "positions" && (tab.count ?? 0) > 0;
+                return (
+                  <Tabs.Trigger
+                    key={tab.id}
+                    value={tab.id}
+                    className={cn(
+                      "h-7 px-3 text-xs md:text-caption gap-1.5 shrink-0",
+                      isSetupTab && "ml-2",
+                    )}
+                  >
+                    {isSetupTab && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-1 top-1/2 -translate-y-1/2 h-3.5 w-px bg-border/70 pointer-events-none"
                       />
-                    </Tabs.Badge>
-                  )}
-                </Tabs.Trigger>
-              );
-            })}
-          </Tabs.List>
-        </Tabs>
+                    )}
+                    <Icon className="hidden md:block size-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <Tabs.Badge
+                        className={cn(
+                          "font-mono text-micro h-4 min-w-4 px-1",
+                          isPositionsActiveCount
+                            ? "bg-primary/15 text-primary font-semibold"
+                            : tab.count === 0
+                              ? "opacity-60"
+                              : undefined,
+                        )}
+                      >
+                        <RollingNumber
+                          value={tab.count}
+                          format={{ maximumFractionDigits: 0 }}
+                          duration={260}
+                        />
+                      </Tabs.Badge>
+                    )}
+                  </Tabs.Trigger>
+                );
+              })}
+            </Tabs.List>
+          </Tabs>
+        </div>
 
         {/* Right: Single Responsive Utility Cluster (Prop DD Meter + Sync/Refresh + Spine Toggle) */}
-        <div className="order-2 ml-auto flex items-center gap-1.5 shrink-0 py-1 xl:order-3 max-sm:gap-1">
+        <div className="order-2 ml-auto xl:ml-0 flex items-center gap-1.5 shrink-0 py-0.5 xl:order-3 max-sm:gap-1">
           <Usage
             limit={100}
             value={Math.round(bindingUsedPct)}
@@ -733,7 +730,7 @@ export function Mt5Dashboard({
           >
             <Usage.Trigger
               variant="bar"
-              className="max-sm:[&>span[aria-hidden]]:w-6 max-[365px]:[&>span[aria-hidden]]:hidden max-sm:px-1.5 h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] px-2 text-micro font-mono gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
+              className="max-sm:[&>span[aria-hidden]]:w-6 max-[365px]:[&>span[aria-hidden]]:hidden max-sm:px-2 h-9 sm:h-8 rounded-full border border-border/70 dark:border-white/[0.11] bg-muted/25 dark:bg-black shadow-none px-3 text-micro font-sans tabular-nums gap-1.5 hover:bg-muted/50 dark:hover:bg-white/[0.06]"
             >
               <span className="text-muted-foreground font-sans font-medium">
                 {isVi ? "Sụt giảm" : "Drawdown"}
@@ -777,13 +774,13 @@ export function Mt5Dashboard({
             </Usage.Content>
           </Usage>
 
-          <div className="inline-flex items-center h-9 sm:h-7 rounded-lg border border-border/70 dark:border-white/[0.095] bg-muted/25 dark:bg-[rgb(10_10_10/0.82)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)] overflow-hidden">
+          <div className="inline-flex items-center h-9 sm:h-8 rounded-full border border-border/70 dark:border-white/[0.11] bg-muted/25 dark:bg-black overflow-hidden">
             <Button
               variant="ghost"
               size="icon-xs"
               onClick={handleRefresh}
               disabled={loading}
-              className="h-full w-7 rounded-none first:rounded-l-[7px] last:rounded-r-[7px] focus-visible:ring-2 focus-visible:ring-inset text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
+              className="h-full w-8 rounded-none first:rounded-l-full last:rounded-r-full focus-visible:ring-2 focus-visible:ring-inset text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-muted/50"
               title={t.common.refresh}
               aria-label={t.common.refresh}
             >
@@ -855,10 +852,10 @@ export function Mt5Dashboard({
               onClick={onToggleSpine}
               aria-pressed={spineCollapsed}
               className={cn(
-                "hidden lg:inline-flex size-7 rounded-lg border-border/70 shadow-none backdrop-blur-none transition-colors",
+                "hidden lg:inline-flex size-8 rounded-full border-border/70 shadow-none backdrop-blur-none transition-colors",
                 spineCollapsed
-                  ? "bg-muted/25 dark:bg-white/[0.03] text-muted-foreground hover:not-disabled:text-foreground"
-                  : "border-primary/40 bg-primary/10 text-primary hover:not-disabled:bg-primary/15",
+                  ? "bg-muted/25 dark:bg-black dark:border-white/[0.11] text-muted-foreground hover:not-disabled:text-foreground"
+                  : "border-primary/40 bg-primary/12 text-primary hover:not-disabled:bg-primary/18",
               )}
               title={
                 spineCollapsed
@@ -952,28 +949,38 @@ export function Mt5Dashboard({
       {/* Tab 2: Analytics */}
       {activeTab === "analytics" && (
         <div className="flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-          <div className="hidden sm:flex items-center justify-between gap-2 shrink-0 min-w-0 max-w-full">
-            <Tabs
-              variant="segmented"
-              value={analyticsLens}
-              onValueChange={(v) => handleOpenAnalytics(v as AnalyticsLens)}
-              className="min-w-0 max-w-full"
-            >
-              <Tabs.List
-                aria-label={isVi ? "Góc nhìn phân tích" : "Analytics views"}
-                className="max-w-full overflow-x-auto scrollbar-none"
+          <div className="hidden sm:flex items-center justify-between gap-3 shrink-0 min-w-0 max-w-full px-0.5">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
+              <span className="hidden md:inline-flex items-center gap-1.5 text-micro font-medium text-muted-foreground shrink-0 select-none">
+                <span>{isVi ? "Phân tích" : "Analytics"}</span>
+                <span aria-hidden="true" className="text-muted-foreground/45">/</span>
+              </span>
+              <Tabs
+                variant="segmented"
+                value={analyticsLens}
+                onValueChange={(v) => handleOpenAnalytics(v as AnalyticsLens)}
+                className="min-w-0 max-w-full"
               >
-                {analyticsLenses.map((lens) => {
-                  const LensIcon = lens.icon;
-                  return (
-                    <Tabs.Trigger key={lens.id} value={lens.id} className="h-7 px-2.5 text-xs shrink-0 whitespace-nowrap">
-                      <LensIcon className="hidden md:block size-3.5 shrink-0" />
-                      <span>{lens.label}</span>
-                    </Tabs.Trigger>
-                  );
-                })}
-              </Tabs.List>
-            </Tabs>
+                <Tabs.List
+                  aria-label={isVi ? "Góc nhìn phân tích" : "Analytics views"}
+                  className="max-w-full overflow-x-auto scrollbar-none p-0.5 gap-0.5 h-7 items-center"
+                >
+                  {analyticsLenses.map((lens) => {
+                    const LensIcon = lens.icon;
+                    return (
+                      <Tabs.Trigger key={lens.id} value={lens.id} className="h-6 px-2.5 text-micro shrink-0 whitespace-nowrap gap-1.5">
+                        <LensIcon className="hidden md:block size-3 shrink-0" />
+                        <span>{lens.label}</span>
+                      </Tabs.Trigger>
+                    );
+                  })}
+                </Tabs.List>
+              </Tabs>
+            </div>
+            <span className="hidden lg:inline-flex text-micro text-muted-foreground shrink-0">
+              <span className="font-mono tabular-nums mr-1">{history.length}</span>
+              {isVi ? "lệnh" : history.length === 1 ? "trade" : "trades"}
+            </span>
           </div>
 
           {analyticsLens === "strategy" ? (

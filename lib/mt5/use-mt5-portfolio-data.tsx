@@ -1,13 +1,12 @@
 "use client";
 
-import { isMt5Enabled, syncMt5ForTrackingMode, useMt5Enabled } from "@/lib/mt5/enabled";
+import { isMt5Enabled, mt5PreferenceLoaded, syncMt5ForTrackingMode, useMt5Enabled, useMt5PreferenceLoaded } from "@/lib/mt5/enabled";
 import { useDemo } from "@/lib/gate/use-demo";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
-import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { QueryClientContext } from "@tanstack/react-query";
-import { PROPR_CONFIG_CHANGED, readProprAccount } from "@/lib/propr/account-query";
+import { PROPR_CONFIG_CHANGED, proprAccountUrl, readProprAccount } from "@/lib/propr/account-query";
 import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 import { fetchMt5Account } from "@/lib/mt5/account-client";
 import { calculateRiskGuard, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
@@ -15,8 +14,6 @@ import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import { getJournalEntries, type TradeJournalEntry } from "@/lib/desk/trade-journal-storage";
 import {
   analyzeBehavioralBiases,
-  SAMPLE_BEHAVIORAL_JOURNAL,
-  SAMPLE_BEHAVIORAL_TRADES,
   type BehavioralAuditReport,
 } from "@/lib/desk/behavioral-bias-engine";
 import type { MarketCounterfactualOutcome } from "@/lib/desk/market-counterfactual";
@@ -125,6 +122,25 @@ function isSameHistory(a: Mt5HistoryTrade[], b: Mt5HistoryTrade[]): boolean {
 
 export type PortfolioProviderKind = "mt5" | "propr" | "demo";
 
+const EMPTY_MT5_ACCOUNT: Mt5AccountSummary = {
+  login: 0,
+  broker: "",
+  server: "",
+  currency: "USD",
+  name: "",
+  balance: 0,
+  equity: 0,
+  margin: 0,
+  freeMargin: 0,
+  marginLevel: 0,
+  floatingProfit: 0,
+  leverage: 0,
+  isLive: false,
+  initialBalance: 0,
+  totalRealizedProfit: 0,
+  lastUpdated: "",
+};
+
 const EMPTY_GATE_DEMO_ACCOUNT: Mt5AccountSummary = {
   login: 0,
   broker: "Gate TradFi",
@@ -144,6 +160,30 @@ const EMPTY_GATE_DEMO_ACCOUNT: Mt5AccountSummary = {
   lastUpdated: "",
 };
 
+type CachedMt5Snapshot = {
+  account: Mt5AccountSummary;
+  positions: Mt5Position[];
+  history: Mt5HistoryTrade[];
+  serverOffsetHours?: number;
+  connected: boolean;
+  source: string;
+};
+
+let cachedMt5Snapshot: CachedMt5Snapshot | null = null;
+
+function clearCachedMt5Snapshot(): void {
+  cachedMt5Snapshot = null;
+}
+
+function readInitialTracking() {
+  if (typeof window === "undefined") {
+    return DEFAULT_TRACKING_ACCOUNT;
+  }
+  return sanitizeTrackingAccountPreference(
+    loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
+  );
+}
+
 export type PortfolioMt5ContextValue = {
   account: Mt5AccountSummary;
   positions: Mt5Position[];
@@ -153,6 +193,7 @@ export type PortfolioMt5ContextValue = {
   connected: boolean;
   isLiveConnected: boolean;
   loading: boolean;
+  initialLoading: boolean;
   autoRefreshSec: number;
   setAutoRefreshSec: (sec: number) => void;
   refresh: (silent?: boolean) => Promise<void>;
@@ -207,33 +248,73 @@ export function PortfolioMt5Provider({
   const isUsingDemoRef = useRef(isUsingDemo);
   isUsingDemoRef.current = isUsingDemo;
   const mt5Enabled = useMt5Enabled();
+  const mt5PrefLoaded = useMt5PreferenceLoaded();
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
-  // MT5 state
-  const [mt5Account, setMt5Account] = useState<Mt5AccountSummary>(MOCK_DEMO_ACCOUNT);
-  const [mt5Positions, setMt5Positions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
-  const [mt5History, setMt5History] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
-  const [mt5Source, setMt5Source] = useState<string>("demo");
-  const [serverOffsetHours, setServerOffsetHours] = useState<number | undefined>(undefined);
-  const [mt5Connected, setMt5Connected] = useState<boolean>(false);
-  const [mt5Checked, setMt5Checked] = useState<boolean>(false);
+  const [initialTracking] = useState(readInitialTracking);
+  const [trackingMode, setTrackingMode] = useState(initialTracking.mode);
+  const initialProprSnapshot = useMemo(() => {
+    if (!client || isUsingDemo) return null;
+    return (
+      client.getQueryData<ProprPortfolioSnapshot>([
+        proprAccountUrl(initialTracking.proprAccountId),
+      ]) ?? null
+    );
+  }, []);
+  const initialMt5Cache = !isUsingDemo && isMt5Enabled() ? cachedMt5Snapshot : null;
+
+  // MT5 state (never initialized with mock sample data)
+  const [mt5Account, setMt5Account] = useState<Mt5AccountSummary>(
+    () => initialMt5Cache?.account ?? EMPTY_MT5_ACCOUNT,
+  );
+  const [mt5Positions, setMt5Positions] = useState<Mt5Position[]>(
+    () => initialMt5Cache?.positions ?? [],
+  );
+  const [mt5History, setMt5History] = useState<Mt5HistoryTrade[]>(
+    () => initialMt5Cache?.history ?? [],
+  );
+  const [mt5Source, setMt5Source] = useState<string>(
+    () => initialMt5Cache?.source ?? "disconnected",
+  );
+  const [serverOffsetHours, setServerOffsetHours] = useState<number | undefined>(
+    () => initialMt5Cache?.serverOffsetHours,
+  );
+  const [mt5Connected, setMt5Connected] = useState<boolean>(
+    () => initialMt5Cache?.connected ?? false,
+  );
+  const [mt5Checked, setMt5Checked] = useState<boolean>(
+    () => Boolean(initialMt5Cache) || initialTracking.mode === "propr",
+  );
   const [loading, setLoading] = useState<boolean>(false);
   const consecutiveErrors = useRef(0);
 
-  // Propr live read-only state
-  const [activeProvider, setActiveProvider] = useState<PortfolioProviderKind>("mt5");
+  // Propr live read-only state (hydrated synchronously from React Query cache when available)
+  const [activeProvider, setActiveProvider] = useState<PortfolioProviderKind>(() =>
+    initialTracking.mode === "propr" ? "propr" : "mt5",
+  );
   const [proprConfigStatus, setProprConfigStatus] = useState<ProprConfigStatus | null>(null);
-  const [proprSnapshot, setProprSnapshot] = useState<ProprPortfolioSnapshot | null>(null);
-  const [selectedProprAccountId, setSelectedProprAccountId] = useState<string | null>(null);
-  const [proprLiveMarks, setProprLiveMarks] = useState<Record<string, number>>({});
+  const [proprSnapshot, setProprSnapshot] = useState<ProprPortfolioSnapshot | null>(
+    () => initialProprSnapshot,
+  );
+  const [proprChecked, setProprChecked] = useState<boolean>(
+    () => Boolean(initialProprSnapshot),
+  );
+  const [selectedProprAccountId, setSelectedProprAccountId] = useState<string | null>(
+    () => initialProprSnapshot?.selectedAccountId ?? initialTracking.proprAccountId ?? null,
+  );
+  const [proprLiveMarks, setProprLiveMarks] = useState<Record<string, number>>(
+    () => (initialProprSnapshot?.marks ? { ...initialProprSnapshot.marks } : {}),
+  );
   const [proprWsConnected, setProprWsConnected] = useState<boolean>(false);
   const [proprPromptDismissed, setProprPromptDismissed] = useState<boolean>(false);
 
-  const userPinnedProprRef = useRef(false);
-  const activeProviderRef = useRef<PortfolioProviderKind>("mt5");
+  const userPinnedProprRef = useRef(initialTracking.mode === "propr");
+  const activeProviderRef = useRef<PortfolioProviderKind>(
+    initialTracking.mode === "propr" ? "propr" : "mt5",
+  );
   activeProviderRef.current = activeProvider;
-  const selectedProprAccountIdRef = useRef<string | null>(null);
+  const selectedProprAccountIdRef = useRef<string | null>(selectedProprAccountId);
   selectedProprAccountIdRef.current = selectedProprAccountId;
   const proprLiveMarksRef = useRef<Record<string, number>>({});
   proprLiveMarksRef.current = proprLiveMarks;
@@ -286,6 +367,9 @@ export function PortfolioMt5Provider({
       if (res.ok && json?.ok) {
         proprAvailable.current = json.configured;
         setProprConfigStatus(json as ProprConfigStatus);
+        if (!json.configured) {
+          setProprChecked(true);
+        }
         return json as ProprConfigStatus;
       }
     } catch {
@@ -324,6 +408,7 @@ export function PortfolioMt5Provider({
         } finally {
           if (proprFetchInFlightRef.current === promise) {
             proprFetchInFlightRef.current = null;
+            setProprChecked(true);
           }
         }
       })();
@@ -339,10 +424,18 @@ export function PortfolioMt5Provider({
 
   // MT5 fetcher
   const fetchMt5Data = useCallback(async () => {
-    const trackingMode = sanitizeTrackingAccountPreference(
+    const mode = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
     ).mode;
-    if (trackingMode === "propr" || !isMt5Enabled()) {
+    if (mode === "propr") {
+      setMt5Checked(true);
+      return;
+    }
+    if (!mt5PreferenceLoaded()) {
+      return;
+    }
+    if (!isMt5Enabled()) {
+      clearCachedMt5Snapshot();
       setMt5Checked(true);
       return;
     }
@@ -373,14 +466,30 @@ export function PortfolioMt5Provider({
         const nextPositions = Array.isArray(data.positions) ? data.positions : [];
         const nextHistory = Array.isArray(data.history) ? data.history : [];
         const nextAccount = data.account;
+        const nextOffset =
+          typeof data.serverOffsetHours === "number" && Number.isFinite(data.serverOffsetHours)
+            ? data.serverOffsetHours
+            : undefined;
+        const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
+        if (isActuallyConnected) {
+          cachedMt5Snapshot = {
+            account: nextAccount,
+            positions: nextPositions,
+            history: nextHistory,
+            serverOffsetHours: nextOffset,
+            connected: true,
+            source: nextSource,
+          };
+        } else {
+          clearCachedMt5Snapshot();
+        }
         setMt5Account((prev) => (isSameAccount(prev, nextAccount) ? prev : nextAccount));
         setMt5Positions((prev) => (isSamePositions(prev, nextPositions) ? prev : nextPositions));
         setMt5History((prev) => (isSameHistory(prev, nextHistory) ? prev : nextHistory));
-        if (typeof data.serverOffsetHours === "number" && Number.isFinite(data.serverOffsetHours)) {
-          setServerOffsetHours(data.serverOffsetHours);
+        if (nextOffset !== undefined) {
+          setServerOffsetHours(nextOffset);
         }
         setMt5Connected((prev) => (prev === Boolean(data.connected) ? prev : Boolean(data.connected)));
-        const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
         setMt5Source((prev) => (prev === nextSource ? prev : nextSource));
         consecutiveErrors.current = 0;
         if (!isActuallyConnected) nextMt5Probe.current = Date.now() + 30_000;
@@ -403,6 +512,7 @@ export function PortfolioMt5Provider({
           });
         }
         nextMt5Probe.current = Date.now() + 30_000;
+        clearCachedMt5Snapshot();
         setMt5Connected(false);
         setMt5Source("disconnected");
       }
@@ -420,6 +530,7 @@ export function PortfolioMt5Provider({
       }
       if (++consecutiveErrors.current >= 2) {
         nextMt5Probe.current = Date.now() + 30_000;
+        clearCachedMt5Snapshot();
         setMt5Connected(false);
         setMt5Source("disconnected");
       }
@@ -497,6 +608,7 @@ export function PortfolioMt5Provider({
       const next = sanitizeTrackingAccountPreference(detail.trackingAccount);
       if (tracking.mode === next.mode && tracking.proprAccountId === next.proprAccountId) return;
       tracking = next;
+      setTrackingMode(next.mode);
       if (next.mode === "propr") {
         userPinnedProprRef.current = true;
         setProprPromptDismissed(true);
@@ -520,31 +632,33 @@ export function PortfolioMt5Provider({
     window.addEventListener(PROPR_CONFIG_CHANGED, onConfigChanged);
     window.addEventListener("charterm:settings-changed", onSettingsChanged);
 
-    let cancelled = false;
-    void fetchProprConfig().then(() => {
-      if (!cancelled) void refresh(false, true);
-    });
+    // Fetch Propr config and active account(s) in parallel (no startup waterfall)
+    void Promise.all([
+      fetchProprConfig(),
+      refresh(false, true),
+    ]);
 
     return () => {
-      cancelled = true;
       window.removeEventListener(PROPR_CONFIG_CHANGED, onConfigChanged);
       window.removeEventListener("charterm:settings-changed", onSettingsChanged);
     };
   }, [enabled, isUsingDemo, fetchProprConfig, fetchProprData, refresh]);
 
   useEffect(() => {
-    if (isUsingDemo) return;
+    if (isUsingDemo || !mt5PrefLoaded) return;
     if (mt5Enabled) {
       nextMt5Probe.current = 0;
-      if (enabled && mt5Checked && !mt5Connected) void fetchMt5Data();
+      if (enabled && !mt5Connected) void fetchMt5Data();
     } else {
+      clearCachedMt5Snapshot();
       setMt5Connected(false);
       setMt5Source("disconnected");
-      setMt5Account(MOCK_DEMO_ACCOUNT);
-      setMt5History(MOCK_DEMO_HISTORY);
-      setMt5Positions(MOCK_DEMO_POSITIONS);
+      setMt5Account(EMPTY_MT5_ACCOUNT);
+      setMt5History([]);
+      setMt5Positions([]);
+      setMt5Checked(true);
     }
-  }, [mt5Enabled, isUsingDemo]);
+  }, [enabled, mt5Enabled, mt5PrefLoaded, isUsingDemo]);
 
   // Periodic polling
   useEffect(() => {
@@ -674,6 +788,7 @@ export function PortfolioMt5Provider({
   // Provider switching actions
   const switchToMt5 = useCallback(() => {
     userPinnedProprRef.current = false;
+    setTrackingMode("mt5");
     setActiveProvider("mt5");
     const current = loadLabSettings();
     saveLabSettings({
@@ -690,6 +805,7 @@ export function PortfolioMt5Provider({
     async (accountId?: string) => {
       userPinnedProprRef.current = true;
       setProprPromptDismissed(true);
+      setTrackingMode("propr");
       const targetId = accountId ?? selectedProprAccountIdRef.current ?? proprSnapshot?.accounts[0]?.accountId ?? null;
       if (targetId) {
         setSelectedProprAccountId(targetId);
@@ -773,9 +889,17 @@ export function PortfolioMt5Provider({
     : isUsingPropr
       ? true
       : mt5LiveConnected;
+  const initialLoading = isUsingDemo
+    ? false
+    : activeProvider === "propr"
+      ? !adaptedPropr && !proprChecked
+      : mt5Account.login === 0 &&
+        (!mt5Checked ||
+          !mt5PrefLoaded ||
+          (trackingMode === "auto" && !proprChecked && proprAvailable.current !== false));
   const effectiveLoading = isUsingDemo
     ? loading || (!demo?.snapshot && !demo?.offline)
-    : loading;
+    : loading || initialLoading;
 
   const historyRef = useRef(history);
   historyRef.current = history;
@@ -861,7 +985,7 @@ export function PortfolioMt5Provider({
   );
 
   const { config: mt5RiskConfig } = useRiskGuardConfig(
-    enabled && !isUsingDemo && !isUsingPropr && mt5Account !== MOCK_DEMO_ACCOUNT ? mt5Account : null,
+    enabled && !isUsingDemo && !isUsingPropr && mt5Account.login > 0 ? mt5Account : null,
   );
   const effectiveRiskConfig = isUsingPropr ? adaptedPropr.riskConfig : mt5RiskConfig;
 
@@ -870,11 +994,10 @@ export function PortfolioMt5Provider({
     [account, history, positions, effectiveRiskConfig, isVi],
   );
 
-  const biasReport = useMemo(() => {
-    const activeTrades = history.length > 0 ? history : SAMPLE_BEHAVIORAL_TRADES;
-    const activeEntries = history.length > 0 ? journalEntries : SAMPLE_BEHAVIORAL_JOURNAL;
-    return analyzeBehavioralBiases(activeTrades, activeEntries, counterfactualMap, serverOffsetHours);
-  }, [history, journalEntries, counterfactualMap, serverOffsetHours]);
+  const biasReport = useMemo(
+    () => analyzeBehavioralBiases(history, journalEntries, counterfactualMap, serverOffsetHours),
+    [history, journalEntries, counterfactualMap, serverOffsetHours],
+  );
 
   useEffect(() => {
     if (!enabled || !isLiveConnected || history.length === 0) return;
@@ -924,6 +1047,7 @@ export function PortfolioMt5Provider({
       connected,
       isLiveConnected,
       loading: effectiveLoading,
+      initialLoading,
       autoRefreshSec,
       setAutoRefreshSec,
       refresh,
@@ -965,6 +1089,7 @@ export function PortfolioMt5Provider({
       connected,
       isLiveConnected,
       effectiveLoading,
+      initialLoading,
       autoRefreshSec,
       setAutoRefreshSec,
       refresh,

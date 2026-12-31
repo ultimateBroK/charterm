@@ -91,25 +91,27 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
         </Frame.Header>
 
         <Frame.Panel className="rounded-xl p-2.5 flex-1 min-h-0 flex flex-col justify-between gap-1.5">
-          <div ref={drawdownWrapRef} className="min-h-28 lg:flex-1 lg:min-h-[112px] w-full flex items-center">
+          <div ref={drawdownWrapRef} className="relative min-h-28 lg:flex-1 lg:min-h-[112px] w-full">
             {drawdownData.length > 0 ? (
-              <AreaChart
-                data={drawdownData}
-                xDataKey="date"
-                height={drawdownHeight}
-                className="w-full"
-                label="Underwater Drawdown"
-              >
-                <AreaChart.Grid />
-                <AreaChart.XAxis />
-                <AreaChart.YAxis format={formatDrawdownTick} />
-                <AreaChart.ReferenceLine y={0} color="muted-foreground" />
-                <AreaChart.Area dataKey="drawdown" color="destructive" fillOpacity={0.22} />
-                <AreaChart.Tooltip
-                  labels={{ drawdown: "Drawdown" }}
-                  formatValue={(val) => (val < 0 ? formatCurrency(val, { currencySymbol: "$" }) : "$0.00")}
-                />
-              </AreaChart>
+              <div className="absolute inset-0 flex items-center">
+                <AreaChart
+                  data={drawdownData}
+                  xDataKey="date"
+                  height={drawdownHeight}
+                  className="w-full"
+                  label="Underwater Drawdown"
+                >
+                  <AreaChart.Grid />
+                  <AreaChart.XAxis />
+                  <AreaChart.YAxis format={formatDrawdownTick} />
+                  <AreaChart.ReferenceLine y={0} color="muted-foreground" />
+                  <AreaChart.Area dataKey="drawdown" color="destructive" fillOpacity={0.22} />
+                  <AreaChart.Tooltip
+                    labels={{ drawdown: "Drawdown" }}
+                    formatValue={(val) => (val < 0 ? formatCurrency(val, { currencySymbol: "$" }) : "$0.00")}
+                  />
+                </AreaChart>
+              </div>
             ) : (
               <div className="h-28 flex items-center justify-center text-xs text-muted-foreground">
                 {isVi ? "Chưa có dữ liệu drawdown" : "No drawdown series yet"}

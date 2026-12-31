@@ -15,6 +15,7 @@ import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
 import { Progress } from "@/components/panelui/progress";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
+import { useContainerHeight } from "./use-container-height";
 
 export interface OverviewDistributionMatrixProps {
   data: TradingOverviewData;
@@ -66,6 +67,8 @@ export const OverviewDistributionMatrix: React.FC<
   OverviewDistributionMatrixProps
 > = ({ data, isVi, className }) => {
   const [weeklyMode, setWeeklyMode] = useState<WeeklyMode>("count");
+  const weeklyChartWrapRef = useRef<HTMLDivElement>(null);
+  const weeklyChartHeight = useContainerHeight(weeklyChartWrapRef, 160, 132);
   const [nowUtc7Minutes, setNowUtc7Minutes] = useState<number | null>(null);
 
   useEffect(() => {
@@ -239,12 +242,13 @@ export const OverviewDistributionMatrix: React.FC<
         </Frame.Header>
 
         <Frame.Panel className="flex-1 min-h-0 rounded-xl p-2.5 flex flex-col justify-between gap-1.5 overflow-hidden">
-          <div className="shrink-0 w-full">
+          <div ref={weeklyChartWrapRef} className="relative flex-1 min-h-[152px] w-full">
+            <div className="absolute inset-0 flex items-center">
             {weeklyMode === "count" ? (
               <BarChart
                 data={weeklyRows}
                 xDataKey="day"
-                height={152}
+                height={weeklyChartHeight}
                 barGap={0.25}
                 barWidth={28}
                 label={isVi ? "Phân bổ giao dịch tuần" : "Weekly Trade Distribution"}
@@ -267,7 +271,7 @@ export const OverviewDistributionMatrix: React.FC<
                 data={weeklyRows}
                 xDataKey="day"
                 stacked
-                height={152}
+                height={weeklyChartHeight}
                 barGap={0.25}
                 barWidth={32}
                 label={weeklyMode === "pnl" ? "Weekly Net P&L" : "Weekly Expectancy"}
@@ -290,6 +294,7 @@ export const OverviewDistributionMatrix: React.FC<
                 />
               </BarChart>
             )}
+            </div>
           </div>
 
           {/* Weekday Net $ / WR% / Count Micro-Strip */}

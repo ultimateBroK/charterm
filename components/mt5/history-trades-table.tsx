@@ -983,7 +983,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 placeholder={m.searchPlaceholder}
                 value={effectiveSearchTerm}
                 onChange={(e) => setInternalSearchTerm(e.target.value)}
-                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-primary/50"
+                className="h-6 w-36 sm:w-48 text-micro rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-border-strong"
               />
             </div>
           </div>
@@ -1388,28 +1388,57 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
 
         {/* Summary & Pagination Footer */}
         {!compact && (
-          <Frame.Footer className="shrink-0 px-3 py-2 flex flex-wrap items-center justify-between gap-2.5 text-micro font-mono">
+          <Frame.Footer className="shrink-0 px-3 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-micro font-sans">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
               <span className="inline-flex items-baseline gap-1.5 tabular-nums">
                 <span className="font-semibold text-bull">
-                  <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
+                  <span className="font-mono tabular-nums">
+                    <RollingNumber value={filteredWins} format={{ maximumFractionDigits: 0 }} duration={240} />
+                  </span>
                   {isVi ? " thắng" : filteredWins === 1 ? " win" : " wins"}
                 </span>
                 <span className="text-border/80">·</span>
                 <span className="font-semibold text-bear">
-                  <RollingNumber value={filteredLosses} format={{ maximumFractionDigits: 0 }} duration={240} />
+                  <span className="font-mono tabular-nums">
+                    <RollingNumber value={filteredLosses} format={{ maximumFractionDigits: 0 }} duration={240} />
+                  </span>
                   {isVi ? " thua" : filteredLosses === 1 ? " loss" : " losses"}
                 </span>
               </span>
               <span className="hidden sm:inline-block h-3 w-px bg-border/60" aria-hidden="true" />
               <span className="inline-flex items-center gap-1.5">
-                <span className="font-sans">{isVi ? "Tổng lọc:" : "Filtered Net:"}</span>
+                <span>{isVi ? "Tổng lọc:" : "Filtered Net:"}</span>
                 <PnlDisplay value={filteredProfit} percent={filteredProfitPct} size="sm" animated />
               </span>
             </div>
 
             {showGrowthChart && sortedHistory.length > 10 ? (
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 ml-auto">
+                {pageSize !== "all" && totalPages > 1 ? (
+                  <Pagination
+                    size="sm"
+                    count={totalPages}
+                    page={safePage}
+                    onPageChange={setCurrentPage}
+                    aria-label={isVi ? "Phân trang lịch sử lệnh" : "Trade history pagination"}
+                    className="w-auto flex-nowrap gap-2.5"
+                  >
+                    <Pagination.Status
+                      page={safePage}
+                      pageSize={effectivePageSize}
+                      total={sortedHistory.length}
+                      className="font-mono tabular-nums whitespace-nowrap shrink-0"
+                    />
+                  </Pagination>
+                ) : (
+                  <span className="text-muted-foreground whitespace-nowrap shrink-0">
+                    <span className="font-mono tabular-nums">{sortedHistory.length}</span>{" "}
+                    {isVi ? "lệnh" : sortedHistory.length === 1 ? "trade" : "trades"}
+                  </span>
+                )}
+
+                <span className="hidden sm:inline-block h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
+
                 <Select
                   value={String(pageSize)}
                   onValueChange={(val) => {
@@ -1421,40 +1450,22 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                   <Select.Trigger
                     size="sm"
                     aria-label={isVi ? "Số lệnh mỗi trang" : "Rows per page"}
-                    className="h-7 min-w-[6.5rem] px-2 text-micro font-mono"
+                    className="h-7 w-auto! min-w-[5.75rem] shrink-0 rounded-full px-2.5 text-micro font-sans tabular-nums shadow-none dark:bg-black dark:border-white/[0.12]"
                   >
                     <Select.Value />
                   </Select.Trigger>
                   <Select.Content align="end" positionerClassName="z-[110]">
                     {pageSizeItems.map((item) => (
-                      <Select.Item key={item.value} value={item.value} className="text-micro font-mono">
+                      <Select.Item key={item.value} value={item.value} className="text-micro font-sans tabular-nums">
                         {item.label}
                       </Select.Item>
                     ))}
                   </Select.Content>
                 </Select>
-
-                {pageSize !== "all" && totalPages > 1 ? (
-                  <Pagination
-                    size="sm"
-                    count={totalPages}
-                    page={safePage}
-                    onPageChange={setCurrentPage}
-                    aria-label={isVi ? "Phân trang lịch sử lệnh" : "Trade history pagination"}
-                    className="w-auto gap-3"
-                  >
-                    <Pagination.Status page={safePage} pageSize={effectivePageSize} total={sortedHistory.length} />
-                  </Pagination>
-                ) : (
-                  <span className="text-muted-foreground tabular-nums">
-                    {sortedHistory.length}{" "}
-                    {isVi ? "lệnh" : sortedHistory.length === 1 ? "trade" : "trades"}
-                  </span>
-                )}
               </div>
             ) : (
-              <span className="text-muted-foreground tabular-nums">
-                {sortedHistory.length}{" "}
+              <span className="text-muted-foreground whitespace-nowrap">
+                <span className="font-mono tabular-nums">{sortedHistory.length}</span>{" "}
                 {isVi ? "lệnh" : sortedHistory.length === 1 ? "trade" : "trades"}
               </span>
             )}

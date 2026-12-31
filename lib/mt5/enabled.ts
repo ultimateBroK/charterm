@@ -23,6 +23,7 @@ export function subscribeMt5Enabled(listener: () => void) {
 export const isMt5Enabled = () => enabled === true;
 export const mt5PreferenceLoaded = () => enabled !== null;
 export const useMt5Enabled = () => useSyncExternalStore(subscribeMt5Enabled, isMt5Enabled, () => false);
+export const useMt5PreferenceLoaded = () => useSyncExternalStore(subscribeMt5Enabled, mt5PreferenceLoaded, () => false);
 
 function readPausedForPropr(): boolean {
   if (typeof window === "undefined") return false;

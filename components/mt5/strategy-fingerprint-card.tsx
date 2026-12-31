@@ -560,7 +560,7 @@ export function StrategyFingerprintCard({
                     type="button"
                     onClick={() => setSelectedSymbol(item.symbol)}
                     className={cn(
-                      "px-2 py-0.5 rounded-md font-mono text-micro transition-colors whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                      "px-2 py-0.5 rounded-md font-mono text-micro transition-colors whitespace-nowrap tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60",
                       isActive
                         ? "bg-foreground/10 text-foreground font-semibold"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
@@ -591,7 +591,7 @@ export function StrategyFingerprintCard({
                 type="button"
                 onClick={() => setCandleSource(src.id)}
                 className={cn(
-                  "px-2 py-0.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                  "px-2 py-0.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60",
                   isSelected
                     ? "bg-primary/15 text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground",
@@ -957,7 +957,7 @@ export function StrategyFingerprintCard({
                     setArchFilter((prev) => (prev === c.archetype ? "all" : c.archetype))
                   }
                   className={cn(
-                    "relative w-full text-left py-2.5 px-2.5 rounded-lg transition-colors flex flex-col gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                    "relative w-full text-left py-2.5 px-2.5 rounded-lg transition-colors flex flex-col gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60",
                     isSelected
                       ? "bg-primary/[0.08] ring-1 ring-inset ring-primary/35"
                       : "hover:bg-muted/25",

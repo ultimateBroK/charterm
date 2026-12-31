@@ -145,16 +145,16 @@ export function OverviewPrimaryStage({
     const el = chartBoxRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const sync = () => {
-      const h = Math.round(el.clientHeight);
-      if (h >= 220) {
-        setChartHeight((prev) => (Math.abs(prev - Math.min(480, h)) >= 2 ? Math.min(480, h) : prev));
+      const h = Math.floor(el.getBoundingClientRect().height);
+      if (h >= 180) {
+        setChartHeight((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
       }
     };
     sync();
     const ro = new ResizeObserver(sync);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [stageTab]);
+  }, [stageTab, distScope]);
 
   const startingCapital = useMemo(() => {
     const raw =
@@ -746,7 +746,8 @@ export function OverviewPrimaryStage({
       <Frame.Panel className="p-3.5 sm:p-4 flex-1 min-h-0 flex flex-col justify-between gap-3">
         {stageTab === "equity" && (
           <>
-            <div ref={chartBoxRef} className="flex-1 min-h-[260px] flex flex-col justify-center">
+            <div ref={chartBoxRef} className="relative flex-1 min-h-[260px] w-full">
+              <div className="absolute inset-0 flex items-center">
               {curveMode === "equity" ? (
                 <LineChart
                   data={equitySeries}
@@ -820,6 +821,7 @@ export function OverviewPrimaryStage({
                   />
                 </LineChart>
               )}
+              </div>
             </div>
 
             {/* Quiet 4-item inline telemetry strip */}
@@ -875,7 +877,8 @@ export function OverviewPrimaryStage({
 
         {stageTab === "distribution" && distScope === "weekly" && (
           <>
-            <div ref={chartBoxRef} className="flex-1 min-h-[260px] flex flex-col justify-center">
+            <div ref={chartBoxRef} className="relative flex-1 min-h-[260px] w-full">
+              <div className="absolute inset-0 flex items-center">
               {weeklyMetric === "count" ? (
                 <BarChart
                   data={weeklyRows}
@@ -925,6 +928,7 @@ export function OverviewPrimaryStage({
                   />
                 </BarChart>
               )}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-caption tabular-nums shrink-0">
@@ -952,7 +956,8 @@ export function OverviewPrimaryStage({
 
         {stageTab === "distribution" && distScope === "hourly" && (
           <>
-            <div ref={chartBoxRef} className="flex-1 min-h-[260px] flex flex-col justify-center">
+            <div ref={chartBoxRef} className="relative flex-1 min-h-[260px] w-full">
+              <div className="absolute inset-0 flex items-center">
               <BarChart
                 data={hourlyRows}
                 xDataKey="hourLabel"
@@ -972,6 +977,7 @@ export function OverviewPrimaryStage({
                   formatValue={formatSignedTooltipUsd}
                 />
               </BarChart>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-caption tabular-nums shrink-0">

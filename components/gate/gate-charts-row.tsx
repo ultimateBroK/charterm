@@ -50,10 +50,10 @@ export function GateChartsRow({
     const node = plotWrapRef.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     const update = () => {
-      const h = Math.round(node.clientHeight);
+      const h = Math.floor(node.getBoundingClientRect().height);
       if (h > 0) {
-        const clamped = Math.max(132, Math.min(240, h - 8));
-        setPlotHeight((prev) => (Math.abs(prev - clamped) >= 4 ? clamped : prev));
+        const next = Math.max(132, h);
+        setPlotHeight((prev) => (Math.abs(prev - next) >= 2 ? next : prev));
       }
     };
     update();
@@ -397,7 +397,7 @@ export function GateChartsRow({
           )}
         </div>
 
-        <div ref={plotWrapRef} className="flex flex-1 min-h-0 flex-col justify-center">
+        <div ref={plotWrapRef} className="relative flex flex-1 min-h-[160px] w-full flex-col justify-center">
           {curveMode === "equity" ? (
             equityChartData.length < 2 ? (
               <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-4 text-center">
@@ -411,49 +411,53 @@ export function GateChartsRow({
                 </p>
               </div>
             ) : (
-              <AreaChart
-                data={equityChartData}
-                xDataKey="timeLabel"
-                height={plotHeight}
-                yDomain={navDomain}
-                curve="monotone"
-                label={isVi ? "Đường cong NAV Gate" : "Gate NAV Curve"}
-              >
-                <AreaChart.Grid />
-                <AreaChart.Area dataKey="nav" color="chart-1" fillOpacity={0.3} />
-                <AreaChart.Line dataKey="stocks" color="chart-3" dashArray="4 3" />
-                <AreaChart.XAxis ticks={4} />
-                <AreaChart.YAxis ticks={4} />
-                <AreaChart.Tooltip
-                  labels={{
-                    nav: isVi ? "Tổng tài sản" : "Total Value",
-                    stocks: isVi ? "Giá trị cổ phiếu" : "Stocks Equity",
-                  }}
-                />
-              </AreaChart>
+              <div className="absolute inset-0 flex items-center">
+                <AreaChart
+                  data={equityChartData}
+                  xDataKey="timeLabel"
+                  height={plotHeight}
+                  yDomain={navDomain}
+                  curve="monotone"
+                  label={isVi ? "Đường cong NAV Gate" : "Gate NAV Curve"}
+                >
+                  <AreaChart.Grid />
+                  <AreaChart.Area dataKey="nav" color="chart-1" fillOpacity={0.3} />
+                  <AreaChart.Line dataKey="stocks" color="chart-3" dashArray="4 3" />
+                  <AreaChart.XAxis ticks={4} />
+                  <AreaChart.YAxis ticks={4} />
+                  <AreaChart.Tooltip
+                    labels={{
+                      nav: isVi ? "Tổng tài sản" : "Total Value",
+                      stocks: isVi ? "Giá trị cổ phiếu" : "Stocks Equity",
+                    }}
+                  />
+                </AreaChart>
+              </div>
             )
           ) : dividendChartData.length === 0 ? (
             <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-4 text-xs text-muted-foreground">
               {isVi ? "Chưa có sự kiện nhận cổ tức." : "No dividend payouts recorded yet."}
             </div>
           ) : (
-            <AreaChart
-              data={dividendChartData}
-              xDataKey="timeLabel"
-              height={plotHeight}
-              curve="step"
-              label={isVi ? "Cổ tức tích lũy" : "Cumulative Dividends"}
-            >
-              <AreaChart.Grid />
-              <AreaChart.Area dataKey="cumulative" color="success" fillOpacity={0.35} />
-              <AreaChart.XAxis ticks={4} />
-              <AreaChart.YAxis ticks={4} />
-              <AreaChart.Tooltip
-                labels={{
-                  cumulative: isVi ? "Cổ tức tích lũy" : "Cumulative Dividends",
-                }}
-              />
-            </AreaChart>
+            <div className="absolute inset-0 flex items-center">
+              <AreaChart
+                data={dividendChartData}
+                xDataKey="timeLabel"
+                height={plotHeight}
+                curve="step"
+                label={isVi ? "Cổ tức tích lũy" : "Cumulative Dividends"}
+              >
+                <AreaChart.Grid />
+                <AreaChart.Area dataKey="cumulative" color="success" fillOpacity={0.35} />
+                <AreaChart.XAxis ticks={4} />
+                <AreaChart.YAxis ticks={4} />
+                <AreaChart.Tooltip
+                  labels={{
+                    cumulative: isVi ? "Cổ tức tích lũy" : "Cumulative Dividends",
+                  }}
+                />
+              </AreaChart>
+            </div>
           )}
         </div>
         </Frame.Panel>

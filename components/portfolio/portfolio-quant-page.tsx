@@ -35,6 +35,24 @@ const GateFinanceDashboard = lazy(() =>
   })),
 );
 
+function PortfolioLoadingSkeleton() {
+  return (
+    <div className="flex flex-1 min-h-0 flex-col gap-3" role="status" aria-busy="true">
+      <Skeleton className="h-10 w-full rounded-lg shrink-0" />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 shrink-0">
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-24 rounded-xl" />
+      </div>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3 flex-1 min-h-[400px]">
+        <Skeleton className="xl:col-span-8 min-h-[320px] rounded-xl" />
+        <Skeleton className="xl:col-span-4 min-h-[320px] rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
 function PortfolioContent() {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -80,6 +98,7 @@ function PortfolioContent() {
   const subtabParam = searchParams?.get("subtab") || searchParams?.get("tab") || "";
   const isLiveOverview = mainTab === "mt5" &&
     !["positions", "history", "analytics", "strategy", "calendar", "rules", "integrations"].includes(subtabParam);
+  const isInitialAccountLoading = Boolean(shared && mainTab !== "gate" && shared.initialLoading);
 
   const handleOpenRules = useCallback(() => {
     navigate({
@@ -108,49 +127,55 @@ function PortfolioContent() {
       data-amoled-cards="true"
       className="desk-page-width flex flex-col space-y-1.5 pb-0 min-w-0 px-0! lg:flex-1 lg:min-h-0 lg:h-full lg:overflow-hidden"
     >
-      {shared && mainTab !== "gate" && !isLiveOverview && (
-        <AccountSpine
-          account={shared.account}
-          positions={shared.positions}
-          history={shared.history}
-          risk={shared.risk}
-          biasReport={shared.biasReport}
-          source={shared.source}
-          isLiveConnected={shared.isLiveConnected}
-          onOpenRules={handleOpenRules}
-          collapsed={spineCollapsed}
-          className={
-            spineCollapsed
-              ? "shrink-0 min-w-0 sm:sticky sm:top-0 sm:z-30 bg-background lg:static"
-              : "shrink-0"
-          }
-        />
-      )}
-      <Suspense
-        fallback={
-          <div className="flex flex-1 min-h-0 flex-col gap-2 p-2" role="status">
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="flex-1 min-h-64 w-full rounded-xl" />
-          </div>
-        }
-      >
-        <SubtabTransitionStage
-          tabKey={mainTab}
-          order={PORTFOLIO_TAB_ORDER}
-          className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
-        >
-          {mainTab === "mt5" && (
-            <Mt5Dashboard
-              spineCollapsed={spineCollapsed}
-              onToggleSpine={toggleSpine}
-              onOpenShadow={handleOpenShadow}
+      {isInitialAccountLoading ? (
+        <PortfolioLoadingSkeleton />
+      ) : (
+        <>
+          {shared && mainTab !== "gate" && !isLiveOverview && (
+            <AccountSpine
+              account={shared.account}
+              positions={shared.positions}
+              history={shared.history}
+              risk={shared.risk}
+              biasReport={shared.biasReport}
+              source={shared.source}
+              isLiveConnected={shared.isLiveConnected}
+              onOpenRules={handleOpenRules}
+              collapsed={spineCollapsed}
+              className={
+                spineCollapsed
+                  ? "shrink-0 min-w-0 sm:sticky sm:top-0 sm:z-30 bg-background lg:static"
+                  : "shrink-0"
+              }
             />
           )}
-          {mainTab === "gate" && <GateFinanceDashboard />}
-          {mainTab === "journal" && <TradeJournalPage />}
-          {mainTab === "shadow" && <ShadowAuditDashboard />}
-        </SubtabTransitionStage>
-      </Suspense>
+          <Suspense
+            fallback={
+              <div className="flex flex-1 min-h-0 flex-col gap-2 p-2" role="status">
+                <Skeleton className="h-24 w-full rounded-xl" />
+                <Skeleton className="flex-1 min-h-64 w-full rounded-xl" />
+              </div>
+            }
+          >
+            <SubtabTransitionStage
+              tabKey={mainTab}
+              order={PORTFOLIO_TAB_ORDER}
+              className="flex flex-col lg:flex-1 lg:min-h-0 lg:overflow-hidden"
+            >
+              {mainTab === "mt5" && (
+                <Mt5Dashboard
+                  spineCollapsed={spineCollapsed}
+                  onToggleSpine={toggleSpine}
+                  onOpenShadow={handleOpenShadow}
+                />
+              )}
+              {mainTab === "gate" && <GateFinanceDashboard />}
+              {mainTab === "journal" && <TradeJournalPage />}
+              {mainTab === "shadow" && <ShadowAuditDashboard />}
+            </SubtabTransitionStage>
+          </Suspense>
+        </>
+      )}
     </div>
   );
 }
