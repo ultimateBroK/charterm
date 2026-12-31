@@ -225,6 +225,21 @@ describe("Symbol Market Schedule Engine", () => {
       assert.equal(sHalt.countdown?.type, "reopen");
       assert.equal(sHalt.countdown?.timeVN, "2026-11-27 06:00 (UTC+7)");
     });
+
+    it("keeps New Year's Day eve rollover closed until Monday open instead of counting down 8 minutes", () => {
+      // 2026-12-31 22:52 UTC = 2026-12-31 17:52 EST = 2027-01-01 05:52 VN
+      const nyeRollover = new Date("2026-12-31T22:52:44Z");
+      const xau = getSymbolMarketStatus("XAUUSD", nyeRollover, "vi");
+      assert.equal(xau.isClosed, true);
+      assert.equal(xau.status, "holiday_closed");
+      assert.equal(xau.countdown?.timeVN, "2027-01-04 06:00 (UTC+7)");
+      assert.match(xau.countdown?.formattedVi ?? "", /3 ngày/);
+
+      const eur = getSymbolMarketStatus("EURUSD", nyeRollover, "vi");
+      assert.equal(eur.isClosed, true);
+      assert.equal(eur.status, "holiday_closed");
+      assert.equal(eur.countdown?.timeVN, "2027-01-04 05:00 (UTC+7)");
+    });
   });
 
   describe("getSymbolWeeklySchedule", () => {
@@ -276,6 +291,38 @@ describe("Symbol Market Schedule Engine", () => {
       assert.ok(saturday != null);
       assert.equal(saturday.segments.length, 1);
       assert.equal(saturday.segments[0].status, "weekend_closed");
+    });
+
+    it("reflects the real current week, DST offset, and holidays in UTC+7", () => {
+      // 2026-12-31 23:09 UTC = 2027-01-01 06:09 UTC+7 (Fri, US EST = UTC-5)
+      const now = new Date("2026-12-31T23:09:00Z");
+      const days = getSymbolWeeklySchedule("XAUUSD", "utc7", now);
+      assert.equal(days[0].date, "2026-12-28"); // Mon
+      assert.equal(days[4].date, "2027-01-01"); // Fri
+      assert.equal(days[4].isToday, true);
+      assert.equal(days[6].date, "2027-01-03"); // Sun
+
+      // Mon opens at 06:00 VN (not 05:00 EDT)
+      assert.equal(days[0].segments[0].status, "weekend_closed");
+      assert.equal(days[0].segments[0].endMin, 360);
+
+      // Tue daily break is 05:00-06:00 VN (not 04:00-05:00 EDT)
+      const tueBreak = days[1].segments.find((s) => s.status === "daily_break");
+      assert.ok(tueBreak != null);
+      assert.equal(tueBreak.startMin, 300);
+      assert.equal(tueBreak.endMin, 360);
+
+      // Fri 2027-01-01 is holiday_closed from 05:00 to 24:00 VN
+      const friHoliday = days[4].segments.find((s) => s.status === "holiday_closed");
+      assert.ok(friHoliday != null);
+      assert.equal(friHoliday.startMin, 300);
+      assert.equal(friHoliday.endMin, 1440);
+
+      // Sat 2027-01-02 finishes holiday until 05:00 VN, then weekend_closed
+      assert.equal(days[5].segments[0].status, "holiday_closed");
+      assert.equal(days[5].segments[0].endMin, 300);
+      assert.equal(days[5].segments[1].status, "weekend_closed");
+      assert.equal(days[5].segments[1].endMin, 1440);
     });
   });
 

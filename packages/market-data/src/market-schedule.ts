@@ -92,6 +92,7 @@ export interface ScheduleSegment {
 
 export interface DaySchedule {
   dayOfWeek: number; // 1 = Monday ... 7 = Sunday
+  date?: string; // YYYY-MM-DD in target timezone
   dayNameVi: string;
   dayNameEn: string;
   shortNameVi: string;
@@ -523,6 +524,15 @@ function getHolidaysForAssetClass(assetClass: AssetClass, symbol: string): RawHo
   return CME_HOLIDAYS;
 }
 
+function addDaysToDateKey(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split("-").map((n) => parseInt(n, 10));
+  const next = new Date(Date.UTC(y, m - 1, d + days));
+  const ny = next.getUTCFullYear();
+  const nm = next.getUTCMonth() + 1;
+  const nd = next.getUTCDate();
+  return `${ny}-${nm < 10 ? `0${nm}` : nm}-${nd < 10 ? `0${nd}` : nd}`;
+}
+
 function findHoliday(symbol: string, dateKey: string): RawHoliday | null {
   const profile = getSymbolProfile(symbol);
   const list = getHolidaysForAssetClass(profile.assetClass, profile.symbol);
@@ -633,10 +643,30 @@ export function isSymbolMarketClosed(
   }
 
   // 3. Exchange Holiday Check (Full closure vs Early close vs Regional Thin Liquidity)
+  const isNySession = profile.timezone === "America/New_York";
+  const tradingDateKey =
+    isNySession && m >= 1020 ? addDaysToDateKey(t.dateKey, 1) : t.dateKey;
   const holiday = findHoliday(profile.symbol, t.dateKey);
+  const nextDayHoliday =
+    tradingDateKey !== t.dateKey ? findHoliday(profile.symbol, tradingDateKey) : null;
+  if (nextDayHoliday && (nextDayHoliday.status ?? "closed") === "closed") {
+    const vi = `Nghỉ Lễ ${tradingDateKey} (${nextDayHoliday.nameVi})`;
+    const en = `Market Holiday ${tradingDateKey} (${nextDayHoliday.nameEn})`;
+    return {
+      isClosed: true,
+      status: "holiday_closed",
+      reason: vi,
+      localeReason: { vi, en },
+    };
+  }
   if (holiday) {
     const hStatus = holiday.status ?? "closed";
     if (hStatus === "closed") {
+      // For NY-session venues, the session evening after rollover belongs to the next trading day.
+      const rolloverReopenMin = profile.assetClass === "forex" ? 1020 : 1080;
+      if (isNySession && m >= rolloverReopenMin) {
+        return { isClosed: false, status: "open", reason: null, localeReason: { vi: null, en: null } };
+      }
       const vi = `Nghỉ Lễ ${t.dateKey} (${holiday.nameVi})`;
       const en = `Market Holiday ${t.dateKey} (${holiday.nameEn})`;
       return {
@@ -1003,17 +1033,13 @@ export function getSymbolWeeklySchedule(
   const currentInTarget = parseTimeInTz(refDate, targetTz);
   const currentIsoDay = currentInTarget.isoDay;
 
-  // We choose an unencumbered standard trading week (e.g. 2026-03-16 to 2026-03-22)
-  // Monday 2026-03-16 00:00 UTC
-  // We determine the offset in minutes between targetTz and exchangeTz at refDate
-  // Then we map minutes 0..10079 of the week.
-  // Sampling step: 5-minute resolution gives 288 points/day * 7 = 2016 points (runs in ~0.5ms)
+  // Compute the actual Monday–Sunday week containing `refDate` in `targetTz`
+  // so DST offsets and holidays reflect the real calendar week.
+  const mondayDateKey = addDaysToDateKey(currentInTarget.dateKey, -(currentIsoDay - 1));
   const days: DaySchedule[] = [];
 
-  // Monday 2026-03-16 is Day 1
-  const baseUtc = Date.UTC(2026, 2, 16, 0, 0, 0); // Month index 2 is March
-
   for (let d = 1; d <= 7; d++) {
+    const dayDateKey = addDaysToDateKey(mondayDateKey, d - 1);
     const meta = DAY_NAMES[d - 1] ?? {
       day: d,
       vi: `Ngày ${d}`,
@@ -1031,22 +1057,18 @@ export function getSymbolWeeklySchedule(
 
     // Sample each 5-minute block of this day (0, 5, ..., 1435)
     for (let m = 0; m < 1440; m += 5) {
-      // Calculate timestamp for (d, m) in target timezone
-      // Day offset in ms: (d - 1) * 86400000 + m * 60000
-      // To get the exact date in target timezone, we construct ISO string representation:
-      // March 16 + (d - 1)
-      const dayNum = 16 + (d - 1);
       const hour = Math.floor(m / 60);
       const min = m % 60;
       const hh = hour < 10 ? `0${hour}` : `${hour}`;
       const mm = min < 10 ? `0${min}` : `${min}`;
-      const isoLocal = `2026-03-${dayNum}T${hh}:${mm}:00`;
-
-      // Resolve the UTC timestamp that produces this local time in targetTz
-      // For fast sampling, we compute the target timezone offset once:
-      const approxDate = new Date(`${isoLocal}Z`);
-      const offsetMs = getTzOffsetMs(approxDate, targetTz);
-      const testDate = new Date(approxDate.getTime() - offsetMs);
+      const approxUtcMs = Date.parse(`${dayDateKey}T${hh}:${mm}:00Z`);
+      const offsetMs = getTzOffsetMs(new Date(approxUtcMs), targetTz);
+      let testMs = approxUtcMs - offsetMs;
+      const refinedOffsetMs = getTzOffsetMs(new Date(testMs), targetTz);
+      if (refinedOffsetMs !== offsetMs) {
+        testMs = approxUtcMs - refinedOffsetMs;
+      }
+      const testDate = new Date(testMs);
 
       const status = isSymbolMarketClosed(profile.symbol, testDate, source).status;
 
@@ -1085,12 +1107,13 @@ export function getSymbolWeeklySchedule(
 
     days.push({
       dayOfWeek: d,
+      date: dayDateKey,
       dayNameVi: meta.vi,
       dayNameEn: meta.en,
       shortNameVi: meta.shortVi,
       shortNameEn: meta.shortEn,
       segments,
-      isToday: d === currentIsoDay,
+      isToday: dayDateKey === currentInTarget.dateKey,
     });
   }
 
@@ -1098,16 +1121,7 @@ export function getSymbolWeeklySchedule(
 }
 
 function getTzOffsetMs(date: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
+  const parts = getTzFormatter(timeZone).formatToParts(date);
 
   const map: Record<string, string> = {};
   for (const p of parts) map[p.type] = p.value;
