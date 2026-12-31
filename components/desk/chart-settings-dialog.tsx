@@ -54,6 +54,13 @@ import {
   type IndicatorMutedMap,
   type IndicatorParams,
 } from "@/lib/desk/indicator-params";
+import {
+  CLASSIC_CALM_MODE,
+  DEFAULT_CALM_MODE,
+  buildMutedMapForLens,
+  type ChartCalmMode,
+  type ChartFocusLens,
+} from "@/lib/desk/chart-calm-mode";
 import { isKillzoneVisibleTimeframe } from "@/lib/desk/chart-cleaner";
 import type {
   TrendSignalEngine,
@@ -94,6 +101,9 @@ export type ChartSettingsDialogProps = {
   // Chart Appearance (Background, Candle Colors, Grid, Templates)
   chartAppearance?: ChartAppearanceConfig;
   onChartAppearanceChange?: (config: ChartAppearanceConfig) => void;
+  // Calm display & focus lens settings
+  calmMode?: ChartCalmMode;
+  onCalmModeChange?: (next: ChartCalmMode) => void;
 };
 
 const INDICATOR_GROUP_SECTIONS: Array<{
@@ -119,13 +129,13 @@ const INDICATOR_GROUP_SECTIONS: Array<{
 ];
 
 const MONO_OPTION_CARD =
-  "rounded-2xl border border-transparent bg-transparent text-foreground shadow-none transition-[background-color,border-color,color] duration-150 hover:not-disabled:bg-foreground/[0.045] dark:hover:not-disabled:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/[0.18] aria-pressed:bg-white aria-pressed:shadow-[0_2px_10px_-4px_rgb(15_23_42/0.12)] dark:aria-pressed:border-white/[0.22] dark:aria-pressed:bg-white/[0.11] dark:aria-pressed:shadow-none";
+  "rounded-2xl border border-transparent bg-transparent text-foreground shadow-none transition-[background-color,border-color,color] duration-150 hover:not-disabled:bg-foreground/[0.045] dark:hover:not-disabled:bg-white/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/[0.18] aria-pressed:bg-white aria-pressed:shadow-[0_2px_10px_-4px_rgb(15_23_42/0.12)] dark:aria-pressed:border-foreground/[0.22] dark:aria-pressed:bg-white/[0.09] dark:aria-pressed:shadow-none";
 
 const MONO_SEGMENT_PILL =
-  "min-w-0 rounded-full border border-transparent bg-transparent text-muted-foreground shadow-none transition-[background-color,border-color,color] duration-150 hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground dark:hover:not-disabled:bg-white/[0.07] aria-pressed:border-foreground/[0.14] aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:font-semibold aria-pressed:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.10)] dark:aria-pressed:border-white/[0.20] dark:aria-pressed:bg-white/[0.14] dark:aria-pressed:text-foreground dark:aria-pressed:shadow-none";
+  "min-w-0 rounded-full border border-transparent bg-transparent text-muted-foreground shadow-none transition-[background-color,border-color,color] duration-150 hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground dark:hover:not-disabled:bg-white/[0.06] aria-pressed:border-foreground/[0.14] aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:font-semibold aria-pressed:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.10)] dark:aria-pressed:border-foreground/[0.20] dark:aria-pressed:bg-white/[0.11] dark:aria-pressed:text-foreground dark:aria-pressed:shadow-none";
 
 const SETTINGS_GROUP_CARD =
-  "rounded-2xl border border-foreground/[0.12] dark:border-white/[0.14] bg-foreground/[0.02] dark:bg-black overflow-hidden";
+  "rounded-2xl border border-foreground/[0.11] bg-foreground/[0.02] dark:bg-white/[0.028] overflow-hidden";
 
 function OverlayOptions<T extends string>({
   label, options, value, onChange, disabled,
@@ -183,6 +193,8 @@ export function ChartSettingsDialog({
   onRightMarginPresetChange,
   chartAppearance = DEFAULT_CHART_APPEARANCE,
   onChartAppearanceChange,
+  calmMode,
+  onCalmModeChange,
 }: ChartSettingsDialogProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -317,6 +329,32 @@ export function ChartSettingsDialog({
   const effectiveBearBorder =
     normalizeHexColor(chartAppearance.bearBorderColor) ?? "#111111";
 
+  const calmOptionCount = calmMode
+    ? ([
+        calmMode.compactLegend,
+        calmMode.proximityFocus,
+        calmMode.monochromeLevels,
+        calmMode.alignLabelsRight,
+        calmMode.quietBreaks,
+        calmMode.showDecisionStrip,
+        calmMode.hideBottomLegend,
+      ].filter(Boolean).length)
+    : 0;
+
+  const handleApplyLens = (lens: Exclude<ChartFocusLens, "custom">) => {
+    if (onMutedIndicatorsChange) {
+      onMutedIndicatorsChange(buildMutedMapForLens(lens, indicators, mutedIndicators));
+    }
+    if (calmMode && onCalmModeChange) {
+      onCalmModeChange({ ...calmMode, focusLens: lens });
+    }
+  };
+
+  const handleToggleCalmKey = (key: Exclude<keyof ChartCalmMode, "focusLens">) => {
+    if (!calmMode || !onCalmModeChange) return;
+    onCalmModeChange({ ...calmMode, [key]: !calmMode[key] });
+  };
+
   const BG_SWATCHES = ["#ffffff", "#f8fafc", "#000000", "#0b0e14", "#131722"] as const;
 
   return (
@@ -327,14 +365,14 @@ export function ChartSettingsDialog({
         showGrabber={false}
         blur={false}
         data-chart-settings-door="right"
-        className="w-[min(calc(100vw-1rem),520px)] sm:w-[min(calc(100vw-1.5rem),680px)] lg:w-[min(calc(100vw-2rem),760px)] max-w-none h-full rounded-2xl bg-card/96 dark:bg-black/95 backdrop-blur-xl border border-foreground/[0.16] dark:border-white/[0.16] p-0 overflow-hidden shadow-none"
+        className="w-[min(calc(100vw-1rem),520px)] sm:w-[min(calc(100vw-1.5rem),680px)] lg:w-[min(calc(100vw-2rem),760px)] max-w-none h-full rounded-2xl bg-card/90 dark:bg-black/88 backdrop-blur-2xl backdrop-saturate-150 border border-foreground/[0.16] p-0 overflow-hidden shadow-none"
       >
         <Sheet.Header className={cn("flex-row items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5 border-0", FROSTED_PANEL_CHROME, "bg-transparent dark:bg-transparent")}>
           <div className="flex items-center gap-2.5 min-w-0">
             <Sheet.Title className="text-base font-semibold tracking-tight text-foreground">
               {isVi ? "Cài đặt biểu đồ" : "Chart settings"}
             </Sheet.Title>
-            <span className="inline-flex items-center rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] px-2.5 py-0.5 font-mono text-micro font-semibold text-foreground/80 border border-foreground/[0.10] dark:border-white/[0.12] shrink-0">
+            <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 font-mono text-micro font-semibold text-foreground/80 border border-foreground/[0.10] shrink-0">
               {symbol}
             </span>
           </div>
@@ -364,8 +402,8 @@ export function ChartSettingsDialog({
           }
           className="flex min-h-0 flex-1 flex-col w-full min-w-0 gap-0"
         >
-          <div className="shrink-0 min-w-0 px-4 pb-3 sm:px-6 border-b border-foreground/[0.08] dark:border-white/[0.09]">
-            <Tabs.List className="inline-flex w-full sm:w-fit items-center gap-1 rounded-full bg-foreground/[0.045] dark:bg-white/[0.05] p-1 border border-foreground/[0.08] dark:border-white/[0.09] [&_[data-slot=tabs-indicator]]:hidden">
+          <div className="shrink-0 min-w-0 px-4 pb-3 sm:px-6 border-b border-foreground/[0.08]">
+            <Tabs.List className="inline-flex w-full sm:w-fit items-center gap-1 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] p-1 border border-foreground/[0.09] [&_[data-slot=tabs-indicator]]:hidden">
               {[
                 { value: "feed", label: isVi ? "Nguồn giá" : "Data feed", short: isVi ? "Giá" : "Feed" },
                 { value: "indicators", label: isVi ? "Chỉ báo" : "Indicators" },
@@ -376,7 +414,7 @@ export function ChartSettingsDialog({
                   key={value}
                   value={value}
                   aria-label={label}
-                  className="relative flex-1 sm:flex-initial h-8 rounded-full px-2.5 sm:px-4 text-caption sm:text-xs font-medium text-muted-foreground transition-[background-color,color,border-color] duration-150 border border-transparent hover:text-foreground data-active:bg-white data-active:text-foreground data-active:font-semibold data-active:border-foreground/[0.14] data-active:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.12)] dark:data-active:bg-white/[0.14] dark:data-active:text-foreground dark:data-active:border-white/[0.20] dark:data-active:shadow-none after:hidden"
+                  className="relative flex-1 sm:flex-initial h-8 rounded-full px-2.5 sm:px-4 text-caption sm:text-xs font-medium text-muted-foreground transition-[background-color,color,border-color] duration-150 border border-transparent hover:text-foreground data-active:bg-white data-active:text-foreground data-active:font-semibold data-active:border-foreground/[0.14] data-active:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.12)] dark:data-active:bg-white/[0.11] dark:data-active:text-foreground dark:data-active:border-foreground/[0.20] dark:data-active:shadow-none after:hidden"
                 >
                   {short ? (
                     <>
@@ -404,7 +442,7 @@ export function ChartSettingsDialog({
                       {isVi ? "Luồng trực tiếp" : "Live stream"}
                     </span>
                   </div>
-                  <div className="grid gap-1.5 sm:grid-cols-3 rounded-2xl bg-foreground/[0.03] dark:bg-white/[0.03] p-1.5 border border-foreground/[0.10] dark:border-white/[0.12]">
+                  <div className="grid gap-1.5 sm:grid-cols-3 rounded-2xl bg-foreground/[0.025] dark:bg-white/[0.028] p-1.5 border border-foreground/[0.10]">
                     {([
                       ["gate", "Gate TradFi WS", "~250 ms"],
                       ["mt5", "MetaTrader 5", isVi ? "Giá từ broker" : "Broker quotes"],
@@ -431,8 +469,8 @@ export function ChartSettingsDialog({
                             className={cn(
                               "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
                               active
-                                ? "bg-foreground text-background border-foreground dark:bg-white dark:text-black dark:border-white"
-                                : "border-foreground/[0.16] dark:border-white/[0.18]",
+                                ? "bg-foreground text-background border-foreground dark:bg-white/[0.14] dark:text-foreground dark:border-foreground/[0.26]"
+                                : "border-foreground/[0.16]",
                             )}
                           >
                             {active && <CheckIcon className="size-3 stroke-[2.5]" />}
@@ -447,7 +485,7 @@ export function ChartSettingsDialog({
                   <h3 className="text-xs font-semibold text-foreground/90">
                     {isVi ? "Tự làm mới MT5" : "MT5 refresh interval"}
                   </h3>
-                  <div className="grid grid-cols-4 gap-1 min-[400px]:grid-cols-7 rounded-full bg-foreground/[0.045] dark:bg-white/[0.045] p-1 border border-foreground/[0.08] dark:border-white/[0.10]">
+                  <div className="grid grid-cols-4 gap-1 min-[400px]:grid-cols-7 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] p-1 border border-foreground/[0.09]">
                     {AUTO_REFRESH_OPTIONS.map((sec) => (
                       <Button
                         key={sec}
@@ -463,7 +501,7 @@ export function ChartSettingsDialog({
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-foreground/[0.12] dark:border-white/[0.14] bg-foreground/[0.02] dark:bg-white/[0.02] p-4 space-y-4">
+                <section className="rounded-2xl border border-foreground/[0.11] bg-foreground/[0.02] dark:bg-white/[0.028] p-4 space-y-4">
                   <h3 className="flex items-center justify-between gap-2 text-xs font-semibold text-foreground/90">
                     <span>{isVi ? "So sánh giá" : "Price comparison"}</span>
                     <span className="rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] px-2.5 py-0.5 font-mono text-micro font-semibold text-foreground">
@@ -685,81 +723,85 @@ export function ChartSettingsDialog({
 
             {/* TAB 3: TRADES & NEWS */}
             <Tabs.Content value="overlays" className="p-4 sm:p-6 min-w-0 focus-visible:outline-none">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <section className="space-y-2">
-                  <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Trục thời gian" : "Timeline"}</h3>
-                  <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06] dark:divide-white/[0.07]")}>
-                    {overlaySwitch("showTimelineNews", isVi ? "Tin kinh tế" : "Economic news",
-                      isVi ? "Ghim tin trên trục thời gian" : "Show releases on the timeline")}
-                    <OverlayOptions
-                      label={isVi ? "Mức tác động" : "News impact"}
-                      value={tradeOverlayConfig.newsPriorityFilter}
-                      onChange={handleNewsPriorityChange}
-                      disabled={!tradeOverlayConfig.showTimelineNews}
-                      options={[
-                        ["high", isVi ? "Cao" : "High"],
-                        ["medium_high", isVi ? "Vừa và cao" : "Med + high"],
-                        ["all", isVi ? "Tất cả" : "All"],
-                      ]}
-                    />
-                    {overlaySwitch("showTimelineTrades", isVi ? "Dấu mua và bán" : "Trade markers",
-                      isVi ? "Hiện dấu B/S sau mốc tin tức" : "Show buy and sell markers after news")}
-                  </div>
-                </section>
-                <section className="space-y-2">
-                  <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Lệnh trên biểu đồ" : "Trades on chart"}</h3>
-                  <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06] dark:divide-white/[0.07]")}>
-                    {overlaySwitch("showPositions", isVi ? "Vị thế mở" : "Open positions")}
-                    {overlaySwitch("showSlTp", isVi ? "Mức SL / TP" : "SL / TP lines")}
-                    {overlaySwitch("showPendingOrders", isVi ? "Lệnh chờ (Limit / Stop)" : "Pending orders")}
-                    <OverlayOptions
-                      label={isVi ? "Đường vào lệnh" : "Entry line"}
-                      value={tradeOverlayConfig.entryStyle}
-                      onChange={handleEntryStyleChange}
-                      options={[
-                        ["ray", isVi ? "Tia" : "Ray"],
-                        ["full", isVi ? "Ngang" : "Full"],
-                        ["none", isVi ? "Ẩn" : "Hidden"],
-                      ]}
-                    />
-                  </div>
-                </section>
-                <section className="space-y-2">
-                  <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Lịch sử lệnh" : "Trade history"}</h3>
-                  <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06] dark:divide-white/[0.07]")}>
-                    {overlaySwitch("showHistory", isVi ? "Lệnh đã đóng" : "Closed trades")}
-                    {overlaySwitch("showHistoryLines", isVi ? "Đường nối" : "Trade lines")}
-                    {overlaySwitch("showHistoryPnlLabel", isVi ? "Nhãn PnL" : "PnL labels")}
-                  </div>
-                </section>
-                <section className="space-y-2">
-                  <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Bố cục" : "Layout"}</h3>
-                  <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06] dark:divide-white/[0.07]")}>
-                    <OverlayOptions
-                      label={isVi ? "Mật độ" : "Density"}
-                      value={tradeOverlayConfig.density}
-                      onChange={handleDensityChange}
-                      options={[
-                        ["sleek", isVi ? "Chuẩn" : "Standard"],
-                        ["compact", isVi ? "Gọn" : "Compact"],
-                        ["detailed", isVi ? "Chi tiết" : "Detailed"],
-                      ]}
-                    />
-                    {onRightMarginPresetChange && (
+              <div className="grid gap-4 sm:grid-cols-2 items-start">
+                <div className="space-y-4 min-w-0">
+                  <section className="space-y-2">
+                    <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Trục thời gian" : "Timeline"}</h3>
+                    <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06]")}>
+                      {overlaySwitch("showTimelineNews", isVi ? "Tin kinh tế" : "Economic news",
+                        isVi ? "Ghim tin trên trục thời gian" : "Show releases on the timeline")}
                       <OverlayOptions
-                        label={isVi ? "Lề phải" : "Right margin"}
-                        value={rightMarginPreset}
-                        onChange={onRightMarginPresetChange}
+                        label={isVi ? "Mức tác động" : "News impact"}
+                        value={tradeOverlayConfig.newsPriorityFilter}
+                        onChange={handleNewsPriorityChange}
+                        disabled={!tradeOverlayConfig.showTimelineNews}
                         options={[
-                          ["compact", isVi ? "Hẹp" : "Narrow"],
-                          ["balanced", isVi ? "Vừa" : "Balanced"],
-                          ["wide", isVi ? "Rộng" : "Wide"],
+                          ["high", isVi ? "Cao" : "High"],
+                          ["medium_high", isVi ? "Vừa và cao" : "Med + high"],
+                          ["all", isVi ? "Tất cả" : "All"],
                         ]}
                       />
-                    )}
-                    {overlaySwitch("showPositionHud", isVi ? "Thẻ vị thế nổi" : "Position panel")}
-                  </div>
-                </section>
+                      {overlaySwitch("showTimelineTrades", isVi ? "Dấu mua và bán" : "Trade markers",
+                        isVi ? "Hiện dấu B/S sau mốc tin tức" : "Show buy and sell markers after news")}
+                    </div>
+                  </section>
+                  <section className="space-y-2">
+                    <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Lịch sử lệnh" : "Trade history"}</h3>
+                    <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06]")}>
+                      {overlaySwitch("showHistory", isVi ? "Lệnh đã đóng" : "Closed trades")}
+                      {overlaySwitch("showHistoryLines", isVi ? "Đường nối" : "Trade lines")}
+                      {overlaySwitch("showHistoryPnlLabel", isVi ? "Nhãn PnL" : "PnL labels")}
+                    </div>
+                  </section>
+                </div>
+                <div className="space-y-4 min-w-0">
+                  <section className="space-y-2">
+                    <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Lệnh trên biểu đồ" : "Trades on chart"}</h3>
+                    <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06]")}>
+                      {overlaySwitch("showPositions", isVi ? "Vị thế mở" : "Open positions")}
+                      {overlaySwitch("showSlTp", isVi ? "Mức SL / TP" : "SL / TP lines")}
+                      {overlaySwitch("showPendingOrders", isVi ? "Lệnh chờ (Limit / Stop)" : "Pending orders")}
+                      <OverlayOptions
+                        label={isVi ? "Đường vào lệnh" : "Entry line"}
+                        value={tradeOverlayConfig.entryStyle}
+                        onChange={handleEntryStyleChange}
+                        options={[
+                          ["ray", isVi ? "Tia" : "Ray"],
+                          ["full", isVi ? "Ngang" : "Full"],
+                          ["none", isVi ? "Ẩn" : "Hidden"],
+                        ]}
+                      />
+                    </div>
+                  </section>
+                  <section className="space-y-2">
+                    <h3 className="px-1 text-xs font-semibold text-foreground/85">{isVi ? "Bố cục" : "Layout"}</h3>
+                    <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06]")}>
+                      <OverlayOptions
+                        label={isVi ? "Mật độ" : "Density"}
+                        value={tradeOverlayConfig.density}
+                        onChange={handleDensityChange}
+                        options={[
+                          ["sleek", isVi ? "Chuẩn" : "Standard"],
+                          ["compact", isVi ? "Gọn" : "Compact"],
+                          ["detailed", isVi ? "Chi tiết" : "Detailed"],
+                        ]}
+                      />
+                      {onRightMarginPresetChange && (
+                        <OverlayOptions
+                          label={isVi ? "Lề phải" : "Right margin"}
+                          value={rightMarginPreset}
+                          onChange={onRightMarginPresetChange}
+                          options={[
+                            ["compact", isVi ? "Hẹp" : "Narrow"],
+                            ["balanced", isVi ? "Vừa" : "Balanced"],
+                            ["wide", isVi ? "Rộng" : "Wide"],
+                          ]}
+                        />
+                      )}
+                      {overlaySwitch("showPositionHud", isVi ? "Thẻ vị thế nổi" : "Position panel")}
+                    </div>
+                  </section>
+                </div>
               </div>
             </Tabs.Content>
 
@@ -789,7 +831,7 @@ export function ChartSettingsDialog({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-2xl bg-foreground/[0.03] dark:bg-white/[0.03] p-1.5 border border-foreground/[0.10] dark:border-white/[0.12]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-2xl bg-foreground/[0.025] dark:bg-white/[0.028] p-1.5 border border-foreground/[0.10]">
                     {(["default", "monochrome_paper"] as const).map((tplId) => {
                       const tpl = CHART_APPEARANCE_TEMPLATES[tplId];
                       const selected = activeAppearanceTemplate === tplId;
@@ -836,8 +878,8 @@ export function ChartSettingsDialog({
                               className={cn(
                                 "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
                                 selected
-                                  ? "bg-foreground text-background border-foreground dark:bg-white dark:text-black dark:border-white"
-                                  : "border-foreground/[0.16] dark:border-white/[0.18]",
+                                  ? "bg-foreground text-background border-foreground dark:bg-white/[0.14] dark:text-foreground dark:border-foreground/[0.26]"
+                                  : "border-foreground/[0.16]",
                               )}
                             >
                               {selected && <CheckIcon className="size-3 stroke-[2.5]" />}
@@ -846,7 +888,10 @@ export function ChartSettingsDialog({
 
                           {/* Mini Candle Preview */}
                           <div
-                            className="w-full h-14 rounded-lg border border-foreground/[0.10] dark:border-white/[0.12] overflow-hidden"
+                            className={cn(
+                              "w-full h-14 rounded-lg border border-foreground/[0.11] overflow-hidden",
+                              isMono && "dark:opacity-90",
+                            )}
                             style={{ backgroundColor: previewBg }}
                             aria-hidden="true"
                           >
@@ -944,7 +989,7 @@ export function ChartSettingsDialog({
 
                 <div className="space-y-2.5">
                   <h3 className="px-1 text-xs font-semibold text-foreground/90">{isVi ? "Kiểu biểu đồ" : "Chart type"}</h3>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 rounded-2xl bg-foreground/[0.03] dark:bg-white/[0.03] p-1.5 border border-foreground/[0.10] dark:border-white/[0.12]">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 rounded-2xl bg-foreground/[0.025] dark:bg-white/[0.028] p-1.5 border border-foreground/[0.10]">
                     {SERIES_STYLES.map((item) => {
                       const selected = activeSeriesStyle === item.id;
                       return (
@@ -1009,7 +1054,7 @@ export function ChartSettingsDialog({
                       />
                     </div>
                     <CollapsibleContent open={chartAppearance.showMarketBreaks !== false} fast>
-                      <div className="flex items-center justify-between gap-2.5 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.035] px-3 py-2">
+                      <div className="flex items-center justify-between gap-2.5 border-t border-foreground/[0.06] pt-2.5 ps-3">
                         <span className="text-caption text-muted-foreground">
                           {isVi ? "Hiện nhãn ngày trên vạch nghỉ" : "Show date label on break dividers"}
                         </span>
@@ -1025,6 +1070,152 @@ export function ChartSettingsDialog({
                     </CollapsibleContent>
                   </div>
                 </div>
+
+                {/* 2.5 Calm Mode & Focus Lenses */}
+                {calmMode && onCalmModeChange && (
+                  <section className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 px-1">
+                        <h3 className="text-xs font-semibold text-foreground/90">
+                          {isVi ? "Chế độ dịu mắt & góc nhìn nhanh" : "Calm mode & focus lenses"}
+                        </h3>
+                        <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2 py-0.5 font-mono text-micro font-medium text-muted-foreground tabular-nums">
+                          {calmOptionCount}/7
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          data-testid="calm-preset-classic"
+                          onClick={() => onCalmModeChange({ ...CLASSIC_CALM_MODE })}
+                          className="h-7 rounded-full border border-foreground/[0.12] bg-foreground/[0.02] dark:bg-white/[0.03] px-3 text-caption font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.07]"
+                        >
+                          {isVi ? "Mặc định cũ" : "Classic baseline"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          data-testid="calm-preset-all"
+                          disabled={calmOptionCount === 7}
+                          onClick={() => onCalmModeChange({ ...DEFAULT_CALM_MODE })}
+                          className="h-7 rounded-full border border-foreground/[0.14] bg-foreground/[0.05] dark:bg-white/[0.06] px-3 text-caption font-semibold text-foreground hover:bg-foreground/[0.09] dark:hover:bg-white/[0.10] disabled:opacity-45"
+                        >
+                          {isVi ? "Bật hết" : "Enable all"}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 rounded-2xl bg-foreground/[0.025] dark:bg-white/[0.028] p-1.5 border border-foreground/[0.10]">
+                      {(
+                        [
+                          { id: "balanced", vi: "Cân bằng (Tất cả)", en: "Balanced (All)" },
+                          { id: "trend", vi: "Xu hướng", en: "Trend" },
+                          { id: "levels", vi: "Vùng giá", en: "Levels" },
+                          { id: "naked", vi: "Nến trơn", en: "Naked" },
+                        ] as const
+                      ).map((lens) => {
+                        const active = calmMode.focusLens === lens.id;
+                        return (
+                          <Button
+                            key={lens.id}
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            aria-pressed={active}
+                            data-testid={`calm-lens-${lens.id}`}
+                            onClick={() => handleApplyLens(lens.id)}
+                            className={cn(
+                              MONO_SEGMENT_PILL,
+                              "h-auto min-h-8 py-1.5 px-2.5 rounded-xl text-caption font-medium whitespace-normal text-center leading-tight border-foreground/[0.08] sm:border-transparent",
+                            )}
+                          >
+                            {isVi ? lens.vi : lens.en}
+                          </Button>
+                        );
+                      })}
+                    </div>
+
+                    <div className={cn(SETTINGS_GROUP_CARD, "px-3.5 sm:px-4 divide-y divide-foreground/[0.06] dark:divide-white/[0.07]")}>
+                      {(
+                        [
+                          {
+                            key: "compactLegend",
+                            labelVi: "Gom danh sách chỉ báo thành 1 thanh",
+                            labelEn: "Compact single-line indicator legend",
+                            descVi: "Thu gọn các chip chỉ báo thành một thanh nổi gọn",
+                            descEn: "Collapse stacked indicator chips into one capsule",
+                          },
+                          {
+                            key: "alignLabelsRight",
+                            labelVi: "Gom nhãn mép phải kèm chênh lệch",
+                            labelEn: "Align right-edge labels with delta",
+                            descVi: "Đặt nhãn Pivot & HTF thẳng hàng bên phải cùng ±pt",
+                            descEn: "Align Pivot & HTF labels along the right lane",
+                          },
+                          {
+                            key: "proximityFocus",
+                            labelVi: "Làm mờ mốc giá xa",
+                            labelEn: "Fade distant price levels",
+                            descVi: "Giảm độ đậm các mức giá cách xa giá hiện tại",
+                            descEn: "Dim horizontal levels far from live price",
+                          },
+                          {
+                            key: "monochromeLevels",
+                            labelVi: "Màu dịu 2 tầng nhấn",
+                            labelEn: "Calm 2-tier monochrome palette",
+                            descVi: "Giảm bớt màu sặc sỡ để vùng giá dễ đọc hơn",
+                            descEn: "Soften competing colors to a calm 2-tier palette",
+                          },
+                          {
+                            key: "quietBreaks",
+                            labelVi: "Giảm rối vạch nghỉ phiên",
+                            labelEn: "Quiet session break lines",
+                            descVi: "Dùng đường kẻ mảnh trung tính và nhãn ngày ngắn",
+                            descEn: "Use minimal neutral hairlines and short date tags",
+                          },
+                          {
+                            key: "showDecisionStrip",
+                            labelVi: "Tóm tắt 3 giây dưới biểu đồ",
+                            labelEn: "3-second decision strip",
+                            descVi: "Hiện tóm tắt nhanh giá so với EMA và hỗ trợ/kháng cự gần nhất",
+                            descEn: "Show live summary of price vs EMA and nearest S/R",
+                          },
+                          {
+                            key: "hideBottomLegend",
+                            labelVi: "Ẩn thanh lặp đáy trái",
+                            labelEn: "Hide duplicate bottom legend",
+                            descVi: "Ẩn dòng chú thích lặp ở góc dưới bên trái",
+                            descEn: "Hide redundant bottom-left summary pill",
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const label = isVi ? opt.labelVi : opt.labelEn;
+                        return (
+                          <div key={opt.key} className="flex items-center justify-between gap-3 py-3">
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-foreground leading-snug">
+                                {label}
+                              </div>
+                              <div className="text-caption text-muted-foreground leading-snug">
+                                {isVi ? opt.descVi : opt.descEn}
+                              </div>
+                            </div>
+                            <Switch
+                              className="shrink-0"
+                              label={label}
+                              checked={calmMode[opt.key]}
+                              data-testid={`calm-toggle-${opt.key}`}
+                              onCheckedChange={() => handleToggleCalmKey(opt.key)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
 
                 {/* 3. Background Color */}
                 <div className={cn(SETTINGS_GROUP_CARD, "p-4 space-y-3")}>
@@ -1047,7 +1238,7 @@ export function ChartSettingsDialog({
                         aria-label={isVi ? "Chọn màu nền biểu đồ" : "Pick chart background color"}
                         value={effectiveBg}
                         onChange={(e) => updateAppearance({ background: e.target.value })}
-                        className="size-7 cursor-pointer rounded-full border border-foreground/[0.14] dark:border-white/[0.16] bg-transparent p-0.5"
+                        className="size-7 cursor-pointer overflow-hidden rounded-full border border-foreground/[0.16] bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-full"
                       />
                       <Button
                         type="button"
@@ -1056,7 +1247,7 @@ export function ChartSettingsDialog({
                         aria-pressed={chartAppearance.background === null}
                         onClick={() => updateAppearance({ background: null })}
                         className={cn(
-                          "h-7 px-3 rounded-full text-caption border border-foreground/[0.10] dark:border-white/[0.12]",
+                          "h-7 px-3 rounded-full text-caption border border-foreground/[0.10]",
                           MONO_SEGMENT_PILL,
                         )}
                       >
@@ -1082,7 +1273,7 @@ export function ChartSettingsDialog({
                             "size-6 rounded-full border transition-colors cursor-pointer",
                             isActive
                               ? "border-foreground ring-2 ring-foreground/25 dark:border-white dark:ring-white/30"
-                              : "border-foreground/[0.18] dark:border-white/[0.20]",
+                              : "border-foreground/[0.18]",
                           )}
                           style={{ backgroundColor: hex }}
                         />
@@ -1159,7 +1350,7 @@ export function ChartSettingsDialog({
                               onChange={(e) =>
                                 updateAppearance({ [candle.bodyKey]: e.target.value })
                               }
-                              className="size-6 cursor-pointer rounded-full border border-foreground/[0.14] dark:border-white/[0.16] bg-transparent p-0.5"
+                              className="size-6 cursor-pointer overflow-hidden rounded-full border border-foreground/[0.16] bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-full"
                             />
                           </div>
                         </div>
@@ -1177,7 +1368,7 @@ export function ChartSettingsDialog({
                                 onChange={(e) =>
                                   updateAppearance({ [candle.borderKey]: e.target.value })
                                 }
-                                className="size-6 cursor-pointer rounded-full border border-foreground/[0.14] dark:border-white/[0.16] bg-transparent p-0.5"
+                                className="size-6 cursor-pointer overflow-hidden rounded-full border border-foreground/[0.16] bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-full"
                               />
                             )}
                             <Switch
@@ -1208,7 +1399,7 @@ export function ChartSettingsDialog({
                               onChange={(e) =>
                                 updateAppearance({ [candle.wickKey]: e.target.value })
                               }
-                              className="size-6 cursor-pointer rounded-full border border-foreground/[0.14] dark:border-white/[0.16] bg-transparent p-0.5"
+                              className="size-6 cursor-pointer overflow-hidden rounded-full border border-foreground/[0.16] bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-full"
                             />
                           </div>
                         </div>
@@ -1222,12 +1413,13 @@ export function ChartSettingsDialog({
         </Tabs>
 
         {/* Footer */}
-        <Sheet.Footer className="flex-row flex-wrap items-center justify-end gap-2 border-t border-foreground/[0.08] dark:border-white/[0.09] bg-transparent px-4 sm:px-6 py-3">
+        <Sheet.Footer className="flex-row flex-wrap items-center justify-end gap-2 border-t border-foreground/[0.08] bg-transparent px-4 sm:px-6 py-3">
           <Sheet.Close
             render={
               <Button
+                variant="ghost"
                 size="sm"
-                className="h-9 px-6 rounded-full text-xs font-semibold"
+                className="h-9 px-6 rounded-full border border-foreground/[0.18] bg-foreground/[0.10] text-foreground hover:bg-foreground/[0.16] text-xs font-semibold shadow-none"
               />
             }
           >

@@ -5,6 +5,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { DEFAULT_INDICATORS, INDICATOR_PRESETS_META } from "@/lib/desk/indicator-profiles";
+import { DEFAULT_CALM_MODE } from "@/lib/desk/chart-calm-mode";
 import { DEFAULT_TRADE_OVERLAY_CONFIG } from "@/lib/desk/trade-overlays";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -120,6 +121,49 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(src).not.toContain("Chỉ Báo & SMC");
     expect(src).not.toContain("Settings auto-saved");
     expect(src).not.toContain("Cài đặt tự động lưu");
+  });
+
+  it("renders calm mode & focus lens controls inside Appearance tab of ChartSettingsDialog", () => {
+    const src = readFileSync(
+      join(process.cwd(), "components/desk/chart-settings-dialog.tsx"),
+      "utf8",
+    );
+    const tab4Start = src.indexOf('<Tabs.Content value="appearance"');
+    const tab4End = src.indexOf("</Tabs.Content>", tab4Start);
+    const tab4Src = src.slice(tab4Start, tab4End);
+    expect(tab4Src).toContain("calm-preset-classic");
+    expect(tab4Src).toContain("calm-preset-all");
+    expect(tab4Src).toContain("calm-lens-");
+    expect(tab4Src).toContain("calm-toggle-");
+    expect(tab4Src).toContain("compactLegend");
+    expect(tab4Src).toContain("hideBottomLegend");
+    expect(tab4Src).not.toContain("truncate");
+
+    const html = renderToString(
+      <I18nProvider locale="en">
+        <ChartSettingsDialog
+          open={false}
+          onOpenChange={() => {}}
+          defaultTab="appearance"
+          dataSource="gate"
+          onDataSourceChange={() => {}}
+          isLiveConnected={true}
+          symbol="XAUUSD"
+          chartLastPrice={2650.5}
+          mt5LivePrice={2650.7}
+          brokerDeltaStr="+0.20"
+          autoRefreshSec={5}
+          onAutoRefreshSecChange={() => {}}
+          indicators={DEFAULT_INDICATORS}
+          onIndicatorsChange={() => {}}
+          tradeOverlayConfig={DEFAULT_TRADE_OVERLAY_CONFIG}
+          onTradeOverlayConfigChange={() => {}}
+          calmMode={DEFAULT_CALM_MODE}
+          onCalmModeChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+    expect(typeof html).toBe("string");
   });
 
   it("keeps chart alert banner compact without floating Playbook pill", () => {

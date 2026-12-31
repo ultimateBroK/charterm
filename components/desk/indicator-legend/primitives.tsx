@@ -128,7 +128,7 @@ export function SegmentedTray<T extends string | number>({
   return (
     <div
       className={cn(
-        "grid gap-0.5 rounded-full p-0.5 bg-muted/65 dark:bg-black border border-border/55 dark:border-white/[0.11]",
+        "grid gap-0.5 rounded-full p-0.5 bg-muted/65 dark:bg-white/[0.03] border border-foreground/[0.10]",
         gridCols,
       )}
     >

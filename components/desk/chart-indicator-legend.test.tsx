@@ -45,6 +45,7 @@ describe("ChartIndicatorLegend", () => {
     expect(html).toContain('data-testid="indicator-remove-btn-ema"');
     expect(html).toContain('data-testid="indicator-legend-collapse-btn"');
     expect(html).toContain('data-testid="indicator-legend-mute-all-btn"');
+    expect(html).not.toContain('data-testid="indicator-calm-btn"');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('aria-expanded="true"');
   });
