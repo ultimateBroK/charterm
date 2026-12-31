@@ -311,6 +311,7 @@ fn score_pa_confluence(
     frame: &Value,
     htf_bias: &str,
     in_session: bool,
+    is_vi: bool,
 ) -> Value {
     let last_px = frame["last"].as_f64().unwrap_or(0.0);
     let decimals = frame["decimals"].as_u64().unwrap_or(5) as u32;
@@ -342,23 +343,59 @@ fn score_pa_confluence(
     };
 
     available.push("Swing");
+    let tf_up = tf.to_ascii_uppercase();
     match swing_bias {
-        "BULLISH" => push_factor("Swing", "structure", "bull", 1.8, format!("Cấu trúc {swing_pattern} ({})", tf.to_ascii_uppercase())),
-        "BEARISH" => push_factor("Swing", "structure", "bear", 1.8, format!("Cấu trúc {swing_pattern} ({})", tf.to_ascii_uppercase())),
-        _ => push_factor("Swing", "structure", "neutral", 0.6, format!("Cấu trúc đi ngang ({swing_pattern})")),
+        "BULLISH" | "BEARISH" => {
+            let side = if swing_bias == "BULLISH" { "bull" } else { "bear" };
+            let detail = if is_vi {
+                format!("Cấu trúc {swing_pattern} ({tf_up})")
+            } else {
+                format!("{swing_pattern} structure ({tf_up})")
+            };
+            push_factor("Swing", "structure", side, 1.8, detail);
+        }
+        _ => {
+            let detail = if is_vi {
+                format!("Cấu trúc đi ngang ({swing_pattern})")
+            } else {
+                format!("Sideways structure ({swing_pattern})")
+            };
+            push_factor("Swing", "structure", "neutral", 0.6, detail);
+        }
     }
 
     if htf_bias != "UNAVAILABLE" {
         available.push("MTF");
+        let htf_up = htf_tf.to_ascii_uppercase();
         if htf_bias == swing_bias && swing_bias != "NEUTRAL" {
             let side = if htf_bias == "BULLISH" { "bull" } else { "bear" };
-            push_factor("MTF", "structure", side, 2.0, format!("HTF {} đồng pha LTF", htf_tf.to_ascii_uppercase()));
+            let detail = if is_vi {
+                format!("HTF {htf_up} đồng pha LTF")
+            } else {
+                format!("HTF {htf_up} aligned with LTF")
+            };
+            push_factor("MTF", "structure", side, 2.0, detail);
         } else if htf_bias == "BULLISH" {
-            push_factor("MTF", "structure", "bull", 1.1, format!("HTF {} tăng, LTF chưa đồng pha", htf_tf.to_ascii_uppercase()));
+            let detail = if is_vi {
+                format!("HTF {htf_up} tăng, LTF chưa đồng pha")
+            } else {
+                format!("Bullish HTF {htf_up}, LTF not aligned")
+            };
+            push_factor("MTF", "structure", "bull", 1.1, detail);
         } else if htf_bias == "BEARISH" {
-            push_factor("MTF", "structure", "bear", 1.1, format!("HTF {} giảm, LTF chưa đồng pha", htf_tf.to_ascii_uppercase()));
+            let detail = if is_vi {
+                format!("HTF {htf_up} giảm, LTF chưa đồng pha")
+            } else {
+                format!("Bearish HTF {htf_up}, LTF not aligned")
+            };
+            push_factor("MTF", "structure", "bear", 1.1, detail);
         } else {
-            push_factor("MTF", "structure", "neutral", 0.6, format!("HTF {} trung tính", htf_tf.to_ascii_uppercase()));
+            let detail = if is_vi {
+                format!("HTF {htf_up} trung tính")
+            } else {
+                format!("Neutral HTF {htf_up}")
+            };
+            push_factor("MTF", "structure", "neutral", 0.6, detail);
         }
     } else {
         missing.push("HTF");
@@ -372,19 +409,44 @@ fn score_pa_confluence(
         let res_dist = res.map(|r| (r - last_px).abs() / atr_val);
         match (sup_dist, res_dist) {
             (Some(sd), Some(rd)) if sd <= 1.2 && sd < rd => {
-                push_factor("SR", "sr_location", "bull", 1.4, format!("Gần hỗ trợ {:.*} ({sd:.1} ATR)", decimals as usize, sup.unwrap()));
+                let d = if is_vi {
+                    format!("Gần hỗ trợ {:.*} ({sd:.1} ATR)", decimals as usize, sup.unwrap())
+                } else {
+                    format!("Near support {:.*} ({sd:.1} ATR)", decimals as usize, sup.unwrap())
+                };
+                push_factor("SR", "sr_location", "bull", 1.4, d);
             }
             (Some(sd), Some(rd)) if rd <= 1.2 && rd < sd => {
-                push_factor("SR", "sr_location", "bear", 1.4, format!("Gần kháng cự {:.*} ({rd:.1} ATR)", decimals as usize, res.unwrap()));
+                let d = if is_vi {
+                    format!("Gần kháng cự {:.*} ({rd:.1} ATR)", decimals as usize, res.unwrap())
+                } else {
+                    format!("Near resistance {:.*} ({rd:.1} ATR)", decimals as usize, res.unwrap())
+                };
+                push_factor("SR", "sr_location", "bear", 1.4, d);
             }
             (Some(sd), None) if sd <= 1.2 => {
-                push_factor("SR", "sr_location", "bull", 1.2, format!("Sát hỗ trợ {:.*}", decimals as usize, sup.unwrap()));
+                let d = if is_vi {
+                    format!("Sát hỗ trợ {:.*}", decimals as usize, sup.unwrap())
+                } else {
+                    format!("At support {:.*}", decimals as usize, sup.unwrap())
+                };
+                push_factor("SR", "sr_location", "bull", 1.2, d);
             }
             (None, Some(rd)) if rd <= 1.2 => {
-                push_factor("SR", "sr_location", "bear", 1.2, format!("Sát kháng cự {:.*}", decimals as usize, res.unwrap()));
+                let d = if is_vi {
+                    format!("Sát kháng cự {:.*}", decimals as usize, res.unwrap())
+                } else {
+                    format!("At resistance {:.*}", decimals as usize, res.unwrap())
+                };
+                push_factor("SR", "sr_location", "bear", 1.2, d);
             }
             _ => {
-                push_factor("SR", "sr_location", "neutral", 0.5, "Giá ở khoảng giữa hai cản S/R".into());
+                let d = if is_vi {
+                    "Giá ở khoảng giữa hai cản S/R"
+                } else {
+                    "Price between S/R levels"
+                };
+                push_factor("SR", "sr_location", "neutral", 0.5, d.into());
             }
         }
     } else {
@@ -394,9 +456,19 @@ fn score_pa_confluence(
     if let Some(pivot) = frame["pivot"]["pivot"].as_f64() {
         available.push("Pivot");
         if last_px > pivot {
-            push_factor("Pivot", "pivot", "bull", 0.8, format!("Trên Pivot {:.*}", decimals as usize, pivot));
+            let d = if is_vi {
+                format!("Trên Pivot {:.*}", decimals as usize, pivot)
+            } else {
+                format!("Above Pivot {:.*}", decimals as usize, pivot)
+            };
+            push_factor("Pivot", "pivot", "bull", 0.8, d);
         } else if last_px < pivot {
-            push_factor("Pivot", "pivot", "bear", 0.8, format!("Dưới Pivot {:.*}", decimals as usize, pivot));
+            let d = if is_vi {
+                format!("Dưới Pivot {:.*}", decimals as usize, pivot)
+            } else {
+                format!("Below Pivot {:.*}", decimals as usize, pivot)
+            };
+            push_factor("Pivot", "pivot", "bear", 0.8, d);
         }
     }
 
@@ -405,14 +477,40 @@ fn score_pa_confluence(
     let disp = frame["candle"]["isDisplacement"].as_bool().unwrap_or(false);
     available.push("Candle");
     match close_third {
-        "top_third" => push_factor("Candle", "price_action", "bull", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 trên ({rel_atr:.1}x ATR)")),
-        "bottom_third" => push_factor("Candle", "price_action", "bear", if disp { 1.3 } else { 0.8 }, format!("Đóng 1/3 dưới ({rel_atr:.1}x ATR)")),
-        _ => push_factor("Candle", "price_action", "neutral", 0.4, format!("Đóng giữa thân ({rel_atr:.1}x ATR)")),
+        "top_third" => {
+            let d = if is_vi {
+                format!("Đóng 1/3 trên ({rel_atr:.1}x ATR)")
+            } else {
+                format!("Top-third close ({rel_atr:.1}x ATR)")
+            };
+            push_factor("Candle", "price_action", "bull", if disp { 1.3 } else { 0.8 }, d);
+        }
+        "bottom_third" => {
+            let d = if is_vi {
+                format!("Đóng 1/3 dưới ({rel_atr:.1}x ATR)")
+            } else {
+                format!("Bottom-third close ({rel_atr:.1}x ATR)")
+            };
+            push_factor("Candle", "price_action", "bear", if disp { 1.3 } else { 0.8 }, d);
+        }
+        _ => {
+            let d = if is_vi {
+                format!("Đóng giữa thân ({rel_atr:.1}x ATR)")
+            } else {
+                format!("Mid-range close ({rel_atr:.1}x ATR)")
+            };
+            push_factor("Candle", "price_action", "neutral", 0.4, d);
+        }
     }
 
     if in_session {
         available.push("Session");
-        push_factor("Session", "timing", "neutral", 0.5, "Trong phiên thanh khoản chính".into());
+        let d = if is_vi {
+            "Trong phiên thanh khoản chính"
+        } else {
+            "Active liquid session"
+        };
+        push_factor("Session", "timing", "neutral", 0.5, d.into());
     }
 
     let total_dir = bull + bear;
@@ -760,6 +858,14 @@ pub async fn run_market_analyze(state: &Arc<AppState>, args: Value) -> ToolExecu
 }
 
 pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutionOutput {
+    run_market_plan_for_locale(state, args, true).await
+}
+
+pub async fn run_market_plan_for_locale(
+    state: &Arc<AppState>,
+    args: Value,
+    is_vi: bool,
+) -> ToolExecutionOutput {
     let raw_sym = args["symbol"].as_str().unwrap_or("XAUUSD");
     let Some(symbol) = resolve_symbol(raw_sym) else {
         let msg = format!("Symbol `{raw_sym}` chưa được hỗ trợ.");
@@ -846,7 +952,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
     let ltf_bias = main_frame["swingBias"].as_str().unwrap_or("NEUTRAL").to_string();
 
     if mode == "score" {
-        let mut ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
+        let mut ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session, is_vi);
         let mut brief = ui["modelBrief"].as_str().unwrap_or("").to_string();
         let decision_in = DecisionInput {
             symbol: symbol.clone(),
@@ -931,7 +1037,7 @@ pub async fn run_market_plan(state: &Arc<AppState>, args: Value) -> ToolExecutio
             },
         );
 
-        let score_ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session);
+        let score_ui = score_pa_confluence(&symbol, &tf, &htf_tf, &main_frame, htf_bias, in_session, is_vi);
         // Decision model needs the calendar and primary frames, but not the other timeframes
         // or the session card. Start it as soon as its own inputs are complete.
         let decision_fut = async {

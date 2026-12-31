@@ -278,9 +278,18 @@ pub async fn execute_server_tool(
     name: &str,
     args: Value,
 ) -> ToolExecutionOutput {
+    execute_server_tool_with_locale(state, name, args, true).await
+}
+
+pub async fn execute_server_tool_with_locale(
+    state: &Arc<AppState>,
+    name: &str,
+    args: Value,
+    is_vi: bool,
+) -> ToolExecutionOutput {
     match name {
         "market_analyze" => market::run_market_analyze(state, args).await,
-        "market_plan" => market::run_market_plan(state, args).await,
+        "market_plan" => market::run_market_plan_for_locale(state, args, is_vi).await,
         "market_compare" => market::run_market_compare(state, args).await,
         "market_scan" => market::run_market_scan(state, args).await,
         "market_session" => market::run_market_session(state, args).await,

@@ -366,6 +366,52 @@ export function AiCopilotDeck({
                   </div>
               </CollapsibleContent>
             </div>
+          <div className="space-y-2 pt-2 border-t border-border/45">
+            <Label className="text-xs font-semibold text-foreground">
+              {isVi ? "Ngôn ngữ trả lời AI" : "AI output language"}
+            </Label>
+            <div
+              role="radiogroup"
+              aria-label={isVi ? "Ngôn ngữ trả lời AI" : "AI output language"}
+              className="grid grid-cols-3 gap-2"
+            >
+              {(
+                [
+                  { id: "auto", label: isVi ? "Theo UI" : "Follow UI" },
+                  { id: "vi", label: "Tiếng Việt" },
+                  { id: "en", label: "English" },
+                ] as const
+              ).map((opt) => {
+                const active = (settings.aiOutputLocale ?? "auto") === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() =>
+                      onChange({
+                        ...settings,
+                        aiOutputLocale: opt.id,
+                      })
+                    }
+                    className={cn(
+                      "flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      SETTINGS_OPTION,
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                    {active && <CheckIcon className="size-3.5 shrink-0" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-micro text-muted-foreground leading-snug">
+              {isVi
+                ? "Khóa ngôn ngữ cho cả câu trả lời AI và chi tiết phân tích công cụ để tránh trộn Việt – Anh."
+                : "Locks both AI replies and tool factor explanations to one language so outputs stay consistent."}
+            </p>
+          </div>
         </div>
       </section>
 

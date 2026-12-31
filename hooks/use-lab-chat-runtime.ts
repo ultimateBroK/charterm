@@ -23,7 +23,7 @@ import { createFormattedHistoryAdapter } from "@/lib/chat/history-provider";
 import { createSqliteApiStorage } from "@/lib/chat/sqlite-storage";
 import type { AsyncStorageLike } from "@assistant-ui/core/react";
 
-import { loadLabSettings } from "@/lib/lab-settings";
+import { loadLabSettings, resolveAiOutputLocale } from "@/lib/lab-settings";
 
 // assistant-ui assigns "__LOCALID_<id>" placeholders to threads that have not
 // been persisted yet; the adapter's initialize() decides the permanent remoteId.
@@ -38,21 +38,23 @@ function createDefaultLabTransport(): ChatTransport<UIMessage> {
     api: "/api/chat",
     headers: () => {
       const current = loadLabSettings();
+      const aiLocale = resolveAiOutputLocale(current);
       const apiKey = current.apiKeys[current.provider] ?? "";
       return {
         "x-ai-provider": current.provider,
         "x-ai-model": current.modelId,
-        "x-locale": current.locale,
+        "x-locale": aiLocale,
         ...(apiKey ? { "x-api-key": apiKey } : {}),
       };
     },
     body: () => {
       const current = loadLabSettings();
+      const aiLocale = resolveAiOutputLocale(current);
       return {
         thinking: current.thinking,
         provider: current.provider,
         modelId: current.modelId,
-        locale: current.locale,
+        locale: aiLocale,
         apiKey: current.apiKeys[current.provider] ?? "",
       };
     },

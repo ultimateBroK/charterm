@@ -310,9 +310,27 @@ export function sanitizeTrackingAccountPreference(
   return { mode, proprAccountId };
 }
 
+export const AI_OUTPUT_LOCALES = ["auto", "vi", "en"] as const;
+export type AiOutputLocale = (typeof AI_OUTPUT_LOCALES)[number];
+
+export function isAiOutputLocale(raw: unknown): raw is AiOutputLocale {
+  return raw === "auto" || raw === "vi" || raw === "en";
+}
+
+export function resolveAiOutputLocale(
+  settings: Pick<LabSettings, "locale" | "aiOutputLocale">,
+): Locale {
+  if (settings.aiOutputLocale === "vi" || settings.aiOutputLocale === "en") {
+    return settings.aiOutputLocale;
+  }
+  return settings.locale;
+}
+
 export type LabSettings = {
   thinking: boolean;
   locale: Locale;
+  /** Preferred output language for AI chat replies and tool explanations (`auto` follows UI locale). */
+  aiOutputLocale?: AiOutputLocale;
   /** Market data provider preference (synced to server SQLite). */
   dataSource: ForexDataSource;
   /** Live account tracking preference across Terminal, StatusBar, and Portfolio */
@@ -339,6 +357,7 @@ const LEGACY_LAB_SETTINGS_KEY = "chat-lab:settings";
 export const DEFAULT_LAB_SETTINGS: LabSettings = {
   thinking: true,
   locale: DEFAULT_LOCALE,
+  aiOutputLocale: "auto",
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
   trackingAccount: { ...DEFAULT_TRACKING_ACCOUNT },
   textScale: "standard",
@@ -355,6 +374,7 @@ export function loadLabSettings(): LabSettings {
 
   let thinking = DEFAULT_LAB_SETTINGS.thinking;
   let locale = detectLocale();
+  let aiOutputLocale: AiOutputLocale = "auto";
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
   let trackingAccount: TrackingAccountPreference = { ...DEFAULT_TRACKING_ACCOUNT };
   let textScale: UiTextScale = DEFAULT_LAB_SETTINGS.textScale ?? "standard";
@@ -372,6 +392,7 @@ export function loadLabSettings(): LabSettings {
       const parsed = JSON.parse(raw) as Partial<LabSettings>;
       if (typeof parsed.thinking === "boolean") thinking = parsed.thinking;
       if (isLocale(parsed.locale)) locale = parsed.locale;
+      if (isAiOutputLocale(parsed.aiOutputLocale)) aiOutputLocale = parsed.aiOutputLocale;
       if (isForexDataSource(parsed.dataSource)) dataSource = parsed.dataSource;
       if (parsed.trackingAccount) {
         trackingAccount = sanitizeTrackingAccountPreference(parsed.trackingAccount);
@@ -426,6 +447,7 @@ export function loadLabSettings(): LabSettings {
   return {
     thinking,
     locale,
+    aiOutputLocale,
     dataSource,
     trackingAccount,
     textScale,

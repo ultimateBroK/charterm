@@ -4,7 +4,7 @@ use crate::ai::provider::{
 };
 use crate::ai::sanitizer::ChatUiMessage;
 use crate::ai::stream_unwrapper::MarkdownStreamUnwrapper;
-use crate::ai::tools::{execute_server_tool, is_server_tool};
+use crate::ai::tools::{execute_server_tool_with_locale, is_server_tool};
 use crate::state::AppState;
 use axum::body::Bytes;
 use futures_util::future::join_all;
@@ -358,7 +358,7 @@ pub fn spawn_openai_chat_loop(
             }
             let out = tokio::select! {
                 _ = tx.closed() => return,
-                out = execute_server_tool(&state, "market_plan", args.clone()) => out,
+                out = execute_server_tool_with_locale(&state, "market_plan", args.clone(), cfg.is_vi) => out,
             };
             total_tool_calls += 1;
             let status = if out.is_error { "err" } else { "ok" };
@@ -380,7 +380,11 @@ pub fn spawn_openai_chat_loop(
                 "role":"tool", "tool_call_id":id, "content":out.model_text
             }));
         }
-        let tools_payload = if cfg.supports_tools && cfg.direct_plan.is_none() {
+        // Keep tools enabled even after direct_plan executes step 1: omitting
+        // `tools` while `tool_calls`/`role: "tool"` history is present causes
+        // DeepSeek to leak raw DSML markup into `delta.content` on follow-up
+        // calls such as `market_calendar`.
+        let tools_payload = if cfg.supports_tools {
             merge_openai_tools(cfg.client_tools.as_ref())
         } else {
             Vec::new()
@@ -795,6 +799,7 @@ pub fn spawn_openai_chat_loop(
             }
             openai_messages.push(assistant_msg);
 
+            let is_vi_turn = cfg.is_vi;
             let futs = parsed_calls.iter().map(|(id, name, _, args, _)| {
                 let st = Arc::clone(&state);
                 let id_c = id.clone();
@@ -807,7 +812,7 @@ pub fn spawn_openai_chat_loop(
                     }
                     let arg_summary = crate::http::logging::summarize_tool_args(&args_c);
                     let t_tool = std::time::Instant::now();
-                    let out = execute_server_tool(&st, &name_c, args_c).await;
+                    let out = execute_server_tool_with_locale(&st, &name_c, args_c, is_vi_turn).await;
                     let t_ms = t_tool.elapsed().as_millis() as u64;
                     let dur = crate::http::logging::format_duration_ms(t_ms);
                     let status = if out.is_error { "err" } else { "ok" };

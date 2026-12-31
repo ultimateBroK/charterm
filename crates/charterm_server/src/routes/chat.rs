@@ -233,7 +233,7 @@ pub async fn post_chat(
         None
     };
 
-    let trailing_ctx = assemble_dynamic_request_context(
+    let mut trailing_ctx = assemble_dynamic_request_context(
         &state,
         &last_user_text,
         active_symbol,
@@ -243,6 +243,11 @@ pub async fn post_chat(
         direct_plan.as_deref(),
     )
     .await;
+    trailing_ctx.push_str(if is_vi {
+        "\n\n[Ngôn ngữ phản hồi: Tiếng Việt]\nTrả lời hoàn toàn bằng tiếng Việt tự nhiên. Chỉ giữ nguyên mã cặp tiền, khung thời gian và thuật ngữ chuẩn (Entry/SL/TP/R:R/ATR)."
+    } else {
+        "\n\n[Output language: English]\nReply strictly in English. Do not mix Vietnamese into prose, headings, labels, or explanations."
+    });
     inject_trailing_request_context(&mut base_messages, &trailing_ctx);
 
     let server_key = if allow_server_keys {
