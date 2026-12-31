@@ -138,7 +138,7 @@ export function ArticleSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-20 space-y-[18px]",
+        "scroll-mt-20 space-y-5 pt-2",
         className,
       )}
     >
@@ -147,10 +147,10 @@ export function ArticleSection({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={REVEAL_VIEWPORT}
         transition={{ duration: 0.48, ease: EDITORIAL_EASE }}
-        className="space-y-3"
+        className="space-y-2.5 pb-3 border-b border-border-subtle"
       >
         {(displayCategoryBadge || (displaySectionBadge && !isNumericBadge)) && (
-          <div className="flex flex-wrap items-center gap-2 text-body font-sans font-medium tracking-[0.02em] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-caption font-sans font-medium text-muted-foreground">
             {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
             {displaySectionBadge && !isNumericBadge && (
               <span className={cn("font-semibold", theme.text)}>{displaySectionBadge}</span>
@@ -162,9 +162,9 @@ export function ArticleSection({
           </div>
         )}
 
-        <h2 className="blog-heading font-sans text-[clamp(1.2em,3.04cqi,1.33em)] font-semibold text-foreground tracking-[-0.02em] leading-[1.25]">
+        <h2 className="blog-heading font-serif text-[clamp(1.24em,3.1cqi,1.46em)] font-semibold text-foreground tracking-[-0.022em] leading-[1.22]">
           {isNumericBadge && (
-            <span className={cn("shrink-0 font-mono text-[0.58em] font-medium tabular-nums tracking-normal", theme.text)}>
+            <span className={cn("shrink-0 font-mono text-[0.58em] font-semibold tabular-nums tracking-normal", theme.text)}>
               {displaySectionBadge}.
             </span>
           )}
@@ -172,7 +172,7 @@ export function ArticleSection({
         </h2>
 
         {subtitle && (
-          <p className="font-sans text-[0.9em] leading-[1.5] tracking-[-0.004em] text-muted-foreground font-normal text-pretty">
+          <p className="font-sans text-[0.9em] leading-[1.52] tracking-[-0.004em] text-muted-foreground font-normal text-pretty">
             {subtitle}
           </p>
         )}
@@ -330,19 +330,20 @@ export function ArticleKeyFacts({
 
   const gridCols =
     items.length === 4
-      ? "grid-cols-2 sm:grid-cols-2 lg:grid-cols-4"
+      ? "grid-cols-2 lg:grid-cols-4"
       : items.length === 3
-        ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-3"
+        ? "grid-cols-2 sm:grid-cols-3"
         : items.length === 2
           ? "grid-cols-2"
-          : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5";
+          : "grid-cols-2 lg:grid-cols-5";
 
   return (
     <dl
       data-slot="article-key-facts"
+      data-count={items.length}
       data-reading-block=""
       className={cn(
-        "grid gap-x-5 gap-y-4 border-y border-border-subtle py-4",
+        "grid overflow-hidden rounded-xl border border-border-subtle",
         gridCols,
         className,
       )}
@@ -358,13 +359,16 @@ export function ArticleKeyFacts({
                 : "text-foreground";
 
         return (
-          <div key={`${item.label}-${item.value}`} className="flex flex-col-reverse gap-1 min-w-0">
-            <dt className="font-sans text-[0.75em] leading-[1.35] text-muted-foreground text-pretty">
+          <div
+            key={`${item.label}-${item.value}`}
+            className="flex flex-col-reverse justify-end gap-1.5 min-w-0 px-4 py-3.5"
+          >
+            <dt className="font-sans text-[0.76em] leading-[1.4] text-muted-foreground text-pretty">
               {item.label}
             </dt>
             <dd
               className={cn(
-                "font-mono text-[1.12em] font-semibold tabular-nums tracking-[-0.02em] leading-[1.2] break-words",
+                "font-mono text-[1.16em] font-semibold tabular-nums tracking-[-0.025em] leading-[1.15] break-words",
                 valueTone,
               )}
             >
@@ -374,6 +378,327 @@ export function ArticleKeyFacts({
         );
       })}
     </dl>
+  );
+}
+
+/* Reusable Editorial Data & Comparison Primitives */
+
+export interface ArticleSpecItem {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  mono?: boolean;
+  tone?: "default" | "accent" | "warning" | "danger";
+}
+
+export function ArticleSpecGrid({
+  title,
+  items,
+  columns = 2,
+  className,
+}: {
+  title?: string;
+  items: readonly ArticleSpecItem[];
+  columns?: 1 | 2;
+  className?: string;
+}): React.ReactElement {
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const theme = getBlogTheme(shellTheme || "blue");
+
+  return (
+    <div
+      data-slot="article-spec-grid"
+      data-reading-block=""
+      className={cn(
+        "overflow-hidden rounded-xl border border-border-subtle bg-card/60",
+        className,
+      )}
+    >
+      {title && (
+        <div className="border-b border-border-subtle px-4 py-2.5 text-caption font-sans font-medium text-muted-foreground">
+          {title}
+        </div>
+      )}
+      <dl
+        className={cn(
+          "grid gap-px bg-border-subtle",
+          columns === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1",
+        )}
+      >
+        {items.map((item) => {
+          const toneClass =
+            item.tone === "accent"
+              ? theme.text
+              : item.tone === "warning"
+                ? "text-warn"
+                : item.tone === "danger"
+                  ? "text-destructive"
+                  : "text-foreground";
+          return (
+            <div
+              key={item.label}
+              className="flex flex-col justify-between gap-1 bg-card px-4 py-3 min-w-0"
+            >
+              <dt className="font-sans text-[0.75em] leading-[1.35] text-muted-foreground">
+                {item.label}
+              </dt>
+              <dd
+                className={cn(
+                  "text-[0.92em] leading-[1.4] font-medium break-words",
+                  item.mono && "font-mono tabular-nums tracking-[-0.01em]",
+                  toneClass,
+                )}
+              >
+                {item.value}
+              </dd>
+              {item.hint && (
+                <p className="font-sans text-[0.74em] leading-[1.35] text-muted-foreground/85 text-pretty">
+                  {item.hint}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+}
+
+export interface ArticleComparisonSide {
+  label: string;
+  title: string;
+  tone?: "positive" | "negative" | "neutral" | "accent" | "warning";
+  items: readonly React.ReactNode[];
+  footer?: React.ReactNode;
+}
+
+const COMPARISON_BAR_CLASS: Record<
+  NonNullable<ArticleComparisonSide["tone"]>,
+  string
+> = {
+  positive: "bg-bull",
+  negative: "bg-destructive",
+  warning: "bg-warning",
+  accent: "bg-primary",
+  neutral: "bg-border-strong",
+};
+
+const COMPARISON_BADGE_MAP: Record<
+  NonNullable<ArticleComparisonSide["tone"]>,
+  BadgeVariant
+> = {
+  positive: "success",
+  negative: "destructive",
+  warning: "warning",
+  accent: "info",
+  neutral: "secondary",
+};
+
+export function ArticleComparisonSplit({
+  left,
+  right,
+  className,
+}: {
+  left: ArticleComparisonSide;
+  right: ArticleComparisonSide;
+  className?: string;
+}): React.ReactElement {
+  const sides = [left, right];
+  return (
+    <div
+      data-slot="article-comparison-split"
+      data-reading-block=""
+      className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4", className)}
+    >
+      {sides.map((side) => {
+        const tone = side.tone ?? "neutral";
+        const showSemanticTopEdge = tone === "positive" || tone === "negative";
+        return (
+          <div
+            key={side.title}
+            className="relative flex flex-col h-full overflow-hidden rounded-xl border border-border-subtle bg-card/60 py-4 gap-3"
+          >
+            {showSemanticTopEdge && (
+              <span
+                aria-hidden="true"
+                className={cn("pointer-events-none absolute inset-x-0 top-0 h-[2px]", COMPARISON_BAR_CLASS[tone])}
+              />
+            )}
+            <div className="px-4 pt-1 pb-3 border-b border-border-subtle space-y-1.5">
+              <Badge variant={COMPARISON_BADGE_MAP[tone]} size="sm" className="font-mono w-fit">
+                {side.label}
+              </Badge>
+              <h4 className="font-sans text-[0.98em] font-semibold text-foreground leading-snug">
+                {side.title}
+              </h4>
+            </div>
+            <div className="px-4 py-0 space-y-2.5 flex-1">
+              <ul className="space-y-2 font-sans text-[0.88em] leading-[1.52] text-[var(--md-ink)]">
+                {side.items.map((entry, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[0.72em] h-px w-2 bg-border-strong shrink-0"
+                    />
+                    <span className="min-w-0 text-pretty">{entry}</span>
+                  </li>
+                ))}
+              </ul>
+              {side.footer && (
+                <div className="pt-2.5 border-t border-border-subtle text-xs font-mono text-muted-foreground">
+                  {side.footer}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface ArticleStepItem {
+  title: string;
+  meta?: string;
+  description: React.ReactNode;
+}
+
+export function ArticleStepTimeline({
+  items,
+  title,
+  className,
+}: {
+  items: readonly ArticleStepItem[];
+  title?: string;
+  className?: string;
+}): React.ReactElement {
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const theme = getBlogTheme(shellTheme || "blue");
+
+  return (
+    <div
+      data-slot="article-step-timeline"
+      data-reading-block=""
+      className={cn("overflow-hidden rounded-xl border border-border-subtle bg-card/60 p-4 sm:p-5 space-y-4", className)}
+    >
+      {title && (
+        <div className="text-caption font-sans font-medium text-muted-foreground">
+          {title}
+        </div>
+      )}
+      <ol className="relative space-y-0">
+        {items.map((step, idx) => {
+          const isLast = idx === items.length - 1;
+          return (
+            <li key={step.title} className="relative flex gap-3.5 pb-4 last:pb-0">
+              <div className="flex flex-col items-center shrink-0">
+                <span
+                  className={cn(
+                    "inline-flex size-6 items-center justify-center rounded-md border border-border-strong bg-background font-mono text-[11px] font-semibold tabular-nums",
+                    theme.text,
+                  )}
+                >
+                  {idx + 1}
+                </span>
+                {!isLast && (
+                  <span aria-hidden="true" className="w-px flex-1 bg-border-subtle mt-1.5" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h4 className="font-sans text-[0.94em] font-semibold text-foreground leading-snug">
+                    {step.title}
+                  </h4>
+                  {step.meta && (
+                    <span className="font-mono text-micro text-muted-foreground tabular-nums shrink-0">
+                      {step.meta}
+                    </span>
+                  )}
+                </div>
+                <div className="font-sans text-[0.87em] leading-[1.52] text-muted-foreground text-pretty">
+                  {step.description}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+export interface ArticleMetricBarItem {
+  label: string;
+  value: number;
+  max?: number;
+  displayValue: string;
+  note?: string;
+  color?: React.ComponentProps<typeof Progress>["color"];
+}
+
+export function ArticleMetricBars({
+  title,
+  subtitle,
+  items,
+  className,
+}: {
+  title?: string;
+  subtitle?: string;
+  items: readonly ArticleMetricBarItem[];
+  className?: string;
+}): React.ReactElement {
+  return (
+    <div
+      data-slot="article-metric-bars"
+      data-reading-block=""
+      className={cn("overflow-hidden rounded-xl border border-border-subtle bg-card/60 p-4 sm:p-5 space-y-4", className)}
+    >
+      {(title || subtitle) && (
+        <div className="space-y-1">
+          {title && (
+            <h4 className="font-sans text-[0.96em] font-semibold text-foreground leading-snug">
+              {title}
+            </h4>
+          )}
+          {subtitle && (
+            <p className="font-sans text-micro text-muted-foreground">
+              {subtitle}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="space-y-3.5">
+        {items.map((item) => {
+          const denom = item.max && item.max > 0 ? item.max : 100;
+          const pct = Math.max(0, Math.min(100, (item.value / denom) * 100));
+          return (
+            <div key={item.label} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="flex flex-wrap items-baseline gap-x-2 min-w-0">
+                  <span className="font-sans font-medium text-foreground text-xs sm:text-sm">
+                    {item.label}
+                  </span>
+                  {item.note && (
+                    <span className="text-[11px] font-mono text-muted-foreground">
+                      {item.note}
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono text-xs font-semibold tabular-nums text-foreground shrink-0">
+                  {item.displayValue}
+                </span>
+              </div>
+              <Progress
+                value={pct}
+                color={item.color ?? "primary"}
+                size="sm"
+                aria-label={`${item.label}: ${item.displayValue}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -516,19 +841,19 @@ export function ArticlePillarCard({
       data-toc-badge={`T${pillarNumber}`}
       data-toc-kind="pillar"
       data-reading-block=""
-      className={cn("scroll-mt-24 h-full overflow-hidden py-[16px] gap-[12px]", className)}
+      className={cn("relative scroll-mt-24 h-full overflow-hidden rounded-xl border-border-subtle py-4 gap-3", className)}
     >
-      <Card.Header className="px-[12px] sm:px-[16px] pt-0 pb-[10px] border-b border-border-subtle">
-        <div className="space-y-1.5">
-          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono ">
+      <Card.Header className="px-4 pt-0 pb-3 border-b border-border-subtle">
+        <div className="space-y-2">
+          <Badge variant={PILLAR_BADGE_MAP[badgeColor]} size="sm" className="font-mono">
             {badgeText}
           </Badge>
-          <Card.Title as="h3" className="font-serif text-[1.14em] sm:text-[1.22em] font-semibold tabular-nums tracking-[-0.014em] leading-snug">
+          <Card.Title as="h3" className="font-serif text-[1.08em] sm:text-[1.15em] font-semibold tabular-nums tracking-[-0.014em] leading-snug text-foreground">
             {title}
           </Card.Title>
         </div>
       </Card.Header>
-      <Card.Content className="px-[12px] sm:px-[16px] py-0 font-[family-name:var(--md-font)] text-[0.94em] leading-[var(--md-lh)] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
+      <Card.Content className="px-4 py-0 font-[family-name:var(--md-font)] text-[0.92em] leading-[1.6] tracking-[var(--md-tracking)] text-[var(--md-ink)] space-y-2">
         {children}
       </Card.Content>
     </Card>
@@ -570,9 +895,9 @@ export function ArticleEpigraph({
       initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.44, ease: EDITORIAL_EASE }}
-      className={cn("editorial-epigraph py-1 ps-[16px] space-y-2", className)}
+      className={cn("editorial-epigraph px-5 py-4 sm:px-6 sm:py-5 space-y-3", className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-body font-sans font-medium tracking-[0.02em] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-caption font-sans font-medium text-muted-foreground">
         <span className="inline-flex items-center gap-2 min-w-0">
           {Icon && <Icon className={cn("size-3.5 shrink-0", theme.text)} />}
           <span>{kicker}</span>
@@ -582,21 +907,22 @@ export function ArticleEpigraph({
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-micro font-mono normal-case tracking-normal text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle px-2 py-0.5 text-micro font-mono normal-case tracking-normal text-muted-foreground hover:text-foreground hover:border-border-strong transition-colors shrink-0"
           >
-            <ExternalLinkIcon className="size-3" />
+            <ExternalLinkIcon className="size-3 shrink-0" />
             <span>{sourceLabel}</span>
           </a>
         )}
       </div>
 
-      <blockquote className="font-serif italic text-[1.02em] sm:text-[1.15em] leading-[1.48] tracking-[-0.008em] text-foreground text-pretty pr-1">
+      <blockquote className="font-serif italic text-[1.04em] sm:text-[1.16em] leading-[1.55] tracking-[-0.008em] text-foreground text-pretty">
         {quote}
       </blockquote>
 
       {(author || date) && (
-        <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-muted-foreground pt-0.5">
-          {author && <span>{author}</span>}
+        <figcaption className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 border-t border-border-subtle text-micro font-mono text-muted-foreground">
+          {author && <span className="text-foreground/85">{author}</span>}
+          {author && date && <span aria-hidden="true" className="text-border-strong">·</span>}
           {date && <span className="tabular-nums">{date}</span>}
         </figcaption>
       )}

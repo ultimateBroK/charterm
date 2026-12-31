@@ -14,15 +14,19 @@ import {
   ArticleCard,
   ArticleCallout,
   ArticleCodeBlock,
+  ArticleComparisonSplit,
   ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
   ArticleKeyFacts,
   ArticleList,
+  ArticleMetricBars,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
+  ArticleSpecGrid,
+  ArticleStepTimeline,
   ArticleSubheading,
   BlogArticleShell,
   generateNumberedSections,
@@ -410,5 +414,53 @@ describe("BlogArticleShell & AMOLED editorial tokens", () => {
     expect(stripHtml).toContain("text-warn");
     expect(stripHtml).toContain("text-destructive");
     expect(stripHtml).toContain(getBlogTheme("emerald").text);
+    expect(stripHtml).toContain('data-count="4"');
+    expect(stripHtml).toContain("justify-end");
+  });
+
+  it("renders reusable ArticleSpecGrid, ArticleComparisonSplit, ArticleStepTimeline, and ArticleMetricBars cleanly under SSR", () => {
+    const html = renderToString(
+      <BlogArticleShell
+        themeColor="amber"
+        showFooter={false}
+        sections={[{ id: "s1", label: "Mở đầu", icon: BookOpenIcon }]}
+      >
+        <ArticleSpecGrid
+          title="Thông số"
+          items={[
+            { label: "Pháp nhân", value: "Phoenix SAS", hint: "Paris" },
+            { label: "Vốn", value: "€20.000", mono: true, tone: "accent" },
+          ]}
+        />
+        <ArticleComparisonSplit
+          left={{ label: "Được phép", title: "Tự do", tone: "positive", items: ["Giữ qua đêm"] }}
+          right={{ label: "Cấm", title: "Vi phạm", tone: "negative", items: ["Dùng VPN"] }}
+        />
+        <ArticleStepTimeline
+          title="Quy trình"
+          items={[
+            { title: "Bước 1", meta: "1 ngày", description: "Đặt lệnh" },
+            { title: "Bước 2", meta: "5 ngày", description: "Rút tiền" },
+          ]}
+        />
+        <ArticleMetricBars
+          title="Phân bố"
+          items={[{ label: "1:5", value: 54, max: 144, displayValue: "54 mã" }]}
+        />
+      </BlogArticleShell>,
+    );
+    expect(html).toContain('data-slot="article-spec-grid"');
+    expect(html).toContain("Phoenix SAS");
+    expect(html).toContain('data-slot="article-comparison-split"');
+    expect(html).toContain("Giữ qua đêm");
+    expect(html).toContain("Dùng VPN");
+    expect(html).toContain('data-slot="article-step-timeline"');
+    expect(html).toContain("Bước 1");
+    expect(html).toContain('data-slot="article-metric-bars"');
+    expect(html).toContain("54 mã");
+    const proseStart = html.indexOf('data-slot="article-spec-grid"');
+    const proseSlice = html.slice(proseStart, html.indexOf('data-slot="focus-mode-dock"'));
+    expect(proseSlice).not.toContain("border-l-2");
+    expect(proseSlice).not.toContain("shadow-");
   });
 });
