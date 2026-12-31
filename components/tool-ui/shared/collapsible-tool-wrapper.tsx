@@ -2,10 +2,9 @@
 
 import React, { memo, useId, useState } from "react";
 import { CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 import { Button } from "@/components/panelui/button";
-import { Spinner } from "@/components/panelui/spinner";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
-import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface CollapsibleToolWrapperProps {
@@ -27,7 +26,6 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
   children,
   className,
 }: CollapsibleToolWrapperProps) {
-  const { locale } = useI18n();
   const panelId = useId();
   const [userToggled, setUserToggled] = useState<boolean | null>(null);
   const isOpen = userToggled ?? (status !== "complete" || defaultOpen);
@@ -51,19 +49,30 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={toggleOpen}
-        className="h-auto min-h-10 justify-start gap-2.5 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-muted/40 focus-visible:ring-inset"
+        className="h-auto min-h-10 justify-start gap-2 rounded-none px-3 py-2 text-left font-normal whitespace-normal hover:not-disabled:bg-muted/40 focus-visible:ring-inset sm:min-h-9"
       >
-        {status === "running" ? (
-          <Spinner variant="dither" size="md" label={locale === "vi" ? "Đang xử lý" : "Running"} className="shrink-0 text-info" />
-        ) : status === "error" ? (
-          <AlertCircle className="size-4 shrink-0" />
-        ) : status === "unavailable" ? (
-          <Info className="size-4 shrink-0" />
-        ) : (
-          icon ?? <CheckCircle2 className="size-4 shrink-0" />
-        )}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-md",
+            status === "running" && "text-primary",
+            status === "error" && "text-destructive",
+            status === "unavailable" && "text-warn",
+            status === "complete" && "text-muted-foreground",
+          )}
+        >
+          {status === "running" ? (
+            <ChatLoadingIndicator />
+          ) : status === "error" ? (
+            <AlertCircle className="size-3.5 shrink-0" />
+          ) : status === "unavailable" ? (
+            <Info className="size-3.5 shrink-0" />
+          ) : (
+            icon ?? <CheckCircle2 className="size-3.5 shrink-0" />
+          )}
+        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-x-3 gap-y-0.5 [overflow-wrap:anywhere] @[480px]/tool:flex-row @[480px]/tool:items-baseline @[480px]/tool:justify-between">
-          <span className="text-xs font-medium text-foreground @[440px]/tool:text-body">{title}</span>
+          <span className="text-xs font-medium text-foreground">{title}</span>
           {badge && (
             <span className="font-mono text-micro text-muted-foreground tabular-nums @[480px]/tool:text-right">
               {badge}
@@ -75,8 +84,13 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
       <div id={panelId} aria-busy={status === "running"}>
         <CollapsibleContent
           open={isOpen}
-          className={isOpen ? "border-t border-border/45" : undefined}
-          innerClassName="min-w-0 bg-transparent px-2.5 py-2 @[440px]/tool:px-3 @[440px]/tool:py-2.5"
+          className={isOpen && status !== "running" ? "border-t border-border/40" : undefined}
+          innerClassName={cn(
+            "min-w-0 bg-transparent",
+            status === "running"
+              ? "px-3 pb-2.5 pt-0"
+              : "px-3 py-2.5",
+          )}
         >
           {children}
         </CollapsibleContent>

@@ -33,7 +33,7 @@ import {
   type ComponentPropsWithoutRef,
   type FC,
 } from "react";
-import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 
 export const ThreadList: FC<{ className?: string }> = ({ className }) => {
   const [search, setSearch] = useState("");
@@ -337,7 +337,7 @@ const ThreadListSkeleton: FC = () => {
   return (
     <div className="flex flex-col gap-1.5 p-1 animate-in fade-in-0 duration-200">
       <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
-        <DotMatrixLoader pattern="stream" size={14} className="text-primary shrink-0" />
+        <ChatLoadingIndicator />
         <span className="font-mono text-micro">{t.chat.loadingChats}</span>
       </div>
       {Array.from({ length: 4 }, (_, i) => (

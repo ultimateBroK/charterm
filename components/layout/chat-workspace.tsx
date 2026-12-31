@@ -47,6 +47,7 @@ import {
   fetchServerDataSource,
   loadLabSettings,
   normalizeUiTextScale,
+  resolveAiOutputLocale,
   saveLabSettings,
   type LabSettings,
 } from "@/lib/lab-settings";
@@ -994,6 +995,7 @@ function ChatWorkspaceCore({
         api: "/api/chat",
         headers: () => {
           const current = loadLabSettings();
+          const aiLocale = resolveAiOutputLocale(current);
           const apiKey = current.apiKeys[current.provider] ?? "";
           const activeSym =
             activeSymbol ||
@@ -1002,12 +1004,13 @@ function ChatWorkspaceCore({
             "x-ai-provider": current.provider,
             "x-ai-model": current.modelId,
             "x-active-symbol": activeSym,
-            "x-locale": current.locale,
+            "x-locale": aiLocale,
             ...(apiKey ? { "x-api-key": apiKey } : {}),
           };
         },
         body: () => {
           const current = loadLabSettings();
+          const aiLocale = resolveAiOutputLocale(current);
           const activeSym =
             activeSymbol ||
             (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
@@ -1015,7 +1018,7 @@ function ChatWorkspaceCore({
             thinking: current.thinking,
             provider: current.provider,
             modelId: current.modelId,
-            locale: current.locale,
+            locale: aiLocale,
             apiKey: current.apiKeys[current.provider] ?? "",
             activeSymbol: activeSym,
             activeTimeframe: activeTimeframe || "m15",

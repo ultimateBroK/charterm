@@ -96,16 +96,16 @@ function Scenarios({ headers, rows }: Analysis) {
               side === "BUY" && "text-bull", side === "SELL" && "text-bear")}>
               <span>{side}</span>
             </div>
-            <dl className={cn("grid grid-cols-2 gap-x-3 gap-y-1.5 text-micro", isOddLast && "@[520px]/widget:grid-cols-4")}>
+            <dl className={cn("grid grid-cols-2 gap-x-3 gap-y-2 text-xs", isOddLast && "@[520px]/widget:grid-cols-4")}>
               {values.map((value, i) => (
                 <div
                   key={headers[i + 1]}
                   className={cn(
                     "min-w-0",
-                    i === values.length - 1 && values.length % 2 === 1 && "col-span-full border-t border-border/40 pt-1 flex items-baseline gap-2",
+                    i === values.length - 1 && values.length % 2 === 1 && "col-span-full border-t border-border/40 pt-1.5 flex items-baseline gap-2",
                   )}
                 >
-                  <dt className="shrink-0 text-muted-foreground">{headers[i + 1]}</dt>
+                  <dt className="shrink-0 text-micro text-muted-foreground">{headers[i + 1]}</dt>
                   <dd className="font-mono font-medium tabular-nums text-foreground break-words">{value}</dd>
                 </div>
               ))}
@@ -115,7 +115,7 @@ function Scenarios({ headers, rows }: Analysis) {
       })}
       {waitRows.map(([side, ...values]) => /^[—–-]$/.test(values[1]) ? (
         <div key={side} className="col-span-full bg-card">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 bg-muted/25 px-3 py-1.5 text-micro">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 bg-muted/25 px-3 py-2 text-xs">
             <span className="shrink-0 font-mono font-semibold text-muted-foreground">WAIT</span>
             <span className="font-medium text-foreground/90">{values[2]}</span>
             <span className="font-mono tabular-nums text-foreground/85">{values[0]}</span>
@@ -123,14 +123,14 @@ function Scenarios({ headers, rows }: Analysis) {
           </div>
         </div>
       ) : (
-        <div key={side} className="col-span-full min-w-0 bg-card px-3 py-2">
-          <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border/45 pb-1 font-mono text-caption font-semibold">
+        <div key={side} className="col-span-full min-w-0 bg-card px-3 py-2.5">
+          <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border/45 pb-1 font-mono text-body font-semibold">
             <span>{side}</span>
           </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-micro @[520px]/widget:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs @[520px]/widget:grid-cols-4">
             {values.map((value, i) => (
               <div key={headers[i + 1]} className="min-w-0">
-                <dt className="shrink-0 text-muted-foreground">{headers[i + 1]}</dt>
+                <dt className="shrink-0 text-micro text-muted-foreground">{headers[i + 1]}</dt>
                 <dd className="font-mono font-medium tabular-nums text-foreground break-words">{value}</dd>
               </div>
             ))}
@@ -160,13 +160,13 @@ function Timeframes({ headers, rows }: Analysis) {
       {rows.map(([frame, trend, levels, signal]) => (
         <li
           key={frame}
-          className="flex min-w-[7.5rem] flex-1 basis-[8.5rem] flex-col justify-between gap-1 bg-card px-2.5 py-2 text-micro"
+          className="flex min-w-[7.5rem] flex-1 basis-[8.5rem] flex-col justify-between gap-1.5 bg-card px-3 py-2.5 text-xs"
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="font-mono text-caption font-semibold text-foreground">{frame}</span>
+            <span className="font-mono text-body font-semibold text-foreground">{frame}</span>
             <span
               className={cn(
-                "inline-flex h-4 items-center font-mono text-caption font-semibold leading-none",
+                "inline-flex h-4 items-center font-mono text-body font-semibold leading-none",
                 trend === "↗" && "text-bull",
                 trend === "↘" && "text-bear",
                 trend !== "↗" && trend !== "↘" && "text-muted-foreground",
@@ -175,12 +175,12 @@ function Timeframes({ headers, rows }: Analysis) {
               <span className="sr-only">{headers[1]} </span>{trend}
             </span>
           </div>
-          <p className="text-micro leading-snug text-foreground/90">{signal}</p>
+          <p className="text-xs leading-snug text-foreground/90">{signal}</p>
           {levels !== signal && (
-            <div className="mt-auto border-t border-border/45 pt-1 font-mono text-micro leading-tight tabular-nums text-muted-foreground">
+            <div className="mt-auto border-t border-border/45 pt-1.5 font-mono text-xs leading-tight tabular-nums text-muted-foreground">
               <span className="sr-only">{headers[2]} </span>
               {/^[0-9]/.test(levels) && (
-                <span aria-hidden className="mr-1 font-sans text-[10px] uppercase tracking-wide text-muted-foreground/75">
+                <span aria-hidden className="mr-1 font-sans text-micro uppercase tracking-wide text-muted-foreground/80">
                   S/R
                 </span>
               )}
@@ -207,9 +207,9 @@ export function AnalysisTable({ node, children }: ExtraProps & { children: React
   return (
     <section data-slot="analysis-widget" data-kind={data.kind} aria-label={title}
       className="@container/widget my-2 overflow-hidden rounded-xl border border-border/80 bg-card text-foreground [overflow-wrap:anywhere]">
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/20 py-0.5 pl-3 pr-1">
-        <span className="text-micro font-medium text-foreground/90">{title} ({data.rows.length})</span>
-        <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-micro text-muted-foreground hover:text-foreground"
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/20 py-1 pl-3.5 pr-1.5">
+        <span className="text-xs font-medium text-foreground/90">{title} ({data.rows.length})</span>
+        <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
           onClick={() => setOriginal(!original)}>
           <Icon aria-hidden className="size-3.5" />
           {original ? (vi ? "Tóm tắt" : "Overview") : (vi ? "Bảng gốc" : "Original table")}

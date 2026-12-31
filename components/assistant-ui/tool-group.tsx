@@ -14,7 +14,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/panelui/collapsible";
-import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 import { useI18n } from "@/lib/i18n";
 import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { cn, tv } from "@/lib/utils";
@@ -187,9 +187,9 @@ function ToolGroupTrigger({
       data-slot="tool-group-trigger"
       title={toolNames?.join(", ")}
       className={cn(
-        "aui-tool-group-trigger group/trigger flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-xs transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:min-h-9",
+        "aui-tool-group-trigger group/trigger flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 text-xs transition-colors duration-150 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:min-h-9",
         variant === "ghost"
-          ? "rounded-lg px-2.5 py-1.5 text-muted-foreground hover:text-foreground"
+          ? "rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground"
           : "rounded-xl px-3.5 py-2",
         className,
       )}
@@ -199,19 +199,24 @@ function ToolGroupTrigger({
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
-            resolvedStatus === "running" &&
-              "border-info/40 bg-info/15 text-info",
+            "flex size-5 shrink-0 items-center justify-center rounded-md transition-colors",
+            resolvedStatus === "running" && "text-primary",
             resolvedStatus === "complete" &&
-              "border-info/25 bg-info/10 text-info",
+              "border border-border/60 bg-muted/50 text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.04]",
             resolvedStatus === "requires-action" &&
-              "border-warn/35 bg-warn/10 text-warn",
+              "border border-warn/35 bg-warn/10 text-warn",
             resolvedStatus === "incomplete" &&
-              "border-destructive/35 bg-destructive/10 text-destructive",
+              "border border-destructive/35 bg-destructive/10 text-destructive",
           )}
         >
           {resolvedStatus === "running" ? (
-            <DotMatrixLoader pattern="loading" size={12} className="text-info shrink-0" />
+            <>
+              <ChatLoadingIndicator className="group-data-open/trigger:hidden group-data-panel-open/trigger:hidden" />
+              <WrenchIcon
+                data-slot="tool-group-trigger-icon"
+                className="aui-tool-group-trigger-icon hidden size-3 shrink-0 group-data-open/trigger:block group-data-panel-open/trigger:block"
+              />
+            </>
           ) : resolvedStatus === "requires-action" ? (
             <AlertCircleIcon
               data-slot="tool-group-trigger-icon"
@@ -306,10 +311,10 @@ function ToolGroupContent({
       <div
         className={cn(
           "mt-2 flex flex-col gap-2",
-          "group-data-[variant=ghost]/tool-group-root:mt-0.5 group-data-[variant=ghost]/tool-group-root:mb-2 group-data-[variant=ghost]/tool-group-root:mx-1.5 @[480px]/chat:group-data-[variant=ghost]/tool-group-root:mx-2.5 group-data-[variant=ghost]/tool-group-root:gap-1.5 group-data-[variant=ghost]/tool-group-root:pt-1 group-data-[variant=ghost]/tool-group-root:[&>*]:my-0",
+          "group-data-[variant=ghost]/tool-group-root:mt-0 group-data-[variant=ghost]/tool-group-root:ml-5 group-data-[variant=ghost]/tool-group-root:gap-0 group-data-[variant=ghost]/tool-group-root:divide-y group-data-[variant=ghost]/tool-group-root:divide-border/40 group-data-[variant=ghost]/tool-group-root:border-l group-data-[variant=ghost]/tool-group-root:border-border/50 group-data-[variant=ghost]/tool-group-root:pb-1 dark:group-data-[variant=ghost]/tool-group-root:divide-white/[0.05] dark:group-data-[variant=ghost]/tool-group-root:border-white/[0.08] group-data-[variant=ghost]/tool-group-root:[&>*]:my-0",
           "group-data-[variant=outline]/tool-group-root:mt-0 group-data-[variant=outline]/tool-group-root:border-t group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-3",
           "group-data-[variant=muted]/tool-group-root:mt-3 group-data-[variant=muted]/tool-group-root:border-t group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:pt-3",
-          "[&>*]:animate-in [&>*]:fade-in-0 [&>*]:blur-in-[2px] [&>*]:slide-in-from-top-1 [&>*]:duration-(--animation-duration) [&>*]:ease-[cubic-bezier(0.32,0.72,0,1)]",
+          "[&>*]:animate-in [&>*]:fade-in-0 [&>*]:slide-in-from-top-1 [&>*]:duration-(--animation-duration) [&>*]:ease-[cubic-bezier(0.32,0.72,0,1)]",
           "[&>*]:motion-reduce:animate-none",
           "[&>*:nth-child(2)]:[animation-delay:40ms]",
           "[&>*:nth-child(3)]:[animation-delay:80ms]",

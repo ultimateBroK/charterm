@@ -22,8 +22,8 @@ import {
   ToolGroupRoot,
   ToolGroupTrigger,
 } from "@/components/assistant-ui/tool-group";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
-import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
 import { Button } from "@/components/panelui/button";
 import { Menu } from "@/components/panelui/menu";
 import { Message } from "@/components/panelui/message";
@@ -645,6 +645,24 @@ const Composer: FC = () => {
                   <BrainIcon className="size-4" />
                   {t.chat.thinking}
                 </Menu.CheckboxItem>
+                <Menu.Separator />
+                {(
+                  [
+                    { id: "auto", label: locale === "vi" ? "Ngôn ngữ AI: Theo UI" : "AI language: Follow UI" },
+                    { id: "vi", label: locale === "vi" ? "Ngôn ngữ AI: Tiếng Việt" : "AI language: Tiếng Việt" },
+                    { id: "en", label: locale === "vi" ? "Ngôn ngữ AI: English" : "AI language: English" },
+                  ] as const
+                ).map((opt) => (
+                  <Menu.CheckboxItem
+                    key={opt.id}
+                    checked={(settings.aiOutputLocale ?? "auto") === opt.id}
+                    onCheckedChange={() =>
+                      desk?.onSettingsChange({ ...settings, aiOutputLocale: opt.id })
+                    }
+                  >
+                    {opt.label}
+                  </Menu.CheckboxItem>
+                ))}
               </Prompt.Menu>
 
               <Prompt.Tool
@@ -809,13 +827,8 @@ const AssistantWorkingIndicator: FC = () => {
         data-slot="aui_assistant-message-indicator"
         className="inline-flex items-center gap-2 py-2 align-middle text-muted-foreground"
       >
-        <DotMatrixLoader
-          pattern="loading"
-          size={18}
-          className="text-primary shrink-0"
-          label={t.chat.statusConnecting}
-        />
-        <span className="text-xs font-medium text-foreground/80">
+        <ChatLoadingIndicator />
+        <span className="text-xs font-medium text-muted-foreground">
           {t.chat.statusConnecting}
         </span>
       </span>
@@ -860,7 +873,7 @@ const AssistantMessage: FC = () => {
                     return (
                       <div
                         data-slot="aui_chain-of-thought"
-                        className="my-2.5 w-full overflow-hidden rounded-xl border border-border/65 bg-muted/25 divide-y divide-border/45 dark:border-white/[0.08] dark:bg-white/[0.02] dark:divide-white/[0.06] [&_[data-slot=reasoning-trigger]]:rounded-none [&_[data-slot=tool-group-trigger]]:rounded-none"
+                        className="my-2.5 w-full overflow-hidden rounded-2xl border border-border/70 bg-transparent divide-y divide-border/45 shadow-[0_1px_2px_0_rgb(15_23_42/0.04)] dark:border-white/[0.09] dark:divide-white/[0.06] dark:shadow-none [&_[data-slot=reasoning-trigger]]:rounded-none [&_[data-slot=tool-group-trigger]]:rounded-none [&_[data-slot=tool-result]]:rounded-none [&_[data-slot=tool-result]]:border-0 [&_[data-slot=tool-fallback-trigger]]:rounded-none [&_[data-slot=tool-fallback-trigger]]:border-0"
                       >
                         {children}
                       </div>

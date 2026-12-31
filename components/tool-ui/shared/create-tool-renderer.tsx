@@ -66,7 +66,7 @@ export function createToolRenderer<TData = Record<string, unknown>, TArgs = Reco
     if (status?.type === "running" || (!status && result === undefined)) {
       return (
         <CollapsibleToolWrapper title={title} status="running">
-          <LoadingRow label={options.loadingMessage({ isVi, args })} />
+          <LoadingRow label={options.loadingMessage({ isVi, args })} showIndicator={false} />
         </CollapsibleToolWrapper>
       );
     }

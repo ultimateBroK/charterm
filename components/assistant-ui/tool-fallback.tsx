@@ -130,38 +130,8 @@ function ToolFallbackDuration({
   );
 }
 
-import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/panelui/dot-matrix";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 import { Badge } from "@/components/panelui/badge";
-
-function getToolPattern(toolName: string): DotMatrixPatternId {
-  const lower = toolName.toLowerCase();
-  if (
-    lower.includes("search") ||
-    lower.includes("query") ||
-    lower.includes("fetch") ||
-    lower.includes("scan")
-  ) {
-    return "radar";
-  }
-  if (
-    lower.includes("code") ||
-    lower.includes("terminal") ||
-    lower.includes("run") ||
-    lower.includes("compile") ||
-    lower.includes("exec") ||
-    lower.includes("forex")
-  ) {
-    return "compile";
-  }
-  if (
-    lower.includes("verify") ||
-    lower.includes("check") ||
-    lower.includes("test")
-  ) {
-    return "verify";
-  }
-  return "loading";
-}
 
 function ToolFallbackTrigger({
   toolName,
@@ -185,31 +155,34 @@ function ToolFallbackTrigger({
     : statusType === "requires-action" ? (vi ? "Chờ xác nhận" : "Action needed")
     : statusType === "incomplete" ? (vi ? "Chưa hoàn tất" : "Incomplete")
     : t.chat.toolCompleted;
-  const pattern = getToolPattern(toolName);
 
   return (
     <CollapsibleTrigger
       data-slot="tool-fallback-trigger"
       className={cn(
-        "aui-tool-fallback-trigger group/trigger hover:border-primary/30 rounded-xl border border-border/60 bg-card/65 px-3.5 py-2 text-sm shadow-none backdrop-blur-none transition-colors duration-150 flex items-center justify-between w-full gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/[0.08] dark:bg-white/[0.025]",
+        "aui-tool-fallback-trigger group/trigger hover:bg-muted/40 rounded-lg border border-border/60 bg-transparent px-3 py-2 text-sm shadow-none transition-colors duration-150 flex items-center justify-between w-full gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset dark:border-white/[0.08]",
         className,
       )}
       {...props}
     >
       <div className="flex flex-wrap items-center gap-2 min-w-0">
         {isRunning ? (
-          <DotMatrixLoader pattern={pattern} size={18} className="text-primary shrink-0" />
+          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
+            <ChatLoadingIndicator />
+          </span>
         ) : (
-          <Icon
-            data-slot="tool-fallback-trigger-icon"
-            className={cn(
-              "aui-tool-fallback-trigger-icon size-4 shrink-0",
-              isCancelled && "text-muted-foreground",
-              statusType === "complete" && "text-bull",
-              statusType === "requires-action" && "text-warn",
-              statusType === "incomplete" && !isCancelled && "text-destructive",
-            )}
-          />
+          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
+            <Icon
+              data-slot="tool-fallback-trigger-icon"
+              className={cn(
+                "aui-tool-fallback-trigger-icon size-3.5 shrink-0",
+                isCancelled && "text-muted-foreground",
+                statusType === "complete" && "text-muted-foreground",
+                statusType === "requires-action" && "text-warn",
+                statusType === "incomplete" && !isCancelled && "text-destructive",
+              )}
+            />
+          </span>
         )}
         <span
           data-slot="tool-fallback-trigger-label"
@@ -223,15 +196,11 @@ function ToolFallbackTrigger({
         <Badge
           size="sm"
           variant={
-            isRunning
-              ? "info"
-              : statusType === "complete"
-              ? "success"
-              : statusType === "requires-action"
-              ? "warning"
-              : isCancelled
+            isRunning || statusType === "complete" || isCancelled
               ? "secondary"
-              : "destructive"
+              : statusType === "requires-action"
+                ? "warning"
+                : "destructive"
           }
         >
           {label}

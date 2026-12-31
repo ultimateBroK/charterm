@@ -99,7 +99,6 @@ const CONSUMER_FROSTED_SURFACE_FILES = [
   "components/assistant-ui/composer-queue.tsx",
   "toolkit/forex/propr-render.tsx",
   "toolkit/forex/trading-tool-renders.tsx",
-  "toolkit/forex/common.tsx",
 ] as const;
 
 const CONSUMER_WINDOW_FILES = [

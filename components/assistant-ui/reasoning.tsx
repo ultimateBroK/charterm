@@ -143,7 +143,7 @@ function ReasoningFade({
   );
 }
 
-import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 import { useI18n } from "@/lib/i18n";
 
 function formatReasoningDuration(duration?: number) {
@@ -172,7 +172,7 @@ function ReasoningTrigger({
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:min-h-9",
+        "aui-reasoning-trigger group/trigger flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:min-h-9",
         className,
       )}
       {...props}
@@ -181,12 +181,14 @@ function ReasoningTrigger({
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-5 shrink-0 items-center justify-center rounded-md border border-primary/25 bg-primary/10 text-primary transition-colors",
-            active && "border-primary/40 bg-primary/15",
+            "flex size-5 shrink-0 items-center justify-center rounded-md transition-colors",
+            active
+              ? "text-primary"
+              : "border border-border/60 bg-muted/50 text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.04]",
           )}
         >
           {active ? (
-            <DotMatrixLoader pattern="thinking" size={12} className="text-primary shrink-0" />
+            <ChatLoadingIndicator />
           ) : (
             <BrainIcon
               data-slot="reasoning-trigger-icon"

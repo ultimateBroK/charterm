@@ -75,6 +75,8 @@ export type CandlestickChartProps = {
   fitOverlays?: boolean;
   /** Show last OHLC read-out and direction legend */
   showLegend?: boolean;
+  /** `minimal` hides duplicate headline price/% and Up/Down dots inside embedded tool cards */
+  headerMode?: "full" | "minimal";
   /** Max bars to plot visually on screen for clear candle body width (default 90) */
   maxDisplayBars?: number;
   /** Optional callback fired when the hovered/active candle index changes (-1 when cleared) */
@@ -119,6 +121,7 @@ export const CandlestickChart = memo(function CandlestickChart({
   decimals,
   fitOverlays = true,
   showLegend = true,
+  headerMode = "full",
   maxDisplayBars = 90,
   onActiveIndexChange,
   yAxisSide = "left",
@@ -177,7 +180,21 @@ export const CandlestickChart = memo(function CandlestickChart({
       onActiveIndexChange={handleActiveIndexChange}
       label={title ?? "Candlestick chart"}
     >
-      {showLegend ? (
+      {showLegend && headerMode === "minimal" ? (
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 font-mono text-micro text-muted-foreground tabular-nums">
+          <span>{activeBar ? String(activeBar.t ?? "") : ""}</span>
+          {activeOpen !== null && activeHigh !== null && activeLow !== null && activeClose !== null ? (
+            <span className="inline-flex flex-wrap items-baseline gap-x-2">
+              <span>O {formatTick(activeOpen, decimals)}</span>
+              <span>H {formatTick(activeHigh, decimals)}</span>
+              <span>L {formatTick(activeLow, decimals)}</span>
+              <span className={cn("font-semibold", activeChange >= 0 ? "text-bull" : "text-bear")}>
+                C {formatTick(activeClose, decimals)}
+              </span>
+            </span>
+          ) : null}
+        </div>
+      ) : showLegend ? (
         <PanelCandlestickChart.Header
           className="pb-2"
           title={activeBar ? String(activeBar.t ?? "") : undefined}
