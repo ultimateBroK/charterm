@@ -203,14 +203,14 @@ describe("DeskChartFrame & DeskSymbolPicker PanelUI integration", () => {
     );
   });
 
-  it("renders separated rounded-xl frames for Terminal chart stage and bottom dock with a gap handle", () => {
+  it("renders separated rounded-2xl frames for Terminal chart stage and bottom dock with a gap handle", () => {
     const src = readFileSync(
       join(process.cwd(), "components/panels/terminal-canvas.tsx"),
       "utf8",
     );
     expect(src).toContain('"bg-transparent h-full w-full overflow-hidden flex flex-col"');
     expect(src).toContain(
-      '"h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11]',
+      '"h-full w-full rounded-2xl overflow-hidden border border-border-strong/85 dark:border-white/[0.16]',
     );
     expect(src).toContain("aria-[orientation=horizontal]:h-1.5 bg-transparent");
   });

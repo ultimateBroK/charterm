@@ -363,7 +363,7 @@ export function AuroraChartOverlays({
 
           return (
             <div
-              className="pointer-events-none absolute z-[15] -translate-x-1/2 -translate-y-full pb-2.5 animate-in fade-in zoom-in-95 duration-150"
+              className="pointer-events-none absolute z-[40] -translate-x-1/2 -translate-y-full pb-2.5 animate-in fade-in zoom-in-95 duration-150"
               style={{
                 left: Math.max(140, Math.min((dimensionsRef.current.width || 400) - 140, hoveredMarkInfo.x)),
                 top: Math.max(82, hoveredMarkInfo.y - 12),
@@ -423,8 +423,19 @@ export function AuroraChartOverlays({
                 {tradeItems.length > 0 && (
                   <div className={cn("flex flex-col gap-1", newsItems.length > 0 && "pt-1.5 border-t border-border-subtle")}>
                     <div className="flex items-center justify-between text-micro font-bold text-muted-foreground">
-                      <span>Lịch sử lệnh ({tradeItems.length})</span>
-                      <span className="text-bull">MT5</span>
+                      <span>{isVi ? `Lịch sử lệnh (${tradeItems.length})` : `Trades (${tradeItems.length})`}</span>
+                      <span className="text-muted-foreground font-mono">
+                        {(() => {
+                          const labels = Array.from(
+                            new Set(
+                              tradeItems
+                                .map((m) => (typeof m.data?.sourceLabel === "string" ? m.data.sourceLabel.trim() : ""))
+                                .filter(Boolean),
+                            ),
+                          );
+                          return labels.length > 0 ? labels.join(" · ") : isVi ? "Khớp lệnh" : "Execution";
+                        })()}
+                      </span>
                     </div>
                     {tradeItems.slice(0, 3).map((m) => {
                       const pnlStr = m.data?.profit ? String(m.data.profit) : "";
@@ -459,9 +470,11 @@ export function AuroraChartOverlays({
                   </div>
                 ))}
 
-                <div className="flex items-center justify-between text-micro text-primary/85 pt-0.5">
-                  <span>Nhấn để mở chi tiết</span>
-                  <span className="opacity-70">{sortedMarks.length} mục</span>
+                <div className="flex items-center justify-between text-micro text-muted-foreground pt-0.5">
+                  <span>{isVi ? "Nhấn để mở chi tiết" : "Click for details"}</span>
+                  <span className="opacity-75 font-mono">
+                    {sortedMarks.length} {isVi ? "mục" : sortedMarks.length === 1 ? "item" : "items"}
+                  </span>
                 </div>
               </div>
             </div>

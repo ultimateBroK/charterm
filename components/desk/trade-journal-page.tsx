@@ -24,6 +24,7 @@ import {
   getJournalTradeTimeStr,
   formatJournalDayGroupLabel,
 } from "@/lib/desk/trade-journal-time";
+import { useDisplayTimezone } from "@/lib/time/use-display-timezone";
 import { calculateCalendarMonth, toDateKey } from "@/lib/mt5/calendar-calc";
 import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
 import { calculatePipDifference } from "@/lib/forex/instruments";
@@ -150,6 +151,8 @@ function computeRMultiple(trade: Mt5HistoryTrade | Mt5Position, _entry?: TradeJo
 export function TradeJournalPage() {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const tz = useDisplayTimezone();
+  const displayOffsetHours = tz.offsetHours;
   const shared = useOptionalPortfolioMt5Data();
 
   // Standalone fallback state when rendered outside PortfolioMt5Provider
@@ -268,13 +271,13 @@ export function TradeJournalPage() {
     }
   }, []);
 
-  // Calendar Month State (in UTC+7)
+  // Calendar Month State (follows global display timezone from Settings)
   const now = useMemo(() => new Date(), []);
   const [calYear, setCalYear] = useState<number>(() =>
-    new Date(now.getTime() + JOURNAL_DISPLAY_OFFSET_HOURS * 3600 * 1000).getUTCFullYear()
+    new Date(now.getTime() + displayOffsetHours * 3600 * 1000).getUTCFullYear()
   );
   const [calMonth, setCalMonth] = useState<number>(() =>
-    new Date(now.getTime() + JOURNAL_DISPLAY_OFFSET_HOURS * 3600 * 1000).getUTCMonth()
+    new Date(now.getTime() + displayOffsetHours * 3600 * 1000).getUTCMonth()
   );
 
   // Unique symbols
@@ -290,7 +293,7 @@ export function TradeJournalPage() {
   // Filtered trades list
   const filteredTrades = useMemo(() => {
     const nowMs = Date.now();
-    const todayKey = toDateKey(new Date(nowMs), JOURNAL_DISPLAY_OFFSET_HOURS);
+    const todayKey = toDateKey(new Date(nowMs), displayOffsetHours);
     const query = searchQuery.trim().toLowerCase();
 
     const list: Array<(Mt5HistoryTrade | Mt5Position) & { isClosedTrade: boolean }> = [];
@@ -308,12 +311,12 @@ export function TradeJournalPage() {
         if (outcomeFilter === "win" && trade.profit <= 0) return false;
         if (outcomeFilter === "loss" && trade.profit >= 0) return false;
 
-        if (dayFilter && getJournalTradeDateKey(trade, serverOffsetHours) !== dayFilter) return false;
+        if (dayFilter && getJournalTradeDateKey(trade, serverOffsetHours, displayOffsetHours) !== dayFilter) return false;
 
         const tradeTimeStr = getJournalTradeTimeStr(trade);
         if (timeFilter !== "all" && tradeTimeStr) {
           const tradeTs = parseDateMs(tradeTimeStr, serverOffsetHours);
-          if (timeFilter === "today" && getJournalTradeDateKey(trade, serverOffsetHours) !== todayKey) return false;
+          if (timeFilter === "today" && getJournalTradeDateKey(trade, serverOffsetHours, displayOffsetHours) !== todayKey) return false;
           if (timeFilter === "7d" && nowMs - tradeTs > 7 * 24 * 3600 * 1000) return false;
           if (timeFilter === "month" && nowMs - tradeTs > 30 * 24 * 3600 * 1000) return false;
         }
@@ -355,6 +358,7 @@ export function TradeJournalPage() {
     searchQuery,
     journalEntries,
     serverOffsetHours,
+    displayOffsetHours,
   ]);
 
   const hasAnyTagsInView = useMemo(
@@ -380,7 +384,7 @@ export function TradeJournalPage() {
     >();
 
     for (const trade of filteredTrades) {
-      const key = getJournalTradeDateKey(trade, serverOffsetHours);
+      const key = getJournalTradeDateKey(trade, serverOffsetHours, displayOffsetHours);
       const existing = map.get(key) || { dateKey: key, trades: [], dayPnl: 0, wins: 0, losses: 0 };
       const net = trade.isClosedTrade ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
       existing.trades.push(trade);
@@ -399,7 +403,7 @@ export function TradeJournalPage() {
     });
 
     return withCum.reverse();
-  }, [filteredTrades, serverOffsetHours]);
+  }, [filteredTrades, serverOffsetHours, displayOffsetHours]);
 
   const journalSummary = useMemo(
     () => computeJournalSummary(filteredTrades, journalEntries),
@@ -410,7 +414,7 @@ export function TradeJournalPage() {
   const calendarData = useMemo(() => {
     if (!account) return null;
     const monthModel = calculateCalendarMonth(history, account, calYear, calMonth, now, {
-      timeZoneOffsetHours: JOURNAL_DISPLAY_OFFSET_HOURS,
+      timeZoneOffsetHours: displayOffsetHours,
       serverOffsetHours,
     });
     const bias = analyzeBehavioralBiases(history, journalEntries, undefined, serverOffsetHours);
@@ -420,14 +424,14 @@ export function TradeJournalPage() {
       if (c.ruleViolated && c.ruleViolated !== "ProtectiveExit") {
         const ms = parseDateMs(c.closeTime || c.openTime, serverOffsetHours);
         if (ms) {
-          const dk = toDateKey(new Date(ms), JOURNAL_DISPLAY_OFFSET_HOURS);
+          const dk = toDateKey(new Date(ms), displayOffsetHours);
           violationsByDay.set(dk, (violationsByDay.get(dk) || 0) + 1);
         }
       }
     }
 
     return { monthModel, violationsByDay };
-  }, [account, history, journalEntries, calYear, calMonth, now, serverOffsetHours]);
+  }, [account, history, journalEntries, calYear, calMonth, now, serverOffsetHours, displayOffsetHours]);
 
   const handleOpenTradeReview = (trade: Mt5HistoryTrade | Mt5Position) => {
     setSelectedTrade(trade);
@@ -549,7 +553,7 @@ export function TradeJournalPage() {
   return (
     <div className="w-full text-foreground flex flex-col gap-2 min-w-0 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       {/* Compact Journal Toolbar (<= 5 filter controls) */}
-      <div className={cn("shrink-0 rounded-xl p-1.5 space-y-1.5", FROSTED_CARD_SURFACE)}>
+      <div className={cn("shrink-0 rounded-2xl p-1.5 space-y-1.5 border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none", FROSTED_CARD_SURFACE)}>
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Control 1: Category Segmented Pills */}
           <ButtonGroup
@@ -601,14 +605,14 @@ export function TradeJournalPage() {
                   size="sm"
                   className={cn(
                     "max-sm:h-9 px-2.5 text-xs gap-1.5",
-                    secondaryFilterCount > 0 && "border-primary/50 text-primary bg-primary/10 hover:not-disabled:bg-primary/15"
+                    secondaryFilterCount > 0 && "border-foreground/[0.20] dark:border-white/[0.22] text-foreground bg-foreground/[0.08] dark:bg-white/[0.10] hover:not-disabled:bg-foreground/[0.12] dark:hover:not-disabled:bg-white/[0.14]"
                   )}
                 >
                   <SlidersHorizontalIcon className="size-3.5" />
                   <span className="sm:hidden">{isVi ? "Bộ lọc" : "Filters"}</span>
                   <span className="hidden sm:inline">{isVi ? "Lọc thêm" : "More"}</span>
                   {secondaryFilterCount > 0 && (
-                    <span className="px-1 rounded bg-primary/20 text-primary font-mono text-micro">
+                    <span className="px-1.5 rounded-full bg-foreground/[0.10] dark:bg-white/[0.14] text-foreground font-mono text-micro">
                       {secondaryFilterCount}
                     </span>
                   )}
@@ -829,7 +833,7 @@ export function TradeJournalPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setTimeFilter("all")}
-                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                className="h-auto gap-1 px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground border-foreground/[0.14] dark:border-white/[0.16] hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
               >
                 <span>{timeOptions.find((item) => item.value === timeFilter)?.label}</span>
                 <XIcon className="size-3" />
@@ -840,7 +844,7 @@ export function TradeJournalPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setOutcomeFilter("all")}
-                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                className="h-auto gap-1 px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground border-foreground/[0.14] dark:border-white/[0.16] hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
               >
                 <span>{outcomeFilter === "win" ? (isVi ? "Lãi" : "Win") : (isVi ? "Lỗ" : "Loss")}</span>
                 <XIcon className="size-3" />
@@ -851,7 +855,7 @@ export function TradeJournalPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setDirectionFilter("all")}
-                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                className="h-auto gap-1 px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground border-foreground/[0.14] dark:border-white/[0.16] hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
               >
                 <span>{directionFilter}</span>
                 <XIcon className="size-3" />
@@ -862,7 +866,7 @@ export function TradeJournalPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setSymbolFilter("all")}
-                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                className="h-auto gap-1 px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground border-foreground/[0.14] dark:border-white/[0.16] hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
               >
                 <span>{symbolFilter}</span>
                 <XIcon className="size-3" />
@@ -873,7 +877,7 @@ export function TradeJournalPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setTagFilter("all")}
-                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                className="h-auto gap-1 px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground border-foreground/[0.14] dark:border-white/[0.16] hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
               >
                 <span>Tag: {tagFilter}</span>
                 <XIcon className="size-3" />
@@ -884,7 +888,7 @@ export function TradeJournalPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setDayFilter(null)}
-                className="h-auto gap-1 px-2 py-0.5 rounded bg-primary/15 text-primary border-primary/30 hover:not-disabled:bg-primary/25 hover:not-disabled:text-primary"
+                className="h-auto gap-1 px-2 py-0.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground border-foreground/[0.14] dark:border-white/[0.16] hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
               >
                 <span>{dayFilter}</span>
                 <XIcon className="size-3" />
@@ -899,7 +903,7 @@ export function TradeJournalPage() {
         <div
           data-slot="journal-summary-strip"
           className={cn(
-            "shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-xl px-3 py-1.5 text-micro font-mono tabular-nums",
+            "shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-2xl px-3 py-2 text-micro font-mono tabular-nums border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none",
             FROSTED_CARD_SURFACE,
           )}
         >
@@ -943,151 +947,199 @@ export function TradeJournalPage() {
       )}
 
       {/* Main Surface Content */}
-      {viewMode === "calendar" && calendarData ? (
-        /* 4-State Day Calendar View (§6.7) */
-        <div className={cn("rounded-xl p-3 space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin", FROSTED_CARD_SURFACE)}>
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  if (calMonth === 0) {
-                    setCalYear((y) => y - 1);
-                    setCalMonth(11);
-                  } else {
-                    setCalMonth((m) => m - 1);
-                  }
-                }}
-                aria-label={isVi ? "Tháng trước" : "Previous month"}
-                className="h-9 sm:h-7 px-2 cursor-pointer"
-              >
-                <ChevronLeftIcon className="size-3.5" />
-              </Button>
-              <span className="text-sm font-semibold">{calendarData.monthModel.monthName}</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  if (calMonth === 11) {
-                    setCalYear((y) => y + 1);
-                    setCalMonth(0);
-                  } else {
-                    setCalMonth((m) => m + 1);
-                  }
-                }}
-                aria-label={isVi ? "Tháng sau" : "Next month"}
-                className="h-9 sm:h-7 px-2 cursor-pointer"
-              >
-                <ChevronRightIcon className="size-3.5" />
-              </Button>
-            </div>
+      {viewMode === "calendar" && calendarData ? (() => {
+        const monthCells = calendarData.monthModel.calendarGrid.filter(
+          (c): c is NonNullable<typeof c> => Boolean(c)
+        );
+        const activeCells = monthCells.filter((c) => c.tradesCount > 0);
+        const monthNetPnl = activeCells.reduce((sum, c) => sum + c.netPnl, 0);
+        const monthWinDays = activeCells.filter((c) => c.netPnl > 0).length;
+        const monthLossDays = activeCells.filter((c) => c.netPnl < 0).length;
+        const weekCount = Math.ceil(calendarData.monthModel.calendarGrid.length / 7);
 
-            {/* 4-state legend (accessible in grayscale too via icon + border style + text) */}
-            <div className="flex items-center gap-3 flex-wrap text-micro">
-              <span className="inline-flex items-center gap-1 text-bull">
-                <CheckIcon className="size-3" />
-                {isVi ? "Lãi, đúng luật" : "Win (disciplined)"}
-              </span>
-              <span className="inline-flex items-center gap-1 text-warn font-semibold">
-                <AlertTriangleIcon className="size-3" />
-                {isVi ? "Lãi, phạm luật" : "Win (violated)"}
-              </span>
-              <span className="inline-flex items-center gap-1 text-bear">
-                <span>−</span>
-                {isVi ? "Lỗ" : "Loss"}
-              </span>
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <span>—</span>
-                {isVi ? "Không giao dịch" : "No trades"}
-              </span>
-            </div>
-          </div>
-
-          <p className="sm:hidden text-micro text-muted-foreground">
-            {isVi ? "Số lệnh mỗi ngày. Chọn ngày để xem lãi lỗ." : "Trades per day. Select a day to view P&L."}
-          </p>
-          <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
-            {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((d) => (
-              <div key={d} className="text-center text-micro font-semibold text-muted-foreground py-1">
-                {d}
-              </div>
-            ))}
-
-            {calendarData.monthModel.calendarGrid.map((cell, idx) => {
-              if (!cell) {
-                return <div key={`empty-${idx}`} className="h-16 rounded-lg border border-transparent" />;
-              }
-
-              const violations = calendarData.violationsByDay.get(cell.dateKey) || 0;
-              const hasTrades = cell.tradesCount > 0;
-              const isWin = cell.netPnl > 0;
-              const isLoss = cell.netPnl < 0;
-
-              // 4 explicit states (§6.7)
-              const state: "win-clean" | "win-violated" | "loss" | "idle" = !hasTrades
-                ? "idle"
-                : isWin && violations > 0
-                ? "win-violated"
-                : isWin
-                ? "win-clean"
-                : isLoss
-                ? "loss"
-                : "idle";
-
-              return (
-                <button
-                  key={cell.dateKey}
-                  type="button"
-                  aria-label={`${cell.dateKey}, ${fmtUsd(cell.netPnl, true)}, ${violations} ${isVi ? "vi phạm" : "violations"}`}
-                  disabled={!hasTrades}
-                  onClick={() => {
-                    if (!hasTrades) return;
-                    setDayFilter(cell.dateKey);
-                    setViewMode(typeof window !== "undefined" && window.innerWidth < 768 ? "cards" : "table");
-                  }}
-                  className={cn(
-                    "h-14 sm:h-16 p-0.5 sm:p-1.5 rounded-md flex flex-col justify-between text-left transition-colors",
-                    state === "win-clean" && "bg-bull/10 border border-bull/40 hover:bg-bull/15 cursor-pointer",
-                    state === "win-violated" && "bg-warn/12 border-2 border-dashed border-warn/70 hover:bg-warn/20 cursor-pointer",
-                    state === "loss" && "bg-bear/10 border border-bear/40 hover:bg-bear/15 cursor-pointer",
-                    state === "idle" && "bg-transparent border border-border/40 dark:border-white/[0.06] cursor-default",
-                    cell.isToday && "ring-1 ring-primary"
-                  )}
-                >
-                  <div className="flex items-center justify-between w-full text-micro font-mono">
-                    <span className={cn("font-semibold", cell.isToday ? "text-primary" : "text-muted-foreground")}>
-                      {cell.dayNumber}
-                    </span>
-                    {state === "win-clean" && <CheckIcon className="size-3" />}
-                    {state === "win-violated" && <AlertTriangleIcon className="size-3" />}
-                  </div>
-
-                  <span className="sm:hidden w-full text-center font-mono text-micro">
-                    {hasTrades ? cell.tradesCount : "—"}
+        return (
+          /* AMOLED Day Calendar View */
+          <div className={cn("rounded-2xl p-3 sm:p-4 flex flex-col gap-3 border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none lg:flex-1 lg:min-h-0 lg:overflow-hidden", FROSTED_CARD_SURFACE)}>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-1 rounded-full border border-foreground/[0.10] dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.04] p-0.5">
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => {
+                      if (calMonth === 0) {
+                        setCalYear((y) => y - 1);
+                        setCalMonth(11);
+                      } else {
+                        setCalMonth((m) => m - 1);
+                      }
+                    }}
+                    aria-label={isVi ? "Tháng trước" : "Previous month"}
+                    className="size-7 rounded-full cursor-pointer text-muted-foreground hover:text-foreground"
+                  >
+                    <ChevronLeftIcon className="size-3.5" />
+                  </Button>
+                  <span className="px-2.5 text-sm font-semibold tracking-tight text-foreground whitespace-nowrap">
+                    {calendarData.monthModel.monthName}
                   </span>
-                  <div className="hidden sm:block font-mono text-micro leading-tight break-words w-full">
-                    {state === "idle" ? (
-                      <span className="text-muted-foreground">—</span>
-                    ) : state === "win-violated" ? (
-                      <span className="text-warn font-semibold">
-                        {fmtUsd(cell.netPnl, true)} ({violations} {isVi ? "vi phạm" : "viol"})
-                      </span>
-                    ) : (
-                      <span className={cn("font-semibold", state === "win-clean" ? "text-bull" : "text-bear")}>
-                        {fmtUsd(cell.netPnl, true)}
-                      </span>
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    onClick={() => {
+                      if (calMonth === 11) {
+                        setCalYear((y) => y + 1);
+                        setCalMonth(0);
+                      } else {
+                        setCalMonth((m) => m + 1);
+                      }
+                    }}
+                    aria-label={isVi ? "Tháng sau" : "Next month"}
+                    className="size-7 rounded-full cursor-pointer text-muted-foreground hover:text-foreground"
+                  >
+                    <ChevronRightIcon className="size-3.5" />
+                  </Button>
+                </div>
+
+                <div className="inline-flex items-center gap-2 rounded-full border border-foreground/[0.08] dark:border-white/[0.10] bg-foreground/[0.025] dark:bg-white/[0.03] px-3 py-1 text-micro font-mono tabular-nums">
+                  <span className={cn("font-semibold", monthNetPnl > 0 ? "text-bull" : monthNetPnl < 0 ? "text-bear" : "text-muted-foreground")}>
+                    {fmtUsd(monthNetPnl, true)}
+                  </span>
+                  <span className="h-3 w-px bg-foreground/[0.10] dark:bg-white/[0.12]" aria-hidden="true" />
+                  <span className="text-muted-foreground font-sans">
+                    {activeCells.length} {isVi ? "ngày" : activeCells.length === 1 ? "day" : "days"}
+                  </span>
+                  <span className="text-muted-foreground/80">
+                    {monthWinDays}W · {monthLossDays}L
+                  </span>
+                </div>
+              </div>
+
+              {/* Clean monochrome legend pills */}
+              <div className="flex items-center gap-2 flex-wrap text-micro text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] px-2.5 py-0.5">
+                  <span className="size-1.5 rounded-full bg-bull shrink-0" />
+                  {isVi ? "Lãi, đúng luật" : "Win"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] px-2.5 py-0.5">
+                  <span className="size-1.5 rounded-full bg-warn shrink-0" />
+                  {isVi ? "Lãi, phạm luật" : "Violated"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] px-2.5 py-0.5">
+                  <span className="size-1.5 rounded-full bg-bear shrink-0" />
+                  {isVi ? "Lỗ" : "Loss"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.04] dark:bg-white/[0.04] px-2.5 py-0.5">
+                  <span className="size-1.5 rounded-full bg-muted-foreground/40 shrink-0" />
+                  {isVi ? "Nghỉ" : "No trades"}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 shrink-0">
+              {(isVi ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]).map((d) => (
+                <div key={d} className="text-center text-micro font-medium text-muted-foreground/80 py-0.5">
+                  {d}
+                </div>
+              ))}
+            </div>
+
+            <div
+              className="grid grid-cols-7 gap-1 sm:gap-2 lg:flex-1 lg:min-h-0"
+              style={{ gridTemplateRows: `repeat(${weekCount}, minmax(0, 1fr))` }}
+            >
+              {calendarData.monthModel.calendarGrid.map((cell, idx) => {
+                if (!cell) {
+                  return <div key={`empty-${idx}`} className="min-h-[58px] sm:min-h-[82px] lg:min-h-0 rounded-2xl border border-transparent" />;
+                }
+
+                const violations = calendarData.violationsByDay.get(cell.dateKey) || 0;
+                const hasTrades = cell.tradesCount > 0;
+                const isWin = cell.netPnl > 0;
+                const isLoss = cell.netPnl < 0;
+
+                const state: "win-clean" | "win-violated" | "loss" | "idle" = !hasTrades
+                  ? "idle"
+                  : isWin && violations > 0
+                  ? "win-violated"
+                  : isWin
+                  ? "win-clean"
+                  : isLoss
+                  ? "loss"
+                  : "idle";
+
+                return (
+                  <button
+                    key={cell.dateKey}
+                    type="button"
+                    aria-label={`${cell.dateKey}, ${fmtUsd(cell.netPnl, true)}, ${violations} ${isVi ? "vi phạm" : "violations"}`}
+                    disabled={!hasTrades}
+                    onClick={() => {
+                      if (!hasTrades) return;
+                      setDayFilter(cell.dateKey);
+                      setViewMode(typeof window !== "undefined" && window.innerWidth < 768 ? "cards" : "table");
+                    }}
+                    className={cn(
+                      "min-h-[58px] sm:min-h-[82px] lg:min-h-0 p-1.5 sm:p-2.5 rounded-2xl flex flex-col justify-between text-left transition-[background-color,border-color] duration-150",
+                      state === "win-clean" && "bg-bull/[0.06] dark:bg-[#04110b] border border-bull/25 dark:border-bull/30 hover:bg-bull/[0.11] dark:hover:bg-[#071c12] cursor-pointer",
+                      state === "win-violated" && "bg-warn/[0.08] dark:bg-[#140e04] border border-dashed border-warn/55 hover:bg-warn/[0.13] cursor-pointer",
+                      state === "loss" && "bg-bear/[0.06] dark:bg-[#140608] border border-bear/25 dark:border-bear/30 hover:bg-bear/[0.11] dark:hover:bg-[#1f0a0d] cursor-pointer",
+                      state === "idle" && "bg-transparent border border-foreground/[0.06] dark:border-white/[0.06] cursor-default",
+                      cell.isToday && "ring-1 ring-foreground/45 dark:ring-white/45"
                     )}
-                  </div>
-                </button>
-              );
-            })}
+                  >
+                    <div className="flex items-center justify-between w-full text-micro font-mono">
+                      <span
+                        className={cn(
+                          "font-semibold leading-none",
+                          cell.isToday
+                            ? "text-foreground"
+                            : hasTrades
+                              ? "text-foreground/85"
+                              : "text-muted-foreground/50"
+                        )}
+                      >
+                        {cell.dayNumber}
+                      </span>
+                      {state === "win-clean" && <span className="size-1.5 rounded-full bg-bull shrink-0" />}
+                      {state === "win-violated" && <span className="size-1.5 rounded-full bg-warn shrink-0" />}
+                      {state === "loss" && <span className="size-1.5 rounded-full bg-bear shrink-0" />}
+                    </div>
+
+                    <span className="sm:hidden w-full text-center font-mono text-micro text-muted-foreground">
+                      {hasTrades ? cell.tradesCount : ""}
+                    </span>
+                    <div className="hidden sm:flex flex-col gap-0.5 w-full font-mono tabular-nums">
+                      {state !== "idle" && (
+                        <>
+                          <span
+                            className={cn(
+                              "text-xs lg:text-sm font-semibold leading-tight tracking-tight truncate",
+                              state === "win-clean"
+                                ? "text-bull"
+                                : state === "win-violated"
+                                  ? "text-warn"
+                                  : "text-bear"
+                            )}
+                          >
+                            {fmtUsd(cell.netPnl, true)}
+                          </span>
+                          <span className="text-micro font-sans text-muted-foreground/85 leading-none truncate">
+                            {cell.tradesCount} {isVi ? "lệnh" : cell.tradesCount === 1 ? "trade" : "trades"}
+                            {state === "win-violated" ? ` · ${violations} ${isVi ? "vi phạm" : "viol"}` : ""}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ) : filteredTrades.length === 0 ? (
-        <div className={cn("border-dashed p-10 text-center rounded-xl space-y-2", FROSTED_CARD_SURFACE)}>
+        );
+      })() : filteredTrades.length === 0 ? (
+        <div className={cn("border-dashed p-10 text-center rounded-2xl space-y-2 border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none", FROSTED_CARD_SURFACE)}>
           <BookOpenIcon className="size-7 text-muted-foreground mx-auto" />
           <div className="text-sm font-medium text-foreground">
             {isVi ? "Không tìm thấy lệnh nào phù hợp" : "No matching trades found"}
@@ -1099,103 +1151,172 @@ export function TradeJournalPage() {
           </p>
         </div>
       ) : viewMode === "cards" ? (
-        /* MOBILE COMPACT 2-LINE CARDS (< 768px) */
-        <div className="space-y-2 pb-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin">
+        /* Responsive AMOLED Trade Cards Grid */
+        <div className="space-y-3 pb-1 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scrollbar-thin pr-0.5">
           {dayGroups.map((group) => (
-            <div key={group.dateKey} className="space-y-1.5">
-              <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-1 px-3 py-2 rounded-lg bg-muted border border-border text-micro font-mono">
-                <span className="font-sans text-muted-foreground">
-                  <strong className="font-semibold text-foreground">{formatJournalDayGroupLabel(group.dateKey, isVi)}</strong>
-                  {", "}
-                  {group.trades.length} {isVi ? "lệnh" : "tr"}
-                </span>
-                <span className={cn("font-bold tabular-nums", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
+            <section key={group.dateKey} className="space-y-2">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[rgb(244_246_249/0.96)] dark:bg-[#090909]/95 backdrop-blur-sm border border-foreground/[0.10] dark:border-white/[0.10] text-micro">
+                <div className="flex items-center gap-2 min-w-0 font-sans">
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full shrink-0",
+                      group.dayPnl > 0 ? "bg-bull" : group.dayPnl < 0 ? "bg-bear" : "bg-muted-foreground/45"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <strong className="font-semibold text-foreground tracking-tight">
+                    {formatJournalDayGroupLabel(group.dateKey, isVi)}
+                  </strong>
+                  <span className="text-muted-foreground/80">
+                    {group.trades.length} {isVi ? "lệnh" : group.trades.length === 1 ? "trade" : "trades"}
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2 py-0.5 font-mono text-micro text-muted-foreground tabular-nums leading-none">
+                    {group.wins}W · {group.losses}L
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "font-mono text-xs font-semibold tabular-nums shrink-0",
+                    group.dayPnl > 0 ? "text-bull" : group.dayPnl < 0 ? "text-bear" : "text-muted-foreground"
+                  )}
+                  title={`${isVi ? "Luỹ kế" : "Cumulative"}: ${fmtUsd(group.cumulativePnl, true)}`}
+                >
                   {fmtUsd(group.dayPnl, true)}
                 </span>
               </div>
 
-              {group.trades.map((trade) => {
-                const entry = journalEntries[trade.ticket];
-                const isClosed = trade.isClosedTrade;
-                const exitPrice = isClosed
-                  ? (trade as Mt5HistoryTrade).closePrice
-                  : (trade as Mt5Position).currentPrice;
-                const diff =
-                  trade.type === "BUY"
-                    ? (exitPrice ?? trade.openPrice) - trade.openPrice
-                    : trade.openPrice - (exitPrice ?? trade.openPrice);
-                const pips = calculatePipDifference(diff, trade.symbol);
-                const netPnl = isClosed ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
-                const timeStr = formatJournalShortTime(
-                  isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime,
-                  serverOffsetHours
-                );
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                {group.trades.map((trade) => {
+                  const entry = journalEntries[trade.ticket];
+                  const isClosed = trade.isClosedTrade;
+                  const exitPrice = isClosed
+                    ? (trade as Mt5HistoryTrade).closePrice
+                    : (trade as Mt5Position).currentPrice;
+                  const diff =
+                    trade.type === "BUY"
+                      ? (exitPrice ?? trade.openPrice) - trade.openPrice
+                      : trade.openPrice - (exitPrice ?? trade.openPrice);
+                  const pips = calculatePipDifference(diff, trade.symbol);
+                  const rMult = computeRMultiple(trade, entry);
+                  const netPnl = isClosed ? getNetTradePnl(trade as Mt5HistoryTrade) : trade.profit;
+                  const closeTimeStr = isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined;
+                  const timeStr = formatJournalShortTime(
+                    closeTimeStr || trade.openTime,
+                    serverOffsetHours,
+                    displayOffsetHours
+                  );
+                  const durationText =
+                    isClosed && trade.openTime && closeTimeStr
+                      ? formatTradeDuration(trade.openTime, closeTimeStr, isVi, serverOffsetHours) || "—"
+                      : !isClosed
+                        ? (isVi ? "Đang mở" : "Open")
+                        : "—";
+                  const notePreview = entry?.notes?.trim() ?? "";
 
-                return (
-                  <div
-                    key={`${trade.ticket}-${isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime}-${trade.volume}`}
-                    data-trade-card="true"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleOpenTradeReview(trade)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleOpenTradeReview(trade);
-                      }
-                    }}
-                    className={cn("hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl px-3 py-2 cursor-pointer space-y-1 transition-colors", FROSTED_CARD_SURFACE)}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-mono">
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="text-muted-foreground">{timeStr}</span>
-                        <span
-                          className={cn(
-                            "font-bold",
-                            trade.type === "BUY" ? "text-bull" : "text-bear"
+                  return (
+                    <div
+                      key={`${trade.ticket}-${isClosed ? (trade as Mt5HistoryTrade).closeTime : trade.openTime}-${trade.volume}`}
+                      data-trade-card="true"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleOpenTradeReview(trade)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleOpenTradeReview(trade);
+                        }
+                      }}
+                      className={cn(
+                        "group/card rounded-2xl border border-foreground/[0.12] dark:border-white/[0.14] bg-card dark:bg-black shadow-none hover:border-foreground/[0.24] dark:hover:border-white/[0.26] hover:bg-foreground/[0.015] dark:hover:bg-[#070707] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring p-3.5 cursor-pointer flex flex-col gap-2.5 transition-[background-color,border-color] duration-150",
+                        FROSTED_CARD_SURFACE
+                      )}
+                    >
+                      {/* Row 1: Identity + Net P&L */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <DirectionBadge type={trade.type} size="xs" className="shrink-0" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 leading-tight">
+                              <span className="font-mono text-xs font-bold text-foreground truncate">{trade.symbol}</span>
+                              <span className="font-mono text-micro text-muted-foreground tabular-nums shrink-0">{trade.volume}</span>
+                            </div>
+                            <span className="font-mono text-micro text-muted-foreground/75 tabular-nums">
+                              #{trade.ticket}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0 font-mono tabular-nums">
+                          <div
+                            className={cn(
+                              "text-sm font-bold leading-tight",
+                              netPnl > 0 ? "text-bull" : netPnl < 0 ? "text-bear" : "text-foreground"
+                            )}
+                          >
+                            {fmtUsd(netPnl, true)}
+                          </div>
+                          <div className="text-micro leading-tight mt-0.5 flex items-center justify-end gap-1.5">
+                            <span className={cn(pips > 0 ? "text-bull/85" : pips < 0 ? "text-bear/85" : "text-muted-foreground")}>
+                              {pips > 0 ? "+" : ""}{pips}p
+                            </span>
+                            {rMult !== null && (
+                              <span className="text-muted-foreground">
+                                {rMult > 0 ? "+" : ""}{rMult}R
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Row 2: Entry → Exit price journey */}
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-foreground/[0.03] dark:bg-white/[0.03] px-2.5 py-1.5 font-mono text-xs tabular-nums">
+                        <span className="text-muted-foreground truncate">
+                          {formatTradePrice(trade.openPrice, trade.symbol)}
+                        </span>
+                        <span className="text-muted-foreground/45 shrink-0">→</span>
+                        <span className="font-semibold text-foreground truncate">
+                          {formatTradePrice(exitPrice, trade.symbol)}
+                        </span>
+                      </div>
+
+                      {/* Row 3: Timing + Review status */}
+                      <div className="flex items-center justify-between gap-2 text-micro">
+                        <span className="font-mono text-muted-foreground tabular-nums whitespace-nowrap inline-flex items-center gap-1.5">
+                          <span>{timeStr}</span>
+                          <span className="text-muted-foreground/40">·</span>
+                          <span className={cn(!isClosed && "text-bull font-sans font-medium")}>
+                            {durationText}
+                          </span>
+                        </span>
+
+                        <div className="flex items-center gap-1 min-w-0 justify-end">
+                          {entry?.grade && (
+                            <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-foreground/[0.07] dark:bg-white/[0.09] font-mono font-semibold text-foreground leading-none">
+                              {entry.grade}
+                            </span>
                           )}
-                        >
-                          {trade.type} {trade.volume}
-                        </span>
-                        {showSymbolColumn && <span className="font-semibold text-foreground">{trade.symbol}</span>}
-                      </div>
-                      <div className="ml-auto flex items-center gap-2.5 shrink-0">
-                        <span className={cn(pips >= 0 ? "text-bull" : "text-bear")}>
-                          {pips > 0 ? "+" : ""}
-                          {pips}p
-                        </span>
-                        <span className={cn("font-bold", netPnl >= 0 ? "text-bull" : "text-bear")}>
-                          {fmtUsd(netPnl, true)}
-                        </span>
+                          {entry?.tags?.[0] && (
+                            <span className="truncate max-w-[110px] px-2 py-0.5 rounded-full bg-foreground/[0.04] dark:bg-white/[0.05] text-muted-foreground leading-none">
+                              {entry.tags[0]}
+                            </span>
+                          )}
+                          {!entry?.grade && !entry?.tags?.[0] && (
+                            <span className="text-micro text-muted-foreground/45 group-hover/card:text-muted-foreground transition-colors truncate max-w-[110px]">
+                              {notePreview || (isVi ? "Thêm ghi chú" : "Add review")}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-micro font-mono text-muted-foreground">
-                      <span className="truncate">
-                        {formatTradePrice(trade.openPrice, trade.symbol)} → {formatTradePrice(exitPrice, trade.symbol)}
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {entry?.grade && (
-                          <span className="px-1.5 py-0.5 rounded bg-bull/10 text-bull border border-bull/30">
-                            {entry.grade}
-                          </span>
-                        )}
-                        {entry?.tags?.[0] && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-900/[0.05] dark:bg-black text-muted-foreground border border-border/60 dark:border-white/[0.11]">
-                            {entry.tags[0]}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </section>
           ))}
         </div>
       ) : (
         /* Desktop grouped table view (>= 768px) */
-        <div className={cn("rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-0", FROSTED_CARD_SURFACE)}>
+        <div className={cn("rounded-2xl overflow-hidden flex flex-col border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none lg:flex-1 lg:min-h-0", FROSTED_CARD_SURFACE)}>
           <Table
             density="compact"
             framed
@@ -1209,42 +1330,42 @@ export function TradeJournalPage() {
             className="table-fixed text-body border-separate border-spacing-0"
           >
             <colgroup>
-              <col style={{ width: "112px" }} />
-              <col style={{ width: "128px" }} />
               <col style={{ width: "116px" }} />
-              <col style={{ width: "178px" }} />
-              <col style={{ width: "100px" }} />
-              <col />
-              <col style={{ width: "96px" }} />
+              <col style={{ width: "120px" }} />
               <col style={{ width: "112px" }} />
+              <col style={{ width: "184px" }} />
+              <col style={{ width: "96px" }} />
+              <col />
+              <col style={{ width: "104px" }} />
+              <col style={{ width: "118px" }} />
             </colgroup>
-            <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-[rgb(10_10_10/0.96)]! text-xs font-medium text-foreground/75 dark:text-muted-foreground [&_tr]:shadow-none!">
+            <TableHeader className="sticky top-0 z-30! bg-[rgb(241_245_250/0.96)]! dark:bg-black! text-xs font-medium text-foreground/75 dark:text-muted-foreground [&_tr]:shadow-none!">
               <TableRow className="border-0 hover:bg-transparent">
                 <TableHead
-                  className="sticky left-0 top-0 z-40! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border in-data-[framed]:first:ps-3 px-2 whitespace-nowrap leading-none"
-                  title="UTC+7 (Asia/Ho_Chi_Minh)"
+                  className="sticky left-0 top-0 z-40! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] in-data-[framed]:first:ps-3 px-2 whitespace-nowrap leading-none"
+                  title={tz.iana}
                 >
-                  {isVi ? "Giờ (UTC+7)" : "Time (UTC+7)"}
+                  {isVi ? `Giờ (${tz.label})` : `Time (${tz.label})`}
                 </TableHead>
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border px-2 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] px-2 whitespace-nowrap leading-none">
                   {isVi ? "Mã lệnh" : "Instrument"}
                 </TableHead>
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border px-2 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] px-2 whitespace-nowrap leading-none">
                   {isVi ? "Hướng & KL" : "Side & Size"}
                 </TableHead>
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border px-2 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] px-2 whitespace-nowrap leading-none">
                   {isVi ? "Vào → Ra" : "Entry → Exit"}
                 </TableHead>
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border px-2 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] px-2 whitespace-nowrap leading-none">
                   {isVi ? "Thời gian giữ" : "Duration"}
                 </TableHead>
-                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border px-2 whitespace-nowrap leading-none">
+                <TableHead className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] px-2 whitespace-nowrap leading-none">
                   {isVi ? "Setup / Ghi chú" : "Setup / Notes"}
                 </TableHead>
-                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border px-2 whitespace-nowrap leading-none">
+                <TableHead align="end" className="sticky top-0 z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] px-2 whitespace-nowrap leading-none">
                   Pip / R
                 </TableHead>
-                <TableHead align="end" className="sticky top-0 max-md:right-0 max-md:bg-card! z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! border-b border-border in-data-[framed]:last:pe-3 px-2 whitespace-nowrap leading-none">
+                <TableHead align="end" className="sticky top-0 max-md:right-0 max-md:bg-card! dark:max-md:bg-black! z-30! h-9! in-data-[density=compact]:h-9! py-0! box-border bg-muted! dark:bg-black! border-b border-border dark:border-white/[0.10] in-data-[framed]:last:pe-3 px-2 whitespace-nowrap leading-none">
                   {isVi ? "Lãi/lỗ ròng" : "Net P&L"}
                 </TableHead>
               </TableRow>
@@ -1257,6 +1378,8 @@ export function TradeJournalPage() {
                   group={group}
                   journalEntries={journalEntries}
                   serverOffsetHours={serverOffsetHours}
+                  displayOffsetHours={displayOffsetHours}
+                  tzLabel={tz.label}
                   isVi={isVi}
                   fmtUsd={fmtUsd}
                   onRowClick={handleOpenTradeReview}
@@ -1288,6 +1411,8 @@ export function JournalDayGroupRows({
   group,
   journalEntries,
   serverOffsetHours,
+  displayOffsetHours = JOURNAL_DISPLAY_OFFSET_HOURS,
+  tzLabel = "UTC+7",
   isVi,
   fmtUsd,
   onRowClick,
@@ -1302,6 +1427,8 @@ export function JournalDayGroupRows({
   };
   journalEntries: Record<number, TradeJournalEntry>;
   serverOffsetHours?: number;
+  displayOffsetHours?: number;
+  tzLabel?: string;
   isVi: boolean;
   fmtUsd: (v: number, showSign?: boolean) => string;
   onRowClick: (trade: Mt5HistoryTrade | Mt5Position) => void;
@@ -1310,41 +1437,49 @@ export function JournalDayGroupRows({
     <>
       <TableRow className="border-0 hover:bg-transparent">
         <TableCell
-          colSpan={8}
-          className="sticky top-[35px] z-20 bg-card border-b border-border-subtle py-1.5 in-data-[framed]:first:ps-3 in-data-[framed]:last:pe-3 px-3"
+          colSpan={7}
+          className="sticky top-[35px] z-20 bg-[rgb(244_246_249)] dark:bg-[#090909] border-y border-border/60 dark:border-white/[0.08] py-1.5 in-data-[framed]:first:ps-3 px-3"
         >
-          <div className="flex items-center justify-between gap-3 text-micro">
-            <span className="font-sans text-muted-foreground inline-flex items-center gap-2">
-              <strong className="font-semibold text-foreground">
-                {formatJournalDayGroupLabel(group.dateKey, isVi)}
-              </strong>
-              <span>
-                {group.trades.length} {isVi ? "lệnh" : group.trades.length === 1 ? "trade" : "trades"}
-              </span>
-              <span className="font-mono text-muted-foreground/85 tabular-nums">
-                {group.wins}W · {group.losses}L
-              </span>
+          <div className="flex items-center gap-2.5 text-micro font-sans">
+            <span
+              className={cn(
+                "size-1.5 rounded-full shrink-0",
+                group.dayPnl > 0
+                  ? "bg-bull"
+                  : group.dayPnl < 0
+                    ? "bg-bear"
+                    : "bg-muted-foreground/45"
+              )}
+              aria-hidden="true"
+            />
+            <strong className="font-semibold text-foreground tracking-tight">
+              {formatJournalDayGroupLabel(group.dateKey, isVi)}
+            </strong>
+            <span className="text-muted-foreground/80">
+              {group.trades.length} {isVi ? "lệnh" : group.trades.length === 1 ? "trade" : "trades"}
             </span>
-            <div className="flex items-center gap-3 font-mono tabular-nums">
-              <span className={cn("font-bold", group.dayPnl >= 0 ? "text-bull" : "text-bear")}>
-                <RollingNumber
-                  value={group.dayPnl}
-                  format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                  duration={300}
-                />
-              </span>
-              <span className="text-muted-foreground/85 inline-flex items-baseline gap-1">
-                <span>{isVi ? "luỹ kế" : "total"}</span>
-                <span className={cn("font-medium", group.cumulativePnl >= 0 ? "text-bull/85" : "text-bear/85")}>
-                  <RollingNumber
-                    value={group.cumulativePnl}
-                    format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
-                    duration={300}
-                  />
-                </span>
-              </span>
-            </div>
+            <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2 py-0.5 font-mono text-micro text-muted-foreground tabular-nums leading-none">
+              {group.wins}W · {group.losses}L
+            </span>
           </div>
+        </TableCell>
+        <TableCell
+          align="end"
+          className="sticky top-[35px] z-20 bg-[rgb(244_246_249)] dark:bg-[#090909] border-y border-border/60 dark:border-white/[0.08] py-1.5 in-data-[framed]:last:pe-3 px-2 whitespace-nowrap font-mono tabular-nums"
+          title={`${isVi ? "Luỹ kế" : "Cumulative"}: ${fmtUsd(group.cumulativePnl, true)}`}
+        >
+          <span
+            className={cn(
+              "text-xs font-semibold",
+              group.dayPnl > 0 ? "text-bull" : group.dayPnl < 0 ? "text-bear" : "text-muted-foreground"
+            )}
+          >
+            <RollingNumber
+              value={group.dayPnl}
+              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+              duration={300}
+            />
+          </span>
         </TableCell>
       </TableRow>
 
@@ -1364,14 +1499,15 @@ export function JournalDayGroupRows({
         const closeTimeStr = isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined;
         const timeStr = formatJournalShortTime(
           closeTimeStr || trade.openTime,
-          serverOffsetHours
+          serverOffsetHours,
+          displayOffsetHours
         );
         const openTimeStr = trade.openTime
-          ? formatJournalShortTime(trade.openTime, serverOffsetHours)
+          ? formatJournalShortTime(trade.openTime, serverOffsetHours, displayOffsetHours)
           : undefined;
         const timeTooltip = isClosed && openTimeStr && closeTimeStr
-          ? `${openTimeStr} → ${timeStr} (UTC+7)`
-          : `${timeStr} (UTC+7)`;
+          ? `${openTimeStr} → ${timeStr} (${tzLabel})`
+          : `${timeStr} (${tzLabel})`;
         const durationText =
           isClosed && trade.openTime && closeTimeStr
             ? formatTradeDuration(trade.openTime, closeTimeStr, isVi, serverOffsetHours) || "—"
@@ -1394,10 +1530,10 @@ export function JournalDayGroupRows({
                 onRowClick(trade);
               }
             }}
-            className="group/row border-0 [&>td]:border-b [&>td]:border-border/45 dark:[&>td]:border-white/[0.055] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer transition-colors"
+            className="group/row border-0 [&>td]:border-b [&>td]:border-border/45 dark:[&>td]:border-white/[0.055] hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer transition-colors"
           >
             <TableCell
-              className="sticky left-0 z-10 bg-[rgb(248_250_252/0.96)] dark:bg-[rgb(6_6_6/0.97)] group-hover/row:bg-[rgb(238_243_249/0.98)] dark:group-hover/row:bg-[rgb(20_20_20/0.98)] py-1.5 in-data-[framed]:first:ps-3 px-2 text-muted-foreground tabular-nums whitespace-nowrap transition-colors"
+              className="sticky left-0 z-10 bg-[rgb(248_250_252/0.96)] dark:bg-black group-hover/row:bg-[rgb(238_243_249/0.98)] dark:group-hover/row:bg-[#080808] py-2 in-data-[framed]:first:ps-3 px-2 text-muted-foreground tabular-nums whitespace-nowrap transition-colors"
               title={timeTooltip}
             >
               {timeStr}
@@ -1426,7 +1562,7 @@ export function JournalDayGroupRows({
               {hasReview ? (
                 <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
                   {entry?.grade && (
-                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-muted border border-border/70 font-mono text-micro font-semibold text-foreground leading-none">
+                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-foreground/[0.06] dark:bg-white/[0.07] border border-foreground/[0.10] dark:border-white/[0.12] font-mono text-micro font-semibold text-foreground leading-none">
                       {entry.grade}
                     </span>
                   )}
@@ -1445,7 +1581,7 @@ export function JournalDayGroupRows({
                   )}
                 </div>
               ) : (
-                <span className="text-micro italic text-muted-foreground/60">
+                <span className="inline-flex items-center rounded-full border border-dashed border-transparent group-hover/row:border-foreground/[0.14] dark:group-hover/row:border-white/[0.16] px-2 py-0.5 text-micro text-muted-foreground/40 group-hover/row:text-muted-foreground transition-colors">
                   {isVi ? "Thêm ghi chú" : "Add review"}
                 </span>
               )}
@@ -1466,7 +1602,7 @@ export function JournalDayGroupRows({
             <TableCell
               align="end"
               className={cn(
-                "py-1.5 in-data-[framed]:last:pe-3 px-2 font-semibold whitespace-nowrap max-md:sticky max-md:right-0 max-md:bg-card",
+                "py-1.5 in-data-[framed]:last:pe-3 px-2 font-semibold whitespace-nowrap max-md:sticky max-md:right-0 max-md:bg-card dark:max-md:bg-black",
                 netPnl >= 0 ? "text-bull" : "text-bear"
               )}
             >

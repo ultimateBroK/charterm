@@ -274,7 +274,7 @@ function TimeframeBarImpl({
                 className={cn(
                   `h-6 min-h-0 min-w-0 px-1.5 max-[359px]:px-1 text-micro font-mono font-medium uppercase touch-manipulation pointer-coarse:h-8 pointer-coarse:min-w-9 ${PHONE_CHROME_H_SM} transition-colors`,
                   isActive
-                    ? "bg-foreground/10 text-foreground ring-1 ring-inset ring-border font-semibold hover:not-disabled:bg-foreground/15"
+                    ? "bg-foreground/[0.10] text-foreground ring-1 ring-inset ring-foreground/[0.16] dark:bg-white/[0.15] dark:ring-white/[0.20] font-semibold hover:not-disabled:bg-foreground/[0.14] dark:hover:not-disabled:bg-white/[0.20]"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >

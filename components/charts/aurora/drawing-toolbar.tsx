@@ -968,7 +968,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar(props: Au
                   className={cn(
                     "relative overflow-hidden group/edge flex flex-col items-center justify-center gap-1 rounded-r-2xl border-l-0 text-muted-foreground hover:text-foreground hover:bg-card/85 dark:hover:bg-white/[0.08] w-7 hover:w-8 pl-0.5 py-2.5 transition-[width,background-color,color] duration-150 cursor-pointer focus-visible:outline-none",
                     FROSTED_COCKPIT_ISLAND,
-                    activeTool !== "cursor" && "text-primary border-primary/40",
+                    activeTool !== "cursor" && "text-foreground border-foreground/[0.22] dark:border-white/[0.24]",
                   )}
                 >
                   <span
@@ -979,7 +979,7 @@ export const AuroraDrawingToolbar = memo(function AuroraDrawingToolbar(props: Au
                   <PenToolIcon
                     className={cn(
                       "relative z-10 size-3 shrink-0 transition-transform duration-150 group-hover/edge:scale-110",
-                      activeTool !== "cursor" && "text-primary",
+                      activeTool !== "cursor" && "text-foreground",
                     )}
                     aria-hidden="true"
                   />

@@ -1245,7 +1245,7 @@ export const ChartIndicatorLegend = memo(function ChartIndicatorLegend({
             className={cn(
               "pointer-events-auto relative mt-0.5 w-[min(19.5rem,calc(100vw-1rem))] rounded-xl overflow-hidden flex flex-col",
               FROSTED_POPOVER_SURFACE,
-              "backdrop-blur-xl dark:border-white/[0.07] shadow-[inset_0_1px_0_rgb(255_255_255/0.55),0_12px_32px_-12px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.045),0_14px_36px_-10px_rgb(0_0_0/0.78)]",
+              "backdrop-blur-xl dark:border-white/[0.09] shadow-[0_12px_32px_-12px_rgb(0_0_0/0.18)] dark:shadow-[0_14px_36px_-10px_rgb(0_0_0/0.78)]",
             )}
           >
             <div

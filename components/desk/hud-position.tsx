@@ -426,7 +426,7 @@ export function HudPositionGrid({
               className={cn(
                 "min-h-[24px] rounded-sm border flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                 active
-                  ? "border-primary/50 bg-primary/14 text-primary shadow-[inset_0_1px_0_oklch(1_0_0/0.18)]"
+                  ? "border-primary/50 bg-primary/14 text-primary"
                   : "border-border/35 bg-background/55 text-muted-foreground hover:bg-background/85 hover:border-border/75 hover:text-foreground",
               )}
             >

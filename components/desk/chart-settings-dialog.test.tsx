@@ -67,7 +67,7 @@ describe("ChartSettingsDialog non-truncating layout", () => {
     expect(outerWrapperSrc).toContain("bg-transparent");
     expect(outerWrapperSrc).not.toContain("rounded-xl border border-border");
     expect(terminalCanvasSrc).toContain(
-      '"h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11]',
+      '"h-full w-full rounded-2xl overflow-hidden border border-border-strong/85 dark:border-white/[0.16]',
     );
 
     const auroraSrc = readFileSync(

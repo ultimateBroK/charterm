@@ -714,7 +714,7 @@ function getSegmentStyle(status: MarketStatusKind) {
     case "open":
       return {
         bg: "bg-bull/20 hover:bg-bull/30",
-        border: "border border-bull/45 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
+        border: "border border-bull/45",
         text: "text-bull",
         dot: "bg-bull",
       };
@@ -722,21 +722,21 @@ function getSegmentStyle(status: MarketStatusKind) {
     case "holiday_early_close":
       return {
         bg: "bg-warn/20 hover:bg-warn/30",
-        border: "border border-warn/45 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
+        border: "border border-warn/45",
         text: "text-warn",
         dot: "bg-warn",
       };
     case "weekend_closed":
       return {
         bg: "bg-bear/16 hover:bg-bear/24",
-        border: "border border-bear/40 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]",
+        border: "border border-bear/40",
         text: "text-bear",
         dot: "bg-bear",
       };
     case "holiday_closed":
       return {
         bg: "bg-info/20 hover:bg-info/30",
-        border: "border border-info/45 shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
+        border: "border border-info/45",
         text: "text-info",
         dot: "bg-info",
       };

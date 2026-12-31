@@ -285,15 +285,15 @@ export function DeskChartFrame({
                       drawingCount > 0 && "mr-1",
                       hideDrawActionsOnNarrow && "hidden @[700px]/toolbar:inline-flex",
                       (drawingOpen || drawingActive) &&
-                        "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
+                        "border-foreground/[0.18] bg-foreground/[0.09] text-foreground hover:bg-foreground/[0.13] hover:text-foreground dark:border-white/[0.20] dark:bg-white/[0.14] dark:hover:bg-white/[0.18]",
                     )}
                   >
                     <PenToolIcon aria-hidden="true" />
                     {drawingCount > 0 ? (
                       <Badge
-                        variant="default"
+                        variant="secondary"
                         size="sm"
-                        className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full text-micro font-mono leading-none ring-1 ring-card"
+                        className="pointer-events-none absolute -right-1 -top-1 h-3.5 min-w-3.5 px-0.5 justify-center rounded-full bg-foreground/90 text-background dark:bg-white/90 dark:text-black border-0 text-micro font-mono leading-none ring-1 ring-white/80 dark:ring-black"
                       >
                         {drawingCount}
                       </Badge>
@@ -316,7 +316,7 @@ export function DeskChartFrame({
                     className={cn(
                       "border border-transparent transition-colors duration-150",
                       expanded &&
-                        "border-primary/45 bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary",
+                        "border-foreground/[0.18] bg-foreground/[0.09] text-foreground hover:bg-foreground/[0.13] hover:text-foreground dark:border-white/[0.20] dark:bg-white/[0.14] dark:hover:bg-white/[0.18]",
                       expandClassName,
                     )}
                   >

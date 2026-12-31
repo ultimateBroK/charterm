@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { computeCountdownState } from "@/lib/forex/use-candle-countdown";
-import { TZ_UTC7 } from "@/lib/time/display";
+import { useDisplayTimezone } from "@/lib/time/use-display-timezone";
 import { createSessionLayerPlugin } from "@auroragl/sessions";
 import { useAuroraChartController, type AuroraChartReactProps } from "@auroragl/react";
 import { AuroraDrawingToolbar } from "./aurora/drawing-toolbar";
@@ -20,12 +20,13 @@ export const AuroraChart = memo(function AuroraChart({
 }: AuroraChartReactProps<ReactNode> & { hideBottomLegend?: boolean }) {
   const { resolvedTheme } = useTheme();
   const { locale } = useI18n();
+  const tz = useDisplayTimezone();
   const { resolvedProps, rt, actions, pointer, scheduleHudDraw, toolbarSlotProps,
     renderToolbar, className, enableDrawingTools, fitContainerHeight } = useAuroraChartController({
     ...props,
     isDark: props.isDark ?? (resolvedTheme !== "light"),
     locale: props.locale ?? (locale === "vi" ? "vi" : "en"),
-    timeZone: props.timeZone ?? TZ_UTC7,
+    timeZone: props.timeZone ?? tz.iana,
     layers: props.layers ?? DEFAULT_SESSION_LAYERS,
     countdownProvider: props.countdownProvider ?? ((target) => {
       const { countdownStr, isClosed } = computeCountdownState(target.timeframe, target.symbol, {

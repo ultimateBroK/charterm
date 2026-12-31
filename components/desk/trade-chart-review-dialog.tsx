@@ -2,9 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { Sheet } from "@/components/panelui/sheet";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Chip } from "@/components/panelui/chip";
 import { Combobox } from "@/components/panelui/combobox";
 import { Field } from "@/components/panelui/field";
@@ -13,10 +11,6 @@ import { Kpi } from "@/components/panelui/kpi";
 import { Label } from "@/components/panelui/label";
 import { Progress } from "@/components/panelui/progress";
 import { Textarea } from "@/components/panelui/textarea";
-import {
-  FROSTED_PANEL_CARD,
-  FROSTED_PANEL_CHROME,
-} from "@/components/panelui/frosted-surface";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
@@ -28,13 +22,13 @@ import {
   type TradeJournalEmotion,
 } from "@/lib/desk/trade-journal-storage";
 import {
-  CheckIcon,
   TagIcon,
   AwardIcon,
   HeartIcon,
   FileTextIcon,
   BarChart3Icon,
   RotateCcwIcon,
+  XIcon,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useOptionalPortfolioMt5Data } from "@/lib/mt5/use-mt5-portfolio-data";
@@ -60,7 +54,7 @@ export const SMC_TAG_CATEGORIES = [
     tags: [
       { key: "FVG (Fair Value Gap)", label: "FVG", desc: "Fair Value Gap" },
       { key: "Order Block (OB)", label: "Order Block", desc: "Order Block (OB)" },
-      { key: "Liquidity Sweep", label: "Liq Sweep", desc: "Liquidity Sweep" },
+      { key: "Liquidity Sweep", label: "Liquidity Sweep", desc: "Liquidity Sweep" },
       { key: "MSS / BOS", label: "MSS / BOS", desc: "Market Structure Shift / Break" },
     ],
   },
@@ -71,8 +65,8 @@ export const SMC_TAG_CATEGORIES = [
     badge: "Timing",
     color: "amber",
     tags: [
-      { key: "London Killzone", label: "London KZ", desc: "London Killzone (02:00-05:00 NY)" },
-      { key: "New York Killzone", label: "NY KZ", desc: "New York Killzone (07:00-10:00 NY)" },
+      { key: "London Killzone", label: "London Killzone", desc: "London Killzone (02:00-05:00 NY)" },
+      { key: "New York Killzone", label: "New York Killzone", desc: "New York Killzone (07:00-10:00 NY)" },
       { key: "Asia Range Sweep", label: "Asia Sweep", desc: "Asia Range Sweep (20:00-00:00 NY)" },
       { key: "Silver Bullet", label: "Silver Bullet", desc: "ICT Silver Bullet Window" },
     ],
@@ -86,8 +80,8 @@ export const SMC_TAG_CATEGORIES = [
     tags: [
       { key: "Trend Follow", label: "Trend Follow", desc: "Trend Continuation" },
       { key: "Breakout", label: "Breakout", desc: "Key Level Breakout" },
-      { key: "Mean Reversion", label: "Reversion", desc: "Mean Reversion / Pullback" },
-      { key: "News Volatility", label: "News Vol", desc: "High-Impact News Spike" },
+      { key: "Mean Reversion", label: "Mean Reversion", desc: "Mean Reversion / Pullback" },
+      { key: "News Volatility", label: "News Volatility", desc: "High-Impact News Spike" },
     ],
   },
 ] as const;
@@ -95,10 +89,10 @@ export const SMC_TAG_CATEGORIES = [
 const QUICK_CHIP_TAGS = [
   { key: "FVG (Fair Value Gap)", label: "FVG", color: "info" as const },
   { key: "Order Block (OB)", label: "Order Block", color: "info" as const },
-  { key: "Liquidity Sweep", label: "Liq Sweep", color: "info" as const },
+  { key: "Liquidity Sweep", label: "Liquidity Sweep", color: "info" as const },
   { key: "MSS / BOS", label: "MSS / BOS", color: "info" as const },
-  { key: "London Killzone", label: "London KZ", color: "warning" as const },
-  { key: "New York Killzone", label: "NY KZ", color: "warning" as const },
+  { key: "London Killzone", label: "London Killzone", color: "warning" as const },
+  { key: "New York Killzone", label: "New York Killzone", color: "warning" as const },
   { key: "Silver Bullet", label: "Silver Bullet", color: "warning" as const },
   { key: "Trend Follow", label: "Trend Follow", color: "success" as const },
 ] as const;
@@ -409,17 +403,22 @@ export function TradeChartReviewDialog({
   return (
     <Sheet side="right" open={open} onOpenChange={onOpenChange}>
       <Sheet.Content
-        detached={false}
+        detached={true}
+        showClose={false}
+        showGrabber={false}
         blur={false}
         className={cn(
-          "w-[96vw] max-w-[96vw] sm:max-w-[min(94vw,1220px)] rounded-l-[22px] rounded-r-none text-foreground p-0 gap-0 flex flex-col overflow-hidden",
-          isFullscreenChart && "sm:max-w-[98vw]"
+          "w-[min(calc(100vw-1rem),1220px)] max-w-none h-full rounded-2xl bg-card/96 dark:bg-black/95 backdrop-blur-xl border border-foreground/[0.16] dark:border-white/[0.16] text-foreground p-0 gap-0 flex flex-col overflow-hidden shadow-none",
+          isFullscreenChart && "sm:w-[calc(100vw-1.5rem)]"
         )}
       >
         <div ref={setPortalContainer} className="flex flex-col flex-1 min-h-0">
-          <Sheet.Header className="p-3.5 sm:p-4 pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <DirectionBadge type={trade.type} size="sm" />
+          <Sheet.Header className="px-4 py-3 border-b border-foreground/[0.08] dark:border-white/[0.10] bg-transparent shrink-0 flex flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <Sheet.Title className="text-base sm:text-lg font-bold tracking-tight text-foreground flex items-center gap-2 truncate font-mono">
+                <span>{trade.symbol}</span>
+              </Sheet.Title>
+              <DirectionBadge type={trade.type} size="xs" />
               <VolumeDisplay
                 volume={trade.volume}
                 unit={
@@ -428,77 +427,89 @@ export function TradeChartReviewDialog({
                     ? getProprBaseUnit(trade.symbol)
                     : "Lot"
                 }
-                size="sm"
+                size="xs"
                 className="font-semibold text-muted-foreground"
               />
-              <Sheet.Title className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
-                <span>{trade.symbol}</span>
-                <Badge variant="outline" size="sm" className="font-mono font-normal text-muted-foreground">
-                  #{trade.ticket}
-                </Badge>
-              </Sheet.Title>
-              <Badge
-                variant={isClosed ? "secondary" : "info"}
-                size="sm"
-                dot={isClosed ? false : "pulse"}
-                className="shrink-0"
-              >
+              <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2 py-0.5 font-mono text-micro text-muted-foreground shrink-0">
+                #{trade.ticket}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/80 shrink-0">
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    isClosed ? "bg-muted-foreground/60" : "bg-bull animate-pulse"
+                  )}
+                />
                 {isClosed ? (isVi ? "Đã đóng" : "Closed") : (isVi ? "Đang mở" : "Open")}
-              </Badge>
+              </span>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4 text-right pr-10 sm:pr-12 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
               {saveStatus && (
-                <Badge
-                  variant={saveStatus === "saving" ? "info" : "success"}
-                  size="sm"
-                  dot={saveStatus === "saving" ? "pulse" : true}
-                  className="hidden sm:inline-flex"
-                >
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/75">
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full shrink-0",
+                      saveStatus === "saving" ? "bg-info animate-pulse" : "bg-bull"
+                    )}
+                  />
                   {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
-                </Badge>
+                </span>
               )}
-              <div>
-                <div className="text-micro uppercase text-muted-foreground">
-                  {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
+              <div className="text-right">
+                <div className="text-micro text-muted-foreground leading-none mb-0.5">
+                  {isVi ? "Lợi nhuận ròng" : "Net PnL"}
                 </div>
                 <PnlDisplay value={trade.profit} size="md" />
               </div>
+              <Sheet.Close
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={isVi ? "Đóng" : "Close"}
+                    className="size-8 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.10] dark:hover:bg-white/[0.12] shrink-0"
+                  />
+                }
+              >
+                <XIcon className="size-3.5" />
+              </Sheet.Close>
             </div>
           </Sheet.Header>
 
           {/* Mobile Tab Switcher (Visible only on < lg screens) */}
           {!isFullscreenChart && (
-            <div className="lg:hidden flex items-center border-b border-border/40 bg-muted/20 px-3 py-1.5 shrink-0">
-              <ButtonGroup aria-label={isVi ? "Chuyển chế độ xem" : "Switch view"} className="w-full">
+            <div className="lg:hidden flex items-center border-b border-foreground/[0.08] dark:border-white/[0.08] bg-foreground/[0.02] dark:bg-white/[0.02] px-3 py-2 shrink-0">
+              <div className="grid grid-cols-2 gap-1 w-full rounded-full bg-foreground/[0.045] dark:bg-white/[0.05] p-1">
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   onClick={() => setMobileTab("chart")}
                   aria-pressed={mobileTab === "chart"}
                   data-active={mobileTab === "chart" ? "true" : undefined}
-                  className="flex-1 gap-1.5 text-xs font-semibold"
+                  className="h-8 rounded-full gap-1.5 text-xs font-medium text-muted-foreground aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:font-semibold dark:aria-pressed:bg-white/[0.14] dark:aria-pressed:text-foreground"
                 >
                   <BarChart3Icon className="size-3.5" />
-                  <span>{isVi ? "Biểu Đồ & Chỉ Số" : "Chart & Metrics"}</span>
+                  <span>{isVi ? "Biểu Đồ" : "Chart"}</span>
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   onClick={() => setMobileTab("journal")}
                   aria-pressed={mobileTab === "journal"}
                   data-active={mobileTab === "journal" ? "true" : undefined}
-                  className="flex-1 gap-1.5 text-xs font-semibold"
+                  className="h-8 rounded-full gap-1.5 text-xs font-medium text-muted-foreground aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:font-semibold dark:aria-pressed:bg-white/[0.14] dark:aria-pressed:text-foreground"
                 >
                   <FileTextIcon className="size-3.5" />
-                  <span>{isVi ? "Nhật Ký & Phản Tư" : "Journal & Reflection"}</span>
+                  <span>{isVi ? "Nhật Ký" : "Journal"}</span>
                   {completedCount > 0 && (
-                    <Badge variant="info" size="sm" className="h-4 px-1 text-micro">
+                    <span className="inline-flex items-center justify-center rounded-full bg-foreground/[0.08] dark:bg-white/[0.10] px-1.5 h-4 text-micro font-mono">
                       {completedCount}
-                    </Badge>
+                    </span>
                   )}
                 </Button>
-              </ButtonGroup>
+              </div>
             </div>
           )}
 
@@ -544,64 +555,79 @@ export function TradeChartReviewDialog({
                   </div>
 
                   {/* 3x2 PanelUI Frame Band + Kpi.Group so zero labels/values ever truncate */}
-                  <Frame variant="band" className="shrink-0 rounded-2xl">
-                    <Frame.Panel className="rounded-xl p-3 flex flex-col gap-2.5">
-                      <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
+                  <Frame
+                    variant="band"
+                    className="shrink-0 rounded-2xl border border-foreground/[0.12] dark:border-white/[0.14] bg-foreground/[0.015] dark:bg-black shadow-none"
+                  >
+                    <Frame.Panel className="rounded-xl p-3 flex flex-col gap-2.5 bg-transparent border-0 shadow-none">
+                      <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-foreground/[0.07] dark:divide-white/[0.07]">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro">
+                          <Kpi.Title className="text-micro text-muted-foreground">
                             {isVi ? "Giá Vào (Entry)" : "Entry Price"}
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
+                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums text-foreground">
                             {formatTradePrice(trade.openPrice, trade.symbol)}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro">
+                          <Kpi.Title className="text-micro text-muted-foreground">
                             {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
+                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums text-foreground">
                             {currentOrClosePrice ? formatTradePrice(currentOrClosePrice, trade.symbol) : "-"}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro">
-                            Stop Loss (SL)
+                          <Kpi.Title className="text-micro text-muted-foreground flex items-center gap-1.5">
+                            {trade.sl && trade.sl > 0 && <span className="size-1.5 rounded-full bg-bear/80 shrink-0" />}
+                            <span>Stop Loss (SL)</span>
                           </Kpi.Title>
-                          <Kpi.Value className={cn("text-base sm:text-lg text-bear", trade.sl && trade.sl > 0 && "font-mono tabular-nums")}>
+                          <Kpi.Value
+                            className={cn(
+                              "text-base sm:text-lg",
+                              trade.sl && trade.sl > 0 ? "font-mono tabular-nums text-foreground" : "text-muted-foreground font-medium"
+                            )}
+                          >
                             {trade.sl && trade.sl > 0 ? formatTradePrice(trade.sl, trade.symbol) : (isVi ? "Không đặt" : "None")}
                           </Kpi.Value>
                         </Kpi>
                       </Kpi.Group>
 
-                      <Kpi.Separator className="bg-border/50" />
+                      <Kpi.Separator className="bg-foreground/[0.07] dark:bg-white/[0.07]" />
 
-                      <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-border/50">
+                      <Kpi.Group orientation="horizontal" className="grid grid-cols-3 divide-x divide-foreground/[0.07] dark:divide-white/[0.07]">
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro">
-                            Take Profit (TP)
+                          <Kpi.Title className="text-micro text-muted-foreground flex items-center gap-1.5">
+                            {trade.tp && trade.tp > 0 && <span className="size-1.5 rounded-full bg-bull/80 shrink-0" />}
+                            <span>Take Profit (TP)</span>
                           </Kpi.Title>
-                          <Kpi.Value className={cn("text-base sm:text-lg text-bull", trade.tp && trade.tp > 0 && "font-mono tabular-nums")}>
+                          <Kpi.Value
+                            className={cn(
+                              "text-base sm:text-lg",
+                              trade.tp && trade.tp > 0 ? "font-mono tabular-nums text-foreground" : "text-muted-foreground font-medium"
+                            )}
+                          >
                             {trade.tp && trade.tp > 0 ? formatTradePrice(trade.tp, trade.symbol) : (isVi ? "Không đặt" : "None")}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro">
+                          <Kpi.Title className="text-micro text-muted-foreground">
                             {isVi ? "Pips Đạt Được" : "Pips Captured"}
                           </Kpi.Title>
                           <Kpi.Value
                             className={cn(
                               "text-base sm:text-lg font-mono tabular-nums",
-                              pipsVal !== undefined ? (pipsVal >= 0 ? "text-bull" : "text-bear") : "text-foreground"
+                              pipsVal !== undefined ? (pipsVal > 0 ? "text-bull" : pipsVal < 0 ? "text-bear" : "text-foreground") : "text-foreground"
                             )}
                           >
                             {pipsVal !== undefined ? `${pipsVal > 0 ? "+" : ""}${pipsVal} pips` : "-"}
                           </Kpi.Value>
                         </Kpi>
                         <Kpi className="px-2.5 first:ps-0 last:pe-0 gap-0.5">
-                          <Kpi.Title className="text-micro">
+                          <Kpi.Title className="text-micro text-muted-foreground">
                             {isVi ? "Thời Lượng Giữ" : "Holding Duration"}
                           </Kpi.Title>
-                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums">
+                          <Kpi.Value className="text-base sm:text-lg font-mono tabular-nums text-foreground">
                             {durationStr}
                           </Kpi.Value>
                         </Kpi>
@@ -617,43 +643,46 @@ export function TradeChartReviewDialog({
                     mobileTab !== "journal" && "hidden lg:flex"
                   )}
                 >
-                  <Frame className={cn("flex-1 min-h-0 rounded-2xl", FROSTED_PANEL_CARD)}>
-                    <Frame.Header className={cn("px-4 py-2.5 border-b border-border/60", FROSTED_PANEL_CHROME)}>
-                      <Frame.Title className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                        <FileTextIcon className="size-3.5" />
+                  <Frame className="flex-1 min-h-0 rounded-2xl border border-foreground/[0.12] dark:border-white/[0.14] bg-foreground/[0.015] dark:bg-black shadow-none overflow-hidden">
+                    <Frame.Header className="px-4 py-2.5 border-b border-foreground/[0.08] dark:border-white/[0.10] bg-transparent">
+                      <Frame.Title className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                        <FileTextIcon className="size-3.5 text-muted-foreground" />
                         <span>{isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}</span>
                       </Frame.Title>
                       <Frame.Action className="flex items-center gap-1.5">
                         {saveStatus ? (
-                          <Badge
-                            variant={saveStatus === "saving" ? "info" : "success"}
-                            size="sm"
-                            dot={saveStatus === "saving" ? "pulse" : true}
-                          >
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/80">
+                            <span
+                              className={cn(
+                                "size-1.5 rounded-full shrink-0",
+                                saveStatus === "saving" ? "bg-info animate-pulse" : "bg-bull"
+                              )}
+                            />
                             {saveStatus === "saving"
                               ? isVi ? "Đang lưu" : "Saving"
                               : isVi ? "Đã lưu" : "Saved"}
-                          </Badge>
+                          </span>
                         ) : (
-                          <Badge variant={completedCount === 4 ? "success" : "secondary"} size="sm">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-mono text-muted-foreground">
+                            {completedCount === 4 && <span className="size-1.5 rounded-full bg-bull shrink-0" />}
                             {completedCount}/4
-                          </Badge>
+                          </span>
                         )}
                       </Frame.Action>
                     </Frame.Header>
 
-                    <Frame.Panel className="flex-1 min-h-0 rounded-none border-t-0 bg-transparent divide-y divide-border/50 overflow-y-auto overscroll-contain">
+                    <Frame.Panel className="flex-1 min-h-0 rounded-none border-t-0 bg-transparent divide-y divide-foreground/[0.07] dark:divide-white/[0.07] overflow-y-auto overscroll-contain">
                       {/* Section 1: SMC / ICT Setup Tags via PanelUI multi-Combobox + quick Chip.Group */}
                       <Frame.Section className="p-3.5 space-y-2.5 divide-y-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                            <TagIcon className="size-3.5" />
+                            <TagIcon className="size-3.5 text-muted-foreground" />
                             <span>SMC / ICT Setup Tags</span>
                           </span>
                           {tags.length > 0 && (
-                            <Badge variant="info" size="sm">
-                              <span className="font-mono tabular-nums">{tags.length}</span> {isVi ? "đã chọn" : "selected"}
-                            </Badge>
+                            <span className="inline-flex items-center rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] px-2 py-0.5 text-micro font-medium text-foreground/80">
+                              <span className="font-mono tabular-nums mr-1">{tags.length}</span>{isVi ? "đã chọn" : "selected"}
+                            </span>
                           )}
                         </div>
 
@@ -730,7 +759,7 @@ export function TradeChartReviewDialog({
                                 key={item.key}
                                 value={item.key}
                                 size="sm"
-                                color={item.color}
+                                className="shadow-none backdrop-blur-none border-foreground/[0.10] dark:border-white/[0.12] bg-foreground/[0.03] dark:bg-white/[0.04] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.07] dark:hover:bg-white/[0.08] data-pressed:bg-foreground/[0.12] dark:data-pressed:bg-white/[0.14] data-pressed:text-foreground data-pressed:border-foreground/[0.22] dark:data-pressed:border-white/[0.24]"
                               >
                                 {item.label}
                               </Chip>
@@ -741,83 +770,74 @@ export function TradeChartReviewDialog({
 
                       {/* Section 2: Execution Grade (ButtonGroup) + Psychological State (Combobox) */}
                       <Frame.Section className="p-3.5 space-y-3 divide-y-0">
-                        {/* Execution Grade segmented ButtonGroup */}
+                        {/* Execution Grade segmented pill track */}
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                              <AwardIcon className="size-3.5" />
+                              <AwardIcon className="size-3.5 text-muted-foreground" />
                               <span>{isVi ? "Đánh Giá Thực Thi (Grade)" : "Execution Grade"}</span>
                             </span>
                             {grade && (
-                              <Badge
-                                variant={
-                                  grade === "A+" || grade === "A"
-                                    ? "success"
-                                    : grade === "B"
-                                      ? "info"
-                                      : grade === "C"
-                                        ? "warning"
-                                        : "destructive"
-                                }
-                                size="sm"
-                                className="font-mono font-bold"
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] px-2.5 py-0.5 text-micro font-mono font-bold text-foreground">
+                                <span
+                                  className={cn(
+                                    "size-1.5 rounded-full shrink-0",
+                                    grade === "A+" || grade === "A"
+                                      ? "bg-bull"
+                                      : grade === "B"
+                                        ? "bg-info"
+                                        : grade === "C"
+                                          ? "bg-warn"
+                                          : "bg-bear"
+                                  )}
+                                />
                                 {grade}
-                              </Badge>
+                              </span>
                             )}
                           </div>
 
-                          <ButtonGroup aria-label={isVi ? "Đánh giá thực thi" : "Execution Grade"} className="w-full">
+                          <div
+                            role="group"
+                            aria-label={isVi ? "Đánh giá thực thi" : "Execution Grade"}
+                            className="grid grid-cols-5 gap-1 w-full rounded-full bg-foreground/[0.045] dark:bg-white/[0.05] p-1 border border-foreground/[0.08] dark:border-white/[0.09]"
+                          >
                             {(["A+", "A", "B", "C", "D"] as TradeJournalGrade[]).map((g) => {
                               const active = grade === g;
-                              const activeTone =
-                                g === "A+" || g === "A"
-                                  ? "aria-[pressed=true]:text-bull"
-                                  : g === "B"
-                                    ? "aria-[pressed=true]:text-info"
-                                    : g === "C"
-                                      ? "aria-[pressed=true]:text-warn"
-                                      : "aria-[pressed=true]:text-bear";
                               return (
                                 <Button
                                   key={g}
                                   type="button"
-                                  variant="outline"
+                                  variant="ghost"
                                   size="sm"
                                   onClick={() => selectGrade(g)}
                                   aria-pressed={active}
                                   data-active={active ? "true" : undefined}
-                                  className={cn("flex-1 font-mono font-bold", activeTone)}
+                                  className="h-8 rounded-full border border-transparent bg-transparent font-mono font-semibold text-xs text-muted-foreground shadow-none hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.08] aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:border-foreground/[0.14] aria-pressed:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.12)] dark:aria-pressed:bg-white/[0.14] dark:aria-pressed:text-foreground dark:aria-pressed:border-white/[0.20] dark:aria-pressed:shadow-none"
                                 >
                                   {g}
                                 </Button>
                               );
                             })}
-                          </ButtonGroup>
+                          </div>
                         </div>
 
                         {/* Psychological State searchable grouped Combobox */}
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                              <HeartIcon className="size-3.5" />
+                              <HeartIcon className="size-3.5 text-muted-foreground" />
                               <span>{isVi ? "Trạng Thái Tâm Lý" : "Psychological State"}</span>
                             </span>
                             {emotion && (
-                              <Badge
-                                variant={
-                                  emotion === "Disciplined"
-                                    ? "success"
-                                    : emotion === "Patient"
-                                      ? "info"
-                                      : emotion === "Revenge"
-                                        ? "destructive"
-                                        : "warning"
-                                }
-                                size="sm"
-                              >
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] px-2.5 py-0.5 text-micro font-medium text-foreground/85">
+                                <span
+                                  className={cn(
+                                    "size-1.5 rounded-full shrink-0",
+                                    EMOTION_DESCRIPTIONS[emotion]?.dot ?? "bg-muted-foreground"
+                                  )}
+                                />
                                 {COMMON_EMOTIONS.find((e) => e.id === emotion)?.[isVi ? "labelVi" : "labelEn"]}
-                              </Badge>
+                              </span>
                             )}
                           </div>
 
@@ -911,7 +931,7 @@ export function TradeChartReviewDialog({
                       </Frame.Section>
                     </Frame.Panel>
 
-                    <Frame.Footer className={cn("justify-between gap-3 px-4 py-2.5 border-t border-border/60", FROSTED_PANEL_CHROME)}>
+                    <Frame.Footer className="justify-between gap-3 px-4 py-2.5 border-t border-foreground/[0.08] dark:border-white/[0.10] bg-transparent">
                       <div className="flex items-center gap-2.5 flex-1 min-w-0">
                         <span className="text-micro text-muted-foreground shrink-0">
                           {isVi ? "Hoàn thiện" : "Review"} <span className="font-mono tabular-nums">{completedCount}/4</span>
@@ -919,7 +939,9 @@ export function TradeChartReviewDialog({
                         <Progress
                           value={(completedCount / 4) * 100}
                           size="xs"
-                          color={completedCount === 4 ? "success" : "primary"}
+                          color={completedCount === 4 ? "success" : "muted"}
+                          trackClassName="bg-foreground/[0.08] dark:bg-white/[0.10]"
+                          indicatorClassName={completedCount === 4 ? "bg-bull" : "bg-foreground/75 dark:bg-white/80"}
                           className="flex-1 min-w-0"
                           aria-label={isVi ? "Tiến độ nhật ký lệnh" : "Journal completion"}
                         />
@@ -930,7 +952,7 @@ export function TradeChartReviewDialog({
                           variant="ghost"
                           size="xs"
                           onClick={handleResetJournal}
-                          className="gap-1 text-micro text-muted-foreground hover:text-foreground shrink-0"
+                          className="gap-1 rounded-full text-micro text-muted-foreground hover:text-foreground shrink-0"
                         >
                           <RotateCcwIcon className="size-3" />
                           <span>{isVi ? "Xóa nháp" : "Clear"}</span>
