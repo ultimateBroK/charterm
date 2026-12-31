@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
 import { BarChart } from "@/components/panelui/bar-chart";
 import { Button } from "@/components/panelui/button";
-import { Micro } from "@/components/panelui/micro";
 import { Frame } from "@/components/panelui/frame";
 import { LineChart } from "@/components/panelui/line-chart";
 import { Progress } from "@/components/panelui/progress";
@@ -672,59 +671,77 @@ export function OverviewPrimaryStage({
 
         <Frame.Action className="flex max-w-full items-center gap-1.5 flex-wrap">
           {stageTab === "equity" && (
-            <Micro size="compact">
-              <Micro.Segments
-                aria-label={isVi ? "Chế độ đường vốn" : "Curve mode"}
-                value={curveMode}
-                onValueChange={(value) => setCurveMode(value as CurveMode)}
-              >
-                <Micro.Segment value="equity">Equity</Micro.Segment>
-                <Micro.Segment value="drawdown">Drawdown</Micro.Segment>
-              </Micro.Segments>
-            </Micro>
+            <Tabs
+              variant="segmented"
+              value={curveMode}
+              onValueChange={(value) => setCurveMode(value as CurveMode)}
+            >
+              <Tabs.List aria-label={isVi ? "Chế độ đường vốn" : "Curve mode"}>
+                <Tabs.Trigger value="equity" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                  Equity
+                </Tabs.Trigger>
+                <Tabs.Trigger value="drawdown" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                  Drawdown
+                </Tabs.Trigger>
+              </Tabs.List>
+            </Tabs>
           )}
 
           {stageTab === "distribution" && (
             <>
-              <Micro size="compact">
-                <Micro.Segments
-                  aria-label={isVi ? "Phạm vi phân bổ" : "Distribution scope"}
-                  value={distScope}
-                  onValueChange={(value) => setDistScope(value as DistScope)}
-                >
-                  <Micro.Segment value="weekly">{isVi ? "Theo ngày" : "Weekly"}</Micro.Segment>
-                  <Micro.Segment value="hourly">24h (UTC+7)</Micro.Segment>
-                </Micro.Segments>
-              </Micro>
+              <Tabs
+                variant="segmented"
+                value={distScope}
+                onValueChange={(value) => setDistScope(value as DistScope)}
+              >
+                <Tabs.List aria-label={isVi ? "Phạm vi phân bổ" : "Distribution scope"}>
+                  <Tabs.Trigger value="weekly" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                    {isVi ? "Theo ngày" : "Weekly"}
+                  </Tabs.Trigger>
+                  <Tabs.Trigger value="hourly" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                    24h (UTC+7)
+                  </Tabs.Trigger>
+                </Tabs.List>
+              </Tabs>
 
               {distScope === "weekly" && (
-                <Micro size="compact">
-                  <Micro.Segments
-                    aria-label={isVi ? "Chỉ số theo ngày" : "Weekly metric"}
-                    value={weeklyMetric}
-                    onValueChange={(value) => setWeeklyMetric(value as WeeklyMetric)}
-                  >
-                    <Micro.Segment value="count">{isVi ? "Số lệnh" : "Count"}</Micro.Segment>
-                    <Micro.Segment value="pnl">Net $</Micro.Segment>
-                    <Micro.Segment value="expectancy">Exp.</Micro.Segment>
-                  </Micro.Segments>
-                </Micro>
+                <Tabs
+                  variant="segmented"
+                  value={weeklyMetric}
+                  onValueChange={(value) => setWeeklyMetric(value as WeeklyMetric)}
+                >
+                  <Tabs.List aria-label={isVi ? "Chỉ số theo ngày" : "Weekly metric"}>
+                    <Tabs.Trigger value="count" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                      {isVi ? "Số lệnh" : "Count"}
+                    </Tabs.Trigger>
+                    <Tabs.Trigger value="pnl" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                      Net $
+                    </Tabs.Trigger>
+                    <Tabs.Trigger value="expectancy" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                      Exp.
+                    </Tabs.Trigger>
+                  </Tabs.List>
+                </Tabs>
               )}
             </>
           )}
 
           {stageTab === "activity" && (
             <>
-              <Micro size="compact">
-                <Micro.Segments
-                  aria-label={isVi ? "Khung thời gian lịch" : "Activity scale"}
-                  value={activityScale}
-                  onValueChange={(value) => setActivityScale(value as ActivityScale)}
-                >
-                  <Micro.Segment value="weeks">{isVi ? "8 tuần" : "8W"}</Micro.Segment>
-                  <Micro.Segment value="year">{isVi ? "Năm" : "Year"}</Micro.Segment>
-                </Micro.Segments>
-              </Micro>
+              <Tabs
+                variant="segmented"
+                value={activityScale}
+                onValueChange={(value) => setActivityScale(value as ActivityScale)}
+              >
+                <Tabs.List aria-label={isVi ? "Khung thời gian lịch" : "Activity scale"}>
+                  <Tabs.Trigger value="weeks" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                    {isVi ? "8 tuần" : "8W"}
+                  </Tabs.Trigger>
+                  <Tabs.Trigger value="year" className="h-9 sm:h-7 px-2.5 text-micro sm:text-xs shrink-0 whitespace-nowrap">
+                    {isVi ? "Năm" : "Year"}
+                  </Tabs.Trigger>
+                </Tabs.List>
+              </Tabs>
 
               {onOpenAnalytics && (
                 <Button

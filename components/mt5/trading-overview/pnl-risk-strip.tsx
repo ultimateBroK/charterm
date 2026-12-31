@@ -184,9 +184,9 @@ export const PnlRiskStrip = memo(function PnlRiskStrip({
                 b.count === 0
                   ? "bg-muted/40"
                   : b.tone === "win"
-                    ? "bg-bull/80 hover:bg-bull"
+                    ? "bg-[#00df81] hover:brightness-95"
                     : b.tone === "loss"
-                      ? "bg-bear/80 hover:bg-bear"
+                      ? "bg-[#f43f5e] hover:brightness-95"
                       : "bg-info/70 hover:bg-info";
               return (
                 <div
