@@ -466,7 +466,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
       data-slot="terminal-bottom-dock"
       data-dock-state={isChartMaximized ? "collapsed" : "open"}
       className={cn(
-        "flex flex-col h-full w-full min-h-0 rounded-xl overflow-hidden pb-[env(safe-area-inset-bottom,0px)] transition-[background-color,border-color,box-shadow] duration-200",
+        "flex flex-col h-full w-full min-h-0 rounded-2xl overflow-hidden pb-[env(safe-area-inset-bottom,0px)] transition-[background-color,border-color,box-shadow] duration-200",
         FROSTED_COCKPIT_ISLAND,
       )}
     >
@@ -477,7 +477,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
           "flex flex-col shrink-0 text-xs select-none transition-colors duration-200",
           isChartMaximized
             ? "h-full bg-transparent"
-            : cn("border-b border-border/75 dark:border-white/[0.08]", FROSTED_PANEL_CHROME),
+            : cn("border-b border-border/70 dark:border-white/[0.11]", FROSTED_PANEL_CHROME),
         )}
       >
         <div

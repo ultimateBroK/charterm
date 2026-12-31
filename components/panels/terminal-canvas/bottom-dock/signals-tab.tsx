@@ -240,7 +240,7 @@ export function SignalsTab({
             aria-label={isVi ? "Bảng theo dõi tín hiệu" : "Signal monitor table"}
             tabIndex={0}
             className={cn(
-              "flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin rounded-lg border border-border/55 dark:border-white/[0.08] max-sm:rounded-none max-sm:border-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+              "flex-1 min-h-0 overflow-auto overscroll-contain scrollbar-thin rounded-xl border border-border/55 dark:border-white/[0.09] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
               FROSTED_PANEL_CARD,
             )}
           >

@@ -6,7 +6,9 @@ import type { DeskCalendarResponse } from "@/lib/desk";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
 import { matchesNewsPriority, type TradeOverlayConfig } from "@/lib/desk/trade-overlays";
 import { formatDateTimeSeparated } from "@/lib/time/display";
+import { useDisplayTimezone } from "@/lib/time/use-display-timezone";
 import { formatTradeVolume } from "@/lib/propr/volume-unit";
+import { formatCurrency } from "@/lib/mt5/format";
 
 export type UseTerminalTimelineMarksParams = {
   calendarData: DeskCalendarResponse | null | undefined;
@@ -18,6 +20,7 @@ export type UseTerminalTimelineMarksParams = {
   isDark: boolean;
   decimals: number;
   isTrackingPropr: boolean;
+  accountSourceLabel?: string;
 };
 
 export function useTerminalTimelineMarks({
@@ -30,7 +33,11 @@ export function useTerminalTimelineMarks({
   isDark,
   decimals,
   isTrackingPropr,
+  accountSourceLabel,
 }: UseTerminalTimelineMarksParams) {
+  const tz = useDisplayTimezone();
+  const resolvedSourceLabel = accountSourceLabel?.trim() || (isTrackingPropr ? "Propr" : "Account");
+
   const filteredNewsEvents = useMemo(() => {
     if (!calendarData?.events) return [];
     const baseCcy = symbol.slice(0, 3).toUpperCase();
@@ -46,7 +53,7 @@ export function useTerminalTimelineMarks({
       .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   }, [calendarData?.events, symbol, newsPriorityFilter]);
 
-  // Vela-style Timeline Marks: 1. Economic News (priority-filtered) -> 2. MT5 Closed Trades -> 3. Prop Reset
+  // Vela-style Timeline Marks: 1. Economic News (priority-filtered) -> 2. Closed Trades -> 3. Prop Reset
   const timelineMarks = useMemo<TimelineMark[]>(() => {
     const chartIsDark = isDark;
     const list: TimelineMark[] = [];
@@ -78,7 +85,7 @@ export function useTerminalTimelineMarks({
             },
             title: `[${ev.currency}] ${ev.title}`,
             tooltip: `Độ ảnh hưởng: ${ev.impact.toUpperCase()}${ev.forecast ? `, Dự báo: ${ev.forecast}` : ""}${ev.actual ? `, Thực tế: ${ev.actual}` : ""}`,
-            detail: `Tiền tệ: ${ev.currency}\nThời gian: ${formatDateTimeSeparated(ev.at)}\nTrước đó: ${ev.previous || "N/A"}\nDự báo: ${ev.forecast || "N/A"}\nThực tế: ${ev.actual || "Chưa công bố"}`,
+            detail: `Tiền tệ: ${ev.currency}\nThời gian: ${formatDateTimeSeparated(ev.at, { timeZone: tz.iana })} ${tz.label}\nTrước đó: ${ev.previous || "N/A"}\nDự báo: ${ev.forecast || "N/A"}\nThực tế: ${ev.actual || "Chưa công bố"}`,
             data: {
               currency: ev.currency,
               impact: ev.impact,
@@ -92,7 +99,7 @@ export function useTerminalTimelineMarks({
       }
     }
 
-    // 2. MT5 Closed Trades
+    // 2. Closed Trades (account-source aware)
     if (showTimelineTrades) {
       for (const h of currentSymbolHistory) {
         const tradeTime = h.closeTime
@@ -102,8 +109,12 @@ export function useTerminalTimelineMarks({
             : 0;
         if (tradeTime > 0) {
           const isBuy = h.type === "BUY";
-          const profit = typeof h.profit === "number" ? h.profit : 0;
-          const isWin = profit >= 0;
+          const grossProfit = typeof h.profit === "number" ? h.profit : 0;
+          const commission = typeof h.commission === "number" ? h.commission : 0;
+          const swap = typeof h.swap === "number" ? h.swap : 0;
+          const netProfit = grossProfit + commission + swap;
+          const isWin = netProfit >= 0;
+          const formattedNet = formatCurrency(netProfit, { showSign: true, currencySymbol: "$" });
           const volDisplay = formatTradeVolume(h.volume, h.symbol, isTrackingPropr, "lots");
           const titleVolDisplay = formatTradeVolume(h.volume, h.symbol, isTrackingPropr, "lot");
           list.push({
@@ -117,17 +128,28 @@ export function useTerminalTimelineMarks({
               label: isBuy ? "B" : "S",
             },
             title: `Lệnh #${h.ticket} (${h.type} ${titleVolDisplay})`,
-            tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$, Giá vào: ${h.openPrice.toFixed(decimals)}`,
-            detail: `Mã vé: #${h.ticket}\nKhối lượng: ${volDisplay}\nGiá mở: ${h.openPrice.toFixed(decimals)}\nGiá đóng: ${h.closePrice ? h.closePrice.toFixed(decimals) : "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+            tooltip: `PnL: ${formattedNet}, Giá vào: ${h.openPrice.toFixed(decimals)}`,
+            detail: `Nguồn: ${resolvedSourceLabel}\nMã vé: #${h.ticket}\nKhối lượng: ${volDisplay}\nGiá mở: ${h.openPrice.toFixed(decimals)}\nGiá đóng: ${h.closePrice ? h.closePrice.toFixed(decimals) : "N/A"}\nLợi nhuận ròng: ${formattedNet}`,
             data: {
               ticket: h.ticket,
+              symbol: h.symbol,
               type: h.type,
               volume: h.volume,
+              volumeDisplay: volDisplay,
               ...(isTrackingPropr ? { unitLabel: volDisplay.split(" ").slice(1).join(" ") } : {}),
+              sourceLabel: resolvedSourceLabel,
               openPrice: h.openPrice,
               closePrice: h.closePrice,
+              openTime: h.openTime,
               closeTime: h.closeTime || h.openTime,
-              profit: `${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+              profit: formattedNet,
+              netProfit,
+              grossProfit,
+              commission,
+              swap,
+              ...(typeof h.sl === "number" && h.sl > 0 ? { sl: h.sl } : {}),
+              ...(typeof h.tp === "number" && h.tp > 0 ? { tp: h.tp } : {}),
+              ...(h.comment ? { comment: h.comment } : {}),
             },
           });
         }
@@ -160,6 +182,10 @@ export function useTerminalTimelineMarks({
     showTimelineTrades,
     isDark,
     decimals,
+    isTrackingPropr,
+    resolvedSourceLabel,
+    tz.iana,
+    tz.label,
   ]);
 
   return {

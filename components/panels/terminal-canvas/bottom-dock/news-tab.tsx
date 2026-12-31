@@ -154,7 +154,7 @@ export function NewsTab({
                     <div
                       key={`${group.date}-${slot.time}`}
                       className={cn(
-                        "rounded-xl overflow-hidden flex items-stretch shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.07)]",
+                        "rounded-xl overflow-hidden flex items-stretch shadow-none",
                         FROSTED_PANEL_CARD,
                       )}
                     >

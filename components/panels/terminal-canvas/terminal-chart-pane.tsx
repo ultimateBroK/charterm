@@ -157,6 +157,7 @@ export type TerminalChartPaneProps = {
   pendingOrders: Mt5PendingOrder[];
   history: Mt5HistoryTrade[];
   isTrackingPropr: boolean;
+  accountSourceLabel?: string;
   serverOffsetHours: number | undefined;
   mt5LivePrice: number | null;
   brokerDeltaStr: string | null;
@@ -222,6 +223,7 @@ export function TerminalChartPane({
   pendingOrders,
   history,
   isTrackingPropr,
+  accountSourceLabel,
   serverOffsetHours,
   mt5LivePrice,
   brokerDeltaStr,
@@ -429,6 +431,10 @@ export function TerminalChartPane({
     uiRxLagMs,
   ]);
 
+  const resolvedAccountSourceLabel =
+    accountSourceLabel ??
+    (demo ? "Gate Demo" : isTrackingPropr ? "Propr" : "MT5");
+
   const { filteredNewsEvents, timelineMarks } = useTerminalTimelineMarks({
     calendarData,
     symbol,
@@ -439,6 +445,7 @@ export function TerminalChartPane({
     isDark: resolvedAuroraTheme.isDark,
     decimals,
     isTrackingPropr,
+    accountSourceLabel: resolvedAccountSourceLabel,
   });
 
   useEffect(() => {

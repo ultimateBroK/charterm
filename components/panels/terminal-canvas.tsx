@@ -1107,6 +1107,11 @@ export function TerminalCanvas({
     pendingOrders,
     history,
     isTrackingPropr,
+    accountSourceLabel: demo
+      ? "Gate Demo"
+      : isTrackingPropr
+        ? "Propr"
+        : account?.broker?.trim() || "MT5",
     serverOffsetHours,
     mt5LivePrice,
     brokerDeltaStr,
@@ -1200,7 +1205,7 @@ export function TerminalCanvas({
               className={cn(
                 "@container/chart relative flex flex-col min-h-0 bg-card",
                 fullscreenPhase === "inline"
-                  ? "h-full w-full rounded-xl overflow-hidden border border-border-strong/75 dark:border-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]"
+                  ? "h-full w-full rounded-2xl overflow-hidden border border-border-strong/85 dark:border-white/[0.16] shadow-none"
                   : fullscreenPhase === "fullscreen"
                     ? "fixed inset-0 z-[45] overflow-hidden rounded-none border-0 shadow-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
                     : "fixed z-[45] overflow-hidden [contain:layout_style_paint] ring-1 ring-inset ring-border/80 shadow-2xl pointer-events-none pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]",
