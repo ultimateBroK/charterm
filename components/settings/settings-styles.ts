@@ -17,12 +17,12 @@ export const SETTINGS_SECTION =
 export const SETTINGS_WELL =
   "rounded-xl border border-border-subtle bg-muted/65 dark:bg-background/35";
 
-/** Interactive option/radio tile with unmistakable active emerald glass highlight. */
+/** Interactive option/radio tile with calm monochrome liquid-glass active highlight. */
 export const SETTINGS_OPTION =
-  "rounded-xl border border-border-subtle bg-card/45 text-foreground shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:not-disabled:border-border hover:not-disabled:bg-card/85 focus-visible:ring-2 focus-visible:ring-ring dark:bg-foreground/[0.018] dark:hover:not-disabled:bg-foreground/[0.055] aria-checked:border-primary/55 aria-checked:bg-primary/[0.085] aria-checked:shadow-none aria-pressed:border-primary/55 aria-pressed:bg-primary/[0.085] aria-pressed:shadow-none";
+  "rounded-xl border border-border-subtle bg-card/45 text-foreground shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:not-disabled:border-border hover:not-disabled:bg-card/85 focus-visible:ring-2 focus-visible:ring-ring dark:bg-foreground/[0.018] dark:hover:not-disabled:bg-foreground/[0.055] aria-checked:border-foreground/[0.24] aria-checked:bg-foreground/[0.08] aria-checked:shadow-none aria-pressed:border-foreground/[0.24] aria-pressed:bg-foreground/[0.08] aria-pressed:shadow-none";
 
 export const SETTINGS_SEGMENT =
-  "min-w-0 rounded-lg border border-border-subtle bg-transparent text-muted-foreground shadow-none transition-colors hover:not-disabled:bg-foreground/[0.05] hover:not-disabled:text-foreground aria-pressed:border-primary/50 aria-pressed:bg-primary/[0.10] aria-pressed:text-primary aria-pressed:font-semibold";
+  "min-w-0 rounded-lg border border-border-subtle bg-transparent text-muted-foreground shadow-none transition-colors hover:not-disabled:bg-foreground/[0.05] hover:not-disabled:text-foreground aria-pressed:border-foreground/[0.22] aria-pressed:bg-foreground/[0.10] aria-pressed:text-foreground aria-pressed:font-semibold";
 
 export const SETTINGS_DRAWER =
   "w-[min(calc(100vw-1rem),620px)] sm:w-[min(calc(100vw-1.5rem),840px)] lg:w-[min(calc(100vw-2rem),1100px)] max-w-none h-full rounded-2xl p-0 overflow-hidden shadow-none";

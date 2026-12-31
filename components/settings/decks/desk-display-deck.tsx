@@ -277,7 +277,7 @@ export function DeskDisplayDeck({
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-semibold text-foreground">{opt.title}</span>
-                    {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
+                    {active && <CheckIcon className="size-3.5 shrink-0 text-foreground" />}
                   </div>
                   <p className="text-caption text-muted-foreground leading-snug">
                     {isVi ? opt.descVi : opt.descEn}
@@ -440,7 +440,7 @@ export function DeskDisplayDeck({
                 </p>
               </div>
               {trackingAccount.mode === "auto" && (
-                <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-primary" />
+                <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-foreground" />
               )}
             </button>
 
@@ -476,7 +476,7 @@ export function DeskDisplayDeck({
                 </p>
               </div>
               {trackingAccount.mode === "mt5" && (
-                <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-primary" />
+                <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-foreground" />
               )}
             </button>
 
@@ -527,7 +527,7 @@ export function DeskDisplayDeck({
                       ${acc.balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {safeCurrency} · DD {acc.maxDailyLossPercent}%/{acc.maxDrawdownPercent}% ({acc.drawdownType})
                     </p>
                   </div>
-                  {isSelected && <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-primary" />}
+                  {isSelected && <CheckIcon className="size-3.5 shrink-0 mt-0.5 text-foreground" />}
                 </button>
               );
             })}
@@ -613,7 +613,7 @@ export function DeskDisplayDeck({
                   className={cn(
                     "rounded-xl border shadow-none dark:shadow-none data-checked:outline-none p-2 transition-[border-color,background-color,box-shadow] duration-150",
                     isSelected
-                      ? "border-primary/60 bg-primary/[0.07] dark:bg-primary/[0.09] dark:shadow-(--active-edge-glow)"
+                      ? "border-foreground/[0.26] bg-foreground/[0.06] dark:bg-white/[0.06]"
                       : "border-border-subtle bg-card/45 hover:border-border dark:bg-foreground/[0.02] dark:hover:bg-foreground/[0.05]",
                   )}
                   onClick={(event) => {
@@ -704,7 +704,7 @@ export function DeskDisplayDeck({
                 )}
               >
                 <span>{(isVi ? meta.labelVi : meta.labelEn).split(" (")[0]}</span>
-                <span className={cn("font-mono text-micro", selected ? "text-primary" : "text-muted-foreground")}>
+                <span className={cn("font-mono text-micro", selected ? "text-foreground" : "text-muted-foreground")}>
                   {meta.badge}
                 </span>
               </Button>
@@ -765,7 +765,7 @@ export function DeskDisplayDeck({
                         {loc}
                       </span>
                     </div>
-                    {active && <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
+                    {active && <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -817,7 +817,7 @@ export function DeskDisplayDeck({
                       {isVi ? meta.descVi : meta.descEn}
                     </span>
                   </div>
-                  {active && <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
+                  {active && <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />}
                 </button>
               );
             })}

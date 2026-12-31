@@ -134,7 +134,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
               )}
             >
               <Icon
-                className={cn("size-4 shrink-0 transition-colors", active ? "text-primary" : "text-muted-foreground group-hover:text-foreground")}
+                className={cn("size-4 shrink-0 transition-colors", active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground")}
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
@@ -146,7 +146,7 @@ export function SettingsDesktopRail({ items, activeDeck, onSelect }: NavProps) {
                     className={cn(
                       "inline-flex size-4 shrink-0 items-center justify-center rounded font-mono text-micro transition-colors",
                       active
-                        ? "bg-primary/15 text-primary"
+                        ? "bg-foreground/[0.12] text-foreground"
                         : "text-muted-foreground/80",
                     )}
                   >
@@ -211,7 +211,7 @@ export function SettingsTabletBar({ items, activeDeck, onSelect }: NavProps) {
             )}
           >
             <Icon
-              className={cn("size-3.5 shrink-0", active && "text-primary")}
+              className={cn("size-3.5 shrink-0", active && "text-foreground")}
               aria-hidden={true}
             />
             <span className="hidden min-[820px]:inline">{isVi ? item.labelVi : item.labelEn}</span>
@@ -249,7 +249,7 @@ export function SettingsMobileDock({ items, activeDeck, onSelect }: NavProps) {
               className={cn(
                 "relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-micro font-medium transition-colors touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "border-border bg-card/85 text-primary dark:bg-foreground/[0.09]"
+                  ? "border-border bg-card/85 text-foreground dark:bg-foreground/[0.09]"
                   : "border-transparent text-muted-foreground active:bg-foreground/[0.05]",
               )}
             >
