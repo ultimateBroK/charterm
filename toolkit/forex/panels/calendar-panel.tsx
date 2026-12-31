@@ -8,6 +8,7 @@ import {
   LABEL_UTC7,
 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
+import { ToolReveal, ToolStaggerRow } from "./tool-motion";
 
 export type CalendarEventRow = {
   title: string;
@@ -54,9 +55,8 @@ function impactClass(impact: CalendarEventRow["impact"]) {
 function formatWhenDual(iso: string) {
   const p = formatEventTimePair(iso);
   return (
-    <span className="block text-primary font-mono tabular-nums">
-      {p.utc7}{" "}
-      <span className="text-muted-foreground">{LABEL_UTC7}</span>
+    <span className="font-mono text-micro text-muted-foreground tabular-nums">
+      {p.utc7} {LABEL_UTC7}
     </span>
   );
 }
@@ -78,42 +78,29 @@ function cell(value?: string) {
   return v && v.length > 0 ? v : "—";
 }
 
-function MetricCell({
+function MetricChip({
   label,
   value,
   emphasis,
 }: {
   label: string;
-  value?: string;
+  value: string;
   emphasis?: boolean;
 }) {
-  const display = cell(value);
-  const empty = display === "—";
   return (
-    <div
+    <span
       className={cn(
-        "min-w-0 rounded-md border px-2 py-1.5",
+        "inline-flex items-baseline gap-1.5 rounded-md border px-2 py-0.5 text-micro tabular-nums",
         emphasis
-          ? "border-primary/25 bg-primary-soft"
-          : "border-border/40 bg-muted/20",
+          ? "border-primary/25 bg-primary/10 text-primary"
+          : "border-border/50 bg-muted/35 text-foreground/85",
       )}
     >
-      <div className="text-micro font-medium text-muted-foreground">
+      <span className={cn("font-medium", emphasis ? "text-primary/80" : "text-muted-foreground")}>
         {label}
-      </div>
-      <div
-        className={cn(
-          "mt-0.5 font-mono text-xs tabular-nums",
-          empty
-            ? "text-muted-foreground"
-            : emphasis
-              ? "font-semibold text-primary"
-              : "text-foreground/90",
-        )}
-      >
-        {display}
-      </div>
-    </div>
+      </span>
+      <span className="font-mono font-semibold">{value}</span>
+    </span>
   );
 }
 
@@ -141,16 +128,36 @@ function HeaderBar({
         </span>
       ) : null}
       {cached ? (
-        <span className="text-primary">{t.snapshot.cache}</span>
+        <span className="text-muted-foreground">{t.snapshot.cache}</span>
       ) : null}
     </div>
   );
 }
 
-function hasAnyMetric(e: CalendarEventRow) {
-  return Boolean(
-    e.actual?.trim() || e.forecast?.trim() || e.previous?.trim(),
-  );
+function impactRowAccent(impact: CalendarEventRow["impact"]) {
+  switch (impact) {
+    case "high":
+      return "border-l-[3px] border-l-bear bg-bear/[0.06] hover:bg-bear/[0.10]";
+    case "medium":
+      return "border-l-[3px] border-l-warn bg-warn/[0.045] hover:bg-warn/[0.08]";
+    default:
+      return "border-l-[3px] border-l-border bg-transparent hover:bg-muted/30";
+  }
+}
+
+function impactAriaLabel(impact: CalendarEventRow["impact"], isVi: boolean) {
+  switch (impact) {
+    case "high":
+      return isVi ? "Tin mạnh" : "High impact";
+    case "medium":
+      return isVi ? "Tin trung bình" : "Medium impact";
+    case "holiday":
+      return isVi ? "Ngày lễ" : "Holiday";
+    case "low":
+      return isVi ? "Tin nhẹ" : "Low impact";
+    default:
+      return isVi ? "Sự kiện kinh tế" : "Economic event";
+  }
 }
 
 function CompactList({
@@ -160,67 +167,65 @@ function CompactList({
 }: {
   events: CalendarEventRow[];
   maxHeightClassName?: string;
-  /** Overview: tighter cards; hide A/F/P row when all empty */
   dense?: boolean;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isVi = locale === "vi";
   return (
-    <ul
+    <ToolReveal
       className={cn(
-        dense ? "space-y-1.5" : "space-y-2",
-        maxHeightClassName ? "overflow-y-auto pr-0.5" : null,
+        "overflow-hidden rounded-xl border border-border/60 bg-background/40 dark:bg-black/30",
+        maxHeightClassName ? "overflow-y-auto" : null,
         maxHeightClassName,
       )}
     >
-      {events.map((e, i) => {
-        const showMetrics = !dense || hasAnyMetric(e);
-        return (
-          <li
-            key={`${e.at}-${e.title}-${i}`}
-            className={cn(
-              "rounded-lg border border-border/30 bg-background/30 text-xs dark:border-white/[0.05] dark:bg-white/[0.02]",
-              dense ? "px-2 py-1.5" : "px-2.5 py-2",
-              e.impact === "high" &&
-                "border-bear/25 bg-bear/5 dark:border-bear/25",
-            )}
-          >
-            <div className="flex flex-wrap items-start gap-1.5">
-              <span
+      <ul className="divide-y divide-border/40">
+        {events.map((e, i) => {
+          const actual = e.actual?.trim();
+          const forecast = e.forecast?.trim();
+          const previous = e.previous?.trim();
+          const hasMetrics = Boolean(actual || forecast || previous);
+          return (
+            <li
+              key={`${e.at}-${e.title}-${i}`}
+              aria-label={`${impactAriaLabel(e.impact, isVi)}: ${e.currency} ${e.title}`}
+              className={cn(
+                "transition-colors duration-150",
+                impactRowAccent(e.impact),
+              )}
+            >
+              <ToolStaggerRow
+                index={i}
                 className={cn(
-                  "shrink-0 rounded border px-1.5 py-px text-micro font-semibold uppercase",
-                  impactClass(e.impact),
+                  "flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between",
+                  dense ? "px-2.5 py-2" : "px-3 py-2.5",
                 )}
               >
-                {e.impact}
-              </span>
-              <span className="w-8 shrink-0 text-micro font-semibold text-foreground">
-                {e.currency}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-medium leading-snug text-foreground/90">
-                  {e.title}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="font-mono text-micro font-semibold text-muted-foreground">
+                      {e.currency}
+                    </span>
+                    <span className="text-xs font-medium leading-snug text-foreground [overflow-wrap:anywhere]">
+                      {e.title}
+                    </span>
+                  </div>
+                  <div>{formatWhenDual(e.at)}</div>
                 </div>
-                <div className="text-micro text-muted-foreground">
-                  {formatWhenDual(e.at)}
-                </div>
-              </div>
-            </div>
-            {showMetrics ? (
-              <div
-                className={cn(
-                  "grid grid-cols-3 gap-1",
-                  dense ? "mt-1.5" : "mt-2 gap-1.5",
-                )}
-              >
-                <MetricCell label={t.calendar.actual} value={e.actual} emphasis />
-                <MetricCell label={t.calendar.forecast} value={e.forecast} />
-                <MetricCell label={t.calendar.previous} value={e.previous} />
-              </div>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+
+                {hasMetrics ? (
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:justify-end">
+                    {actual ? <MetricChip label={t.calendar.actual} value={actual} emphasis /> : null}
+                    {forecast ? <MetricChip label={t.calendar.forecast} value={forecast} /> : null}
+                    {previous ? <MetricChip label={t.calendar.previous} value={previous} /> : null}
+                  </div>
+                ) : null}
+              </ToolStaggerRow>
+            </li>
+          );
+        })}
+      </ul>
+    </ToolReveal>
   );
 }
 

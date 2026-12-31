@@ -149,11 +149,15 @@ export const EconomicCalendarRender = createToolRenderer<
   title: ({ isVi }) => (isVi ? "Lịch kinh tế" : "Economic Calendar"),
   badge: ({ isVi, data }) => {
     const count = data?.events?.length ?? 0;
-    return isVi ? `${count} sự kiện` : `${count} ${count === 1 ? "event" : "events"}`;
+    const high = data?.highImpactCount ?? 0;
+    const countText = isVi ? `${count} sự kiện` : `${count} ${count === 1 ? "event" : "events"}`;
+    return [countText, high > 0 ? (isVi ? `${high} mạnh` : `${high} high`) : null]
+      .filter(Boolean)
+      .join(" · ");
   },
   loadingMessage: ({ isVi }) =>
     isVi ? "Đang tải lịch kinh tế…" : "Loading economic calendar…",
-  render: ({ data }) => Array.isArray(data.events) ? <CalendarPanel {...data} variant="compact" /> : null,
+  render: ({ data }) => Array.isArray(data.events) ? <CalendarPanel {...data} variant="compact" hideHeader /> : null,
 });
 
 export const ForexSessionRender = createToolRenderer<
@@ -406,8 +410,17 @@ export const BatchScanWorkflowRender = createToolRenderer<
   { targets?: Array<{ symbol: string; timeframe?: string }>; minConfluence?: number }
 >({
   title: ({ isVi, data, args }) => {
-    const count = data?.scannedCount ?? args?.targets?.length ?? 0;
-    const qualified = data?.qualifiedCount ?? data?.topSetups?.length ?? 0;
+    if (!data) {
+      const targetCount = args?.targets?.length;
+      if (targetCount && targetCount > 0) {
+        return isVi
+          ? `Quét thị trường PA & S/R (${targetCount} cặp)`
+          : `PA & S/R Market Scan (${targetCount} pairs)`;
+      }
+      return isVi ? "Quét thị trường PA & S/R" : "PA & S/R Market Scan";
+    }
+    const count = data.scannedCount ?? args?.targets?.length ?? 0;
+    const qualified = data.qualifiedCount ?? data.topSetups?.length ?? 0;
     return isVi
       ? `Quét thị trường PA & S/R (${qualified}/${count} đạt chuẩn)`
       : `PA & S/R Market Scan (${qualified}/${count} qualified)`;
@@ -424,7 +437,7 @@ export const BatchScanWorkflowRender = createToolRenderer<
     return (
       <div className="space-y-3 font-mono text-xs">
         {setups.length > 0 ? (
-          <div className="overflow-x-auto rounded-xl border border-border/40 bg-card/60 p-2 shadow-sm">
+          <div className="overflow-x-auto rounded-xl border border-border/60 bg-background/40 p-2 dark:bg-black/30">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-border/40 text-micro uppercase text-muted-foreground">

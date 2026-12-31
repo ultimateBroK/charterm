@@ -3,6 +3,7 @@
 import { memo } from "react";
 import { localizeBias, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { ToolReveal } from "./tool-motion";
 
 export type SmcPanelProps = {
   symbol: string;
@@ -167,10 +168,10 @@ export const SmcPanel = memo(function SmcPanel({
     struct.length > 0 || zones.length > 0 || obs.length > 0 || liq.length > 0;
 
   return (
-    <div
+    <ToolReveal
       className={cn(
         !embedded &&
-          "glass-surface w-full max-w-(--thread-max-width) rounded-lg px-3 py-2",
+          "w-full max-w-(--thread-max-width) rounded-xl border border-border/60 bg-background/40 p-3 dark:bg-black/30",
         embedded && "w-full",
         className,
       )}
@@ -217,7 +218,7 @@ export const SmcPanel = memo(function SmcPanel({
 
       {/* Dealing range position meter */}
       {premiumDiscount ? (
-        <div className="glass-inset mb-3 rounded-xl p-2.5">
+        <div className="mb-3 rounded-xl border border-border/55 bg-muted/25 p-3 dark:bg-white/[0.025]">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <BiasPill
               label={t.smc.zone}
@@ -410,7 +411,7 @@ export const SmcPanel = memo(function SmcPanel({
           body={t.smc.emptyBody}
         />
       )}
-    </div>
+    </ToolReveal>
   );
 });
 
@@ -445,13 +446,13 @@ function PositionMeter({
         />
         {/* OTE marker */}
         <div
-          className="absolute top-0 bottom-0 w-px bg-violet-400/70"
+          className="absolute top-0 bottom-0 w-px bg-primary/80"
           style={{ left: `${Math.min(100, Math.max(0, otePct))}%` }}
           title={`OTE ${fmt(ote, decimals)}`}
         />
         {/* Price position */}
         <div
-          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-foreground shadow-sm"
+          className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-foreground shadow-sm transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ left: `${pct}%` }}
         />
       </div>
@@ -505,7 +506,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="glass-inset rounded-lg px-2 py-1.5">
+    <div className="rounded-xl border border-border/55 bg-muted/20 px-2.5 py-2 dark:bg-white/[0.02]">
       <div className="mb-1 flex items-center justify-between px-0.5">
         <span className="text-micro font-medium text-muted-foreground">
           {title}

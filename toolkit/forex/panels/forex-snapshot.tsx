@@ -24,6 +24,8 @@ export type ForexSnapshotProps = {
    * `desk`: full-width Analyze strip, denser chrome.
    */
   variant?: "compact" | "desk";
+  /** Hide repeated symbol/timeframe/bar count when already shown in parent tool header. */
+  hideMeta?: boolean;
 };
 
 function fmt(n: number, decimals: number) {
@@ -56,6 +58,7 @@ export const ForexSnapshot = memo(function ForexSnapshot({
   cached,
   className,
   variant = "compact",
+  hideMeta = false,
 }: ForexSnapshotProps) {
   const { t } = useI18n();
   const up = changePct >= 0;
@@ -114,23 +117,30 @@ export const ForexSnapshot = memo(function ForexSnapshot({
       )}
       data-slot="forex-snapshot"
     >
-      <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-micro text-muted-foreground">
-        <span className="font-semibold tracking-tight text-foreground">
-          {symbol}
-        </span>
-        <span className="font-mono text-micro uppercase text-foreground/80">
-          {timeframe}
-        </span>
-        <span className="tabular-nums">{rangeLabel}</span>
-        <span className="tabular-nums">
-          {bars} {t.snapshot.bars}
-        </span>
-        {cached ? (
-          <span className="text-micro text-muted-foreground">
-            {t.snapshot.cache}
+      {!hideMeta ? (
+        <div className="mb-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-micro text-muted-foreground">
+          <span className="font-semibold tracking-tight text-foreground">
+            {symbol}
           </span>
-        ) : null}
-      </div>
+          <span className="font-mono text-micro uppercase text-foreground/80">
+            {timeframe}
+          </span>
+          <span className="tabular-nums">{rangeLabel}</span>
+          <span className="tabular-nums">
+            {bars} {t.snapshot.bars}
+          </span>
+          {cached ? (
+            <span className="text-micro text-muted-foreground">
+              {t.snapshot.cache}
+            </span>
+          ) : null}
+        </div>
+      ) : from && to ? (
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-micro text-muted-foreground tabular-nums">
+          <span>{rangeLabel}</span>
+          {cached ? <span>{t.snapshot.cache}</span> : null}
+        </div>
+      ) : null}
 
       <div
         className={cn(

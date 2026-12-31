@@ -4,21 +4,28 @@ import React from "react";
 import { CandlestickChart } from "@/components/charts/candlestick-chart";
 import { ForexSnapshot } from "./panels/forex-snapshot";
 import { LevelsPanel } from "./panels/levels-panel";
+import { ToolReveal } from "./panels/tool-motion";
 import { Chart } from "@/components/tool-ui/chart";
 import { safeParseSerializableChart } from "@/components/tool-ui/chart/schema";
-import { DotMatrixLoader } from "@/components/panelui/dot-matrix";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
+import { ChatLoadingIndicator } from "@/components/assistant-ui/activity-indicator";
 import { cn } from "@/lib/utils";
 
-export function LoadingRow({ label }: { label: string }) {
+export function LoadingRow({
+  label,
+  showIndicator = true,
+}: {
+  label: string;
+  showIndicator?: boolean;
+}) {
   return (
-    <div className={cn("my-2 flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-muted-foreground", FROSTED_CARD_SURFACE)}>
-      <DotMatrixLoader
-        pattern="stream"
-        className="size-7 shrink-0 text-primary"
-        label={label}
-      />
-      <span>{label}</span>
+    <div
+      className={cn(
+        "flex items-center gap-2 text-xs text-muted-foreground",
+        showIndicator ? "my-1.5 py-1" : "pl-7 py-0.5",
+      )}
+    >
+      {showIndicator ? <ChatLoadingIndicator /> : null}
+      <span className="[overflow-wrap:anywhere]">{label}</span>
     </div>
   );
 }
@@ -166,6 +173,7 @@ export function ChartFromResult({ result }: { result: unknown }) {
         decimals={snap?.decimals}
         levels={chartLevels.length > 0 ? chartLevels : undefined}
         variant="bare"
+        headerMode="minimal"
         yAxisSide="right"
         maxDisplayBars={56}
         height={240}
@@ -189,8 +197,8 @@ export function ChartFromResult({ result }: { result: unknown }) {
   const paBias = paRaw?.swingBias?.toUpperCase();
 
   return (
-    <div className="flex w-full max-w-(--thread-max-width) flex-col gap-2.5">
-      {snap ? <ForexSnapshot {...snap} /> : null}
+    <ToolReveal className="flex w-full max-w-(--thread-max-width) flex-col gap-2.5">
+      {snap ? <ForexSnapshot {...snap} hideMeta /> : null}
       {paRaw?.swingBias ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 pb-2 text-[11px]">
           <span className="text-micro font-medium text-muted-foreground">Swing</span>
@@ -222,6 +230,6 @@ export function ChartFromResult({ result }: { result: unknown }) {
         />
       ) : null}
       {chartNode}
-    </div>
+    </ToolReveal>
   );
 }

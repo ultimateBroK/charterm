@@ -101,7 +101,7 @@ export const SessionPanel = memo(function SessionPanel({
         {silverBullet?.active.map((k) => (
           <span
             key={k}
-            className="rounded-md border border-info/30 bg-info/10 px-2 py-0.5 text-[11px] text-info"
+            className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] text-primary"
           >
             SB {k}
           </span>
@@ -135,10 +135,10 @@ export const SessionPanel = memo(function SessionPanel({
               <div
                 key={w.id}
                 className={cn(
-                  "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded border px-2 py-1 text-micro",
+                  "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-micro transition-colors hover:bg-muted/30",
                   w.activeNow
-                    ? "border-info/40 bg-info/10"
-                    : "border-border/40",
+                    ? "border-primary/35 bg-primary/10"
+                    : "border-border/50",
                 )}
               >
                 <span className="font-medium">
@@ -202,7 +202,7 @@ function StatTable({
         {rows.map((r) => (
           <div
             key={r.id}
-            className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded border border-border/40 px-2 py-1 text-[11px]"
+            className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded-lg border border-border/50 px-2.5 py-1.5 text-[11px] transition-colors hover:bg-muted/30"
           >
             <span className="font-medium">{r.label}</span>
             <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums text-muted-foreground">

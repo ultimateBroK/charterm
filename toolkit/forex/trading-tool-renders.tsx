@@ -78,7 +78,7 @@ export const RiskExposureRender = createToolRenderer<
         {/* Risk Status Banner */}
         <div
           className={cn(
-            "flex items-center justify-between rounded-xl border p-3 shadow-2xs backdrop-blur-md transition-colors",
+            "flex items-center justify-between rounded-xl border p-3 transition-colors",
             riskLevel === "HEALTHY" && "border-bull/35 bg-bull/10 text-bull",
             riskLevel === "WARNING" && "border-warn/35 bg-warn/10 text-warn",
             riskLevel === "CRITICAL" && "border-bear/35 bg-bear/10 text-bear",
@@ -786,16 +786,16 @@ export const EvaluatePlanRender = createToolRenderer<
         {/* Main Status Banner */}
         <div
           className={cn(
-            "flex items-center justify-between rounded-xl border p-3.5 shadow-2xs backdrop-blur-md transition-colors",
+            "flex items-center justify-between rounded-xl border p-3.5 transition-colors",
             isTpHit && "border-bull/35 bg-bull/10 text-bull",
             isSlHit && "border-bear/35 bg-bear/10 text-bear",
-            isOpen && "border-info/35 bg-info/10 text-info",
+            isOpen && "border-primary/35 bg-primary/10 text-primary",
           )}
         >
           <div className="flex items-center gap-3">
             {isTpHit && <CheckCircle2Icon className="size-6 text-bull shrink-0" />}
             {isSlHit && <XCircleIcon className="size-6 text-bear shrink-0" />}
-            {isOpen && <ClockIcon className="size-6 text-info shrink-0" />}
+            {isOpen && <ClockIcon className="size-6 text-primary shrink-0" />}
             <div>
               <div className="text-sm font-bold">
                 {isTpHit

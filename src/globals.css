@@ -9,6 +9,7 @@
 
 /* Explicit Tailwind v4 scan paths — prevents scanning docs/, .impeccable/, lib/, tests */
 @source "../components/**/*.{ts,tsx}";
+@source "../toolkit/**/*.{ts,tsx}";
 @source "../packages/trading-ui/src/**/*.{ts,tsx}";
 @source "../src/**/*.{ts,tsx}";
 @source "../app/**/*.{ts,tsx}";

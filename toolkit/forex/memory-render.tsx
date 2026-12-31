@@ -12,6 +12,7 @@ import {
   FlameIcon,
 } from "lucide-react";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
+import { ToolReveal, ToolStaggerRow } from "./panels/tool-motion";
 
 interface TradeMemoryOutput {
   kind?: string;
@@ -81,7 +82,7 @@ export const TradeMemoryRender = createToolRenderer<
     if (!hasBody) return null;
 
     return (
-      <div className="space-y-3 text-xs text-foreground">
+      <ToolReveal className="space-y-3 text-xs text-foreground">
         {data.kind === "trade_memory_overview" && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-border/50 pb-2.5 sm:grid-cols-4">
             <div>
@@ -106,8 +107,8 @@ export const TradeMemoryRender = createToolRenderer<
             </div>
             <div>
               <span className="text-micro text-muted-foreground">{isVi ? "Phản tư" : "Learning"}</span>
-              <div className="mt-1 flex items-center gap-1 text-micro font-medium text-info">
-                <BrainIcon className="size-3.5" /> Auto-Reflection
+              <div className="mt-1 flex items-center gap-1 text-micro font-medium text-foreground/85">
+                <BrainIcon className="size-3.5 text-primary" /> Auto-Reflection
               </div>
             </div>
           </div>
@@ -125,12 +126,16 @@ export const TradeMemoryRender = createToolRenderer<
               <HistoryIcon className="size-3 text-warn" />
               <span>{isVi ? "Bài học gần nhất" : "Recent lessons"}</span>
             </div>
-            <div className="divide-y divide-border/40 border-y border-border/50">
-              {data.memories.slice(0, 4).map((m) => {
+            <div className="divide-y divide-border/40 overflow-hidden rounded-xl border border-border/60 bg-background/40 dark:bg-black/30">
+              {data.memories.slice(0, 4).map((m, i) => {
                 const isWin = m.status === "TP_HIT";
                 const isLoss = m.status === "SL_HIT";
                 return (
-                  <div key={m.id} className="space-y-1 py-2">
+                  <ToolStaggerRow
+                    key={m.id}
+                    index={i}
+                    className="space-y-1 px-3 py-2 transition-colors hover:bg-muted/30"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isWin ? (
@@ -166,7 +171,7 @@ export const TradeMemoryRender = createToolRenderer<
                         {m.setupReason}
                       </p>
                     ) : null}
-                  </div>
+                  </ToolStaggerRow>
                 );
               })}
             </div>
@@ -227,7 +232,7 @@ export const TradeMemoryRender = createToolRenderer<
             )}
           </div>
         )}
-      </div>
+      </ToolReveal>
     );
   },
 });

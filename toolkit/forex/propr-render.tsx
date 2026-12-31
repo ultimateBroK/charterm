@@ -5,6 +5,7 @@ import { ShieldAlertIcon, ShieldCheckIcon, AlertTriangleIcon, WalletIcon } from 
 import { Badge } from "@/components/panelui/badge";
 import { FROSTED_PANEL_CARD, FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
+import { ToolAnimatedBar } from "./panels/tool-motion";
 import { cn } from "@/lib/utils";
 
 interface ProprAccountOutput {
@@ -194,7 +195,7 @@ export const ProprAccountRender = createToolRenderer<
             <div className="text-micro text-muted-foreground">
               {risk.profitTargetEquity != null ? "Profit Target" : "Available"}
             </div>
-            <div className="text-sm font-semibold tabular-nums text-info">
+            <div className="text-sm font-semibold tabular-nums text-foreground">
               {risk.profitTargetEquity != null
                 ? `${risk.profitTargetPct.toFixed(2)}% / ${sel.profitTargetPercent}%`
                 : `$${risk.availableBalance.toFixed(2)}`}
@@ -203,7 +204,7 @@ export const ProprAccountRender = createToolRenderer<
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_SUBCARD)}>
+          <div className={cn("rounded-xl p-3 space-y-2", FROSTED_PANEL_SUBCARD)}>
             <div className="flex justify-between text-[11px]">
               <span className="text-muted-foreground">
                 Daily Loss ({risk.dailyLossUsedPct.toFixed(2)}% / {sel.maxDailyLossPercent}%)
@@ -212,18 +213,13 @@ export const ProprAccountRender = createToolRenderer<
                 Floor ${risk.dailyLimit.toFixed(2)}
               </span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-              <div
-                className={cn(
-                  "h-full transition-all",
-                  dailyPct >= 80 ? "bg-bear" : dailyPct >= 50 ? "bg-warn" : "bg-bull",
-                )}
-                style={{ width: `${dailyPct}%` }}
-              />
-            </div>
+            <ToolAnimatedBar
+              pct={dailyPct}
+              className={dailyPct >= 80 ? "bg-bear" : dailyPct >= 50 ? "bg-warn" : "bg-bull"}
+            />
           </div>
 
-          <div className={cn("rounded-lg p-2.5 space-y-1.5", FROSTED_PANEL_SUBCARD)}>
+          <div className={cn("rounded-xl p-3 space-y-2", FROSTED_PANEL_SUBCARD)}>
             <div className="flex justify-between text-[11px]">
               <span className="text-muted-foreground">
                 Max DD ({risk.drawdownUsedPct.toFixed(2)}% / {sel.maxDrawdownPercent}%)
@@ -232,15 +228,11 @@ export const ProprAccountRender = createToolRenderer<
                 Floor ${risk.ddLimit.toFixed(2)}
               </span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-              <div
-                className={cn(
-                  "h-full transition-all",
-                  ddPct >= 80 ? "bg-bear" : ddPct >= 50 ? "bg-warn" : "bg-bull",
-                )}
-                style={{ width: `${ddPct}%` }}
-              />
-            </div>
+            <ToolAnimatedBar
+              pct={ddPct}
+              delay={0.12}
+              className={ddPct >= 80 ? "bg-bear" : ddPct >= 50 ? "bg-warn" : "bg-bull"}
+            />
           </div>
         </div>
 

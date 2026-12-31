@@ -90,15 +90,22 @@ export function fullAnalysisBody(data: FullAnalysis, isVi: boolean) {
         </p>
       )}
       {sections.length <= 1 ? first?.body : (
-        <Tabs key={sections.map(s => s.id).join("-")} defaultValue={first.id} variant="underline" className="gap-3">
-          <Tabs.List aria-label={isVi ? "Phân tích ICT" : "ICT analysis"} className="gap-0.5">
-            {sections.map(s => <Tabs.Trigger key={s.id} value={s.id} className="h-8 px-2 text-[11px] @[440px]/tool:h-9 @[440px]/tool:px-2.5 @[440px]/tool:text-xs">{s.label}</Tabs.Trigger>)}
-            <Tabs.Trigger value="all" className="h-8 px-2 text-[11px] @[440px]/tool:h-9 @[440px]/tool:px-2.5 @[440px]/tool:text-xs">{isVi ? "Tất cả" : "All"}</Tabs.Trigger>
+        <Tabs key={sections.map(s => s.id).join("-")} defaultValue={first.id} variant="underline" className="gap-3.5">
+          <Tabs.List aria-label={isVi ? "Phân tích ICT" : "ICT analysis"} className="gap-0.5 rounded-full border border-border/55 bg-muted/35 p-0.5 dark:bg-white/[0.03]">
+            {sections.map(s => <Tabs.Trigger key={s.id} value={s.id} className="h-7 px-2.5 text-[11px] @[440px]/tool:h-8 @[440px]/tool:px-3 @[440px]/tool:text-xs">{s.label}</Tabs.Trigger>)}
+            <Tabs.Trigger value="all" className="h-7 px-2.5 text-[11px] @[440px]/tool:h-8 @[440px]/tool:px-3 @[440px]/tool:text-xs">{isVi ? "Tất cả" : "All"}</Tabs.Trigger>
           </Tabs.List>
           {sections.map(s => <Tabs.Content key={s.id} value={s.id}>{s.body}</Tabs.Content>)}
-          <Tabs.Content value="all" className="divide-y divide-border/60">
-            {sections.map(s => (
-              <section key={s.id} aria-label={s.label} className="py-3 first:pt-0 last:pb-0">
+          <Tabs.Content value="all" className="space-y-3.5 divide-y divide-border/45">
+            {[
+              ...sections.filter((s) => s.id === "session"),
+              ...sections.filter((s) => s.id === "calendar"),
+              ...sections.filter((s) => s.id !== "session" && s.id !== "calendar"),
+            ].map((s) => (
+              <section key={s.id} aria-label={s.label} className="space-y-2 pt-3.5 first:pt-0">
+                <div className="px-0.5 text-micro font-semibold text-muted-foreground">
+                  {s.label}
+                </div>
                 {s.body}
               </section>
             ))}
