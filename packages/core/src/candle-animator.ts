@@ -165,8 +165,10 @@ export class CandleAnimator {
       Math.abs(this.target.low - this.current.low) > this.priceEpsilon;
 
     if (needsCloseLerp || needsHighLerp || needsLowLerp || this.pulse.intensity > 0) {
+      if (!this.isAnimating) {
+        this.lastTimestamp = 0;
+      }
       this.isAnimating = true;
-      this.lastTimestamp = 0;
     }
   }
 
@@ -223,6 +225,10 @@ export class CandleAnimator {
 
     const rawDt = (now - this.lastTimestamp) / 1000;
     this.lastTimestamp = now;
+
+    if (!Number.isFinite(rawDt) || rawDt < 0) {
+      return false;
+    }
 
     if (rawDt >= 0.25) {
       // Long pause or tab switch (>250ms): snap immediately to prevent lagging artifacts
