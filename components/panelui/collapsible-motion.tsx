@@ -70,6 +70,8 @@ export function CollapsibleContent({
   const timerRef = useRef<number | null>(null);
   const prevOpenRef = useRef(open);
   const wasRenderedRef = useRef(open);
+  const expandedRef = useRef(open);
+  expandedRef.current = expanded;
 
   if (open && !rendered) {
     setRendered(true);
@@ -102,8 +104,17 @@ export function CollapsibleContent({
       timerRef.current = null;
     }
 
+    const reduced =
+      typeof window !== "undefined" &&
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
     if (open) {
       setIsHiddenAfterClose(false);
+      if (reduced) {
+        setExpanded(true);
+        setIsTransitioning(false);
+        return;
+      }
       if (!wasOpen) {
         setIsTransitioning(true);
         if (wasAlreadyMounted) {
@@ -145,16 +156,9 @@ export function CollapsibleContent({
       return;
     }
 
+    const wasExpanded = expandedRef.current;
     setExpanded(false);
-    if (!wasOpen) {
-      setIsTransitioning(false);
-      return;
-    }
-
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ) {
+    if (!wasOpen || !wasExpanded || reduced) {
       settleClose();
       return;
     }
@@ -200,7 +204,7 @@ export function CollapsibleContent({
       className={cn(
         "grid transition-[grid-template-rows,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         fast ? "duration-[180ms]" : "duration-[240ms]",
-        isTransitioning && "will-change-[grid-template-rows,opacity]",
+        isTransitioning && "will-change-[opacity]",
         expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         isDormant && "invisible pointer-events-none",
         className,

@@ -717,6 +717,8 @@ export function useTerminalLayout({
       const bottomEl =
         typeof document !== "undefined" ? document.getElementById("bottom") : null;
 
+      let shouldWaitTransition = !reducedMotion && Boolean(bottomEl);
+
       if (!reducedMotion && groupEl && bottomEl && targetBottomPx !== null) {
         const bottomH = bottomEl.getBoundingClientRect().height;
         const deltaPx = Math.round(bottomH - targetBottomPx);
@@ -727,10 +729,12 @@ export function useTerminalLayout({
             durationMs,
             mode: "live-resize",
           });
+          groupEl.setAttribute("data-dock-animating", "true");
+          // Commit transition rule before flex-grow mutates
+          void groupEl.offsetHeight;
+        } else {
+          shouldWaitTransition = false;
         }
-        groupEl.setAttribute("data-dock-animating", "true");
-        // Commit transition rule before flex-grow mutates
-        void groupEl.offsetHeight;
       }
 
       mutateLayout();
@@ -763,7 +767,7 @@ export function useTerminalLayout({
         notifyChartLayoutGlideEnd();
       };
 
-      if (reducedMotion || !bottomEl) {
+      if (!shouldWaitTransition || !bottomEl) {
         finish();
         return;
       }

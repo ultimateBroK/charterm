@@ -294,7 +294,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
       const reducedMotion =
         typeof window !== "undefined" &&
         Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-      if (reducedMotion || (isAsideVisible && deltaPx === 0)) {
+      if (reducedMotion || !isAsideVisible || deltaPx === 0) {
         isWidthGlidingRef.current = false;
         setMiddleRowAnimating(false);
         setHasToggledSidebar(true);
@@ -365,7 +365,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
     const reducedMotion =
       typeof window !== "undefined" &&
       Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-    if (reducedMotion || (isAsideVisible && deltaPx === 0)) {
+    if (reducedMotion || !isAsideVisible || deltaPx === 0) {
       const settledPhase: CockpitPhase = nextCollapsed ? "closed" : "open";
       cockpitPhaseRef.current = settledPhase;
       setMiddleRowAnimating(false);
@@ -560,7 +560,7 @@ const TerminalCockpitAside = memo(function TerminalCockpitAside({
           (cockpitPhase === "opening" || cockpitPhase === "closing") &&
             "will-change-[opacity] pointer-events-none",
           cockpitPhase === "opening" &&
-            "animate-[charterm-cockpit-reveal_220ms_cubic-bezier(0.32,0.72,0,1)_both] motion-reduce:animate-none",
+            "opacity-100 transition-opacity duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           cockpitPhase === "closing" &&
             "opacity-0 transition-opacity duration-[180ms] delay-[60ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           cockpitPhase === "closed" && "invisible pointer-events-none opacity-0",

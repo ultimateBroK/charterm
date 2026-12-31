@@ -2,6 +2,8 @@
 
 import { useDemo } from "@/lib/gate/use-demo";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -40,7 +42,11 @@ export function useDeskContext(): DeskContextValue | null {
   return useContext(DeskContext);
 }
 
-import { TradingSoundMonitor } from "@/components/mt5/trading-sound-monitor";
+const LazyTradingSoundMonitor = lazy(() =>
+  import("@/components/mt5/trading-sound-monitor").then((m) => ({
+    default: m.TradingSoundMonitor,
+  })),
+);
 import { Toast } from "@/components/panelui/toast";
 
 import { DeskShell } from "@/components/shell/desk-shell";
@@ -61,7 +67,12 @@ export function DeskProviders({
 }) {
   const demo = useDemo();
   const isDemoMode = Boolean(demo);
+  const [monitorReady, setMonitorReady] = useState(false);
   const serverPrefsSyncedRef = useRef(false);
+
+  useEffect(() => {
+    setMonitorReady(true);
+  }, []);
   const [settings, setSettings] = useState<LabSettings>(() => ({
     ...DEFAULT_LAB_SETTINGS,
     locale:
@@ -178,7 +189,11 @@ export function DeskProviders({
         limit={3}
         topOffsetClassName="[--toast-top-offset:calc(2.875rem+env(safe-area-inset-top,0px))] md:[--toast-top-offset:calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:[--toast-top-offset:calc(2rem+env(safe-area-inset-top,0px))]"
       >
-        <TradingSoundMonitor settings={settings} mode={demo ? "demo" : "live"} />
+        {monitorReady ? (
+          <Suspense fallback={null}>
+            <LazyTradingSoundMonitor settings={settings} mode={demo ? "demo" : "live"} />
+          </Suspense>
+        ) : null}
         <DeskContext.Provider value={deskContextValue}>
           <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
             {children}

@@ -107,9 +107,9 @@ const toastVariants = tv({
       'data-[position=top-center]:data-starting-style:transform-[translateY(calc(-100%-var(--toast-inset)))_scale(0.96)]',
       'data-starting-style:opacity-0 data-limited:opacity-0',
       // Leaving: holds briefly for semantic exit choreography (or dither dissolve). A swipe goes at once.
-      'data-ending-style:opacity-0 data-ending-style:not-data-swipe-direction:[transition-delay:0s,0.34s,0s]',
+      'data-ending-style:opacity-0 data-ending-style:not-data-swipe-direction:[transition-delay:0s,0.34s]',
       // Materialize holds the card until its text and then the card itself have dithered out.
-      'data-[effect=materialize]:data-ending-style:not-data-swipe-direction:[transition-delay:0s,0.9s,0s]',
+      'data-[effect=materialize]:data-ending-style:not-data-swipe-direction:[transition-delay:0s,0.9s]',
       'data-ending-style:data-[swipe-direction=left]:transform-[translateX(calc(var(--toast-swipe-movement-x)-100%-var(--toast-inset)))]',
       'data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+100%+var(--toast-inset)))]',
       'data-ending-style:data-[swipe-direction=up]:transform-[translateY(calc(var(--toast-swipe-movement-y)-100%-var(--toast-inset)))]',

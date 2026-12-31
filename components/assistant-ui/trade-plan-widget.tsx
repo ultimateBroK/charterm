@@ -106,7 +106,7 @@ function TradePlanLadder({
         {showBuy && buyScenario?.entry !== undefined && buyScenario.sl !== undefined ? (
           <div
             className={cn(
-              "absolute h-2.5 rounded-sm border border-bull/75 bg-bull/25 transition-all duration-200",
+              "absolute h-2.5 rounded-sm border border-bull/75 bg-bull/25 transition-[top,left,width,height,background-color,border-color] duration-200",
               bothBands ? "top-5" : "top-6.5 h-3",
             )}
             style={{
@@ -119,7 +119,7 @@ function TradePlanLadder({
         {showSell && sellScenario?.entry !== undefined && sellScenario.sl !== undefined ? (
           <div
             className={cn(
-              "absolute h-2.5 rounded-sm border border-bear/75 bg-bear/25 transition-all duration-200",
+              "absolute h-2.5 rounded-sm border border-bear/75 bg-bear/25 transition-[top,left,width,height,background-color,border-color] duration-200",
               bothBands ? "top-8" : "top-6.5 h-3",
             )}
             style={{

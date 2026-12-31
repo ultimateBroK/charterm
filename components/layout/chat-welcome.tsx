@@ -125,7 +125,7 @@ export function ChatWelcome() {
                 <span>{prompt}</span>
                 <ArrowUpRightIcon
                   aria-hidden
-                  className="size-3 shrink-0 opacity-45 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:opacity-100"
+                  className="size-3 shrink-0 opacity-45 transition-[opacity,transform] duration-150 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:opacity-100"
                 />
               </span>
             </div>

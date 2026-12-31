@@ -77,7 +77,7 @@ function StatusSegment({
   "aria-current": ariaCurrent,
 }: StatusSegmentProps) {
   const baseClass = cn(
-    "inline-flex items-center gap-1.5 h-7 rounded-md px-2 transition-colors duration-150 shrink-0",
+    "inline-flex items-center gap-1.5 h-7 rounded-md px-1.5 transition-colors duration-150 shrink-0",
     onClick &&
       "cursor-pointer hover:bg-foreground/[0.045] hover:text-foreground focus-visible:outline-none focus-visible:bg-foreground/[0.06] focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
     className,
@@ -114,9 +114,20 @@ function StatusSegment({
 function StatusDivider({ className }: { className?: string }) {
   return (
     <span
-      className={cn("w-px h-3 bg-border-subtle/70 shrink-0", className)}
+      className={cn("w-px h-3 bg-border-strong/80 dark:bg-white/[0.18] shrink-0", className)}
       aria-hidden="true"
     />
+  );
+}
+
+function StatusMiddot({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn("text-muted-foreground/60 select-none shrink-0", className)}
+      aria-hidden="true"
+    >
+      ·
+    </span>
   );
 }
 
@@ -197,8 +208,8 @@ export const StatusBar = memo(function StatusBar({
 
   const riskTitle = risk
     ? isVi
-      ? `Đệm ngày: ${risk.daily.bufferPercent.toFixed(0)}% (còn ${risk.daily.remainingInR.toFixed(1)}R), Đệm tổng DD: ${risk.maxDrawdown.bufferPercent.toFixed(0)}%`
-      : `Daily buffer: ${risk.daily.bufferPercent.toFixed(0)}% (${risk.daily.remainingInR.toFixed(1)}R left), Max DD buffer: ${risk.maxDrawdown.bufferPercent.toFixed(0)}%`
+      ? `Đệm ngày: ${risk.daily.bufferPercent.toFixed(0)}% (còn ${risk.daily.remainingInR.toFixed(1)}R), Đệm sụt giảm tối đa: còn ${risk.maxDrawdown.bufferPercent.toFixed(0)}%, Mức rủi ro: ${displayRiskPerTrade}`
+      : `Daily buffer: ${risk.daily.bufferPercent.toFixed(0)}% (${risk.daily.remainingInR.toFixed(1)}R left), Max DD buffer: ${risk.maxDrawdown.bufferPercent.toFixed(0)}% left, Sizing: ${displayRiskPerTrade}`
     : isVi
       ? "Mở Quản trị Rủi ro & Portfolio"
       : "Open Risk Guard & Portfolio";
@@ -274,8 +285,8 @@ export const StatusBar = memo(function StatusBar({
         : "text-foreground/85";
   const secondaryClocks = (
     [
-      { id: "utc" as const, label: "UTC", value: clocks?.utc.slice(0, 5) ?? "--:--" },
       { id: "ny" as const, label: "NY", value: clocks?.ny.slice(0, 5) ?? "--:--" },
+      { id: "utc" as const, label: "UTC", value: clocks?.utc.slice(0, 5) ?? "--:--" },
       { id: "h7" as const, label: "VN", value: clocks?.h7.slice(0, 5) ?? "--:--" },
     ]
   ).filter((c) => c.id !== primaryTz);
@@ -302,9 +313,9 @@ export const StatusBar = memo(function StatusBar({
         data-slot="status-bar-backdrop"
         className="pointer-events-none absolute inset-0 -z-10 rounded-t-2xl border-t border-x border-border-strong/80 dark:border-white/[0.16] bg-card/88 dark:bg-black/95 backdrop-blur-xl backdrop-saturate-150 shadow-none"
       />
-      {/* Left Zone: Connection & Latency · Risk Guard · Equity / P&L · Max DD · Spread */}
+      {/* Left Zone: Account (Connection · Equity · Today P&L) | Risk Guard (Daily · Max Drawdown) | Spread */}
       <div className="flex items-center w-full min-w-0 overflow-hidden h-full justify-self-start gap-0.5">
-        {/* 1. Connection Status & Ping Segment */}
+        {/* Group 1: Connection, Latency, Equity & Today P&L */}
         <StatusSegment
           onClick={onOpenPortfolio}
           title={connectionTitle}
@@ -324,7 +335,7 @@ export const StatusBar = memo(function StatusBar({
                   ? "Chưa kết nối"
                   : "Disconnected"
             }
-            className="bg-transparent border-transparent px-0 h-auto rounded-none text-micro font-medium gap-1.5 shrink-0"
+            className="bg-transparent dark:bg-transparent border-transparent dark:border-transparent px-0 h-auto rounded-none text-micro font-medium gap-1.5 shrink-0"
           >
             {isConnected ? (
               <span className="inline-flex items-baseline gap-1.5">
@@ -332,7 +343,7 @@ export const StatusBar = memo(function StatusBar({
                   <span
                     className={cn(
                       "hidden xl:inline font-sans font-semibold group-has-[[data-pinned=true]]/status:hidden 2xl:group-has-[[data-pinned=true]]/status:inline",
-                      isDemoProvider ? "text-warn" : "text-foreground/85",
+                      isDemoProvider ? "text-warn" : "text-foreground/88",
                     )}
                   >
                     {providerLabel}
@@ -362,76 +373,9 @@ export const StatusBar = memo(function StatusBar({
           </Badge>
         </StatusSegment>
 
-        <StatusDivider className="hidden sm:block" />
-
-        {/* 2. Risk Guard Segment */}
-        <StatusSegment
-          onClick={onOpenPortfolio}
-          title={account?.server === "gate-demo" ? "Stop-out: Equity ≤ 50% Margin" : riskTitle}
-          data-slot="status-risk-well"
-          className={cn(
-            "hidden sm:inline-flex",
-            isRiskDanger && "bg-bear/[0.08]",
-          )}
-        >
-          {isRiskDanger || isRiskWarn ? (
-            <ShieldAlertIcon
-              className={cn("size-3 shrink-0", isRiskDanger ? "text-bear" : "text-warn")}
-              aria-hidden="true"
-            />
-          ) : (
-            <ShieldCheckIcon className="size-3 text-muted-foreground shrink-0" aria-hidden="true" />
-          )}
-          <span className="font-sans text-muted-foreground/80">{account?.server === "gate-demo" ? "Stop-out" : isVi ? "Rủi ro:" : "Risk:"}</span>
-          <span
-            className={cn(
-              "font-mono tabular-nums font-medium",
-              isRiskDanger ? "text-bear" : isRiskWarn ? "text-warn" : "text-foreground/90",
-            )}
-          >
-            {account?.server === "gate-demo" ? "50%" : displayRiskPerTrade}
-          </span>
-          {risk?.daily ? (
-            <span className="hidden lg:inline-flex items-center gap-1.5">
-              <Micro.Progress
-                data-slot="risk-buffer-meter"
-                value={dailyBufferPct ?? 0}
-                max={100}
-                ticks={5}
-                tone={
-                  risk.daily.status === "safe"
-                    ? "success"
-                    : risk.daily.status === "warning"
-                      ? "warning"
-                      : "destructive"
-                }
-                aria-label={isVi ? "Đệm rủi ro ngày" : "Daily risk buffer"}
-                className="w-7 shrink-0 [&>span>span]:h-1.5"
-              />
-              <Micro.Mono
-                className={cn(
-                  "font-medium",
-                  risk.daily.status === "safe"
-                    ? "text-foreground/90"
-                    : risk.daily.status === "warning"
-                      ? "text-warn"
-                      : "text-bear",
-                )}
-              >
-                {`${risk.daily.remainingInR.toFixed(1)}R`}
-              </Micro.Mono>
-            </span>
-          ) : (
-            <span className="font-mono tabular-nums text-muted-foreground/75 hidden lg:inline">
-              ({account?.server === "gate-demo" ? "1:" + account.leverage : displayMaxDailyRisk})
-            </span>
-          )}
-        </StatusSegment>
-
-        {/* 3. Account Equity & Today P&L */}
         {equityFormatted ? (
           <>
-            <StatusDivider className="hidden xl:block group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:block" />
+            <StatusMiddot className="hidden xl:inline group-has-[[data-pinned=true]]/status:hidden min-[1440px]:group-has-[[data-pinned=true]]/status:inline" />
             <StatusSegment
               onClick={onOpenPortfolio}
               title={
@@ -440,12 +384,12 @@ export const StatusBar = memo(function StatusBar({
                   : connectionTitle
               }
               data-slot="status-equity-well"
-              className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:inline-flex"
+              className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1440px]:group-has-[[data-pinned=true]]/status:inline-flex"
             >
-              <span className="font-sans text-muted-foreground/80">
-                {isVi ? "Vốn" : "Eq"}
+              <span className="font-sans text-muted-foreground/75">
+                {isVi ? "Vốn" : "Equity"}
               </span>
-              <Micro.Mono className="font-medium text-foreground/90">
+              <Micro.Mono className="font-medium text-foreground/92">
                 {equityFormatted}
               </Micro.Mono>
               {todayPnlFormatted ? (
@@ -466,42 +410,162 @@ export const StatusBar = memo(function StatusBar({
           </>
         ) : null}
 
-        {/* 4. Max Drawdown Buffer */}
-        {maxDdBufferPct !== null ? (
+        <StatusDivider className="hidden sm:block mx-0.5" />
+
+        {/* Group 2: Risk Guardrails (Daily Buffer · Max Drawdown Buffer) */}
+        <StatusSegment
+          onClick={onOpenPortfolio}
+          title={account?.server === "gate-demo" ? "Stop-out: Equity ≤ 50% Margin" : riskTitle}
+          data-slot="status-risk-well"
+          className={cn(
+            "hidden sm:inline-flex",
+            isRiskDanger && "bg-bear/[0.08]",
+          )}
+        >
+          {isRiskDanger || isRiskWarn ? (
+            <ShieldAlertIcon
+              className={cn("size-3 shrink-0", isRiskDanger ? "text-bear" : "text-warn")}
+              aria-hidden="true"
+            />
+          ) : (
+            <ShieldCheckIcon className="size-3 text-muted-foreground/80 shrink-0" aria-hidden="true" />
+          )}
+
+          {account?.server === "gate-demo" ? (
+            <>
+              <span className="font-sans text-muted-foreground/75">Stop-out</span>
+              <span className="font-mono tabular-nums font-medium text-foreground/90">50%</span>
+              <span className="font-mono tabular-nums text-muted-foreground/70 hidden lg:inline">
+                {`(1:${account.leverage})`}
+              </span>
+            </>
+          ) : risk?.daily ? (
+            <>
+              <span className="font-sans text-muted-foreground/75">
+                {isVi ? "Ngày" : "Daily"}
+              </span>
+              <Micro.Progress
+                data-slot="risk-buffer-meter"
+                value={dailyBufferPct ?? 0}
+                max={100}
+                ticks={5}
+                tone={
+                  risk.daily.status === "safe"
+                    ? "success"
+                    : risk.daily.status === "warning"
+                      ? "warning"
+                      : "destructive"
+                }
+                aria-label={isVi ? "Đệm rủi ro ngày" : "Daily risk buffer"}
+                className="hidden lg:inline-flex w-7 shrink-0 [&>span>span]:h-1.5"
+              />
+              {isVi ? (
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="font-sans text-muted-foreground/70">còn</span>
+                  <Micro.Mono
+                    className={cn(
+                      "font-medium",
+                      risk.daily.status === "safe"
+                        ? "text-foreground/90"
+                        : risk.daily.status === "warning"
+                          ? "text-warn"
+                          : "text-bear",
+                    )}
+                  >
+                    {`${risk.daily.remainingInR.toFixed(1)}R`}
+                  </Micro.Mono>
+                </span>
+              ) : (
+                <span className="inline-flex items-baseline gap-1">
+                  <Micro.Mono
+                    className={cn(
+                      "font-medium",
+                      risk.daily.status === "safe"
+                        ? "text-foreground/90"
+                        : risk.daily.status === "warning"
+                          ? "text-warn"
+                          : "text-bear",
+                    )}
+                  >
+                    {`${risk.daily.remainingInR.toFixed(1)}R`}
+                  </Micro.Mono>
+                  <span className="font-sans text-muted-foreground/70">left</span>
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="font-sans text-muted-foreground/75">
+                {isVi ? "Rủi ro:" : "Risk:"}
+              </span>
+              <span className="font-mono tabular-nums font-medium text-foreground/90">
+                {displayRiskPerTrade}
+              </span>
+              <span className="font-mono tabular-nums text-muted-foreground/70 hidden lg:inline">
+                {`(${displayMaxDailyRisk})`}
+              </span>
+            </>
+          )}
+        </StatusSegment>
+
+        {maxDdBufferPct !== null && account?.server !== "gate-demo" ? (
           <>
-            <StatusDivider className="hidden xl:block group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:block" />
+            <StatusMiddot className="hidden xl:inline group-has-[[data-pinned=true]]/status:hidden min-[1600px]:group-has-[[data-pinned=true]]/status:inline" />
             <StatusSegment
               onClick={onOpenPortfolio}
-              title={account?.server === "gate-demo" ? "Stop-out: Equity ≤ 50% Margin" : riskTitle}
+              title={riskTitle}
               data-slot="status-dd-well"
-              className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1420px]:group-has-[[data-pinned=true]]/status:inline-flex"
+              className="hidden xl:inline-flex group-has-[[data-pinned=true]]/status:hidden min-[1600px]:group-has-[[data-pinned=true]]/status:inline-flex"
             >
-              <span className="font-sans text-muted-foreground/80">DD</span>
-              <Micro.Mono
-                className={cn(
-                  "font-medium",
-                  maxDdStatus === "danger" || maxDdStatus === "breached"
-                    ? "text-bear"
-                    : maxDdStatus === "warning"
-                      ? "text-warn"
-                      : "text-foreground/85",
-                )}
-              >
-                {`${Math.round(maxDdBufferPct)}%`}
-              </Micro.Mono>
+              <span className="font-sans text-muted-foreground/75">
+                {isVi ? "Sụt giảm" : "Drawdown"}
+              </span>
+              {isVi ? (
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="font-sans text-muted-foreground/70">còn</span>
+                  <Micro.Mono
+                    className={cn(
+                      "font-medium",
+                      maxDdStatus === "danger" || maxDdStatus === "breached"
+                        ? "text-bear"
+                        : maxDdStatus === "warning"
+                          ? "text-warn"
+                          : "text-foreground/88",
+                    )}
+                  >
+                    {`${Math.round(maxDdBufferPct)}%`}
+                  </Micro.Mono>
+                </span>
+              ) : (
+                <span className="inline-flex items-baseline gap-1">
+                  <Micro.Mono
+                    className={cn(
+                      "font-medium",
+                      maxDdStatus === "danger" || maxDdStatus === "breached"
+                        ? "text-bear"
+                        : maxDdStatus === "warning"
+                          ? "text-warn"
+                          : "text-foreground/88",
+                    )}
+                  >
+                    {`${Math.round(maxDdBufferPct)}%`}
+                  </Micro.Mono>
+                  <span className="font-sans text-muted-foreground/70">left</span>
+                </span>
+              )}
             </StatusSegment>
           </>
         ) : null}
 
-        {/* 5. Spread Segment */}
+        {/* Optional Spread Segment */}
         {spreadPip !== undefined ? (
           <>
-            <StatusDivider className="hidden xl:block" />
+            <StatusDivider className="hidden xl:block mx-0.5" />
             <StatusSegment
               data-slot="status-spread-well"
               className="hidden xl:inline-flex"
             >
-              <span className="font-sans text-muted-foreground/80">Spread</span>
+              <span className="font-sans text-muted-foreground/75">Spread</span>
               <Micro.Mono className="font-medium text-foreground/90">
                 {`${spreadPip} pip`}
               </Micro.Mono>
@@ -515,7 +579,7 @@ export const StatusBar = memo(function StatusBar({
         {centerSlot}
       </div>
 
-      {/* Right Zone: Unified Market Time Context (Session & Killzone + UTC/NY/VN Clocks) */}
+      {/* Right Zone: Market Context (Session · Killzone · NY · UTC) | Local Primary Clock */}
       <div className="ml-auto md:ml-0 flex items-center min-w-0 overflow-hidden h-full justify-self-end gap-0.5">
         {sessionName ? (
           <>
@@ -540,8 +604,8 @@ export const StatusBar = memo(function StatusBar({
               />
               <span
                 className={cn(
-                  "font-mono text-micro font-medium",
-                  isMarketClosed ? "text-muted-foreground" : "text-foreground/85",
+                  "font-sans text-micro font-medium",
+                  isMarketClosed ? "text-muted-foreground" : "text-foreground/88",
                 )}
               >
                 {sessionName}
@@ -549,21 +613,21 @@ export const StatusBar = memo(function StatusBar({
               {showKillzone ? (
                 <span
                   data-slot="status-killzone-tag"
-                  className="hidden xl:inline-flex items-center px-1 py-px rounded-sm bg-warn/14 text-warn font-mono text-micro font-semibold leading-none"
+                  className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-sm bg-warn/14 text-warn font-sans text-micro font-medium leading-none"
                 >
-                  KZ
+                  Killzone
                 </span>
               ) : showSilverBullet ? (
-                <span className="hidden xl:inline-flex items-center px-1 py-px rounded-sm bg-info/14 text-info font-mono text-micro font-semibold leading-none">
-                  SB
+                <span className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-sm bg-info/14 text-info font-sans text-micro font-medium leading-none">
+                  Silver Bullet
                 </span>
               ) : isMarketClosed && reopenCountdown ? (
-                <Micro.Mono className="hidden xl:inline text-micro text-muted-foreground/80">
+                <Micro.Mono className="hidden xl:inline text-micro text-muted-foreground/75">
                   {reopenCountdown}
                 </Micro.Mono>
               ) : null}
             </StatusSegment>
-            <StatusDivider className="hidden lg:block" />
+            <StatusDivider className="hidden lg:block mx-0.5" />
           </>
         ) : null}
 
@@ -576,17 +640,23 @@ export const StatusBar = memo(function StatusBar({
           title={clockTitle}
           className="hidden sm:inline-flex pr-2.5 gap-2"
         >
-          <span className="hidden xl:inline-flex items-center gap-2 text-muted-foreground/75 group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:inline-flex">
-            {secondaryClocks.map((c) => (
-              <span key={c.id} className="inline-flex items-baseline gap-1">
-                <span className="font-sans text-micro font-medium">{c.label}</span>
-                <span className="font-mono tabular-nums text-micro">{c.value}</span>
+          <span className="hidden xl:inline-flex items-center gap-1.5 text-muted-foreground/75 group-has-[[data-pinned=true]]/status:hidden min-[1440px]:group-has-[[data-pinned=true]]/status:inline-flex">
+            {secondaryClocks.map((c, idx) => (
+              <span key={c.id} className="inline-flex items-center gap-1.5">
+                {idx > 0 ? <StatusMiddot /> : null}
+                <span className="inline-flex items-baseline gap-1">
+                  <span className="font-sans text-micro font-medium">{c.label}</span>
+                  <span className="font-mono tabular-nums text-micro">{c.value}</span>
+                </span>
               </span>
             ))}
           </span>
-          <span className="hidden xl:block w-px h-3 bg-border-subtle/70 shrink-0 group-has-[[data-pinned=true]]/status:hidden min-[1360px]:group-has-[[data-pinned=true]]/status:block" aria-hidden="true" />
+          <span
+            className="hidden xl:block w-px h-3 bg-border-strong/80 dark:bg-white/[0.18] shrink-0 group-has-[[data-pinned=true]]/status:hidden min-[1440px]:group-has-[[data-pinned=true]]/status:block"
+            aria-hidden="true"
+          />
           <span className="inline-flex items-center gap-1">
-            <ClockIcon className="size-3 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+            <ClockIcon className="size-3 text-muted-foreground/65 shrink-0" aria-hidden="true" />
             <span
               className={cn(
                 "font-sans text-micro font-medium",
@@ -599,7 +669,7 @@ export const StatusBar = memo(function StatusBar({
               time={primaryClockValue}
               fallback="--:--:--"
               duration={260}
-              className="font-mono text-micro font-medium text-foreground/90"
+              className="font-mono text-micro font-medium text-foreground/92"
             />
           </span>
         </StatusSegment>

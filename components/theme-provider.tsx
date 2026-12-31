@@ -191,6 +191,7 @@ function transitionTheme(
     typeof document === "undefined" ||
     typeof window === "undefined" ||
     !document.body ||
+    document.visibilityState === "hidden" ||
     options?.immediate ||
     prevResolved === nextResolved ||
     prefersReducedMotion()
@@ -246,10 +247,22 @@ function transitionTheme(
   }
 
   let cancelled = false;
+  let committed = false;
   let rafId: number | null = null;
+  let safetyTimerId: number | null = null;
   let revealAnim: Animation | null = null;
 
+  const commitOnce = () => {
+    if (committed) return;
+    committed = true;
+    commit();
+  };
+
   const cleanup = () => {
+    if (safetyTimerId !== null && typeof window.clearTimeout === "function") {
+      window.clearTimeout(safetyTimerId);
+      safetyTimerId = null;
+    }
     if (rafId !== null && typeof window.cancelAnimationFrame === "function") {
       window.cancelAnimationFrame(rafId);
       rafId = null;
@@ -285,11 +298,27 @@ function transitionTheme(
 
   activeWaveCancel = cancelAll;
 
+  // Fallback in case WAAPI completion or rAF is throttled so the veil never gets stuck.
+  if (typeof window.setTimeout === "function") {
+    safetyTimerId = window.setTimeout(() => {
+      safetyTimerId = null;
+      if (cancelled) return;
+      commitOnce();
+      cleanup();
+    }, 650);
+  }
+
+  expandAnim.oncancel = () => {
+    if (cancelled) return;
+    commitOnce();
+    cleanup();
+  };
+
   expandAnim.onfinish = () => {
     if (cancelled) return;
 
     // Swap theme cleanly while viewport is veiled by target surface color
-    commit();
+    commitOnce();
 
     const startReveal = () => {
       if (cancelled) return;

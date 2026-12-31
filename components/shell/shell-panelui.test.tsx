@@ -57,7 +57,10 @@ describe("App Shell PanelUI compliance", () => {
     expect(openHtml).toContain('data-slot="risk-buffer-meter"');
     expect(openHtml).toContain(`${risk.daily.remainingInR.toFixed(1)}R`);
     expect(openHtml).toContain('data-slot="status-killzone-tag"');
-    expect(openHtml).toContain("KZ");
+    expect(openHtml).toContain("Killzone");
+    expect(openHtml).toContain("Drawdown");
+    expect(openHtml).toContain("100%");
+    expect(openHtml).toContain("left");
 
     const closedHtml = renderToString(
       <I18nProvider locale="vi">
