@@ -7,7 +7,6 @@ import {
   BarChart3Icon,
   BookOpenIcon,
   CalculatorIcon,
-  CheckCircle2Icon,
   ClockIcon,
   CoinsIcon,
   GitBranchIcon,
@@ -21,11 +20,13 @@ import {
 import {
   ArticleCallout,
   ArticleCard,
+  ArticleComparisonSplit,
   ArticleDivider,
   ArticleEpigraph,
   ArticleImage,
   ArticleKeyFacts,
   ArticleList,
+  ArticleMetricBars,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
@@ -37,7 +38,6 @@ import {
 } from "../blog-article-shell";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { Progress } from "@/components/panelui/progress";
 import { Table } from "@/components/panelui/table";
 import { cn } from "@/lib/utils";
 
@@ -810,61 +810,31 @@ export function ProprHyperliquidPropFirmArticle() {
         </ArticleParagraph>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ArticleCard className="space-y-4">
-            <div className="space-y-1">
-              <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                Pass Rate theo gói, 15/12/2026
-              </div>
-              <h4 className="font-serif text-lg font-semibold text-foreground">
-                Tỷ lệ vượt qua thử thách (%)
-              </h4>
-            </div>
-            <div className="space-y-3.5 pt-1">
-              {PASS_RATE_BARS.map((item) => (
-                <Progress
-                  key={item.label}
-                  value={(item.rate / 16) * 100}
-                  color={item.rate >= 14 ? "success" : item.rate >= 10 ? "info" : "warning"}
-                  size="md"
-                  label={
-                    <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-medium text-foreground text-xs sm:text-sm">{item.label}</span>
-                      <span className="text-[11px] font-mono text-muted-foreground">({item.passed})</span>
-                    </span>
-                  }
-                  valueLabel={`${item.rate.toFixed(2).replace(".", ",")} %`}
-                />
-              ))}
-            </div>
-          </ArticleCard>
+          <ArticleMetricBars
+            title="Tỷ lệ vượt qua thử thách (%)"
+            subtitle="Pass Rate theo gói, 15/12/2026"
+            items={PASS_RATE_BARS.map((item) => ({
+              label: item.label,
+              note: `(${item.passed})`,
+              value: item.rate,
+              max: 16,
+              displayValue: `${item.rate.toFixed(2).replace(".", ",")} %`,
+              color: item.label.startsWith("All Paid") ? "primary" : "muted",
+            }))}
+          />
 
-          <ArticleCard className="space-y-4">
-            <div className="space-y-1">
-              <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                Lifespan, Trung vị 1,32 ngày, TB 8,82 ngày
-              </div>
-              <h4 className="font-serif text-lg font-semibold text-foreground">
-                Tuổi thọ tài khoản trước khi kết thúc
-              </h4>
-            </div>
-            <div className="space-y-3.5 pt-1">
-              {LIFESPAN_BUCKETS.map((item) => (
-                <Progress
-                  key={item.bucket}
-                  value={item.pct}
-                  color={item.pct >= 50 ? "destructive" : "primary"}
-                  size="md"
-                  label={
-                    <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-mono font-semibold text-foreground text-xs sm:text-sm">{item.bucket}</span>
-                      <span className="text-[11px] text-muted-foreground">{item.count}</span>
-                    </span>
-                  }
-                  valueLabel={`${item.pct} %`}
-                />
-              ))}
-            </div>
-          </ArticleCard>
+          <ArticleMetricBars
+            title="Tuổi thọ tài khoản trước khi kết thúc"
+            subtitle="Lifespan: trung vị 1,32 ngày, trung bình 8,82 ngày"
+            items={LIFESPAN_BUCKETS.map((item) => ({
+              label: item.bucket,
+              note: item.count,
+              value: item.pct,
+              max: 100,
+              displayValue: `${item.pct} %`,
+              color: item.pct >= 50 ? "destructive" : "muted",
+            }))}
+          />
         </div>
 
         <ArticleImage
@@ -944,35 +914,18 @@ export function ProprHyperliquidPropFirmArticle() {
           </Table>
         </ArticleCard>
 
-        <ArticleCard className="space-y-4">
-          <div className="space-y-1">
-            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-              Tổng khối lượng $39,98 tỷ USD (775.460 lệnh)
-            </div>
-            <h4 className="font-serif text-lg font-semibold text-foreground">
-              Top 8 tài sản chiếm hơn 83 % thanh khoản
-            </h4>
-          </div>
-          <div className="space-y-3 pt-1">
-            {TOP_TRADED_ASSETS.map((item) => (
-              <Progress
-                key={item.asset}
-                value={(item.pct / 40) * 100}
-                color={item.pct >= 15 ? "primary" : item.pct >= 8 ? "info" : "success"}
-                size="md"
-                label={
-                  <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-mono font-semibold text-foreground">{item.asset}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {item.volume}, {item.trades}
-                    </span>
-                  </span>
-                }
-                valueLabel={`${item.pct.toFixed(2).replace(".", ",")} %`}
-              />
-            ))}
-          </div>
-        </ArticleCard>
+        <ArticleMetricBars
+          title="Top 8 tài sản chiếm hơn 83 % thanh khoản"
+          subtitle="Tổng khối lượng $39,98 tỷ USD (775.460 lệnh)"
+          items={TOP_TRADED_ASSETS.map((item, idx) => ({
+            label: item.asset,
+            note: `${item.volume}, ${item.trades}`,
+            value: item.pct,
+            max: 40,
+            displayValue: `${item.pct.toFixed(2).replace(".", ",")} %`,
+            color: idx === 0 ? "primary" : "muted",
+          }))}
+        />
 
         <ArticleParagraph>
           <strong>XYZ100 (Nasdaq-100)</strong> đạt $5,83 tỷ (14,59 %), vượt ETH ($5,15 tỷ) để đứng #2; GOLD đứng #4 ($4,00 tỷ) và SP500 đứng #8 ($0,94 tỷ). Bốn gói chuẩn thu phí khớp theo Hyperliquid (không cộng chênh lệch), gói Max thu 0,001 %/fill (chỉ số, vàng, dầu), BTC 100x thu 0,03 %/fill và đều không có phí ẩn. Hệ thống API (REST/WS, SDK và quỹ $1M Builders Grant) hiện phục vụ hơn 2.000 người dùng cùng 300+ bot/agent.
@@ -992,35 +945,20 @@ export function ProprHyperliquidPropFirmArticle() {
           copied={copiedQuote}
         />
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <ArticleCard variant="emerald" className="space-y-3">
-            <div className="flex items-center gap-2">
-              <CheckCircle2Icon className="size-4 text-bull shrink-0" />
-              <h4 className="font-serif text-base sm:text-lg font-semibold text-foreground">
-                Không bị hạn chế (Mục 14)
-              </h4>
-            </div>
-            <ArticleList spacing="tight" className="text-xs sm:text-[13px]">
-              {ALLOWED_FREEDOMS.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ArticleList>
-          </ArticleCard>
-
-          <ArticleCard variant="red" className="space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldAlertIcon className="size-4 text-bear shrink-0" />
-              <h4 className="font-serif text-base sm:text-lg font-semibold text-foreground">
-                12 hành vi Anti-Farming bị cấm (Mục 15)
-              </h4>
-            </div>
-            <ArticleList ordered spacing="tight" className="text-xs sm:text-[13px]">
-              {PROHIBITED_CONDUCT.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ArticleList>
-          </ArticleCard>
-        </div>
+        <ArticleComparisonSplit
+          left={{
+            label: "Mục 14",
+            title: "Không bị hạn chế",
+            tone: "positive",
+            items: ALLOWED_FREEDOMS,
+          }}
+          right={{
+            label: "Mục 15",
+            title: "12 hành vi Anti-Farming bị cấm",
+            tone: "negative",
+            items: PROHIBITED_CONDUCT,
+          }}
+        />
 
         <ArticleCallout
           variant="danger"

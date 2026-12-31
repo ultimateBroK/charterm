@@ -21,12 +21,14 @@ import {
   ArticleCard,
   ArticleEpigraph,
   ArticleImage,
+  ArticleKeyFacts,
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
   ArticleSubheading,
   BlogArticleShell,
+  type ArticleKeyFactItem,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { Badge } from "@/components/panelui/badge";
@@ -99,10 +101,11 @@ const SECTIONS: BlogSectionItem[] = [
   },
 ];
 
-const KPI_CARDS = [
+const KPI_CARDS: readonly ArticleKeyFactItem[] = [
   {
     value: "463 / 472",
     label: "Phiếu thuận thông qua BLHS tại Quốc hội khóa XVI (92,79%)",
+    tone: "accent",
   },
   {
     value: "417",
@@ -111,6 +114,7 @@ const KPI_CARDS = [
   {
     value: "2 + 1 năm",
     label: "Thời hạn tạm hoãn truy cứu, gia hạn một lần tối đa 12 tháng",
+    tone: "warning",
   },
   {
     value: "45 %",
@@ -119,6 +123,7 @@ const KPI_CARDS = [
   {
     value: "0",
     label: "Điều luật loại trừ trách nhiệm tương đương cho công dân thường",
+    tone: "danger",
   },
 ];
 
@@ -439,16 +444,7 @@ export function BaTangMienTruBlhs2026Article() {
             Trong một nhà nước cộng sản vận hành theo cơ chế tập trung dân chủ, Đảng nắm quyền lãnh đạo xuyên suốt bộ máy (Điều 4 Hiến pháp), còn bộ máy hành chính và lực lượng vũ trang là hai cánh tay thực thi. Khi chiến dịch “đốt lò” siết quá chặt vào cánh tay hành chính, nó đẩy chính quyền vào một thế kẹt sống còn: bộ máy càng sợ sai thì tăng trưởng kinh tế càng hụt hơi, mà tăng trưởng chậm lại chính là thứ đe dọa tính chính danh thực dụng của chế độ. Gói chính sách 2026 ra đời để tháo van ở đúng ba chỗ. Nó tha trách nhiệm pháp lý cho người thi hành công vụ, hoãn tố tụng cho người ký duyệt dự án, và tăng tiền trực tiếp cho người cầm súng giữ ổn định.
           </ArticleParagraph>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {KPI_CARDS.map((item) => (
-              <Card key={item.value} className="p-4 flex flex-col justify-between gap-2">
-                <div className="font-mono text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                  {item.value}
-                </div>
-                <div className="text-xs leading-snug text-muted-foreground">{item.label}</div>
-              </Card>
-            ))}
-          </div>
+          <ArticleKeyFacts items={KPI_CARDS} />
 
           <ArticleCard className="p-0 overflow-hidden">
             <Table density="comfortable" striped framed>
@@ -566,7 +562,7 @@ export function BaTangMienTruBlhs2026Article() {
           </ArticleParagraph>
 
           <ArticleCard variant="red" className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.14em] text-bear">
+            <div className="flex items-center gap-2 text-caption font-sans font-medium text-bear">
               <AlertTriangleIcon className="size-4" />
               <span>Ba lỗ hổng cấu trúc, không phải lời phàn nàn cảm tính</span>
             </div>

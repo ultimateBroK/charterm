@@ -15,13 +15,14 @@ import {
   ArticleCodeBlock,
   ArticleDivider,
   ArticleEpigraph,
+  ArticleKeyFacts,
   ArticleList,
   ArticleParagraph,
-  ArticlePillarCard,
   ArticleQuote,
   ArticleSection,
   ArticleSubheading,
   BlogArticleShell,
+  type ArticleKeyFactItem,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { MermaidDiagram } from "../diagrams/mermaid-diagram";
@@ -319,6 +320,13 @@ const CRATE_SUMMARY_ROWS = [
   },
 ];
 
+const KEY_FACTS: readonly ArticleKeyFactItem[] = [
+  { value: "1.580×", label: "SMC Scan 500 nến: 357,1 ms → 0,226 ms", tone: "accent" },
+  { value: "570×", label: "GET / (p50): 99,164 ms → 0,174 ms", tone: "accent" },
+  { value: "66,4×", label: "Bias Audit 500 lệnh: 58,334 ms → 0,879 ms" },
+  { value: "14,9×", label: "RAM VmRSS: 172,8 MB → 11,6 MB (release 24 MB)" },
+];
+
 const VERIFY_SNIPPET = `# 1. Chạy bộ test cho cả 7 crate Rust (locked)
 cargo test --workspace --locked
 
@@ -349,20 +357,7 @@ export function ChartermRustMigrationBenchmark2026Article() {
         author="Charterm Engineering"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-6">
-        <ArticlePillarCard pillarNumber={1} kicker="SMC Scan 500 nến" title="1.580× nhanh hơn" badgeColor="emerald">
-          Lúc cutover, Python Pixi mất <strong>357,1 ms</strong> vì phải nạp interpreter và pandas. Đường <code>charterm_core</code> FFI chạy xong trong <strong>0,226 ms</strong>.
-        </ArticlePillarCard>
-        <ArticlePillarCard pillarNumber={2} kicker="Phát HTML (GET /)" title="570× nhanh hơn" badgeColor="emerald">
-          Bun SSR render mất <strong>99,164 ms</strong> (p50). <code>charterm_server</code> phát SPA tĩnh kèm gzip LRU trong <strong>0,174 ms</strong>.
-        </ArticlePillarCard>
-        <ArticlePillarCard pillarNumber={3} kicker="Bias Audit 500 lệnh" title="66,4× nhanh hơn" badgeColor="blue">
-          Bỏ vòng lặp <code>O(N²)</code> và parse ngày giờ liên tục trong JS giúp thời gian giảm từ <strong>58,334 ms xuống 0,879 ms</strong>.
-        </ArticlePillarCard>
-        <ArticlePillarCard pillarNumber={4} kicker="RAM Server & Binary" title="14,9× nhẹ RAM" badgeColor="indigo">
-          RAM thường trú lúc cutover giảm từ <strong>172,8 MB xuống 11,6 MB</strong>. Bản release hiện tại gồm 6 file thực thi/shared-lib nặng tổng <strong>24 MB</strong>.
-        </ArticlePillarCard>
-      </div>
+      <ArticleKeyFacts items={KEY_FACTS} />
 
       <ArticleSection
         id="toan-canh-cuoc-di-cu-sang-rust"
@@ -377,13 +372,13 @@ export function ChartermRustMigrationBenchmark2026Article() {
 
           <ArticleList ordered>
             <li>
-              <strong>Khởi tạo subprocess Python và Pixi quá chậm:</strong> mỗi lần gọi <code>pixi run python ...</code> để quét 500 nến SMC hay lấy tin vĩ mô đã mất <strong>357 ms đến 835 ms</strong> chỉ để dựng môi trường, chưa nói nạp PyTorch tốn tới <strong>5.615 ms</strong>.
+              Khởi tạo subprocess Python và Pixi quá chậm: mỗi lần gọi <code>pixi run python ...</code> để quét 500 nến SMC hay lấy tin vĩ mô đã mất 357 ms đến 835 ms chỉ để dựng môi trường, chưa nói nạp PyTorch tốn tới 5.615 ms.
             </li>
             <li>
-              <strong>Parse ngày giờ và thuật toán <code>O(N²)</code> trong JS/TS:</strong> kiểm tra 6 thiên kiến hành vi (Revenge, FOMO, Disposition…) trên 500 lệnh MT5 hay backtest cuộn 1.000 nến phải gọi <code>new Date(...)</code> và <code>Intl.DateTimeFormat</code> hàng chục nghìn lần, kéo độ trễ lên <strong>48 đến 87 ms</strong> mỗi lượt.
+              Parse ngày giờ và thuật toán <code>O(N²)</code> trong JS/TS: kiểm tra 6 thiên kiến hành vi (Revenge, FOMO, Disposition…) trên 500 lệnh MT5 hay backtest cuộn 1.000 nến phải gọi <code>new Date(...)</code> và <code>Intl.DateTimeFormat</code> hàng chục nghìn lần, kéo độ trễ lên 48 đến 87 ms mỗi lượt.
             </li>
             <li>
-              <strong>Bản đóng gói production nặng và tốn RAM:</strong> container cũ phải gánh <code>node_modules</code> (<strong>723 MB</strong>) cùng <code>.pixi</code> (<strong>2,7 GB</strong>), và riêng tiến trình Bun SSR ngốn <strong>172,8 MB</strong> RAM chỉ để phục vụ HTML và API.
+              Bản đóng gói production nặng và tốn RAM: container cũ phải gánh <code>node_modules</code> (723 MB) cùng <code>.pixi</code> (2,7 GB), và riêng tiến trình Bun SSR ngốn 172,8 MB RAM chỉ để phục vụ HTML và API.
             </li>
           </ArticleList>
 
@@ -490,7 +485,7 @@ export function ChartermRustMigrationBenchmark2026Article() {
           <RustMigrationComputeSpeedupChart />
 
           <ArticleCallout title="Mọi tác vụ terminal chính đều rơi xuống dưới 1 ms">
-            Quét cấu trúc SMC (<strong>0,226 ms</strong>), dò Support/Resistance AIO (<strong>0,032 ms</strong>), tính ma trận tương quan 4 cặp (<strong>0,229 ms</strong>) và audit 6 thiên kiến hành vi trên 500 lệnh (<strong>0,879 ms</strong>) đều xong trong dưới 1 millisecond. Phép thử <code>Julia-1 0.5B</code> lúc cutover cũng giảm từ <strong>5,62 giây</strong> (Python + PyTorch) xuống <strong>0,98 giây</strong> (Rust BLAS); bản hiện tại đã chuyển sang <code>Julia-2-Flash</code> với pool rayon song song.
+            Quét cấu trúc SMC (0,226 ms), dò Support/Resistance AIO (0,032 ms), tính ma trận tương quan 4 cặp (0,229 ms) và audit 6 thiên kiến hành vi trên 500 lệnh (0,879 ms) đều xong trong dưới 1 millisecond. Phép thử <code>Julia-1 0.5B</code> lúc cutover cũng giảm từ 5,62 giây (Python + PyTorch) xuống 0,98 giây (Rust BLAS); bản hiện tại đã chuyển sang <code>Julia-2-Flash</code> với pool rayon song song.
           </ArticleCallout>
         </ArticleCard>
       </ArticleSection>
