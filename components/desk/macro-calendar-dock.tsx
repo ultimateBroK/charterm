@@ -18,12 +18,10 @@ import type { useMacroCalendar } from "@/components/desk/use-macro-calendar";
 import { formatUiDate } from "@/lib/time/display";
 import { DurationFlow } from "@/components/desk/rolling-time";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
-  FROSTED_PANEL_CHROME,
   FROSTED_PANEL_CHIP,
 } from "@/components/panelui/frosted-surface";
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
@@ -87,10 +85,10 @@ export function MacroCatalystSidebarSection({
   return (
     <div className={cn("flex min-w-0 w-full flex-col gap-3", className)}>
       {/* Next event Spotlight */}
-      <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
-        <Frame.Header className={cn("px-4 py-2.5 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
+      <Frame data-macro-surface="true" className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+        <Frame.Header className="px-5 pt-4 pb-1 bg-transparent!">
           <div className="flex items-center justify-between gap-3">
-            <Frame.Title className="text-xs font-medium text-muted-foreground">
+            <Frame.Title className="text-micro font-medium text-muted-foreground">
               {briefing.isSpotlightPast
                 ? isVi
                   ? "Tin công bố gần nhất"
@@ -106,8 +104,12 @@ export function MacroCatalystSidebarSection({
             {briefing.spotlight ? (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 text-xs font-mono font-semibold shrink-0",
-                  briefing.spotlight.impact === "high" ? "text-bear" : "text-muted-foreground",
+                  "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-micro font-mono font-semibold shrink-0",
+                  briefing.spotlight.impact === "high"
+                    ? "bg-bear/14 text-bear"
+                    : briefing.spotlight.impact === "medium"
+                      ? "bg-warn/14 text-warn"
+                      : "bg-foreground/[0.06] text-muted-foreground",
                 )}
               >
                 <span
@@ -121,7 +123,7 @@ export function MacroCatalystSidebarSection({
                         : "bg-info",
                   )}
                 />
-                {briefing.spotlight.currency}: {briefing.spotlight.impact === "high"
+                {briefing.spotlight.currency} · {briefing.spotlight.impact === "high"
                   ? t.calendar.impactHigh
                   : briefing.spotlight.impact === "medium"
                     ? t.calendar.impactMed
@@ -131,16 +133,16 @@ export function MacroCatalystSidebarSection({
           </div>
         </Frame.Header>
 
-        <Frame.Panel className="divide-y-0 p-0 rounded-none! border-t-0! bg-transparent! dark:bg-transparent!">
+        <Frame.Panel className="divide-y-0 p-0 border-0! ring-0! shadow-none! rounded-none! bg-transparent! dark:bg-transparent!">
           {briefing.spotlight ? (
-            <>
-              <div className="px-4 py-4 space-y-2">
+            <div className="px-5 pt-2 pb-5 space-y-4">
+              <div className="space-y-2">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-semibold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]">
+                  <h3 className="text-[19px] font-semibold leading-snug tracking-tight text-foreground [overflow-wrap:anywhere]">
                     {briefing.spotlight.title}
                   </h3>
                   {spotlightSession?.killzone ? (
-                    <span className="shrink-0 pt-0.5 font-mono text-micro font-medium text-muted-foreground">
+                    <span className="shrink-0 pt-1 font-mono text-micro font-medium text-muted-foreground/85">
                       {spotlightSession.killzone}
                     </span>
                   ) : null}
@@ -157,13 +159,13 @@ export function MacroCatalystSidebarSection({
                           {LABEL_UTC7}
                         </span>
                       </span>
-                      <span className="text-micro text-muted-foreground">
+                      <span className="text-micro text-muted-foreground/75">
                         {spotlightTime.utc7Date}
                       </span>
                     </div>
                   ) : null}
                   {spotlightMinsLeft != null && spotlightMinsLeft > 0 ? (
-                    <span className="text-micro text-primary font-medium shrink-0">
+                    <span className="text-micro text-primary font-semibold shrink-0">
                       <DurationFlow
                         totalMinutes={spotlightMinsLeft}
                         locale={isVi ? "vi" : "en"}
@@ -174,7 +176,7 @@ export function MacroCatalystSidebarSection({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 border-t border-border/50 dark:border-white/[0.08] px-4 py-3.5 font-mono tabular-nums">
+              <div className="grid grid-cols-3 gap-2 rounded-xl bg-foreground/[0.04] dark:bg-white/[0.04] px-3.5 py-3 font-mono tabular-nums">
                 <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
                   <span className="block text-micro font-sans font-medium text-muted-foreground">
                     {t.calendar.previous}
@@ -201,7 +203,7 @@ export function MacroCatalystSidebarSection({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-border/50 dark:border-white/[0.08] px-4 py-3">
+              <div className="flex items-center justify-between gap-3 pt-0.5">
                 {briefing.nextHigh ? (
                   <span className="min-w-0 text-xs font-medium leading-snug text-destructive [overflow-wrap:anywhere]">
                     {t.calendar.impactHigh}: {briefing.nextHigh.currency} {briefing.nextHigh.title}
@@ -212,9 +214,9 @@ export function MacroCatalystSidebarSection({
                   </span>
                 )}
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  className="shrink-0 gap-1.5 rounded-lg border-primary/40 px-3 text-xs font-semibold text-primary hover:text-primary"
+                  className="shrink-0 gap-1.5 rounded-full bg-foreground/[0.07] dark:bg-white/[0.10] backdrop-blur-md px-3.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.16] hover:text-foreground"
                   render={
                     <Link
                       to="/chat"
@@ -228,9 +230,9 @@ export function MacroCatalystSidebarSection({
                   <span>{isVi ? "Hỏi AI" : "Ask AI"}</span>
                 </Button>
               </div>
-            </>
+            </div>
           ) : (
-            <p className="px-4 py-3.5 text-xs text-muted-foreground">
+            <p className="px-5 py-4 text-xs text-muted-foreground">
               {cal.enriched.length ? t.calendar.noMatchFilter : t.calendar.noEvents}
             </p>
           )}
@@ -238,13 +240,13 @@ export function MacroCatalystSidebarSection({
       </Frame>
 
       {/* Impact Breakdown */}
-      <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
-        <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
+      <Frame data-macro-surface="true" className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+        <Frame.Header className="px-5 pt-4 pb-1 bg-transparent!">
           <div className="flex items-center justify-between gap-2">
-            <Frame.Title className="text-xs font-medium text-muted-foreground">
+            <Frame.Title className="text-micro font-medium text-muted-foreground">
               {isVi ? "Phân bổ tác động" : "Impact breakdown"}
             </Frame.Title>
-            <span className="font-mono text-xs tabular-nums font-medium text-foreground">
+            <span className="font-mono text-xs tabular-nums font-semibold text-foreground">
               {briefing.pastCount}/{briefing.total}{" "}
               <span className="font-sans text-muted-foreground font-normal">
                 {isVi ? "đã qua" : "past"}
@@ -253,11 +255,11 @@ export function MacroCatalystSidebarSection({
           </div>
         </Frame.Header>
 
-        <Frame.Panel className="p-3 space-y-2.5 rounded-none! border-t-0! bg-transparent! dark:bg-transparent!">
-          <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted/40 dark:bg-white/[0.06]">
+        <Frame.Panel className="px-5 pt-2 pb-5 space-y-3.5 divide-y-0 border-0! ring-0! shadow-none! rounded-none! bg-transparent! dark:bg-transparent!">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-foreground/[0.06] gap-0.5">
             {briefing.highCount > 0 ? (
               <div
-                className="bg-bear h-full"
+                className="bg-bear h-full rounded-full"
                 style={{
                   width: `${(briefing.highCount / Math.max(1, briefing.total)) * 100}%`,
                 }}
@@ -265,7 +267,7 @@ export function MacroCatalystSidebarSection({
             ) : null}
             {briefing.medCount > 0 ? (
               <div
-                className="bg-warn h-full"
+                className="bg-warn h-full rounded-full"
                 style={{
                   width: `${(briefing.medCount / Math.max(1, briefing.total)) * 100}%`,
                 }}
@@ -273,7 +275,7 @@ export function MacroCatalystSidebarSection({
             ) : null}
             {briefing.lowCount > 0 ? (
               <div
-                className="bg-info h-full"
+                className="bg-info h-full rounded-full"
                 style={{
                   width: `${(briefing.lowCount / Math.max(1, briefing.total)) * 100}%`,
                 }}
@@ -281,29 +283,32 @@ export function MacroCatalystSidebarSection({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-border/60 text-xs tabular-nums">
+          <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
             {[
-              [t.calendar.impactHigh, briefing.highCount],
-              [t.calendar.impactMed, briefing.medCount],
-              [t.calendar.impactLow, briefing.lowCount],
-            ].map(([label, count]) => (
-              <div key={label} className="flex items-center justify-between px-2 first:pl-0 last:pr-0">
-                <span className="text-muted-foreground">{label}</span>
-                <span className="font-mono font-semibold">{count}</span>
+              { label: t.calendar.impactHigh, count: briefing.highCount, dot: "bg-bear" },
+              { label: t.calendar.impactMed, count: briefing.medCount, dot: "bg-warn" },
+              { label: t.calendar.impactLow, count: briefing.lowCount, dot: "bg-info" },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center justify-between rounded-lg bg-foreground/[0.035] px-2.5 py-1.5">
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground text-micro">
+                  <span aria-hidden className={cn("size-1.5 rounded-full shrink-0", item.dot)} />
+                  {item.label}
+                </span>
+                <span className="font-mono font-semibold text-foreground">{item.count}</span>
               </div>
             ))}
           </div>
 
           {briefing.topCurrencies.length > 0 ? (
-            <div className="grid grid-cols-4 gap-2 border-t border-border/60 pt-2.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {briefing.topCurrencies.map(([ccy, count]) => (
-                <div
+                <span
                   key={ccy}
-                  className="flex items-center justify-between font-mono text-xs tabular-nums"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.045] px-2.5 py-1 font-mono text-micro tabular-nums"
                 >
                   <span className="font-semibold text-foreground">{ccy}</span>
-                  <span className="text-muted-foreground font-semibold">{count}</span>
-                </div>
+                  <span className="text-muted-foreground font-medium">{count}</span>
+                </span>
               ))}
             </div>
           ) : null}
@@ -312,30 +317,32 @@ export function MacroCatalystSidebarSection({
 
       {/* Biggest Surprises */}
       {showSurprises && briefing.topSurprises.length > 0 ? (
-        <Frame className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
-          <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}>
-            <Frame.Title className="text-xs font-medium text-muted-foreground">
+        <Frame data-macro-surface="true" className={cn("rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+          <Frame.Header className="px-5 pt-4 pb-1 bg-transparent!">
+            <Frame.Title className="text-micro font-medium text-muted-foreground">
               {isVi ? "Chênh lệch thực tế" : "Biggest surprises"}
             </Frame.Title>
           </Frame.Header>
-          <Frame.Panel className="rounded-none! border-t-0! bg-transparent! dark:bg-transparent! dark:divide-white/[0.06]">
+          <Frame.Panel className="px-3 pt-1 pb-3 space-y-1 divide-y-0 border-0! ring-0! shadow-none! rounded-none! bg-transparent! dark:bg-transparent!">
             {briefing.topSurprises.map((s, idx) => (
               <Frame.Row
                 key={`${s.currency}-${s.title}-${idx}`}
-                className="justify-between gap-2.5 px-4 py-2.5"
+                className="justify-between gap-2.5 rounded-xl px-2.5 py-2 hover:bg-foreground/[0.035] transition-colors"
               >
                 <div className="min-w-0 flex items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground">{s.currency}</span>
+                  <span className="font-mono text-micro font-semibold text-muted-foreground shrink-0">
+                    {s.currency}
+                  </span>
                   <span className="text-body font-medium text-foreground leading-snug [overflow-wrap:anywhere]">
                     {s.title}
                   </span>
                 </div>
                 <span
                   className={cn(
-                    "shrink-0 rounded border px-1.5 py-0.5 font-mono text-micro font-semibold tabular-nums leading-none",
+                    "shrink-0 rounded-full px-2 py-0.5 font-mono text-micro font-semibold tabular-nums leading-none",
                     s.direction === "beat"
-                      ? "border-bull/35 bg-bull/14 text-bull"
-                      : "border-bear/35 bg-bear/14 text-bear",
+                      ? "bg-bull/14 text-bull"
+                      : "bg-bear/14 text-bear",
                   )}
                 >
                   {s.formattedDelta}
@@ -420,27 +427,39 @@ export function MacroCalendarDock({
   }
 
   const impactControls = (
-    <ButtonGroup aria-label={t.calendar.impactFilter} className="shrink-0 max-w-full">
+    <div
+      role="group"
+      aria-label={t.calendar.impactFilter}
+      className="inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.045] p-0.5 shrink-0 max-w-full"
+    >
       {(
         [
           { id: "high", label: t.calendar.impactHigh, dot: "bg-bear" },
           { id: "medium", label: t.calendar.impactMed, dot: "bg-warn" },
           { id: "low", label: t.calendar.impactLow, dot: "bg-info" },
         ] as const
-      ).map((opt) => (
-        <Button
-          key={opt.id}
-          variant="ghost"
-          size="sm"
-          aria-pressed={impacts.has(opt.id)}
-          onClick={() => toggleImpact(opt.id)}
-          className="gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 text-micro sm:text-xs font-semibold touch-manipulation"
-        >
-          <span className={cn("size-2 rounded-full shrink-0", opt.dot)} />
-          <span>{opt.label}</span>
-        </Button>
-      ))}
-    </ButtonGroup>
+      ).map((opt) => {
+        const active = impacts.has(opt.id);
+        return (
+          <Button
+            key={opt.id}
+            variant="ghost"
+            size="sm"
+            aria-pressed={active}
+            onClick={() => toggleImpact(opt.id)}
+            className={cn(
+              "h-7 gap-1.5 rounded-full px-2.5 text-micro sm:text-xs font-semibold touch-manipulation transition-colors",
+              active
+                ? "bg-card dark:bg-white/[0.12] text-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-transparent",
+            )}
+          >
+            <span className={cn("size-1.5 rounded-full shrink-0", opt.dot, !active && "opacity-45")} />
+            <span>{opt.label}</span>
+          </Button>
+        );
+      })}
+    </div>
   );
 
   const activeExtraCount =
@@ -449,15 +468,20 @@ export function MacroCalendarDock({
 
   return (
     <Frame
+      data-macro-surface="true"
       className={cn(
         "@container/dock flex flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
         FROSTED_COCKPIT_ISLAND,
         className,
       )}
     >
-      <div className={cn("flex flex-wrap items-center justify-between gap-1 border-b border-border/60 px-2 py-1.5 sm:px-3 sm:gap-2 shrink-0", FROSTED_PANEL_CHROME)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pb-2 sm:px-5 sm:gap-2.5 shrink-0 bg-transparent">
         <div className="contents sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:w-full @min-[1180px]/dock:w-auto">
-          <ButtonGroup aria-label={t.calendar.window} className="shrink-0 max-w-full max-sm:w-full max-sm:justify-between overflow-x-auto scrollbar-none">
+          <div
+            role="group"
+            aria-label={t.calendar.window}
+            className="inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.045] p-0.5 shrink-0 max-w-full max-sm:w-full max-sm:justify-between overflow-x-auto scrollbar-none"
+          >
             {scopes.map((s) => {
               const active = effectiveScope === s.id;
               const disabledForOtherWeek = weekOffset !== 0 && s.id !== "week";
@@ -472,15 +496,24 @@ export function MacroCalendarDock({
                     setScope(s.id);
                     setSelectedDay("all");
                   }}
-                  className="px-1.5 sm:px-2.5 text-micro sm:text-xs font-semibold touch-manipulation"
+                  className={cn(
+                    "h-7 rounded-full px-2.5 sm:px-3 text-micro sm:text-xs font-semibold touch-manipulation transition-[color,background-color,box-shadow]",
+                    active
+                      ? "bg-foreground/[0.09] dark:bg-white/[0.14] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.17] hover:text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-transparent",
+                  )}
                 >
                   {s.label}
                 </Button>
               );
             })}
-          </ButtonGroup>
+          </div>
 
-          <ButtonGroup aria-label={t.calendar.week} className="shrink-0">
+          <div
+            role="group"
+            aria-label={t.calendar.week}
+            className="inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.045] p-0.5 shrink-0"
+          >
             <Button
               variant="ghost"
               size="icon-sm"
@@ -488,7 +521,7 @@ export function MacroCalendarDock({
               disabled={weekOffset <= MIN_CALENDAR_WEEK_OFFSET || loading}
               title={t.calendar.prevWeek}
               aria-label={t.calendar.prevWeek}
-              className="size-[32px]"
+              className="size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/[0.07]"
             >
               <ChevronLeftIcon className="size-3.5 sm:size-4" />
             </Button>
@@ -503,7 +536,7 @@ export function MacroCalendarDock({
                   ? `${t.calendar.thisWeek} (${weekRangeLabel})`
                   : `${t.calendar.backToThisWeek} (${weekRangeLabel})`
               }
-              className="px-1 sm:px-2.5 font-mono text-micro sm:text-xs font-semibold tabular-nums"
+              className="h-7 rounded-full px-2 sm:px-2.5 font-mono text-micro sm:text-xs font-semibold tabular-nums text-foreground hover:bg-foreground/[0.07]"
             >
               {weekRangeLabel || t.calendar.thisWeek}
             </Button>
@@ -514,46 +547,60 @@ export function MacroCalendarDock({
               disabled={weekOffset >= MAX_CALENDAR_WEEK_OFFSET || loading}
               title={t.calendar.nextWeek}
               aria-label={t.calendar.nextWeek}
-              className="size-[32px]"
+              className="size-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/[0.07]"
             >
               <ChevronRightIcon className="size-3.5 sm:size-4" />
             </Button>
-          </ButtonGroup>
+          </div>
         </div>
 
         <div className="contents sm:flex sm:w-full sm:items-center sm:flex-wrap sm:gap-2 min-w-0 @min-[1180px]/dock:w-auto">
           <div className="hidden sm:block">{impactControls}</div>
-          <ButtonGroup aria-label={t.calendar.currencyFilter} className="hidden sm:flex shrink-0">
-            {CORE_CURRENCIES.map((c) => (
-              <Button
-                key={c}
-                variant="ghost"
-                size="sm"
-                aria-pressed={ccySelected.has(c)}
-                onClick={() => toggleCcy(c)}
-                className="px-2.5 font-mono text-xs font-semibold"
-              >
-                {c}
-              </Button>
-            ))}
-          </ButtonGroup>
+          <div
+            role="group"
+            aria-label={t.calendar.currencyFilter}
+            className="hidden sm:inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.045] p-0.5 shrink-0"
+          >
+            {CORE_CURRENCIES.map((c) => {
+              const active = ccySelected.has(c);
+              return (
+                <Button
+                  key={c}
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={active}
+                  onClick={() => toggleCcy(c)}
+                  className={cn(
+                    "h-7 rounded-full px-2.5 font-mono text-xs font-semibold transition-colors",
+                    active
+                      ? "bg-card dark:bg-white/[0.12] text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-transparent",
+                  )}
+                >
+                  {c}
+                </Button>
+              );
+            })}
+          </div>
 
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0 sm:ml-auto">
+          <div className="flex items-center gap-1.5 shrink-0 sm:ml-auto">
             <Popover>
               <PopoverTrigger
                 render={
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     aria-label={isVi ? "Bộ lọc lịch" : "Calendar filters"}
                     className={cn(
-                      "gap-1 sm:gap-1.5 rounded-lg max-sm:size-[36px] max-sm:p-0 sm:px-3 text-micro sm:text-xs font-semibold shrink-0 touch-manipulation",
-                      (activeExtraCount > 0 || impacts.size !== 3) && "border-primary/45 text-primary",
+                      "h-8 gap-1.5 rounded-full bg-foreground/[0.055] dark:bg-white/[0.06] backdrop-blur-md max-sm:size-[36px] max-sm:p-0 sm:px-3 text-micro sm:text-xs font-semibold shrink-0 touch-manipulation shadow-[inset_0_0_0_1px_rgb(15_23_42/0.09)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)] hover:bg-foreground/[0.10] dark:hover:bg-white/[0.11]",
+                      (activeExtraCount > 0 || impacts.size !== 3)
+                        ? "bg-foreground/[0.10] dark:bg-white/[0.13] text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:bg-foreground/[0.14] dark:hover:bg-white/[0.17]"
+                        : "text-foreground/90",
                     )}
                   >
                     <SlidersHorizontalIcon className="size-3.5" />
                     <span className="hidden @min-[760px]/dock:inline">{isVi ? "Bộ lọc" : "Filters"}</span>
-                    <span className="hidden sm:inline font-mono tabular-nums">
+                    <span className="hidden sm:inline font-mono tabular-nums opacity-85">
                       {sessionFilter !== "all"
                         ? `${sessionFilter.toUpperCase()} (${ccySelected.size})`
                         : `${ccySelected.size}/${currencies.length}`}
@@ -697,13 +744,13 @@ export function MacroCalendarDock({
           </Popover>
 
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => setWeekDialogOpen(true)}
             aria-label={isVi ? "Mật độ tin trong tuần" : "Weekly event density"}
-            className="gap-1.5 rounded-lg max-sm:size-[36px] max-sm:p-0 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation"
+            className="h-8 gap-1.5 rounded-full bg-foreground/[0.05] max-sm:size-[36px] max-sm:p-0 sm:px-3 text-xs font-semibold text-foreground shrink-0 touch-manipulation hover:bg-foreground/[0.09]"
           >
-            <CalendarDaysIcon className="size-3.5" />
+            <CalendarDaysIcon className="size-3.5 text-muted-foreground" />
             <span className="hidden @min-[760px]/dock:inline">{isVi ? "Mật độ" : "Density"}</span>
           </Button>
 
@@ -712,7 +759,7 @@ export function MacroCalendarDock({
         </div>
       </div>
 
-      <div className="shrink-0 grid grid-cols-7 gap-0.5 border-b border-border/60 px-1 py-1 sm:px-2">
+      <div className="shrink-0 grid grid-cols-7 gap-1 px-3 py-1.5 sm:px-5">
         {weekStrip.map((d) => {
           const active = selectedDay === d.key;
           const label = !data ? `${d.short} ${d.dayNum}` : `${d.short} ${d.dayNum}, ${d.total} ${isVi ? "sự kiện" : "events"}, ${d.high} ${t.calendar.impactHigh}`;
@@ -733,11 +780,15 @@ export function MacroCalendarDock({
                 setSelectedDay((curr) => (curr === d.key ? "all" : d.key));
               }}
               className={cn(
-                "relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg text-micro tabular-nums transition-colors hover:bg-muted focus-visible:outline-ring @min-[900px]/dock:flex-row @min-[900px]/dock:gap-1.5 @min-[580px]/dock:text-xs",
-                active ? "bg-primary/12 text-primary" : "text-muted-foreground",
+                "relative flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 max-sm:pb-1.5 rounded-xl text-micro tabular-nums transition-colors hover:bg-foreground/[0.05] focus-visible:outline-ring @min-[900px]/dock:flex-row @min-[900px]/dock:gap-1.5 @min-[580px]/dock:text-xs",
+                active
+                  ? "bg-foreground/[0.09] dark:bg-white/[0.13] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)]"
+                  : d.isToday
+                    ? "bg-foreground/[0.05] dark:bg-white/[0.06] text-foreground"
+                    : "text-muted-foreground",
               )}
             >
-              <span className={cn("font-medium", d.isToday && "font-semibold text-primary")}>
+              <span className={cn("font-medium", d.isToday && "font-semibold text-foreground")}>
                 {d.short} <span className="hidden @min-[480px]/dock:inline">{d.dayNum}</span>
               </span>
               <span className="font-mono font-medium text-foreground @min-[480px]/dock:hidden">{d.dayNum}</span>
@@ -748,9 +799,9 @@ export function MacroCalendarDock({
                 )}
               </span>
               {d.total > 0 && (
-                <span aria-hidden className="absolute inset-x-2 bottom-1 flex justify-center">
+                <span aria-hidden className="absolute inset-x-3 bottom-[3px] flex justify-center">
                   <span
-                    className={cn("h-0.5 rounded-full", d.high ? "bg-bear" : "bg-muted-foreground/70")}
+                    className={cn("h-[2px] rounded-full", d.high ? "bg-bear/85" : "bg-foreground/20")}
                     style={{ width: `${Math.max(16, (d.total / maxDayTotal) * 100)}%` }}
                   />
                 </span>
@@ -786,7 +837,7 @@ export function MacroCalendarDock({
       </div>
 
       {/* Status Footer (Locked) */}
-      <div className={cn("flex min-h-8 items-center justify-between gap-2 border-t border-border/50 dark:border-white/[0.08] px-3 py-1 sm:px-3.5 sm:py-1.5 text-xs shrink-0", FROSTED_PANEL_CHROME)}>
+      <div className="flex min-h-9 items-center justify-between gap-2 bg-foreground/[0.025] px-4 sm:px-5 py-1.5 text-xs shrink-0">
         <span className="font-mono tabular-nums text-muted-foreground shrink-0">
           {data && `${visibleCount} ${isVi ? "sự kiện" : visibleCount === 1 ? "event" : "events"}`}
         </span>

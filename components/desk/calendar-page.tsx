@@ -103,19 +103,19 @@ export function CalendarPage({
       ) : null}
 
       <div className="flex flex-col flex-1 min-h-0 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[336px_minmax(0,1fr)] gap-2">
-        <aside className="hidden lg:block lg:overflow-y-auto scrollbar-thin pr-0.5">
+        <aside className="hidden lg:block lg:overflow-y-auto scrollbar-thin pb-1">
           <MacroCatalystSidebarSection cal={cal} />
         </aside>
         <MacroCalendarDock
           cal={cal}
           headerActions={
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => setBriefingOpen(true)}
               aria-label={isVi ? "Tâm điểm" : "Briefing"}
               title={isVi ? "Tóm tắt sự kiện" : "Event summary"}
-              className="lg:hidden gap-1.5 rounded-lg max-sm:size-[36px] max-sm:p-0 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
+              className="lg:hidden h-8 gap-1.5 rounded-full bg-foreground/[0.05] max-sm:size-[36px] max-sm:p-0 sm:px-3 text-xs font-semibold shrink-0 touch-manipulation hover:bg-foreground/[0.09]"
             >
               <ClipboardListIcon className="size-3.5" aria-hidden />
               <span className="hidden md:inline">{isVi ? "Tâm điểm" : "Briefing"}</span>

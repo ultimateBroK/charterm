@@ -13,7 +13,6 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DurationFlow, TimeFlow } from "@/components/desk/rolling-time";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { ButtonGroup } from "@/components/panelui/button-group";
 import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import { FROSTED_COCKPIT_ISLAND } from "@/components/panelui/frosted-surface";
@@ -177,10 +176,10 @@ export function MacroPulseBar({
 
   const hazardToneClass =
     hazardState.kind === "hazard"
-      ? "border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive/15"
+      ? "bg-destructive/14 text-destructive hover:bg-destructive/20"
       : hazardState.kind === "upcoming" && hazardState.deltaMin <= 60
-        ? "border-warning/35 bg-warning/10 text-warning hover:bg-warning/15"
-        : "border-transparent text-muted-foreground hover:text-foreground";
+        ? "bg-warning/14 text-warning hover:bg-warning/20"
+        : "bg-transparent text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground";
 
   const calendarMessage = calendarStatus === "error"
     ? t.calendar.error
@@ -291,27 +290,36 @@ export function MacroPulseBar({
   return (
     <Frame
       render={<header />}
-      className={cn("relative shrink-0 rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}
+      data-macro-surface="true"
+      className={cn(
+        "relative shrink-0 rounded-2xl overflow-hidden",
+        FROSTED_COCKPIT_ISLAND,
+      )}
       data-macro-tab={activeTab}
     >
-      {/* Desktop Sleek PanelUI Telemetry Bar */}
-      <div className="hidden md:flex items-center justify-between gap-3 min-h-9 px-3 py-1">
+      {/* Desktop Tonal Telemetry Strip */}
+      <div className="hidden md:flex items-center justify-between gap-4 min-h-9 px-3 py-1">
         {/* Left: Local Clock + Session / Killzone Status */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="flex items-baseline gap-1.5 shrink-0">
-            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+            <span className="font-mono text-body font-semibold tabular-nums text-foreground">
               <TimeFlow time={clock.utc7} duration={280} />
             </span>
-            <span className="font-mono text-micro font-medium tracking-normal text-primary">
+            <span className="font-mono text-micro font-medium text-primary">
               {LABEL_UTC7}
             </span>
           </div>
 
-          <span className="h-3.5 w-px bg-border/70 dark:bg-white/[0.09] shrink-0" aria-hidden />
+          <span className="h-3 w-px bg-foreground/[0.12] shrink-0" aria-hidden />
 
           {isClosed ? (
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Badge variant="warning" size="sm" dot className="rounded-full">
+            <div className="flex items-center gap-2 min-w-0">
+              <Badge
+                variant="warning"
+                size="sm"
+                dot
+                className="rounded-md border-0 bg-warning/14 text-warning"
+              >
                 {closedReason ?? t.sessions.marketClosed}
               </Badge>
               {reopenCountdown ? (
@@ -321,30 +329,28 @@ export function MacroPulseBar({
               ) : null}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="truncate text-xs font-medium">{sessionSummary}</span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="truncate text-body font-medium text-foreground/95">
+                {sessionSummary}
+              </span>
               {ictState.killzone ? (
-                <Badge
-                  variant="info"
-                  size="sm"
-                  className="rounded-full font-mono font-semibold shrink-0 gap-1"
-                >
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/[0.13] px-2 py-0.5 font-mono text-micro font-semibold text-primary shrink-0">
                   <span>{ictState.killzone}</span>
-                  <span className="hidden xl:inline opacity-85">
+                  <span className="hidden xl:inline tabular-nums opacity-80">
                     {ictState.killzonePct}%
                   </span>
-                </Badge>
+                </span>
               ) : null}
             </div>
           )}
         </div>
 
-        {/* Right: Tier-1 Catalyst Pulse + PanelUI ButtonGroup Actions */}
-        <div className="flex items-center justify-end gap-2 min-w-0 flex-1">
+        {/* Right: Tier-1 Catalyst Pulse + Borderless Actions */}
+        <div className="flex items-center justify-end gap-3 min-w-0 flex-1">
           {activeTab === "calendar" ? (
             <div
               className={cn(
-                "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs min-w-0 max-w-[540px]",
+                "flex items-center gap-2 rounded-lg px-2.5 py-1 text-xs min-w-0 max-w-[540px]",
                 hazardToneClass,
               )}
             >
@@ -356,7 +362,7 @@ export function MacroPulseBar({
               search={{ tab: "calendar" }}
               title={isVi ? "Mở Lịch kinh tế" : "Open Economic Calendar"}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors min-w-0 max-w-[540px]",
+                "flex items-center gap-2 rounded-lg px-2.5 py-1 text-xs transition-colors min-w-0 max-w-[540px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 hazardToneClass,
               )}
             >
@@ -364,14 +370,14 @@ export function MacroPulseBar({
             </Link>
           )}
 
-          <ButtonGroup aria-label={t.common.refresh} className="shrink-0">
+          <div className="flex items-center gap-0.5 shrink-0" aria-label={t.common.refresh}>
             <Button
               variant="ghost"
               size="sm"
               onClick={onRefresh}
               disabled={isRefreshing}
               aria-label={t.common.refresh}
-              className="h-8 lg:h-7 gap-1.5 px-2 text-xs font-medium"
+              className="h-7 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
             >
               {isRefreshing ? (
                 <Spinner variant="dither" size="sm" aria-hidden="true" role={undefined} />
@@ -384,22 +390,22 @@ export function MacroPulseBar({
               size="sm"
               variant="ghost"
               aria-label={t.common.chat}
-              className="h-8 lg:h-7 gap-1.5 px-2 text-xs font-medium"
+              className="h-7 gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
               render={<Link to="/chat" search={{ q: chatQuery }} />}
             >
               <MessageSquareIcon className="size-3.5" />
               <span className="sr-only lg:not-sr-only">{t.common.chat}</span>
             </Button>
-          </ButtonGroup>
+          </div>
         </div>
 
         {!isClosed && ictState.killzone ? (
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-4 bottom-0 h-[2px] rounded-full bg-border/25 overflow-hidden"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] bg-foreground/[0.05] overflow-hidden"
           >
             <div
-              className="h-full bg-primary/75 transition-[width] duration-500"
+              className="h-full bg-primary/80 transition-[width] duration-500"
               style={{ width: `${Math.max(4, ictState.killzonePct)}%` }}
             />
           </div>
@@ -423,7 +429,7 @@ export function MacroPulseBar({
             }
             size="sm"
             dot={true}
-            className="rounded-md min-w-0 max-[380px]:px-1"
+            className="rounded-md border-0 min-w-0 max-[380px]:px-1.5"
           >
             {isClosed ? (isVi ? "Đóng" : "Closed") : mobileSessionSummary}
           </Badge>

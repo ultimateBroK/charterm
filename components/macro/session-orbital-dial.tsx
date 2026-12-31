@@ -118,6 +118,13 @@ function buildRingArcs(
   });
 }
 
+const SESSION_BEACON_LABELS = [
+  { label: "SYD", utcMin: 23.5 * 60 },
+  { label: "TYO", utcMin: 3.5 * 60 },
+  { label: "LDN", utcMin: 11.5 * 60 },
+  { label: "NY", utcMin: 17.5 * 60 },
+] as const;
+
 export function SessionOrbitalDial({
   minuteOfDay,
   inspectedMinute,
@@ -222,12 +229,20 @@ export function SessionOrbitalDial({
     onInspectMinute(((snapped % DAY_MIN) + DAY_MIN) % DAY_MIN);
   };
 
+  const activeKzArc = useMemo(() => {
+    if (isClosed) return null;
+    const kz = ICT_KILLZONES.find((w) => isInWindow(windowMinuteOfDay(baseDate, w), w));
+    if (!kz) return null;
+    const utcWin = toUtcClockWindow(kz, baseDate);
+    return describeSector(CX, CY, 54, 118, utcWin.startMin, utcWin.endMin);
+  }, [baseDate, isClosed]);
+
   const inspectUtc7 = minToHhMm(shiftMin(displayMin, 7));
 
   return (
     <div
       className={cn(
-        "relative mx-auto w-full max-w-[288px] aspect-square select-none",
+        "relative mx-auto w-full max-w-[332px] aspect-square select-none",
         className,
       )}
     >
@@ -245,26 +260,30 @@ export function SessionOrbitalDial({
           onInspectMinute && "cursor-crosshair",
         )}
       >
-        {/* Outer reference rings */}
+        <defs>
+          <radialGradient id="orbitalPlate" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="var(--foreground)" stopOpacity="0.045" />
+            <stop offset="72%" stopColor="var(--foreground)" stopOpacity="0.018" />
+            <stop offset="100%" stopColor="var(--foreground)" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* Sculpted tonal watch plate — zero hard outer wireframe */}
+        <circle cx={CX} cy={CY} r={126} fill="url(#orbitalPlate)" />
         <circle
           cx={CX}
           cy={CY}
-          r={122}
+          r={112}
           fill="none"
-          stroke="var(--border)"
-          strokeOpacity={0.55}
-          strokeWidth={1}
+          stroke="var(--foreground)"
+          strokeOpacity={0.05}
+          strokeWidth={18}
         />
-        <circle
-          cx={CX}
-          cy={CY}
-          r={56}
-          fill="var(--background)"
-          fillOpacity={0.75}
-          stroke="var(--border)"
-          strokeOpacity={0.85}
-          strokeWidth={1}
-        />
+
+        {/* Active Killzone subtle radial sweep wedge */}
+        {activeKzArc ? (
+          <path d={activeKzArc} fill="var(--primary)" fillOpacity={0.075} />
+        ) : null}
 
         {/* LDN-NY Peak Overlap Corridor (13:00-16:00 UTC) */}
         {overlapSectorPath ? (
@@ -272,7 +291,7 @@ export function SessionOrbitalDial({
             <path
               d={overlapSectorPath}
               fill="var(--primary)"
-              fillOpacity={0.09}
+              fillOpacity={0.13}
             />
             <line
               x1={overlapStartLine.x1}
@@ -280,9 +299,9 @@ export function SessionOrbitalDial({
               x2={overlapStartLine.x2}
               y2={overlapStartLine.y2}
               stroke="var(--primary)"
-              strokeOpacity={0.35}
-              strokeWidth={0.8}
-              strokeDasharray="2 2"
+              strokeOpacity={0.38}
+              strokeWidth={0.75}
+              strokeDasharray="2 3"
             />
             <line
               x1={overlapEndLine.x1}
@@ -290,18 +309,37 @@ export function SessionOrbitalDial({
               x2={overlapEndLine.x2}
               y2={overlapEndLine.y2}
               stroke="var(--primary)"
-              strokeOpacity={0.35}
-              strokeWidth={0.8}
-              strokeDasharray="2 2"
+              strokeOpacity={0.38}
+              strokeWidth={0.75}
+              strokeDasharray="2 3"
             />
           </g>
         ) : null}
 
-        {/* 24-hour bezel ticks + local numerals */}
+        {/* Recessed inner dial disc */}
+        <circle
+          cx={CX}
+          cy={CY}
+          r={56}
+          fill="var(--background)"
+          fillOpacity={0.72}
+        />
+        <circle
+          cx={CX}
+          cy={CY}
+          r={56}
+          fill="none"
+          stroke="var(--foreground)"
+          strokeOpacity={0.08}
+          strokeWidth={1}
+        />
+
+        {/* Precision 24-hour bezel ticks (no full outer circle border) */}
         {ALL_HOURS.map((h) => {
           const isMajor = h % 3 === 0;
-          const p1 = polar(CX, CY, isMajor ? 119 : 120.5, h * 60);
-          const p2 = polar(CX, CY, 123, h * 60);
+          const isCardinal = h % 6 === 0;
+          const p1 = polar(CX, CY, isCardinal ? 115 : isMajor ? 118 : 120, h * 60);
+          const p2 = polar(CX, CY, 124, h * 60);
           return (
             <line
               key={`tick-${h}`}
@@ -310,50 +348,74 @@ export function SessionOrbitalDial({
               x2={p2.x}
               y2={p2.y}
               stroke="var(--foreground)"
-              strokeOpacity={isMajor ? 0.45 : 0.16}
-              strokeWidth={isMajor ? 1 : 0.65}
+              strokeOpacity={isCardinal ? 0.55 : isMajor ? 0.34 : 0.14}
+              strokeWidth={isCardinal ? 1.35 : isMajor ? 0.95 : 0.65}
+              strokeLinecap="round"
             />
           );
         })}
 
+        {/* Local UTC+7 hour indices */}
         {MAJOR_HOURS.map((h) => {
           const localH = Math.floor(shiftMin(h * 60, 7) / 60);
-          const localPos = polar(CX, CY, 133, h * 60);
+          const localPos = polar(CX, CY, 134, h * 60);
+          const isAnchor = localH === 7 || localH === 19 || localH === 13 || localH === 1;
           return (
-            <g key={`lbl-${h}`}>
-              <text
-                x={localPos.x}
-                y={localPos.y}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fill={
-                  localH === 7 || localH === 19
-                    ? "var(--primary)"
-                    : "var(--foreground)"
-                }
-                fillOpacity={localH === 7 || localH === 19 ? 0.95 : 0.78}
-                fontSize={9.5}
-                fontWeight={600}
-                fontFamily="var(--font-mono)"
-              >
-                {pad2(localH)}
-              </text>
-            </g>
+            <text
+              key={`lbl-${h}`}
+              x={localPos.x}
+              y={localPos.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill={
+                localH === 7 || localH === 19
+                  ? "var(--primary)"
+                  : "var(--foreground)"
+              }
+              fillOpacity={localH === 7 || localH === 19 ? 0.95 : isAnchor ? 0.8 : 0.62}
+              fontSize={isAnchor ? 10 : 8.5}
+              fontWeight={isAnchor ? 600 : 500}
+              fontFamily="var(--font-mono)"
+            >
+              {pad2(localH)}
+            </text>
           );
         })}
 
-        {/* Ring 1: Forex Sessions */}
+        {/* Subtle session compass beacons tucked along outer bezel */}
+        {SESSION_BEACON_LABELS.map((b) => {
+          const pos = polar(CX, CY, 108.5, b.utcMin);
+          return (
+            <text
+              key={b.label}
+              x={pos.x}
+              y={pos.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fill="var(--muted-foreground)"
+              fillOpacity={0.72}
+              fontSize={7.5}
+              fontWeight={600}
+              letterSpacing="0.08em"
+              fontFamily="var(--font-mono)"
+            >
+              {b.label}
+            </text>
+          );
+        })}
+
+        {/* Ring 1: Sculpted Forex Session tracks */}
         {sessionArcs.map((arc) =>
           arc.d ? (
             <path
               key={arc.id}
               d={arc.d}
               fill="none"
-              stroke={arc.isActive ? "var(--primary)" : "var(--muted-foreground)"}
+              stroke={arc.isActive ? "var(--primary)" : "var(--foreground)"}
               strokeOpacity={
-                isClosed ? 0.2 : arc.isActive ? 0.92 : 0.24
+                isClosed ? 0.14 : arc.isActive ? 0.95 : 0.14
               }
-              strokeWidth={4}
+              strokeWidth={arc.isActive ? 4.8 : 3.2}
               strokeLinecap="round"
             >
               <title>{arc.title}</title>
@@ -368,11 +430,11 @@ export function SessionOrbitalDial({
               key={arc.id}
               d={arc.d}
               fill="none"
-              stroke={arc.isActive ? "var(--primary)" : "var(--border-strong)"}
+              stroke={arc.isActive ? "var(--primary)" : "var(--foreground)"}
               strokeOpacity={
-                isClosed ? 0.2 : arc.isActive ? 1 : 0.5
+                isClosed ? 0.14 : arc.isActive ? 1 : 0.22
               }
-              strokeWidth={3}
+              strokeWidth={arc.isActive ? 3.4 : 2.2}
               strokeLinecap="round"
             >
               <title>{arc.title}</title>
@@ -389,8 +451,8 @@ export function SessionOrbitalDial({
             x2={m.x2}
             y2={m.y2}
             stroke="var(--info)"
-            strokeOpacity={isClosed ? 0.25 : m.isActive ? 1 : 0.55}
-            strokeWidth={m.isActive ? 2.8 : 2}
+            strokeOpacity={isClosed ? 0.22 : m.isActive ? 1 : 0.62}
+            strokeWidth={m.isActive ? 2.8 : 1.9}
             strokeLinecap="round"
           >
             <title>{m.label}</title>
@@ -399,7 +461,7 @@ export function SessionOrbitalDial({
 
         {/* News Catalyst Markers */}
         {newsPins.map((pin) => {
-          const pos = polar(CX, CY, 105.5, pin.utcMin);
+          const pos = polar(CX, CY, 104.5, pin.utcMin);
           const isHigh = pin.highestImpact === "high";
           const tip = pin.events
             .map((ev) => `${ev.currency} ${ev.title}`)
@@ -409,10 +471,8 @@ export function SessionOrbitalDial({
               key={pin.id}
               cx={pos.x}
               cy={pos.y}
-              r={isHigh ? 3.8 : 3}
+              r={isHigh ? 3.6 : 2.8}
               fill={isHigh ? "var(--bear)" : "var(--warn)"}
-              stroke="var(--card)"
-              strokeWidth={1.2}
             >
               <title>{tip}</title>
             </circle>
@@ -434,7 +494,7 @@ export function SessionOrbitalDial({
             <circle
               cx={inspectHand.outer.x}
               cy={inspectHand.outer.y}
-              r={3}
+              r={3.2}
               fill="var(--info)"
             />
           </g>
@@ -449,16 +509,14 @@ export function SessionOrbitalDial({
               x2={liveHand.outer.x}
               y2={liveHand.outer.y}
               stroke="var(--primary)"
-              strokeWidth={1.8}
+              strokeWidth={1.9}
               strokeLinecap="round"
             />
             <circle
               cx={liveHand.outer.x}
               cy={liveHand.outer.y}
-              r={3}
+              r={3.4}
               fill="var(--primary)"
-              stroke="var(--background)"
-              strokeWidth={1.2}
             />
           </g>
         ) : null}
@@ -466,18 +524,19 @@ export function SessionOrbitalDial({
 
       {/* Center Readout */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-10">
-        <span className="text-micro font-medium text-muted-foreground">
+        <span className="text-micro font-medium text-muted-foreground/85">
           {isVi ? "Thanh khoản" : "Liquidity"}
         </span>
         <span
           className={cn(
-            "font-mono text-[28px] font-semibold tracking-tight tabular-nums leading-tight",
+            "font-mono text-[34px] font-semibold tracking-[-0.04em] tabular-nums leading-[1.08]",
             isClosed ? "text-muted-foreground" : "text-foreground",
           )}
         >
-          {liquidityPct}%
+          {liquidityPct}
+          <span className="text-base font-medium text-muted-foreground ml-0.5">%</span>
         </span>
-        <span className="max-w-[112px] truncate text-xs font-medium text-primary leading-tight">
+        <span className="mt-0.5 max-w-[116px] truncate text-caption font-semibold text-primary leading-tight">
           {isClosed
             ? isVi
               ? "Đóng cửa"
@@ -492,7 +551,7 @@ export function SessionOrbitalDial({
           <DurationFlow
             totalMinutes={remainingMins}
             locale={isVi ? "vi" : "en"}
-            className="mt-1 text-micro font-medium text-muted-foreground"
+            className="mt-1 font-mono text-micro font-medium text-muted-foreground"
           />
         ) : null}
       </div>

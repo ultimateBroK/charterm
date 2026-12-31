@@ -4,7 +4,6 @@ import { Fragment, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
-import { FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
 import {
   Popover,
   PopoverContent,
@@ -224,15 +223,15 @@ function ImpactSignalBars({ impact }: { impact: CalendarEventRow["impact"] }) {
 function impactBadgeClass(impact: CalendarEventRow["impact"]) {
   switch (impact) {
     case "high":
-      return "border-bear/35 bg-bear/15 text-bear";
+      return "bg-bear/15 text-bear";
     case "medium":
-      return "border-warn/35 bg-warn/15 text-warn";
+      return "bg-warn/15 text-warn";
     case "holiday":
-      return "border-info/25 bg-info/10 text-info/90";
+      return "bg-info/10 text-info/90";
     case "low":
-      return "border-info/35 bg-info/15 text-info";
+      return "bg-info/15 text-info";
     default:
-      return "border-info/25 bg-info/10 text-info/85";
+      return "bg-info/10 text-info/85";
   }
 }
 
@@ -430,7 +429,11 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
               {e.title}
             </span>
             {(e.status === "live" || e.isNext) && (
-              <Badge variant={e.status === "live" ? "warning" : "info"} size="sm" className="shrink-0">
+              <Badge
+                variant={e.status === "live" ? "warning" : "info"}
+                size="sm"
+                className="shrink-0 rounded-full border-0"
+              >
                 {e.status === "live" ? t.calendar.live : t.calendar.due}
               </Badge>
             )}
@@ -475,12 +478,12 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
                 {surprise ? (
                   <span
                     className={cn(
-                      "shrink-0 rounded border px-1.5 py-0 font-mono text-micro font-semibold tabular-nums leading-tight",
+                      "shrink-0 rounded-full px-2 py-0.5 font-mono text-micro font-semibold tabular-nums leading-none",
                       surprise.direction === "beat"
-                        ? "border-bull/35 bg-bull/14 text-bull"
+                        ? "bg-bull/14 text-bull"
                         : surprise.direction === "miss"
-                          ? "border-bear/35 bg-bear/14 text-bear"
-                          : "border-border/60 bg-muted/40 text-muted-foreground",
+                          ? "bg-bear/14 text-bear"
+                          : "bg-foreground/[0.06] text-muted-foreground",
                     )}
                     title={`${t.calendar.surprise}: ${surprise.formattedDelta}`}
                   >
@@ -620,10 +623,13 @@ function TimeClusterBlock({
   return (
     <div
       className={cn(
-        "border-b border-border/55 last:border-b-0 @min-[680px]/agenda:grid",
+        "rounded-xl mx-2 sm:mx-2.5 mb-1 last:mb-0 transition-colors @min-[680px]/agenda:grid",
         SLOT_COLUMNS,
-        cluster.hasLive && "bg-warn/[0.025]",
-        cluster.isNextSlot && !cluster.hasLive && "bg-primary/[0.025]",
+        cluster.hasLive
+          ? "bg-warn/[0.055]"
+          : cluster.isNextSlot
+            ? "bg-primary/[0.05]"
+            : "hover:bg-foreground/[0.025]",
       )}
     >
       {/* Left Time & Session Anchor Rail */}
@@ -638,9 +644,9 @@ function TimeClusterBlock({
             : undefined
         }
         className={cn(
-          "flex w-full text-left flex-wrap @min-[680px]/agenda:flex-col items-center @min-[680px]/agenda:items-start justify-between @min-[680px]/agenda:justify-center gap-x-3 gap-y-1 px-3 py-2 @min-[680px]/agenda:py-3 border-b border-border/35 @min-[680px]/agenda:border-b-0 @min-[680px]/agenda:border-r @min-[680px]/agenda:border-border/45 bg-card/25",
-          cluster.allPast && "opacity-75",
-          onInspectEvent && "cursor-pointer hover:bg-card/55 transition-colors",
+          "flex w-full text-left flex-wrap @min-[680px]/agenda:flex-col items-center @min-[680px]/agenda:items-start justify-between @min-[680px]/agenda:justify-center gap-x-3 gap-y-1 px-3 py-2 @min-[680px]/agenda:py-3 rounded-xl bg-transparent",
+          cluster.allPast && "opacity-70",
+          onInspectEvent && "cursor-pointer hover:bg-foreground/[0.04] transition-colors",
         )}
       >
         <div className="flex items-baseline gap-2 font-mono tabular-nums">
@@ -697,7 +703,7 @@ function TimeClusterBlock({
       </TimeAnchor>
 
       {/* Right Event Stack within this Release Time */}
-      <ul className="min-w-0 divide-y divide-border/40">
+      <ul className="min-w-0">
         {cluster.events.map((ev, idx) => (
           <EventRow
             key={`${ev.at}-${ev.currency}-${ev.title}-${idx}`}
@@ -864,7 +870,7 @@ export function CalendarTimeline({
   }
 
   const renderGroupHeading = (g: AgendaDayGroup) => (
-    <div className="flex items-center justify-between gap-2 border-b border-border/70 dark:border-white/[0.09] bg-card px-3 py-1.5 text-xs">
+    <div className="flex items-center justify-between gap-2 bg-card/95 dark:bg-[rgb(11_12_14/0.95)] backdrop-blur-xs px-4 sm:px-5 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2 min-w-0">
         <span className="font-semibold text-foreground">
           {g.heading.utc7}
@@ -886,13 +892,12 @@ export function CalendarTimeline({
   const renderNowDivider = () => (
     <div
       aria-hidden
-      className="flex items-center gap-2.5 bg-primary/[0.06] border-y border-primary/25 px-4 py-1.5"
+      className="flex items-center gap-2.5 px-5 py-2"
     >
-      <span className="size-1.5 rounded-full bg-primary shrink-0" />
-      <span className="font-mono text-micro font-medium text-primary">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 font-mono text-micro font-semibold text-primary-foreground shrink-0">
         {isVi ? "Bây giờ" : "Now"}
       </span>
-      <span className="h-px flex-1 bg-primary/30" />
+      <span className="h-px flex-1 bg-primary/35" />
     </div>
   );
 
@@ -933,34 +938,37 @@ export function CalendarTimeline({
     >
       {/* Top Context Bars (Day Filter / Past Events Collapse) */}
       {(activeDayKey !== "all" || pastEventCount > 0) && (
-        <div className={cn("flex flex-wrap items-center justify-between gap-2 border-b border-border/60 dark:border-white/[0.08] px-3 sm:px-3.5 py-1 text-xs shrink-0", FROSTED_PANEL_CHROME)}>
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-foreground/[0.02] px-4 sm:px-5 py-1.5 text-xs shrink-0">
           {pastEventCount > 0 ? (
             <Button
               variant="ghost"
               size="sm"
               aria-expanded={pastExpanded}
               onClick={() => setPastExpanded((v) => !v)}
-              className="h-auto justify-start rounded-lg gap-2 px-1.5 py-0.5 text-left text-xs font-medium text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-accent/40"
+              className="h-auto min-w-0 max-w-full justify-start rounded-full gap-1.5 px-2 py-1 text-left text-xs font-medium text-muted-foreground hover:not-disabled:text-foreground hover:not-disabled:bg-foreground/[0.05]"
             >
               {pastExpanded ? (
-                <ChevronDownIcon className="size-4 shrink-0" />
+                <ChevronDownIcon className="size-3.5 shrink-0" />
               ) : (
-                <ChevronRightIcon className="size-4 shrink-0" />
+                <ChevronRightIcon className="size-3.5 shrink-0" />
               )}
-              <span>
+              <span className="truncate">
                 {isVi
-                  ? `${pastEventCount} tin đã qua${pastRangeLabel ? ` (${pastRangeLabel})` : ""}`
-                  : `${pastEventCount} past events${pastRangeLabel ? ` (${pastRangeLabel})` : ""}`}
+                  ? `${pastEventCount} tin đã qua`
+                  : `${pastEventCount} past events`}
+                {pastRangeLabel ? (
+                  <span className="hidden sm:inline">{` (${pastRangeLabel})`}</span>
+                ) : null}
               </span>
             </Button>
           ) : null}
 
           {activeDayKey !== "all" ? (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => setDay("all")}
-              className="ml-auto rounded-lg text-xs font-semibold text-primary"
+              className="ml-auto rounded-full bg-foreground/[0.08] dark:bg-white/[0.11] px-3 text-xs font-semibold text-foreground hover:bg-foreground/[0.13] dark:hover:bg-white/[0.16] hover:text-foreground"
             >
               {isVi ? "Hiện cả tuần" : "Show all days"}
             </Button>
@@ -970,12 +978,11 @@ export function CalendarTimeline({
 
       <div
         className={cn(
-          "hidden @min-[680px]/agenda:grid items-center border-b border-border/60 text-micro font-semibold text-muted-foreground shrink-0",
-          FROSTED_PANEL_CHROME,
+          "hidden @min-[680px]/agenda:grid items-center px-2 sm:px-2.5 text-micro font-medium text-muted-foreground/80 shrink-0",
           SLOT_COLUMNS,
         )}
       >
-        <span className="px-3 py-2 border-r border-border/45">
+        <span className="px-3 py-2">
           {isVi ? `Giờ (${LABEL_UTC7})` : `Time (${LABEL_UTC7})`}
         </span>
         <div className="flex items-center">
@@ -994,8 +1001,8 @@ export function CalendarTimeline({
         {visibleGroups.map(renderGroupMobile)}
 
         {recentPastHighlights.length > 0 ? (
-          <div className="border-t border-border/60 dark:border-white/[0.08] bg-transparent mt-2">
-            <div className={cn("flex items-center justify-between gap-2 border-b border-border/50 dark:border-white/[0.08] px-3.5 py-1.5 text-xs", FROSTED_PANEL_CHROME)}>
+          <div className="bg-transparent mt-3">
+            <div className="flex items-center justify-between gap-2 px-5 py-2 text-xs">
               <span className="font-medium text-muted-foreground">
                 {isVi
                   ? "Tin đáng chú ý đã công bố trong tuần"

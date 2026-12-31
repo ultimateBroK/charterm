@@ -19,11 +19,7 @@ import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
-
-  FROSTED_PANEL_CHROME,
-  FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
-import { Micro } from "@/components/panelui/micro";
 import { Dialog } from "@/components/panelui/dialog";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarEvent, DeskSessionResponse } from "@/lib/desk";
@@ -349,8 +345,8 @@ export function SessionsPage({
     switch (kz.id) {
       case "london_kz":
         return isVi
-          ? "London Open: Judas Swing quét thanh khoản, lập High/Low ngày."
-          : "London Open: Judas Swing sweep & High/Low of Day setup.";
+          ? "London Open: Quét Judas Swing, lập High/Low ngày."
+          : "Judas Swing sweep & High/Low of Day setup.";
       case "ny_am":
         return isVi
           ? "NY AM: Sóng mở rộng tổ chức sau tin 08:30 ET."
@@ -445,7 +441,7 @@ export function SessionsPage({
           <div
             role="tablist"
             aria-label={isVi ? "Chế độ xem phiên" : "Session view mode"}
-            className="grid grid-cols-2 gap-1 rounded-xl border border-border/70 dark:border-white/[0.085] bg-muted/45 dark:bg-black/72 p-1 shrink-0 lg:hidden"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/[0.045] p-1 shrink-0 lg:hidden"
           >
             <button
               type="button"
@@ -453,9 +449,9 @@ export function SessionsPage({
               aria-selected={mobileView === "dial"}
               onClick={() => setMobileView("dial")}
               className={cn(
-                "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation",
+                "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 mobileView === "dial"
-                  ? "bg-background dark:bg-[rgb(24_24_24/0.94)] text-foreground shadow-xs ring-1 ring-border/70 dark:ring-white/[0.12]"
+                  ? "bg-card dark:bg-white/[0.12] text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -467,9 +463,9 @@ export function SessionsPage({
               aria-selected={mobileView === "map"}
               onClick={() => setMobileView("map")}
               className={cn(
-                "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation",
+                "h-9 rounded-lg px-3 text-xs font-semibold transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 mobileView === "map"
-                  ? "bg-background dark:bg-[rgb(24_24_24/0.94)] text-foreground shadow-xs ring-1 ring-border/70 dark:ring-white/[0.12]"
+                  ? "bg-card dark:bg-white/[0.12] text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -477,40 +473,48 @@ export function SessionsPage({
             </button>
           </div>
 
-        <div className="flex flex-col flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-[356px_minmax(0,1fr)] xl:grid-cols-[384px_minmax(0,1fr)] gap-2.5 md:gap-3">
-          {/* LEFT FRAME: 24h clock + ICT Regime */}
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden lg:grid lg:grid-cols-[364px_minmax(0,1fr)] xl:grid-cols-[396px_minmax(0,1fr)] gap-2.5 md:gap-3">
+          {/* LEFT FRAME: 24h Observatory Chronometer + ICT Regime (zero nested wireframe borders) */}
           <Frame
+            data-macro-surface="true"
             className={cn(
               "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
               FROSTED_COCKPIT_ISLAND,
               mobileView === "dial" ? "flex" : "hidden lg:flex",
             )}
           >
-            <Frame.Header className={cn("hidden lg:block px-3 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+            <Frame.Header className="hidden lg:block px-5 pt-4 pb-1 shrink-0 bg-transparent">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <Frame.Title className="text-heading font-semibold tracking-tight text-foreground truncate">
                     {isVi ? "Đồng hồ 24h" : "24h clock"}
                   </Frame.Title>
-                  <Badge variant="secondary" size="sm" className="rounded-md font-mono">
+                  <span className="font-mono text-micro font-medium text-muted-foreground">
                     UTC+7
-                  </Badge>
+                  </span>
                 </div>
 
-                <Badge
-                  variant={isClosed ? "warning" : "success"}
-                  size="md"
-                  dot={true}
-                  className="rounded-full font-mono font-medium"
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 text-micro font-mono font-semibold",
+                    isClosed ? "text-warning" : "text-primary",
+                  )}
                 >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      isClosed ? "bg-warning" : "bg-primary",
+                    )}
+                  />
                   {isClosed ? (isVi ? "Nghỉ" : "Closed") : isVi ? "Mở" : "Open"}
-                </Badge>
+                </span>
               </div>
             </Frame.Header>
 
             <div className="flex flex-1 flex-col justify-between min-h-0 overflow-y-auto scrollbar-thin">
-              {/* Horological Orbital Dial */}
-              <div className="flex flex-1 items-center justify-center px-3 py-2 sm:p-4">
+              {/* Horological Orbital Dial — generous breathing room */}
+              <div className="flex flex-1 items-center justify-center px-4 py-3 sm:px-6 sm:py-5">
                 <SessionOrbitalDial
                   minuteOfDay={minuteOfDay}
                   inspectedMinute={inspectedMinute}
@@ -522,28 +526,27 @@ export function SessionsPage({
                   activeLabel={dialPrimaryLabel}
                   remainingMins={dialRemainingMins}
                   isVi={isVi}
-                  className="max-w-[clamp(164px,31dvh,264px)] sm:max-w-[clamp(220px,36dvh,304px)]"
+                  className="max-w-[clamp(200px,38dvh,320px)] sm:max-w-[clamp(250px,42dvh,336px)]"
                 />
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-border/60 p-3 sm:p-4 shrink-0">
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col gap-4 px-5 pb-5 pt-2 shrink-0">
+                {/* Primary Active Killzone Readout */}
+                <div className="space-y-2.5">
+                  <div className="flex items-end justify-between gap-3">
                     <div className="min-w-0 space-y-0.5">
-                      <span className="block text-xs font-medium text-muted-foreground">
+                      <span className="block text-micro font-medium text-muted-foreground">
                         {isClosed ? (isVi ? "Thị trường đóng cửa" : "Market closed")
                           : railSummary.activeKz ? (isVi ? "Killzone đang mở" : "Active killzone")
                           : (isVi ? "Killzone kế tiếp" : "Next killzone")}
                       </span>
-                      <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
-                        <span className="truncate text-base font-semibold text-foreground">
-                          {isClosed ? t.sessions.offHours : railSummary.nextKz?.label.replace(" Killzone", "") ?? t.sessions.offHours}
-                        </span>
+                      <div className="truncate text-[19px] font-semibold tracking-tight text-foreground leading-tight">
+                        {isClosed ? t.sessions.offHours : railSummary.nextKz?.label.replace(" Killzone", "") ?? t.sessions.offHours}
                       </div>
                     </div>
-                    <span
+                    <div
                       className={cn(
-                        "font-mono text-base font-semibold tabular-nums shrink-0",
+                        "flex flex-col items-end shrink-0",
                         railSummary.activeKz
                           ? "text-primary"
                           : "text-muted-foreground",
@@ -551,66 +554,81 @@ export function SessionsPage({
                     >
                       {!isClosed && railSummary.nextKz ? (
                         <>
-                          <span className="text-xs font-sans font-medium">
+                          <span className="text-micro font-medium text-muted-foreground">
                             {railSummary.activeKz ? (isVi ? "Còn" : "Ends in") : (isVi ? "Sau" : "In")}
-                          </span>{" "}
-                          <DurationFlow
-                            totalMinutes={railSummary.kzMins}
-                            locale={isVi ? "vi" : "en"}
-                          />
+                          </span>
+                          <span className="font-mono text-kpi-sm font-semibold tabular-nums leading-tight">
+                            <DurationFlow
+                              totalMinutes={railSummary.kzMins}
+                              locale={isVi ? "vi" : "en"}
+                            />
+                          </span>
                         </>
                       ) : (
-                        "—"
+                        <span className="font-mono text-kpi-sm">—</span>
                       )}
-                    </span>
+                    </div>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p className="text-caption leading-relaxed text-muted-foreground text-pretty">
                     {killzoneCue}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <Micro size="compact" className="h-8 text-caption">
-                      {overlapStatus.mins != null ? (
-                        <>
-                          <Micro.Ring
-                            value={overlapStatus.pct}
-                            tone={overlapStatus.isActive ? "success" : "info"}
-                            label={overlapStatus.label}
-                          />
-                          <Micro.Label>
-                            {overlapStatus.isActive ? (isVi ? "Giao phiên:" : "Overlap:") : isVi ? "LDN–NY sau" : "LDN–NY in"}
-                          </Micro.Label>
-                          <Micro.Mono className={overlapStatus.isActive ? "text-primary" : undefined}>
-                            <DurationFlow totalMinutes={overlapStatus.mins} locale={isVi ? "vi" : "en"} />
-                          </Micro.Mono>
-                        </>
-                      ) : (
-                        <Micro.Label className="whitespace-normal leading-tight">{overlapStatus.label}</Micro.Label>
-                      )}
-                    </Micro>
-                    {!isClosed ? (
-                      <span className="font-mono text-caption font-medium tabular-nums text-primary">
-                        20:00–23:00
+                  {/* Borderless Overlap Progress Bar */}
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between gap-2 text-micro font-mono tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-1.5 rounded-full",
+                            overlapStatus.isActive ? "bg-primary" : "bg-info",
+                          )}
+                        />
+                        {overlapStatus.mins != null ? (
+                          <span>
+                            {overlapStatus.isActive ? (isVi ? "Giao phiên " : "Overlap ") : isVi ? "LDN–NY sau " : "LDN–NY in "}
+                            <strong className={cn("font-semibold", overlapStatus.isActive ? "text-primary" : "text-foreground")}>
+                              <DurationFlow totalMinutes={overlapStatus.mins} locale={isVi ? "vi" : "en"} />
+                            </strong>
+                          </span>
+                        ) : (
+                          <span>{overlapStatus.label}</span>
+                        )}
                       </span>
+                      {!isClosed ? (
+                        <span className="font-medium text-primary/90">
+                          20:00–23:00
+                        </span>
+                      ) : null}
+                    </div>
+                    {overlapStatus.mins != null ? (
+                      <div className="h-[3px] w-full overflow-hidden rounded-full bg-foreground/[0.07]">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-[width] duration-500",
+                            overlapStatus.isActive ? "bg-primary" : "bg-info/75",
+                          )}
+                          style={{ width: `${Math.max(4, overlapStatus.pct)}%` }}
+                        />
+                      </div>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
-                  <div
-                    className="flex min-w-0 flex-col justify-between gap-1"
-                  >
-                    <span className="text-xs font-medium text-muted-foreground">
+                {/* Borderless Tonal Sub-readouts */}
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <div className="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-foreground/[0.04] dark:bg-white/[0.045] px-3 py-2.5">
+                    <span className="text-micro font-medium text-muted-foreground">
                       Silver Bullet
                     </span>
-                    <span className="text-xs font-semibold text-foreground">
+                    <span className="truncate text-caption font-semibold text-foreground">
                       {railSummary.sbInfo?.label ?? "--"}
                     </span>
                     <span
                       className={cn(
-                        "font-mono text-sm font-semibold tabular-nums",
-                        railSummary.sbInfo?.active ? "text-primary" : "text-foreground",
+                        "font-mono text-body font-semibold tabular-nums",
+                        railSummary.sbInfo?.active ? "text-primary" : "text-foreground/90",
                       )}
                     >
                       {railSummary.sbInfo ? (
@@ -624,10 +642,8 @@ export function SessionsPage({
                     </span>
                   </div>
 
-                  <div
-                    className="flex min-w-0 flex-col justify-between gap-1"
-                  >
-                    <span className="text-xs font-medium text-muted-foreground">
+                  <div className="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-foreground/[0.04] dark:bg-white/[0.045] px-3 py-2.5">
+                    <span className="text-micro font-medium text-muted-foreground">
                       {railSummary.activeMacro
                         ? isVi
                           ? "Macro đang mở"
@@ -636,10 +652,10 @@ export function SessionsPage({
                           ? "Macro kế tiếp"
                           : "Next macro"}
                     </span>
-                    <span className="text-xs font-semibold text-foreground">
+                    <span className="truncate text-caption font-semibold text-foreground">
                       {railSummary.nextMacro?.label.replace(/\s*\(.*?\)/, "") ?? "--"}
                     </span>
-                    <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                    <span className="font-mono text-body font-semibold tabular-nums text-foreground/90">
                       {railSummary.macroTimeLabel ?? "--"}
                     </span>
                   </div>
@@ -648,29 +664,27 @@ export function SessionsPage({
             </div>
           </Frame>
 
-          {/* RIGHT FRAME: 24H Seismograph Map */}
+          {/* RIGHT FRAME: 24H Seismograph Map (borderless tonal architecture) */}
           <Frame
+            data-macro-surface="true"
             className={cn(
               "flex-col flex-1 min-h-0 overflow-hidden rounded-2xl",
               FROSTED_COCKPIT_ISLAND,
               mobileView === "map" ? "flex" : "hidden lg:flex",
             )}
           >
-            <Frame.Header className={cn("px-3 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
-              <div className="flex items-center justify-between gap-2">
+            <Frame.Header className="px-5 pt-4 pb-2 shrink-0 bg-transparent">
+              <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Frame.Title className="text-sm font-semibold tracking-tight text-foreground truncate">
+                  <Frame.Title className="text-heading font-semibold tracking-tight text-foreground truncate">
                     {t.sessions.dayMapTitle}
                   </Frame.Title>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   {weekCells.length ? (
                     <div
-                      className={cn(
-                        "hidden xl:flex items-center gap-1 rounded-xl px-2 py-1",
-                        FROSTED_PANEL_SUBCARD,
-                      )}
+                      className="hidden xl:flex items-center gap-1"
                       aria-label={isVi ? "Trạng thái 7 ngày" : "7-Day status"}
                     >
                       {weekCells.map((cell) => (
@@ -679,14 +693,14 @@ export function SessionsPage({
                           title={cell.label}
                           aria-label={cell.label}
                           className={cn(
-                            "inline-flex items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-micro font-semibold leading-none transition-colors",
+                            "inline-flex items-center justify-center rounded-md px-2 py-1 font-mono text-micro font-semibold leading-none transition-colors",
                             cell.isToday
                               ? cell.isOpen
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-warn/18 text-warn ring-1 ring-inset ring-warn/35"
+                                ? "bg-foreground/[0.09] dark:bg-white/[0.14] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)]"
+                                : "bg-warn/18 text-warn"
                               : cell.isOpen
-                                ? "text-foreground/90"
-                                : "text-muted-foreground",
+                                ? "text-foreground/75"
+                                : "text-muted-foreground/45",
                           )}
                         >
                           {cell.short}
@@ -696,13 +710,13 @@ export function SessionsPage({
                   ) : null}
 
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={() => setScheduleOpen(true)}
                     aria-label={isVi ? "Lịch 7 ngày" : "7-day schedule"}
-                    className="gap-1.5 rounded-xl px-3 text-xs font-semibold"
+                    className="h-7 gap-1.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.07] backdrop-blur-md px-3 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)] hover:bg-foreground/[0.11] dark:hover:bg-white/[0.13]"
                   >
-                    <CalendarDaysIcon className="size-3.5" />
+                    <CalendarDaysIcon className="size-3.5 text-muted-foreground" />
                     <span className="inline">
                       {isVi ? "7 ngày" : "7 days"}
                     </span>
@@ -713,7 +727,7 @@ export function SessionsPage({
                       variant="plain"
                       blur={true}
                       data-amoled-cards="true"
-                      className="w-[calc(100vw-1rem)] sm:w-[min(96vw,1120px)] max-w-[1120px] min-w-0 overflow-hidden rounded-2xl dark:bg-[rgb(8_8_8/0.86)] dark:border-white/[0.10] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_28px_72px_-14px_rgb(0_0_0/0.92)]"
+                      className="w-[calc(100vw-1rem)] sm:w-[min(96vw,1120px)] max-w-[1120px] min-w-0 overflow-hidden rounded-2xl dark:bg-[rgb(8_8_8/0.86)] dark:border-white/[0.10] dark:shadow-[0_28px_72px_-14px_rgb(0_0_0/0.92)]"
                     >
                       <Dialog.Title className="sr-only">
                         {t.marketSchedule.cardTitle}

@@ -678,12 +678,12 @@ export function CorrelationPanel({
                         responsiveFit
                           ? "w-full h-full min-h-0 min-w-0"
                           : "aspect-square min-h-[52px] w-full min-w-0",
-                        diagonal || v == null ? "bg-muted/25 text-muted-foreground" :
-                          Math.abs(v) < 0.3 ? "bg-muted/50 text-foreground hover:bg-muted" :
-                          v > 0 ? (v >= 0.7 ? "bg-bull/20 text-bull" : "bg-bull/10 text-foreground") :
-                          (v <= -0.7 ? "bg-bear/20 text-bear" : "bg-bear/10 text-foreground"),
-                        isSelected && "ring-2 ring-inset ring-foreground/80",
-                        inCrosshair && !isSelected && "ring-1 ring-inset ring-foreground/50",
+                        diagonal || v == null ? "bg-foreground/[0.03] text-muted-foreground" :
+                          Math.abs(v) < 0.3 ? "bg-foreground/[0.05] text-foreground hover:bg-foreground/[0.09]" :
+                          v > 0 ? (v >= 0.7 ? "bg-bull/[0.22] text-bull" : "bg-bull/[0.11] text-foreground") :
+                          (v <= -0.7 ? "bg-bear/[0.22] text-bear" : "bg-bear/[0.11] text-foreground"),
+                        isSelected && (v != null && v < 0 ? "ring-1 ring-inset ring-bear/75" : "ring-1 ring-inset ring-bull/75"),
+                        inCrosshair && !isSelected && "ring-1 ring-inset ring-foreground/30",
                       )}
                     >
                       <span
@@ -729,29 +729,35 @@ export function CorrelationPanel({
         data-variant={variant}
       >
         {/* LEFT HERO FRAME: Sculpted Matrix + Basket Telemetry Cards */}
-        <Frame className={cn("flex flex-col min-w-0 shrink-0 md:shrink md:min-h-0 justify-between rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
-          <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+        <Frame data-macro-surface="true" className={cn("flex flex-col min-w-0 shrink-0 md:shrink md:min-h-0 justify-between rounded-2xl overflow-hidden", FROSTED_COCKPIT_ISLAND)}>
+          <Frame.Header className="px-5 pt-4 pb-2 shrink-0 bg-transparent!">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Frame.Title className="text-sm font-semibold text-foreground truncate">
+                <Frame.Title className="text-heading font-semibold text-foreground truncate">
                   {t.correlation.matrixTitle}
                 </Frame.Title>
-                <Badge variant="secondary" size="md" className="hidden min-[380px]:inline-flex rounded-md font-mono font-semibold uppercase">
-                  {n}×{n} ({timeframe.toUpperCase()})
-                </Badge>
+                <span className="hidden min-[380px]:inline-flex rounded-full bg-foreground/[0.06] px-2.5 py-0.5 font-mono text-micro font-semibold uppercase text-muted-foreground">
+                  {n}×{n} · {timeframe.toUpperCase()}
+                </span>
               </div>
 
               <div className="flex items-center gap-3 shrink-0">
-                <ButtonGroup
+                <div
+                  role="group"
                   aria-label={isVi ? "Chế độ ma trận" : "Matrix layout"}
-                  className="hidden md:inline-flex"
+                  className="hidden md:inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.05] p-0.5"
                 >
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-pressed={matrixLayout === "full"}
                     onClick={() => setMatrixLayout("full")}
-                    className="px-3 text-xs font-semibold"
+                    className={cn(
+                      "h-7 rounded-full px-3 text-xs font-semibold transition-colors",
+                      matrixLayout === "full"
+                        ? "bg-card dark:bg-white/[0.14] text-foreground"
+                        : "text-muted-foreground hover:text-foreground hover:bg-transparent",
+                    )}
                   >
                     {isVi ? "Đầy đủ" : "Full"}
                   </Button>
@@ -760,18 +766,23 @@ export function CorrelationPanel({
                     size="sm"
                     aria-pressed={matrixLayout === "triangle"}
                     onClick={() => setMatrixLayout("triangle")}
-                    className="px-3 text-xs font-semibold"
+                    className={cn(
+                      "h-7 rounded-full px-3 text-xs font-semibold transition-colors",
+                      matrixLayout === "triangle"
+                        ? "bg-card dark:bg-white/[0.14] text-foreground"
+                        : "text-muted-foreground hover:text-foreground hover:bg-transparent",
+                    )}
                   >
                     {isVi ? "Tam giác" : "Triangle"}
                   </Button>
-                </ButtonGroup>
+                </div>
 
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   onClick={onToggleMobileMatrix}
                   aria-pressed={mobileMatrixMode}
-                  className="md:hidden rounded-xl border-primary/50 px-3 text-xs font-semibold text-primary hover:not-disabled:bg-primary/10 hover:not-disabled:text-primary"
+                  className="md:hidden h-8 rounded-full bg-foreground/[0.08] dark:bg-white/[0.11] backdrop-blur-md px-3 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:not-disabled:bg-foreground/[0.12] dark:hover:not-disabled:bg-white/[0.16]"
                 >
                   {mobileMatrixMode
                     ? isVi
@@ -811,7 +822,7 @@ export function CorrelationPanel({
                 {renderDesktopMatrix(false)}
               </div>
             ) : (
-              <div className={cn("flex flex-col divide-y divide-border/45 dark:divide-white/[0.08] rounded-xl overflow-hidden", FROSTED_PANEL_SUBCARD)}>
+              <div className="flex flex-col rounded-xl bg-foreground/[0.03] overflow-hidden">
                 {allRanked.length === 0 && (
                   <p className="p-3 text-xs text-muted-foreground">
                     {isVi ? "Chưa đủ dữ liệu để tính tương quan" : "Not enough data to calculate correlation"}
@@ -890,9 +901,9 @@ export function CorrelationPanel({
             {renderDesktopMatrix(true)}
           </div>
 
-          <div className="grid grid-cols-2 min-[560px]:grid-cols-[auto_1fr_1fr] items-center border-t border-border/60 divide-x divide-border/60 shrink-0">
-            <div className="col-span-2 min-[560px]:col-span-1 flex min-[560px]:flex-col items-center gap-1 px-3 py-2">
-              <span className="block text-xs font-medium text-muted-foreground">
+          <div className="grid grid-cols-2 min-[560px]:grid-cols-[auto_1fr_1fr] items-center gap-2 px-3 pb-2.5 shrink-0">
+            <div className="col-span-2 min-[560px]:col-span-1 flex min-[560px]:flex-col items-center justify-center gap-1 rounded-xl bg-foreground/[0.035] px-4 py-2">
+              <span className="block text-micro font-medium text-muted-foreground">
                 {isVi ? "TB |r|" : "Mean |r|"}
               </span>
               <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
@@ -913,12 +924,10 @@ export function CorrelationPanel({
                   rolling: topPos.rolling,
                 })
               }
-              className={cn(
-                "flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-1 px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50",
-              )}
+              className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-1 rounded-xl bg-bull/[0.06] px-3.5 py-2 text-left transition-colors hover:bg-bull/[0.11] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50"
             >
               <div className="min-w-0">
-                <span className="block text-xs font-medium text-muted-foreground">
+                <span className="block text-micro font-medium text-muted-foreground">
                   {isVi ? "Thuận nhất" : "Strongest +r"}
                 </span>
                 <span className="block font-mono text-xs font-medium text-foreground [overflow-wrap:anywhere]">
@@ -943,12 +952,10 @@ export function CorrelationPanel({
                   rolling: topNeg.rolling,
                 })
               }
-              className={cn(
-                "flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-1 px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50",
-              )}
+              className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-1 rounded-xl bg-bear/[0.06] px-3.5 py-2 text-left transition-colors hover:bg-bear/[0.11] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50"
             >
               <div className="min-w-0">
-                <span className="block text-xs font-medium text-muted-foreground">
+                <span className="block text-micro font-medium text-muted-foreground">
                   {isVi ? "Nghịch nhất" : "Strongest -r"}
                 </span>
                 <span className="block font-mono text-xs font-medium text-foreground [overflow-wrap:anywhere]">
@@ -963,7 +970,7 @@ export function CorrelationPanel({
 
           {/* Concise Footer */}
           <p
-            className={cn("shrink-0 text-xs leading-snug text-muted-foreground px-3.5 py-1.5 border-t border-border/50 dark:border-white/[0.08]", FROSTED_PANEL_CHROME)}
+            className="shrink-0 text-xs leading-snug text-muted-foreground/85 px-4 py-2 bg-foreground/[0.02]"
             title={t.correlation.footnote}
           >
             {validPairsCount}/
@@ -983,13 +990,13 @@ export function CorrelationPanel({
         </Frame>
 
         {/* RIGHT INSPECTOR FRAME (Phase Coupling Console + Bipolar Spectrum) */}
-        <Frame className={cn("flex flex-col shrink-0 md:shrink md:min-h-0 overflow-hidden rounded-2xl", FROSTED_COCKPIT_ISLAND)}>
+        <Frame data-macro-surface="true" className={cn("flex flex-col shrink-0 md:shrink md:min-h-0 overflow-hidden rounded-2xl", FROSTED_COCKPIT_ISLAND)}>
           {effectiveSelected ? (
             <>
-              <Frame.Header className={cn("px-3.5 py-2 border-b border-border/60 dark:border-white/[0.08] shrink-0", FROSTED_PANEL_CHROME)}>
+              <Frame.Header className="px-5 pt-4 pb-2 shrink-0 bg-transparent!">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1 min-w-0">
-                    <h4 className="inline-flex items-center gap-1 font-mono text-xs font-semibold leading-tight text-foreground">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <h4 className="inline-flex items-center gap-1 font-mono text-body font-semibold leading-tight text-foreground">
                       <span>{effectiveSelected.a}</span>
                       <ArrowLeftRightIcon
                         className="size-3.5 text-muted-foreground/70 shrink-0"
@@ -997,15 +1004,15 @@ export function CorrelationPanel({
                       />
                       <span>{effectiveSelected.b}</span>
                     </h4>
-                    <Badge variant="secondary" size="sm" className="rounded-md font-mono shrink-0">
+                    <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 font-mono text-micro font-medium text-muted-foreground shrink-0">
                       {lookbackDays}D {timeframe.toUpperCase()}
-                    </Badge>
+                    </span>
                   </div>
 
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
-                    className="gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-primary shrink-0"
+                    className="h-7 gap-1.5 rounded-full bg-foreground/[0.07] dark:bg-white/[0.10] backdrop-blur-md px-3 text-xs font-semibold text-foreground shrink-0 shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.16] hover:text-foreground"
                     render={
                       <Link
                         to="/chat"
@@ -1021,19 +1028,19 @@ export function CorrelationPanel({
                 </div>
               </Frame.Header>
 
-              <div className="flex flex-1 flex-col gap-2 md:min-h-0 md:overflow-y-auto scrollbar-thin p-2.5 sm:p-3">
+              <div className="flex flex-1 flex-col gap-2 md:min-h-0 md:overflow-y-auto scrollbar-thin px-3.5 pb-3.5 pt-0.5">
                 {/* Card 1: 180° Phase Coupling Arc Gauge + Strength & Samples */}
-                <div className={cn("rounded-xl p-2.5 sm:p-3 space-y-2 shrink-0", FROSTED_PANEL_SUBCARD)}>
+                <div className="rounded-xl bg-foreground/[0.035] p-2.5 space-y-2 shrink-0">
                   <PhaseArcGauge
                     r={activeR}
                     hasValue={effectiveSelected.r != null}
                     regimeLabel={regimeLabel}
-                    regimeCls="border-transparent text-muted-foreground"
+                    regimeCls="border-transparent bg-foreground/[0.06] text-muted-foreground"
                   />
 
-                  <div className="grid grid-cols-2 divide-x divide-border/50 border-t border-border/50 pt-2">
-                    <div className="pr-3 flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="rounded-lg bg-foreground/[0.035] px-2.5 py-1.5 flex items-baseline justify-between gap-2">
+                      <span className="text-micro font-medium text-muted-foreground">
                         |r| {isVi ? "độ gắn" : "strength"}
                       </span>
                       <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -1042,8 +1049,8 @@ export function CorrelationPanel({
                           : "--"}
                       </span>
                     </div>
-                    <div className="pl-3 flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">
+                    <div className="rounded-lg bg-foreground/[0.035] px-2.5 py-1.5 flex items-baseline justify-between gap-2">
+                      <span className="text-micro font-medium text-muted-foreground">
                         {isVi ? "Mẫu nến" : "Samples"}
                       </span>
                       <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -1054,7 +1061,7 @@ export function CorrelationPanel({
                 </div>
 
                 {/* Card 2: Rolling Coupling Waveform + Insight */}
-                <div className={cn("rounded-xl p-2.5 sm:p-3 space-y-2 shrink-0", FROSTED_PANEL_SUBCARD)}>
+                <div className="rounded-xl bg-foreground/[0.035] p-2.5 space-y-1.5 shrink-0">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-medium text-muted-foreground">
                       {spark
@@ -1088,7 +1095,7 @@ export function CorrelationPanel({
                   {spark ? (
                     <svg
                       viewBox="0 0 240 64"
-                      className="h-[72px] w-full block"
+                      className="h-[58px] w-full block"
                       aria-hidden
                     >
                       <defs>
@@ -1187,7 +1194,7 @@ export function CorrelationPanel({
                   </p>
 
                   {nextRelease ? (
-                    <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-xs text-foreground">
+                    <div className="flex items-start gap-2 rounded-xl bg-warn/[0.08] px-3 py-2 text-xs text-foreground">
                       <AlertTriangleIcon className="size-4 shrink-0 mt-0.5" />
                       <span className="min-w-0 font-medium leading-snug [overflow-wrap:anywhere]">
                         {isVi ? "Tin sắp tới:" : "Upcoming news:"} {nextRelease.currency}{" "}
@@ -1203,20 +1210,19 @@ export function CorrelationPanel({
                 {desktopRanked.length > 0 ? (
                   <div
                     className={cn(
-                      "flex-col rounded-xl overflow-hidden",
-                      FROSTED_PANEL_SUBCARD,
+                      "flex-col shrink-0 rounded-xl bg-foreground/[0.035]",
                       mobileMatrixMode ? "flex" : "hidden md:flex",
                     )}
                   >
-                    <div className="flex items-center justify-between px-3 py-2 border-b border-border/45">
-                      <span className="text-xs font-medium text-muted-foreground">
+                    <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                      <span className="text-micro font-medium text-muted-foreground">
                         {isVi ? "Phổ tương quan |r|" : "Correlation spectrum"}
                       </span>
                       <span className="font-mono text-micro text-muted-foreground">
                         {formatPairCount(pairs.length, isVi)}
                       </span>
                     </div>
-                    <div className="flex flex-col divide-y divide-border/40">
+                    <div className="flex flex-col p-1 pt-0 gap-0.5">
                       {desktopRanked.map((p) => {
                         const r = p.pearson!;
                         const pos = r >= 0;
@@ -1241,8 +1247,8 @@ export function CorrelationPanel({
                               })
                             }
                             className={cn(
-                              "relative w-full flex flex-col gap-1 px-3 py-1.5 font-mono tabular-nums text-left transition-colors outline-none cursor-pointer",
-                              "first:rounded-t-[11px] last:rounded-b-[11px]",
+                              "relative w-full flex flex-col gap-1 px-2.5 py-1 font-mono tabular-nums text-left transition-colors outline-none cursor-pointer",
+                              "rounded-lg first:rounded-t-[11px] last:rounded-b-[11px]",
                               "focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                               active
                                 ? pos

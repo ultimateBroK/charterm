@@ -215,8 +215,8 @@ export function CorrelationPage({
       ) : null}
 
       {/* OBSERVATORY CONTROL FRAME (Locked) */}
-      <Frame className={cn("rounded-2xl shrink-0", FROSTED_COCKPIT_ISLAND)}>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center sm:flex sm:flex-wrap sm:justify-between gap-1 sm:gap-2 px-2 py-1.5 sm:px-3">
+      <Frame data-macro-surface="true" className={cn("rounded-2xl shrink-0", FROSTED_COCKPIT_ISLAND)}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center sm:flex sm:flex-wrap sm:justify-between gap-1.5 sm:gap-2 px-3 py-2 sm:px-4">
           <select
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
             value={currentPreset?.id ?? ""}
@@ -224,57 +224,61 @@ export function CorrelationPage({
               const preset = presets.find((item) => item.id === event.target.value);
               if (preset) setPicked(preset.symbols);
             }}
-            className="sm:hidden h-9 w-full rounded-lg border border-border bg-card px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring"
+            className="sm:hidden h-9 w-full rounded-full bg-foreground/[0.06] px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring"
           >
             <option value="" disabled>{isVi ? "Tùy chọn" : "Custom"}</option>
             {presets.map((preset) => (
               <option key={preset.id} value={preset.id}>{isVi ? preset.labelVi : preset.labelEn}</option>
             ))}
           </select>
-          <ButtonGroup
+          <div
             ref={basketStripRef}
+            role="group"
             aria-label={isVi ? "Rổ tiền tệ" : "Basket presets"}
-            className="hidden sm:flex max-w-full overflow-x-auto scrollbar-none"
+            className="hidden sm:inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.045] p-0.5 max-w-full overflow-x-auto scrollbar-none"
           >
-            <ButtonGroup.Text
-              size="sm"
-              className="px-2 sm:px-2.5 text-xs font-medium shrink-0"
-            >
+            <span className="px-2.5 text-micro font-medium text-muted-foreground shrink-0">
               {isVi ? "Rổ" : "Basket"}
-            </ButtonGroup.Text>
+            </span>
             {presets.map((preset) => {
+              const active = preset === currentPreset;
               return (
                 <Button
                   key={preset.id}
                   variant="ghost"
                   size="sm"
-                  aria-pressed={preset === currentPreset}
+                  aria-pressed={active}
                   onClick={() => setPicked(preset.symbols)}
-                  className="px-2 sm:px-2.5 text-xs font-semibold shrink-0 touch-manipulation"
+                  className={cn(
+                    "h-7 rounded-full px-2.5 text-xs font-semibold shrink-0 touch-manipulation transition-[color,background-color,box-shadow]",
+                    active
+                      ? "bg-foreground/[0.09] dark:bg-white/[0.14] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.17] hover:text-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-transparent",
+                  )}
                 >
                   {isVi ? preset.labelVi : preset.labelEn}
                 </Button>
               );
             })}
-          </ButtonGroup>
+          </div>
 
           {/* Right: Timeframe + Lookback + Pair Picker Popover */}
           <div className="contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 min-w-0">
             <Micro
               size="compact"
-              className="h-9 sm:h-8 max-sm:row-start-2 max-sm:w-full max-sm:justify-center rounded-lg bg-foreground/[0.05] dark:bg-foreground/[0.06] px-0.5 shadow-none ring-1 ring-border/75"
+              className="h-9 sm:h-8 max-sm:row-start-2 max-sm:w-full max-sm:justify-center rounded-full bg-foreground/[0.045] px-0.5 shadow-none ring-0"
             >
               <Micro.Segments
                 aria-label={t.common.timeframe}
                 value={timeframe}
                 onValueChange={(next) => setTimeframe(next)}
-                className="h-8 sm:h-7 font-mono [&>span]:rounded-md"
+                className="h-8 sm:h-7 font-mono [&>span]:rounded-full"
               >
                 {TIMEFRAMES.map((tf) => (
                   <Micro.Segment
                     key={tf}
                     value={tf}
-                    className="px-1 min-[360px]:px-1.5 sm:px-2.5 text-micro sm:text-xs font-semibold uppercase rounded-md touch-manipulation cursor-pointer"
+                    className="px-1.5 sm:px-2.5 text-micro sm:text-xs font-semibold uppercase rounded-full touch-manipulation cursor-pointer"
                   >
                     {tf}
                   </Micro.Segment>
@@ -282,18 +286,15 @@ export function CorrelationPage({
               </Micro.Segments>
             </Micro>
 
-            <div className="contents sm:flex sm:items-center sm:gap-2 shrink-0">
+            <div className="contents sm:flex sm:items-center sm:gap-1.5 shrink-0">
             <Popover>
               <PopoverTrigger
                 render={
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     aria-label={t.correlation.lookbackLabel}
-                    className={cn(
-                      "h-9 sm:h-8 max-sm:row-start-2 gap-1.5 rounded-lg px-2 font-mono text-xs font-medium text-foreground shrink-0",
-                      FROSTED_PANEL_SUBCARD,
-                    )}
+                    className="h-9 sm:h-8 max-sm:row-start-2 gap-1.5 rounded-full bg-foreground/[0.055] dark:bg-white/[0.06] backdrop-blur-md px-3 font-mono text-xs font-semibold text-foreground shrink-0 shadow-[inset_0_0_0_1px_rgb(15_23_42/0.09)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)] hover:bg-foreground/[0.10] dark:hover:bg-white/[0.11]"
                   >
                     <span className="tabular-nums">{lookbackDays}D</span>
                     <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden />
@@ -328,16 +329,16 @@ export function CorrelationPage({
               <PopoverTrigger
                 render={
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                    className="h-9 sm:h-8 max-sm:row-start-1 max-sm:col-start-2 gap-1 rounded-lg px-2 text-xs font-medium tabular-nums"
+                    className="h-9 sm:h-8 max-sm:row-start-1 max-sm:col-start-2 gap-1.5 rounded-full bg-foreground/[0.055] dark:bg-white/[0.06] backdrop-blur-md px-3 text-xs font-semibold tabular-nums text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.09)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)] hover:bg-foreground/[0.10] dark:hover:bg-white/[0.11]"
                   >
-                    <SlidersHorizontalIcon className="size-3.5" />
+                    <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
                     <span>{isVi ? "Cặp" : "Pairs"}</span>
-                    <Badge variant="secondary" size="sm" className="rounded-md font-mono">
+                    <span className="rounded-full bg-foreground/[0.09] px-1.5 py-0.5 font-mono text-micro leading-none">
                       {picked.length}/6
-                    </Badge>
+                    </span>
                   </Button>
                 }
               />
@@ -440,7 +441,7 @@ export function CorrelationPage({
       {/* Scrollable Matrix + Inspector Content */}
       <div className="flex flex-col flex-1 min-h-0 overflow-y-auto md:overflow-hidden scrollbar-thin pb-1 md:pb-0">
         {picked.length < 2 ? (
-          <Frame className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
+          <Frame data-macro-surface="true" className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
             <EmptyState
               title={t.correlation.symbolsDesc}
               description={t.correlation.selectPairs}
@@ -448,7 +449,7 @@ export function CorrelationPage({
             />
           </Frame>
         ) : error ? (
-          <Frame className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
+          <Frame data-macro-surface="true" className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
             <EmptyState
               title={t.correlation.failed}
               description={localizeError(error, locale)}
@@ -457,7 +458,7 @@ export function CorrelationPage({
             />
           </Frame>
         ) : loading && !data ? (
-          <Frame className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
+          <Frame data-macro-surface="true" className={cn("flex flex-1 items-center justify-center rounded-2xl min-h-64", FROSTED_COCKPIT_ISLAND)}>
             <DeskLoadingState
               pattern="scan"
               label={t.correlation.computing}
