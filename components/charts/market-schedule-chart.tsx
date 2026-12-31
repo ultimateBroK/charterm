@@ -339,7 +339,7 @@ export function MarketScheduleChart({
           <div className="w-full min-w-0 overflow-x-auto scrollbar-thin lg:min-h-0">
             <div className="space-y-2 min-w-0">
               {/* Time Axis Header */}
-              <div className="grid grid-cols-[30px_1fr] sm:grid-cols-[48px_1fr] items-center gap-2.5 px-1.5">
+              <div className="grid grid-cols-[30px_1fr] sm:grid-cols-[72px_1fr] items-center gap-2.5 px-1.5">
                 <div className="font-mono text-micro font-semibold text-muted-foreground/75 uppercase">
                   {isVi ? "Ngày" : "Day"}
                 </div>
@@ -375,21 +375,27 @@ export function MarketScheduleChart({
                     <div
                       key={day.dayOfWeek}
                       className={cn(
-                        "grid grid-cols-[30px_1fr] sm:grid-cols-[48px_1fr] items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors",
+                        "grid grid-cols-[30px_1fr] sm:grid-cols-[72px_1fr] items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors",
                         isToday
                           ? "bg-primary/[0.06] border border-primary/35"
                           : "hover:bg-foreground/[0.03] dark:hover:bg-white/[0.03] border border-transparent",
                       )}
                     >
                       {/* Day Label */}
-                      <div className="flex items-center min-w-0">
+                      <div className="flex items-center gap-1 min-w-0">
                         <span
                           className={cn(
-                            "font-mono text-xs font-semibold",
+                            "font-mono text-xs font-semibold tabular-nums",
                             isToday ? "text-primary" : "text-foreground/85",
                           )}
+                          title={day.date}
                         >
                           {isVi ? day.shortNameVi : day.shortNameEn}
+                          {day.date ? (
+                            <span className="hidden sm:inline font-normal text-micro opacity-70 ml-1">
+                              {`${day.date.slice(8, 10)}/${day.date.slice(5, 7)}`}
+                            </span>
+                          ) : null}
                         </span>
                       </div>
 
@@ -467,7 +473,8 @@ export function MarketScheduleChart({
                               <PopoverContent side="top" className="w-fit max-w-[calc(100vw-1rem)] px-3 py-2 text-xs">
                                 <div className="font-semibold">{isVi ? seg.labelVi : seg.labelEn}</div>
                                 <div className="font-mono tabular-nums text-muted-foreground">
-                                  {isVi ? day.dayNameVi : day.dayNameEn}, {seg.targetTimeRange} {activeClockMeta.tz}
+                                  {isVi ? day.dayNameVi : day.dayNameEn}
+                                  {day.date ? ` ${day.date.slice(8, 10)}/${day.date.slice(5, 7)}` : ""}, {seg.targetTimeRange} {activeClockMeta.tz}
                                 </div>
                               </PopoverContent>
                             </Popover>

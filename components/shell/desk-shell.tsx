@@ -734,7 +734,13 @@ export function DeskShell({
     ? Math.max(0, Math.ceil((quote.reopens - demoSnapshot.now) / 60000))
     : 0;
   const reopenCountdown = quote ? (isClosed && remaining
-    ? `${Math.floor(remaining / 60)}h ${remaining % 60}m` : null) : isClosed
+    ? (() => {
+        const d = Math.floor(remaining / 1440);
+        const h = Math.floor((remaining % 1440) / 60);
+        const m = remaining % 60;
+        return d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
+      })()
+    : null) : isClosed
     ? ((isVi ? sessionData?.reopenCountdownVi : sessionData?.reopenCountdownEn) ?? null)
     : null;
 
