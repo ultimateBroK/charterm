@@ -628,7 +628,7 @@ export function ShadowAuditDashboard({
               variant="outline"
               size="xs"
               onClick={() => setViolationFilter("all")}
-              className="h-7 px-2 gap-1 border-primary/40 bg-primary/10 text-primary text-micro font-medium hover:not-disabled:bg-primary/15 shrink-0"
+              className="h-7 px-2.5 gap-1 rounded-full border-foreground/[0.16] dark:border-white/[0.18] bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground text-micro font-medium hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12] shrink-0"
             >
               <span>{isVi ? activeFilterMeta.labelVi : activeFilterMeta.labelEn}</span>
               <X className="size-3" />
@@ -714,7 +714,7 @@ export function ShadowAuditDashboard({
       <CollapsibleContent
         open={showMethodology}
         className="shrink-0"
-        innerClassName="rounded-xl border border-info/25 bg-info/5 px-3.5 py-2 text-xs text-muted-foreground leading-relaxed"
+        innerClassName="rounded-2xl border border-foreground/[0.12] dark:border-white/[0.14] bg-card dark:bg-black px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed"
       >
         {isVi ? (
           <>

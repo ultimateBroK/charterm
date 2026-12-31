@@ -59,7 +59,7 @@ export function ShadowTacticalRail({
       )}
     >
       {/* Panel 1: Counterfactual Equity Curve */}
-      <Frame variant="band" className="shrink-0">
+      <Frame variant="band" className="shrink-0 rounded-2xl border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none">
         <Frame.Header className="px-3 py-2 flex flex-wrap justify-between gap-2">
           <Frame.Title className="text-xs font-semibold text-foreground">
             {isVi ? "Thực tế vs Shadow" : "Actual vs Shadow"}
@@ -130,7 +130,7 @@ export function ShadowTacticalRail({
       </Frame>
 
       {/* Panel 2: Biases by Impact */}
-      <Frame className="flex flex-col shrink-0">
+      <Frame className="flex flex-col shrink-0 rounded-2xl border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none">
         <Frame.Header>
           <Frame.Title>{isVi ? "Xếp hạng lỗi theo tác động" : "Biases by Impact"}</Frame.Title>
           <Frame.Action>
@@ -163,10 +163,10 @@ export function ShadowTacticalRail({
                   onClick={() => onSelectBias(isActiveFilter ? "all" : bias.key)}
                   className={cn(
                     "py-1.5",
-                    isActiveFilter && "bg-primary/[0.08] shadow-[inset_2px_0_0_var(--primary)]",
+                    isActiveFilter && "bg-foreground/[0.05] dark:bg-white/[0.05] shadow-[inset_2px_0_0_var(--foreground)]",
                   )}
                 >
-                  <Frame.Media className="size-8 rounded-lg bg-muted text-foreground/85">
+                  <Frame.Media className="size-8 rounded-lg bg-foreground/[0.05] dark:bg-white/[0.05] text-foreground/85">
                     {bias.isViolationTone ? (
                       <AlertTriangle className="size-4" aria-hidden="true" />
                     ) : (
@@ -268,7 +268,7 @@ export function ShadowTacticalRail({
 
       {/* Panel 3: Priority Behavioral Prescription */}
       {primaryRecommendation && (
-        <Frame className="shrink-0">
+        <Frame className="shrink-0 rounded-2xl border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none">
           <Frame.Header>
             <Frame.Title className="inline-flex items-center gap-1.5">
               <Lightbulb className="size-3.5 shrink-0" />

@@ -9,6 +9,7 @@ import { Frame } from "@/components/panelui/frame";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { DirectionBadge, PnlDisplay } from "@/components/trading/trading-atoms";
 import { formatCurrency } from "@/lib/common/formatting";
+import { useDisplayTimezone } from "@/lib/time/use-display-timezone";
 import { cn } from "@/lib/utils";
 import { formatTradeTimeWindow, RuleBadge, type SortMode } from "./shared";
 
@@ -95,8 +96,9 @@ export function ShadowDivergencePanel({
   onSwitchToDemo,
   className,
 }: ShadowDivergencePanelProps) {
+  const tz = useDisplayTimezone();
   const columns =
-    "grid grid-cols-3 @[44rem]:grid-cols-[minmax(175px,1.55fr)_minmax(90px,0.8fr)_repeat(3,minmax(68px,0.65fr))_1rem] @[52rem]:grid-cols-[minmax(185px,1.4fr)_minmax(150px,1.3fr)_minmax(92px,0.75fr)_repeat(3,minmax(72px,0.65fr))_1rem] items-center gap-x-3 gap-y-1.5";
+    "grid grid-cols-3 @[44rem]:grid-cols-[minmax(236px,1.7fr)_minmax(96px,0.75fr)_repeat(3,minmax(68px,0.6fr))_1rem] @[52rem]:grid-cols-[minmax(238px,1.75fr)_minmax(140px,1.15fr)_minmax(96px,0.7fr)_repeat(3,minmax(70px,0.6fr))_1rem] items-center gap-x-3 gap-y-1.5";
   const actualLabel = isVi ? "Thực tế" : "Actual";
   const deltaLabel = isVi ? "Chênh lệch" : "Difference";
   const sizeLabel = isVi ? "Khối lượng / Giữ" : "Size / Duration";
@@ -105,7 +107,7 @@ export function ShadowDivergencePanel({
     <Frame
       variant="band"
       data-shadow-hero-table
-      className={cn("min-w-0 flex flex-col xl:h-full xl:min-h-0", className)}
+      className={cn("min-w-0 flex flex-col rounded-2xl border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none xl:h-full xl:min-h-0", className)}
     >
       <Frame.Header className="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
@@ -212,7 +214,7 @@ export function ShadowDivergencePanel({
                   variant="outline"
                   size="sm"
                   onClick={onSwitchToDemo}
-                  className="h-7 px-3 text-micro gap-1.5 border-warn/35 bg-warn/10 text-warn hover:not-disabled:bg-warn/15"
+                  className="h-7 px-3 rounded-full text-micro gap-1.5 border-foreground/[0.16] dark:border-white/[0.18] bg-foreground/[0.06] dark:bg-white/[0.08] text-foreground hover:not-disabled:bg-foreground/[0.10] dark:hover:not-disabled:bg-white/[0.12]"
                 >
                   <FlaskConical className="size-3" />
                   <span>{isVi ? "Xem dữ liệu mẫu đối soát" : "View Sample Audit"}</span>
@@ -233,7 +235,7 @@ export function ShadowDivergencePanel({
             tabIndex={0}
             className="min-h-0 flex-1 overflow-y-auto scrollbar-thin divide-y divide-border/50 text-xs"
           >
-            <div className={cn(columns, "sticky top-0 z-10 hidden bg-card border-b border-border/50 px-3 py-2 text-micro font-medium text-muted-foreground @[44rem]:grid")}>
+            <div className={cn(columns, "sticky top-0 z-10 hidden bg-card dark:bg-black border-b border-border/50 dark:border-white/[0.09] px-3 py-2 text-micro font-medium text-muted-foreground @[44rem]:grid")}>
               <span>{isVi ? "Lệnh (Mở - Đóng)" : "Trade Window"}</span>
               <span className="hidden @[52rem]:block">{diagnosisLabel}</span>
               <span>{sizeLabel}</span>
@@ -256,6 +258,7 @@ export function ShadowDivergencePanel({
                 (!row.ruleViolated && row.deltaPnl < 0);
               const isSevere =
                 row.ruleViolated === "Revenge" || row.ruleViolated === "Disposition";
+              const timeWindow = formatTradeTimeWindow(row.openTime, row.closeTime, tz.iana);
 
               return (
                 <button
@@ -266,48 +269,52 @@ export function ShadowDivergencePanel({
                     "block w-full text-left px-3 py-2.5 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                     isViolation
                       ? isSevere
-                        ? "hover:bg-destructive/5 shadow-[inset_2px_0_0_var(--destructive)]"
-                        : "hover:bg-warn/5 shadow-[inset_2px_0_0_var(--warn)]"
-                      : "hover:bg-muted/35",
+                        ? "hover:bg-foreground/[0.025] dark:hover:bg-white/[0.03] shadow-[inset_2px_0_0_color-mix(in_oklab,var(--bear)_55%,transparent)]"
+                        : "hover:bg-foreground/[0.025] dark:hover:bg-white/[0.03] shadow-[inset_2px_0_0_color-mix(in_oklab,var(--warn)_50%,transparent)]"
+                      : "hover:bg-foreground/[0.025] dark:hover:bg-white/[0.03]",
                   )}
                 >
-                  <div className={cn(columns, "font-mono tabular-nums [overflow-wrap:anywhere]")}>
+                  <div className={cn(columns, "font-mono tabular-nums")}>
                     <div className="col-span-2 @[44rem]:col-span-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <DirectionBadge type={row.type} size="sm" />
-                        <strong>{row.symbol}</strong>
-                        <span className="text-micro text-muted-foreground">#{row.ticket}</span>
+                      <div className="flex flex-nowrap items-center gap-1.5 min-w-0">
+                        <DirectionBadge type={row.type} size="sm" className="shrink-0" />
+                        <strong className="shrink-0 whitespace-nowrap">{row.symbol}</strong>
+                        <span className="text-micro text-muted-foreground whitespace-nowrap truncate">#{row.ticket}</span>
                       </div>
-                      <div className="mt-0.5 text-micro text-muted-foreground">
-                        {formatTradeTimeWindow(row.openTime, row.closeTime)}
+                      <div
+                        className="mt-0.5 text-micro text-muted-foreground whitespace-nowrap truncate"
+                        title={timeWindow}
+                      >
+                        {timeWindow}
                       </div>
                     </div>
                     <div className="hidden @[52rem]:flex flex-col items-start gap-1 min-w-0 font-sans text-caption">
                       <RuleBadge rule={row.ruleViolated} isVi={isVi} />
-                      <span className="w-full truncate text-micro text-muted-foreground" title={resolveCompactDiagnosis(reasonText, isDisciplined, hasDelta, isVi)}>
+                      <span className="w-full truncate whitespace-nowrap text-micro text-muted-foreground" title={resolveCompactDiagnosis(reasonText, isDisciplined, hasDelta, isVi)}>
                         {resolveCompactDiagnosis(reasonText, isDisciplined, hasDelta, isVi)}
                       </span>
                     </div>
                     <div className="text-right @[44rem]:text-left whitespace-nowrap">
                       <div>{row.volume.toFixed(2)} {isVi ? "lô" : "lots"}</div>
-                      <div className="mt-0.5 text-micro text-muted-foreground">
+                      <div className="mt-0.5 text-micro text-muted-foreground whitespace-nowrap">
                         {formatDurationClock(row.actualDurationMin)}
                         {row.shadowDurationMin !== row.actualDurationMin && (
                           row.shadowDurationMin === 0 ? " / Skip" : ` / ${formatDurationClock(row.shadowDurationMin)}`
                         )}
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right whitespace-nowrap">
                       <span className="block font-sans text-micro text-muted-foreground @[44rem]:sr-only">{actualLabel}</span>
-                      <PnlDisplay value={row.actualPnl} size="xs" className="max-w-full" />
+                      <PnlDisplay value={row.actualPnl} size="xs" className="max-w-full whitespace-nowrap" />
                     </div>
-                    <div className="text-right">
+                    <div className="text-right whitespace-nowrap">
                       <span className="block font-sans text-micro text-muted-foreground @[44rem]:sr-only">Shadow</span>
-                      <PnlDisplay value={row.shadowPnl} size="xs" className="max-w-full" />
+                      <PnlDisplay value={row.shadowPnl} size="xs" className="max-w-full whitespace-nowrap" />
                     </div>
-                    <div className="text-right">
+                    <div className="text-right whitespace-nowrap">
                       <span className="block font-sans text-micro text-muted-foreground @[44rem]:sr-only">{deltaLabel}</span>
                       <span className={cn(
+                        "whitespace-nowrap",
                         !hasDelta || isSkippedLuckyWin ? "text-muted-foreground"
                           : isBeatShadow ? "text-bull font-semibold"
                           : row.deltaPnl > 0 ? "text-warn font-semibold" : "text-muted-foreground",

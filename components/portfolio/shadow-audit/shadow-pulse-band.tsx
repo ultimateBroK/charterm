@@ -83,7 +83,7 @@ export function ShadowPulseBand({
   const isAllVerified = totalTrades > 0 && verifiedCount >= totalTrades;
 
   return (
-    <Frame variant="band" className={cn("min-w-0", className)}>
+    <Frame variant="band" className={cn("min-w-0 rounded-2xl border border-foreground/[0.14] dark:border-white/[0.16] bg-card dark:bg-black shadow-none", className)}>
       <Frame.Panel className="p-0 overflow-hidden">
         <Kpi.Group
           orientation="horizontal"
@@ -241,7 +241,7 @@ export function ShadowPulseBand({
                   type="button"
                   variant="ghost"
                   onClick={() => onFilterBias(topBias.key)}
-                  className="h-auto p-0 text-left font-semibold text-sm sm:text-lg leading-tight text-foreground hover:not-disabled:text-primary hover:not-disabled:bg-transparent whitespace-normal max-w-full"
+                  className="h-auto p-0 text-left font-semibold text-sm sm:text-lg leading-tight text-foreground hover:not-disabled:text-foreground/80 hover:not-disabled:bg-transparent whitespace-normal max-w-full"
                   title={isVi ? "Nhấn để lọc các lệnh thuộc bias này" : "Filter table by this bias"}
                 >
                   {isVi ? topBias.labelVi : topBias.labelEn}

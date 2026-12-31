@@ -790,7 +790,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               const openedShort = openedShortMatch
                 ? `${openedShortMatch[1]} ${openedShortMatch[2]}`
                 : openedFull || "—";
-              const ptsUnit = isVi ? "điểm" : "pts";
+              const ptsUnit = isVi ? "điểm" : "points";
 
               const entryMarkLead = (
                 <span className="flex w-full sm:w-auto sm:inline-flex items-center justify-between sm:justify-start gap-1.5 font-mono text-micro sm:text-xs tabular-nums leading-none">

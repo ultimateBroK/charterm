@@ -825,7 +825,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                       )}
                     >
                       {pointSign}
-                      {priceMovePoints.toFixed(decimals)} {isVi ? "điểm" : "pts"}
+                      {priceMovePoints.toFixed(decimals)} {isVi ? "điểm" : "points"}
                     </span>
                   )}
                 </div>

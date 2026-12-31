@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/panelui/badge";
 import {
   parseDateMs,
   type ShadowTradeComparison,
@@ -58,20 +57,20 @@ export const BIAS_CATALOG: Array<{
   { key: "ProtectiveExit", code: "PE", labelVi: "Thoát bảo toàn vốn", labelEn: "Protective Exit", isViolationTone: false },
 ];
 
-export function formatShortTime(ts: string): string {
+export function formatShortTime(ts: string, timeZone?: string): string {
   const ms = parseDateMs(ts);
   if (!Number.isFinite(ms) || ms <= 0) return ts.slice(0, 16);
-  const formatted = formatDateTimeSeparated(ms, { separator: " " });
+  const formatted = formatDateTimeSeparated(ms, { separator: " ", timeZone });
   return formatted === "—" ? ts.slice(0, 16) : formatted;
 }
 
-export function formatTradeTimeWindow(openTs: string, closeTs: string): string {
+export function formatTradeTimeWindow(openTs: string, closeTs: string, timeZone?: string): string {
   const openMs = parseDateMs(openTs);
   const closeMs = parseDateMs(closeTs);
   if (!Number.isFinite(openMs) || openMs <= 0 || !Number.isFinite(closeMs) || closeMs <= 0) {
-    return formatShortTime(closeTs || openTs);
+    return formatShortTime(closeTs || openTs, timeZone);
   }
-  return formatDateTimeRange(openMs, closeMs).replace(/ · /g, " ").replace(/ → /g, " - ");
+  return formatDateTimeRange(openMs, closeMs, { timeZone }).replace(/ · /g, " ").replace(/ → /g, " - ");
 }
 
 export function formatSignedUsd(value: number): string {
@@ -87,28 +86,30 @@ export function RuleBadge({
 }) {
   if (!rule) {
     return (
-      <Badge variant="success" size="sm" className="font-medium">
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-micro font-medium bg-foreground/[0.05] dark:bg-white/[0.06] text-foreground/85 whitespace-nowrap">
+        <span className="size-1.5 rounded-full bg-bull shrink-0" />
         {isVi ? "Kỷ luật" : "Clean"}
-      </Badge>
+      </span>
     );
   }
 
   const labelMap: Record<
     NonNullable<ShadowTradeComparison["ruleViolated"]>,
-    { vi: string; en: string; variant: "info" | "warning" | "destructive" | "default" }
+    { vi: string; en: string; dot: string }
   > = {
-    ProtectiveExit: { vi: "Bảo toàn", en: "Protect", variant: "info" },
-    EarlyExit: { vi: "Chốt non", en: "Early exit", variant: "warning" },
-    Revenge: { vi: "Trả thù", en: "Revenge", variant: "destructive" },
-    FOMO: { vi: "FOMO", en: "FOMO", variant: "warning" },
-    Disposition: { vi: "Gồng lỗ", en: "Disposition", variant: "destructive" },
-    Anchoring: { vi: "Neo SL", en: "Anchoring", variant: "default" },
+    ProtectiveExit: { vi: "Bảo toàn", en: "Protect", dot: "bg-info" },
+    EarlyExit: { vi: "Chốt non", en: "Early exit", dot: "bg-warn" },
+    Revenge: { vi: "Trả thù", en: "Revenge", dot: "bg-bear" },
+    FOMO: { vi: "FOMO", en: "FOMO", dot: "bg-warn" },
+    Disposition: { vi: "Gồng lỗ", en: "Disposition", dot: "bg-bear" },
+    Anchoring: { vi: "Neo SL", en: "Anchoring", dot: "bg-muted-foreground" },
   };
 
   const entry = labelMap[rule];
   return (
-    <Badge variant={entry.variant} size="sm" className="font-medium">
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-micro font-medium bg-foreground/[0.05] dark:bg-white/[0.06] text-foreground/85 whitespace-nowrap">
+      <span className={`size-1.5 rounded-full shrink-0 ${entry.dot}`} />
       {isVi ? entry.vi : entry.en}
-    </Badge>
+    </span>
   );
 }

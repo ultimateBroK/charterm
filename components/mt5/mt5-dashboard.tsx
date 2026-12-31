@@ -39,7 +39,6 @@ import { calculateRiskGuard, getPresetDisplayName } from "@/lib/mt5/risk-calc";
 import { analyzeBehavioralBiases } from "@/lib/desk/behavioral-bias-engine";
 import { formatCurrency } from "@/lib/mt5/format";
 import { useI18n } from "@/lib/i18n";
-import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Menu } from "@/components/panelui/menu";
@@ -885,46 +884,6 @@ export function Mt5Dashboard({
           )}
         </div>
       </div>
-
-      {/* MT5-not-detected confirmation bar offering available Propr Live account */}
-      {shared?.proprConfirmPending && selectedProprAccount && (
-        <Alert tone="info" variant="banner" className="rounded-xl shrink-0">
-          <Alert.Icon />
-          <Alert.Title className="text-caption">
-            {isVi
-              ? "Chưa phát hiện kết nối MT5, đã tìm thấy tài khoản Propr Live:"
-              : "No live MT5 detected; found Propr Live account:"}
-          </Alert.Title>
-          <Alert.Description className="font-mono text-micro">
-            {resolveProprLocalizedText(selectedProprAccount.label, "Propr")}
-            {resolveProprLocalizedText(selectedProprAccount.phaseName)
-              ? ` (${resolveProprLocalizedText(selectedProprAccount.phaseName)})`
-              : ""}{" "}
-            ${selectedProprAccount.balance.toFixed(2)}{" "}
-            {resolveProprLocalizedText(selectedProprAccount.currency, "USDC")}
-          </Alert.Description>
-          <Alert.Actions>
-            <Button
-              type="button"
-              size="xs"
-              disabled={switchingPropr}
-              onClick={() => void handleConfirmPropr(selectedProprAccount.accountId)}
-            >
-              {switchingPropr
-                ? isVi
-                  ? "Đang chuyển..."
-                  : "Switching..."
-                : isVi
-                  ? "Xác nhận chọn Propr"
-                  : "Confirm Propr Account"}
-            </Button>
-          </Alert.Actions>
-          <Alert.Close
-            onClick={() => shared.dismissProprPrompt()}
-            aria-label={isVi ? "Giữ chế độ MT5 Demo" : "Keep MT5 Demo"}
-          />
-        </Alert>
-      )}
 
       {/* Tab 1: Overview */}
       {activeTab === "overview" && (

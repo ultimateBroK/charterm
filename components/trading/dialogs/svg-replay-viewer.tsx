@@ -18,7 +18,6 @@ import {
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Spinner } from "@/components/panelui/spinner";
-import { FROSTED_CARD_SURFACE } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
 import type { OhlcBar, PositionChartLevels } from "@/lib/telegram/chart-image";
 import { cn } from "@/lib/utils";
@@ -253,31 +252,29 @@ export function SvgReplayViewer({
     <div
       data-slot="svg-replay-viewer"
       className={cn(
-        "relative rounded-2xl overflow-hidden h-full flex flex-col",
-        FROSTED_CARD_SURFACE,
+        "relative rounded-2xl overflow-hidden h-full flex flex-col border border-foreground/[0.12] dark:border-white/[0.14] bg-foreground/[0.015] dark:bg-black shadow-none",
         className,
       )}
     >
       {/* Viewer Action Toolbar */}
-      <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-border/40 bg-muted/40 shrink-0 min-w-0">
+      <div className="flex flex-nowrap items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b border-foreground/[0.08] dark:border-white/[0.09] bg-transparent shrink-0 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <BarChart3 className="size-4 shrink-0" />
+          <BarChart3 className="size-4 text-muted-foreground shrink-0" />
           <span className="text-xs font-semibold text-foreground truncate">
             <span className="sm:hidden">{isVi ? "Nến M30" : "M30 Review"}</span>
             <span className="hidden sm:inline">{resolvedTitle}</span>
           </span>
-          <span className="hidden sm:inline text-micro px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
+          <span className="hidden sm:inline text-micro px-2 py-0.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] text-muted-foreground font-mono shrink-0">
             M30
           </span>
           {barSource && (
-            <span
-              className={cn(
-"text-micro px-1.5 py-0.5 rounded font-mono shrink-0",
-                barSource === "mt5_native_history"
-                  ? "bg-bull/15 text-bull border border-bull/30"
-                  : "bg-primary/15 text-primary border border-primary/30",
-              )}
-            >
+            <span className="inline-flex items-center gap-1.5 text-micro px-2 py-0.5 rounded-full font-mono bg-foreground/[0.05] dark:bg-white/[0.06] text-muted-foreground shrink-0">
+              <span
+                className={cn(
+                  "size-1.5 rounded-full shrink-0",
+                  barSource === "mt5_native_history" ? "bg-bull" : "bg-foreground/45",
+                )}
+              />
               {barSource === "mt5_native_history" ? "MT5 Direct" : barSource}
             </span>
           )}
