@@ -2,18 +2,18 @@ import { describe, expect, it } from "bun:test";
 import { getAuroraTheme } from "../src/theme";
 
 describe("getAuroraTheme", () => {
-  it("returns black background and specified candle colors in dark mode", () => {
+  it("uses the Obsidian surface and Emerald & Crimson candles in dark mode", () => {
     const theme = getAuroraTheme(true);
 
     expect(theme.isDark).toBe(true);
     expect(theme.background).toBe("#000000");
     expect(theme.scaleBackground).toBe("#000000");
-    expect(theme.surface).toBe("#0a0a0c");
-    expect(theme.bull).toBe("#00d67d");
-    expect(theme.bullWick).toBe("#00d67d");
-    expect(theme.bear).toBe("#ff4660");
-    expect(theme.bearWick).toBe("#ff4660");
-    expect(theme.grid).toBe("rgba(255, 255, 255, 0.035)");
+    expect(theme.surface).toBe("#000000");
+    expect(theme.bull).toBe("#10b981");
+    expect(theme.bullWick).toBe("#10b981");
+    expect(theme.bear).toBe("#f03e5e");
+    expect(theme.bearWick).toBe("#f03e5e");
+    expect(theme.grid).toBe("rgba(255, 255, 255, 0.04)");
   });
 
   it("returns light theme defaults in light mode", () => {
