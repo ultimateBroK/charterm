@@ -198,7 +198,7 @@ async function buildThemeSplit(): Promise<void> {
     <rect x="24" y="${H - 54}" width="236" height="32" rx="16" fill="#050708" fill-opacity="0.94" stroke="#00df81" stroke-width="1"/>
     <text x="142" y="${H - 34}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#00df81">AMOLED OBSIDIAN (#000000)</text>
     <rect x="${W - 240}" y="${H - 54}" width="216" height="32" rx="16" fill="#ffffff" fill-opacity="0.96" stroke="#0d9488" stroke-width="1"/>
-    <text x="${W - 132}" y="${H - 34}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f5c54">COOL PAPER (LIGHT)</text>
+    <text x="${W - 132}" y="${H - 34}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#0f5c54">BONE PAPER (LIGHT)</text>
   </svg>`);
 
   const composed = sharp({

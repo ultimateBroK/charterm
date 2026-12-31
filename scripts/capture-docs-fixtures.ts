@@ -2,6 +2,7 @@
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { installMockApi } from "../tests/e2e/fixtures/mock-api";
+import { MOCK_DEMO_ACCOUNT } from "../lib/mt5/mock-data";
 import { assertNonBlankPng, ERROR_MARKERS } from "./capture-docs-screenshots";
 
 const origin = "http://127.0.0.1:4173";
@@ -16,8 +17,32 @@ const views = [
   ["mobile-shadow-audit", "/portfolio?tab=shadow"],
 ] as const;
 
-async function fixtures(page: Page) {
-  const api = await installMockApi(page);
+async function fixtures(page: Page, url: string) {
+  const api = await installMockApi(page, { mt5Enabled: url === "/portfolio" });
+  if (url === "/portfolio") {
+    const open = new Date(now);
+    const history = [175, -110, 320, 85, -160, 245, 90, -75, 210, -130, 180, 310].map((profit, i) => {
+      do {
+        open.setUTCDate(open.getUTCDate() - 1);
+      } while (open.getUTCDay() === 0 || open.getUTCDay() === 6);
+      open.setUTCHours(3 + 6 * (i % 3), 0, 0, 0);
+      return {
+        ticket: 1000 + i, symbol: "XAUUSD", type: "BUY", volume: 1,
+        openPrice: 3000, closePrice: 3000 + profit / 100, profit, swap: 0, commission: 0,
+        openTime: open.toISOString(), closeTime: new Date(open.getTime() + 3600000).toISOString(),
+      };
+    });
+    const balance = history.reduce((sum, trade) => sum + trade.profit, 100_000);
+    const account = {
+      ...MOCK_DEMO_ACCOUNT, name: "Sample account", broker: "Charterm", server: "Sample",
+      balance, equity: balance, freeMargin: balance, dailyStartingEquity: balance,
+      margin: 0, marginLevel: 0, floatingProfit: 0,
+    };
+    await page.route("**/api/mt5/account*", (route) => route.fulfill({
+      json: { success: true, ok: true, connected: true, configured: true, source: "mt5-mcp",
+        account, positions: [], history },
+    }));
+  }
   // A fixed seed keeps all themes, viewports and quotes on the same price path.
   let seed = 42;
   const sample = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -58,6 +83,7 @@ async function fixtures(page: Page) {
       },
     },
   } }));
+  return api;
 }
 
 mkdirSync(out, { recursive: true });
@@ -76,7 +102,7 @@ try {
       localStorage.setItem("charterm-theme", color);
       localStorage.setItem("charterm:locale", "en");
     }, theme);
-    await fixtures(page);
+    const api = await fixtures(page, url);
     const response = await page.goto(origin + url);
     if (!response?.ok()) throw new Error(`${url}: ${response?.status()}`);
     if (url.includes("symbol=")) await page.locator("canvas:visible").first().waitFor();
@@ -91,6 +117,7 @@ try {
     await assertNonBlankPng(path, { chartOnly: url.includes("symbol=") && !name.endsWith("palette") });
     console.log(name, body.slice(0, 95).replaceAll("\n", " "));
     await page.close();
+    api.close();
   }
 } finally {
   await browser.close();

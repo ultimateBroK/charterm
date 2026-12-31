@@ -1,5 +1,7 @@
 import { TOOLS, MAX_TOOL_STEPS } from "../lib/ai/prompts/constants";
 import { DEFAULT_ANALYZE_SYMBOL, DEFAULT_ANALYZE_TF } from "../lib/desk/defaults";
+import { COLOR_PALETTES, COLOR_PALETTE_IDS, DEFAULT_COLOR_PALETTE } from "../lib/desk/color-palette";
+import contract from "../crates/charterm_core/src/price_action/contract.json";
 import { BLOG_POSTS } from "../lib/blog/posts-data";
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
@@ -163,7 +165,7 @@ describe("Charterm docs integrity & live-codebase parity", () => {
   });
 
   test("published Markdown links, local anchors and images resolve", () => {
-    for (const doc of MANAGED_DOCS) {
+    for (const doc of [...MANAGED_DOCS, "DESIGN.md", "GATES.md"]) {
       for (const target of extractRelativeTargets(readRepoFile(doc))) {
         expect(resolves(doc, target), `${doc} → ${target}`).toBe(true);
       }
@@ -322,6 +324,29 @@ describe("Charterm docs integrity & live-codebase parity", () => {
     expect(overview).toContain("/api/audio/tts");
     expect(overview).toContain("charterm_tts");
     expect(overview).toContain("../assets/screens/terminal.png");
+  });
+
+  test("display guide and design table match the palette registry", () => {
+    const guide = readRepoFile("docs/1-user-guide/overview.md");
+    const rows = readRepoFile("DESIGN.md").split("\n");
+    for (const id of COLOR_PALETTE_IDS) {
+      const { labelEn, dark } = COLOR_PALETTES[id];
+      expect(guide).toContain(labelEn);
+      const name = id === DEFAULT_COLOR_PALETTE ? labelEn + " (default)" : labelEn;
+      expect(rows).toContain(`| ${name} | \`${id}\` | \`${dark.bull}\` | \`${dark.bear}\` |`);
+    }
+  });
+
+  test("setup priorities and execution thresholds match the shared contract", () => {
+    const concepts = readRepoFile("docs/1-user-guide/concepts.md");
+    const priorities = [...concepts.matchAll(/^\| `([a-z_]+)` \| (\d+) \|/gm)];
+    expect(priorities).toHaveLength(Object.keys(contract.setups).length);
+    for (const [id, setup] of Object.entries(contract.setups)) {
+      expect(concepts).toContain(`| \`${id}\` | ${setup.priority} |`);
+    }
+    const risk = readRepoFile("docs/1-user-guide/zen-wellness.md");
+    expect(risk).toContain(`\`>= ${contract.minExecutableScore}\` points`);
+    expect(risk).toContain(`actual R:R \`>= ${contract.minRewardRisk}\``);
   });
 
   test("PanelUI entries, blog inventory and system architecture match source", () => {
