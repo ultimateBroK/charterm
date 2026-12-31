@@ -1646,6 +1646,11 @@ main[data-chart-fullscreen="true"],
   transition: none !important;
 }
 
+[data-cockpit-animating="true"] [data-cockpit-panel="right"] > div {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 [data-cockpit-animating="true"] .animate-pulse,
 [data-cockpit-animating="true"] .animate-ping,
 [data-fullscreen-animating="true"] .animate-pulse,

@@ -23,15 +23,15 @@ export const FROSTED_CARD_SURFACE =
 
 /** Primary floating windows: Dialog (plain), Sheet, Command.Dialog, Inspector, fullscreen overlays. */
 export const FROSTED_WINDOW_SURFACE =
-  "frosted-host border border-border-strong/75 bg-card/84 dark:bg-popover/82 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 shadow-[var(--window-frosted-shadow)]";
+  "frosted-host border border-foreground/[0.16] bg-card/90 dark:bg-black/88 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 shadow-[var(--window-frosted-shadow)] dark:shadow-none";
 
 /** Two-layer concentric Dialog (inset) & AlertDialog outer shell (carries the single backdrop-blur layer). */
 export const FROSTED_INSET_SHELL_SURFACE =
-  "frosted-host bg-[color-mix(in_oklab,var(--card)_82%,black_5%)] dark:bg-[color-mix(in_oklab,var(--popover)_80%,black_12%)] text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[var(--window-frosted-shadow)]";
+  "frosted-host bg-[color-mix(in_oklab,var(--card)_88%,black_4%)] dark:bg-black/88 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-foreground/[0.16] ring-inset shadow-[var(--window-frosted-shadow)] dark:shadow-none";
 
 /** Inner panel sitting inside FROSTED_INSET_SHELL_SURFACE (no nested backdrop-blur glitch). */
 export const FROSTED_INSET_PANEL_SURFACE =
-  "bg-card/82 dark:bg-white/[0.045] ring-1 ring-border/70 dark:ring-white/[0.08] shadow-xs";
+  "bg-card/88 dark:bg-white/[0.035] ring-1 ring-border/75 dark:ring-foreground/[0.10] shadow-xs dark:shadow-none";
 
 /** Floating popups: Popover, HoverCard, Menu, Select, Combobox, Toast, Usage, Avatar, context menus. */
 export const FROSTED_POPOVER_SURFACE =
@@ -50,11 +50,11 @@ export const FROSTED_PANEL_CHROME = "bg-muted/85 dark:bg-muted/85";
 
 /** Uniform static inner card inside frosted windows & glass shells (clears nested blur, crisp light hairline). */
 export const FROSTED_PANEL_CARD =
-  "border border-border-strong/70 dark:border-white/[0.12] bg-card/90 dark:bg-black text-foreground backdrop-blur-none shadow-none";
+  "border border-foreground/[0.12] bg-card/88 dark:bg-white/[0.028] text-foreground backdrop-blur-none shadow-none";
 
 /** Uniform nested recessed sub-card / input well / row inside FROSTED_PANEL_CARD. */
 export const FROSTED_PANEL_SUBCARD =
-  "border border-border/90 dark:border-white/[0.10] bg-muted/72 dark:bg-black text-foreground backdrop-blur-none shadow-none";
+  "border border-foreground/[0.09] bg-muted/72 dark:bg-white/[0.022] text-foreground backdrop-blur-none shadow-none";
 
 /** Uniform interactive inner card inside frosted windows & glass shells (clears blur, crisp hairline hover). */
 export const FROSTED_PANEL_CARD_INTERACTIVE =

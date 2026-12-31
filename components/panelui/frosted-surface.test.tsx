@@ -233,11 +233,12 @@ describe("Shared frosted-glass window surface framework", () => {
         </Dialog.Content>
       </Dialog>,
     );
-    expect(plainHtml).toContain("bg-card/84");
-    expect(plainHtml).toContain("dark:bg-popover/82");
+    expect(plainHtml).toContain("bg-card/90");
+    expect(plainHtml).toContain("dark:bg-black/88");
     expect(plainHtml).toContain("backdrop-blur-2xl");
     expect(plainHtml).toContain("backdrop-saturate-150");
     expect(plainHtml).toContain("var(--window-frosted-shadow)");
+    expect(plainHtml).toContain("dark:shadow-none");
   });
 
   it("ensures Toast does not override FROSTED_POPOVER_SURFACE with opaque bg-card/96", () => {
@@ -391,7 +392,7 @@ describe("Shared frosted-glass window surface framework", () => {
     );
     expect(commandBarSrc).toContain("dark:bg-black/95");
     expect(FROSTED_COCKPIT_ISLAND).toContain("dark:bg-black");
-    expect(FROSTED_PANEL_CARD).toContain("dark:bg-black");
-    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-black");
+    expect(FROSTED_PANEL_CARD).toContain("dark:bg-white/[0.028]");
+    expect(FROSTED_PANEL_SUBCARD).toContain("dark:bg-white/[0.022]");
   });
 });

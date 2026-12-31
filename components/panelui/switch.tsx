@@ -34,9 +34,9 @@ const switchVariants = tv({
       'motion-reduce:before:transition-none',
     ],
     thumb: [
-      'relative z-10 flex size-[calc(var(--switch-h)-4px)] items-center justify-center rounded-full bg-white',
+      'relative z-10 flex size-[calc(var(--switch-h)-4px)] items-center justify-center rounded-full bg-white dark:bg-foreground/68',
       // On, the thumb takes the colour that reads on the fill: dark on a light primary, white on the rest.
-      'transition-colors data-checked:bg-(--switch-thumb)',
+      'transition-colors data-checked:bg-(--switch-thumb) dark:data-checked:bg-(--switch-thumb)',
       'shadow-none ring-1 ring-black/10 dark:ring-white/15',
       `transition-[translate,width] duration-300 ${SPRING} motion-reduce:transition-none`,
       // On: across by the track's width less its height, which is the room left.
