@@ -79,7 +79,7 @@ const toolbarVariants = tv({
     group: 'relative isolate flex items-center gap-0.5 group-data-[orientation=vertical]/toolbar:flex-col',
     marker: [
       'pointer-events-none absolute -z-10 rounded-(--toolbar-radius) bg-primary opacity-0 data-ready:opacity-100',
-      'shadow-[0_1px_2px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.18)]',
+      'shadow-[0_1px_2px_rgb(0_0_0/0.18)]',
       'top-(--marker-y) left-(--marker-x) h-(--marker-h) w-(--marker-w)',
       'data-ready:transition-[left,top,width,height] data-ready:duration-[380ms] data-ready:ease-[cubic-bezier(0.3,1.2,0.4,1)] motion-reduce:transition-none',
     ],

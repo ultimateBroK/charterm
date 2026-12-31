@@ -47,13 +47,13 @@ export const buttonVariants = tv({
   variants: {
     variant: {
       default:
-        'border border-primary/50 bg-primary/92 text-primary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-primary hover:not-disabled:border-primary/75 dark:border-primary/65 dark:shadow-(--active-edge-glow) dark:hover:not-disabled:shadow-(--active-edge-glow)',
+        'border border-foreground/20 bg-foreground/92 text-background backdrop-blur-md shadow-[0_2px_8px_rgb(0_0_0/0.12)] hover:not-disabled:bg-foreground hover:not-disabled:border-foreground/30 dark:border-white/[0.28] dark:bg-white/[0.90] dark:text-black dark:shadow-[0_2px_10px_rgb(0_0_0/0.40)] dark:hover:not-disabled:bg-white dark:hover:not-disabled:border-white/[0.42]',
       secondary:
-        'border border-border/85 bg-secondary/72 text-secondary-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-secondary/90 hover:not-disabled:border-border-strong dark:bg-black dark:border-white/[0.14] dark:hover:not-disabled:border-white/[0.28] dark:hover:not-disabled:bg-white/[0.04]',
+        'border border-foreground/[0.14] bg-foreground/[0.05] text-foreground backdrop-blur-md shadow-none hover:not-disabled:bg-foreground/[0.09] hover:not-disabled:border-foreground/[0.22] dark:bg-white/[0.07] dark:border-white/[0.16] dark:text-foreground dark:shadow-none dark:hover:not-disabled:bg-white/[0.13] dark:hover:not-disabled:border-white/[0.24]',
       outline:
-        'border border-border bg-card/75 text-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-accent/80 hover:not-disabled:text-accent-foreground hover:not-disabled:border-border-strong dark:bg-black dark:border-white/[0.14] dark:hover:not-disabled:border-white/[0.28] dark:hover:not-disabled:bg-white/[0.04]',
+        'border border-foreground/[0.16] bg-card/70 text-foreground backdrop-blur-md shadow-none hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground hover:not-disabled:border-foreground/[0.24] dark:bg-white/[0.05] dark:border-white/[0.17] dark:text-foreground dark:shadow-none dark:hover:not-disabled:bg-white/[0.11] dark:hover:not-disabled:border-white/[0.25]',
       ghost:
-        'text-foreground hover:not-disabled:bg-accent/70 hover:not-disabled:text-accent-foreground dark:hover:not-disabled:bg-input/35',
+        'text-foreground/85 hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground dark:hover:not-disabled:bg-white/[0.08] dark:hover:not-disabled:text-foreground',
       destructive:
         'border border-destructive/40 bg-destructive/88 text-destructive-foreground backdrop-blur-md shadow-[var(--btn-frosted-shadow)] hover:not-disabled:bg-destructive focus-visible:ring-destructive/40',
       link: 'text-foreground underline-offset-4 hover:underline',

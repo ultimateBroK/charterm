@@ -38,3 +38,5 @@ Use Inter Variable for labels and controls, JetBrains Mono Variable with `tabula
 | Metrics | `text-kpi-sm`, `text-kpi-sub`, `text-kpi-hero` | 16px, 20px, 24px |
 
 The rem scale follows `textScale` (compact 16px, standard 17px, large 18px). Use the shared radius utilities `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, and `rounded-2xl`. Check the [display settings](docs/1-user-guide/overview.md#choose-a-color-palette) in both modes when changing a token.
+
+Lay out trade and event metadata in separate spaced cards (`gap-2` grid cells with generous padding) instead of packing multiple label/value pairs onto one tight line. Spell out labels in full (`Commission`, `Gross P&L`, `Swap fee`, `Closed at`, `Entry price`, `Exit price`, `points`, `Win` / `Loss`, `Medium`) instead of cryptic abbreviations (`Comm`, `Gross`, `pts`, `W`/`L`, `TB`, `KZ`).

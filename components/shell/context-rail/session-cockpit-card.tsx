@@ -323,7 +323,7 @@ export const SessionCockpitCard = memo(function SessionCockpitCard({
                         {overlapSegments.map(({ startMin, endMin }) => (
                           <span
                             key={startMin}
-                            className="absolute inset-y-0 rounded-xs bg-primary/[0.065] border-x border-primary/15"
+                            className="absolute inset-y-0 rounded-md bg-primary/[0.065] border-x border-primary/15"
                             style={{ left: `${startMin / 1440 * 100}%`, width: `${(endMin - startMin) / 1440 * 100}%` }}
                           />
                         ))}

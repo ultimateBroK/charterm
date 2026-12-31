@@ -61,7 +61,7 @@ const inspectorVariants = tv({
       `relative isolate flex shrink-0 flex-col items-center gap-1 rounded-[20px] p-1.5 ${FROSTED_WINDOW_SURFACE}`,
     ],
     marker: [
-      'absolute -z-10 rounded-[14px] bg-primary shadow-[0_1px_2px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.18)]',
+      'absolute -z-10 rounded-[14px] bg-primary shadow-[0_1px_2px_rgb(0_0_0/0.18)]',
       'top-(--active-tab-top) left-(--active-tab-left) h-(--active-tab-height) w-(--active-tab-width)',
       `transition-[top,left,width,height] duration-[380ms] ${EASE} motion-reduce:transition-none`,
     ],

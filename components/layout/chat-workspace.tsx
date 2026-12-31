@@ -485,9 +485,8 @@ const ThreadRail: FC = memo(function ThreadRail() {
       aria-hidden={collapsed || undefined}
       inert={collapsed ? true : undefined}
       className={cn(
-        "hidden md:flex flex-col h-full min-h-0 shrink-0 rounded-l-xl bg-sidebar border-r border-border/50 dark:bg-black dark:border-white/[0.075] [contain:layout_style_paint]",
+        "hidden md:flex flex-col h-full min-h-0 shrink-0 rounded-2xl overflow-hidden bg-card border border-foreground/[0.16] dark:bg-black dark:border-white/[0.16] [contain:layout_style_paint]",
         collapsed ? "absolute inset-y-0 left-0 z-20 pointer-events-none" : "relative",
-        !collapsed && !isResizing && "shadow-none",
         isResizing && "select-none",
       )}
     >
@@ -497,7 +496,7 @@ const ThreadRail: FC = memo(function ThreadRail() {
       {!collapsed && (
         <div
           onMouseDown={handleMouseDown}
-          className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
+          className="absolute inset-y-3 right-0 w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors rounded-full"
           title={
             locale === "vi"
               ? "Kéo để điều chỉnh kích thước danh sách chat"
@@ -511,12 +510,19 @@ const ThreadRail: FC = memo(function ThreadRail() {
   );
 });
 
-const ChatStageShell: FC<{ children: ReactNode }> = ({ children }) => {
+const ChatStageShell: FC<{ embedInDesk?: boolean; children: ReactNode }> = ({
+  embedInDesk,
+  children,
+}) => {
   const { stageRef } = useChatRail();
   return (
     <div
       ref={stageRef}
-      className="flex min-w-0 flex-1 flex-col overflow-hidden"
+      className={cn(
+        "flex min-w-0 flex-1 flex-col overflow-hidden",
+        !embedInDesk &&
+          "rounded-2xl bg-card border border-foreground/[0.16] dark:bg-black dark:border-white/[0.16]",
+      )}
     >
       {children}
     </div>
@@ -887,9 +893,14 @@ function ChatInner({
   ) : null;
 
   const content = (
-    <div className="relative flex h-full min-h-0 flex-1 w-full overflow-hidden">
+    <div
+      className={cn(
+        "relative flex h-full min-h-0 flex-1 w-full overflow-hidden",
+        !embedInDesk && "md:gap-2",
+      )}
+    >
       {embedInDesk ? null : <ThreadRail />}
-      <ChatStageShell>
+      <ChatStageShell embedInDesk={embedInDesk}>
         {embeddedHeader}
         <MemoThreadPane
           prefilledPrompt={effectivePrompt}
@@ -930,12 +941,7 @@ function ChatInner({
         )}
         <div
           data-amoled-cards="true"
-          className={cn(
-            "relative h-full w-full overflow-hidden flex flex-col",
-            embedInDesk
-              ? "border-0 bg-transparent rounded-none shadow-none"
-              : "rounded-none border-0 bg-background md:rounded-xl md:border md:border-border/50 dark:bg-black md:dark:border-white/[0.075]"
-          )}
+          className="relative h-full w-full overflow-hidden flex flex-col border-0 bg-transparent rounded-none shadow-none"
         >
           {content}
         </div>

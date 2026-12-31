@@ -9,13 +9,13 @@ export const FROSTED_GLASS_FILL =
 export const FROSTED_DOCK_SURFACE =
   "bg-card/72 dark:bg-popover/68 text-popover-foreground backdrop-blur-md backdrop-saturate-150 ring-1 ring-border-strong/75 ring-inset shadow-[var(--btn-frosted-shadow)]";
 
-/** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (flat hairline surface). */
+/** Frosted cockpit control island for chart workstation header strips, dock shells & compact overlays (pure AMOLED even 1px border). */
 export const FROSTED_COCKPIT_ISLAND =
-  "border border-border-strong/80 dark:border-white/[0.13] bg-card/95 dark:bg-black backdrop-blur-md shadow-none";
+  "border border-foreground/[0.16] dark:border-white/[0.16] bg-card/95 dark:bg-black backdrop-blur-md shadow-none";
 
-/** Frosted chart HUD card & floating inspector surface over live candlesticks (flat hairline surface). */
+/** Frosted chart HUD card & floating inspector surface over live candlesticks (monochrome frosted glass). */
 export const FROSTED_CHART_HUD_CARD =
-  "frosted-host border border-border-strong/80 dark:border-white/[0.14] bg-card/92 dark:bg-black/92 text-popover-foreground backdrop-blur-md shadow-none";
+  "frosted-host border border-foreground/[0.14] dark:border-white/[0.16] bg-white/[0.66] dark:bg-[rgb(10_10_10/0.64)] text-popover-foreground backdrop-blur-md backdrop-saturate-150 shadow-[0_4px_16px_-6px_rgb(15_23_42/0.10)] dark:shadow-[0_8px_24px_-10px_rgb(0_0_0/0.80)]";
 
 /** Standalone cards: Card, TiltCard, Frame panels, inline Command/Combobox, feature cards. */
 export const FROSTED_CARD_SURFACE =

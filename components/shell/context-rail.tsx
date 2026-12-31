@@ -523,21 +523,21 @@ function ContextRailImpl({
   return (
     <div
       className={cn(
-        "relative flex flex-col w-full h-full max-h-full rounded-xl overflow-hidden select-none z-20",
+        "relative flex flex-col w-full h-full max-h-full rounded-2xl overflow-hidden select-none z-20",
         FROSTED_COCKPIT_ISLAND,
         className,
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
       {/* 1. Smart Segmented Flight Deck Header Bezel */}
-      <div className={cn("flex items-center justify-between gap-2 h-11 px-3 border-b border-border/75 shrink-0", FROSTED_PANEL_CHROME)}>
+      <div className={cn("flex items-center justify-between gap-2 h-11 px-3 border-b border-border/70 dark:border-white/[0.11] shrink-0", FROSTED_PANEL_CHROME)}>
         <div
           role="tablist"
           aria-label={isVi ? "Chuyển không gian Cockpit" : "Switch Cockpit space"}
           data-slot="cockpit-space-toggle"
           onKeyDown={handleSpaceTabKeyDown}
           className={cn(
-            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-full select-none border border-border/65 bg-muted/45 dark:bg-black dark:border-white/[0.12]",
+            "relative flex-1 min-w-0 grid items-center h-7 p-0.5 rounded-full select-none bg-foreground/[0.045] dark:bg-white/[0.05] backdrop-blur-md",
             isProprAccount ? "grid-cols-3" : "grid-cols-2",
           )}
         >
@@ -571,7 +571,7 @@ function ContextRailImpl({
                 onClick={() => handleSpaceChange(spaceKey)}
                 title={meta.title}
                 className={cn(
-                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-sm text-micro leading-none whitespace-nowrap cursor-pointer outline-none min-w-0",
+                  "relative z-10 flex items-center justify-center gap-1 h-full px-1.5 rounded-full text-micro leading-none whitespace-nowrap cursor-pointer outline-none min-w-0",
                   "transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                   isSelected
                     ? "font-semibold text-foreground"

@@ -88,7 +88,7 @@ export const buttonGroupVariants = tv({
       // Between filled buttons the separator carries their fill across the
       // seam, and a short line in their text colour divides it.
       "before:absolute before:content-['']",
-      'has-[+[data-variant=default]]:bg-primary has-[+[data-variant=default]]:before:bg-primary-foreground/25',
+      'has-[+[data-variant=default]]:bg-foreground/90 dark:has-[+[data-variant=default]]:bg-white/90 has-[+[data-variant=default]]:before:bg-background/25',
       'has-[+[data-variant=secondary]]:bg-secondary has-[+[data-variant=secondary]]:before:bg-secondary-foreground/15',
       'has-[+[data-variant=destructive]]:bg-destructive has-[+[data-variant=destructive]]:before:bg-white/30',
     ],

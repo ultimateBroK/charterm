@@ -136,7 +136,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "relative h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2.5 sm:px-3 border-b border-border-strong/70 dark:border-white/[0.12] bg-card/88 dark:bg-black/95 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none shrink-0 select-none z-20",
+        "relative mx-1.5 h-[calc(2.875rem+env(safe-area-inset-top,0px))] md:h-[calc(2.25rem+env(safe-area-inset-top,0px))] pointer-fine:h-[calc(2rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-3 sm:px-3.5 rounded-b-2xl border-x border-b border-border-strong/80 dark:border-white/[0.16] bg-card/88 dark:bg-black/95 backdrop-blur-xl backdrop-saturate-150 shadow-none shrink-0 select-none z-20",
         hasSubtabs
           ? "flex items-center justify-between lg:grid lg:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-1.5 sm:gap-2"
           : "flex items-center gap-1.5 sm:gap-2",
@@ -319,9 +319,9 @@ export function CommandBar({
                     active={active}
                     render={<NavAnchor to={resolveDemoAwareHref(tab.href, demo)} />}
                     className={cn(
-                      "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color] duration-150 shrink-0",
-                      "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.04]",
-                      "data-active:bg-primary/14 data-active:text-primary data-active:ring-1 data-active:ring-inset data-active:ring-primary/42 data-active:font-semibold data-active:hover:bg-primary/16",
+                      "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color,box-shadow] duration-150 shrink-0",
+                      "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]",
+                      "data-active:bg-foreground/[0.085] dark:data-active:bg-white/[0.12] data-active:text-foreground data-active:backdrop-blur-md data-active:shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:data-active:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)] data-active:font-semibold data-active:hover:bg-foreground/[0.11] dark:data-active:hover:bg-white/[0.15]",
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",
                       separateSubtabs && "max-md:h-9! max-md:rounded-lg max-md:px-2",
                       pathname === "/portfolio" && "max-sm:px-1 max-[360px]:text-micro",

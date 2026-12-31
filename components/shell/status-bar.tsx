@@ -292,7 +292,7 @@ export const StatusBar = memo(function StatusBar({
         }
       }}
       className={cn(
-        "group/status relative flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2 sm:px-2.5 shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height,min-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "group/status relative mx-1.5 flex items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 h-7 min-h-7 py-0.5 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:h-10 md:has-[[data-shell-chrome=floating-nav-dock][data-pinned=true]]:min-h-10 px-2.5 sm:px-3.5 shrink-0 select-none text-micro leading-none text-muted-foreground z-30 whitespace-nowrap overflow-visible transition-[height,min-height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         className,
       )}
     >
@@ -300,7 +300,7 @@ export const StatusBar = memo(function StatusBar({
       <div
         aria-hidden="true"
         data-slot="status-bar-backdrop"
-        className="pointer-events-none absolute inset-0 -z-10 border-t border-border-strong/75 dark:border-white/[0.12] bg-card/88 dark:bg-black/95 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:shadow-none"
+        className="pointer-events-none absolute inset-0 -z-10 rounded-t-2xl border-t border-x border-border-strong/80 dark:border-white/[0.16] bg-card/88 dark:bg-black/95 backdrop-blur-xl backdrop-saturate-150 shadow-none"
       />
       {/* Left Zone: Connection & Latency · Risk Guard · Equity / P&L · Max DD · Spread */}
       <div className="flex items-center w-full min-w-0 overflow-hidden h-full justify-self-start gap-0.5">
