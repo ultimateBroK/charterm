@@ -423,7 +423,7 @@ export const defaultComponents: Components = {
     </h2>
   ),
   h3: ({ className, children, ...props }) => (
-    <h3 className={cn("aui-md-h3 text-base font-semibold tracking-[-0.012em] text-foreground mt-4.5 mb-1.5 scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
+    <h3 className={cn("aui-md-h3 text-base font-semibold tracking-[-0.012em] text-foreground mt-3.5 mb-1 scroll-m-20 text-balance first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </h3>
   ),
@@ -443,7 +443,7 @@ export const defaultComponents: Components = {
     </h6>
   ),
   p: ({ className, children, ...props }) => (
-    <p className={cn("aui-md-p my-3 max-w-[72ch] leading-[1.72] text-[var(--md-ink,var(--foreground))] text-pretty first:mt-0 last:mb-0", className)} {...props}>
+    <p className={cn("aui-md-p my-2 max-w-none leading-[1.6] text-[var(--md-ink,var(--foreground))] text-pretty first:mt-0 last:mb-0", className)} {...props}>
       {children}
     </p>
   ),
@@ -642,7 +642,7 @@ export const defaultComponents: Components = {
     return (
       <code
         className={cn(
-          !isCodeBlock && "aui-md-inline-code bg-muted/75 dark:bg-foreground/[0.07] text-foreground/95 border border-border-subtle rounded-md px-1.5 py-0.5 font-mono text-[0.85em] font-medium",
+          !isCodeBlock && "aui-md-inline-code inline-block max-w-full align-baseline bg-muted/75 dark:bg-foreground/[0.07] text-foreground/95 border border-border-subtle rounded-md px-1.5 py-0 font-mono text-[0.84em] font-medium",
           className,
         )}
         {...props}

@@ -1,9 +1,8 @@
 "use client";
 
 import type { SyntaxHighlighterProps } from "@assistant-ui/react-streamdown";
-import { CheckIcon, Code2Icon, CopyIcon, LayoutGridIcon } from "lucide-react";
+import { CheckIcon, Code2Icon, CopyIcon, LayoutGridIcon, TriangleAlertIcon } from "lucide-react";
 import { type FC, memo, useMemo, useState } from "react";
-import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Checkbox } from "@/components/panelui/checkbox";
@@ -35,18 +34,21 @@ function confidenceMeta(confidence: TradePlanConfidence, isVi: boolean) {
   if (confidence === "high") {
     return {
       label: isVi ? "Tin cậy CAO" : "HIGH confidence",
-      variant: "success" as const,
+      dotClass: "bg-bull",
+      textClass: "text-bull",
     };
   }
   if (confidence === "medium") {
     return {
       label: isVi ? "Tin cậy TB" : "MEDIUM confidence",
-      variant: "warning" as const,
+      dotClass: "bg-warn",
+      textClass: "text-warn",
     };
   }
   return {
     label: isVi ? "Tin cậy THẤP" : "LOW confidence",
-    variant: "destructive" as const,
+    dotClass: "bg-bear",
+    textClass: "text-bear",
   };
 }
 
@@ -76,31 +78,13 @@ function TradePlanLadder({
   const showSell = Boolean(sellScenario && (focus === "ALL" || focus === "SELL"));
 
   return (
-    <div
-      data-slot="trade-plan-ladder"
-      className="space-y-2 border-y border-border/55 py-2.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 text-micro">
-        <span className="font-sans font-medium text-muted-foreground">
-          {isVi ? "Thang giá" : "Price ladder"}{" "}
-          <span className="font-mono tabular-nums text-foreground/85">
-            {formatPlanPrice(spec.symbol, bounds.min)} – {formatPlanPrice(spec.symbol, bounds.max)}
-          </span>
-        </span>
-        {spec.atr !== undefined ? (
-          <Badge variant="outline" size="sm" className="font-mono tabular-nums text-micro h-4.5 px-1.5">
-            ATR {spec.atr}
-          </Badge>
-        ) : null}
-      </div>
-
-      {/* Dedicated track space with generous top margin so price pill never collides with labels */}
-      <div className="relative mt-1 h-10 select-none" aria-hidden="true">
-        <div className="absolute inset-x-0 top-6 h-1.5 rounded-full bg-border/65" />
+    <div data-slot="trade-plan-ladder" className="space-y-1 pt-1">
+      <div className="relative h-9 select-none" aria-hidden="true">
+        <div className="absolute inset-x-0 top-5.5 h-1.5 rounded-full bg-border/65" />
 
         {spec.range ? (
           <div
-            className="absolute top-6 h-1.5 rounded-full bg-foreground/20"
+            className="absolute top-5.5 h-1.5 rounded-full bg-foreground/20"
             style={{
               left: `${pct(spec.range[0])}%`,
               width: `${Math.max(1, pct(spec.range[1]) - pct(spec.range[0]))}%`,
@@ -110,7 +94,7 @@ function TradePlanLadder({
 
         {showBuy && buyScenario?.entry !== undefined && buyScenario.sl !== undefined ? (
           <div
-            className="absolute top-[20px] h-3.5 rounded-sm border border-bull/70 bg-bull/25"
+            className="absolute top-4.5 h-3.5 rounded-sm border border-bull/70 bg-bull/25"
             style={{
               left: `${Math.min(pct(buyScenario.entry), pct(buyScenario.sl))}%`,
               width: `${Math.max(1.5, Math.abs(pct(buyScenario.entry) - pct(buyScenario.sl)))}%`,
@@ -120,7 +104,7 @@ function TradePlanLadder({
 
         {showSell && sellScenario?.entry !== undefined && sellScenario.sl !== undefined ? (
           <div
-            className="absolute top-[20px] h-3.5 rounded-sm border border-bear/70 bg-bear/25"
+            className="absolute top-4.5 h-3.5 rounded-sm border border-bear/70 bg-bear/25"
             style={{
               left: `${Math.min(pct(sellScenario.entry), pct(sellScenario.sl))}%`,
               width: `${Math.max(1.5, Math.abs(pct(sellScenario.entry) - pct(sellScenario.sl)))}%`,
@@ -130,41 +114,52 @@ function TradePlanLadder({
 
         {spec.price !== undefined ? (
           <div
-            className="absolute top-4 h-6 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+            className="absolute top-4 h-4.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
             style={{ left: `${pct(spec.price)}%` }}
           >
-            <div className="absolute -top-4.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-1.5 py-0.5 font-mono text-micro leading-none font-semibold tabular-nums text-background">
+            <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm bg-foreground px-1.5 py-0.5 font-mono text-[10px] leading-none font-semibold tabular-nums text-background">
               {formatPlanPrice(spec.symbol, spec.price)}
             </div>
           </div>
         ) : null}
       </div>
 
-      {/* Clean non-overlapping semantic legend row */}
-      <div className="grid gap-1 font-mono text-micro tabular-nums text-muted-foreground pt-0.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          {buyScenario?.entry !== undefined ? (
-            <span className={cn("inline-flex items-center gap-1.5", showBuy ? "text-bull" : "opacity-60")}>
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-bull shrink-0" />
-              <span>
-                BUY {formatPlanPrice(spec.symbol, buyScenario.entry)} / SL {formatPlanPrice(spec.symbol, buyScenario.sl!)}
-              </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 font-mono text-micro tabular-nums text-muted-foreground">
+        {buyScenario?.entry !== undefined ? (
+          <span className={cn("inline-flex items-center gap-1.5", showBuy ? "text-bull" : "opacity-60")}>
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-bull" />
+            <span>
+              BUY {formatPlanPrice(spec.symbol, buyScenario.entry)} / SL {formatPlanPrice(spec.symbol, buyScenario.sl!)}
             </span>
-          ) : null}
-          {sellScenario?.entry !== undefined ? (
+          </span>
+        ) : null}
+        {sellScenario?.entry !== undefined && buyScenario?.entry === undefined ? (
+          <>
+            <span className="text-[10px] text-muted-foreground/80">
+              {isVi ? "Thang" : "Scale"} {formatPlanPrice(spec.symbol, bounds.min)}–{formatPlanPrice(spec.symbol, bounds.max)}
+            </span>
             <span className={cn("inline-flex items-center gap-1.5", showSell ? "text-bear" : "opacity-60")}>
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-bear shrink-0" />
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-bear" />
               <span>
                 SELL {formatPlanPrice(spec.symbol, sellScenario.entry)} / SL {formatPlanPrice(spec.symbol, sellScenario.sl!)}
               </span>
             </span>
-          ) : null}
-        </div>
-        {spec.range ? (
-          <span className="text-muted-foreground/80">
-            {isVi ? "Biên" : "Range"} {formatPlanPrice(spec.symbol, spec.range[0])}–{formatPlanPrice(spec.symbol, spec.range[1])}
-          </span>
-        ) : null}
+          </>
+        ) : (
+          <>
+            <span className="text-[10px] text-muted-foreground/80">
+              {isVi ? "Thang" : "Scale"} {formatPlanPrice(spec.symbol, bounds.min)}–{formatPlanPrice(spec.symbol, bounds.max)}
+            </span>
+            {sellScenario?.entry !== undefined ? (
+              <span className={cn("inline-flex items-center gap-1.5", showSell ? "text-bear" : "opacity-60")}>
+                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-bear" />
+                <span>
+                  SELL {formatPlanPrice(spec.symbol, sellScenario.entry)} / SL {formatPlanPrice(spec.symbol, sellScenario.sl!)}
+                </span>
+              </span>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );
@@ -177,6 +172,7 @@ function ScenarioCard({
   riskPct,
   scenario,
   highlighted,
+  wide,
   isVi,
 }: {
   symbol: string;
@@ -185,19 +181,22 @@ function ScenarioCard({
   riskPct: number;
   scenario: TradePlanScenario;
   highlighted: boolean;
+  wide?: boolean;
   isVi: boolean;
 }) {
   const [copied, setCopied] = useState(false);
 
   if (scenario.side === "WAIT") {
     return (
-      <div className="col-span-full flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-border/60 bg-muted/25 px-3 py-2 text-caption">
-        <Badge variant="secondary" size="sm" className="font-mono text-micro">
-          WAIT
-        </Badge>
-        <span className="text-muted-foreground leading-snug">
-          {scenario.note || scenario.invalidate || (isVi ? "Đứng ngoài chờ xác nhận" : "Stand aside for confirmation")}
-        </span>
+      <div className="col-span-full bg-card">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 bg-muted/25 px-3 py-1.5 text-micro">
+          <Badge variant="secondary" size="sm" className="h-4.5 px-1.5 font-mono text-micro">
+            WAIT
+          </Badge>
+          <span className="text-muted-foreground leading-snug">
+            {scenario.note || scenario.invalidate || (isVi ? "Đứng ngoài chờ xác nhận" : "Stand aside for confirmation")}
+          </span>
+        </div>
       </div>
     );
   }
@@ -233,17 +232,19 @@ function ScenarioCard({
     <div
       data-slot="trade-plan-scenario"
       data-side={scenario.side}
+      data-layout={wide ? "wide" : "split"}
       className={cn(
-        "min-w-0 rounded-xl border bg-muted/20 dark:bg-white/[0.02] p-3 text-caption transition-colors",
-        highlighted
-          ? scenario.side === "BUY"
-            ? "border-bull/55 bg-bull/5"
-            : "border-bear/55 bg-bear/5"
-          : "border-border/65",
+        "min-w-0 bg-card px-3 py-2 text-micro transition-colors",
+        wide && "col-span-full",
+        highlighted && (
+          scenario.side === "BUY"
+            ? "bg-bull/[0.04] ring-1 ring-inset ring-bull/45"
+            : "bg-bear/[0.04] ring-1 ring-inset ring-bear/45"
+        ),
       )}
     >
-      <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-        <div className="inline-flex items-center gap-1.5 min-w-0">
+      <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border/45 pb-1.5">
+        <div className="inline-flex min-w-0 items-center gap-1.5">
           <DirectionBadge type={scenario.side} size="xs" />
           {scenario.label ? (
             <span className="truncate font-sans text-micro font-medium text-muted-foreground">
@@ -252,16 +253,21 @@ function ScenarioCard({
           ) : null}
         </div>
         {rrText ? (
-          <Badge variant="outline" size="sm" className="font-mono tabular-nums text-micro h-4.5 px-1.5 shrink-0">
+          <Badge variant="outline" size="sm" className="h-4.5 shrink-0 px-1.5 font-mono text-micro tabular-nums">
             {rrText}
           </Badge>
         ) : null}
       </div>
 
-      <dl className="grid gap-1.5 text-micro font-mono tabular-nums">
-        <div className="flex items-center justify-between gap-2">
-          <dt className="font-sans text-muted-foreground">Entry</dt>
-          <dd className="flex items-center gap-1 font-semibold text-foreground">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono text-micro tabular-nums",
+          wide && "@[520px]/plan:grid-cols-4",
+        )}
+      >
+        <div className="min-w-0">
+          <dt className="font-sans text-[10px] leading-tight text-muted-foreground">Entry</dt>
+          <dd className="flex min-h-4.5 items-center gap-1 font-semibold text-foreground">
             <span>{entryText}</span>
             {scenario.entry !== undefined ? (
               <Button
@@ -270,7 +276,7 @@ function ScenarioCard({
                 size="icon-xs"
                 onClick={handleCopyEntry}
                 aria-label={isVi ? `Chép giá Entry ${entryText}` : `Copy entry price ${entryText}`}
-                className="size-5 rounded text-muted-foreground hover:text-foreground"
+                className="size-4.5 rounded text-muted-foreground hover:text-foreground"
               >
                 {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
               </Button>
@@ -278,31 +284,31 @@ function ScenarioCard({
           </dd>
         </div>
 
-        <div className="flex items-baseline justify-between gap-2">
-          <dt className="font-sans text-muted-foreground">SL</dt>
-          <dd className="text-right text-bear">
+        <div className="min-w-0">
+          <dt className="font-sans text-[10px] leading-tight text-muted-foreground">SL</dt>
+          <dd className="flex min-h-4.5 flex-wrap items-center gap-x-1 text-bear">
             <span className="font-semibold">{slText}</span>
             {metrics ? (
-              <span className="ml-1 text-muted-foreground">({metrics.distancePips}p)</span>
+              <span className="text-muted-foreground">({metrics.distancePips}p)</span>
             ) : null}
           </dd>
         </div>
 
-        <div className="flex items-baseline justify-between gap-2">
-          <dt className="font-sans text-muted-foreground">TP</dt>
-          <dd className="text-right font-semibold text-bull">{tpText}</dd>
+        <div className="min-w-0">
+          <dt className="font-sans text-[10px] leading-tight text-muted-foreground">TP</dt>
+          <dd className="flex min-h-4.5 items-center font-semibold text-bull break-words">{tpText}</dd>
         </div>
 
-        <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-border/40">
-          <dt className="font-sans text-muted-foreground">
+        <div className="min-w-0">
+          <dt className="font-sans text-[10px] leading-tight text-muted-foreground">
             Lot ({formatCompactBalance(balance)}
             {balanceIsDefault ? (isVi ? " mô phỏng" : " sim") : ""})
           </dt>
-          <dd className="text-right font-semibold text-foreground">
+          <dd className="flex min-h-4.5 flex-wrap items-center gap-x-1 font-semibold text-foreground">
             {metrics ? (
               <>
-                {metrics.lot.toFixed(2)}
-                <span className="ml-1 font-normal text-muted-foreground">
+                <span>{metrics.lot.toFixed(2)}</span>
+                <span className="font-normal text-muted-foreground">
                   (${Math.round(metrics.actualRiskUsd)})
                 </span>
               </>
@@ -313,11 +319,11 @@ function ScenarioCard({
         </div>
 
         {scenario.invalidate ? (
-          <div className="flex items-baseline justify-between gap-2">
-            <dt className="font-sans text-muted-foreground">
+          <div className="col-span-full flex items-baseline gap-2 border-t border-border/40 pt-1.5">
+            <dt className="shrink-0 font-sans text-muted-foreground">
               {isVi ? "Hủy kèo" : "Invalidate"}
             </dt>
-            <dd className="text-right font-sans text-muted-foreground">{scenario.invalidate}</dd>
+            <dd className="min-w-0 font-sans text-foreground/85">{scenario.invalidate}</dd>
           </div>
         ) : null}
       </dl>
@@ -366,9 +372,16 @@ export const TradePlanWidget: FC<SyntaxHighlighterProps> = memo(function TradePl
   }
 
   const activeRisk = userRiskTouched ? riskPct : spec.defaultRiskPct;
-  const hasBuy = spec.scenarios.some((s) => s.side === "BUY" && s.entry !== undefined);
-  const hasSell = spec.scenarios.some((s) => s.side === "SELL" && s.entry !== undefined);
+  const activeScenarios = spec.scenarios.filter((s) => s.side !== "WAIT");
+  const waitScenarios = spec.scenarios.filter((s) => s.side === "WAIT");
+  const hasBuy = activeScenarios.some((s) => s.side === "BUY" && s.entry !== undefined);
+  const hasSell = activeScenarios.some((s) => s.side === "SELL" && s.entry !== undefined);
+  const hasSizing = activeScenarios.length > 0;
+  const hasMeta = Boolean(spec.range || spec.atr !== undefined);
   const conf = spec.confidence ? confidenceMeta(spec.confidence, isVi) : null;
+  const showLadder = Boolean(computeLadderBounds(spec, focus));
+  const showContext = Boolean(spec.sessionNote || spec.conflict || conf);
+  const showControlsBand = Boolean(hasSizing || hasMeta || showLadder);
 
   return (
     <section
@@ -376,18 +389,18 @@ export const TradePlanWidget: FC<SyntaxHighlighterProps> = memo(function TradePl
       data-symbol={spec.symbol}
       data-verdict={spec.verdict}
       aria-label={isVi ? `Kế hoạch giao dịch ${spec.symbol}` : `Trade plan ${spec.symbol}`}
-      className="@container/plan my-3 overflow-hidden rounded-2xl border border-border/75 bg-card text-foreground [overflow-wrap:anywhere]"
+      className="@container/plan my-2 overflow-hidden rounded-xl border border-border/80 bg-card text-foreground [overflow-wrap:anywhere]"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-3.5 py-2.5">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-3 py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <span className="font-mono text-body font-bold tracking-tight">
             {spec.symbol}
           </span>
-          <Badge variant="outline" size="sm" className="font-mono text-micro h-4.5 px-1.5">
+          <Badge variant="outline" size="sm" className="h-4.5 px-1.5 font-mono text-micro">
             {spec.tf.toUpperCase()}
           </Badge>
-          <Badge variant={verdictBadgeVariant(spec.verdict)} size="sm" className="font-mono text-micro h-4.5 px-1.5">
+          <Badge variant={verdictBadgeVariant(spec.verdict)} size="sm" className="h-4.5 px-1.5 font-mono text-micro">
             {spec.verdict}
           </Badge>
         </div>
@@ -402,7 +415,7 @@ export const TradePlanWidget: FC<SyntaxHighlighterProps> = memo(function TradePl
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 gap-1 px-2 text-micro text-muted-foreground hover:text-foreground"
+            className="h-6 gap-1 px-1.5 text-micro text-muted-foreground hover:text-foreground"
             onClick={() => setShowSource((prev) => !prev)}
           >
             {showSource ? (
@@ -416,117 +429,166 @@ export const TradePlanWidget: FC<SyntaxHighlighterProps> = memo(function TradePl
       </div>
 
       {showSource ? (
-        <pre className="overflow-x-auto bg-muted/15 p-3.5 font-mono text-micro leading-relaxed text-foreground">
+        <pre className="overflow-x-auto bg-muted/15 p-3 font-mono text-micro leading-relaxed text-foreground">
           {code.trim()}
         </pre>
       ) : (
-        <div className="space-y-3 p-3.5">
-          {spec.sessionNote ? (
-            <Alert tone="warning" variant="plain">
-              <Alert.Icon />
-              <Alert.Description className="text-micro leading-snug">
-                {spec.sessionNote}
-              </Alert.Description>
-            </Alert>
-          ) : null}
+        <div>
+          {showContext ? (
+            <div className="space-y-1.5 border-b border-border/60 px-3 py-2 text-micro">
+              {spec.conflict || conf ? (
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="min-w-0 font-sans font-medium leading-snug text-foreground/95">
+                    {spec.conflict ?? (isVi ? "Đánh giá đa khung" : "Multi-timeframe read")}
+                  </span>
+                  {conf ? (
+                    <span
+                      data-slot="trade-plan-confidence"
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 font-sans text-micro font-medium",
+                        conf.textClass,
+                      )}
+                    >
+                      <span aria-hidden="true" className={cn("size-1.5 rounded-full", conf.dotClass)} />
+                      {conf.label}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
 
-          {spec.conflict || conf ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/55 bg-muted/25 dark:bg-white/[0.02] px-3 py-2 text-micro">
-              <span className="min-w-0 font-sans font-medium leading-snug text-foreground/90">
-                {spec.conflict ?? (isVi ? "Đánh giá đa khung" : "Multi-timeframe read")}
-              </span>
-              {conf ? (
-                <Badge variant={conf.variant} size="sm" className="shrink-0 font-sans text-micro">
-                  {conf.label}
-                </Badge>
+              {spec.sessionNote ? (
+                <p
+                  role="status"
+                  data-slot="trade-plan-warning"
+                  className="flex items-start gap-2 font-sans text-micro leading-snug text-warn"
+                >
+                  <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                  <span className="min-w-0">{spec.sessionNote}</span>
+                </p>
               ) : null}
             </div>
           ) : null}
 
-          {/* Controls row: native PanelUI segmented Tabs + fill Slider */}
-          <div className="flex flex-col gap-2 @[460px]/plan:flex-row @[460px]/plan:items-center @[460px]/plan:justify-between">
-            {hasBuy && hasSell ? (
-              <Tabs
-                variant="segmented"
-                value={focus}
-                onValueChange={(next) => {
-                  if (next === "ALL" || next === "SELL" || next === "BUY") {
-                    setFocus(next);
-                  }
-                }}
-                className="gap-0 shrink-0"
-              >
-                <Tabs.List
-                  aria-label={isVi ? "Lọc kịch bản" : "Filter scenarios"}
-                  className="grid w-full @[460px]/plan:w-auto grid-cols-3 rounded-xl p-0.5"
-                >
-                  {(["ALL", "SELL", "BUY"] as const).map((mode) => (
-                    <Tabs.Trigger
-                      key={mode}
-                      value={mode}
-                      className="h-6 rounded-lg px-2.5 font-sans text-micro font-medium"
+          {/* Controls + Price Ladder in one compact band */}
+          {showControlsBand ? (
+            <div className="space-y-1.5 border-b border-border/60 px-3 py-2">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                {hasBuy && hasSell ? (
+                  <Tabs
+                    variant="segmented"
+                    value={focus}
+                    onValueChange={(next) => {
+                      if (next === "ALL" || next === "SELL" || next === "BUY") {
+                        setFocus(next);
+                      }
+                    }}
+                    className="shrink-0 gap-0"
+                  >
+                    <Tabs.List
+                      aria-label={isVi ? "Lọc kịch bản" : "Filter scenarios"}
+                      className="grid w-full grid-cols-3 rounded-lg p-0.5 @[460px]/plan:w-auto"
                     >
-                      {mode === "ALL" ? (isVi ? "Cả 2" : "Both") : mode}
-                    </Tabs.Trigger>
-                  ))}
-                </Tabs.List>
-              </Tabs>
-            ) : (
-              <span className="font-sans text-micro font-medium text-muted-foreground">
-                {isVi ? "Tính lại Lot theo rủi ro" : "Live risk sizing"}
-              </span>
-            )}
+                      {(["ALL", "SELL", "BUY"] as const).map((mode) => (
+                        <Tabs.Trigger
+                          key={mode}
+                          value={mode}
+                          className="h-6 rounded-md px-2.5 font-sans text-micro font-medium"
+                        >
+                          {mode === "ALL" ? (isVi ? "Cả 2" : "Both") : mode}
+                        </Tabs.Trigger>
+                      ))}
+                    </Tabs.List>
+                  </Tabs>
+                ) : hasSizing ? (
+                  <span className="font-sans text-micro font-medium text-muted-foreground">
+                    {isVi ? "Tính lại Lot" : "Risk sizing"}
+                  </span>
+                ) : null}
 
-            <div className="min-w-0 flex-1 @[460px]/plan:max-w-[210px]">
-              <Slider
-                variant="fill"
-                color="primary"
-                size="sm"
-                label={isVi ? "Rủi ro" : "Risk"}
-                min={0.25}
-                max={2.5}
-                step={0.25}
-                value={activeRisk}
-                format={(v) => `${v.toFixed(2)}%`}
-                onValueChange={(next) => {
-                  setUserRiskTouched(true);
-                  setRiskPct(next);
-                }}
-              />
+                {hasMeta ? (
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-micro tabular-nums text-muted-foreground">
+                    {spec.range ? (
+                      <span>
+                        {isVi ? "Biên" : "Range"} {formatPlanPrice(spec.symbol, spec.range[0])}–{formatPlanPrice(spec.symbol, spec.range[1])}
+                      </span>
+                    ) : null}
+                    {spec.atr !== undefined ? (
+                      <Badge variant="outline" size="sm" className="h-4.5 px-1.5 font-mono text-micro tabular-nums">
+                        ATR {spec.atr}
+                      </Badge>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {hasSizing ? (
+                  <div className="w-full min-w-[160px] @[520px]/plan:ml-auto @[520px]/plan:max-w-[260px] @[520px]/plan:flex-1">
+                    <Slider
+                      variant="fill"
+                      color="primary"
+                      size="sm"
+                      label={isVi ? "Rủi ro" : "Risk"}
+                      min={0.25}
+                      max={2.5}
+                      step={0.25}
+                      value={activeRisk}
+                      format={(v) => `${v.toFixed(2)}%`}
+                      onValueChange={(next) => {
+                        setUserRiskTouched(true);
+                        setRiskPct(next);
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              <TradePlanLadder spec={spec} focus={focus} isVi={isVi} />
             </div>
-          </div>
+          ) : null}
 
-          {/* Horizontal price ladder */}
-          <TradePlanLadder spec={spec} focus={focus} isVi={isVi} />
-
-          {/* Scenario cards */}
-          <div className="grid gap-2.5 @[480px]/plan:grid-cols-2">
-            {spec.scenarios.map((scenario, idx) => (
+          {/* Flush hairline scenario grid — never leaves an orphan empty half-cell */}
+          <div className="grid gap-px bg-border/70 @[480px]/plan:grid-cols-2">
+            {activeScenarios.map((scenario, idx) => {
+              const isOddLast = activeScenarios.length % 2 === 1 && idx === activeScenarios.length - 1;
+              return (
+                <ScenarioCard
+                  key={`${scenario.side}-${idx}`}
+                  symbol={spec.symbol}
+                  balance={spec.balance}
+                  balanceIsDefault={spec.balanceIsDefault}
+                  riskPct={activeRisk}
+                  scenario={scenario}
+                  highlighted={focus !== "ALL" && focus === scenario.side}
+                  wide={isOddLast}
+                  isVi={isVi}
+                />
+              );
+            })}
+            {waitScenarios.map((scenario, idx) => (
               <ScenarioCard
-                key={`${scenario.side}-${idx}`}
+                key={`WAIT-${idx}`}
                 symbol={spec.symbol}
                 balance={spec.balance}
                 balanceIsDefault={spec.balanceIsDefault}
                 riskPct={activeRisk}
                 scenario={scenario}
-                highlighted={focus !== "ALL" && focus === scenario.side}
+                highlighted={false}
                 isVi={isVi}
               />
             ))}
           </div>
 
-          {/* Interactive trigger checklist using PanelUI Checkbox */}
+          {/* Compact trigger checklist band */}
           {spec.triggers.length > 0 ? (
-            <div className="space-y-2 border-t border-border/55 pt-2.5">
-              <div className="font-sans text-micro font-semibold text-foreground">
+            <div className="space-y-1 border-t border-border/60 bg-muted/10 px-3 py-2">
+              <div className="font-sans text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                 {isVi ? "Điều kiện kích hoạt" : "Trigger checklist"}
               </div>
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 {spec.triggers.map((item, idx) => {
                   const isChecked = Boolean(checked[idx]);
                   return (
                     <li key={idx}>
-                      <label className="flex cursor-pointer items-start gap-2.5 text-micro leading-relaxed">
+                      <label className="flex cursor-pointer items-start gap-2 text-micro leading-snug">
                         <span className="mt-0.5 shrink-0">
                           <Checkbox
                             size="sm"

@@ -84,28 +84,54 @@ function readAnalysis(node: Element): Analysis | null {
 }
 
 function Scenarios({ headers, rows }: Analysis) {
+  const activeRows = rows.filter(([side]) => side !== "WAIT");
+  const waitRows = rows.filter(([side]) => side === "WAIT");
   return (
-    <div className="grid @[520px]/widget:grid-cols-2 gap-px bg-border">
-      {rows.map(([side, ...values]) => side === "WAIT" && /^[—–-]$/.test(values[1]) ? (
-        <div key={side} className="col-span-full grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1 bg-card px-3 py-3 text-xs">
-          <span className="font-mono font-semibold">WAIT</span>
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-medium">{values[2]}</span>
-            <span className="tabular-nums">{values[0]}</span>
+    <div className="grid gap-px bg-border/70 @[480px]/widget:grid-cols-2">
+      {activeRows.map(([side, ...values], idx) => {
+        const isOddLast = activeRows.length % 2 === 1 && idx === activeRows.length - 1;
+        return (
+          <div key={side} className={cn("min-w-0 bg-card px-3 py-2", isOddLast && "col-span-full")}>
+            <div className={cn("mb-1.5 flex items-center justify-between gap-2 border-b border-border/45 pb-1 font-mono text-caption font-semibold",
+              side === "BUY" && "text-bull", side === "SELL" && "text-bear")}>
+              <span>{side}</span>
+            </div>
+            <dl className={cn("grid grid-cols-2 gap-x-3 gap-y-1.5 text-micro", isOddLast && "@[520px]/widget:grid-cols-4")}>
+              {values.map((value, i) => (
+                <div
+                  key={headers[i + 1]}
+                  className={cn(
+                    "min-w-0",
+                    i === values.length - 1 && values.length % 2 === 1 && "col-span-full border-t border-border/40 pt-1 flex items-baseline gap-2",
+                  )}
+                >
+                  <dt className="shrink-0 text-muted-foreground">{headers[i + 1]}</dt>
+                  <dd className="font-mono font-medium tabular-nums text-foreground break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        );
+      })}
+      {waitRows.map(([side, ...values]) => /^[—–-]$/.test(values[1]) ? (
+        <div key={side} className="col-span-full bg-card">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 bg-muted/25 px-3 py-1.5 text-micro">
+            <span className="shrink-0 font-mono font-semibold text-muted-foreground">WAIT</span>
+            <span className="font-medium text-foreground/90">{values[2]}</span>
+            <span className="font-mono tabular-nums text-foreground/85">{values[0]}</span>
             <span className="text-muted-foreground">{values[3]}</span>
           </div>
         </div>
       ) : (
-        <div key={side} className={cn("min-w-0 bg-card p-3", side === "WAIT" && "col-span-full")}>
-          <div className={cn("mb-2 font-mono text-xs font-semibold",
-            side === "BUY" && "text-bull", side === "SELL" && "text-bear")}>
-            {side}
+        <div key={side} className="col-span-full min-w-0 bg-card px-3 py-2">
+          <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border/45 pb-1 font-mono text-caption font-semibold">
+            <span>{side}</span>
           </div>
-          <dl className="grid gap-2 text-xs">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-micro @[520px]/widget:grid-cols-4">
             {values.map((value, i) => (
-              <div key={headers[i + 1]} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] items-baseline gap-2">
-                <dt className="text-muted-foreground">{headers[i + 1]}</dt>
-                <dd className="text-right font-medium tabular-nums">{value}</dd>
+              <div key={headers[i + 1]} className="min-w-0">
+                <dt className="shrink-0 text-muted-foreground">{headers[i + 1]}</dt>
+                <dd className="font-mono font-medium tabular-nums text-foreground break-words">{value}</dd>
               </div>
             ))}
           </dl>
@@ -115,24 +141,51 @@ function Scenarios({ headers, rows }: Analysis) {
   );
 }
 
+function renderLevels(levels: string) {
+  const parts = levels.split(" / ");
+  if (parts.length !== 2) return levels;
+  return (
+    <span className="inline-flex flex-wrap items-baseline gap-x-1">
+      <span className="whitespace-nowrap">{parts[0]}</span>
+      <span aria-hidden className="text-muted-foreground/60">/</span>
+      <span className="sr-only"> / </span>
+      <span className="whitespace-nowrap">{parts[1]}</span>
+    </span>
+  );
+}
+
 function Timeframes({ headers, rows }: Analysis) {
   return (
-    <ul className="divide-y divide-border/60">
+    <ul className="flex flex-wrap gap-px bg-border/70">
       {rows.map(([frame, trend, levels, signal]) => (
-        <li key={frame} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2 gap-y-1 px-3 py-2 text-xs @[500px]/widget:grid-cols-[2.5rem_1fr_1fr]">
-          <div className={cn("font-mono font-semibold", levels !== signal && "row-span-2 @[500px]/widget:row-span-1")}>{frame}</div>
-          <div className="flex items-baseline gap-2">
-            <span className={cn("font-semibold", trend === "↗" && "text-bull", trend === "↘" && "text-bear")}>
+        <li
+          key={frame}
+          className="flex min-w-[7.5rem] flex-1 basis-[8.5rem] flex-col justify-between gap-1 bg-card px-2.5 py-2 text-micro"
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="font-mono text-caption font-semibold text-foreground">{frame}</span>
+            <span
+              className={cn(
+                "inline-flex h-4 items-center font-mono text-caption font-semibold leading-none",
+                trend === "↗" && "text-bull",
+                trend === "↘" && "text-bear",
+                trend !== "↗" && trend !== "↘" && "text-muted-foreground",
+              )}
+            >
               <span className="sr-only">{headers[1]} </span>{trend}
             </span>
-            <span>{signal}</span>
           </div>
+          <p className="text-micro leading-snug text-foreground/90">{signal}</p>
           {levels !== signal && (
-            <span className="tabular-nums text-muted-foreground @[500px]/widget:text-right">
+            <div className="mt-auto border-t border-border/45 pt-1 font-mono text-micro leading-tight tabular-nums text-muted-foreground">
               <span className="sr-only">{headers[2]} </span>
-              {/^[0-9]/.test(levels) && <span aria-hidden className="mr-2 text-micro">S/R</span>}
-              {levels}
-            </span>
+              {/^[0-9]/.test(levels) && (
+                <span aria-hidden className="mr-1 font-sans text-[10px] uppercase tracking-wide text-muted-foreground/75">
+                  S/R
+                </span>
+              )}
+              {renderLevels(levels)}
+            </div>
           )}
         </li>
       ))}
@@ -153,12 +206,12 @@ export function AnalysisTable({ node, children }: ExtraProps & { children: React
   const Icon = original ? LayoutListIcon : TableIcon;
   return (
     <section data-slot="analysis-widget" data-kind={data.kind} aria-label={title}
-      className="@container/widget my-3 overflow-hidden rounded-xl border border-border bg-card text-foreground [overflow-wrap:anywhere]">
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 py-1 pl-3 pr-1">
-        <span className="text-xs font-medium">{title} ({data.rows.length})</span>
-        <Button type="button" size="sm" variant="ghost" className="h-9 gap-2 px-2 text-xs text-muted-foreground"
+      className="@container/widget my-2 overflow-hidden rounded-xl border border-border/80 bg-card text-foreground [overflow-wrap:anywhere]">
+      <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/20 py-0.5 pl-3 pr-1">
+        <span className="text-micro font-medium text-foreground/90">{title} ({data.rows.length})</span>
+        <Button type="button" size="sm" variant="ghost" className="h-7 gap-1.5 px-2 text-micro text-muted-foreground hover:text-foreground"
           onClick={() => setOriginal(!original)}>
-          <Icon aria-hidden className="size-4" />
+          <Icon aria-hidden className="size-3.5" />
           {original ? (vi ? "Tóm tắt" : "Overview") : (vi ? "Bảng gốc" : "Original table")}
         </Button>
       </div>

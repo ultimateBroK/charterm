@@ -88,4 +88,76 @@ describe("TradePlanWidget", () => {
     );
     assert.match(html, /\$10k (?:mô phỏng|sim)/);
   });
+
+  it("renders single directional scenario full-width and uses borderless warning/confidence indicators", () => {
+    const html = renderToStaticMarkup(
+      <TradePlanWidget
+        code={JSON.stringify({
+          symbol: "XAUUSD",
+          tf: "m15",
+          verdict: "WAIT",
+          price: 3565.5,
+          confidence: "low",
+          conflict: "M5 hồi ngược H1/H4 giảm",
+          sessionNote: "31/12 cuối năm, thanh khoản mỏng",
+          range: [3557.66, 3572.77],
+          atr: 6,
+          defaultRiskPct: 0.5,
+          scenarios: [
+            { side: "SELL", entry: 3572.5, sl: 3581, tp: [3558.5, 3531], invalidate: "M15 close > 3581.0" },
+            { side: "WAIT", note: "Giữa range — NO-GO, ngồi yên" },
+          ],
+          triggers: [{ side: "SELL", text: "M5 từ chối 3572–3574" }],
+        })}
+        language="trade-plan"
+        components={{ Pre: "pre", Code: "code" } as never}
+      />,
+    );
+    assert.match(html, /data-layout="wide"/);
+    assert.match(html, /data-slot="trade-plan-warning"/);
+    assert.match(html, /data-slot="trade-plan-confidence"/);
+    assert.doesNotMatch(html, /data-slot="alert-body"/);
+  });
+
+  it("renders WAIT-only plans without empty risk sizing controls", () => {
+    const html = renderToStaticMarkup(
+      <TradePlanWidget
+        code={JSON.stringify({
+          symbol: "XAUUSD",
+          tf: "m15",
+          verdict: "WAIT",
+          sessionNote: "Nghỉ lễ thanh khoản thấp",
+          scenarios: [{ side: "WAIT", note: "Đứng ngoài chờ phiên Âu" }],
+        })}
+        language="trade-plan"
+        components={{ Pre: "pre", Code: "code" } as never}
+      />,
+    );
+    assert.match(html, /data-slot="trade-plan-widget"/);
+    assert.doesNotMatch(html, /data-slot="trade-plan-scenario"/);
+    assert.doesNotMatch(html, /data-slot="trade-plan-ladder"/);
+    assert.doesNotMatch(html, /data-slot="slider"/);
+    assert.ok(html.includes("Đứng ngoài chờ phiên Âu"));
+  });
+
+  it("spans the last odd card full-width when there are 3 active scenarios", () => {
+    const html = renderToStaticMarkup(
+      <TradePlanWidget
+        code={JSON.stringify({
+          symbol: "XAUUSD",
+          tf: "m15",
+          verdict: "WAIT",
+          scenarios: [
+            { side: "BUY", entry: 3550, sl: 3545, tp: [3560] },
+            { side: "SELL", entry: 3570, sl: 3575, tp: [3560] },
+            { side: "SELL", label: "Breakout", entry: 3544, sl: 3550, tp: [3530] },
+          ],
+        })}
+        language="trade-plan"
+        components={{ Pre: "pre", Code: "code" } as never}
+      />,
+    );
+    assert.equal((html.match(/data-layout="split"/g) ?? []).length, 2);
+    assert.equal((html.match(/data-layout="wide"/g) ?? []).length, 1);
+  });
 });

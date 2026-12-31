@@ -1095,7 +1095,7 @@ const EditComposer: FC = () => {
     >
       <ComposerPrimitive.Root
         className={cn(
-          "aui-edit-composer-root ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius) border border-border/80 bg-card/88 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.10] dark:bg-[rgb(8_8_8/0.80)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
+          "aui-edit-composer-root ml-auto flex w-full max-w-[85%] flex-col rounded-(--composer-radius) border border-border/80 bg-card/88 backdrop-blur-xl backdrop-saturate-150 dark:border-white/[0.10] dark:bg-[rgb(8_8_8/0.80)]",
         )}
       >
         <ComposerPrimitive.Input
