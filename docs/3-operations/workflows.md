@@ -39,6 +39,17 @@ Open `/demo` and follow the [practice walkthrough](../1-user-guide/overview.md#p
 
 ---
 
+## Check Propr funding tracking
+
+1. Confirm the running `charterm_server` includes the [funding worker](../../crates/charterm_server/src/propr/break_even.rs). Restart after deploying a new binary. The worker waits 30 seconds between passes and reads saved watches for the configured environment. Closing the browser leaves it running.
+2. Check the account and position ID, `autoBreakEven` flag, entry, and cumulative funding against the [account response](../2-architecture/tools-api.md#propr-break-even-tracking). An existing stop alone does not enable tracking. If funding has stayed the same, no adjustment is due.
+3. Compare the venue's open orders with the remaining quantity. The worker expects one full-size, reduce-only stop-market order for that position. Partial fills, multiple stops, a changed entry, or a mark too close to the new target can block an update. A better manual stop stays in place. A looser stop can end tracking.
+4. Check server logs for `Propr BE:`. On a funding adjustment the worker places a tighter stop, fetches open orders again, verifies the replacement and rechecks the old order before cancelling it. An uncertain result can leave two stops. Reconcile both IDs and quantities at the venue before another change.
+
+To exercise this path with a local mock broker, run `cargo test --locked -p charterm_server --test propr_break_even`. For the simulator and net target math, run `cargo test --locked -p charterm_server --lib break_even`.
+
+---
+
 ## Back up before changing data
 
 Run from the application root and write copies outside the served web directory. [backup-sqlite.mts](../../scripts/backup-sqlite.mts) runs `VACUUM INTO`, integrity checks, and daily/weekly rotation (pass `--weekly` for the weekly set). Stop writers first if both DBs must match one exact instant.
@@ -49,10 +60,10 @@ bun run scripts/backup-sqlite.mts --data-dir data --out-dir data/backups --resto
 
 Confirm both `charterm` and `market-history` backups exist and the restore test passed. Back up config files separately and keep all copies private.
 
-**Recovery:** stop all writers → archive the current `data/` (incl. WAL/SHM) → copy verified backups into a clean directory under original names (never mix with an old WAL) → boot an isolated instance and confirm readiness, account identity, and sample rows before swapping.
+**Recovery.** Stop all writers and archive the current `data/`, including WAL/SHM files. Copy verified backups into a clean directory under their original names. Never mix them with an old WAL. Start the restore test without live credentials or provider network access. Check readiness, account identity, sample rows and saved `propr-be-v1/` watches before reconnecting. Compare watches against current venue orders first.
 
 > [!WARNING]
-> `bun run db:clean` clears the entire `kv` table — including server-side Demo ledgers and settings — then re-seeds the watchlist. On SQL failure, [clean-db.mts](../../scripts/clean-db.mts) can delete the main database file. Use a disposable directory for reset experiments.
+> `bun run db:clean` clears the entire `kv` table, including server-side Demo ledgers, Propr watches, and settings, then re-seeds the watchlist. Removing a watch does not cancel a venue order. On SQL failure, [clean-db.mts](../../scripts/clean-db.mts) can delete the main database file. Use a disposable directory for reset experiments.
 
 ---
 

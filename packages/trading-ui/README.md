@@ -21,9 +21,10 @@ const view = <PositionRangeCorridor decimals={2} position={{
 - Import as **`@charterm/ui`** even though the workspace folder is `packages/trading-ui`.
 - No PanelUI or MT5 runtime is required. The host supplies Tailwind tokens (`bull`, `bear`, `muted`, `foreground`, typography) and scans this package's `src/` directory.
 - Keep entry, mark, SL, and TP on the same price scale. Convert broker lots to **base units** before estimating linear PnL. Use the `/format` and `/classes` subpaths without mounting the component.
+- `formatProfitFactor(pf, trades, wins, losses)` displays `—` for no trades and `∞` for wins without losses or a factor of at least 99. Keep the numeric value for sorting and calculations.
 
 ## Verify
 
 ```sh
-bun test ./packages/trading-ui/test/
+bun test ./packages/trading-ui/
 ```

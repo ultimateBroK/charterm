@@ -10,6 +10,7 @@ flowchart LR
   Journal["Drizzle journal and SQL"] --> App[("data/charterm.sqlite")]
   Orb["ORB repository"] --> App
   Demo["Gate Demo state"] --> App
+  Watches["Propr funding watches"] --> App
   Signals["Signal repository"] --> App
   Feed["Market data by source"] --> Bars[("data/market-history.sqlite")]
 ```
@@ -18,13 +19,19 @@ flowchart LR
 
 [MainDb](../../crates/charterm_server/src/db/main_db.rs) reads [the journal](../../drizzle/meta/_journal.json) and tracks applied tags in `__migrations`. The [ORB repository](../../crates/charterm_server/src/db/orb_repo.rs) initializes its own table. The eight application tables below exclude migration metadata and SQLite internals. Inspect the schema and journal together when investigating an older installation.
 
-The Demo account is JSON in `kv` under `gate-demo-v2/<id>`. The browser stores its ID at `charterm:gate-demo:id:v2`. Account revisions advance on save. The catalog and contract cache use `demo-catalog-v2` and `demo-contract/<symbol>`. Resetting a simulation changes account state. Clearing browser storage can detach the client from its existing account.
-
 ## 2. Application tables
 
 ### 2.1 `kv`
 - Columns: `key` (`TEXT PRIMARY KEY`), `value` (`TEXT NOT NULL`), `updated_at` (`TEXT NOT NULL`).
 - Index: case-insensitive `idx_kv_key_nocase`.
+
+| Key | Stored state and lifecycle |
+| --- | --- |
+| `gate-demo-v2/<id>` | Simulated account JSON. The revision advances on save. A tracked position's optional `be_swap` records the signed swap covered by its stop. The browser stores the ID in `charterm:gate-demo:id:v2`. Clearing site data can detach that browser from the ledger. |
+| `demo-catalog-v2`, `demo-contract/<symbol>` | Cached Demo catalog and contract specifications. |
+| `propr-be-v1/<env>/<account>/<position>` | One [funding watch](../../crates/charterm_server/src/propr/break_even.rs) per opted-in position. The account and position segments are URI-encoded. The JSON contains the account, position, asset, side, cost basis, and last tracked stop. |
+
+Restoring the main database also restores saved watches. With matching credentials the worker can resume live stop updates. Follow the [isolated restore procedure](../3-operations/workflows.md#back-up-before-changing-data) before reconnecting providers.
 
 ### 2.2 `trade_memories`
 - Columns: `id` (`TEXT PRIMARY KEY`), `symbol`, `timeframe`, `direction` (`BUY` | `SELL`), `entry_price`, `stop_loss`, `take_profit`, `status` (`PENDING` | `TP_HIT` | `SL_HIT` | `CANCELLED` | `EXPIRED`), `pnl_pips`, `pnl_rr`, `session`, `pattern`, `setup_reason`, `outcome_reason`, `lesson`, `created_at`, `evaluated_at`.

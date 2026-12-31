@@ -6,9 +6,9 @@
 > Open `/chat`, pick a configured provider, and state the **symbol**, **timeframe**, **time range**, and **evidence** you want back. Slash commands like `/plan XAUUSD` or `/pa XAUUSD m15` guide the prompt — inspect the tool card to see which server tool actually executed.
 
 <div align="center">
-  <img src="../assets/screens/copilot.png" alt="Chat and analysis results" width="96%" />
+  <img src="../assets/screens/copilot.png" alt="New Assistant conversation with suggested market commands" width="96%" />
   <br />
-  <sub><em>AI Copilot workspace (<code>/chat</code>) with quick command palette and tool-backed analysis.</em></sub>
+  <sub><em>Assistant (<code>/chat</code>) offers starting prompts for a trade plan, market structure, events, and account review.</em></sub>
 </div>
 
 ---

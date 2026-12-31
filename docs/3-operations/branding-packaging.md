@@ -20,6 +20,14 @@
 
 `PUBLIC_BRAND_ID` configures the build (`NEXT_PUBLIC_BRAND_ID` is accepted as fallback). Verify the rendered name and logo mark after rebuilding.
 
+The [display palette](../1-user-guide/overview.md#choose-a-color-palette) is a per-browser preference. Changing it leaves the build preset and installed icons intact.
+
+### Refresh the default icons
+
+1. Keep `STEPPED_C_PATH` in [ProductLogo](../../components/brand/product-logo.tsx) and the [icon generator](../../scripts/generate-brand-icons.ts) in sync. Run `bun run scripts/generate-brand-icons.ts` to regenerate Charterm's SVG and PNG assets in `public/`.
+2. Check icon URLs in [the root route](../../src/routes/__root.tsx), [manifest](../../public/manifest.json) and [service worker](../../public/sw.js). When changing icons, update the versioned URLs and worker cache version together.
+3. Verify the tab icon and installed app after the worker activates. The [Rust static handler](../../crates/charterm_server/src/http/static_files.rs) sends `Cache-Control: no-cache` for `/sw.js` and `/manifest.json` so browsers revalidate them. The worker still caches static assets, skips `/api/`, and serves the offline page if navigation fails.
+
 ---
 
 ## 2. Build the intended artifact

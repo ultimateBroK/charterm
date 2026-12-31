@@ -17,6 +17,8 @@ flowchart TB
   Server --> Demo["Gate Demo simulator"]
   Demo --> Main
   Server --> Live["Propr orders and safety checks"]
+  Main --> Worker["Opt-in Propr funding worker"]
+  Worker --> Live
   Server --> Chat["Chat provider and tools"]
 ```
 
@@ -39,12 +41,30 @@ flowchart TB
 | **Chart** | [React controller](../../packages/react/src/aurora-chart.tsx), [host](../../components/charts/aurora/) | `@auroragl/core` owns rendering and drawing geometry; React owns lifecycle; host supplies instruments, overlays, and controls. |
 | **Positions & Replay** | [Bottom dock](../../components/panels/terminal-canvas/terminal-bottom-dock.tsx), [use-bar-replay](../../components/panels/terminal-canvas/use-bar-replay.ts) | Dock layout, tabs, position views, telemetry, and no-lookahead replay belong to the host. |
 | **Gate Demo** | [Demo desk](../../components/gate/demo-desk.tsx), [use-demo](../../lib/gate/use-demo.ts), [Rust simulator](../../crates/charterm_server/src/demo/mod.rs) | Order ticket, sizing, protection, and dialogs are separated; commands carry an account revision. |
-| **Propr Live** | [Propr order space](../../components/shell/context-rail/propr-order-space.tsx), [handlers](../../crates/charterm_server/src/routes/propr.rs) | Order and protection editors pass through server safety checks; fills can link to tracked signals. |
+| **Propr Live** | [Position actions](../../components/mt5/propr-position-actions.tsx), [HTTP helpers](../../lib/propr/http.ts), [handlers](../../crates/charterm_server/src/routes/propr.rs) | The server handles live order requests. A separate [worker](../../crates/charterm_server/src/propr/break_even.rs) manages confirmed funding watches. |
 | **Portfolio & Risk** | [Risk Guard](../../components/mt5/risk-guard-card.tsx), [editor](../../components/mt5/use-risk-guard-editor.ts) | Adapters supply snapshots; shared packages compute metrics and render the position corridor. |
 | **Signals** | [Signal repository](../../crates/charterm_server/src/db/signal_repo/) | Queries, persistence, event history, snapshots, and execution updates live in dedicated submodules. |
 | **Chat** | [Tool registry](../../crates/charterm_server/src/ai/tools/mod.rs), [chart adapter](../../components/tool-ui/chart/README.md) | Server execution emits text and structured UI payloads. Saved threads may reflect older schemas. |
 
 ---
+
+## Account loading
+
+The [Portfolio loader](../../src/routes/_desk.portfolio.tsx) prefetches the selected Propr account in the browser with a 15-second freshness window. It skips this step for `?mode=demo` and `?tab=gate`. The [shared portfolio hook](../../lib/mt5/use-mt5-portfolio-data.tsx) supplies the active account to the overview, journal, and Shadow Audit. [MT5 preferences](../../lib/mt5/enabled.ts) start unknown, so the [MT5 client](../../lib/mt5/account-client.ts) can wait for the server preference before polling.
+
+The [Demo session](../../lib/gate/use-demo.ts) polls by symbol every second while enabled. A write cancels the outstanding query and includes the account revision. The client discards stale poll results that race with the write. The server still checks the revision to handle concurrent clients.
+
+## Shared price-action contract
+
+[contract.json](../../crates/charterm_core/src/price_action/contract.json) defines the setup codes and priorities, execution codes, and minimum score and reward-to-risk ratio. [TypeScript](../../lib/signals/price-action-contract.ts) imports it directly. The [Rust build script](../../crates/charterm_core/build.rs) validates contiguous codes and unique priorities, then generates `pa_contract.rs` in Cargo's output directory.
+
+When editing the contract, keep numeric codes stable for existing callers. Rebuild the native library before running parity checks.
+
+```sh
+cargo test --locked -p charterm_core --lib contract_tests
+cargo build --locked --release -p charterm_core
+bun test lib/signals/price-action-native.test.ts
+```
 
 ## Chart & design contracts
 

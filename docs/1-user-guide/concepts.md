@@ -19,13 +19,15 @@ Check the **feed source**, **timeframe**, and **last closed bar** before evaluat
 
 The [strategy registry](../../lib/signals/setups/index.ts) runs six detectors mapping to **five active setup IDs** (plus `none` when no candidate qualifies):
 
-| Setup ID | What the detector looks for |
-| --- | --- |
-| `trend_pullback` | Return to a zone aligned with the higher-timeframe direction |
-| `breakout_retest` | Break through a boundary followed by a revisit |
-| `liquidity_sweep_reversal` | Sweep of an extreme followed by a reversal |
-| `range_fade` | Reaction at the boundary of a range |
-| `false_breakout` | Failed break or zone reversal without higher-timeframe alignment |
+| Setup ID | Priority | What the detector looks for |
+| --- | ---: | --- |
+| `liquidity_sweep_reversal` | 5 | Sweep of an extreme followed by a reversal |
+| `trend_pullback` | 4 | Return to a zone aligned with the higher-timeframe direction |
+| `false_breakout` | 3 | Failed break or zone reversal without higher-timeframe alignment |
+| `breakout_retest` | 2 | Break through a boundary followed by a revisit |
+| `range_fade` | 1 | Reaction at the boundary of a range |
+
+The [shared contract](../../crates/charterm_core/src/price_action/contract.json) assigns each setup a numeric code and a separate priority. Higher priority ranks first when comparing competing candidates. It adds no points to the scorecard.
 
 The [zone reversal detector](../../lib/signals/setups/zone-reversal.ts) maps aligned reversals to `trend_pullback` and others to `false_breakout`. Historical `smc_a_sequence` rows retain their original label in `legacy_setup` after [migration 0014](../../drizzle/0014_reclassify_legacy_setup.sql). Inferred strategies from external trade history carry less evidence than signals anchored at confirmation.
 

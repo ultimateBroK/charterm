@@ -6,6 +6,8 @@
 
 Open `/portfolio` and verify the selected account, initial balance, currency, rule preset, and reset time. Compare the daily loss buffer, overall drawdown, and profit target against your account statement.
 
+Open `/portfolio?subtab=rules` to review the model and phase. For the simulated account, use `/portfolio?mode=demo&subtab=rules`. Selecting a model or one of its phases resets custom profit targets. Recheck the target and loss limits after switching. A phase change on a custom account keeps the custom firm.
+
 - A session rollover can reset the daily baseline while the overall drawdown limit remains active.
 - An unavailable feed or wrong reset timezone can distort a meter.
 - In Terminal, the status bar separates **Gate Demo** from funded accounts: Demo shows simulator margin and stop-out rules; connected accounts must be verified against the provider.

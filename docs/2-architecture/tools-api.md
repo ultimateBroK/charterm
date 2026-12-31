@@ -121,6 +121,37 @@ The [Axum router](../../crates/charterm_server/src/lib.rs) declares 50 `/api/*` 
 
 **Demo.** The client generates a 32-character hexadecimal ID and sends `x-demo-id` on reads and writes. The server checks the ID and the command revision. A malformed ID returns 400. A rejected command can return 409 with an `error` code. Reload the snapshot and inspect the account before retrying. Storage errors return 500. See [the simulator](../../crates/charterm_server/src/demo/mod.rs).
 
+The [Demo command union](../../lib/gate/demo.ts) groups writes by purpose. All commands carry the current `revision`.
+
+| Action | Additional fields |
+| --- | --- |
+| `place` | `ticket` with `symbol`, `side`, `size`, `sl`, `tp`, `limit` and optional `stop`. A null limit selects market execution. A stop order requires a trigger in `limit` and `stop: true`. |
+| `modify` | `id`, `sl`, `tp`, `limit`. Price levels use integer ticks and may be null. A position SL matching net BE enables swap tracking. |
+| `partial_close` | `id`, `size` |
+| `close`, `cancel` | `id` |
+| `close_all`, `cancel_all` | No extra fields |
+| `leverage`, `balance`, `clear_history` | `leverage`, `balance`, or `keep_balance`, respectively |
+| `reset` | `initial`, `leverage` |
+
 **Propr.** A creation request can carry `Idempotency-Key`. Record the returned order identity and reconcile the account when the result is uncertain. For a protection update, the handler requires `accountId`, `symbol`, `positionId`, `positionSide` and `quantity`. Cancel filters include `orderId`, `all` and `symbol`. Treat every order mutation as a live operation. [Implementation](../../crates/charterm_server/src/routes/propr.rs).
+
+### Propr break-even tracking
+
+| Request | Contract |
+| --- | --- |
+| `GET /api/propr/account` | An open position can expose `autoBreakEven` as a boolean and `lastTakerRate` from the latest taker fill matching its position ID and asset. The flag reports a saved watch. Check open orders separately. |
+| `PUT /api/propr/orders` | To opt in, include `autoBreakEven` as an object with numeric `entry`, signed cumulative `funding`, decimal exit fee `rate`, and optional boolean `watchOnly` (default false). Supply the computed net stop as `slPrice` or as a single full-size SL leg without a limit price in `conditionalLegs`. |
+
+The [position editor](../../components/mt5/propr-position-actions.tsx) first looks for a valid stop-market fee rate, then a non-estimated rate from `GET /api/propr/margin-config`, then the matching taker fill. The [target calculation](../../lib/propr/position-actions.ts) includes paid fees, funding, and the exit fee at the proposed price. It rounds up for longs and down for shorts.
+
+With `watchOnly: true`, the server requires one existing full-size stop-market order at least as protective as the calculated target. It saves the watch without changing orders on that request. **Future funding adjustments can write live orders.**
+
+| Response | Recovery |
+| --- | --- |
+| `409 BE_CHANGED` | Refresh the position, funding, mark, and orders. Recalculate before asking for confirmation again. |
+| `502 BE_ORDERS` | The server could not verify the order list. Check the provider response. |
+| `500 BE_STORAGE` | The tracking write failed. Orders may already have changed. Reconcile the position and open orders before retrying. |
+
+An interactive update can cancel matching orders before submitting replacements. The [background worker](../3-operations/workflows.md#check-propr-funding-tracking) uses a different sequence and verifies a new stop before cancelling the old one.
 
 **Next → [Storage](database.md)**

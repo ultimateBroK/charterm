@@ -22,6 +22,8 @@
 | Goal | Guide |
 | --- | --- |
 | Practice a trade in Gate Demo, customize charts, or replay bars | [Terminal and Gate Demo](1-user-guide/overview.md) |
+| Check how a break-even stop changes with costs | [Demo swap](1-user-guide/overview.md#adjust-a-demo-stop-for-swap) · [Propr funding and partial closes](1-user-guide/mt5-telegram.md#manage-a-propr-position) |
+| Adjust colors, text size, and sound alerts | [Desk & Display](1-user-guide/overview.md#choose-a-color-palette) · [Audio Studio](1-user-guide/overview.md#audio-and-accessibility) |
 | Connect MT5, Gate Finance, Propr, or Telegram and check write access | [Connections & Permissions](1-user-guide/mt5-telegram.md) |
 | Read Risk Guard limits, the 9-point scorecard, or Shadow Audit exits | [Risk Guard & Shadow Audit](1-user-guide/zen-wellness.md) |
 | Run guided Chat prompts and verify the data behind tool cards | [Prompts & Tool Results](1-user-guide/prompts.md) |
