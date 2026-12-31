@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "@rsbuild/core";
+import { defineConfig, loadEnv, type RsbuildPlugin } from "@rsbuild/core";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginTailwindcss } from "@rsbuild/plugin-tailwindcss";
 import { tanstackStart } from "@tanstack/react-start/plugin/rsbuild";
@@ -29,10 +29,70 @@ const MODERN_BROWSERSLIST = [
   "safari >= 16.4",
 ];
 
+const COLOR_MIX_SUPPORTS_PREFIX = "@supports (color:color-mix(in lab, red, red)){";
+
+function unwrapColorMixSupports(css: string): string {
+  if (!css.includes(COLOR_MIX_SUPPORTS_PREFIX)) return css;
+  const out: string[] = [];
+  let cursor = 0;
+  while (true) {
+    const idx = css.indexOf(COLOR_MIX_SUPPORTS_PREFIX, cursor);
+    if (idx === -1) {
+      out.push(css.slice(cursor));
+      break;
+    }
+    out.push(css.slice(cursor, idx));
+    const start = idx + COLOR_MIX_SUPPORTS_PREFIX.length;
+    let depth = 1;
+    let j = start;
+    let inStr: string | null = null;
+    while (j < css.length && depth > 0) {
+      const ch = css[j];
+      if (inStr) {
+        if (ch === "\\") j += 1;
+        else if (ch === inStr) inStr = null;
+      } else if (ch === '"' || ch === "'") {
+        inStr = ch;
+      } else if (ch === "{") {
+        depth += 1;
+      } else if (ch === "}") {
+        depth -= 1;
+      }
+      j += 1;
+    }
+    if (depth !== 0) return css;
+    out.push(css.slice(start, j - 1));
+    cursor = j;
+  }
+  return out.join("");
+}
+
+function stripColorMixSupportsPlugin(): RsbuildPlugin {
+  return {
+    name: "charterm:strip-color-mix-supports",
+    setup(api) {
+      api.processAssets(
+        { stage: "optimize-size", environments: ["client"] },
+        ({ assets, sources, compilation }) => {
+          for (const [name, source] of Object.entries(assets)) {
+            if (!name.endsWith(".css")) continue;
+            const raw = source.source().toString();
+            const next = unwrapColorMixSupports(raw);
+            if (next !== raw) {
+              compilation.updateAsset(name, new sources.RawSource(next));
+            }
+          }
+        },
+      );
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     pluginReact(),
     pluginTailwindcss(),
+    stripColorMixSupportsPlugin(),
     tanstackStart({
       spa: {
         enabled: true,

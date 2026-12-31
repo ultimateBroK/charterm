@@ -21,7 +21,7 @@
     "check:bundle": "bun run scripts/check-bundle-budget.mts",
     "check:any": "bun run scripts/check-any-budget.mts",
     "packages:build": "bun run scripts/build-packages.mts",
-    "build:rust": "cargo build --release --workspace --locked",
+    "build:rust": "cargo build --release --workspace --locked && bun run scripts/clean-target.mts --only-prune-release",
     "build:prod": "bun run scripts/build-prod.ts",
     "test:rust": "cargo test --workspace --locked",
     "start": "bun run scripts/start-rust.ts",

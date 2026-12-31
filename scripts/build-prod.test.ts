@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pruneUnusedServerOutput } from "./build-prod";
+import { computeBuildStrategy, pruneUnusedServerOutput } from "./build-prod";
 
 describe("pruneUnusedServerOutput", () => {
   test("removes dist/server while preserving dist/client", () => {
@@ -32,5 +32,19 @@ describe("pruneUnusedServerOutput", () => {
     } finally {
       fs.rmSync(distDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("computeBuildStrategy", () => {
+  test("switches to sequential low-job mode under 10 GiB available RAM", () => {
+    const low = computeBuildStrategy(6 * 1024 * 1024 * 1024, 24);
+    expect(low.parallel).toBe(false);
+    expect(low.cargoJobs).toBe(8);
+  });
+
+  test("runs parallel with bounded jobs when RAM headroom is healthy", () => {
+    const high = computeBuildStrategy(16 * 1024 * 1024 * 1024, 24);
+    expect(high.parallel).toBe(true);
+    expect(high.cargoJobs).toBe(12);
   });
 });
