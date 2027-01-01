@@ -12,6 +12,8 @@ use std::time::Duration;
 
 const CLIENT_USER_AGENT: &str = "Charterm/1.0";
 const LIMITS_TTL_MS: i64 = 5 * 60 * 1000;
+const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(4);
+const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(12);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +54,7 @@ pub struct ExnessClient {
     creds: ExnessCredentials,
     signer: Arc<ExnessSigner>,
     access_point: tokio::sync::Mutex<Option<String>>,
+    preferred_discovery_url: Mutex<Option<String>>,
     limits: Mutex<Option<ExnessLimits>>,
     limiter: ExnessRateLimiter,
 }
@@ -64,6 +67,7 @@ impl ExnessClient {
             creds,
             signer,
             access_point: tokio::sync::Mutex::new(None),
+            preferred_discovery_url: Mutex::new(None),
             limits: Mutex::new(None),
             limiter: ExnessRateLimiter::default(),
         })
@@ -93,22 +97,49 @@ impl ExnessClient {
             }
         }
         let path = format!("/v1/trading/access-point?account_id={}", self.creds.account_id);
-        let (_, json) = self
-            .send_signed_raw(&self.creds.discovery_base_url, Method::GET, &path, &[], "")
-            .await?;
-        let ap = json["access_point"]
-            .as_str()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| ExnessApiError {
-                status: 502,
-                code: None,
-                error_message: "DISCOVERY_MISSING_ACCESS_POINT".to_string(),
-                description: Some("Access point response did not contain access_point".to_string()),
-                cloudflare_blocked: false,
-            })?;
-        *guard = Some(ap.clone());
-        Ok(ap)
+        let preferred = self.preferred_discovery_url.lock().clone();
+        let candidates = discovery_candidates(&self.creds.discovery_base_url, preferred.as_deref());
+        let mut last_err: Option<ExnessApiError> = None;
+
+        for base_url in candidates {
+            let res = self
+                .send_signed_raw_with_timeout(
+                    &base_url,
+                    Method::GET,
+                    &path,
+                    &[],
+                    "",
+                    DISCOVERY_TIMEOUT,
+                )
+                .await;
+            match res {
+                Ok((_, json)) => {
+                    let ap = json["access_point"]
+                        .as_str()
+                        .map(|s| s.trim().trim_end_matches('/').to_string())
+                        .filter(|s| !s.is_empty())
+                        .ok_or_else(|| ExnessApiError {
+                            status: 502,
+                            code: None,
+                            error_message: "DISCOVERY_MISSING_ACCESS_POINT".to_string(),
+                            description: Some("Access point response did not contain access_point".to_string()),
+                            cloudflare_blocked: false,
+                        })?;
+                    *self.preferred_discovery_url.lock() = Some(base_url);
+                    *guard = Some(ap.clone());
+                    return Ok(ap);
+                }
+                Err(err) => {
+                    let retryable = should_fallback_discovery(&err);
+                    last_err = Some(err);
+                    if !retryable {
+                        break;
+                    }
+                }
+            }
+        }
+
+        Err(last_err.unwrap_or_else(|| ExnessApiError::local("DISCOVERY_NO_CANDIDATES")))
     }
 
     pub async fn ensure_limits(&self, force_refresh: bool) -> Result<ExnessLimits, ExnessApiError> {
@@ -184,6 +215,26 @@ impl ExnessClient {
         body: &[u8],
         idempotency_key: &str,
     ) -> Result<(u16, Value), ExnessApiError> {
+        self.send_signed_raw_with_timeout(
+            base_url,
+            method,
+            path_with_query,
+            body,
+            idempotency_key,
+            DEFAULT_REQUEST_TIMEOUT,
+        )
+        .await
+    }
+
+    async fn send_signed_raw_with_timeout(
+        &self,
+        base_url: &str,
+        method: Method,
+        path_with_query: &str,
+        body: &[u8],
+        idempotency_key: &str,
+        timeout: Duration,
+    ) -> Result<(u16, Value), ExnessApiError> {
         let signed = self
             .signer
             .sign_request(method.as_str(), path_with_query, body, idempotency_key);
@@ -194,7 +245,7 @@ impl ExnessClient {
         let mut req = self
             .http
             .request(method, &url)
-            .timeout(Duration::from_secs(12))
+            .timeout(timeout)
             .headers(headers);
         if !body.is_empty() {
             req = req.body(body.to_vec());
@@ -211,6 +262,32 @@ impl ExnessClient {
         let text = res.text().await.unwrap_or_default();
         parse_exness_response(status, &text)
     }
+}
+
+pub fn discovery_candidates(primary: &str, preferred: Option<&str>) -> Vec<String> {
+    let mut out = Vec::with_capacity(2);
+    let push_unique = |list: &mut Vec<String>, url: &str| {
+        let trimmed = url.trim().trim_end_matches('/');
+        if !trimmed.is_empty() && !list.iter().any(|existing| existing.eq_ignore_ascii_case(trimmed)) {
+            list.push(trimmed.to_string());
+        }
+    };
+    if let Some(p) = preferred {
+        push_unique(&mut out, p);
+    }
+    push_unique(&mut out, primary);
+    if primary
+        .trim()
+        .trim_end_matches('/')
+        .eq_ignore_ascii_case(crate::exness::config::DEFAULT_EXNESS_DISCOVERY_URL)
+    {
+        push_unique(&mut out, crate::exness::config::ALT_EXNESS_DISCOVERY_URL);
+    }
+    out
+}
+
+fn should_fallback_discovery(err: &ExnessApiError) -> bool {
+    err.cloudflare_blocked || err.error_message.starts_with("NETWORK_ERROR:")
 }
 
 pub fn signed_headers_to_map(
@@ -286,6 +363,47 @@ pub fn parse_exness_response(status: u16, text: &str) -> Result<(u16, Value), Ex
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discovery_candidates_fall_back_and_prioritize_preferred() {
+        assert_eq!(
+            discovery_candidates("https://api.exness.com", None),
+            vec!["https://api.exness.com", "https://api.exness-api.com"]
+        );
+        assert_eq!(
+            discovery_candidates("https://api.exness.com", Some("https://api.exness-api.com")),
+            vec!["https://api.exness-api.com", "https://api.exness.com"]
+        );
+        assert_eq!(
+            discovery_candidates("https://custom.example", None),
+            vec!["https://custom.example"]
+        );
+    }
+
+    #[test]
+    fn fallback_triggers_only_on_network_or_cloudflare() {
+        assert!(should_fallback_discovery(&ExnessApiError {
+            status: 503,
+            code: None,
+            error_message: "NETWORK_ERROR: timed out".to_string(),
+            description: None,
+            cloudflare_blocked: false,
+        }));
+        assert!(should_fallback_discovery(&ExnessApiError {
+            status: 403,
+            code: Some(1010),
+            error_message: "CLOUDFLARE_BLOCKED_1010".to_string(),
+            description: None,
+            cloudflare_blocked: true,
+        }));
+        assert!(!should_fallback_discovery(&ExnessApiError {
+            status: 401,
+            code: Some(1000),
+            error_message: "AUTH_INVALID_API_KEY".to_string(),
+            description: None,
+            cloudflare_blocked: false,
+        }));
+    }
 
     #[test]
     fn detects_cloudflare_1010_and_structured_error() {

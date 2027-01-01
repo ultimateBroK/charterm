@@ -83,19 +83,25 @@ pub struct ExnessOrder {
 
 impl ExnessOrder {
     pub fn from_api_json(v: &Value) -> Self {
+        let inner = if v["order"].is_object() { &v["order"] } else { v };
         Self {
-            order_id: first_str(v, &["order_id", "id"]),
-            instrument: val_str(&v["instrument"]),
-            side: val_str(&v["side"]),
-            order_type: val_str(&v["type"]),
-            status: val_str(&v["status"]),
-            volume: val_str(&v["volume"]),
-            price: opt_str(&v["price"]),
-            stop_loss_price: opt_str(&v["stop_loss_price"]),
-            take_profit_price: opt_str(&v["take_profit_price"]),
-            position_id: opt_str(&v["position_id"]),
-            open_time: opt_str(&v["open_time"]).or_else(|| opt_str(&v["created_at"])),
-            close_time: opt_str(&v["close_time"]).or_else(|| opt_str(&v["updated_at"])),
+            order_id: first_str(inner, &["order_id", "id"]),
+            instrument: val_str(&inner["instrument"]),
+            side: first_str(inner, &["side", "direction"]),
+            order_type: first_str(inner, &["order_type", "type"]),
+            status: first_str(inner, &["state", "status"]),
+            volume: val_str(&inner["volume"]),
+            price: opt_str(&inner["price"]),
+            stop_loss_price: opt_str(&inner["stop_loss_price"]),
+            take_profit_price: opt_str(&inner["take_profit_price"]),
+            position_id: opt_str(&inner["position_id"]),
+            open_time: opt_str(&inner["open_time"])
+                .or_else(|| opt_str(&inner["create_time"]))
+                .or_else(|| opt_str(&inner["created_at"])),
+            close_time: opt_str(&inner["close_time"])
+                .or_else(|| opt_str(&inner["update_time"]))
+                .or_else(|| opt_str(&inner["updated_at"]))
+                .or_else(|| opt_str(&v["event_time"])),
             raw: v.clone(),
         }
     }
@@ -123,7 +129,7 @@ impl ExnessPosition {
         Self {
             position_id: first_str(v, &["position_id", "id"]),
             instrument: val_str(&v["instrument"]),
-            side: val_str(&v["side"]),
+            side: first_str(v, &["side", "direction"]),
             volume: val_str(&v["volume"]),
             open_price: first_str(v, &["open_price", "price"]),
             stop_loss_price: opt_str(&v["stop_loss_price"]),
@@ -131,7 +137,9 @@ impl ExnessPosition {
             swap: opt_str(&v["swap"]),
             commission: opt_str(&v["commission"]),
             profit: opt_str(&v["profit"]),
-            open_time: opt_str(&v["open_time"]).or_else(|| opt_str(&v["created_at"])),
+            open_time: opt_str(&v["open_time"])
+                .or_else(|| opt_str(&v["create_time"]))
+                .or_else(|| opt_str(&v["created_at"])),
             raw: v.clone(),
         }
     }
@@ -157,19 +165,31 @@ pub struct ExnessDeal {
 
 impl ExnessDeal {
     pub fn from_api_json(v: &Value) -> Self {
+        let inner = if v["deal"].is_object() { &v["deal"] } else { v };
+        let profit = if inner["profit"].is_object() {
+            opt_str(&inner["profit"]["amount"])
+        } else {
+            opt_str(&inner["profit"])
+        };
         Self {
-            deal_id: first_str(v, &["deal_id", "id"]),
-            order_id: opt_str(&v["order_id"]),
-            position_id: opt_str(&v["position_id"]),
-            instrument: opt_str(&v["instrument"]),
-            side: opt_str(&v["side"]),
-            deal_type: first_str(v, &["type", "deal_type"]),
-            volume: opt_str(&v["volume"]),
-            price: opt_str(&v["price"]),
-            profit: opt_str(&v["profit"]),
-            commission: opt_str(&v["commission"]),
-            swap: opt_str(&v["swap"]),
-            time: opt_str(&v["time"]).or_else(|| opt_str(&v["created_at"])),
+            deal_id: first_str(inner, &["deal_id", "id"]),
+            order_id: opt_str(&inner["order_id"]),
+            position_id: opt_str(&inner["position_id"]),
+            instrument: opt_str(&inner["instrument"]),
+            side: {
+                let s = first_str(inner, &["side", "direction"]);
+                if s.is_empty() { None } else { Some(s) }
+            },
+            deal_type: first_str(inner, &["type", "deal_type"]),
+            volume: opt_str(&inner["volume"]),
+            price: opt_str(&inner["price"]),
+            profit,
+            commission: opt_str(&inner["commission"]),
+            swap: opt_str(&inner["swap"]),
+            time: opt_str(&inner["time"])
+                .or_else(|| opt_str(&inner["create_time"]))
+                .or_else(|| opt_str(&inner["created_at"]))
+                .or_else(|| opt_str(&v["event_time"])),
             raw: v.clone(),
         }
     }
@@ -566,5 +586,64 @@ mod tests {
         assert_eq!(build_order_idempotency_key(Some("order-001")), "order-001");
         let auto = build_order_idempotency_key(Some("ab"));
         assert!(auto.starts_with("exn-") && auto.len() >= 10);
+    }
+
+    #[test]
+    fn parses_nested_exness_deal_payload() {
+        let deal = ExnessDeal::from_api_json(&json!({
+            "deal": {
+                "deal_id": "68408624",
+                "type": "balance",
+                "profit": { "amount": "100000", "currency": "USD" },
+                "create_time": "2027-01-01T11:30:53.036131+00:00"
+            },
+            "event_time": "2027-01-01T11:30:53.036131+00:00"
+        }));
+        assert_eq!(deal.deal_id, "68408624");
+        assert_eq!(deal.deal_type, "balance");
+        assert_eq!(deal.profit.as_deref(), Some("100000"));
+        assert_eq!(deal.time.as_deref(), Some("2027-01-01T11:30:53.036131+00:00"));
+    }
+
+    #[test]
+    fn parses_nested_exness_order_and_open_deal_direction() {
+        let ord = ExnessOrder::from_api_json(&json!({
+            "event_time": "2027-01-01T14:12:05.518123+00:00",
+            "order": {
+                "order_id": "67947722",
+                "instrument": "BTCUSD",
+                "direction": "buy",
+                "order_type": "market",
+                "state": "filled",
+                "volume": "10",
+                "price": "49378.42",
+                "position_id": "33327240",
+                "create_time": "2027-01-01T14:12:05.515818+00:00",
+                "update_time": "2027-01-01T14:12:05.518123+00:00"
+            }
+        }));
+        assert_eq!(ord.order_id, "67947722");
+        assert_eq!(ord.instrument, "BTCUSD");
+        assert_eq!(ord.side, "buy");
+        assert_eq!(ord.order_type, "market");
+        assert_eq!(ord.status, "filled");
+        assert_eq!(ord.volume, "10");
+        assert_eq!(ord.price.as_deref(), Some("49378.42"));
+        assert_eq!(ord.position_id.as_deref(), Some("33327240"));
+        assert_eq!(ord.open_time.as_deref(), Some("2027-01-01T14:12:05.515818+00:00"));
+        assert_eq!(ord.close_time.as_deref(), Some("2027-01-01T14:12:05.518123+00:00"));
+
+        let deal = ExnessDeal::from_api_json(&json!({
+            "deal": {
+                "deal_id": "68466935",
+                "direction": "buy",
+                "instrument": "BTCUSD",
+                "type": "open",
+                "volume": "10",
+                "price": "49376.78",
+                "profit": { "amount": "0" }
+            }
+        }));
+        assert_eq!(deal.side.as_deref(), Some("buy"));
     }
 }

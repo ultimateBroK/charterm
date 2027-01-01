@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const DEFAULT_EXNESS_DISCOVERY_URL: &str = "https://api.exness.com";
+pub const ALT_EXNESS_DISCOVERY_URL: &str = "https://api.exness-api.com";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

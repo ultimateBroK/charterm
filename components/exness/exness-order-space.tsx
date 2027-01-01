@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import {
-  AlertTriangleIcon,
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  FileTextIcon,
+  InfoIcon,
   KeyRoundIcon,
+  MinusIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
   RefreshCwIcon,
+  RulerIcon,
   WifiIcon,
   WifiOffIcon,
 } from "lucide-react";
@@ -12,15 +19,80 @@ import { Gauge, GaugeArc, GaugeTicks, GaugeTrack } from "@/components/gauge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
+import { Dialog } from "@/components/panelui/dialog";
 import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
+import { Menu } from "@/components/panelui/menu";
 import { Tabs } from "@/components/panelui/tabs";
+import { Tooltip } from "@/components/panelui/tooltip";
+import {
+  PREPARE_SIGNAL_ORDER_EVENT,
+  type PrepareSignalOrderDetail,
+} from "@/lib/desk/signals-client";
 import { useExness } from "@/lib/exness/use-exness";
-import { fmtExnessMoney, fmtExnessPrice } from "@/lib/exness/types";
+import {
+  fmtExnessMoney,
+  fmtExnessPrice,
+  type ExnessInstrumentConditions,
+} from "@/lib/exness/types";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import {
+  decimalPlaces,
+  exnessIsValidVolume,
+  exnessLotFromRisk,
+  exnessLotFromUsd,
+  exnessLotPresets,
+  exnessMargin,
+  exnessNotional,
+  exnessPnl,
+  exnessSpreadCost,
+  exnessStopOutBuffer,
+  exnessSwapPerNight,
+  numOr,
+  snapVolume,
+  type ExnessSizeUnit,
+} from "./exness-calc";
 import { ExnessConfigDialog } from "./exness-config-dialog";
+import { ExnessContractDetailsBody } from "./exness-contract-details";
+
+function formatClock(ms?: number): string {
+  if (!ms) return "—";
+  return new Date(ms).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
+export function ExnessAccountHeaderAction() {
+  const exn = useExness();
+  const isVi = useI18n().locale === "vi";
+  const [cfgOpen, setCfgOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        className="size-6 pointer-coarse:size-8 text-muted-foreground hover:text-foreground"
+        aria-label={isVi ? "Cài đặt Exness API" : "Exness API settings"}
+        title={isVi ? "Cài đặt Exness API" : "Exness API settings"}
+        onClick={() => setCfgOpen(true)}
+      >
+        <KeyRoundIcon className="size-3.5" />
+      </Button>
+      <ExnessConfigDialog
+        open={cfgOpen}
+        onOpenChange={setCfgOpen}
+        config={exn?.config ?? exn?.snapshot?.config}
+        isVi={isVi}
+        onSaved={() => exn?.refresh()}
+      />
+    </>
+  );
+}
 
 export function ExnessMeters() {
   const exn = useExness();
@@ -28,20 +100,20 @@ export function ExnessMeters() {
   const [cfgOpen, setCfgOpen] = useState(false);
 
   const snap = exn?.snapshot;
-  const acct = snap?.account;
-  const state = snap?.accountState;
-  const currency = acct?.currency || "USD";
-  const balance = Number.parseFloat(state?.balance || "0") || 0;
-  const equity = Number.parseFloat(state?.equity || "0") || 0;
-  const usedMargin = Number.parseFloat(state?.usedMargin || "0") || 0;
-  const freeMargin = equity - usedMargin;
-  const marginRatio = balance > 0 ? Math.min(1, Math.max(0, usedMargin / balance)) : 0;
-  const marginLevelPct = usedMargin > 0 ? (equity / usedMargin) * 100 : null;
-  const floatPnl = equity - balance;
-  const ticksLive = Boolean(snap?.ws?.connectedTicks);
-  const eventsLive = Boolean(snap?.ws?.connectedEvents);
-
-  if (!snap?.configured) {
+  const activeConfig = exn?.config ?? snap?.config;
+  if (exn?.configLoading && !activeConfig) {
+    return (
+      <div className="p-3 flex flex-col gap-2.5">
+        <Alert tone="info" variant="plain">
+          <Alert.Icon />
+          <Alert.Description className="text-caption">
+            {isVi ? "Đang kiểm tra cấu hình Exness…" : "Checking saved Exness config…"}
+          </Alert.Description>
+        </Alert>
+      </div>
+    );
+  }
+  if (!exn?.configured) {
     return (
       <div className="p-3 flex flex-col gap-2.5">
         <Alert tone="info" variant="plain">
@@ -59,122 +131,169 @@ export function ExnessMeters() {
         <ExnessConfigDialog
           open={cfgOpen}
           onOpenChange={setCfgOpen}
-          config={snap?.config}
+          config={activeConfig}
           isVi={isVi}
           onSaved={() => exn?.refresh()}
         />
       </div>
     );
   }
+  if (!snap) {
+    return (
+      <div className="p-3 flex flex-col gap-2.5">
+        <Alert tone={exn.offline ? "warning" : "info"} variant="plain">
+          <Alert.Icon />
+          <Alert.Description className="text-caption">
+            {exn.offline
+              ? isVi
+                ? `Đã lưu #${activeConfig?.accountId ?? ""} nhưng không lấy được snapshot (${exn.error || "timeout"}).`
+                : `Saved #${activeConfig?.accountId ?? ""}, snapshot unavailable (${exn.error || "timeout"}).`
+              : isVi
+                ? `Đang tải dữ liệu Exness #${activeConfig?.accountId ?? ""}…`
+                : `Loading Exness #${activeConfig?.accountId ?? ""}…`}
+          </Alert.Description>
+        </Alert>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => exn.refresh()}>
+            <span>{isVi ? "Thử lại" : "Retry"}</span>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setCfgOpen(true)}>
+            <KeyRoundIcon className="size-3.5" />
+            <span>{isVi ? "Cấu hình API" : "API settings"}</span>
+          </Button>
+        </div>
+        <ExnessConfigDialog
+          open={cfgOpen}
+          onOpenChange={setCfgOpen}
+          config={activeConfig}
+          isVi={isVi}
+          onSaved={() => exn.refresh()}
+        />
+      </div>
+    );
+  }
+
+  const acct = snap.account;
+  const state = snap.accountState;
+  const currency = acct?.currency || "USD";
+  const equity = numOr(state?.equity, 0);
+  const usedMargin = numOr(state?.usedMargin, 0);
+  const leverage = numOr(state?.leverage || acct?.leverage, 100);
+  const stopoutPct = numOr(acct?.stopoutLevel, 0);
+  const mcPct = acct?.marginCallLevel ?? "—";
+  const ratio = equity > 0 ? (100 * usedMargin) / equity : usedMargin > 0 ? 200 : 0;
+  const buffer = exnessStopOutBuffer(equity, usedMargin, stopoutPct);
+  const ticksLive = Boolean(snap.ws?.connectedTicks);
+  const eventsLive = Boolean(snap.ws?.connectedEvents);
+  const positionsCount = snap.positions?.length ?? 0;
 
   return (
-    <div className="flex flex-col gap-2.5 p-3">
+    <div className="space-y-2 p-3 text-caption">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <Badge variant="outline" size="sm" className="border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400">
-            {acct?.isDemo ? "Exness Demo" : "Exness Real"} #{acct?.accountId || snap.config.accountId}
-          </Badge>
-          {acct?.accountType ? (
-            <Badge variant="outline" size="sm">
-              {acct.accountType} · 1:{state?.leverage || acct.leverage}
-            </Badge>
-          ) : null}
-        </div>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={isVi ? "Cài đặt Exness API" : "Exness API settings"}
-          onClick={() => setCfgOpen(true)}
-        >
-          <KeyRoundIcon className="size-3.5" />
-        </Button>
+        <strong>{isVi ? "Ký quỹ & kết nối" : "Margin & streams"}</strong>
+        <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+          1:{leverage}
+        </Badge>
       </div>
 
-      <div className={cn("rounded-xl p-2.5 flex items-center gap-3", FROSTED_PANEL_SUBCARD)}>
-        <div className="relative flex size-16 shrink-0 items-center justify-center">
+      <div
+        className={
+          "grid grid-cols-[31%_1fr] items-center gap-2.5 rounded-xl p-2 " +
+          FROSTED_PANEL_SUBCARD
+        }
+      >
+        <div className="relative flex h-24 items-center justify-center">
           <Gauge
-            value={Math.min(100, Math.round(marginRatio * 100))}
+            value={Math.min(200, ratio)}
             min={0}
-            max={100}
+            max={200}
             startAngle={65}
             endAngle={295}
             className="size-full"
-            aria-label="Margin used"
+            aria-label="Margin / Equity"
           >
-            <GaugeTrack width={10} color="var(--foreground)" opacity={0.12} cap="round" />
-            <GaugeTicks />
-            <GaugeArc width={10} cap="round" color="oklch(0.72 0.13 235)" />
+            <GaugeTrack
+              width={13}
+              color="var(--foreground)"
+              opacity={0.1}
+              cap="round"
+            />
+            <GaugeArc
+              width={13}
+              color={
+                ratio >= 150
+                  ? "var(--bear)"
+                  : ratio >= 100
+                    ? "var(--warn)"
+                    : "var(--bull)"
+              }
+              cap="round"
+            />
+            <GaugeTicks
+              count={20}
+              length={6}
+              width={2}
+              offset={16}
+              color="var(--muted-foreground)"
+            />
           </Gauge>
+          <span className="absolute text-center font-mono text-caption tabular-nums">
+            {ratio.toFixed(1)}%
+          </span>
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 flex-1 min-w-0 text-micro">
-          <div>
-            <div className="text-muted-foreground">{isVi ? "Equity" : "Equity"}</div>
-            <div className="font-mono font-semibold tabular-nums text-caption">
-              {fmtExnessMoney(equity, currency)}
-            </div>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-micro">
+          <div className="contents">
+            <dt className="text-muted-foreground whitespace-nowrap">{isVi ? "Vị thế mở" : "Positions"}</dt>
+            <dd className="text-right font-mono tabular-nums">{positionsCount}</dd>
           </div>
-          <div>
-            <div className="text-muted-foreground">{isVi ? "Balance" : "Balance"}</div>
-            <div className="font-mono font-semibold tabular-nums text-caption">
-              {fmtExnessMoney(balance, currency)}
-            </div>
+          <div className="contents">
+            <dt className="text-muted-foreground whitespace-nowrap">{isVi ? "Ký quỹ" : "Used margin"}</dt>
+            <dd className="text-right font-mono tabular-nums">
+              {fmtExnessMoney(usedMargin, currency)}
+            </dd>
           </div>
-          <div>
-            <div className="text-muted-foreground">{isVi ? "Floating P&L" : "Floating P&L"}</div>
-            <div
-              className={cn(
-                "font-mono font-semibold tabular-nums",
-                floatPnl > 0 ? "text-bull" : floatPnl < 0 ? "text-bear" : "text-foreground",
-              )}
-            >
-              {floatPnl >= 0 ? "+" : ""}
-              {fmtExnessMoney(floatPnl, currency)}
-            </div>
+          <div className="contents">
+            <dt className="text-muted-foreground whitespace-nowrap">{isVi ? "Đệm stop-out" : "SO buffer"}</dt>
+            <dd className="text-right font-mono tabular-nums">
+              {buffer === null ? "—" : fmtExnessMoney(buffer, currency)}
+            </dd>
           </div>
-          <div>
-            <div className="text-muted-foreground">{isVi ? "Free margin" : "Free margin"}</div>
-            <div className="font-mono font-semibold tabular-nums">
-              {fmtExnessMoney(freeMargin, currency)}
-            </div>
+          <div className="contents">
+            <dt className="text-muted-foreground whitespace-nowrap">WebSocket</dt>
+            <dd className="flex items-center justify-end gap-1.5 font-sans font-medium whitespace-nowrap">
+              <span className={ticksLive ? "inline-flex items-center gap-0.5 text-bull" : "inline-flex items-center gap-0.5 text-muted-foreground"}>
+                {ticksLive ? <WifiIcon className="size-3" /> : <WifiOffIcon className="size-3" />}
+                Ticks
+              </span>
+              <span className={eventsLive ? "inline-flex items-center gap-0.5 text-bull" : "inline-flex items-center gap-0.5 text-muted-foreground"}>
+                {eventsLive ? <WifiIcon className="size-3" /> : <WifiOffIcon className="size-3" />}
+                Events
+              </span>
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-micro">
-        <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
-          <div className="text-muted-foreground">{isVi ? "Margin level" : "Margin level"}</div>
-          <div className="font-mono font-semibold tabular-nums mt-0.5">
-            {marginLevelPct == null ? "—" : `${marginLevelPct.toFixed(1)}%`}
-          </div>
-          <div className="text-muted-foreground mt-0.5">
-            MC {acct?.marginCallLevel ?? "—"}% · SO {acct?.stopoutLevel ?? "—"}%
-          </div>
-        </div>
-        <div className={cn("rounded-lg p-2", FROSTED_PANEL_SUBCARD)}>
-          <div className="text-muted-foreground">{isVi ? "WebSocket streams" : "WebSocket streams"}</div>
-          <div className="flex items-center gap-2 mt-1 font-mono">
-            <span className={cn("inline-flex items-center gap-1", ticksLive ? "text-bull" : "text-muted-foreground")}>
-              {ticksLive ? <WifiIcon className="size-3" /> : <WifiOffIcon className="size-3" />}
-              Ticks
-            </span>
-            <span className={cn("inline-flex items-center gap-1", eventsLive ? "text-bull" : "text-muted-foreground")}>
-              {eventsLive ? <WifiIcon className="size-3" /> : <WifiOffIcon className="size-3" />}
-              Events
-            </span>
-          </div>
-          <div className="text-muted-foreground mt-0.5">
-            {acct?.executionMode || "—"} · {acct?.tradeMode || "—"}
-          </div>
-        </div>
+      <div className="flex justify-between text-micro text-muted-foreground">
+        <span>Margin call: {mcPct}%</span>
+        <span>Stop-out: Equity ≤ {stopoutPct}% Margin</span>
       </div>
 
-      <ExnessConfigDialog
-        open={cfgOpen}
-        onOpenChange={setCfgOpen}
-        config={snap?.config}
-        isVi={isVi}
-        onSaved={() => exn?.refresh()}
-      />
+      {(exn?.offline || !ticksLive || !eventsLive) && (
+        <Alert tone="warning" variant="plain">
+          <Alert.Icon />
+          <Alert.Description className="text-micro">
+            {exn?.offline
+              ? isVi
+                ? "Mất kết nối Exness API. Số liệu theo bản gần nhất."
+                : "Exness API offline. Showing last available snapshot."
+              : snap.ws?.lastError ||
+                (isVi
+                  ? "Đang kết nối lại WebSocket Exness (Ticks / Events)…"
+                  : "Reconnecting Exness WebSocket streams (Ticks / Events)…")}
+          </Alert.Description>
+        </Alert>
+      )}
     </div>
   );
 }
@@ -183,30 +302,29 @@ export function ExnessOrderSpace({ symbol }: { symbol: string }) {
   const exn = useExness();
   const isVi = useI18n().locale === "vi";
   const [cfgOpen, setCfgOpen] = useState(false);
-  const [orderTab, setOrderTab] = useState<"market" | "limit" | "stop">("market");
-  const [side, setSide] = useState<"buy" | "sell">("buy");
-  const [volume, setVolume] = useState("0.01");
-  const [price, setPrice] = useState("");
-  const [sl, setSl] = useState("");
-  const [tp, setTp] = useState("");
-  const [submitNote, setSubmitNote] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const snap = exn?.snapshot;
-  const cond = snap?.conditions;
-  const tick = exn?.liveTick ?? snap?.tick;
-  const digits = cond?.pointDigits ?? 3;
-  const tradeEnabled = cond?.tradeMode === "enabled";
-  const hmrPeriods = snap?.hmrPeriods ?? [];
-
-  if (!snap?.configured) {
+  const activeConfig = exn?.config ?? exn?.snapshot?.config;
+  if (exn?.configLoading && !activeConfig) {
+    return (
+      <div className="p-3 flex flex-col gap-3 overflow-y-auto">
+        <Alert tone="info" variant="plain">
+          <Alert.Icon />
+          <Alert.Description className="text-caption">
+            {isVi ? "Đang kiểm tra cấu hình Exness…" : "Checking saved Exness config…"}
+          </Alert.Description>
+        </Alert>
+      </div>
+    );
+  }
+  if (!exn?.configured) {
     return (
       <div className="p-3 flex flex-col gap-3 overflow-y-auto">
         <Alert tone="info" variant="plain">
           <Alert.Icon />
           <Alert.Description className="text-caption">
             {isVi
-              ? "Kết nối tài khoản Exness để xem điều kiện hợp đồng, đặt lệnh async và theo dõi HMR."
-              : "Connect your Exness account to view contract specs, place async orders, and monitor HMR."}
+              ? "Kết nối tài khoản Exness để xem điều kiện hợp đồng, đặt lệnh và theo dõi HMR."
+              : "Connect your Exness account to view contract specs, place orders, and monitor HMR."}
           </Alert.Description>
         </Alert>
         <Button size="sm" onClick={() => setCfgOpen(true)}>
@@ -216,7 +334,41 @@ export function ExnessOrderSpace({ symbol }: { symbol: string }) {
         <ExnessConfigDialog
           open={cfgOpen}
           onOpenChange={setCfgOpen}
-          config={snap?.config}
+          config={activeConfig}
+          isVi={isVi}
+          onSaved={() => exn?.refresh()}
+        />
+      </div>
+    );
+  }
+  if (!exn.snapshot) {
+    return (
+      <div className="p-3 flex flex-col gap-3 overflow-y-auto">
+        <Alert tone={exn.offline ? "warning" : "info"} variant="plain">
+          <Alert.Icon />
+          <Alert.Description className="text-caption">
+            {exn.offline
+              ? isVi
+                ? `Đã kết nối #${activeConfig?.accountId ?? ""} (đã lưu cục bộ), nhưng API snapshot chưa phản hồi (${exn.error || "timeout"}).`
+                : `Account #${activeConfig?.accountId ?? ""} is saved locally, but snapshot did not respond (${exn.error || "timeout"}).`
+              : isVi
+                ? `Đang kết nối Exness #${activeConfig?.accountId ?? ""}…`
+                : `Connecting to Exness #${activeConfig?.accountId ?? ""}…`}
+          </Alert.Description>
+        </Alert>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => exn.refresh()}>
+            <span>{isVi ? "Thử lại" : "Retry"}</span>
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setCfgOpen(true)}>
+            <KeyRoundIcon className="size-3.5" />
+            <span>{isVi ? "Cấu hình API" : "API settings"}</span>
+          </Button>
+        </div>
+        <ExnessConfigDialog
+          open={cfgOpen}
+          onOpenChange={setCfgOpen}
+          config={activeConfig}
           isVi={isVi}
           onSaved={() => exn?.refresh()}
         />
@@ -224,309 +376,903 @@ export function ExnessOrderSpace({ symbol }: { symbol: string }) {
     );
   }
 
-  const spreadPts =
-    tick && tick.spread >= 0
-      ? `${(tick.spread * 10 ** digits).toFixed(1)} pts`
-      : "—";
+  return (
+    <Tooltip.Provider>
+      <ExnessOrderTicket
+        key={exn.snapshot.exnessSymbol || symbol}
+        symbol={symbol}
+        isVi={isVi}
+      />
+    </Tooltip.Provider>
+  );
+}
 
-  const handleSubmit = async (chosenSide: "buy" | "sell") => {
-    setSide(chosenSide);
-    setSubmitNote(null);
-    const vol = Number.parseFloat(volume);
-    if (!Number.isFinite(vol) || vol <= 0) {
-      setSubmitNote({ ok: false, text: isVi ? "Khối lượng không hợp lệ" : "Invalid volume" });
+function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) {
+  const exn = useExness()!;
+  const snap = exn.snapshot!;
+  const cond: ExnessInstrumentConditions | null | undefined = snap.conditions;
+  const acct = snap.account;
+  const acctState = snap.accountState;
+  const tick = exn.liveTick ?? snap.tick;
+  const displaySymbol = snap.exnessSymbol || symbol;
+  const currency = acct?.currency || "USD";
+  const digits = cond?.pointDigits ?? 3;
+  const pointSize = 10 ** -Math.max(0, digits);
+  const leverage = Math.max(1, numOr(acctState?.leverage || acct?.leverage, 100));
+  const minVol = numOr(cond?.volumeMin, 0.01);
+  const maxVol = numOr(cond?.volumeMax, 200);
+  const stepVol = Math.max(0.01, numOr(cond?.volumeStep, 0.01));
+  const volDigits = decimalPlaces(stepVol);
+  const equity = numOr(acctState?.equity, 0);
+  const usedMargin = numOr(acctState?.usedMargin, 0);
+  const freeMargin = Math.max(0, equity - usedMargin);
+  const tradeEnabled = cond?.tradeMode === "enabled";
+  const isMarketOpen = tradeEnabled && !exn.offline;
+  const hmrPeriods = snap.hmrPeriods ?? [];
+
+  const targetInputId = useId();
+  const sizeInputId = useId();
+  const slInputId = useId();
+  const tpInputId = useId();
+
+  const [kind, setKind] = useState<"market" | "limit" | "stop">("market");
+  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [sizeUnit, setSizeUnit] = useState<ExnessSizeUnit>("lots");
+  const [lotsInput, setLotsInput] = useState(() => minVol.toFixed(volDigits));
+  const [usdInput, setUsdInput] = useState("");
+  const [target, setTarget] = useState("");
+  const [points, setPoints] = useState(false);
+  const [sl, setSl] = useState("");
+  const [tp, setTp] = useState("");
+  const [notice, setNotice] = useState<{ tone: "info" | "warning" | "destructive" | "success"; text: string } | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [cfgOpen, setCfgOpen] = useState(false);
+
+  const buy = side === "buy";
+  const dir = buy ? 1 : -1;
+  const limit = kind !== "market";
+  const marketEntry = tick ? (buy ? tick.ask : tick.bid) : 0;
+  const entry = limit ? numOr(target, 0) : marketEntry;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPrepare = (e: Event) => {
+      const detail = (e as CustomEvent<PrepareSignalOrderDetail | undefined>).detail;
+      if (!detail || detail.symbol.toUpperCase() !== symbol.toUpperCase()) return;
+      setSide(detail.direction === "SELL" ? "sell" : "buy");
+      setPoints(false);
+      if (Number.isFinite(detail.entryPrice) && detail.entryPrice > 0) {
+        setKind("limit");
+        setTarget(detail.entryPrice.toFixed(digits));
+      } else {
+        setKind("market");
+        setTarget("");
+      }
+      if (Number.isFinite(detail.stopLoss) && detail.stopLoss > 0) {
+        setSl(detail.stopLoss.toFixed(digits));
+      }
+      if (Number.isFinite(detail.takeProfit1) && detail.takeProfit1 > 0) {
+        setTp(detail.takeProfit1.toFixed(digits));
+      }
+      setNotice({
+        tone: "info",
+        text: isVi
+          ? "Đã điền sẵn mức Entry / SL / TP từ tín hiệu."
+          : "Prefilled Entry / SL / TP from signal.",
+      });
+    };
+    window.addEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
+    return () => window.removeEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
+  }, [symbol, digits, isVi]);
+
+  const crossTicks = useMemo(
+    () => ({ ...(snap.ticks ?? {}), ...exn.liveTicks }),
+    [snap.ticks, exn.liveTicks],
+  );
+  const parsedLots = sizeUnit === "lots"
+    ? numOr(lotsInput, 0)
+    : exnessLotFromUsd(cond, entry, leverage, numOr(usdInput, 0), sizeUnit, currency, crossTicks);
+  const validSize = exnessIsValidVolume(parsedLots, cond);
+  const presets = useMemo(() => exnessLotPresets(cond), [cond]);
+
+  const levelPrice = (raw: string, sign: number): number | null => {
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    const val = numOr(trimmed, NaN);
+    if (!Number.isFinite(val) || val <= 0) return null;
+    if (!points) return val;
+    if (entry <= 0) return null;
+    return entry + sign * dir * val * pointSize;
+  };
+
+  const slPrice = levelPrice(sl, -1);
+  const tpPrice = levelPrice(tp, 1);
+  const badLimit =
+    limit &&
+    (entry <= 0 || (marketEntry > 0 && (marketEntry - entry) * dir * (kind === "stop" ? -1 : 1) <= 0));
+  const badStops =
+    (sl.trim() !== "" && (slPrice === null || slPrice <= 0 || (entry > 0 && (entry - slPrice) * dir <= 0))) ||
+    (tp.trim() !== "" && (tpPrice === null || tpPrice <= 0 || (entry > 0 && (tpPrice - entry) * dir <= 0)));
+
+  const notionalVal = entry > 0 && validSize ? exnessNotional(cond, entry, parsedLots, currency, crossTicks) : null;
+  const estMargin = entry > 0 && validSize ? exnessMargin(cond, entry, parsedLots, leverage, currency, crossTicks) : null;
+  const spreadPts = tick && tick.spread >= 0 ? Math.round(tick.spread / pointSize) : null;
+  const spreadCost = tick && validSize ? exnessSpreadCost(cond, tick.spread, parsedLots, entry || marketEntry, currency, crossTicks) : null;
+  const swapNight = validSize && entry > 0 ? exnessSwapPerNight(cond, parsedLots, side, entry, currency, crossTicks) : null;
+  const slPnl = entry > 0 && validSize && slPrice && !badStops ? exnessPnl(cond, entry, slPrice, parsedLots, side, currency, crossTicks) : null;
+  const tpPnl = entry > 0 && validSize && tpPrice && !badStops ? exnessPnl(cond, entry, tpPrice, parsedLots, side, currency, crossTicks) : null;
+
+  const statusText = exn.offline
+    ? isVi ? "Mất kết nối" : "Offline"
+    : !tick
+      ? isVi ? "Đợi giá" : "Waiting"
+      : !tradeEnabled
+        ? cond?.tradeMode || (isVi ? "Đóng cửa" : "Closed")
+        : isVi ? "Mở" : "Open";
+
+  const unitLabel = (u: ExnessSizeUnit) =>
+    u === "lots" ? "Lot" : u === "value" ? (isVi ? `Giá trị (${currency})` : `Value (${currency})`) : (isVi ? `Ký quỹ (${currency})` : `Cost (${currency})`);
+
+  const switchSizeUnit = (next: ExnessSizeUnit) => {
+    if (next === sizeUnit) return;
+    if (next === "lots") {
+      if (parsedLots >= minVol) setLotsInput(parsedLots.toFixed(volDigits));
+    } else if (entry > 0 && validSize) {
+      const targetVal = next === "cost" ? estMargin : notionalVal;
+      setUsdInput(targetVal != null ? targetVal.toFixed(2) : "");
+    } else {
+      setUsdInput("");
+    }
+    setSizeUnit(next);
+    setNotice(null);
+  };
+
+  const applyFreeMarginPct = (pct: number) => {
+    if (freeMargin <= 0 || entry <= 0) return;
+    const budget = (freeMargin * pct) / 100;
+    const nextLots = exnessLotFromUsd(cond, entry, leverage, budget, "cost", currency, crossTicks);
+    setSizeUnit("cost");
+    setUsdInput(budget.toFixed(2));
+    if (nextLots >= minVol) setLotsInput(nextLots.toFixed(volDigits));
+    setNotice(null);
+  };
+
+  const convertProtection = (asPoints: boolean) => {
+    if (points === asPoints) return;
+    if ((sl.trim() || tp.trim()) && (entry <= 0 || badStops)) {
+      setNotice({
+        tone: "warning",
+        text: isVi
+          ? "Kiểm tra giá vào và TP/SL trước khi đổi đơn vị."
+          : "Check entry and TP/SL before switching units.",
+      });
       return;
     }
-    const slVal = sl.trim() ? Number.parseFloat(sl) : undefined;
-    const tpVal = tp.trim() ? Number.parseFloat(tp) : undefined;
-    if (orderTab === "market") {
-      const res = await exn!.sendOrder({
+    const fmt = (p: number | null) =>
+      p === null ? "" : asPoints ? String(Math.round(Math.abs(p - entry) / pointSize)) : fmtExnessPrice(p, digits);
+    setSl(fmt(slPrice));
+    setTp(fmt(tpPrice));
+    setPoints(asPoints);
+    setNotice(null);
+  };
+
+  const issue = exn.offline
+    ? isVi ? "Mất kết nối máy chủ Exness." : "Exness server offline."
+    : !tradeEnabled
+      ? isVi
+        ? `Thị trường đang ở trạng thái ${cond?.tradeMode || "trading_disabled"} — tạm khóa đặt lệnh.`
+        : `Instrument trade_mode is ${cond?.tradeMode || "trading_disabled"} — orders disabled.`
+      : !validSize
+        ? parsedLots > maxVol
+          ? isVi ? `Khối lượng tối đa ${maxVol} lot cho ${displaySymbol}.` : `Maximum volume is ${maxVol} lot for ${displaySymbol}.`
+          : parsedLots > 0 && parsedLots < minVol
+            ? isVi ? `Khối lượng tối thiểu ${minVol} lot.` : `Minimum volume is ${minVol} lot.`
+            : isVi ? `Khối lượng phải theo bước ${stepVol} lot.` : `Volume must match ${stepVol} lot step.`
+        : badLimit
+          ? isVi ? "Giá chờ sai chiều so với giá hiện tại." : "Trigger price is on the wrong side of market."
+          : badStops
+            ? isVi ? "Kiểm tra khoảng cách SL/TP." : "Invalid SL/TP distance."
+            : null;
+
+  const suppressEarlyIssue =
+    (badLimit && target.trim() === "") ||
+    (!validSize && sizeUnit !== "lots" && usdInput.trim() === "");
+
+  const submit = async () => {
+    if (issue || !validSize) return;
+    setNotice(null);
+    if (kind === "market") {
+      const res = await exn.sendOrder({
         action: "open_position",
         symbol,
-        side: chosenSide,
-        volume: vol,
-        stop_loss_price: Number.isFinite(slVal) ? slVal : undefined,
-        take_profit_price: Number.isFinite(tpVal) ? tpVal : undefined,
+        side,
+        volume: parsedLots,
+        stop_loss_price: slPrice ?? undefined,
+        take_profit_price: tpPrice ?? undefined,
       });
-      setSubmitNote({
-        ok: res.ok,
-        text: res.ok
-          ? `ACK operation #${res.operationId ?? "—"}`
-          : res.error || "Order rejected",
+      setNotice({
+        tone: res.ok ? "success" : "destructive",
+        text: res.ok ? `ACK operation #${res.operationId ?? "—"}` : res.error || "Order rejected",
       });
-    } else {
-      const px = Number.parseFloat(price);
-      if (!Number.isFinite(px) || px <= 0) {
-        setSubmitNote({ ok: false, text: isVi ? "Nhập giá đặt lệnh hợp lệ" : "Enter a valid trigger price" });
-        return;
+      if (res.ok) {
+        setSl("");
+        setTp("");
       }
-      const res = await exn!.sendOrder({
+    } else {
+      const res = await exn.sendOrder({
         action: "place_order",
         symbol,
-        side: chosenSide,
-        order_type: orderTab,
-        volume: vol,
-        price: px,
-        stop_loss_price: Number.isFinite(slVal) ? slVal : undefined,
-        take_profit_price: Number.isFinite(tpVal) ? tpVal : undefined,
+        side,
+        order_type: kind,
+        volume: parsedLots,
+        price: entry,
+        stop_loss_price: slPrice ?? undefined,
+        take_profit_price: tpPrice ?? undefined,
       });
-      setSubmitNote({
-        ok: res.ok,
-        text: res.ok
-          ? `ACK pending #${res.operationId ?? "—"}`
-          : res.error || "Pending order rejected",
+      setNotice({
+        tone: res.ok ? "success" : "destructive",
+        text: res.ok ? `ACK pending #${res.operationId ?? "—"}` : res.error || "Pending order rejected",
       });
+      if (res.ok) {
+        setTarget("");
+        setSl("");
+        setTp("");
+      }
     }
   };
 
+  const feedbackMessage = issue && !suppressEarlyIssue ? issue : notice?.text ?? exn.error ?? "";
+  const feedbackTone = issue && !suppressEarlyIssue ? "warning" : notice?.tone ?? "destructive";
+
   return (
-    <div className="flex flex-col gap-3 p-3 overflow-y-auto scrollbar-thin flex-1 min-h-0">
-      {/* Header */}
+    <div
+      className="flex min-h-0 flex-col gap-3 overflow-y-auto px-3 py-2.5 text-body scrollbar-thin [&>*]:shrink-0"
+      onChange={() => setNotice(null)}
+    >
+      {/* Header: Symbol, Status dot pill, Leverage pill, Info, Menu */}
       <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-heading font-semibold truncate">
-            {snap.exnessSymbol || symbol}
-          </div>
-          <div className="text-micro text-muted-foreground truncate">
-            {cond?.description || cond?.internationalName || "Exness Trader API"}
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <Badge variant={tradeEnabled ? "success" : "warning"} size="sm">
-            {tradeEnabled
-              ? isVi
-                ? "Mở cửa"
-                : "Tradable"
-              : cond?.tradeMode || (isVi ? "Đóng cửa" : "Closed")}
-          </Badge>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={isVi ? "Làm mới" : "Refresh"}
-            onClick={() => exn?.refresh()}
+        <div className="flex min-w-0 items-center gap-2">
+          <strong className="shrink-0 font-mono text-heading font-bold tracking-tight text-foreground">
+            {displaySymbol}
+          </strong>
+          <span
+            title={statusText}
+            className={
+              "inline-flex min-w-0 max-w-[132px] items-center gap-1 rounded-full px-1.5 py-0.5 text-micro font-medium leading-none " +
+              (exn.offline || !tradeEnabled
+                ? "bg-warn/12 text-warn"
+                : "bg-bull/12 text-bull")
+            }
           >
-            <RefreshCwIcon className="size-3.5" />
-          </Button>
+            <span
+              aria-hidden="true"
+              className={
+                "size-1.5 shrink-0 rounded-full " +
+                (exn.offline || !tradeEnabled ? "bg-warn" : "bg-bull")
+              }
+            />
+            <span className="truncate">{statusText}</span>
+          </span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <Tooltip>
+            <Tooltip.Trigger
+              render={
+                <span className="inline-flex h-7 items-center rounded-full border border-border/70 px-2 font-mono text-caption tabular-nums text-foreground" />
+              }
+            >
+              1:{leverage}
+            </Tooltip.Trigger>
+            <Tooltip.Content variant="outline">
+              {isVi
+                ? "Đòn bẩy tài khoản Exness (đổi trên Exness Personal Area)"
+                : "Exness account leverage (change in Exness Personal Area)"}
+            </Tooltip.Content>
+          </Tooltip>
+
+          <Tooltip>
+            <Tooltip.Trigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={isVi ? "Thông số hợp đồng" : "Contract details"}
+                  onClick={() => setDetailsOpen(true)}
+                  className="text-muted-foreground hover:text-foreground"
+                />
+              }
+            >
+              <InfoIcon className="size-3.5" />
+            </Tooltip.Trigger>
+            <Tooltip.Content variant="outline">
+              {isVi ? `Thông số ${displaySymbol}` : `${displaySymbol} specs`}
+            </Tooltip.Content>
+          </Tooltip>
+
+          <Menu>
+            <Menu.Trigger
+              render={
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={isVi ? "Tùy chọn Exness" : "Exness options"}
+                />
+              }
+            >
+              <MoreHorizontalIcon />
+            </Menu.Trigger>
+            <Menu.Content align="end">
+              <Menu.Item onClick={() => setDetailsOpen(true)}>
+                <FileTextIcon />
+                {isVi ? "Thông số hợp đồng" : "Contract details"}
+              </Menu.Item>
+              <Menu.Sub>
+                <Menu.SubTrigger
+                  end={
+                    <Menu.Badge>
+                      {sizeUnit === "lots" ? "Lot" : sizeUnit === "value" ? currency : "Cost"}
+                    </Menu.Badge>
+                  }
+                >
+                  <RulerIcon />
+                  {isVi ? "Đơn vị khối lượng" : "Order unit"}
+                </Menu.SubTrigger>
+                <Menu.SubContent>
+                  <Menu.RadioGroup
+                    value={sizeUnit}
+                    onValueChange={(v) => switchSizeUnit(v as ExnessSizeUnit)}
+                  >
+                    {(["lots", "value", "cost"] as const).map((u) => (
+                      <Menu.RadioItem key={u} value={u}>
+                        {unitLabel(u)}
+                      </Menu.RadioItem>
+                    ))}
+                  </Menu.RadioGroup>
+                </Menu.SubContent>
+              </Menu.Sub>
+              <Menu.Separator />
+              <Menu.Item onClick={() => exn.refresh()}>
+                <RefreshCwIcon />
+                {isVi ? "Làm mới dữ liệu" : "Refresh snapshot"}
+              </Menu.Item>
+              <Menu.Item onClick={() => setCfgOpen(true)}>
+                <KeyRoundIcon />
+                {isVi ? "Cài đặt Exness API" : "Exness API settings"}
+              </Menu.Item>
+            </Menu.Content>
+          </Menu>
         </div>
       </div>
 
-      {/* HMR warning if Exness reports high margin requirement period */}
-      {hmrPeriods.length > 0 ? (
-        <Alert tone="warning" variant="plain">
-          <AlertTriangleIcon className="size-3.5 shrink-0" />
-          <Alert.Description className="text-micro">
-            {isVi
-              ? `Cảnh báo HMR: ${hmrPeriods.length} giai đoạn nâng ký quỹ đang áp dụng cho mã này.`
-              : `HMR active: ${hmrPeriods.length} high margin requirement period(s) for this instrument.`}
-          </Alert.Description>
-        </Alert>
-      ) : null}
-
-      {/* Live Bid / Ask / Spread cards */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setSide("sell")}
-          className={cn(
-            "rounded-lg p-2.5 text-left transition-colors",
-            FROSTED_PANEL_SUBCARD,
-            side === "sell" && "ring-1 ring-bear/60",
-          )}
+      {/* Order Type: Segmented tabs */}
+      <Tabs
+        variant="segmented"
+        value={kind}
+        onValueChange={(next) => {
+          if (!next) return;
+          setKind(next as "market" | "limit" | "stop");
+          setTarget("");
+          setNotice(null);
+        }}
+        className="gap-0"
+      >
+        <Tabs.List
+          aria-label={isVi ? "Loại lệnh" : "Order type"}
+          className="grid w-full grid-cols-3 rounded-xl"
         >
-          <div className="text-micro text-muted-foreground">Bid (Sell)</div>
-          <div className="font-mono text-kpi-sm font-semibold tabular-nums text-bear mt-0.5">
-            {tick ? fmtExnessPrice(tick.bid, digits) : "—"}
-          </div>
-        </button>
-        <button
-          type="button"
-          onClick={() => setSide("buy")}
-          className={cn(
-            "rounded-lg p-2.5 text-left transition-colors",
-            FROSTED_PANEL_SUBCARD,
-            side === "buy" && "ring-1 ring-bull/60",
-          )}
-        >
-          <div className="text-micro text-muted-foreground">Ask (Buy)</div>
-          <div className="font-mono text-kpi-sm font-semibold tabular-nums text-bull mt-0.5">
-            {tick ? fmtExnessPrice(tick.ask, digits) : "—"}
-          </div>
-        </button>
-      </div>
-      <div className="flex items-center justify-between text-micro text-muted-foreground px-0.5">
-        <span>Spread</span>
-        <span className="font-mono tabular-nums text-foreground">{spreadPts}</span>
-      </div>
-
-      {/* Order Type Tabs */}
-      <Tabs value={orderTab} onValueChange={(v) => setOrderTab(v as "market" | "limit" | "stop")}>
-        <Tabs.List className="grid w-full grid-cols-3">
-          <Tabs.Trigger value="market">Market</Tabs.Trigger>
-          <Tabs.Trigger value="limit">Limit</Tabs.Trigger>
-          <Tabs.Trigger value="stop">Stop</Tabs.Trigger>
+          {(["market", "limit", "stop"] as const).map((l) => (
+            <Tabs.Trigger
+              key={l}
+              value={l}
+              className="h-7 rounded-lg px-2 font-sans text-caption font-medium"
+            >
+              {l === "stop"
+                ? "Stop"
+                : l === "limit"
+                  ? isVi ? "Giới hạn" : "Limit"
+                  : isVi ? "Thị trường" : "Market"}
+            </Tabs.Trigger>
+          ))}
         </Tabs.List>
       </Tabs>
 
-      {/* Inputs */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="exn-volume">{isVi ? "Khối lượng (Lot)" : "Volume (Lot)"}</Label>
-            <span className="text-micro text-muted-foreground font-mono">
-              {cond?.volumeMin ?? "0.01"}–{cond?.volumeMax ?? "200"} (step {cond?.volumeStep ?? "0.01"})
+      {/* Sell (Bid) / Spread / Buy (Ask) Selector */}
+      <div className="grid gap-1.5">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5">
+          <button
+            type="button"
+            aria-pressed={side === "sell"}
+            onClick={() => {
+              setSide("sell");
+              setNotice(null);
+            }}
+            className={
+              "group flex min-h-[3.375rem] h-auto py-1.5 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bear/50 " +
+              (side === "sell"
+                ? "border-bear bg-bear/14 text-bear"
+                : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bear/45 hover:bg-bear/8 hover:text-bear")
+            }
+          >
+            <span className="inline-flex items-center gap-0.5 font-sans text-micro font-medium leading-none">
+              <ArrowDownRightIcon className="size-3" />
+              {isVi ? "Bán (Bid)" : "Sell (Bid)"}
             </span>
-          </div>
-          <Input
-            id="exn-volume"
-            type="number"
-            step={cond?.volumeStep || "0.01"}
-            value={volume}
-            onChange={(e) => setVolume(e.target.value)}
-            className="font-mono"
-          />
-          <div className="flex items-center gap-1.5">
-            {["0.01", "0.05", "0.10", "0.50", "1.00"].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setVolume(preset)}
-                className="flex-1 rounded-md border border-border/70 py-1 text-micro font-mono tabular-nums text-muted-foreground hover:text-foreground hover:bg-accent/50"
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-        </div>
+            <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bear">
+              {tick ? fmtExnessPrice(tick.bid, digits) : "—"}
+            </strong>
+          </button>
 
-        {orderTab !== "market" ? (
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="exn-price">
-              {orderTab === "limit"
-                ? isVi
-                  ? "Giá Limit"
-                  : "Limit price"
-                : isVi
-                  ? "Giá Stop"
-                  : "Stop price"}
+          <Tooltip>
+            <Tooltip.Trigger
+              render={
+                <div
+                  tabIndex={0}
+                  className="flex min-w-10 flex-col items-center justify-center px-1 text-center font-mono text-micro tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+                />
+              }
+            >
+              <span className="text-micro leading-none text-muted-foreground">SPD</span>
+              <strong className="mt-0.5 leading-none font-semibold text-foreground/90">
+                {spreadPts ?? "—"}
+              </strong>
+            </Tooltip.Trigger>
+            <Tooltip.Content variant="outline">
+              {tick && spreadPts !== null
+                ? `Spread: ${fmtExnessPrice(tick.spread, digits)} (${spreadPts} points)`
+                : "Spread"}
+            </Tooltip.Content>
+          </Tooltip>
+
+          <button
+            type="button"
+            aria-pressed={side === "buy"}
+            onClick={() => {
+              setSide("buy");
+              setNotice(null);
+            }}
+            className={
+              "group flex min-h-[3.375rem] h-auto py-1.5 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bull/50 " +
+              (side === "buy"
+                ? "border-bull bg-bull/14 text-bull"
+                : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bull/45 hover:bg-bull/8 hover:text-bull")
+            }
+          >
+            <span className="inline-flex items-center gap-0.5 font-sans text-micro font-medium leading-none">
+              <ArrowUpRightIcon className="size-3" />
+              {isVi ? "Mua (Ask)" : "Buy (Ask)"}
+            </span>
+            <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bull">
+              {tick ? fmtExnessPrice(tick.ask, digits) : "—"}
+            </strong>
+          </button>
+        </div>
+        <div className="flex items-center justify-between px-0.5 font-mono text-micro tabular-nums text-muted-foreground">
+          <span>
+            {isVi ? "Chênh lệch" : "Spread"}{" "}
+            {tick ? fmtExnessPrice(tick.spread, digits) : "—"}
+          </span>
+          <span>{tick ? formatClock(tick.timeMs) : statusText}</span>
+        </div>
+      </div>
+
+      {/* Pending Trigger / Limit Price */}
+      {limit && (
+        <div className="flex items-end gap-2">
+          <div className="grid min-w-0 flex-1 gap-1">
+            <Label htmlFor={targetInputId} className="text-caption">
+              {kind === "stop"
+                ? isVi ? "Giá kích hoạt" : "Stop price"
+                : isVi ? "Giá giới hạn" : "Limit price"}
             </Label>
             <Input
-              id="exn-price"
-              type="number"
-              placeholder={tick ? fmtExnessPrice(tick.bid, digits) : ""}
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="font-mono"
+              id={targetInputId}
+              inputMode="decimal"
+              className="font-mono tabular-nums"
+              value={target}
+              placeholder={marketEntry > 0 ? fmtExnessPrice(marketEntry, digits) : ""}
+              onChange={(e) => setTarget(e.target.value)}
             />
           </div>
-        ) : null}
+          <Button
+            variant="outline"
+            size="md"
+            disabled={marketEntry <= 0}
+            onClick={() => {
+              const offset = pointSize * 10;
+              setTarget(fmtExnessPrice(marketEntry + dir * (kind === "stop" ? 1 : -1) * offset, digits));
+            }}
+          >
+            {isVi ? "Gần nhất" : "Nearest"}
+          </Button>
+        </div>
+      )}
+
+      {/* Order Size & Unit Selector */}
+      <div className="grid gap-1.5">
+        <div className="flex items-center justify-between gap-2 text-caption">
+          <Label htmlFor={sizeInputId} className="text-caption font-medium text-foreground/90">
+            {sizeUnit === "lots"
+              ? isVi ? "Khối lượng" : "Size"
+              : sizeUnit === "value"
+                ? isVi ? "Giá trị lệnh" : "Value"
+                : isVi ? "Ký quỹ" : "Cost"}
+          </Label>
+          <Tabs
+            variant="segmented"
+            value={sizeUnit}
+            onValueChange={(next) => next && switchSizeUnit(next as ExnessSizeUnit)}
+            className="gap-0"
+          >
+            <Tabs.List aria-label={isVi ? "Đơn vị khối lượng" : "Order unit"} className="rounded-lg p-0.5">
+              {(
+                [
+                  ["lots", "Lot"],
+                  ["value", isVi ? "Giá trị" : "Value"],
+                  ["cost", isVi ? "Ký quỹ" : "Cost"],
+                ] as const
+              ).map(([u, text]) => (
+                <Tabs.Trigger key={u} value={u} className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                  {text}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </Tabs>
+        </div>
+
+        {sizeUnit === "lots" ? (
+          <>
+            <Input.Group size="md" className="rounded-xl">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={isVi ? "Giảm" : "Decrease"}
+                disabled={parsedLots <= minVol}
+                className="ms-1 size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  const next = Math.max(minVol, Number((parsedLots - stepVol).toFixed(volDigits)));
+                  setLotsInput(next.toFixed(volDigits));
+                  setNotice(null);
+                }}
+              >
+                <MinusIcon className="size-3.5" />
+              </Button>
+              <Input
+                id={sizeInputId}
+                inputMode="decimal"
+                className="text-center font-mono text-sm font-semibold tabular-nums placeholder:font-sans"
+                value={lotsInput}
+                onChange={(e) => setLotsInput(e.target.value)}
+              />
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                aria-label={isVi ? "Tăng" : "Increase"}
+                disabled={parsedLots >= maxVol}
+                className="me-1 size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  const next = Math.min(maxVol, Math.max(minVol, Number((parsedLots + stepVol).toFixed(volDigits))));
+                  setLotsInput(next.toFixed(volDigits));
+                  setNotice(null);
+                }}
+              >
+                <PlusIcon className="size-3.5" />
+              </Button>
+            </Input.Group>
+            <div className="grid grid-cols-4 gap-1">
+              {presets.map((n) => {
+                const active = Math.abs(parsedLots - n) < 1e-6;
+                return (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    key={n}
+                    aria-pressed={active}
+                    className={
+                      "h-6 rounded-lg font-mono text-micro tabular-nums " +
+                      (active
+                        ? "border-primary/45 bg-primary/12 text-primary font-semibold"
+                        : "border-border/60 text-muted-foreground hover:text-foreground")
+                    }
+                    onClick={() => {
+                      setLotsInput(n.toFixed(volDigits));
+                      setNotice(null);
+                    }}
+                  >
+                    {n.toFixed(volDigits)}
+                  </Button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <Input.Group size="md" className="rounded-xl">
+              <Input.Addon align="start" className="font-mono text-caption text-muted-foreground">
+                $
+              </Input.Addon>
+              <Input
+                id={sizeInputId}
+                inputMode="decimal"
+                placeholder={sizeUnit === "cost" ? "100.00" : "10000.00"}
+                className="font-mono text-sm font-semibold tabular-nums placeholder:font-sans placeholder:font-normal"
+                value={usdInput}
+                onChange={(e) => setUsdInput(e.target.value)}
+              />
+              <Input.Addon align="end" className="font-mono text-micro tabular-nums text-muted-foreground">
+                ≈ {validSize ? parsedLots.toFixed(volDigits) : "0.00"} lot
+              </Input.Addon>
+            </Input.Group>
+            <div className="grid grid-cols-4 gap-1">
+              {([10, 25, 50, 100] as const).map((pct) => (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  key={pct}
+                  disabled={freeMargin <= 0 || entry <= 0}
+                  className="h-6 rounded-lg border-border/60 font-mono text-micro tabular-nums text-muted-foreground hover:text-foreground"
+                  onClick={() => applyFreeMarginPct(pct)}
+                >
+                  {pct}%
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="flex justify-between font-mono text-micro tabular-nums text-muted-foreground">
+          <span>
+            {minVol}–{maxVol} lot
+          </span>
+          <span>
+            {isVi ? "Bước" : "Step"} {stepVol}
+          </span>
+        </div>
+      </div>
+
+      {/* TP / SL Section */}
+      <div className="grid gap-1.5 border-t border-border/50 pt-2.5">
+        <div className="flex items-center justify-between gap-2 text-caption">
+          <div className="flex items-center gap-3">
+            <strong className="font-medium text-foreground/90">TP / SL</strong>
+            {(sl || tp) && (
+              <button
+                type="button"
+                className="text-micro font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline cursor-pointer"
+                onClick={() => {
+                  setSl("");
+                  setTp("");
+                  setNotice(null);
+                }}
+              >
+                {isVi ? "Xóa" : "Clear"}
+              </button>
+            )}
+          </div>
+          <Tabs
+            variant="segmented"
+            value={points ? "points" : "price"}
+            onValueChange={(next) => next && convertProtection(next === "points")}
+            className="gap-0"
+          >
+            <Tabs.List aria-label={isVi ? "Đơn vị TP/SL" : "TP/SL unit"} className="rounded-lg p-0.5">
+              <Tabs.Trigger value="price" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                {isVi ? "Giá" : "Price"}
+              </Tabs.Trigger>
+              <Tabs.Trigger value="points" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                {isVi ? "Điểm" : "Points"}
+              </Tabs.Trigger>
+            </Tabs.List>
+          </Tabs>
+        </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="exn-sl">Stop Loss</Label>
-            <Input
-              id="exn-sl"
-              type="number"
-              placeholder="Optional"
-              value={sl}
-              onChange={(e) => setSl(e.target.value)}
-              className="font-mono"
-            />
+          <div className="grid gap-1">
+            <Label htmlFor={slInputId} className="inline-flex items-center gap-1.5 text-micro text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-bear" />
+              {isVi ? "Cắt lỗ" : "Stop loss"}
+            </Label>
+            <Input.Group size="md" className="rounded-xl">
+              <Input
+                id={slInputId}
+                inputMode="decimal"
+                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                placeholder={points ? (isVi ? "Điểm" : "Points") : (isVi ? "Giá SL" : "SL price")}
+                value={sl}
+                onChange={(e) => setSl(e.target.value)}
+              />
+            </Input.Group>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="exn-tp">Take Profit</Label>
-            <Input
-              id="exn-tp"
-              type="number"
-              placeholder="Optional"
-              value={tp}
-              onChange={(e) => setTp(e.target.value)}
-              className="font-mono"
-            />
+          <div className="grid gap-1">
+            <Label htmlFor={tpInputId} className="inline-flex items-center gap-1.5 text-micro text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-bull" />
+              {isVi ? "Chốt lời" : "Take profit"}
+            </Label>
+            <Input.Group size="md" className="rounded-xl">
+              <Input
+                id={tpInputId}
+                inputMode="decimal"
+                className="font-mono text-caption font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                placeholder={points ? (isVi ? "Điểm" : "Points") : (isVi ? "Giá TP" : "TP price")}
+                value={tp}
+                onChange={(e) => setTp(e.target.value)}
+              />
+            </Input.Group>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <span className="text-micro text-muted-foreground shrink-0">
+            {isVi ? "Tính lot theo rủi ro" : "Risk sizing"}
+          </span>
+          <div className="flex items-center gap-1">
+            {([0.25, 0.5, 1] as const).map((pct) => {
+              const hasValidRiskSl = Boolean(entry > 0 && slPrice && slPrice > 0 && slPrice !== entry && !badStops);
+              const computed = hasValidRiskSl
+                ? exnessLotFromRisk(cond, entry, slPrice!, equity, pct, leverage, freeMargin, currency, crossTicks)
+                : 0;
+              return (
+                <Button
+                  key={pct}
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={!hasValidRiskSl || computed <= 0}
+                  title={
+                    !hasValidRiskSl
+                      ? isVi ? "Nhập SL hợp lệ để tự tính lot theo % rủi ro" : "Enter a valid SL to size lot by equity risk %"
+                      : computed <= 0
+                        ? isVi ? "Ngân sách rủi ro nhỏ hơn lot tối thiểu" : "Risk budget is below minimum lot"
+                        : `${pct}% = ${snapVolume(computed, stepVol, minVol, maxVol).toFixed(volDigits)} lot`
+                  }
+                  onClick={() => {
+                    if (computed <= 0) return;
+                    setSizeUnit("lots");
+                    setLotsInput(computed.toFixed(volDigits));
+                    setNotice(null);
+                  }}
+                  className="h-5 px-1.5 font-mono text-micro tabular-nums text-muted-foreground hover:text-foreground"
+                >
+                  {pct}%
+                </Button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* Flat Hairline Order Summary */}
+      <div className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-border/50 pt-2.5 text-micro text-muted-foreground">
+        <span>{isVi ? "Khả dụng" : "Available"}</span>
+        <span className="text-right font-mono tabular-nums text-foreground">
+          {fmtExnessMoney(freeMargin, currency)}
+        </span>
+        <span>{isVi ? "Giá trị lệnh" : "Notional"}</span>
+        <span className="text-right font-mono tabular-nums text-foreground">
+          {notionalVal === null ? "—" : fmtExnessMoney(notionalVal, currency)}
+        </span>
+        <span>{isVi ? "Ký quỹ dự kiến" : "Est. margin"}</span>
+        <span className="text-right font-mono tabular-nums text-foreground">
+          {estMargin === null ? "—" : fmtExnessMoney(estMargin, currency)}
+        </span>
+        <span>{isVi ? "Chi phí spread" : "Spread cost"}</span>
+        <span className="text-right font-mono tabular-nums text-foreground">
+          {spreadCost === null ? "—" : fmtExnessMoney(spreadCost, currency)}
+        </span>
+        <span>{isVi ? "Chế độ khớp lệnh" : "Execution"}</span>
+        <span className="text-right font-mono tabular-nums text-foreground">
+          {cond?.execMode || acct?.executionMode || "—"}
+        </span>
+        <span>Swap / {isVi ? "đêm" : "night"}</span>
+        <span className="text-right font-mono tabular-nums text-foreground">
+          {swapNight === null ? "—" : fmtExnessMoney(swapNight, currency)}
+        </span>
+        {slPnl !== null && slPrice !== null && (
+          <>
+            <span>SL {fmtExnessPrice(slPrice, digits)}</span>
+            <span className={"text-right font-mono font-semibold tabular-nums " + (slPnl >= 0 ? "text-bull" : "text-bear")}>
+              {fmtExnessMoney(slPnl, currency)}
+              {equity > 0 ? ` (${((slPnl / equity) * 100).toFixed(2)}%)` : ""}
+            </span>
+          </>
+        )}
+        {tpPnl !== null && tpPrice !== null && (
+          <>
+            <span>TP {fmtExnessPrice(tpPrice, digits)}</span>
+            <span className={"text-right font-mono font-semibold tabular-nums " + (tpPnl >= 0 ? "text-bull" : "text-bear")}>
+              {fmtExnessMoney(tpPnl, currency)}
+              {equity > 0 ? ` (${((tpPnl / equity) * 100).toFixed(2)}%)` : ""}
+            </span>
+          </>
+        )}
+        {slPnl !== null && tpPnl !== null && slPnl < 0 && tpPnl > 0 && (
+          <>
+            <span>{isVi ? "Rủi ro / lợi nhuận" : "Risk / reward"}</span>
+            <span className="text-right font-mono font-semibold tabular-nums text-bull">
+              1 : {(tpPnl / -slPnl).toFixed(2)}
+            </span>
+          </>
+        )}
+      </div>
+
+      {/* Primary Submit Button (sticky so Limit + SL/TP never clip the CTA) */}
+      <div className="sticky bottom-0 z-10 -mx-3 mt-auto border-t border-border/40 bg-background/95 px-3 pt-2 pb-1 backdrop-blur-sm">
         <Button
-          size="sm"
-          disabled={exn?.pending || !tradeEnabled}
-          onClick={() => handleSubmit("sell")}
-          className="bg-bear text-white hover:bg-bear/90 disabled:opacity-45"
+          size="lg"
+          fullWidth
+          loading={exn.pending}
+          className={
+            "h-10 rounded-xl! font-semibold disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 dark:disabled:border-border dark:disabled:bg-muted dark:disabled:text-muted-foreground " +
+            (buy
+              ? "border-bull/40 bg-bull text-bull-foreground hover:not-disabled:bg-bull/90 dark:border-bull/45 dark:bg-bull dark:text-bull-foreground dark:hover:not-disabled:bg-bull/90"
+              : "border-bear/40 bg-bear text-bear-foreground hover:not-disabled:bg-bear/90 dark:border-bear/45 dark:bg-bear dark:text-bear-foreground dark:hover:not-disabled:bg-bear/90")
+          }
+          disabled={Boolean(issue) || exn.pending}
+          onClick={() => void submit()}
         >
-          {orderTab === "market" ? "Sell Market" : `Sell ${orderTab}`}
-        </Button>
-        <Button
-          size="sm"
-          disabled={exn?.pending || !tradeEnabled}
-          onClick={() => handleSubmit("buy")}
-          className="bg-bull text-white hover:bg-bull/90 disabled:opacity-45"
-        >
-          {orderTab === "market" ? "Buy Market" : `Buy ${orderTab}`}
+          {buy ? (isVi ? "Mua" : "Buy") : isVi ? "Bán" : "Sell"} {displaySymbol}
+          {kind === "stop" ? " Stop" : limit ? " Limit" : ""}
         </Button>
       </div>
 
-      {!tradeEnabled ? (
-        <p className="text-micro text-warn">
-          {isVi
-            ? `Thị trường đang ở trạng thái ${cond?.tradeMode || "trading_disabled"} — tạm khóa đặt lệnh.`
-            : `Instrument trade_mode is ${cond?.tradeMode || "trading_disabled"} — orders disabled.`}
-        </p>
-      ) : null}
-
-      {submitNote ? (
-        <Alert tone={submitNote.ok ? "info" : "destructive"} variant="plain">
+      {/* Inline Feedback Alert */}
+      {feedbackMessage && (
+        <Alert tone={feedbackTone} variant="plain">
           <Alert.Icon />
-          <Alert.Description className="text-micro font-mono break-all">
-            {submitNote.text}
+          <Alert.Description className="text-caption break-words">
+            {feedbackMessage}
           </Alert.Description>
         </Alert>
-      ) : null}
+      )}
 
-      {/* Exness Instrument Specs Card */}
-      {cond ? (
-        <div className={cn("rounded-xl p-2.5 grid grid-cols-2 gap-2 text-micro", FROSTED_PANEL_SUBCARD)}>
-          <div>
-            <div className="text-muted-foreground">Execution mode</div>
-            <div className="font-mono font-medium">{cond.execMode || "—"}</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground">Contract size</div>
-            <div className="font-mono font-medium tabular-nums">{cond.contractSize || "—"}</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground">Swap long</div>
-            <div className="font-mono font-medium tabular-nums">{cond.swapLong || "0"}</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground">Swap short</div>
-            <div className="font-mono font-medium tabular-nums">{cond.swapShort || "0"}</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground">Margin percent</div>
-            <div className="font-mono font-medium tabular-nums">{cond.marginPercent || "—"}%</div>
-          </div>
-          <div>
-            <div className="text-muted-foreground">Point digits</div>
-            <div className="font-mono font-medium tabular-nums">{cond.pointDigits}</div>
-          </div>
-        </div>
-      ) : null}
+      {/* HMR warning */}
+      {hmrPeriods.length > 0 && (
+        <Alert tone="warning" variant="plain">
+          <Alert.Icon />
+          <Alert.Description className="text-micro leading-snug">
+            {isVi
+              ? `HMR: ${hmrPeriods.length} giai đoạn nâng ký quỹ cho ${displaySymbol}.`
+              : `HMR: ${hmrPeriods.length} high margin requirement periods for ${displaySymbol}.`}
+          </Alert.Description>
+        </Alert>
+      )}
 
-      {/* Async Operations Tracker */}
-      {(snap.recentOperations?.length ?? 0) > 0 ? (
+      {/* Contract Details dialog trigger */}
+      <button
+        type="button"
+        onClick={() => setDetailsOpen(true)}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 border-t border-border/50 pt-2 pb-0.5 text-left text-micro font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+      >
+        <span className="inline-flex items-center gap-1.5 min-w-0">
+          <InfoIcon className="size-3.5 shrink-0 opacity-80" />
+          <span className="truncate">
+            {isVi ? "Hợp đồng" : "Specs"}: <span className="font-mono text-foreground/90">{displaySymbol}</span>
+          </span>
+        </span>
+        <span className="font-mono text-micro text-muted-foreground shrink-0">
+          1:{leverage}, {minVol}–{maxVol} lot
+        </span>
+      </button>
+
+      {/* Async Operations Tracker (shown only when operations exist) */}
+      {(snap.recentOperations?.length ?? 0) > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="text-micro font-medium text-muted-foreground">
-            {isVi ? "Trạng thái lệnh bất đồng bộ (Async)" : "Recent async operations"}
+            {isVi ? "Trạng thái lệnh bất đồng bộ" : "Recent async operations"}
           </div>
           <div className="flex flex-col gap-1">
             {snap.recentOperations!.slice(0, 5).map((op) => (
               <div
                 key={op.operationId}
-                className={cn(
-                  "rounded-lg px-2 py-1.5 flex items-center justify-between gap-2 text-micro",
-                  FROSTED_PANEL_SUBCARD,
-                )}
+                className={
+                  "rounded-lg px-2 py-1.5 flex items-center justify-between gap-2 text-micro " +
+                  FROSTED_PANEL_SUBCARD
+                }
               >
                 <div className="min-w-0 font-mono truncate">
                   #{op.operationId} · {op.status}
@@ -537,7 +1283,7 @@ export function ExnessOrderSpace({ symbol }: { symbol: string }) {
                   variant="ghost"
                   aria-label="Poll operation status"
                   onClick={() => {
-                    void exn?.pollOperation(op.operationId).then(() => exn?.refresh());
+                    void exn.pollOperation(op.operationId).then(() => exn.refresh());
                   }}
                 >
                   <RefreshCwIcon className="size-3" />
@@ -546,7 +1292,45 @@ export function ExnessOrderSpace({ symbol }: { symbol: string }) {
             ))}
           </div>
         </div>
-      ) : null}
+      )}
+
+      {/* Dialogs */}
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <Dialog.Content
+          variant="inset"
+          size="md"
+          aria-label={isVi ? "Thông số hợp đồng" : "Contract details"}
+          className="sm:max-w-[500px]"
+        >
+          <Dialog.Header
+            title={`${isVi ? "Thông số hợp đồng" : "Contract details"}: ${displaySymbol}`}
+            description={cond?.description || cond?.internationalName || "Exness Trader API"}
+          />
+          <Dialog.Body>
+            <ExnessContractDetailsBody
+              cond={cond}
+              account={acct}
+              hmrPeriods={hmrPeriods}
+              limits={snap.limits}
+              leverage={leverage}
+              isVi={isVi}
+            />
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {isVi ? "Đóng" : "Close"}
+            </Dialog.Close>
+          </Dialog.Footer>
+        </Dialog.Content>
+      </Dialog>
+
+      <ExnessConfigDialog
+        open={cfgOpen}
+        onOpenChange={setCfgOpen}
+        config={exn.config ?? snap.config}
+        isVi={isVi}
+        onSaved={() => exn.refresh()}
+      />
     </div>
   );
 }

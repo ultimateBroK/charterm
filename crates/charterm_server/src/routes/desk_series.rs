@@ -204,6 +204,9 @@ pub async fn get_desk_series(
     if source.as_deref()==Some("gate-tradfi"){
         return super::gate_market::series(&state,&symbol,&norm_tf,q.before_ts,q.limit.unwrap_or(500),candles_only).await;
     }
+    if source.as_deref()==Some("gate-futures"){
+        return super::gate_market::series_futures(&state,&symbol,&norm_tf,q.before_ts,q.limit.unwrap_or(500),candles_only).await;
+    }
     let needs_htf_anchor = !candles_only && !matches!(norm_tf.as_str(), "d1" | "w1" | "mn");
 
     let progressive = headers.get(header::ACCEPT).is_some_and(|v| v == "application/x-ndjson")
@@ -251,9 +254,24 @@ pub async fn get_desk_series(
             htf_bars.as_ref().map(|h| h.bars.as_slice()),
             candles_only,
         );
-        body.freshness = Some(
-            state.feed_hub.get_feed_freshness(&body.symbol, chrono::Utc::now().timestamp_millis()),
-        );
+        body.freshness = Some(if body.source == "exness" {
+            let now_ms = chrono::Utc::now().timestamp_millis();
+            let exn_tick = state.exness_ws.latest_tick(&body.symbol);
+            let exn_live = state.exness_ws.live_state();
+            crate::market::freshness::compute_feed_freshness(
+                crate::market::freshness::FeedFreshnessInput {
+                    now_ms,
+                    vendor_ts_ms: None,
+                    server_rx_ms: exn_tick.map(|t| t.time_ms),
+                    is_market_closed: false,
+                    is_fallback: false,
+                    is_connected: exn_live.connected_ticks,
+                    is_replay: false,
+                },
+            )
+        } else {
+            state.feed_hub.get_feed_freshness(&body.symbol, chrono::Utc::now().timestamp_millis())
+        });
         Ok::<_, String>(body)
     });
 

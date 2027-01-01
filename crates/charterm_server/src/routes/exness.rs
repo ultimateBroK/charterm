@@ -276,15 +276,35 @@ pub async fn get_exness_snapshot(
     // Start dual WS streams lazily on first snapshot visit.
     state.exness_ws.ensure_started(&raw_symbol);
 
+    // Reuse cached account_info & conditions (60s TTL) so routine snapshot polls make 1 upstream call.
+    const META_CACHE_TTL_MS: i64 = 60_000;
+    let cached_acct = state.exness_ws.cached_account_info(META_CACHE_TTL_MS);
+    let cached_cond = state.exness_ws.cached_conditions(&raw_symbol, META_CACHE_TTL_MS);
+
     let (limits_res, account_res, snapshot_res, cond_res) = tokio::join!(
         client.ensure_limits(false),
-        fetch_account_info(&client),
+        async {
+            if let Some(a) = cached_acct {
+                Ok(a)
+            } else {
+                fetch_account_info(&client).await
+            }
+        },
         fetch_snapshot(&client),
-        fetch_conditions(&client, &raw_symbol),
+        async {
+            if let Some(c) = cached_cond {
+                Ok(c)
+            } else {
+                fetch_conditions(&client, &raw_symbol).await
+            }
+        },
     );
 
     let account = match account_res {
-        Ok(a) => a,
+        Ok(a) => {
+            state.exness_ws.cache_account_info(a.clone());
+            a
+        }
         Err(e) => {
             return Json(json!({
                 "configured": true,
@@ -299,7 +319,7 @@ pub async fn get_exness_snapshot(
     };
 
     if let Ok(snap) = snapshot_res.as_ref() {
-        state.exness_ws.apply_snapshot(snap.clone());
+        state.exness_ws.apply_snapshot_silent(snap.clone());
     }
     let conditions = match cond_res {
         Ok(c) => {
@@ -314,13 +334,79 @@ pub async fn get_exness_snapshot(
             .cloned(),
     };
 
+    let snapshot = snapshot_res.ok().unwrap_or_else(|| {
+        let live_fb = state.exness_ws.live_state();
+        crate::exness::account::ExnessSnapshot {
+            account_state: live_fb.account_state.clone().unwrap_or_default(),
+            orders: live_fb.orders.clone(),
+            positions: live_fb.positions.clone(),
+        }
+    });
+
+    // Subscribe to every open position instrument so cross-symbol P&L stays live,
+    // and subscribe to FX conversion pair(s) when viewing a cross pair (e.g. EURJPY -> USDJPY).
+    for pos in &snapshot.positions {
+        let inst = pos.instrument.trim().to_ascii_uppercase();
+        if !inst.is_empty() && inst != exn_symbol {
+            state.exness_ws.ensure_started(&inst);
+        }
+    }
+    let acct_ccy = account.currency.to_ascii_uppercase();
+    let mut fx_conversion_symbols: Vec<String> = Vec::new();
+    if let Some(cond) = conditions.as_ref() {
+        let quote = cond.quote_currency.to_ascii_uppercase();
+        let base = cond.base_currency.to_ascii_uppercase();
+        if !quote.is_empty() && quote != acct_ccy && base != acct_ccy {
+            let direct_first = matches!(
+                quote.as_str(),
+                "EUR" | "GBP" | "AUD" | "NZD" | "XAU" | "XAG" | "BTC" | "ETH"
+            );
+            let fx_pair = if direct_first {
+                format!("{quote}{acct_ccy}")
+            } else {
+                format!("{acct_ccy}{quote}")
+            };
+            state.exness_ws.ensure_started(&fx_pair);
+            fx_conversion_symbols.push(fx_pair);
+        }
+    }
+
+    // Populate conditions cache for any open position whose instrument differs from the chart symbol.
+    let mut position_conditions = std::collections::HashMap::new();
+    if let Some(cond) = conditions.as_ref() {
+        position_conditions.insert(exn_symbol.clone(), cond.clone());
+    }
+    let cached_conds = state.exness_ws.live_state().conditions_cache;
+    for pos in &snapshot.positions {
+        let inst = pos.instrument.trim().to_ascii_uppercase();
+        if inst.is_empty() || position_conditions.contains_key(&inst) {
+            continue;
+        }
+        if let Some(cached) = cached_conds.get(&inst) {
+            position_conditions.insert(inst, cached.clone());
+        } else if let Ok(fetched) = fetch_conditions(&client, &inst).await {
+            state.exness_ws.cache_conditions(&inst, fetched.clone());
+            position_conditions.insert(inst, fetched);
+        }
+    }
+
     let live = state.exness_ws.live_state();
     let tick = live.ticks.get(&exn_symbol).cloned();
-    let snapshot = snapshot_res.ok().unwrap_or_else(|| crate::exness::account::ExnessSnapshot {
-        account_state: live.account_state.clone().unwrap_or_default(),
-        orders: live.orders.clone(),
-        positions: live.positions.clone(),
-    });
+    let mut relevant_ticks = std::collections::HashMap::new();
+    if let Some(t) = tick.as_ref() {
+        relevant_ticks.insert(exn_symbol.clone(), t.clone());
+    }
+    for pos in &snapshot.positions {
+        let inst = pos.instrument.trim().to_ascii_uppercase();
+        if let Some(t) = live.ticks.get(&inst) {
+            relevant_ticks.insert(inst, t.clone());
+        }
+    }
+    for fx_sym in &fx_conversion_symbols {
+        if let Some(t) = live.ticks.get(fx_sym) {
+            relevant_ticks.insert(fx_sym.clone(), t.clone());
+        }
+    }
     let hmr_for_symbol: Vec<_> = live
         .hmr_periods
         .iter()
@@ -340,7 +426,9 @@ pub async fn get_exness_snapshot(
         "positions": snapshot.positions,
         "orders": snapshot.orders,
         "conditions": conditions,
+        "positionConditions": position_conditions,
         "tick": tick,
+        "ticks": relevant_ticks,
         "hmrPeriods": hmr_for_symbol,
         "allHmrPeriods": live.hmr_periods,
         "limits": limits_res.ok(),
@@ -392,11 +480,25 @@ pub async fn get_exness_history(
     };
     let kind = q.kind.as_deref().unwrap_or("deals");
     let limit = q.limit.or(Some(50));
+    let has_cursor = q.cursor.as_deref().map(str::trim).is_some_and(|s| !s.is_empty());
+    let now = Utc::now();
+    let default_from = (now - chrono::Duration::days(29)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let default_to = now.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let from_eff = if !has_cursor && q.from.as_deref().map(str::trim).is_none_or(str::is_empty) {
+        Some(default_from.as_str())
+    } else {
+        q.from.as_deref()
+    };
+    let to_eff = if !has_cursor && q.to.as_deref().map(str::trim).is_none_or(str::is_empty) {
+        Some(default_to.as_str())
+    } else {
+        q.to.as_deref()
+    };
     if kind == "orders" {
         match fetch_orders_history(
             &client,
-            q.from.as_deref(),
-            q.to.as_deref(),
+            from_eff,
+            to_eff,
             limit,
             q.cursor.as_deref(),
         )
@@ -411,8 +513,8 @@ pub async fn get_exness_history(
     } else {
         match fetch_deals_history(
             &client,
-            q.from.as_deref(),
-            q.to.as_deref(),
+            from_eff,
+            to_eff,
             limit,
             q.cursor.as_deref(),
         )
@@ -467,9 +569,15 @@ pub async fn post_exness_orders(
             take_profit_price,
             idempotency_key,
         } => {
-            let cond = match fetch_conditions(&client, &symbol).await {
-                Ok(c) => c,
-                Err(e) => return exn_err(StatusCode::BAD_REQUEST, &e.to_string()),
+            let cond = match state.exness_ws.cached_conditions(&symbol, 120_000) {
+                Some(c) => c,
+                None => match fetch_conditions(&client, &symbol).await {
+                    Ok(c) => {
+                        state.exness_ws.cache_conditions(&symbol, c.clone());
+                        c
+                    }
+                    Err(e) => return exn_err(StatusCode::BAD_REQUEST, &e.to_string()),
+                },
             };
             if cond.trade_mode != "enabled" {
                 return exn_err(
@@ -525,9 +633,15 @@ pub async fn post_exness_orders(
             take_profit_price,
             idempotency_key,
         } => {
-            let cond = match fetch_conditions(&client, &symbol).await {
-                Ok(c) => c,
-                Err(e) => return exn_err(StatusCode::BAD_REQUEST, &e.to_string()),
+            let cond = match state.exness_ws.cached_conditions(&symbol, 120_000) {
+                Some(c) => c,
+                None => match fetch_conditions(&client, &symbol).await {
+                    Ok(c) => {
+                        state.exness_ws.cache_conditions(&symbol, c.clone());
+                        c
+                    }
+                    Err(e) => return exn_err(StatusCode::BAD_REQUEST, &e.to_string()),
+                },
             };
             if cond.trade_mode != "enabled" {
                 return exn_err(

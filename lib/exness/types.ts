@@ -173,7 +173,9 @@ export type ExnessSnapshot = {
   positions?: ExnessPosition[];
   orders?: ExnessOrder[];
   conditions?: ExnessInstrumentConditions | null;
+  positionConditions?: Record<string, ExnessInstrumentConditions>;
   tick?: ExnessTick | null;
+  ticks?: Record<string, ExnessTick>;
   hmrPeriods?: ExnessHmrPeriod[];
   allHmrPeriods?: ExnessHmrPeriod[];
   limits?: ExnessLimits | null;

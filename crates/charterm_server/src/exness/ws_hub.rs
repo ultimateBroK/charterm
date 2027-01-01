@@ -1,5 +1,6 @@
 use crate::exness::account::{
-    ExnessAccountState, ExnessOperationStatus, ExnessOrder, ExnessPosition, ExnessSnapshot,
+    ExnessAccountInfo, ExnessAccountState, ExnessOperationStatus, ExnessOrder, ExnessPosition,
+    ExnessSnapshot,
 };
 use crate::exness::client::ExnessClient;
 use crate::exness::config::load_exness_credentials;
@@ -16,9 +17,21 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::broadcast;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::Message;
 
 const MAX_RECENT_OPS: usize = 30;
+const EXNESS_WS_SUBPROTOCOL: &str = "exness-ws-protocol";
+
+fn apply_ws_headers(req: &mut tokio_tungstenite::tungstenite::http::Request<()>, headers: &reqwest::header::HeaderMap) {
+    for (k, v) in headers.iter() {
+        req.headers_mut().insert(k.clone(), v.clone());
+    }
+    req.headers_mut().insert(
+        "Sec-WebSocket-Protocol",
+        HeaderValue::from_static(EXNESS_WS_SUBPROTOCOL),
+    );
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,8 +89,12 @@ struct Inner {
     state: ExnessLiveState,
     recent_ops: VecDeque<ExnessOperationStatus>,
     subscribed_instruments: HashSet<String>,
+    ticks_error: Option<String>,
+    events_error: Option<String>,
     ticks_started: bool,
     events_started: bool,
+    account_info_cache: Option<(ExnessAccountInfo, i64)>,
+    conditions_cache_ts: HashMap<String, i64>,
 }
 
 impl Default for Inner {
@@ -90,8 +107,12 @@ impl Default for Inner {
             state: ExnessLiveState::default(),
             recent_ops: VecDeque::new(),
             subscribed_instruments: HashSet::new(),
+            ticks_error: None,
+            events_error: None,
             ticks_started: false,
             events_started: false,
+            account_info_cache: None,
+            conditions_cache_ts: HashMap::new(),
         }
     }
 }
@@ -127,6 +148,9 @@ impl ExnessWsHub {
         g.client = None;
         g.client_key_tag.clear();
         g.state.last_error = None;
+        g.account_info_cache = None;
+        g.conditions_cache_ts.clear();
+        g.state.conditions_cache.clear();
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<ExnessStreamEvent> {
@@ -169,15 +193,47 @@ impl ExnessWsHub {
     }
 
     pub fn apply_snapshot(&self, snapshot: ExnessSnapshot) {
-        let now_ms = Utc::now().timestamp_millis();
-        {
-            let mut g = self.inner.lock();
-            g.state.account_state = Some(snapshot.account_state.clone());
-            g.state.positions = snapshot.positions.clone();
-            g.state.orders = snapshot.orders.clone();
-            g.state.updated_at_ms = now_ms;
-        }
+        self.apply_snapshot_silent(snapshot.clone());
         let _ = self.tx.send(ExnessStreamEvent::Snapshot { snapshot });
+    }
+
+    /// Persists an HTTP-fetched snapshot into memory without re-broadcasting an SSE
+    /// `snapshot` frame (avoids feedback loops where SSE triggers another HTTP GET).
+    pub fn apply_snapshot_silent(&self, snapshot: ExnessSnapshot) {
+        let now_ms = Utc::now().timestamp_millis();
+        let mut g = self.inner.lock();
+        g.state.account_state = Some(snapshot.account_state);
+        g.state.positions = snapshot.positions;
+        g.state.orders = snapshot.orders;
+        g.state.updated_at_ms = now_ms;
+    }
+
+    pub fn cached_account_info(&self, max_age_ms: i64) -> Option<ExnessAccountInfo> {
+        let now_ms = Utc::now().timestamp_millis();
+        let g = self.inner.lock();
+        let (info, ts) = g.account_info_cache.as_ref()?;
+        if now_ms - *ts <= max_age_ms {
+            Some(info.clone())
+        } else {
+            None
+        }
+    }
+
+    pub fn cache_account_info(&self, info: ExnessAccountInfo) {
+        let now_ms = Utc::now().timestamp_millis();
+        self.inner.lock().account_info_cache = Some((info, now_ms));
+    }
+
+    pub fn cached_conditions(&self, symbol: &str, max_age_ms: i64) -> Option<ExnessInstrumentConditions> {
+        let key = symbol.to_ascii_uppercase();
+        let now_ms = Utc::now().timestamp_millis();
+        let g = self.inner.lock();
+        let ts = g.conditions_cache_ts.get(&key)?;
+        if now_ms - *ts <= max_age_ms {
+            g.state.conditions_cache.get(&key).cloned()
+        } else {
+            None
+        }
     }
 
     pub fn record_operation(&self, op: ExnessOperationStatus) {
@@ -197,8 +253,11 @@ impl ExnessWsHub {
     }
 
     pub fn cache_conditions(&self, symbol: &str, cond: ExnessInstrumentConditions) {
+        let key = symbol.to_ascii_uppercase();
+        let now_ms = Utc::now().timestamp_millis();
         let mut g = self.inner.lock();
-        g.state.conditions_cache.insert(symbol.to_ascii_uppercase(), cond);
+        g.conditions_cache_ts.insert(key.clone(), now_ms);
+        g.state.conditions_cache.insert(key, cond);
     }
 
     pub fn ensure_started(self: &Arc<Self>, symbol: &str) {
@@ -262,9 +321,7 @@ impl ExnessWsHub {
                     continue;
                 }
             };
-            for (k, v) in headers.iter() {
-                req.headers_mut().insert(k.clone(), v.clone());
-            }
+            apply_ws_headers(&mut req, &headers);
 
             match tokio_tungstenite::connect_async(req).await {
                 Ok((ws, _)) => {
@@ -358,9 +415,7 @@ impl ExnessWsHub {
                     continue;
                 }
             };
-            for (k, v) in headers.iter() {
-                req.headers_mut().insert(k.clone(), v.clone());
-            }
+            apply_ws_headers(&mut req, &headers);
 
             match tokio_tungstenite::connect_async(req).await {
                 Ok((ws, _)) => {
@@ -370,25 +425,60 @@ impl ExnessWsHub {
                     let subs = [
                         json!({"id": "sub-tx", "subscribe": {"event": "transactions"}}),
                         json!({"id": "sub-acct", "subscribe": {"event": "account_state"}}),
-                        json!({"id": "sub-hmr", "subscribe": {"event": "hmr", "instruments": ["all"]}}),
                     ];
+                    let mut sub_ok = true;
                     for msg in subs {
                         if write.send(Message::Text(msg.to_string().into())).await.is_err() {
+                            sub_ok = false;
                             break;
                         }
                     }
-                    while let Some(msg) = read.next().await {
-                        match msg {
-                            Ok(Message::Text(txt)) => {
-                                if let Ok(v) = serde_json::from_str::<Value>(&txt) {
-                                    self.handle_event_frame(&v);
+                    if sub_ok {
+                        let mut sent_hmr: HashSet<String> = HashSet::new();
+                        let mut hmr_timer = tokio::time::interval(Duration::from_secs(2));
+                        loop {
+                            let missing_hmr: Vec<String> = {
+                                let g = self.inner.lock();
+                                g.subscribed_instruments
+                                    .iter()
+                                    .filter(|s| !sent_hmr.contains(*s))
+                                    .cloned()
+                                    .collect()
+                            };
+                            if !missing_hmr.is_empty() {
+                                let hmr_msg = json!({
+                                    "id": format!("sub-hmr-{}", Utc::now().timestamp_millis()),
+                                    "subscribe": {
+                                        "event": "hmr",
+                                        "instruments": missing_hmr,
+                                    }
+                                });
+                                if write.send(Message::Text(hmr_msg.to_string().into())).await.is_err() {
+                                    break;
+                                }
+                                for s in missing_hmr {
+                                    sent_hmr.insert(s);
                                 }
                             }
-                            Ok(Message::Ping(p)) => {
-                                let _ = write.send(Message::Pong(p)).await;
+                            tokio::select! {
+                                msg = read.next() => {
+                                    match msg {
+                                        Some(Ok(Message::Text(txt))) => {
+                                            if let Ok(v) = serde_json::from_str::<Value>(&txt) {
+                                                self.handle_event_frame(&v);
+                                            }
+                                        }
+                                        Some(Ok(Message::Ping(p))) => {
+                                            let _ = write.send(Message::Pong(p)).await;
+                                        }
+                                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                                        _ => {}
+                                    }
+                                }
+                                _ = hmr_timer.tick() => {
+                                    // Loop checks newly added subscribed instruments for HMR updates.
+                                }
                             }
-                            Ok(Message::Close(_)) | Err(_) => break,
-                            _ => {}
                         }
                     }
                     self.set_events_status(false, None);
@@ -448,10 +538,21 @@ impl ExnessWsHub {
                 self.apply_snapshot(ExnessSnapshot::from_api_json(payload, now_ms));
             }
             "account_state_event" => {
-                let payload = if v["payload"].is_object() { &v["payload"] } else { v };
-                let st = ExnessAccountState::from_api_json(payload, now_ms);
+                let payload = if v["payload"]["account_state"].is_object() {
+                    &v["payload"]["account_state"]
+                } else if v["payload"].is_object() {
+                    &v["payload"]
+                } else {
+                    v
+                };
+                let mut st = ExnessAccountState::from_api_json(payload, now_ms);
                 {
                     let mut g = self.inner.lock();
+                    if st.leverage.is_empty() {
+                        if let Some(prev) = g.state.account_state.as_ref() {
+                            st.leverage = prev.leverage.clone();
+                        }
+                    }
                     g.state.account_state = Some(st.clone());
                     g.state.updated_at_ms = now_ms;
                 }
@@ -477,17 +578,40 @@ impl ExnessWsHub {
                     .or_else(|| v["periods"].as_array())
                     .cloned()
                     .unwrap_or_default();
-                let periods: Vec<ExnessHmrPeriod> = periods_val
-                    .into_iter()
-                    .map(|p| ExnessHmrPeriod {
-                        instrument: p["instrument"].as_str().unwrap_or("").to_string(),
-                        start: p["start"].as_str().map(ToString::to_string),
-                        end: p["end"].as_str().map(ToString::to_string),
-                        margin_percent: p["margin_percent"].as_str().map(ToString::to_string),
-                        leverage: p["leverage"].as_str().map(ToString::to_string),
-                        raw: p,
-                    })
-                    .collect();
+                let mut periods: Vec<ExnessHmrPeriod> = Vec::new();
+                for p in periods_val {
+                    let start = p["start"]
+                        .as_str()
+                        .or_else(|| p["start_time"].as_str())
+                        .map(ToString::to_string);
+                    let end = p["end"]
+                        .as_str()
+                        .or_else(|| p["end_time"].as_str())
+                        .map(ToString::to_string);
+                    let margin_percent = p["margin_percent"].as_str().map(ToString::to_string);
+                    let leverage = p["leverage"].as_str().map(ToString::to_string);
+                    if let Some(insts) = p["instruments"].as_array() {
+                        for inst in insts.iter().filter_map(|x| x.as_str()) {
+                            periods.push(ExnessHmrPeriod {
+                                instrument: inst.to_string(),
+                                start: start.clone(),
+                                end: end.clone(),
+                                margin_percent: margin_percent.clone(),
+                                leverage: leverage.clone(),
+                                raw: p.clone(),
+                            });
+                        }
+                    } else {
+                        periods.push(ExnessHmrPeriod {
+                            instrument: p["instrument"].as_str().unwrap_or("").to_string(),
+                            start,
+                            end,
+                            margin_percent,
+                            leverage,
+                            raw: p,
+                        });
+                    }
+                }
                 {
                     let mut g = self.inner.lock();
                     g.state.hmr_periods = periods.clone();
@@ -503,9 +627,12 @@ impl ExnessWsHub {
         let (ce, error) = {
             let mut g = self.inner.lock();
             g.state.connected_ticks = connected;
-            if let Some(e) = err {
-                g.state.last_error = Some(e);
+            if connected && err.is_none() {
+                g.ticks_error = None;
+            } else if err.is_some() {
+                g.ticks_error = err;
             }
+            g.state.last_error = g.ticks_error.clone().or_else(|| g.events_error.clone());
             (g.state.connected_events, g.state.last_error.clone())
         };
         let _ = self.tx.send(ExnessStreamEvent::Status {
@@ -519,9 +646,12 @@ impl ExnessWsHub {
         let (ct, error) = {
             let mut g = self.inner.lock();
             g.state.connected_events = connected;
-            if let Some(e) = err {
-                g.state.last_error = Some(e);
+            if connected && err.is_none() {
+                g.events_error = None;
+            } else if err.is_some() {
+                g.events_error = err;
             }
+            g.state.last_error = g.ticks_error.clone().or_else(|| g.events_error.clone());
             (g.state.connected_ticks, g.state.last_error.clone())
         };
         let _ = self.tx.send(ExnessStreamEvent::Status {
@@ -529,5 +659,72 @@ impl ExnessWsHub {
             connected_events: connected,
             error,
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unwraps_nested_account_state_event_and_preserves_leverage() {
+        let hub = ExnessWsHub::new();
+        hub.apply_snapshot(ExnessSnapshot {
+            account_state: ExnessAccountState {
+                balance: "100000".into(),
+                equity: "100000".into(),
+                used_margin: "0".into(),
+                leverage: "500".into(),
+                updated_at_ms: 1,
+            },
+            orders: vec![],
+            positions: vec![],
+        });
+        hub.handle_event_frame(&json!({
+            "event_type": "account_state_event",
+            "payload": {
+                "account_state": {
+                    "balance": "100250",
+                    "equity": "100180",
+                    "used_margin": "50"
+                }
+            }
+        }));
+        let st = hub.live_state().account_state.unwrap();
+        assert_eq!(st.balance, "100250");
+        assert_eq!(st.equity, "100180");
+        assert_eq!(st.used_margin, "50");
+        assert_eq!(st.leverage, "500");
+    }
+
+    #[test]
+    fn parses_hmr_snapshot_with_instruments_array() {
+        let hub = ExnessWsHub::new();
+        hub.handle_event_frame(&json!({
+            "event_type": "hmr_snapshot",
+            "periods": [{
+                "period_id": "338592",
+                "instruments": ["XAUUSD", "BTCUSD"],
+                "leverage": "500",
+                "start_time": "Tue, 05:25:00",
+                "end_time": "Tue, 05:31:30"
+            }]
+        }));
+        let periods = hub.live_state().hmr_periods;
+        assert_eq!(periods.len(), 2);
+        assert_eq!(periods[0].instrument, "XAUUSD");
+        assert_eq!(periods[0].start.as_deref(), Some("Tue, 05:25:00"));
+        assert_eq!(periods[1].instrument, "BTCUSD");
+    }
+
+    #[test]
+    fn clears_stream_errors_independently_on_reconnect() {
+        let hub = ExnessWsHub::new();
+        hub.set_ticks_status(false, Some("ticks boom".into()));
+        hub.set_events_status(false, Some("events boom".into()));
+        hub.set_ticks_status(true, None);
+        assert_eq!(hub.live_state().last_error.as_deref(), Some("events boom"));
+        hub.set_events_status(true, None);
+        assert_eq!(hub.live_state().last_error, None);
     }
 }

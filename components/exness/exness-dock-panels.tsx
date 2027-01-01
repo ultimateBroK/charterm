@@ -7,8 +7,14 @@ import { Button } from "@/components/panelui/button";
 import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { Tabs } from "@/components/panelui/tabs";
 import { useExness } from "@/lib/exness/use-exness";
-import type { ExnessDeal, ExnessOrder } from "@/lib/exness/types";
+import { fmtExnessMoney, fmtExnessPrice, type ExnessDeal, type ExnessOrder, type ExnessPosition } from "@/lib/exness/types";
 import { cn } from "@/lib/utils";
+import { exnessPnl, numOr } from "./exness-calc";
+
+function posSide(pos: ExnessPosition & { raw?: { direction?: string } }): "buy" | "sell" {
+  const s = (pos.side || pos.raw?.direction || "").toLowerCase();
+  return s === "buy" ? "buy" : "sell";
+}
 
 export function ExnessPositionsDock({ isVi }: { isVi: boolean }) {
   const exn = useExness();
@@ -64,45 +70,81 @@ export function ExnessPositionsDock({ isVi }: { isVi: boolean }) {
         </div>
       ) : (
         <div className="grid gap-1.5">
-          {positions.map((pos) => (
-            <div
-              key={pos.positionId}
-              className={cn(
-                "rounded-lg px-2.5 py-2 flex flex-wrap items-center justify-between gap-2",
-                FROSTED_PANEL_SUBCARD,
-              )}
-            >
-              <div className="flex items-center gap-2 font-mono">
-                <Badge variant={pos.side === "buy" ? "success" : "destructive"} size="sm">
-                  {pos.side.toUpperCase()}
-                </Badge>
-                <span className="font-semibold">{pos.instrument}</span>
-                <span>{pos.volume} lot</span>
-                <span className="text-muted-foreground">@ {pos.openPrice}</span>
-              </div>
-              <div className="flex items-center gap-2 font-mono">
-                {pos.stopLossPrice ? <span>SL {pos.stopLossPrice}</span> : null}
-                {pos.takeProfitPrice ? <span>TP {pos.takeProfitPrice}</span> : null}
-                {pos.profit ? (
-                  <span
-                    className={
-                      Number.parseFloat(pos.profit) >= 0 ? "text-bull" : "text-bear"
-                    }
+          {positions.map((pos) => {
+            const side = posSide(pos as ExnessPosition & { raw?: { direction?: string } });
+            const inst = pos.instrument.toUpperCase();
+            const posTick = exn?.liveTicks?.[inst] ?? exn?.snapshot?.ticks?.[inst] ?? null;
+            const posCond =
+              exn?.snapshot?.positionConditions?.[inst] ??
+              (exn?.snapshot?.conditions?.instrument?.toUpperCase() === inst
+                ? exn.snapshot.conditions
+                : undefined);
+            const markPrice = posTick
+              ? side === "buy"
+                ? posTick.bid
+                : posTick.ask
+              : null;
+            const liveProfit =
+              pos.profit != null && pos.profit !== ""
+                ? numOr(pos.profit, NaN)
+                : markPrice != null && posCond
+                  ? exnessPnl(
+                      posCond,
+                      numOr(pos.openPrice, 0),
+                      markPrice,
+                      numOr(pos.volume, 0),
+                      side,
+                      exn?.snapshot?.account?.currency || "USD",
+                      exn?.liveTicks,
+                    )
+                  : null;
+            const digits = posCond?.pointDigits ?? exn?.snapshot?.conditions?.pointDigits ?? 2;
+            const currency = exn?.snapshot?.account?.currency || "USD";
+            return (
+              <div
+                key={pos.positionId}
+                className={cn(
+                  "rounded-lg px-2.5 py-2 flex flex-wrap items-center justify-between gap-2",
+                  FROSTED_PANEL_SUBCARD,
+                )}
+              >
+                <div className="flex items-center gap-2 font-mono">
+                  <Badge variant={side === "buy" ? "success" : "destructive"} size="sm">
+                    {side.toUpperCase()}
+                  </Badge>
+                  <span className="font-semibold">{pos.instrument}</span>
+                  <span>{pos.volume} lot</span>
+                  <span className="text-muted-foreground">@ {pos.openPrice}</span>
+                  {markPrice != null ? (
+                    <span className="text-muted-foreground">→ {fmtExnessPrice(markPrice, digits)}</span>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-2 font-mono">
+                  {pos.stopLossPrice ? <span>SL {pos.stopLossPrice}</span> : null}
+                  {pos.takeProfitPrice ? <span>TP {pos.takeProfitPrice}</span> : null}
+                  {liveProfit != null && Number.isFinite(liveProfit) ? (
+                    <span
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        liveProfit >= 0 ? "text-bull" : "text-bear",
+                      )}
+                    >
+                      {liveProfit > 0 ? "+" : ""}
+                      {fmtExnessMoney(liveProfit, currency)}
+                    </span>
+                  ) : null}
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={closingId === pos.positionId}
+                    onClick={() => closePos(pos.positionId)}
                   >
-                    {pos.profit}
-                  </span>
-                ) : null}
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={closingId === pos.positionId}
-                  onClick={() => closePos(pos.positionId)}
-                >
-                  {isVi ? "Đóng" : "Close"}
-                </Button>
+                    {isVi ? "Đóng" : "Close"}
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -189,7 +231,7 @@ export function ExnessOrdersDock({ isVi }: { isVi: boolean }) {
               )}
             >
               <div className="flex items-center gap-2">
-                <Badge variant={ord.side === "buy" ? "success" : "destructive"} size="sm">
+                <Badge variant={(ord.side || "").toLowerCase() === "buy" ? "success" : "destructive"} size="sm">
                   {(ord.orderType || ord.side).toUpperCase()}
                 </Badge>
                 <span className="font-semibold">{ord.instrument}</span>
@@ -231,7 +273,7 @@ export function ExnessHistoryDock({ isVi }: { isVi: boolean }) {
       const res = await fetch(`/api/exness/history?${qs.toString()}`, { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErr(data?.message || `HTTP ${res.status}`);
+        setErr(data?.error || data?.message || `HTTP ${res.status}`);
         return;
       }
       if (targetKind === "deals") {

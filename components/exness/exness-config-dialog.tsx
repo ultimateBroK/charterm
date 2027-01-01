@@ -1,14 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2Icon, Loader2Icon, Trash2Icon } from "lucide-react";
-import { Alert } from "@/components/panelui/alert";
+import {
+  CheckCircle2Icon,
+  CheckIcon,
+  Loader2Icon,
+  PlusIcon,
+  Trash2Icon,
+  XCircleIcon,
+} from "lucide-react";
+import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Select } from "@/components/panelui/select";
-import type { ExnessConfigStatus } from "@/lib/exness/types";
+import type { ExnessConfigStatus, ExnessSavedAccount } from "@/lib/exness/types";
+import { cn } from "@/lib/utils";
 
 const HOST_MAIN = "https://api.exness.com";
 const HOST_ALT = "https://api.exness-api.com";
@@ -22,51 +30,75 @@ export type ExnessConfigDialogProps = {
   onSaved?: () => void;
 };
 
+type TestOutcome = {
+  ok: boolean;
+  summary: string;
+  detail?: string;
+};
+
 export function ExnessConfigDialog({
   open,
   onOpenChange,
-  config,
+  config: propConfig,
   isVi,
   onSaved,
 }: ExnessConfigDialogProps) {
+  const [fetchedConfig, setFetchedConfig] = useState<ExnessConfigStatus | undefined>(undefined);
+  const config = fetchedConfig ?? propConfig;
+
   const [accountId, setAccountId] = useState(config?.accountId ?? "");
   const [apiKey, setApiKey] = useState("");
   const [privateKey, setPrivateKey] = useState("");
   const [hostChoice, setHostChoice] = useState<string>(HOST_MAIN);
   const [customHost, setCustomHost] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{
-    tone: "info" | "warning" | "destructive" | "success";
-    text: string;
-  } | null>(null);
+  const [busyAction, setBusyAction] = useState<"save" | "test" | "clear" | null>(null);
+  const [outcome, setOutcome] = useState<TestOutcome | null>(null);
 
-  const savedAccounts = config?.savedAccounts ?? [];
+  const savedAccounts: ExnessSavedAccount[] = config?.savedAccounts ?? [];
+  const busy = busyAction !== null;
 
   const hostItems = useMemo(
     () => [
-      { value: HOST_MAIN, label: isVi ? "Main · api.exness.com (Mặc định)" : "Main · api.exness.com (Default)" },
-      { value: HOST_ALT, label: isVi ? "Alternative · api.exness-api.com" : "Alternative · api.exness-api.com" },
-      { value: HOST_CUSTOM, label: isVi ? "Tùy chỉnh URL…" : "Custom URL…" },
+      { value: HOST_MAIN, label: "api.exness.com (Default)" },
+      { value: HOST_ALT, label: "api.exness-api.com (Alt)" },
+      { value: HOST_CUSTOM, label: isVi ? "URL tùy chỉnh…" : "Custom URL…" },
     ],
     [isVi],
   );
 
-  const savedAccountItems = useMemo(
-    () =>
-      savedAccounts.map((a) => ({
-        value: a.accountId,
-        label: `#${a.accountId} · ${a.isDemo ? "Demo" : "Real"} ${a.accountType} (${a.currency} 1:${a.leverage})`,
-      })),
-    [savedAccounts],
-  );
+  // Always hydrate directly from local /api/exness/config when opening so timeouts
+  // on upstream /snapshot never disguise saved credentials as "No account configured".
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch("/api/exness/config", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<ExnessConfigStatus>) : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setFetchedConfig(data);
+        if (data.accountId) setAccountId(data.accountId);
+        if (data.discoveryBaseUrl) {
+          if (data.discoveryBaseUrl === HOST_MAIN || data.discoveryBaseUrl === HOST_ALT) {
+            setHostChoice(data.discoveryBaseUrl);
+          } else {
+            setHostChoice(HOST_CUSTOM);
+            setCustomHost(data.discoveryBaseUrl);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
-    if (config?.accountId && !accountId) {
-      setAccountId(config.accountId);
+    if (propConfig?.accountId && !accountId) {
+      setAccountId(propConfig.accountId);
     }
-    const url = config?.discoveryBaseUrl;
-    if (url) {
+    const url = propConfig?.discoveryBaseUrl;
+    if (url && !fetchedConfig) {
       if (url === HOST_MAIN || url === HOST_ALT) {
         setHostChoice(url);
       } else {
@@ -74,14 +106,14 @@ export function ExnessConfigDialog({
         setCustomHost(url);
       }
     }
-  }, [open, config?.accountId, config?.discoveryBaseUrl, accountId]);
+  }, [open, propConfig?.accountId, propConfig?.discoveryBaseUrl, accountId, fetchedConfig]);
 
   const effectiveHost =
     hostChoice === HOST_CUSTOM ? customHost.trim() || HOST_MAIN : hostChoice;
 
   const handleSave = async () => {
-    setBusy(true);
-    setMsg(null);
+    setBusyAction("save");
+    setOutcome(null);
     try {
       const res = await fetch("/api/exness/config", {
         method: "POST",
@@ -95,28 +127,35 @@ export function ExnessConfigDialog({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMsg({ tone: "destructive", text: json?.message || `HTTP ${res.status}` });
+        setOutcome({
+          ok: false,
+          summary: isVi ? "Không lưu được cấu hình" : "Failed to save credentials",
+          detail: json?.error || json?.message || `HTTP ${res.status}`,
+        });
         return;
       }
+      setFetchedConfig(json as ExnessConfigStatus);
       setApiKey("");
       setPrivateKey("");
-      setMsg({
-        tone: "success",
-        text: isVi
-          ? "Đã lưu cấu hình Exness cục bộ (0600)."
-          : "Saved Exness credentials locally (0600).",
+      setOutcome({
+        ok: true,
+        summary: isVi ? "Đã lưu cấu hình" : "Credentials saved",
       });
       onSaved?.();
     } catch (e) {
-      setMsg({ tone: "destructive", text: e instanceof Error ? e.message : "Network error" });
+      setOutcome({
+        ok: false,
+        summary: isVi ? "Lỗi kết nối mạng" : "Network error",
+        detail: e instanceof Error ? e.message : String(e),
+      });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const handleTest = async () => {
-    setBusy(true);
-    setMsg(null);
+    setBusyAction("test");
+    setOutcome(null);
     try {
       const res = await fetch("/api/exness/config", {
         method: "POST",
@@ -131,205 +170,408 @@ export function ExnessConfigDialog({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok) {
-        setMsg({ tone: "destructive", text: json?.message || `HTTP ${res.status}` });
+        setOutcome({
+          ok: false,
+          summary: isVi ? "Kiểm tra kết nối thất bại" : "Connection check failed",
+          detail: json?.error || json?.message || `HTTP ${res.status}`,
+        });
         return;
       }
-      const modeLabel = json?.account?.isDemo ? "Demo" : "Real";
-      setMsg({
-        tone: "success",
-        text: `${modeLabel} #${json?.account?.accountId} · ${json?.account?.accountType} (${json?.account?.currency} 1:${json?.account?.leverage}) · ${json?.accessPoint}`,
+      if (json?.config) {
+        setFetchedConfig(json.config as ExnessConfigStatus);
+      }
+      const rateLimit = json?.limits?.globalAccountRate;
+      setOutcome({
+        ok: true,
+        summary: isVi ? "Kết nối thành công" : "Connection verified",
+        detail: [
+          json?.accessPoint,
+          rateLimit ? `${rateLimit.limit} req/${rateLimit.windowSeconds}s` : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
       });
       onSaved?.();
     } catch (e) {
-      setMsg({ tone: "destructive", text: e instanceof Error ? e.message : "Network error" });
+      setOutcome({
+        ok: false,
+        summary: isVi ? "Lỗi kết nối mạng" : "Network error",
+        detail: e instanceof Error ? e.message : String(e),
+      });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   const handleClear = async () => {
-    setBusy(true);
-    setMsg(null);
+    setBusyAction("clear");
+    setOutcome(null);
     try {
       const res = await fetch("/api/exness/config", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "clear" }),
       });
+      const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setMsg({ tone: "destructive", text: `HTTP ${res.status}` });
+        setOutcome({
+          ok: false,
+          summary: isVi ? "Không xóa được cấu hình" : "Failed to clear config",
+          detail: `HTTP ${res.status}`,
+        });
         return;
       }
-      setMsg({
-        tone: "info",
-        text: isVi ? "Đã xóa file cấu hình cục bộ." : "Cleared stored config file.",
+      if (json) setFetchedConfig(json as ExnessConfigStatus);
+      setAccountId("");
+      setApiKey("");
+      setPrivateKey("");
+      setOutcome({
+        ok: true,
+        summary: isVi ? "Đã xóa cấu hình cục bộ" : "Stored config cleared",
       });
       onSaved?.();
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <Dialog.Content size="md" variant="plain">
+      <Dialog.Content
+        variant="plain"
+        size="lg"
+        aria-label={isVi ? "Kết nối Exness Trader API" : "Connect Exness Trader API"}
+      >
         <Dialog.Header
           title={isVi ? "Kết nối Exness Trader API" : "Connect Exness Trader API"}
           description={
-            isVi
-              ? "Khóa Ed25519 (128-hex hoặc PKCS#8 PEM). Chỉ lưu cục bộ trên máy này."
-              : "Ed25519 key (128-hex or PKCS#8 PEM). Stored locally on this machine."
+            config?.source === "env"
+              ? isVi
+                ? "Đang dùng biến môi trường của server (EXN_*)."
+                : "Loaded from server environment variables (EXN_*)."
+              : isVi
+                ? "Khóa Ed25519 lưu cục bộ trên máy này (chmod 0600)."
+                : "Ed25519 credentials saved locally (chmod 0600)."
           }
         />
 
-        <Dialog.Body className="flex flex-col gap-3.5">
-          {config?.configured ? (
-            <Alert tone="info" variant="plain">
-              <Alert.Icon />
-              <Alert.Description className="text-micro font-mono">
-                #{config.accountId} · {config.apiKeyMasked} ({config.source})
-              </Alert.Description>
-            </Alert>
-          ) : null}
-
-          {savedAccountItems.length > 0 ? (
+        <Dialog.Body className="flex flex-col gap-4">
+          {/* Account selector / connection state (single source of truth) */}
+          {savedAccounts.length > 0 ? (
             <div className="flex flex-col gap-1.5">
-              <Label>{isVi ? "Tài khoản đã lưu" : "Saved accounts"}</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label className="w-auto whitespace-nowrap text-micro font-medium text-muted-foreground uppercase tracking-wide">
+                  {isVi ? "Tài khoản đã xác minh" : "Verified accounts"}
+                </Label>
+                <div className="flex items-center gap-2 shrink-0">
+                  {config?.source === "env" ? (
+                    <Badge variant="outline" size="sm" className="font-mono">
+                      {isVi ? "Biến môi trường" : "Env vars"}
+                    </Badge>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountId("");
+                      setOutcome(null);
+                    }}
+                    className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-micro font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <PlusIcon className="size-3 shrink-0" />
+                    <span>{isVi ? "Nhập ID khác" : "Add ID"}</span>
+                  </button>
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                {savedAccounts.map((acct) => {
+                  const selected = accountId.trim() === acct.accountId;
+                  const isActive = Boolean(config?.configured && config.accountId === acct.accountId);
+                  return (
+                    <button
+                      key={acct.accountId}
+                      type="button"
+                      onClick={() => {
+                        setAccountId(acct.accountId);
+                        setOutcome(null);
+                      }}
+                      className={cn(
+                        "flex w-full cursor-pointer flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border px-3 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selected
+                          ? "border-primary/45 bg-primary/[0.06] dark:bg-white/[0.06]"
+                          : "border-border/60 bg-transparent hover:border-border hover:bg-muted/35 dark:hover:bg-white/[0.03]",
+                      )}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+                        <span
+                          aria-hidden="true"
+                          title={
+                            isActive
+                              ? isVi
+                                ? "Đang kết nối"
+                                : "Active"
+                              : undefined
+                          }
+                          className={cn(
+                            "size-1.5 rounded-full shrink-0",
+                            isActive ? "bg-bull" : "bg-muted-foreground/35",
+                          )}
+                        />
+                        <span className="font-mono text-caption font-semibold text-foreground tabular-nums">
+                          #{acct.accountId}
+                        </span>
+                        <Badge
+                          variant={acct.isDemo ? "outline" : "success"}
+                          size="sm"
+                          className={cn(
+                            acct.isDemo &&
+                              "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400",
+                          )}
+                        >
+                          {acct.isDemo ? "Demo" : "Real"}
+                        </Badge>
+                        {acct.accountType ? (
+                          <Badge variant="secondary" size="sm">
+                            {acct.accountType}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 font-mono text-micro text-muted-foreground tabular-nums ms-auto">
+                        <span className="whitespace-nowrap">
+                          {acct.currency} · 1:{acct.leverage}
+                        </span>
+                        {selected ? <CheckIcon className="size-3.5 shrink-0 text-foreground" /> : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border/65 bg-muted/30 dark:bg-white/[0.03] px-3.5 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-2 rounded-full shrink-0",
+                    config?.configured ? "bg-bull" : "bg-muted-foreground/50",
+                  )}
+                />
+                <span className="font-mono text-caption font-medium text-foreground truncate">
+                  {config?.configured
+                    ? `#${config.accountId}`
+                    : isVi
+                      ? "Chưa kết nối tài khoản"
+                      : "No account connected"}
+                </span>
+              </div>
+              {config?.source === "env" ? (
+                <Badge variant="outline" size="sm" className="font-mono shrink-0">
+                  {isVi ? "Biến môi trường" : "Env vars"}
+                </Badge>
+              ) : null}
+            </div>
+          )}
+
+          {/* Form fields: Account ID + Host on one balanced row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <Label htmlFor="exn-account-id">{isVi ? "Mã tài khoản" : "Account ID"}</Label>
+              <Input
+                id="exn-account-id"
+                placeholder="30000371605"
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                className="w-full h-9 font-mono tabular-nums"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <Label>{isVi ? "Discovery Host" : "Discovery Host"}</Label>
               <Select
-                items={savedAccountItems}
-                value={savedAccounts.some((a) => a.accountId === accountId) ? accountId : undefined}
+                items={hostItems}
+                value={hostChoice}
                 onValueChange={(val) => {
-                  if (typeof val === "string") setAccountId(val);
+                  if (typeof val === "string") setHostChoice(val);
                 }}
               >
-                <Select.Trigger>
-                  <Select.Value
-                    placeholder={isVi ? "Chọn tài khoản đã xác minh" : "Pick a verified account"}
-                  />
+                <Select.Trigger className="w-full h-9 font-mono text-caption">
+                  <Select.Value />
                 </Select.Trigger>
                 <Select.Content>
-                  {savedAccountItems.map((item) => (
-                    <Select.Item key={item.value} value={item.value}>
+                  {hostItems.map((item) => (
+                    <Select.Item key={item.value} value={item.value} className="font-mono text-caption">
                       {item.label}
                     </Select.Item>
                   ))}
                 </Select.Content>
               </Select>
             </div>
+          </div>
+
+          {hostChoice === HOST_CUSTOM ? (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="exn-custom-host">{isVi ? "URL Discovery tùy chỉnh" : "Custom discovery URL"}</Label>
+              <Input
+                id="exn-custom-host"
+                placeholder="https://gateway.example"
+                value={customHost}
+                onChange={(e) => setCustomHost(e.target.value)}
+                className="h-9 font-mono text-caption"
+              />
+            </div>
           ) : null}
 
+          {/* API Key */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="exn-account-id">{isVi ? "Mã tài khoản (Account ID)" : "Account ID"}</Label>
-            <Input
-              id="exn-account-id"
-              placeholder="30000371605"
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              className="font-mono"
-            />
-            <p className="text-micro text-muted-foreground leading-snug">
-              {isVi
-                ? "Exness Trader API chưa có endpoint liệt kê tài khoản từ API Key (bắt buộc nhập ID lần đầu). Sau khi lưu/kiểm tra sẽ xuất hiện ở danh sách trên."
-                : "Exness Trader API has no endpoint to list accounts from an API key alone. Verified IDs are saved above for quick switching."}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="exn-api-key">{isVi ? "Khóa API (API Key)" : "API Key"}</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="exn-api-key" className="w-auto whitespace-nowrap">
+                {isVi ? "Khóa API" : "API Key"}
+              </Label>
+              {config?.apiKeyMasked ? (
+                <span className="text-micro text-muted-foreground font-mono whitespace-nowrap shrink-0">
+                  {config.apiKeyMasked}
+                </span>
+              ) : null}
+            </div>
             <Input
               id="exn-api-key"
-              placeholder={config?.apiKeyMasked || "exnsk-..."}
+              placeholder={
+                config?.apiKeyMasked
+                  ? isVi
+                    ? "Nhập khóa mới để thay thế"
+                    : "Enter new key to replace"
+                  : "exnsk-..."
+              }
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="font-mono"
+              className="h-9 font-mono text-caption"
             />
           </div>
 
+          {/* Private Key */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="exn-private-key">
-              {isVi ? "Private Key (128-hex hoặc PEM)" : "Private Key (128-hex or PEM)"}
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="exn-private-key" className="w-auto whitespace-nowrap">
+                Private Key
+              </Label>
+              <span
+                className={cn(
+                  "text-micro font-mono whitespace-nowrap shrink-0",
+                  config?.hasPrivateKey ? "text-bull" : "text-muted-foreground",
+                )}
+              >
+                {config?.hasPrivateKey
+                  ? isVi
+                    ? "Đã lưu · 128-hex / PEM"
+                    : "Stored · 128-hex / PEM"
+                  : "128-hex / PKCS#8 PEM"}
+              </span>
+            </div>
             <textarea
               id="exn-private-key"
               rows={3}
               placeholder={
                 config?.hasPrivateKey
                   ? isVi
-                    ? "Để trống để giữ khóa hiện tại"
-                    : "Leave blank to keep existing key"
-                  : isVi
-                    ? "7af8... hoặc -----BEGIN PRIVATE KEY-----"
-                    : "7af8... or -----BEGIN PRIVATE KEY-----"
+                    ? "Dán khóa mới để thay thế"
+                    : "Paste new key to replace"
+                  : "-----BEGIN PRIVATE KEY-----"
               }
               value={privateKey}
               onChange={(e) => setPrivateKey(e.target.value)}
-              className="w-full rounded-lg border border-input bg-background dark:bg-input/30 px-3 py-2 font-mono text-micro text-foreground placeholder:text-muted-foreground/80 outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 resize-none"
+              className="w-full rounded-xl border border-input bg-background dark:bg-input/30 px-3 py-2 font-mono text-micro leading-relaxed text-foreground placeholder:text-muted-foreground/75 outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 resize-none"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label>{isVi ? "Discovery Host" : "Discovery Host"}</Label>
-            <Select
-              items={hostItems}
-              value={hostChoice}
-              onValueChange={(val) => {
-                if (typeof val === "string") setHostChoice(val);
-              }}
+          {/* Structured test/save outcome card */}
+          {outcome ? (
+            <div
+              className={cn(
+                "rounded-xl border px-3 py-2.5 flex items-start gap-2.5 text-caption",
+                outcome.ok
+                  ? "border-bull/35 bg-bull/8 text-foreground"
+                  : "border-bear/35 bg-bear/8 text-foreground",
+              )}
             >
-              <Select.Trigger>
-                <Select.Value />
-              </Select.Trigger>
-              <Select.Content>
-                {hostItems.map((item) => (
-                  <Select.Item key={item.value} value={item.value}>
-                    {item.label}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select>
-            {hostChoice === HOST_CUSTOM ? (
-              <Input
-                placeholder="https://gateway.example"
-                value={customHost}
-                onChange={(e) => setCustomHost(e.target.value)}
-                className="font-mono mt-1"
-              />
-            ) : null}
-          </div>
-
-          {msg ? (
-            <Alert tone={msg.tone === "success" ? "info" : msg.tone} variant="plain">
-              <Alert.Icon />
-              <Alert.Description className="text-micro font-mono break-all">
-                {msg.text}
-              </Alert.Description>
-            </Alert>
-          ) : null}
+              {outcome.ok ? (
+                <CheckCircle2Icon className="size-4 shrink-0 text-bull mt-0.5" />
+              ) : (
+                <XCircleIcon className="size-4 shrink-0 text-bear mt-0.5" />
+              )}
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-medium leading-snug">{outcome.summary}</div>
+                {outcome.detail ? (
+                  <div className="font-mono text-micro text-muted-foreground break-all leading-snug">
+                    {outcome.detail}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <p className="text-micro text-muted-foreground leading-relaxed">
+              {isVi
+                ? "Exness chưa có API lấy danh sách tài khoản — ID đã xác minh sẽ lưu ở trên để chuyển nhanh."
+                : "Exness has no account-list API — verified IDs stay listed above for quick switching."}
+            </p>
+          )}
         </Dialog.Body>
 
-        <Dialog.Footer className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+        <Dialog.Footer className="flex flex-col-reverse sm:flex-row sm:flex-nowrap sm:items-center sm:justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 w-full sm:w-auto justify-between sm:justify-start">
             {config?.configured && config.source === "file" ? (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={handleClear}>
-                <Trash2Icon className="size-3.5" />
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={busy}
+                onClick={handleClear}
+                className="shrink-0 whitespace-nowrap text-bear hover:text-bear hover:bg-bear/10"
+              >
+                {busyAction === "clear" ? (
+                  <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
+                ) : (
+                  <Trash2Icon className="size-3.5 shrink-0" />
+                )}
                 <span>{isVi ? "Xóa" : "Clear"}</span>
               </Button>
             ) : null}
-            <Button variant="outline" size="sm" disabled={busy} onClick={handleTest}>
-              {busy ? (
-                <Loader2Icon className="size-3.5 animate-spin" />
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={handleTest}
+              className="shrink-0 whitespace-nowrap"
+            >
+              {busyAction === "test" ? (
+                <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
               ) : (
-                <CheckCircle2Icon className="size-3.5" />
+                <CheckCircle2Icon className="size-3.5 shrink-0" />
               )}
               <span>{isVi ? "Kiểm tra kết nối" : "Test connection"}</span>
             </Button>
           </div>
-          <div className="ms-auto flex items-center gap-2">
-            <Dialog.Close render={<Button variant="secondary" size="sm" disabled={busy} />}>
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+            <Dialog.Close
+              render={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  className="shrink-0 whitespace-nowrap"
+                />
+              }
+            >
               {isVi ? "Đóng" : "Cancel"}
             </Dialog.Close>
-            <Button size="sm" disabled={busy} onClick={handleSave}>
-              {isVi ? "Lưu cấu hình" : "Save credentials"}
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={handleSave}
+              className="shrink-0 whitespace-nowrap"
+            >
+              {busyAction === "save" ? (
+                <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
+              ) : null}
+              <span>{isVi ? "Lưu cấu hình" : "Save credentials"}</span>
             </Button>
           </div>
         </Dialog.Footer>
