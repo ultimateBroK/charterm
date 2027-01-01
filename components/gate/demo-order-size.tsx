@@ -10,7 +10,7 @@ import type { DemoTicketModel } from "./demo-desk";
 
 export function DemoOrderSize({ model }: { model: DemoTicketModel }) {
   const {
-    sizeUnit, vi, switchSizeUnit, size, spec, setLots, setNotice, lots, maximum, presets, usdInput,
+    sizeUnit, isFutures, vi, switchSizeUnit, size, spec, setLots, setNotice, lots, maximum, presets, usdInput,
     setUsdInput, validSize, marginPercents, freeMargin, entry, applyFreeMarginPct,
   } = model;
 
@@ -41,7 +41,7 @@ export function DemoOrderSize({ model }: { model: DemoTicketModel }) {
             <Tabs.List aria-label={vi ? "Đơn vị khối lượng" : "Order unit"} className="rounded-lg p-0.5">
               {(
                 [
-                  ["lots", "Lot"],
+                  ["lots", isFutures ? (vi ? "Đơn vị" : "Unit") : "Lot"],
                   ["value", vi ? "Giá trị" : "Value"],
                   ["cost", vi ? "Ký quỹ" : "Cost"],
                 ] as const

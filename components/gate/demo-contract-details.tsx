@@ -27,7 +27,39 @@ export function ContractDetailsBody({
   boundaryTs: number | null | undefined;
   vi: boolean;
 }) {
-  const rows: [string, string][] = [
+  const isFutures = spec.market === "futures";
+  const fundingHours = spec.fundingIntervalSec ? Math.round(spec.fundingIntervalSec / 3600) : 8;
+  const rows: [string, string][] = isFutures
+    ? [
+        [
+          vi ? "Quy mô / đơn vị" : "Contract scale",
+          String(spec.contract ?? 1),
+        ],
+        ["Tick size", (1 / 10 ** precision).toFixed(precision)],
+        [
+          vi ? "Tối thiểu / tối đa" : "Min / Max size",
+          `${spec.min / 100} / ${maximum / 100}`,
+        ],
+        [vi ? "Bước khối lượng" : "Volume step", `${spec.step / 100}`],
+        [vi ? "Tiền ký quỹ" : "Settlement", spec.currency ?? "USDT"],
+        ["Taker fee", `${(spec.fee / 10000).toFixed(3)}%`],
+        [
+          "Funding rate",
+          quote?.fundingRate != null
+            ? `${(quote.fundingRate * 100).toFixed(4)}%`
+            : spec.fundingRate != null
+              ? `${(spec.fundingRate * 100).toFixed(4)}%`
+              : "—",
+        ],
+        [vi ? "Chu kỳ Funding" : "Funding interval", `${fundingHours}h`],
+        ...(spec.quantoMultiplier
+          ? ([["Quanto mult.", spec.quantoMultiplier]] as [string, string][])
+          : []),
+        ["Mark price", price(quote?.mark)],
+        ["Index price", price(quote?.index)],
+        ["Stop-out", "50.00%"],
+      ]
+    : [
     [
       vi ? "Quy mô hợp đồng" : "Contract size",
       String(spec.contract ?? 10 ** precision),

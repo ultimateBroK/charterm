@@ -10,6 +10,8 @@ import { RollingNumber } from "@/components/panelui/rolling-number";
 import { cn } from "@/lib/utils";
 import { FROSTED_PANEL_CHROME } from "@/components/panelui/frosted-surface";
 import { useI18n } from "@/lib/i18n";
+import { useDemo } from "@/lib/gate/use-demo";
+import { formatDemoSymbol } from "@/lib/gate/demo";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import { AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 import {
@@ -197,6 +199,7 @@ export function ChartSettingsDialog({
   onCalmModeChange,
 }: ChartSettingsDialogProps) {
   const { locale } = useI18n();
+  const demo = useDemo();
   const isVi = locale === "vi";
   const { resolvedTheme } = useTheme();
   const appIsDark = resolvedTheme !== "light";
@@ -373,7 +376,7 @@ export function ChartSettingsDialog({
               {isVi ? "Cài đặt biểu đồ" : "Chart settings"}
             </Sheet.Title>
             <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 font-mono text-micro font-semibold text-foreground/80 border border-foreground/[0.10] shrink-0">
-              {symbol}
+              {formatDemoSymbol(symbol)}
             </span>
           </div>
           <div>
@@ -433,6 +436,54 @@ export function ChartSettingsDialog({
           >
             <Tabs.Content value="feed" className="p-4 sm:p-6 min-w-0 focus-visible:outline-none">
               <div className="space-y-5 min-w-0">
+                {demo ? (
+                  <section className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-semibold text-foreground/90">
+                        {isVi ? "Loại dữ liệu Gate (Demo)" : "Gate data type (Demo)"}
+                      </h3>
+                      <span className="text-micro text-muted-foreground">
+                        {demo.market === "futures" ? "USDT Perps · 24/7" : "TradFi CFD"}
+                      </span>
+                    </div>
+                    <div className="grid gap-1.5 sm:grid-cols-2 rounded-2xl bg-foreground/[0.025] dark:bg-white/[0.028] p-1.5 border border-foreground/[0.10]">
+                      {([
+                        ["cfd", "Gate CFD (TradFi)", isVi ? "Lot · phiên thị trường" : "Lots · market sessions"],
+                        ["futures", "Gate Perpetual Futures", isVi ? "24/7 · volume thật & funding" : "24/7 · real volume & funding"],
+                      ] as const).map(([m, name, detail]) => {
+                        const active = demo.market === m;
+                        return (
+                          <button
+                            key={m}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => demo.setMarket(m)}
+                            className={cn(
+                              "flex cursor-pointer items-start justify-between gap-2 p-3 text-left",
+                              MONO_OPTION_CARD,
+                            )}
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-xs font-semibold leading-snug text-foreground">{name}</span>
+                              <span className="mt-1 inline-flex items-center font-mono text-micro text-muted-foreground">{detail}</span>
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                                active
+                                  ? "bg-foreground text-background border-foreground dark:bg-white/[0.14] dark:text-foreground dark:border-foreground/[0.26]"
+                                  : "border-foreground/[0.16]",
+                              )}
+                            >
+                              {active && <CheckIcon className="size-3 stroke-[2.5]" />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ) : null}
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold text-foreground/90">

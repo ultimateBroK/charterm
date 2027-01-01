@@ -5,6 +5,10 @@ import {
   canSetDemoBreakEven,
   demoLotPresets,
   demoMaxLot,
+  feeCents,
+  formatDemoSymbol,
+  gateDemoFeedSource,
+  mapDemoSymbolBetweenMarkets,
   scaled,
   contractCents,
   estimateDemoLiqPrice,
@@ -198,4 +202,64 @@ test("Gate BE supports sub-cent tick values, conversion and invalid contract dat
   expect(demoBreakEvenTicks({ ...stock, fx: 50000000 }, pos)).toBe(17560);
   expect(demoBreakEvenTicks({ ...stock, fx: 0 }, pos)).toBeNull();
   expect(demoBreakEvenTicks(stock, { ...pos, size: 0 })).toBeNull();
+});
+
+test("Gate demo market helpers map CFD and Perpetual Futures symbols cleanly", () => {
+  expect(gateDemoFeedSource("cfd")).toBe("gate-tradfi");
+  expect(gateDemoFeedSource("futures")).toBe("gate-futures");
+  expect(mapDemoSymbolBetweenMarkets("XAUUSD", "futures")).toBe("XAU_USDT");
+  expect(mapDemoSymbolBetweenMarkets("US500", "futures")).toBe("SPX500_USDT");
+  expect(mapDemoSymbolBetweenMarkets("XTIUSD", "futures")).toBe("CL_USDT");
+  expect(mapDemoSymbolBetweenMarkets("XAU_USDT", "cfd")).toBe("XAUUSD");
+  expect(mapDemoSymbolBetweenMarkets("SPX500_USDT", "cfd")).toBe("US500");
+  expect(mapDemoSymbolBetweenMarkets("UNKNOWN", "futures")).toBe("XAU_USDT");
+  expect(formatDemoSymbol("XAU_USDT")).toBe("XAUUSDT");
+  expect(formatDemoSymbol("BTC_USDT")).toBe("BTCUSDT");
+  expect(formatDemoSymbol("XAUUSD")).toBe("XAUUSD");
+});
+
+test("Perpetual Futures demo charges percentage taker fee and adapts productType", () => {
+  const perpSpec = {
+    symbol: "XAU_USDT",
+    digits: 2,
+    contract: 1,
+    fx: 100000000,
+    currency: "USDT",
+    fee: 750, // 0.075%
+    feePct: true,
+    minimumFee: 0,
+    leverages: [1, 10, 50],
+    leverage: 10,
+    market: "futures",
+  } as Spec;
+  // 1.00 oz at 3580.10 -> notional $3580.10 * 0.075% = $2.69 (269 cents)
+  expect(feeCents(perpSpec, 100, 358010)).toBe(269);
+  const adapted = adaptDemo({
+    market: "futures",
+    now: 1798816200000,
+    live: true,
+    spec: perpSpec,
+    quote: {
+      symbol: "XAU_USDT",
+      bid: 358000,
+      ask: 358010,
+      at: 1798816200000,
+      open: true,
+      mode: "4",
+    },
+    totals: { balance: 1000000, equity: 1000000, used: 0, free: 1000000, realized: 0, floating: 0 },
+    account: {
+      revision: 1,
+      initial: 1000000,
+      leverage: 10,
+      next: 2,
+      positions: [],
+      history: [],
+      pending: [{ id: 1, symbol: "XAU_USDT", side: "buy", size: 100, limit: 357000, sl: null, tp: null, placed: 1798816200000, digits: 2 }],
+    },
+  });
+  expect(adapted.account?.broker).toBe("Gate Futures");
+  expect(adapted.account?.currency).toBe("USDT");
+  expect(adapted.orders[0]?.productType).toBe("PERP");
+  expect(adapted.orders[0]?.base).toBe("unit");
 });

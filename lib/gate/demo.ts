@@ -5,12 +5,86 @@ import type {
   Mt5PendingOrder,
 } from "@/lib/mt5/types";
 import type { ProprOrder } from "@/lib/propr/types";
+export type GateDemoMarket = "cfd" | "futures";
 export const baselineSymbols: readonly string[] = [
   "XAUUSD",
   "EURUSD",
   "GBPUSD",
   "AUDUSD",
 ];
+export const baselineFuturesSymbols: readonly string[] = [
+  "XAU_USDT",
+  "BTC_USDT",
+  "ETH_USDT",
+  "EURUSD_USDT",
+  "NAS100_USDT",
+];
+export const GATE_DEMO_MARKET_STORAGE_KEY = "charterm:gate-demo:market:v1";
+
+export function parseGateDemoMarket(raw?: string | null): GateDemoMarket {
+  return raw === "futures" || raw === "perp" || raw === "perps" ? "futures" : "cfd";
+}
+
+export function gateDemoFeedSource(
+  market: GateDemoMarket,
+): "gate-tradfi" | "gate-futures" {
+  return market === "futures" ? "gate-futures" : "gate-tradfi";
+}
+
+const CFD_TO_FUTURES_MAP: Readonly<Record<string, string>> = {
+  XAUUSD: "XAU_USDT",
+  XAGUSD: "XAG_USDT",
+  XPTUSD: "XPT_USDT",
+  XPDUSD: "XPD_USDT",
+  XCU: "XCU_USDT",
+  XAL: "XAL_USDT",
+  XNI: "XNI_USDT",
+  XPB: "XPB_USDT",
+  EURUSD: "EURUSD_USDT",
+  GBPUSD: "GBPUSD_USDT",
+  NAS100: "NAS100_USDT",
+  US500: "SPX500_USDT",
+  US30: "US30_USDT",
+  GER40: "GER40_USDT",
+  UK100: "UK100_USDT",
+  JPN225: "JPN225_USDT",
+  HK50: "HK50_USDT",
+  AUS200: "AUS200_USDT",
+  US2000: "US2000_USDT",
+  KR200: "KR200_USDT",
+  XTIUSD: "CL_USDT",
+  XBRUSD: "BZ_USDT",
+  NG: "NG_USDT",
+  BTCUSD: "BTC_USDT",
+  ETHUSD: "ETH_USDT",
+  SOLUSD: "SOL_USDT",
+  NVDA: "NVDA_USDT",
+  AAPL: "AAPL_USDT",
+  TSLA: "TSLA_USDT",
+  MSFT: "MSFT_USDT",
+  ORCL: "ORCL_USDT",
+};
+
+const FUTURES_TO_CFD_MAP: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(CFD_TO_FUTURES_MAP).map(([cfd, perp]) => [perp, cfd]),
+);
+
+export function mapDemoSymbolBetweenMarkets(
+  symbol: string,
+  target: GateDemoMarket,
+): string {
+  const upper = symbol.trim().toUpperCase();
+  if (target === "futures") {
+    if (upper.endsWith("_USDT")) return upper;
+    return CFD_TO_FUTURES_MAP[upper] ?? "XAU_USDT";
+  }
+  if (!upper.endsWith("_USDT")) return upper;
+  return FUTURES_TO_CFD_MAP[upper] ?? "XAUUSD";
+}
+
+export function formatDemoSymbol(symbol: string): string {
+  return symbol.replace(/_/g, "");
+}
 export type Instrument = string;
 // Only legacy orders predate the digits field.
 export const digits = (s: Instrument) => (s === "XAUUSD" ? 2 : 5);
@@ -60,11 +134,15 @@ export type Quote = {
   bid: number;
   ask: number;
   at: number;
+  serverAt?: number;
   change?: number | null;
   changeAmount?: number | null;
   openPrice?: number | null;
   prevClose?: number | null;
   last?: number | null;
+  mark?: number | null;
+  index?: number | null;
+  fundingRate?: number | null;
   category?: string | null;
   high?: number | null;
   low?: number | null;
@@ -94,8 +172,14 @@ export type Spec = {
   leverages: number[];
   hedge: number;
   fetched: number;
+  feePct?: boolean;
+  fundingRate?: number | null;
+  fundingIntervalSec?: number | null;
+  market?: GateDemoMarket;
+  quantoMultiplier?: string | null;
 };
 export type Snapshot = {
+  market?: GateDemoMarket;
   marks?: Record<number, { exit: number; gross: number; live: boolean }>;
   account: Account;
   spec: Spec;
@@ -262,7 +346,11 @@ export function demoLotPresets(
   ).filter((n) => n >= spec.min && n <= maximum);
 }
 
-export function feeCents(s: Spec, size: number) {
+export function feeCents(s: Spec, size: number, entry?: number) {
+  if (s.feePct && entry && entry > 0) {
+    const notional = contractCents(s, entry, size);
+    return Math.max(s.minimumFee ?? 0, Math.round((notional * s.fee) / 1e6));
+  }
   return Math.max(s.minimumFee ?? 0, Math.round((s.fee * size) / 1e6));
 }
 
@@ -289,7 +377,7 @@ export function lotSizeFromUsd(
     // Ensure margin + commission never exceeds the targeted margin budget.
     let candidate = stepped;
     while (candidate >= s.min) {
-      if (contractCents(s, entry, candidate, lev) + feeCents(s, candidate) <= targetCents) {
+      if (contractCents(s, entry, candidate, lev) + feeCents(s, candidate, entry) <= targetCents) {
         return candidate;
       }
       candidate -= s.step;
@@ -337,8 +425,8 @@ export function lotSizeFromRisk(
   const capped = Math.min(maximum, rawLots);
   let candidate = s.min + Math.floor((capped - s.min) / s.step) * s.step;
   while (candidate >= s.min) {
-    const slLoss = contractCents(s, distTicks, candidate) + feeCents(s, candidate);
-    const marginNeeded = contractCents(s, entry, candidate, lev) + feeCents(s, candidate);
+    const slLoss = contractCents(s, distTicks, candidate) + feeCents(s, candidate, entry);
+    const marginNeeded = contractCents(s, entry, candidate, lev) + feeCents(s, candidate, entry);
     if (slLoss <= riskBudgetCents && (freeMarginCents <= 0 || marginNeeded <= freeMarginCents)) {
       return candidate;
     }
@@ -423,14 +511,15 @@ export function adaptDemo(data?: Snapshot) {
   const t = data?.totals,
     a = data?.account,
     q = data?.quote;
+  const isFutures = data?.market === "futures" || data?.spec?.market === "futures";
   const account: Mt5AccountSummary | null =
     data && t && a
       ? {
           login: 0,
-          broker: "Gate TradFi",
+          broker: isFutures ? "Gate Futures" : "Gate TradFi",
           server: "gate-demo",
-          currency: "USD",
-          name: "Demo Trading",
+          currency: isFutures ? "USDT" : "USD",
+          name: isFutures ? "Demo Futures" : "Demo Trading",
           balance: t.balance / 100,
           equity: t.equity / 100,
           margin: t.used / 100,
@@ -492,10 +581,10 @@ export function adaptDemo(data?: Snapshot) {
       intentId: String(o.id),
       accountId: "demo",
       exchange: "Gate",
-      productType: "CFD",
+      productType: isFutures ? "PERP" : "CFD",
       asset: o.symbol,
-      base: "lot",
-      quote: "USD",
+      base: isFutures ? "unit" : "lot",
+      quote: isFutures ? "USDT" : "USD",
       type: o.stop ? "stop_market" : "limit",
       side: o.side,
       positionSide: o.side === "buy" ? "long" : "short",

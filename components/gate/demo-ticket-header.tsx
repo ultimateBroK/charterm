@@ -15,16 +15,17 @@ import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Menu } from "@/components/panelui/menu";
 import { Select } from "@/components/panelui/select";
+import { Tabs } from "@/components/panelui/tabs";
 import { Tooltip } from "@/components/panelui/tooltip";
 import { DemoStatsDialog } from "@/components/gate/demo-stats-dialog";
-import { leverage, type OrderSizeUnit } from "@/lib/gate/demo";
+import { formatDemoSymbol, leverage, type GateDemoMarket, type OrderSizeUnit } from "@/lib/gate/demo";
 import { BalanceDialog, ResetAccountDialog, ClearHistoryDialog } from "./demo-account-dialogs";
 import { ContractDetailsBody } from "./demo-contract-details";
 import type { DemoTicketModel } from "./demo-desk";
 
 export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
   const {
-    symbol, demo, isMarketOpen, vi, statusText, leverageItems, lev, locked, spec,
+    symbol, demo, isFutures, isMarketOpen, vi, statusText, leverageItems, lev, locked, spec,
     setDetailsDialogOpen, sizeUnit, switchSizeUnit, unitLabel, setStatsDialogOpen,
     setBalanceDialogOpen, account, setClearHistoryDialogOpen, setResetDialogOpen, statsDialogOpen,
     data, balanceDialogOpen, clearHistoryDialogOpen, resetDialogOpen, detailsDialogOpen, quote,
@@ -37,7 +38,7 @@ export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <strong className="shrink-0 font-mono text-heading font-bold tracking-tight text-foreground">
-            {symbol}
+            {formatDemoSymbol(symbol)}
           </strong>
           <span
             title={isMarketOpen ? (vi ? "Mở" : "Open") : statusText}
@@ -128,7 +129,7 @@ export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
               <InfoIcon className="size-3.5" />
             </Tooltip.Trigger>
             <Tooltip.Content variant="outline">
-              {vi ? `Thông số ${symbol}` : `${symbol} specs`}
+              {vi ? `Thông số ${formatDemoSymbol(symbol)}` : `${formatDemoSymbol(symbol)} specs`}
             </Tooltip.Content>
           </Tooltip>
 
@@ -214,6 +215,36 @@ export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
         </div>
       </div>
 
+      {/* Gate Demo Market Switcher: CFD vs Perpetual Futures */}
+      <Tabs
+        variant="segmented"
+        value={demo.market}
+        onValueChange={(next) => {
+          if (next === "cfd" || next === "futures") {
+            demo.setMarket(next as GateDemoMarket);
+          }
+        }}
+        className="gap-0"
+      >
+        <Tabs.List
+          aria-label={vi ? "Loại thị trường Gate Demo" : "Gate Demo market type"}
+          className="grid w-full grid-cols-2 rounded-xl"
+        >
+          <Tabs.Trigger
+            value="cfd"
+            className="h-7 rounded-lg px-2 font-sans text-caption font-medium"
+          >
+            CFD (TradFi)
+          </Tabs.Trigger>
+          <Tabs.Trigger
+            value="futures"
+            className="h-7 rounded-lg px-2 font-sans text-caption font-medium"
+          >
+            Perps (24/7)
+          </Tabs.Trigger>
+        </Tabs.List>
+      </Tabs>
+
       {/* Dialogs */}
       <DemoStatsDialog
         open={statsDialogOpen}
@@ -247,11 +278,13 @@ export function DemoTicketHeader({ model }: { model: DemoTicketModel }) {
           className="sm:max-w-[500px]"
         >
           <Dialog.Header
-            title={`${vi ? "Thông số hợp đồng" : "Contract details"}: ${symbol}`}
+            title={`${vi ? "Thông số hợp đồng" : "Contract details"}: ${formatDemoSymbol(symbol)}`}
             description={
-              quote?.category
-                ? `CFD (${quote.category})`
-                : "TradFi CFD"
+              isFutures
+                ? "Gate USDT Perpetual"
+                : quote?.category
+                  ? `CFD (${quote.category})`
+                  : "TradFi CFD"
             }
           />
           <Dialog.Body>

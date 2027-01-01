@@ -1,7 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { unlockTradingAudio } from "@/lib/audio/trading-sound";
-import { adaptDemo, type Snapshot, type Command } from "./demo";
+import {
+  adaptDemo,
+  GATE_DEMO_MARKET_STORAGE_KEY,
+  gateDemoFeedSource,
+  parseGateDemoMarket,
+  type Command,
+  type GateDemoMarket,
+  type Snapshot,
+} from "./demo";
 import { detectDemoSnapshotTradeEvents, emitDemoTradeEvents } from "./trade-sound-events";
 
 const idKey = "charterm:gate-demo:id:v2";
@@ -15,33 +23,65 @@ function clientId() {
   }
   return id;
 }
-export function useDemoSession(chart: string, enabled = true) {
+
+export function readStoredGateDemoMarket(): GateDemoMarket {
+  if (typeof window === "undefined") return "cfd";
+  try {
+    return parseGateDemoMarket(window.localStorage.getItem(GATE_DEMO_MARKET_STORAGE_KEY));
+  } catch {
+    return "cfd";
+  }
+}
+
+export function saveStoredGateDemoMarket(market: GateDemoMarket) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(GATE_DEMO_MARKET_STORAGE_KEY, market);
+  } catch {}
+}
+
+export function useDemoSession(
+  chart: string,
+  enabled = true,
+  market: GateDemoMarket = "cfd",
+  onMarketChange?: (next: GateDemoMarket) => void,
+) {
   const symbol = chart;
-  const queryKey = ["gate-demo", symbol];
+  const feed = gateDemoFeedSource(market);
+  const queryKey = ["gate-demo", market, symbol];
   const client = useQueryClient();
   const busy = useRef(false);
   const pollEpoch = useRef(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [adminError, setAdminError] = useState("");
+  const setMarket = useCallback(
+    (next: GateDemoMarket) => {
+      if (next === market) return;
+      saveStoredGateDemoMarket(next);
+      onMarketChange?.(next);
+    },
+    [market, onMarketChange],
+  );
   async function request(
     signal: AbortSignal,
     body?: string,
   ): Promise<{ value: Snapshot; rttMs: number }> {
     const started = performance.now();
-    const response = await fetch(
-      "/api/gate/demo?symbol=" + encodeURIComponent(symbol),
-      {
-        method: body ? "POST" : "GET",
-        headers: {
-          "x-demo-id": clientId(),
-          "Content-Type": "application/json",
-        },
-        body,
-        cache: "no-store",
-        signal,
+    const qs =
+      "symbol=" +
+      encodeURIComponent(symbol) +
+      (market === "futures" ? "&market=futures" : "");
+    const response = await fetch("/api/gate/demo?" + qs, {
+      method: body ? "POST" : "GET",
+      headers: {
+        "x-demo-id": clientId(),
+        "Content-Type": "application/json",
       },
-    );
+      body,
+      cache: "no-store",
+      signal,
+    });
     const value = await response.json();
     if (!response.ok || !value.account) throw Error(value.error ?? "offline");
     return { value, rttMs: Math.max(1, Math.round(performance.now() - started)) };
@@ -62,7 +102,10 @@ export function useDemoSession(chart: string, enabled = true) {
       }
       return value;
     },
-    refetchInterval: enabled ? 1000 : false,
+    refetchInterval: (q) => {
+      if (!enabled) return false;
+      return q.state.error?.message === "loading" ? 350 : 1000;
+    },
     retry: false,
     staleTime: 0,
     gcTime: 0,
@@ -70,6 +113,11 @@ export function useDemoSession(chart: string, enabled = true) {
   const snapshot = query.data;
   const prevSnapshotRef = useRef<Snapshot | null>(null);
   const view = useMemo(() => adaptDemo(snapshot), [snapshot]);
+
+  useEffect(() => {
+    prevSnapshotRef.current = null;
+    setError("");
+  }, [market, symbol]);
 
   useEffect(() => {
     if (!enabled) {
@@ -151,6 +199,9 @@ export function useDemoSession(chart: string, enabled = true) {
     offline: query.isError || query.isPaused,
     latencyMs,
     chart,
+    market,
+    feed,
+    setMarket,
   };
 }
 export const DemoContext = createContext<ReturnType<

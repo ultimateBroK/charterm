@@ -39,6 +39,7 @@ import {
   demoSpecFor,
   digits,
   estimateDemoLiqPrice,
+  formatDemoSymbol,
   leverage as resolveDemoLeverage,
   scaled,
   type Order,
@@ -503,7 +504,7 @@ export function EditDemoOrder({
             description={
               <span className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-caption">
                 <span className="font-mono font-semibold text-foreground">
-                  {order.symbol}
+                  {formatDemoSymbol(order.symbol)}
                 </span>
                 <DirectionBadge
                   type={isBuy ? "LONG" : "SHORT"}
@@ -1209,7 +1210,7 @@ export function DemoOrders({
             }}
             className="font-mono font-semibold hover:text-primary transition-colors cursor-pointer whitespace-nowrap"
           >
-            {o.symbol}
+            {formatDemoSymbol(o.symbol)}
           </button>
         ),
       },
@@ -1430,7 +1431,7 @@ export function DemoOrders({
               }}
               className="min-h-6 sm:min-h-0 h-auto p-0 font-mono text-sm font-bold tracking-tight text-foreground hover:text-primary transition-colors cursor-pointer touch-manipulation"
             >
-              {o.symbol}
+              {formatDemoSymbol(o.symbol)}
             </button>
             <DirectionBadge
               type={isBuy ? (vi ? "MUA" : "BUY") : vi ? "BÁN" : "SELL"}

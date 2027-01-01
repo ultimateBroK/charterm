@@ -144,7 +144,17 @@ export function DemoQuoteSelector({ model }: { model: DemoTicketModel }) {
               </span>
             )}
           </span>
-          <span>{quote ? time(quote.at) : statusText}</span>
+          <span
+            title={
+              quote?.serverAt
+                ? vi
+                  ? `Cập nhật giá khớp cuối: ${time(quote.at)}`
+                  : `Last trade update: ${time(quote.at)}`
+                : undefined
+            }
+          >
+            {quote ? time(quote.serverAt ?? quote.at) : "—"}
+          </span>
         </div>
       </div>
 

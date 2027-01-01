@@ -10,6 +10,7 @@ import { useEffect, useId, useState } from "react";
 import { Gauge, GaugeTrack, GaugeArc, GaugeTicks } from "@/components/gauge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
+import { Button } from "@/components/panelui/button";
 import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { Tooltip } from "@/components/panelui/tooltip";
 import { useI18n } from "@/lib/i18n";
@@ -21,6 +22,7 @@ import {
   digits,
   feeCents,
   formatCountdown,
+  formatDemoSymbol,
   leverage,
   lotSizeFromUsd,
   scaled,
@@ -34,37 +36,87 @@ import { money, color } from "./demo-format";
 import { ClearHistoryDialog } from "./demo-account-dialogs";
 export { ClearHistoryDialog } from "./demo-account-dialogs";
 
+function DemoTicketSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading order ticket"
+      className="flex flex-col gap-3 px-3 py-2.5 motion-reduce:animate-none"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="h-5 w-20 rounded-md bg-muted/55 animate-pulse" />
+          <div className="h-4 w-14 rounded-full bg-muted/40 animate-pulse" />
+        </div>
+        <div className="h-7 w-16 rounded-full bg-muted/45 animate-pulse" />
+      </div>
+      <div className="h-8 w-full rounded-xl bg-muted/35 animate-pulse" />
+      <div className="h-9 w-full rounded-xl bg-muted/30 animate-pulse" />
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+        <div className="h-[3.375rem] rounded-xl bg-muted/40 animate-pulse" />
+        <div className="h-6 w-8 rounded-md bg-muted/25 animate-pulse" />
+        <div className="h-[3.375rem] rounded-xl bg-muted/40 animate-pulse" />
+      </div>
+      <div className="h-10 w-full rounded-xl bg-muted/35 animate-pulse" />
+      <div className="grid grid-cols-2 gap-2">
+        <div className="h-9 rounded-xl bg-muted/30 animate-pulse" />
+        <div className="h-9 rounded-xl bg-muted/30 animate-pulse" />
+      </div>
+      <div className="space-y-2 border-t border-border/40 pt-2.5">
+        <div className="h-3 w-full rounded bg-muted/30 animate-pulse" />
+        <div className="h-3 w-4/5 rounded bg-muted/25 animate-pulse" />
+        <div className="h-3 w-3/4 rounded bg-muted/25 animate-pulse" />
+      </div>
+      <div className="h-10 w-full rounded-xl bg-muted/45 animate-pulse" />
+    </div>
+  );
+}
+
 export function DemoOrderSpace() {
   const demo = useDemo();
   const vi = useI18n().locale === "vi";
+  const isFutures = demo?.market === "futures";
   if (!demo?.snapshot) {
+    const reason = demo?.reason;
+    const isHardError =
+      Boolean(demo?.offline) && reason !== "loading";
+    if (!isHardError) {
+      return <DemoTicketSkeleton />;
+    }
     const message =
-      demo?.reason === "loading"
+      reason === "contract"
         ? vi
-          ? "Đang tải thông số hợp đồng…"
-          : "Loading contract…"
-        : demo?.reason === "contract"
+          ? isFutures
+            ? "Thiếu thông số hợp đồng Futures."
+            : "Thiếu thông số hợp đồng CFD."
+          : isFutures
+            ? "Missing Futures contract specs."
+            : "Missing CFD contract specs."
+        : reason === "symbol"
           ? vi
-            ? "Thiếu thông số hợp đồng. Kiểm tra kết nối API Gate chỉ đọc."
-            : "No contract details. Check the Gate read-only connection."
-          : demo?.reason === "symbol"
-            ? vi
-              ? "Mã này chưa có trên Gate CFD. Chọn mã khác trên biểu đồ."
-              : "Not listed on Gate CFD. Select another chart symbol."
-            : demo?.offline
-              ? vi
-                ? "Không kết nối được máy chủ demo"
-                : "Demo server offline"
-              : "Gate TradFi…";
+            ? isFutures
+              ? "Mã chưa hỗ trợ trên Gate Futures."
+              : "Mã chưa hỗ trợ trên Gate CFD."
+            : isFutures
+              ? "Not listed on Gate Futures."
+              : "Not listed on Gate CFD."
+          : vi
+            ? "Không kết nối được máy chủ demo."
+            : "Demo server unreachable.";
     return (
       <div className="p-3">
-        <Alert
-          tone={demo?.offline || demo?.reason === "contract" ? "warning" : "info"}
-          variant="plain"
-        >
-          <Alert.Icon />
-          <Alert.Description className="text-caption">{message}</Alert.Description>
-        </Alert>
+        <div className="flex flex-col gap-2.5 rounded-xl border border-border/60 bg-muted/25 p-3">
+          <p className="text-caption text-muted-foreground">{message}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void demo?.refresh()}
+            className="w-fit"
+          >
+            {vi ? "Thử lại" : "Retry"}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -78,6 +130,7 @@ export function DemoOrderSpace() {
 function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
   const demo = useDemo()!;
   const { spec, quote, account } = data;
+  const isFutures = demo.market === "futures" || data.market === "futures" || spec.market === "futures";
   const symbol = spec.symbol;
   const lev = leverage(account, spec);
   const precision = spec.digits ?? digits(symbol);
@@ -92,29 +145,34 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
   const slInputId = useId();
   const tpInputId = useId();
 
+  const isSessionEnded = Boolean(quote?.until && quote.until <= data.now);
   const statusText = demo.offline
     ? vi
       ? "Mất kết nối"
       : "Offline"
     : !quote
       ? vi
-        ? "Đợi giá Gate"
-        : "Waiting for Gate"
-      : !quote.open
+        ? "Đang đồng bộ"
+        : "Syncing"
+      : !quote.open || isSessionEnded
         ? vi
           ? "Đóng cửa"
           : "Closed"
-        : !data.live
+        : quote.mode === "0"
           ? vi
-            ? "Giá cũ hoặc tạm ngưng"
-            : "Stale or suspended"
-          : quote.mode === "3"
+            ? "Tạm ngưng"
+            : "Suspended"
+          : !data.live
             ? vi
-              ? "Chỉ đóng"
-              : "Close only"
-            : vi
-              ? "Hạn chế chiều lệnh"
-              : "Restricted side";
+              ? "Giá trễ"
+              : "Quote stale"
+            : quote.mode === "3"
+              ? vi
+                ? "Chỉ đóng"
+                : "Close only"
+              : vi
+                ? "Hạn chế chiều lệnh"
+                : "Restricted side";
 
   const [side, setSide] = useState<Ticket["side"]>("buy");
   const [kind, setKind] = useState<"market" | "limit" | "stop">("market");
@@ -203,7 +261,7 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
   };
   const validSize =
     size >= spec.min && size <= maximum && (size - spec.min) % spec.step === 0;
-  const fee = feeCents(spec, size);
+  const fee = feeCents(spec, size, entry);
   const margin =
     entry && validSize ? contractCents(spec, entry, size, lev) : null;
   const spread =
@@ -250,7 +308,7 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
       while (nextLots >= spec.min) {
         const required =
           contractCents(spec, entry, nextLots, lev) +
-          feeCents(spec, nextLots) +
+          feeCents(spec, nextLots, entry) +
           contractCents(spec, quote.ask - quote.bid, nextLots);
         if (required <= budgetCents) break;
         nextLots -= spec.step;
@@ -259,7 +317,7 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
     }
     const effectiveBudget =
       !limit && nextLots >= spec.min
-        ? contractCents(spec, entry, nextLots, lev) + feeCents(spec, nextLots)
+        ? contractCents(spec, entry, nextLots, lev) + feeCents(spec, nextLots, entry)
         : budgetCents;
     setSizeUnit("cost");
     setUsdInput((effectiveBudget / 100).toFixed(2));
@@ -310,8 +368,8 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
       : !validSize
         ? size > maximum
           ? vi
-            ? `Khối lượng tối đa ${maximum / 100} lot cho ${symbol}`
-            : `Maximum volume is ${maximum / 100} lot for ${symbol}`
+            ? `Khối lượng tối đa ${maximum / 100} lot cho ${formatDemoSymbol(symbol)}`
+            : `Maximum volume is ${maximum / 100} lot for ${formatDemoSymbol(symbol)}`
           : size > 0 && size < spec.min
             ? vi
               ? `Khối lượng tối thiểu ${spec.min / 100} lot`
@@ -414,7 +472,11 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
   }));
   const unitLabel = (u: OrderSizeUnit) =>
     u === "lots"
-      ? "Lot"
+      ? isFutures
+        ? vi
+          ? "Đơn vị"
+          : "Unit"
+        : "Lot"
       : u === "value"
         ? vi
           ? "Giá trị (USD)"
@@ -437,7 +499,7 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
   const feedbackTone = "warning";
 
   return {
-    symbol, demo, isMarketOpen, vi, statusText, leverageItems, lev, locked, spec,
+    symbol, demo, isFutures, isMarketOpen, vi, statusText, leverageItems, lev, locked, spec,
     setDetailsDialogOpen, sizeUnit, switchSizeUnit, unitLabel, setStatsDialogOpen,
     setBalanceDialogOpen, account, setClearHistoryDialogOpen, setResetDialogOpen, statsDialogOpen,
     data, balanceDialogOpen, clearHistoryDialogOpen, resetDialogOpen, detailsDialogOpen, quote,
@@ -455,8 +517,12 @@ export type DemoTicketModel = ReturnType<typeof useDemoTicketModel>;
 function OrderTicket(props: Parameters<typeof useDemoTicketModel>[0]) {
   const model = useDemoTicketModel(props);
   const {
-    setNotice, quote, vi, price,
+    setNotice, quote, vi, price, isFutures,
   } = model;
+  const fundingPct =
+    quote?.fundingRate != null
+      ? `${(quote.fundingRate * 100).toFixed(4)}%`
+      : "—";
 
   return (
     <div
@@ -465,8 +531,29 @@ function OrderTicket(props: Parameters<typeof useDemoTicketModel>[0]) {
     >
       <DemoTicketHeader model={model} />
       {/* Quiet Hairline Day Stats Strip */}
-      {quote &&
-        (quote.change != null || quote.high != null || quote.openPrice != null) && (
+      {isFutures && quote ? (
+        <div className="grid grid-cols-4 divide-x divide-border/45 border-y border-border/50 py-1.5 font-mono text-micro tabular-nums">
+          <div className="flex flex-col gap-0.5 pr-2 min-w-0">
+            <span className="font-sans text-muted-foreground truncate">Mark</span>
+            <span className="text-foreground font-medium truncate">{price(quote.mark)}</span>
+          </div>
+          <div className="flex flex-col gap-0.5 px-2 min-w-0">
+            <span className="font-sans text-muted-foreground truncate">Index</span>
+            <span className="text-foreground font-medium truncate">{price(quote.index)}</span>
+          </div>
+          <div className="flex flex-col gap-0.5 px-2 min-w-0">
+            <span className="font-sans text-muted-foreground truncate">{vi ? "24h" : "Chg"}</span>
+            <strong className={"font-semibold truncate " + color(quote.change ?? null)}>
+              {quote.change != null ? `${quote.change > 0 ? "+" : ""}${quote.change.toFixed(2)}%` : "—"}
+            </strong>
+          </div>
+          <div className="flex flex-col gap-0.5 pl-2 min-w-0 text-right">
+            <span className="font-sans text-muted-foreground truncate">Funding</span>
+            <span className="text-foreground font-medium truncate">{fundingPct}</span>
+          </div>
+        </div>
+      ) : quote &&
+        (quote.change != null || quote.high != null || quote.openPrice != null) ? (
           <div className="grid grid-cols-4 divide-x divide-border/45 border-y border-border/50 py-1.5 font-mono text-micro tabular-nums">
             <div className="flex flex-col gap-0.5 pr-2 min-w-0">
               <span className="font-sans text-muted-foreground truncate">{vi ? "Mở" : "Open"}</span>
@@ -487,7 +574,7 @@ function OrderTicket(props: Parameters<typeof useDemoTicketModel>[0]) {
               </strong>
             </div>
           </div>
-        )}
+        ) : null}
 
       <DemoQuoteSelector model={model} />
       <DemoOrderSize model={model} />
@@ -508,10 +595,11 @@ export function DemoMeters() {
   const swap = rows.reduce((sum, p) => sum + p.swap, 0);
   const ratio = t.equity > 0 ? (100 * t.used) / t.equity : t.used ? 200 : 0;
   const buffer = t.equity - Math.floor(t.used / 2);
+  const isFutures = demo?.market === "futures" || data.market === "futures";
   const numbers = [
     [vi ? "Lãi/lỗ đã chốt" : "Realized P&L", t.realized],
-    ["Commission", -commission],
-    ["Swap", swap],
+    [isFutures ? "Taker fee" : "Commission", -commission],
+    [isFutures ? "Funding" : "Swap", swap],
     [vi ? "Còn tới thanh lý" : "Stop-out buffer", t.used ? buffer : null],
   ] as const;
   return (

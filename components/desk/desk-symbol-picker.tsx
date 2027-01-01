@@ -248,6 +248,19 @@ export function DeskSymbolPickerPanel({
     return ASSET_ORDER.filter((cat) => present.has(cat));
   }, [allSymbols]);
 
+  const demoMarket = demo?.market;
+  useEffect(() => {
+    if (assetFilter !== "all" && !availableCategories.includes(assetFilter)) {
+      setAssetFilter("all");
+    }
+  }, [assetFilter, availableCategories]);
+
+  useEffect(() => {
+    if (!demoMarket) return;
+    setHighlightedIndex(0);
+    lastPointerPosRef.current = null;
+  }, [demoMarket]);
+
   useEffect(() => {
     if (assetFilter !== "all" && !availableCategories.includes(assetFilter)) {
       setAssetFilter("all");
@@ -414,7 +427,13 @@ export function DeskSymbolPickerPanel({
           />
           <span className="text-micro font-semibold text-muted-foreground truncate">
             {isVi ? "Nguồn:" : "Feed:"}{" "}
-            <span className="text-foreground">{demo?"Gate CFD":dataSourceLabel(effectiveSource)}</span>
+            <span className="text-foreground">
+              {demo
+                ? demo.market === "futures"
+                  ? "Gate Perps"
+                  : "Gate CFD"
+                : dataSourceLabel(effectiveSource)}
+            </span>
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -460,9 +479,13 @@ export function DeskSymbolPickerPanel({
               ? isVi
                 ? "Tìm mã (GOLD, EUR, BTC...)"
                 : "Search symbol (GOLD, EUR, BTC...)"
-              : isVi
-                ? "Tìm mã (XAUUSD, EURUSD, BTC...)"
-                : "Search symbol (XAUUSD, EURUSD, BTC...)"
+              : demo?.market === "futures"
+                ? isVi
+                  ? "Tìm perp (XAUUSDT, BTCUSDT, NVDA...)"
+                  : "Search perp (XAUUSDT, BTCUSDT, NVDA...)"
+                : isVi
+                  ? "Tìm mã (XAUUSD, EURUSD, BTC...)"
+                  : "Search symbol (XAUUSD, EURUSD, BTC...)"
           }
           className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none focus-visible:outline-none placeholder:font-sans placeholder:text-muted-foreground/75"
           autoFocus
@@ -486,6 +509,17 @@ export function DeskSymbolPickerPanel({
         )}
       </div>
 
+      {demo && catalog.error && !symbolsOverride ? (
+        <div
+          role="alert"
+          className="border-b border-warn/30 bg-warn/10 px-3 py-1.5 text-micro text-warn"
+        >
+          {isVi
+            ? "Không tải được danh sách Perps/CFD từ backend. Hãy rebuild & restart server."
+            : catalog.error}
+        </div>
+      ) : null}
+
       {/* Sleek PanelUI Pills Category Filter Bar */}
       <Tabs
         variant="pills"
@@ -495,7 +529,7 @@ export function DeskSymbolPickerPanel({
       >
         <Tabs.List
           aria-label={isVi ? "Lọc theo loại tài sản" : "Filter by asset class"}
-          className="w-full justify-between"
+          className="w-full justify-start overflow-x-auto scrollbar-none"
         >
           <Tabs.Trigger value="all" className="h-6 px-2 text-micro">
             {isVi ? "Tất cả" : "All"}
