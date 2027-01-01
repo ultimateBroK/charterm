@@ -176,19 +176,10 @@ pub fn upsert_saved_account(config_path: &Path, entry: ExnessSavedAccount) -> Re
     } else {
         stored.saved_accounts.push(entry);
     }
-    if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("create exness dir: {e}"))?;
-    }
     let payload = serde_json::to_string_pretty(&stored)
         .map_err(|e| format!("serialize exness config: {e}"))?;
-    let tmp_path = config_path.with_extension("json.tmp");
-    fs::write(&tmp_path, payload).map_err(|e| format!("write exness config: {e}"))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600));
-    }
-    fs::rename(&tmp_path, config_path).map_err(|e| format!("rename exness config: {e}"))?;
+    crate::http::guard::write_secret_file_0600(config_path, &payload)
+        .map_err(|e| format!("write exness config: {e}"))?;
     Ok(())
 }
 
@@ -245,9 +236,6 @@ pub fn save_exness_credentials(
         discovery_base_url: discovery_base_url.clone(),
     };
 
-    if let Some(parent) = config_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("create exness dir: {e}"))?;
-    }
     let payload = serde_json::to_string_pretty(&StoredExnessConfig {
         api_key: Some(api_key),
         private_key: Some(private_key),
@@ -256,15 +244,8 @@ pub fn save_exness_credentials(
         saved_accounts: existing.saved_accounts,
     })
     .map_err(|e| format!("serialize exness config: {e}"))?;
-
-    let tmp_path = config_path.with_extension("json.tmp");
-    fs::write(&tmp_path, payload).map_err(|e| format!("write exness config: {e}"))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600));
-    }
-    fs::rename(&tmp_path, config_path).map_err(|e| format!("rename exness config: {e}"))?;
+    crate::http::guard::write_secret_file_0600(config_path, &payload)
+        .map_err(|e| format!("write exness config: {e}"))?;
 
     Ok(creds)
 }

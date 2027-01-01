@@ -613,7 +613,7 @@ const NON_CRYPTO_USD_BASES = new Set([
   "CNH", "CNY", "MXN", "ZAR", "TRY", "SEK", "NOK", "DKK", "PLN",
   "CZK", "HUF", "INR", "KRW", "TWD", "THB", "BRL", "ILS",
   "COP", "CLP", "RON", "PHP", "IDR", "MYR", "RUB", "AED", "SAR", "BGN", "ISK",
-  "XAU", "XAG", "XPT", "XPD", "XTI", "XBR", "XCU", "XAL", "XNI", "XPB",
+  "XAU", "XAG", "XPT", "XPD", "XTI", "XBR", "XCU", "XAL", "XNI", "XPB", "XZN", "XNG",
 ]);
 
 const KNOWN_CRYPTO_TICKER_RE =
@@ -633,12 +633,14 @@ const KNOWN_NON_CRYPTO_INDEX_CODES = new Set([
   "VOLX",
   "AUS200",
   "EUSTX50",
+  "FR40",
   "FRA40",
   "GER40",
   "HK50",
   "JPN225",
   "KR200",
   "NAS100",
+  "STOXX50",
   "UK100",
   "US2000",
   "US30",
@@ -721,10 +723,16 @@ export function classifySymbol(symbol: string): {
     upper.startsWith("XAG") ||
     upper.startsWith("XPT") ||
     upper.startsWith("XPD") ||
+    upper.startsWith("XNI") ||
+    upper.startsWith("XPB") ||
+    upper.startsWith("XAL") ||
+    upper.startsWith("XCU") ||
+    upper.startsWith("XZN") ||
     upper === "XNI" ||
     upper === "XPB" ||
     upper === "XAL" ||
     upper === "XCU" ||
+    upper === "XZN" ||
     upper.includes("GOLD") ||
     upper.includes("SILVER")
   ) {
@@ -732,6 +740,7 @@ export function classifySymbol(symbol: string): {
   } else if (
     upper.startsWith("XTI") ||
     upper.startsWith("XBR") ||
+    upper.startsWith("XNG") ||
     upper === "NG" ||
     upper === "SOYBEAN" ||
     upper === "WHEAT" ||
@@ -742,6 +751,7 @@ export function classifySymbol(symbol: string): {
   } else if (
     KNOWN_NON_CRYPTO_INDEX_CODES.has(upper) ||
     upper.includes("NAS") ||
+    upper.includes("USTEC") ||
     upper.includes("US30") ||
     upper.includes("US500") ||
     upper.includes("US2000") ||
@@ -753,6 +763,8 @@ export function classifySymbol(symbol: string): {
     upper.includes("HK50") ||
     upper.includes("AUS200") ||
     upper.includes("FRA40") ||
+    upper.includes("FR40") ||
+    upper.includes("STOXX") ||
     upper.includes("EUSTX") ||
     upper.includes("KR200") ||
     upper.includes("TW88") ||

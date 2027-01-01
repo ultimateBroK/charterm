@@ -6,12 +6,15 @@ const ALIASES: &[(&str, &str)] = &[
     ("NDX", "USTEC"),
     ("US100", "USTEC"),
     ("USTEC", "USTEC"),
+    ("USTECX100", "USTEC_x100"),
     ("SPX500", "US500"),
     ("SP500", "US500"),
     ("US500", "US500"),
+    ("US500X100", "US500_x100"),
     ("DJI", "US30"),
     ("WS30", "US30"),
     ("US30", "US30"),
+    ("US30X10", "US30_x10"),
     ("WTI", "USOIL"),
     ("XTIUSD", "USOIL"),
     ("USOIL", "USOIL"),
@@ -46,6 +49,9 @@ pub fn canonical_from_exness(exness_symbol: &str) -> String {
         "USOIL" => "WTI".to_string(),
         "UKOIL" => "BRENT".to_string(),
         "DE30" => "GER40".to_string(),
+        "US30_X10" => "US30_x10".to_string(),
+        "US500_X100" => "US500_x100".to_string(),
+        "USTEC_X100" => "USTEC_x100".to_string(),
         _ => clean,
     }
 }
@@ -68,8 +74,14 @@ mod tests {
         assert_eq!(exness_symbol_for("SPX500"), "US500");
         assert_eq!(exness_symbol_for("WTI"), "USOIL");
         assert_eq!(exness_symbol_for("XAU/USD"), "XAUUSD");
+        assert_eq!(exness_symbol_for("US30_x10"), "US30_x10");
+        assert_eq!(exness_symbol_for("US500_x100"), "US500_x100");
+        assert_eq!(exness_symbol_for("USTEC_x100"), "USTEC_x100");
         assert_eq!(canonical_from_exness("USTEC"), "NAS100");
         assert_eq!(canonical_from_exness("US500"), "SPX500");
+        assert_eq!(canonical_from_exness("US30_x10"), "US30_x10");
+        assert_eq!(canonical_from_exness("US500_x100"), "US500_x100");
+        assert_eq!(canonical_from_exness("USTEC_x100"), "USTEC_x100");
         assert_eq!(canonical_from_exness("XAUUSD"), "XAUUSD");
     }
 }

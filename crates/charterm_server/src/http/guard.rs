@@ -214,7 +214,7 @@ pub fn encode_uri_component(raw: &str) -> String {
     out
 }
 
-/// Atomically opens or replaces a credential file with `0o600` permissions on creation.
+/// Atomically writes or replaces a credential file with `0o600` permissions on creation.
 pub fn write_secret_file_0600(path: &std::path::Path, contents: &str) -> Result<(), String> {
     use std::io::Write;
     if let Some(parent) = path.parent() {
@@ -225,6 +225,12 @@ pub fn write_secret_file_0600(path: &std::path::Path, contents: &str) -> Result<
             let _ = std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700));
         }
     }
+    let tmp_path = path.with_extension(format!(
+        "{}.tmp",
+        path.extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("secret")
+    ));
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -232,14 +238,16 @@ pub fn write_secret_file_0600(path: &std::path::Path, contents: &str) -> Result<
         use std::os::unix::fs::OpenOptionsExt;
         opts.mode(0o600);
     }
-    let mut file = opts.open(path).map_err(|e| e.to_string())?;
+    let mut file = opts.open(&tmp_path).map_err(|e| e.to_string())?;
     file.write_all(contents.as_bytes()).map_err(|e| e.to_string())?;
     file.flush().map_err(|e| e.to_string())?;
+    drop(file);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+        let _ = std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(0o600));
     }
+    std::fs::rename(&tmp_path, path).map_err(|e| e.to_string())?;
     Ok(())
 }
 
