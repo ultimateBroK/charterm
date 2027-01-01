@@ -563,6 +563,29 @@ describe("Prop-firm blog editorial quality gate", () => {
       expect(filePath).toBeDefined();
 
       const rawSrc = readFileSync(filePath!, "utf8");
+      const mdImportMatch = rawSrc.match(/import\s+\w+\s+from\s+["']@\/(content\/blog\/[^"'?]+\.md)(?:\?raw)?["']/);
+      if (mdImportMatch) {
+        const mdSrc = readFileSync(path.join(process.cwd(), mdImportMatch[1]), "utf8");
+        const failures: string[] = [];
+        const body = mdSrc.replace(/^---[\s\S]*?\n---\n/, "");
+        const stripped = body.replace(/```[\s\S]*?```/g, "");
+        if (post.title.includes("—") || post.subtitle.includes("—") || body.includes("—")) {
+          failures.push("emDash found in markdown article or post metadata");
+        }
+        const slopMatches = findBannedSlop(`${post.title} ${post.subtitle} ${stripped}`);
+        if (slopMatches.length > 0) {
+          failures.push(`bannedSlop=[${slopMatches.join(", ")}]`);
+        }
+        const listBlockCount = (stripped.match(/(?:^|\n)(?:- |\d+\. ).+/g) ?? []).length;
+        if (listBlockCount < 3) {
+          failures.push(`listItemCount=${listBlockCount} (min 3)`);
+        }
+        if (/<table\b/i.test(stripped)) {
+          failures.push("raw <table> found (use GFM table or PanelUI <Table>)");
+        }
+        expect(failures).toEqual([]);
+        return;
+      }
       const metrics = analyzeArticle(rawSrc);
       const failures: string[] = [];
 
