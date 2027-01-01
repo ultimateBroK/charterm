@@ -202,6 +202,15 @@ export default defineConfig({
   tools: {
     rspack: {
       ignoreWarnings: [/supports-color/],
+      module: {
+        rules: [
+          {
+            test: /\.md$/,
+            resourceQuery: /raw/,
+            type: "asset/source",
+          },
+        ],
+      },
       watchOptions: {
         ignored: [
           "**/.git/**",
