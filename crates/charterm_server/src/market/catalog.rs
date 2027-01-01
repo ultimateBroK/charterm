@@ -408,6 +408,138 @@ pub(crate) fn tradfi_contracts(raw_list: &[Value], include_variants:bool) -> Vec
     out
 }
 
+pub(crate) fn decimals_from_tick_size(raw: Option<&str>) -> u32 {
+    let Some(text) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return 2;
+    };
+    let Some((_, frac)) = text.split_once('.') else {
+        return 0;
+    };
+    (frac.trim_end_matches('0').len() as u32).min(8)
+}
+
+fn futures_label(sym: &str, ac: &str) -> String {
+    let base = sym.strip_suffix("_USDT").unwrap_or(sym);
+    let known = match sym {
+        "XAU_USDT" => Some("Gold Perp"),
+        "XAG_USDT" => Some("Silver Perp"),
+        "XPT_USDT" => Some("Platinum Perp"),
+        "XPD_USDT" => Some("Palladium Perp"),
+        "XCU_USDT" => Some("Copper Perp"),
+        "EURUSD_USDT" => Some("EUR / USD Perp"),
+        "GBPUSD_USDT" => Some("GBP / USD Perp"),
+        "NAS100_USDT" => Some("Nasdaq 100 Perp"),
+        "SPX500_USDT" => Some("S&P 500 Perp"),
+        "US30_USDT" => Some("Dow Jones 30 Perp"),
+        "GER40_USDT" => Some("DAX 40 Perp"),
+        "UK100_USDT" => Some("FTSE 100 Perp"),
+        "JPN225_USDT" => Some("Nikkei 225 Perp"),
+        "HK50_USDT" => Some("Hang Seng 50 Perp"),
+        "CL_USDT" => Some("WTI Crude Oil Perp"),
+        "BZ_USDT" => Some("Brent Crude Oil Perp"),
+        "NG_USDT" => Some("Natural Gas Perp"),
+        "BTC_USDT" => Some("Bitcoin Perp"),
+        "ETH_USDT" => Some("Ethereum Perp"),
+        "SOL_USDT" => Some("Solana Perp"),
+        _ => None,
+    };
+    if let Some(label) = known {
+        return label.to_string();
+    }
+    match ac {
+        "equity" => format!("{base} Stock Perp"),
+        "index" => format!("{base} Index Perp"),
+        "metal" => format!("{base} Metal Perp"),
+        "forex" => format!("{base} FX Perp"),
+        "commodity" => format!("{base} Commodity Perp"),
+        _ => format!("{base} / USDT Perp"),
+    }
+}
+
+pub(crate) fn futures_contracts(raw_list: &[Value]) -> Vec<SourceSymbolItem> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for row in raw_list {
+        if row.get("in_delisting").and_then(|v| v.as_bool()) == Some(true) {
+            continue;
+        }
+        if let Some(status) = row.get("status").and_then(|v| v.as_str()) {
+            if !status.is_empty() && !status.eq_ignore_ascii_case("trading") {
+                continue;
+            }
+        }
+        let Some(raw_sym) = row.get("name").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let sym = raw_sym.trim().to_ascii_uppercase();
+        if sym.is_empty() || !sym.ends_with("_USDT") || !seen.insert(sym.clone()) {
+            continue;
+        }
+        let ac = match row
+            .get("contract_type")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("")
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "metals" => "metal",
+            "forex" => "forex",
+            "indices" => "index",
+            "commodities" => "commodity",
+            "stocks" => "equity",
+            _ => "crypto",
+        };
+        let decimals = decimals_from_tick_size(
+            row.get("order_price_round").and_then(|v| v.as_str()),
+        );
+        let base_lower = sym
+            .strip_suffix("_USDT")
+            .unwrap_or(&sym)
+            .to_ascii_lowercase();
+        let icon_url = (ac == "crypto").then(|| {
+            format!("https://icon.gateimg.com/images/coin_icon/64/{base_lower}.png")
+        });
+        out.push(SourceSymbolItem {
+            label: futures_label(&sym, ac),
+            symbol: sym.clone(),
+            provider_symbol: sym,
+            asset_class: ac.to_string(),
+            decimals,
+            source: "gate".to_string(),
+            market_type: "perp".to_string(),
+            has_live_ws: Some(true),
+            icon_url,
+        });
+    }
+    out.sort_by(|a, b| {
+        let ca = asset_class_rank(&a.asset_class);
+        let cb = asset_class_rank(&b.asset_class);
+        if ca != cb {
+            return ca.cmp(&cb);
+        }
+        let pa = futures_priority(&a.symbol);
+        let pb = futures_priority(&b.symbol);
+        if pa != pb {
+            return pa.cmp(&pb);
+        }
+        a.symbol.cmp(&b.symbol)
+    });
+    out
+}
+
+fn futures_priority(sym: &str) -> u32 {
+    match sym {
+        "XAU_USDT" | "EURUSD_USDT" | "NAS100_USDT" | "CL_USDT" | "NVDA_USDT" | "BTC_USDT" => 1,
+        "XAG_USDT" | "GBPUSD_USDT" | "SPX500_USDT" | "BZ_USDT" | "TSLA_USDT" | "ETH_USDT" => 2,
+        "XPT_USDT" | "US30_USDT" | "NG_USDT" | "AAPL_USDT" | "SOL_USDT" => 3,
+        "XPD_USDT" | "GER40_USDT" | "MSFT_USDT" | "XRP_USDT" => 4,
+        "XCU_USDT" | "UK100_USDT" | "ORCL_USDT" | "DOGE_USDT" => 5,
+        "PAXG_USDT" | "JPN225_USDT" | "HK50_USDT" | "BNB_USDT" => 6,
+        _ => 9999,
+    }
+}
+
 pub fn parse_gate_spot_tickers(raw_tickers: &[Value], limit: usize) -> Vec<SourceSymbolItem> {
     struct Cand {
         pair: String,

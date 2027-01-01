@@ -14,6 +14,51 @@ fn tradable<'a>(book: &'a Book, symbol: &str, now: i64) -> Option<(&'a Spec, &'a
 }
 
 pub const BASELINE: [&str; 4] = ["XAUUSD", "EURUSD", "GBPUSD", "AUDUSD"];
+pub const BASELINE_FUTURES: [&str; 5] = [
+    "XAU_USDT",
+    "BTC_USDT",
+    "ETH_USDT",
+    "EURUSD_USDT",
+    "NAS100_USDT",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DemoMarket {
+    #[default]
+    Cfd,
+    Futures,
+}
+
+impl DemoMarket {
+    pub fn parse(raw: Option<&str>) -> Self {
+        match raw.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+            Some("futures") | Some("perp") | Some("perps") => Self::Futures,
+            _ => Self::Cfd,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Cfd => "cfd",
+            Self::Futures => "futures",
+        }
+    }
+
+    pub fn valid_symbol(self, s: &str) -> bool {
+        match self {
+            Self::Cfd => valid_symbol(s),
+            Self::Futures => valid_futures_symbol(s),
+        }
+    }
+
+    pub fn is_baseline(self, s: &str) -> bool {
+        match self {
+            Self::Cfd => BASELINE.contains(&s),
+            Self::Futures => BASELINE_FUTURES.contains(&s),
+        }
+    }
+}
+
 const DAY: i64 = 86_400_000;
 const SCALE: i64 = 1_000_000;
 
@@ -27,6 +72,12 @@ pub fn valid_symbol(s: &str) -> bool {
     (1..=24).contains(&s.len())
         && s.bytes()
             .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+}
+pub fn valid_futures_symbol(s: &str) -> bool {
+    (6..=32).contains(&s.len())
+        && s.ends_with("_USDT")
+        && s.bytes()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == b'_')
 }
 fn fixed(v: &Value, precision: usize) -> Option<i64> {
     let raw = v
@@ -79,6 +130,16 @@ pub struct Spec {
     pub leverages: Vec<f64>,
     pub hedge: i64,
     pub fetched: i64,
+    #[serde(default)]
+    pub fee_pct: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub funding_rate: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub funding_interval_sec: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub market: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quanto_multiplier: Option<String>,
 }
 fn align_lot_down(value: i64, min: i64, step: i64) -> i64 {
     if value < min || step <= 0 {
@@ -112,6 +173,152 @@ impl Spec {
             100_000 // 1000.00 lots (indices/equities/small contracts)
         };
         align_lot_down(self.max.max(target), self.min, self.step)
+    }
+
+    pub fn is_futures(&self) -> bool {
+        self.market.as_deref() == Some("futures")
+    }
+
+    pub fn order_fee(&self, entry: i64, size: i64) -> i64 {
+        if self.fee_pct {
+            let notional = self.cents(entry as i128 * size as i128, 1);
+            div_nearest(notional as i128 * self.fee as i128, SCALE as i128).max(self.minimum_fee)
+        } else {
+            round(self.fee * size).max(self.minimum_fee)
+        }
+    }
+
+    pub fn baseline_futures(s: &str) -> Self {
+        let (digits, contract, max_lev) = match s {
+            "XAU_USDT" => (2, 1, 200.0),
+            "BTC_USDT" => (1, 1, 200.0),
+            "ETH_USDT" => (2, 1, 150.0),
+            "EURUSD_USDT" => (4, 10_000, 100.0),
+            "NAS100_USDT" => (2, 1, 100.0),
+            _ => (2, 1, 50.0),
+        };
+        let leverages: Vec<f64> = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 150.0, 200.0]
+            .into_iter()
+            .filter(|&l| l <= max_lev)
+            .collect();
+        Self {
+            symbol: s.into(),
+            fee: 750, // 0.075% taker fee
+            minimum_fee: 0,
+            digits,
+            contract,
+            currency: "USDT".into(),
+            fx: FX,
+            percentage: false,
+            long: 0,
+            short: 0,
+            triple: 0,
+            offset: 0,
+            min: 1,
+            max: 100_000,
+            step: 1,
+            distance: 1,
+            leverage: 10.0_f64.min(max_lev),
+            leverages,
+            hedge: 0,
+            fetched: 0,
+            fee_pct: true,
+            funding_rate: Some(0.0),
+            funding_interval_sec: Some(if s.starts_with("XAU") || s.starts_with("XAG") {
+                14_400
+            } else {
+                28_800
+            }),
+            market: Some("futures".into()),
+            quanto_multiplier: None,
+        }
+    }
+
+    pub fn parse_futures(v: &Value, now: i64) -> Option<Self> {
+        let s = v["name"].as_str()?;
+        if !valid_futures_symbol(s) {
+            return None;
+        }
+        let digits = crate::market::catalog::decimals_from_tick_size(
+            v["order_price_round"].as_str(),
+        );
+        let last = crate::market::gate_client::parse_json_f64(&v["last_price"])
+            .or_else(|| crate::market::gate_client::parse_json_f64(&v["mark_price"]))
+            .unwrap_or(100.0);
+        let ctype = v["contract_type"].as_str().unwrap_or("");
+        let contract = if ctype.eq_ignore_ascii_case("forex") {
+            10_000
+        } else if last >= 10.0 {
+            1
+        } else if last >= 1.0 {
+            100
+        } else if last >= 0.05 {
+            1_000
+        } else if last >= 0.001 {
+            10_000
+        } else {
+            100_000
+        };
+        let lev_min = crate::market::gate_client::parse_json_f64(&v["leverage_min"])
+            .unwrap_or(1.0)
+            .max(1.0);
+        let lev_max = crate::market::gate_client::parse_json_f64(&v["leverage_max"])
+            .unwrap_or(20.0)
+            .floor()
+            .clamp(lev_min, 200.0);
+        let mut leverages: Vec<f64> =
+            [1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 125.0, 150.0, 200.0]
+                .into_iter()
+                .filter(|&l| l >= lev_min && l <= lev_max)
+                .collect();
+        if leverages.is_empty() {
+            leverages.push(lev_max);
+        } else if !leverages.contains(&lev_max) {
+            leverages.push(lev_max);
+        }
+        let default_lev = if leverages.contains(&10.0) {
+            10.0
+        } else {
+            *leverages.last().unwrap_or(&lev_max)
+        };
+        let taker_rate = crate::market::gate_client::parse_json_f64(&v["taker_fee_rate"])
+            .unwrap_or(0.00075)
+            .clamp(0.0, 0.05);
+        let fee = (taker_rate * SCALE as f64).round() as i64;
+        let funding_rate = crate::market::gate_client::parse_json_f64(&v["funding_rate"]);
+        let funding_interval_sec = v["funding_interval"].as_i64().filter(|&n| n > 0);
+        let quanto_multiplier = v["quanto_multiplier"]
+            .as_str()
+            .map(str::trim)
+            .filter(|q| !q.is_empty())
+            .map(str::to_owned);
+        Some(Self {
+            symbol: s.into(),
+            digits,
+            contract,
+            currency: "USDT".into(),
+            fx: FX,
+            percentage: false,
+            minimum_fee: 0,
+            fee,
+            long: 0,
+            short: 0,
+            triple: 0,
+            offset: 0,
+            min: 1,
+            max: 100_000,
+            step: 1,
+            distance: 1,
+            leverage: default_lev,
+            leverages,
+            hedge: 0,
+            fetched: now,
+            fee_pct: true,
+            funding_rate,
+            funding_interval_sec,
+            market: Some("futures".into()),
+            quanto_multiplier,
+        })
     }
 
     // Gate /tradfi/symbols/detail snapshot 2026-12-27. Clearly flagged in the UI.
@@ -148,6 +355,11 @@ impl Spec {
             leverages: leverages.into_iter().map(f64::from).collect(),
             hedge: if s == "XAUUSD" { 2500 } else { 0 },
             fetched: 0,
+            fee_pct: false,
+            funding_rate: None,
+            funding_interval_sec: None,
+            market: None,
+            quanto_multiplier: None,
         }
     }
     pub fn parse(v: &Value, now: i64) -> Option<Self> {
@@ -204,6 +416,11 @@ impl Spec {
                 .collect(),
             hedge: fixed(&v["hedged_margin"], 2)?,
             fetched: now,
+            fee_pct: false,
+            funding_rate: None,
+            funding_interval_sec: None,
+            market: None,
+            quanto_multiplier: None,
         };
         if !(0..=5).contains(&spec.triple)
             || !(-12..=14).contains(&spec.offset)
@@ -238,6 +455,8 @@ pub struct Quote {
     pub bid: i64,
     pub ask: i64,
     pub at: i64,
+    #[serde(default, rename = "serverAt", skip_serializing_if = "Option::is_none")]
+    pub server_at: Option<i64>,
     pub open: bool,
     pub mode: String,
     pub until: Option<i64>,
@@ -256,8 +475,55 @@ pub struct Quote {
     pub change_amount: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index: Option<i64>,
+    #[serde(default, rename = "fundingRate", skip_serializing_if = "Option::is_none")]
+    pub funding_rate: Option<f64>,
 }
 impl Quote {
+    pub fn parse_futures(s: &str, v: &Value, digits: usize) -> Option<Self> {
+        let q = super::super::routes::gate_market::quote_futures(s, v)?;
+        let raw_bid = v["highest_bid"]
+            .as_str()
+            .filter(|t| !t.is_empty() && *t != "0")
+            .unwrap_or_else(|| v["last"].as_str().unwrap_or(""));
+        let bid = fixed(&Value::String(raw_bid.to_string()), digits)?;
+        let raw_ask = v["lowest_ask"]
+            .as_str()
+            .filter(|t| !t.is_empty() && *t != "0")
+            .unwrap_or(raw_bid);
+        let parsed_ask = fixed(&Value::String(raw_ask.to_string()), digits).unwrap_or(bid);
+        let ask = parsed_ask.max(bid);
+        if bid <= 0 || ask > 100_000_000 {
+            return None;
+        }
+        Some(Self {
+            symbol: s.into(),
+            bid,
+            ask,
+            at: q["at"].as_i64()?,
+            server_at: None,
+            open: true,
+            mode: "4".into(),
+            until: None,
+            reopens: None,
+            high: fixed(&v["high_24h"], digits).filter(|n| *n > 0),
+            low: fixed(&v["low_24h"], digits).filter(|n| *n > 0),
+            change: q["change"].as_f64(),
+            fx: Some(FX),
+            open_price: None,
+            prev_close: None,
+            last: fixed(&v["last"], digits).filter(|n| *n > 0),
+            change_amount: fixed(&v["change_price"], digits),
+            category: Some("Perpetual".into()),
+            mark: fixed(&v["mark_price"], digits).filter(|n| *n > 0),
+            index: fixed(&v["index_price"], digits).filter(|n| *n > 0),
+            funding_rate: crate::market::gate_client::parse_json_f64(&v["funding_rate"]),
+        })
+    }
+
     pub fn parse(s: &str, v: &Value, digits: usize) -> Option<Self> {
         let q = super::super::routes::gate_market::quote(s, v)?;
         let bid = fixed(&v["data"]["bid_price"], digits)?;
@@ -270,6 +536,10 @@ impl Quote {
             bid,
             ask,
             at: q["at"].as_i64()?,
+            server_at: v["timestamp"]
+                .as_i64()
+                .filter(|t| *t > 0)
+                .map(crate::market::schedule::to_unix_millis),
             open: q["open"].as_bool()?,
             mode: q["mode"].as_str()?.into(),
             until: q["closesAt"].as_i64(),
@@ -290,12 +560,18 @@ impl Quote {
                 .map(str::trim)
                 .filter(|c| !c.is_empty())
                 .map(str::to_owned),
+            mark: None,
+            index: None,
+            funding_rate: None,
         })
     }
     pub fn live(&self, now: i64) -> bool {
+        // Gate TradFi's `last_update_ts` tracks `last_price`, which can lag 5-20s
+        // on open crypto CFDs while `bid_price`/`ask_price` remain live.
+        let fresh_at = self.server_at.unwrap_or(self.at);
         self.open
             && matches!(self.mode.as_str(), "1" | "2" | "3" | "4")
-            && (-2000..5000).contains(&(now - self.at))
+            && (-2000..5000).contains(&(now - fresh_at))
             && self.until.is_none_or(|t| t > now)
     }
     fn allows(&self, buy: bool) -> bool {
@@ -430,6 +706,11 @@ impl Position {
         )
     }
     fn accrue(&mut self, s: &Spec, now: i64, q: Option<&Quote>) {
+        // Perpetual futures use periodic funding rather than daily CFD swap rollover.
+        // Leave `self.rollover` untouched so background ticks do not bump `account.revision`.
+        if s.is_futures() {
+            return;
+        }
         // Previous trading day settles at server midnight. Mark each cutoff
         // consumed even on weekends so restarts cannot charge it twice.
         let shift = s.offset * 3600000;
@@ -567,7 +848,7 @@ impl Account {
     }
     fn fill(&mut self, o: Order, s: &Spec, q: &Quote, book: &Book) -> Result<(), &'static str> {
         let entry = q.entry(o.t.buy());
-        let fee = round(s.fee * o.t.size).max(s.minimum_fee);
+        let fee = s.order_fee(entry, o.t.size);
         self.positions.push(Position {
             order: o,
             opened: q.at,
@@ -1034,6 +1315,7 @@ mod tests {
             bid,
             ask: bid + 10,
             at: now(),
+            server_at: None,
             open: true,
             mode: "4".into(),
             until: None,
@@ -1047,6 +1329,9 @@ mod tests {
             last: None,
             change_amount: None,
             category: None,
+            mark: None,
+            index: None,
+            funding_rate: None,
         }
     }
     fn ticket() -> Ticket {
@@ -1422,6 +1707,38 @@ mod tests {
         assert!(!q.live(now() + 5000));
         assert!(q.live(now() - 2000));
         assert!(!q.live(now() - 2001));
+    }
+
+    #[test]
+    fn cfd_crypto_quote_stays_live_when_last_update_ts_lags_server_timestamp() {
+        let ts = now();
+        let payload = json!({
+            "timestamp": ts,
+            "data": {
+                "status": "open",
+                "trade_mode": "4",
+                "bid_price": "49036.0",
+                "ask_price": "49045.9",
+                "last_price": "49030.4",
+                "last_update_ts": ts - 16_923,
+                "category_name": "Crypto",
+                "close_time": (ts / 1000) + 3600
+            }
+        });
+        let q = Quote::parse("BTCUSD", &payload, 1).unwrap();
+        assert_eq!(q.at, ts - 16_923);
+        assert_eq!(q.server_at, Some(ts));
+        assert!(q.live(ts));
+        assert!(q.live(ts + 4999));
+        assert!(!q.live(ts + 5000));
+
+        let mut suspended = payload.clone();
+        suspended["data"]["trade_mode"] = json!("0");
+        assert!(!Quote::parse("BTCUSD", &suspended, 1).unwrap().live(ts));
+
+        let mut closed = payload.clone();
+        closed["data"]["status"] = json!("closed");
+        assert!(!Quote::parse("BTCUSD", &closed, 1).unwrap().live(ts));
     }
 
     #[test]

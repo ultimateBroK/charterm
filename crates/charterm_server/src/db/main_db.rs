@@ -214,7 +214,9 @@ impl MainDb {
             .prepare_cached(
                 // The legacy preference lookup must never return a server-owned demo ledger.
                 "SELECT value FROM kv WHERE (key LIKE ?1 OR key LIKE ?2)
-                 AND key NOT LIKE 'gate-demo-v2/%' AND key NOT LIKE 'demo-contract/%' AND key NOT LIKE 'propr-be-v1/%'
+                 AND key NOT LIKE 'gate-demo-v2/%' AND key NOT LIKE 'demo-contract/%'
+                 AND key NOT LIKE 'gate-demo-futures-v1/%' AND key NOT LIKE 'demo-futures-contract/%'
+                 AND key NOT LIKE 'propr-be-v1/%'
                  ORDER BY updated_at DESC LIMIT 1",
             )
             .map_err(|e| e.to_string())?;

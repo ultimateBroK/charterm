@@ -572,6 +572,169 @@ impl GateRestClient {
             .await
             .map_err(|e| format!("Gate TradFi ticker parse failed: {e}"))
     }
+
+    pub(crate) async fn fetch_futures_contracts(&self) -> Result<Vec<serde_json::Value>, String> {
+        let url = format!("{}/futures/usdt/contracts", self.base_url);
+        let resp = self
+            .http
+            .get(&url)
+            .header("Accept", "application/json")
+            .timeout(Duration::from_secs(10))
+            .send()
+            .await
+            .map_err(|e| format!("Gate Futures contracts request failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Gate Futures contracts HTTP {}", resp.status()));
+        }
+        resp.json::<Vec<serde_json::Value>>()
+            .await
+            .map_err(|e| format!("Gate Futures contracts parse failed: {e}"))
+    }
+
+    pub(crate) async fn fetch_futures_contract(&self, contract: &str) -> Result<serde_json::Value, String> {
+        let url = format!("{}/futures/usdt/contracts/{contract}", self.base_url);
+        let resp = self
+            .http
+            .get(&url)
+            .header("Accept", "application/json")
+            .timeout(Duration::from_secs(4))
+            .send()
+            .await
+            .map_err(|e| format!("Gate Futures contract request failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Gate Futures contract HTTP {}", resp.status()));
+        }
+        resp.json::<serde_json::Value>()
+            .await
+            .map_err(|e| format!("Gate Futures contract parse failed: {e}"))
+    }
+
+    pub(crate) async fn fetch_futures_ticker(&self, contract: &str) -> Result<serde_json::Value, String> {
+        let url = format!("{}/futures/usdt/tickers", self.base_url);
+        let resp = self
+            .http
+            .get(&url)
+            .query(&[("contract", contract)])
+            .header("Accept", "application/json")
+            .timeout(Duration::from_secs(3))
+            .send()
+            .await
+            .map_err(|e| format!("Gate Futures ticker request failed: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Gate Futures ticker HTTP {}", resp.status()));
+        }
+        let val: serde_json::Value = resp
+            .json()
+            .await
+            .map_err(|e| format!("Gate Futures ticker parse failed: {e}"))?;
+        if let Some(first) = val.as_array().and_then(|arr| arr.first()) {
+            Ok(first.clone())
+        } else if val.is_object() {
+            Ok(val)
+        } else {
+            Err("Missing Gate Futures ticker payload".to_string())
+        }
+    }
+
+    pub(crate) async fn fetch_futures_klines(
+        &self,
+        contract: &str,
+        timeframe: &str,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+        limit: usize,
+    ) -> Result<Vec<CandleBar>, String> {
+        let tf = normalize_timeframe(timeframe);
+        let iv = gate_interval(&tf);
+        let mut params = vec![
+            ("contract", contract.to_string()),
+            ("interval", iv.to_string()),
+        ];
+        if let (Some(f), Some(t)) = (from_ms, to_ms) {
+            params.push(("from", (f / 1000).to_string()));
+            params.push(("to", (t / 1000).to_string()));
+        } else {
+            params.push(("limit", limit.clamp(10, 2000).to_string()));
+        }
+        let url = format!("{}/futures/usdt/candlesticks", self.base_url);
+        let mut last_err = String::new();
+        let mut val_opt = None;
+        for attempt in 0..3u64 {
+            let resp = match self.http.get(&url).query(&params).send().await {
+                Ok(r) => r,
+                Err(e) => {
+                    last_err = format!("Gate Futures klines request failed: {e}");
+                    if attempt < 2 {
+                        tokio::time::sleep(kline_retry_backoff(attempt, false)).await;
+                        continue;
+                    }
+                    return Err(last_err);
+                }
+            };
+            let status = resp.status();
+            let code = status.as_u16();
+            if matches!(code, 429 | 502 | 503 | 504) && attempt < 2 {
+                last_err = format!("Gate Futures klines HTTP {status}");
+                tokio::time::sleep(kline_retry_backoff(attempt, code == 429)).await;
+                continue;
+            }
+            if !status.is_success() {
+                let text = resp.text().await.unwrap_or_default();
+                return Err(format!("Gate Futures klines HTTP {status}: {text}"));
+            }
+            let val: serde_json::Value = resp
+                .json()
+                .await
+                .map_err(|e| format!("Gate Futures klines parse failed: {e}"))?;
+            if let Some(label) = val.get("label").and_then(|v| v.as_str()) {
+                if !label.is_empty() {
+                    if label.eq_ignore_ascii_case("TOO_MANY_REQUESTS") && attempt < 2 {
+                        last_err = format!("Gate Futures API error: {label}");
+                        tokio::time::sleep(kline_retry_backoff(attempt, true)).await;
+                        continue;
+                    }
+                    return Err(format!("Gate Futures API error: {label}"));
+                }
+            }
+            val_opt = Some(val);
+            break;
+        }
+        let val = val_opt.ok_or_else(|| {
+            if last_err.is_empty() {
+                "Gate Futures klines exhausted retries".to_string()
+            } else {
+                last_err
+            }
+        })?;
+        let items: Vec<TradFiKlineItem> = serde_json::from_value(val)
+            .map_err(|e| format!("Gate Futures klines decode failed: {e}"))?;
+        let mut out = Vec::with_capacity(items.len());
+        for item in items {
+            if item.time <= 0 {
+                continue;
+            }
+            if let (Some(o), Some(h), Some(l), Some(c)) = (
+                item.open.as_f64(),
+                item.high.as_f64(),
+                item.low.as_f64(),
+                item.close.as_f64(),
+            ) {
+                if let Some((ro, rh, rl, rc)) = sanitize_ohlc_values(o, h, l, c) {
+                    out.push(CandleBar {
+                        timestamp: to_unix_millis(item.time),
+                        open: ro,
+                        high: rh,
+                        low: rl,
+                        close: rc,
+                        volume: item.volume.and_then(|v| v.as_f64()).unwrap_or(0.0).max(0.0),
+                    });
+                }
+            }
+        }
+        out.sort_by_key(|b| b.timestamp);
+        out.dedup_by_key(|b| b.timestamp);
+        Ok(out)
+    }
 }
 
 pub(crate) fn parse_json_f64(v: &serde_json::Value) -> Option<f64> {
