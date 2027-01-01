@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useMemo, useState, useEffect, useCallback } from "react";
 import type {
   Candle,
@@ -185,7 +186,9 @@ export function usePriceActionStrategy({
     } catch {}
   }, []);
 
-  const feed = useDemo() ? "gate-tradfi" : dataSource;
+  const demo = useDemo();
+  const exness = useExness();
+  const feed = exness ? "exness" : demo ? "gate-tradfi" : dataSource;
   const htfTimeframe = useMemo(() => getHtfTimeframe(timeframe), [timeframe]);
   const decimals = useMemo(() => resolveDecimals(symbol, userDecimals), [symbol, userDecimals]);
 

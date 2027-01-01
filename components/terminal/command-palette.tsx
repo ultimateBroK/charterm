@@ -15,6 +15,7 @@ import { useDeskContext } from "@/components/layout/desk-providers";
 import { DEFAULT_FOREX_DATA_SOURCE, dataSourceLabel } from "@/lib/forex/data-source";
 import { getSourceAssetDisplayName } from "@/lib/forex/source-catalog-types";
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
 
 export interface CommandPaletteProps {
@@ -45,7 +46,9 @@ export function CommandPalette({
   const isVi = locale === "vi";
   const navigate = useNavigate();
   const deskCtx = useDeskContext();
-  const dataSource = useDemo() ? "gate" : deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
+  const demo = useDemo();
+  const exness = useExness();
+  const dataSource = exness ? "exness" : demo ? "gate" : deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
   const { symbols: sourceSymbols } = useSourceSymbols(dataSource, isOpen);
   const essayCount = Object.keys(BLOG_POST_TITLES).length;
 

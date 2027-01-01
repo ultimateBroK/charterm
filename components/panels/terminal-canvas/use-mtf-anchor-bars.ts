@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useMemo } from "react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse } from "@/lib/desk";
@@ -35,7 +36,9 @@ export function useMtfAnchorBars({
   enabled: boolean;
   htfEnabled?: boolean;
 }): MtfAnchorBars {
-  const feed = useDemo() ? "gate-tradfi" : dataSource;
+  const demo = useDemo();
+  const exness = useExness();
+  const feed = exness ? "exness" : demo ? "gate-tradfi" : dataSource;
   const mtfFetchOpts = {
     enabled: Boolean(enabled && symbol),
     staleTime: 60_000,

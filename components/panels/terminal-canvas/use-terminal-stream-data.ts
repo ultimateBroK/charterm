@@ -1,4 +1,5 @@
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -432,10 +433,16 @@ export function useTerminalStreamData({
   locale = "vi",
 }: UseTerminalStreamDataOptions) {
   const demo = useDemo();
-  const feed = demo ? "gate-tradfi" : dataSource;
+  const exness = useExness();
+  const feed = exness ? "exness" : demo ? "gate-tradfi" : dataSource;
   const ticker = demo?.snapshot?.quote?.symbol === symbol ? demo.snapshot.quote : null;
-  const refreshIntervalMs = demo ? (ticker?.open === false ? 60_000 : 5_000) :
-    timeframe === "m5"
+  const refreshIntervalMs = exness
+    ? 60_000
+    : demo
+      ? ticker?.open === false
+        ? 60_000
+        : 5_000
+      : timeframe === "m5"
       ? 180_000
       : timeframe === "m15"
         ? 300_000
@@ -489,9 +496,19 @@ export function useTerminalStreamData({
     batch: liveBatch,
     isConnected: streamConnected,
     source: liveSource,
-  } = useCandleStream(demo ? "" : symbol, timeframe, dataSource, handleStreamCandle, handleStreamFreshness);
+  } = useCandleStream(
+    demo || (exness && !exness.configured) ? "" : symbol,
+    timeframe,
+    feed,
+    handleStreamCandle,
+    handleStreamFreshness,
+  );
 
-  const isLiveConnected = demo ? Boolean(ticker && demo.snapshot?.live && !demo.offline) : streamConnected;
+  const isLiveConnected = exness
+    ? Boolean(exness.configured && (exness.snapshot?.ws?.connectedTicks || streamConnected))
+    : demo
+      ? Boolean(ticker && demo.snapshot?.live && !demo.offline)
+      : streamConnected;
   // Gate CFD candles use Bid. Overlay only a fresh tick inside the returned
   // bar. Gate supplies the next session boundary and actual volume on refresh.
   const liveCandle = useMemo<LiveCandle | null>(() => {

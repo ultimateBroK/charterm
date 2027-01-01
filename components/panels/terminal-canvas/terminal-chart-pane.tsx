@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback, type CSSProperties, type ReactNode } from "react";
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { ReplayPaperBar } from "@/components/gate/replay-paper-bar";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse, DeskSmcResponse } from "@/lib/desk";
@@ -368,8 +369,11 @@ export function TerminalChartPane({
     : freshness;
 
   const demo = useDemo();
+  const exness = useExness();
   // The normal SMC endpoint resolves crypto symbols to spot and aliases unknown tickers.
-  const smcUrl = demo ? null : canonicalizeSmcUrl(symbol, timeframe, dataSource);
+  const smcUrl = demo || (exness && !exness.configured)
+    ? null
+    : canonicalizeSmcUrl(symbol, timeframe, exness ? "exness" : dataSource);
   const { data: smcData } = useDeskFetch<DeskSmcResponse>(smcUrl, {
     refreshIntervalMs,
     staleTime: SMC_STALE_TIME_MS,
@@ -431,7 +435,7 @@ export function TerminalChartPane({
 
   const resolvedAccountSourceLabel =
     accountSourceLabel ??
-    (demo ? "Gate Demo" : isTrackingPropr ? "Propr" : "MT5");
+    (exness ? "Exness" : demo ? "Gate Demo" : isTrackingPropr ? "Propr" : "MT5");
 
   const { filteredNewsEvents, timelineMarks } = useTerminalTimelineMarks({
     calendarData,
@@ -1375,6 +1379,16 @@ export function TerminalChartPane({
           </div>
         ) : chartLoading ? (
           <TerminalChartLoading symbol={symbol} timeframe={timeframe} />
+        ) : exness && !exness.configured ? (
+          <TerminalChartEmptyState
+            symbol={symbol}
+            error={
+              isVi
+                ? "Chưa kết nối Exness Trader API. Nhấn Cấu hình ở bảng Order bên phải để tải nến & tick Exness trực tiếp."
+                : "Exness Trader API is not connected yet. Open Exness API settings on the Order panel to stream live candles and ticks."
+            }
+            onRetry={() => exness.refresh()}
+          />
         ) : (
           <TerminalChartEmptyState
             symbol={symbol}

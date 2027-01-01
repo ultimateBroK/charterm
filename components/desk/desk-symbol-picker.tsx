@@ -36,6 +36,7 @@ import {
   type SourceSymbolItem,
 } from "@/lib/forex/source-catalog-types";
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useSourceSymbols } from "@/hooks/use-source-symbols";
 import { scrollChildIntoContainer } from "@/lib/ui/scroll-into-view";
 import { useDeskContext } from "@/components/layout/desk-providers";
@@ -218,7 +219,8 @@ export function DeskSymbolPickerPanel({
 }: DeskSymbolPickerPanelProps) {
   const deskCtx = useDeskContext();
   const demo = useDemo();
-  const effectiveSource: ForexDataSource = demo ? "gate" :
+  const exness = useExness();
+  const effectiveSource: ForexDataSource = exness ? "exness" : demo ? "gate" :
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   const catalog = useSourceSymbols(effectiveSource, !symbolsOverride);
@@ -637,7 +639,8 @@ export const DeskSymbolPicker = memo(function DeskSymbolPicker({
   const [open, setOpen] = useState(false);
   const deskCtx = useDeskContext();
   const demo = useDemo();
-  const effectiveSource: ForexDataSource = demo ? "gate" :
+  const exness = useExness();
+  const effectiveSource: ForexDataSource = exness ? "exness" : demo ? "gate" :
     propDataSource ?? deskCtx?.settings.dataSource ?? DEFAULT_FOREX_DATA_SOURCE;
 
   // Pre-warm the selected source's scanned symbol catalog in the background

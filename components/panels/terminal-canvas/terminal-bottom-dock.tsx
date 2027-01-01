@@ -8,6 +8,8 @@ import { ClearHistoryDialog } from "@/components/gate/demo-desk";
 import { DemoStatsDialog } from "@/components/gate/demo-stats-dialog";
 import { DemoOrders } from "@/components/gate/demo-orders";
 import { useDemo } from "@/lib/gate/use-demo";
+import { ExnessHistoryDock, ExnessOrdersDock, ExnessPositionsDock } from "@/components/exness/exness-dock-panels";
+import { useExness } from "@/lib/exness/use-exness";
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import {
   ActivityIcon,
@@ -132,7 +134,8 @@ function useDockModel({
 }: TerminalBottomDockProps) {
   const isVi = locale === "vi";
   const demo=useDemo();
-  const isDemoMode = Boolean(demo);
+  const exness = useExness();
+  const isDemoMode = Boolean(demo) || Boolean(exness);
   const [demoClearHistoryOpen, setDemoClearHistoryOpen] = useState(false);
   const [demoStatsOpen, setDemoStatsOpen] = useState(false);
   const [demoBulkAction, setDemoBulkAction] = useState<"close_all" | "cancel_all" | null>(null);
@@ -383,16 +386,26 @@ function useDockModel({
           Icon: LayersIcon,
           labelFull: isVi ? "Vị thế đang mở" : "Open positions",
           labelShort: isVi ? "Vị thế" : "Positions",
-          count: positions.length,
+          count: exness ? (exness.snapshot?.positions?.length ?? 0) : positions.length,
         },
-        ...(hasOpenOrdersTab
+        ...(hasOpenOrdersTab || exness
           ? [
               {
                 id: "orders" as const,
                 Icon: ListOrderedIcon,
-                labelFull: demo ? (isVi ? "Lệnh chờ (Demo)" : "Demo orders") : isVi ? "Lệnh chờ (Propr)" : "Open orders",
+                labelFull: exness
+                  ? isVi
+                    ? "Lệnh chờ (Exness)"
+                    : "Exness orders"
+                  : demo
+                    ? isVi
+                      ? "Lệnh chờ (Demo)"
+                      : "Demo orders"
+                    : isVi
+                      ? "Lệnh chờ (Propr)"
+                      : "Open orders",
                 labelShort: isVi ? "Lệnh chờ" : "Orders",
-                count: openOrders?.length ?? 0,
+                count: exness ? (exness.snapshot?.orders?.length ?? 0) : (openOrders?.length ?? 0),
               },
             ]
           : []),
@@ -401,7 +414,7 @@ function useDockModel({
           Icon: HistoryIcon,
           labelFull: isVi ? "Lịch sử Vị thế" : "Trade history",
           labelShort: isVi ? "Lịch sử" : "History",
-          count: history.length,
+          count: exness ? 0 : history.length,
         },
         {
           id: "news" as const,
@@ -418,14 +431,14 @@ function useDockModel({
           count: signals.length,
         },
       ] as const,
-    [demo, isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length, signals.length],
+    [demo, exness, isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length, signals.length],
   );
 
   return {
     isChartMaximized, positions, onTabChange, onToggleMaximizeChart, isVi, dockPositionsProfit,
     dockVolumeSummary, activeTab, filteredPositions, longCount, shortCount, isPropr,
     dockPositionsValue, dockPositionsEquityPct, isHeightLocked, filteredOpenOrders,
-    orderCancelError, openOrdersLimitCount, demo, openOrdersConditionalCount, filteredHistory,
+    orderCancelError, openOrdersLimitCount, demo, exness, openOrdersConditionalCount, filteredHistory,
     historyOutcomeFilter, setHistoryOutcomeFilter, dockHistoryNetPnl, dockHistoryWinRate,
     onOpenOverlaySettings, tradeOverlayConfig, onTradeOverlayConfigChange, signals, symbol,
     showMobileSearch, setMobileSearchOpen, handleViewModeChange, positionsViewMode, dockHeaderRef,
@@ -447,7 +460,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
   const model = useDockModel(props);
   const {
     isChartMaximized, dockHeaderRef, activeTab, onTabChange, onToggleMaximizeChart, isVi, tabs,
-    demo, setDemoStatsOpen, setDemoClearHistoryOpen, handleViewModeChange, positionsViewMode,
+    demo, exness, setDemoStatsOpen, setDemoClearHistoryOpen, handleViewModeChange, positionsViewMode,
     showDesktopSearch, desktopSearchInputRef, searchLabel, searchTerm, onSearchTermChange,
     setDesktopSearchOpen, showMobileSearch, setMobileSearchOpen, hasMountedBody, dockBodyRef,
     dockDoor, modeEnterTick, isBodyVisible, setModeEnterTick, positions, account,
@@ -858,7 +871,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
               )}
             >
           {activeTab === "positions" && (
-            <PositionsTab
+            exness ? (
+              <ExnessPositionsDock isVi={isVi} />
+            ) : <PositionsTab
               positions={positions}
               account={account}
               serverOffsetHours={serverOffsetHours}
@@ -876,7 +891,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
           )}
 
           {activeTab === "orders" && (
-            demo ? (
+            exness ? (
+              <ExnessOrdersDock isVi={isVi} />
+            ) : demo ? (
               <DemoOrders
                 vi={isVi}
                 select={onSelectSymbol}
@@ -901,7 +918,9 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
           )}
 
           {activeTab === "history" && (
-            <HistoryTab
+            exness ? (
+              <ExnessHistoryDock isVi={isVi} />
+            ) : <HistoryTab
               isVi={isVi}
               history={history}
               account={account}
