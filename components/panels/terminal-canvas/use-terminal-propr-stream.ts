@@ -1,6 +1,12 @@
 "use client";
 
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
+import {
+  adaptExnessAccount,
+  adaptExnessPendingOrders,
+  adaptExnessPositions,
+} from "@/components/exness/exness-dock-adapters";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -74,10 +80,11 @@ export function useTerminalProprStream({
   } = useMt5AutoRefresh();
 
   const demo = useDemo();
+  const exness = useExness();
   const mt5Conn = useMt5Connection();
-  // Only poll full /api/mt5/account when MT5 is confirmed live (and not pinned to Propr).
+  // Only poll full /api/mt5/account when MT5 is confirmed live (and not pinned to Propr/Exness/Demo).
   const shouldPollMt5 =
-    trackingAccount.mode !== "propr" && mt5Conn.isConnected && mt5Conn.provider === "mt5";
+    !demo && !exness && trackingAccount.mode !== "propr" && mt5Conn.isConnected && mt5Conn.provider === "mt5";
   const { data: mt5Data } = useDeskFetch<Mt5AccountResponse>(
     shouldPollMt5 ? "/api/mt5/account" : null,
     {
@@ -204,27 +211,56 @@ export function useTerminalProprStream({
   }, [isTrackingPropr, refetchPropr, proprAccountUrl, queryClient]);
 
   useEffect(() => {
-    if (!demo && !isTrackingPropr && activeBottomTab === "orders") {
+    if (!demo && !exness && !isTrackingPropr && activeBottomTab === "orders") {
       setActiveBottomTab("positions");
     }
-  }, [demo, isTrackingPropr, activeBottomTab, setActiveBottomTab]);
+  }, [demo, exness, isTrackingPropr, activeBottomTab, setActiveBottomTab]);
 
   const adaptedPropr = useMemo(() => {
     if (!isTrackingPropr || !proprData) return null;
     return adaptProprSnapshotToMt5(proprData, proprLiveMarks);
   }, [isTrackingPropr, proprData, proprLiveMarks]);
 
+  const adaptedExnessAccount = useMemo(
+    () => (exness ? adaptExnessAccount(exness.snapshot) : undefined),
+    [exness?.snapshot],
+  );
+  const adaptedExnessPositions = useMemo(
+    () => (exness ? adaptExnessPositions(exness.snapshot, exness.liveTick, exness.liveTicks) : []),
+    [exness?.snapshot, exness?.liveTick, exness?.liveTicks],
+  );
+  const adaptedExnessPendingOrders = useMemo(
+    () => (exness ? adaptExnessPendingOrders(exness.snapshot?.orders) : EMPTY_PENDING_ORDERS),
+    [exness?.snapshot?.orders],
+  );
+
   const proprMergedMarks = useMemo(
     () => (isTrackingPropr ? { ...(proprData?.marks ?? {}), ...proprLiveMarks } : undefined),
     [isTrackingPropr, proprData?.marks, proprLiveMarks],
   );
 
-  const positions = demo ? demo.view.positions : adaptedPropr ? adaptedPropr.positions : (mt5Data?.positions ?? []);
-  const pendingOrders = demo ? demo.view.pendingOrders : adaptedPropr
-    ? adaptedPropr.pendingOrders
-    : (mt5Data?.pendingOrders ?? EMPTY_PENDING_ORDERS);
+  const positions = exness
+    ? adaptedExnessPositions
+    : demo
+      ? demo.view.positions
+      : adaptedPropr
+        ? adaptedPropr.positions
+        : (mt5Data?.positions ?? []);
+  const pendingOrders = exness
+    ? adaptedExnessPendingOrders
+    : demo
+      ? demo.view.pendingOrders
+      : adaptedPropr
+        ? adaptedPropr.pendingOrders
+        : (mt5Data?.pendingOrders ?? EMPTY_PENDING_ORDERS);
   const history = demo ? demo.view.history : adaptedPropr ? adaptedPropr.history : (mt5Data?.history ?? []);
-  const account = demo ? demo.view.account ?? undefined : adaptedPropr ? adaptedPropr.account : mt5Data?.account;
+  const account = exness
+    ? adaptedExnessAccount
+    : demo
+      ? demo.view.account ?? undefined
+      : adaptedPropr
+        ? adaptedPropr.account
+        : mt5Data?.account;
 
   // Lọc vị thế khớp với mã symbol hiện tại trên biểu đồ (hỗ trợ các đuôi broker .x, .m, .raw, v.v.)
   const currentSymbolPositions = useMemo(() => {
@@ -245,7 +281,7 @@ export function useTerminalProprStream({
   );
 
   // Broker Basis Delta computation (Gate TradFi vs MT5 Broker Quotes)
-  const mt5LivePrice = demo ? null : currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
+  const mt5LivePrice = demo || exness ? null : currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
   const chartLastPrice = liveCandle?.close ?? (candles.length ? candles[candles.length - 1]!.close : null);
 
   const brokerDelta = useMemo(() => {

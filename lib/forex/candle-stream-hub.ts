@@ -1,6 +1,7 @@
 "use client";
 
 import { toUnixMillis } from "@charterm/market-data/candle";
+import { openSharedSse } from "@/lib/common/shared-sse";
 import type { FeedAgeBasis, FeedFreshness, FeedStatus } from "@/lib/desk/types";
 import { TIMEFRAME_MS, normalizeTimeframe, type LiveCandle } from "./candle-aggregator";
 import { isCandleIntervalHardClosed } from "./market-schedule";
@@ -80,6 +81,43 @@ export function normalizeStreamKey(symbol: string, timeframe: string, source?: s
   return `${sym}:${tf}:${src}`;
 }
 
+function createSharedCandleEventSource(url: string): EventSourceLike {
+  const listeners = new Map<string, Set<(ev: Event) => unknown>>();
+  const adapter: EventSourceLike = {
+    onopen: null,
+    onmessage: null,
+    onerror: null,
+    addEventListener(type, listener) {
+      let set = listeners.get(type);
+      if (!set) {
+        set = new Set();
+        listeners.set(type, set);
+      }
+      set.add(listener);
+    },
+    removeEventListener(type, listener) {
+      listeners.get(type)?.delete(listener);
+    },
+    close() {
+      conn.close();
+    },
+  };
+  const conn = openSharedSse(url, {
+    events: ["freshness"],
+    onOpen: () => adapter.onopen?.(new Event("open")),
+    onError: () => adapter.onerror?.(new Event("error")),
+    onEvent: (eventName, data) => {
+      const msg = new MessageEvent(eventName, { data });
+      if (eventName === "message") {
+        adapter.onmessage?.(msg);
+      } else {
+        listeners.get(eventName)?.forEach((fn) => fn(msg));
+      }
+    },
+  });
+  return adapter;
+}
+
 export function createCandleStreamHub(options?: {
   createEventSource?: (url: string) => EventSourceLike;
   isHidden?: () => boolean;
@@ -87,7 +125,7 @@ export function createCandleStreamHub(options?: {
   hiddenDisconnectGraceMs?: number;
 }) {
   const createEventSource =
-    options?.createEventSource ?? ((url: string) => new EventSource(url));
+    options?.createEventSource ?? createSharedCandleEventSource;
   const isHidden =
     options?.isHidden ??
     (() => (typeof document !== "undefined" ? document.hidden : false));

@@ -1,5 +1,6 @@
 "use client";
 
+import { openSharedSse, type SharedSseConnection } from "@/lib/common/shared-sse";
 import type { ProprWsEvent } from "./types";
 
 export interface ProprStreamSubscriberOptions {
@@ -23,7 +24,7 @@ const BASE_RECONNECT_MS = 2_000;
 const MAX_RECONNECT_MS = 30_000;
 
 const subscribers = new Set<SubscriberEntry>();
-let activeSource: EventSource | null = null;
+let activeSource: SharedSseConnection | null = null;
 let closeGraceTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempt = 0;
@@ -76,67 +77,66 @@ function ensureSourceConnected(): void {
     reconnectTimer = null;
   }
 
-  const es = new EventSource("/api/propr/stream");
-  activeSource = es;
+  const conn = openSharedSse("/api/propr/stream", {
+    onEvent: (_eventName, raw) => {
+      if (activeSource !== conn) return;
+      reconnectAttempt = 0;
+      const now = Date.now();
+      lastEventAt = now;
 
-  es.onmessage = (evt: MessageEvent) => {
-    if (activeSource !== es) return;
-    reconnectAttempt = 0;
-    const now = Date.now();
-    lastEventAt = now;
+      try {
+        const parsed = JSON.parse(raw) as ProprWsEvent;
+        if (!parsed?.type) return;
 
-    try {
-      const parsed = JSON.parse(evt.data) as ProprWsEvent;
-      if (!parsed?.type) return;
-
-      if (parsed.type === "connected") {
-        streamConnected = true;
-      } else if (parsed.type === "disconnected") {
-        streamConnected = false;
-      } else if (parsed.type === "status") {
-        streamConnected = Boolean((parsed.data as { connected?: boolean } | undefined)?.connected);
-      } else if (parsed.type === "mark.updated" && parsed.data) {
-        streamConnected = true;
-        lastMarkAt = now;
-        const hl = (parsed.data as { marks?: { hyperliquid?: Record<string, string | number> } })
-          .marks?.hyperliquid;
-        if (hl && typeof hl === "object") {
-          for (const [asset, raw] of Object.entries(hl)) {
-            const n = Number(raw);
-            if (Number.isFinite(n) && n > 0) {
-              cachedMarks[asset] = n;
+        if (parsed.type === "connected") {
+          streamConnected = true;
+        } else if (parsed.type === "disconnected") {
+          streamConnected = false;
+        } else if (parsed.type === "status") {
+          streamConnected = Boolean((parsed.data as { connected?: boolean } | undefined)?.connected);
+        } else if (parsed.type === "mark.updated" && parsed.data) {
+          streamConnected = true;
+          lastMarkAt = now;
+          const hl = (parsed.data as { marks?: { hyperliquid?: Record<string, string | number> } })
+            .marks?.hyperliquid;
+          if (hl && typeof hl === "object") {
+            for (const [asset, rawVal] of Object.entries(hl)) {
+              const n = Number(rawVal);
+              if (Number.isFinite(n) && n > 0) {
+                cachedMarks[asset] = n;
+              }
             }
           }
         }
-      }
 
+        for (const sub of subscribers) {
+          try {
+            sub.onEvent(parsed);
+          } catch {
+            // isolate subscriber failures
+          }
+        }
+      } catch {
+        // ignore malformed SSE payloads
+      }
+    },
+    onError: (closed) => {
+      if (activeSource !== conn) return;
+      streamConnected = false;
       for (const sub of subscribers) {
         try {
-          sub.onEvent(parsed);
+          sub.onError?.();
         } catch {
-          // isolate subscriber failures
+          // ignore callback errors
         }
       }
-    } catch {
-      // ignore malformed SSE payloads
-    }
-  };
-
-  es.onerror = () => {
-    if (activeSource !== es) return;
-    streamConnected = false;
-    for (const sub of subscribers) {
-      try {
-        sub.onError?.();
-      } catch {
-        // ignore callback errors
+      if (closed) {
+        closeActiveSource();
+        scheduleReconnect();
       }
-    }
-    if (es.readyState === EventSource.CLOSED) {
-      closeActiveSource();
-      scheduleReconnect();
-    }
-  };
+    },
+  });
+  activeSource = conn;
 }
 
 /**
