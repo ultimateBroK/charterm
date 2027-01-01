@@ -12,10 +12,11 @@ import { ExnessOrdersDock } from "@/components/exness/exness-dock-panels";
 import {
   adaptExnessAccount,
   adaptExnessDeals,
+  adaptExnessPendingOrders,
   adaptExnessPositions,
 } from "@/components/exness/exness-dock-adapters";
-import type { ExnessDeal } from "@/lib/exness/types";
 import { useExness } from "@/lib/exness/use-exness";
+import { useExnessDeals } from "@/lib/exness/history-query";
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import {
   ActivityIcon,
@@ -141,26 +142,13 @@ function useDockModel({
   const isVi = locale === "vi";
   const demo=useDemo();
   const exness = useExness();
-  const [exnessDeals, setExnessDeals] = useState<ExnessDeal[]>([]);
   const exnessPosCount = exness?.snapshot?.positions?.length ?? 0;
-  useEffect(() => {
-    if (!exness?.configured) {
-      setExnessDeals([]);
-      return;
-    }
-    let cancelled = false;
-    fetch("/api/exness/history?kind=deals&limit=50", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data?.items)) {
-          setExnessDeals(data.items as ExnessDeal[]);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [exness?.configured, exnessPosCount, activeTab]);
+  const exnessDeals = useExnessDeals({
+    enabled: Boolean(exness?.configured),
+    limit: 50,
+    positionsCount: exnessPosCount,
+    refreshKey: activeTab === "history" ? "history" : "other",
+  });
   const exnessAccount = useMemo(
     () => (exness ? adaptExnessAccount(exness.snapshot) : undefined),
     [exness?.snapshot],
@@ -173,18 +161,23 @@ function useDockModel({
     () => (exness ? adaptExnessDeals(exnessDeals) : []),
     [exness, exnessDeals],
   );
+  const exnessPendingOrders = useMemo(
+    () => (exness ? adaptExnessPendingOrders(exness.snapshot?.orders) : []),
+    [exness, exness?.snapshot?.orders],
+  );
   const effPositions = exness ? exnessPositions : positions;
   const effHistory = exness ? exnessHistory : history;
   const effAccount = exness ? exnessAccount : account;
   const isDemoMode = Boolean(demo) || Boolean(exness);
+  const tradingModeKey = exness ? "exness" : demo ? "demo" : "live";
   const [demoClearHistoryOpen, setDemoClearHistoryOpen] = useState(false);
   const [demoStatsOpen, setDemoStatsOpen] = useState(false);
   const [demoBulkAction, setDemoBulkAction] = useState<"close_all" | "cancel_all" | null>(null);
-  const prevDemoModeRef = useRef(isDemoMode);
+  const prevTradingModeRef = useRef(tradingModeKey);
   const [modeEnterTick, setModeEnterTick] = useState(0);
   useEffect(() => {
-    if (prevDemoModeRef.current !== isDemoMode) {
-      prevDemoModeRef.current = isDemoMode;
+    if (prevTradingModeRef.current !== tradingModeKey) {
+      prevTradingModeRef.current = tradingModeKey;
       const reduced =
         typeof window !== "undefined" &&
         Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -192,7 +185,7 @@ function useDockModel({
         setModeEnterTick((n) => n + 1);
       }
     }
-  }, [isDemoMode]);
+  }, [tradingModeKey]);
   const isPropr = isProprAccount(account) || Boolean(proprAccountId);
   const [positionsViewMode, setPositionsViewMode] = useState<PositionsViewMode>("deck");
   const [historyOutcomeFilter, setHistoryOutcomeFilter] = useState<"all" | "win" | "loss">("all");
@@ -253,7 +246,8 @@ function useDockModel({
 
   useDockMeasurement({
     dockHeaderRef, dockBodyRef, activeTab, hasMountedBody, isChartMaximized,
-    isHeightLocked, onMeasuredDefaultHeightChange, orderCount: openOrders?.length,
+    isHeightLocked, onMeasuredDefaultHeightChange,
+    orderCount: exness ? (exness.snapshot?.orders?.length ?? 0) : openOrders?.length,
   });
 
   // Refresh news countdown every 30s while on News tab
@@ -358,7 +352,18 @@ function useDockModel({
     );
   }, [filteredNewsEvents, searchTerm]);
 
-  const hasOpenOrdersTab = openOrders !== undefined;
+  const hasOpenOrdersTab = openOrders !== undefined || Boolean(exness);
+  const filteredExnessOrders = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return exnessPendingOrders;
+    return exnessPendingOrders.filter(
+      (ord) =>
+        ord.symbol.toLowerCase().includes(term) ||
+        ord.id.toLowerCase().includes(term) ||
+        ord.orderType.toLowerCase().includes(term) ||
+        ord.side.toLowerCase().includes(term),
+    );
+  }, [exnessPendingOrders, searchTerm]);
   const filteredOpenOrders = useMemo(() => {
     const list = openOrders ?? [];
     const term = searchTerm.trim().toLowerCase();
@@ -378,12 +383,19 @@ function useDockModel({
   const { openOrdersLimitCount, openOrdersConditionalCount } = useMemo(() => {
     let limitCount = 0;
     let condCount = 0;
+    if (exness) {
+      for (const ord of filteredExnessOrders) {
+        if (ord.orderType === "limit") limitCount++;
+        else condCount++;
+      }
+      return { openOrdersLimitCount: limitCount, openOrdersConditionalCount: condCount };
+    }
     for (const ord of filteredOpenOrders) {
       if (ord.type === "limit" || ord.type === "market") limitCount++;
       else condCount++;
     }
     return { openOrdersLimitCount: limitCount, openOrdersConditionalCount: condCount };
-  }, [filteredOpenOrders]);
+  }, [exness, filteredExnessOrders, filteredOpenOrders]);
 
   const handleCancelProprOrder = useCallback(async (orderId: string) => {
     if (!proprAccountId) return;
@@ -479,6 +491,7 @@ function useDockModel({
     isChartMaximized, positions: effPositions, onTabChange, onToggleMaximizeChart, isVi, dockPositionsProfit,
     dockVolumeSummary, activeTab, filteredPositions, longCount, shortCount, isPropr,
     dockPositionsValue, dockPositionsEquityPct, isHeightLocked, filteredOpenOrders,
+    filteredExnessOrders,
     orderCancelError, openOrdersLimitCount, demo, exness, openOrdersConditionalCount, filteredHistory,
     historyOutcomeFilter, setHistoryOutcomeFilter, dockHistoryNetPnl, dockHistoryWinRate,
     onOpenOverlaySettings, tradeOverlayConfig, onTradeOverlayConfigChange, signals, symbol,
@@ -935,7 +948,12 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
 
           {activeTab === "orders" && (
             exness ? (
-              <ExnessOrdersDock isVi={isVi} />
+              <ExnessOrdersDock
+                isVi={isVi}
+                deck={positionsViewMode === "deck"}
+                searchTerm={searchTerm}
+                onSelectSymbol={onSelectSymbol}
+              />
             ) : demo ? (
               <DemoOrders
                 vi={isVi}

@@ -3,7 +3,7 @@
 import { isMt5Enabled, mt5PreferenceLoaded, syncMt5ForTrackingMode, useMt5Enabled, useMt5PreferenceLoaded } from "@/lib/mt5/enabled";
 import { useDemo } from "@/lib/gate/use-demo";
 import { useExness } from "@/lib/exness/use-exness";
-import type { ExnessDeal } from "@/lib/exness/types";
+import { useExnessDeals } from "@/lib/exness/history-query";
 import {
   adaptExnessAccount,
   adaptExnessDeals,
@@ -279,25 +279,11 @@ export function PortfolioMt5Provider({
   isUsingExnessRef.current = isUsingExness;
   const exnessRef = useRef(exness);
   exnessRef.current = exness;
-  const [exnessDeals, setExnessDeals] = useState<ExnessDeal[]>([]);
-  useEffect(() => {
-    if (!isUsingExness || !exness?.configured) {
-      setExnessDeals([]);
-      return;
-    }
-    let cancelled = false;
-    fetch("/api/exness/history?kind=deals&limit=200", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data?.items)) {
-          setExnessDeals(data.items as ExnessDeal[]);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [isUsingExness, exness?.configured, exness?.snapshot?.positions?.length]);
+  const exnessDeals = useExnessDeals({
+    enabled: isUsingExness && Boolean(exness?.configured),
+    limit: 200,
+    positionsCount: exness?.snapshot?.positions?.length,
+  });
   const mt5Enabled = useMt5Enabled();
   const mt5PrefLoaded = useMt5PreferenceLoaded();
   const { locale } = useI18n();

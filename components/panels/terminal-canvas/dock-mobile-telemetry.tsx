@@ -21,8 +21,8 @@ export function DockMobileTelemetry({ model }: { model: DockModel }) {
   const {
     isChartMaximized, activeTab, isVi, signals, symbol, showMobileSearch, setMobileSearchOpen,
     tradeOverlayConfig, filteredPositions, longCount, shortCount, dockVolumeSummary,
-    handleViewModeChange, positionsViewMode, dockPositionsProfit, openOrdersLimitCount, demo,
-    openOrdersConditionalCount, filteredOpenOrders, historyOutcomeFilter, setHistoryOutcomeFilter,
+    handleViewModeChange, positionsViewMode, dockPositionsProfit, openOrdersLimitCount, demo, exness,
+    openOrdersConditionalCount, filteredOpenOrders, filteredExnessOrders, historyOutcomeFilter, setHistoryOutcomeFilter,
     dockHistoryWinRate, filteredHistory, dockHistoryNetPnl,
   } = model;
 
@@ -202,11 +202,11 @@ export function DockMobileTelemetry({ model }: { model: DockModel }) {
                   {isVi ? "Limit" : "Limit"} {openOrdersLimitCount}
                 </span>
                 <span>
-                  {demo ? "Stop" : isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
+                  {demo || exness ? "Stop" : isVi ? "TP / SL" : "TP / SL"} {openOrdersConditionalCount}
                 </span>
               </span>
               <div className="flex items-center gap-1 shrink-0">
-                {filteredOpenOrders.length > 0 && (
+                {(exness ? filteredExnessOrders.length : filteredOpenOrders.length) > 0 && (
                   <Button
                     type="button"
                     variant="outline"

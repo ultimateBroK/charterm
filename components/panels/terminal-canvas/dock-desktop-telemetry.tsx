@@ -15,7 +15,8 @@ export function DockDesktopTelemetry({ model }: { model: DockModel }) {
     isChartMaximized, positions, onTabChange, onToggleMaximizeChart, isVi, dockPositionsProfit,
     dockVolumeSummary, activeTab, filteredPositions, longCount, shortCount, isPropr,
     dockPositionsValue, dockPositionsEquityPct, isHeightLocked, filteredOpenOrders,
-    orderCancelError, openOrdersLimitCount, demo, openOrdersConditionalCount, filteredHistory,
+    filteredExnessOrders,
+    orderCancelError, openOrdersLimitCount, demo, exness, openOrdersConditionalCount, filteredHistory,
     historyOutcomeFilter, setHistoryOutcomeFilter, dockHistoryNetPnl, dockHistoryWinRate,
   } = model;
 
@@ -183,16 +184,16 @@ export function DockDesktopTelemetry({ model }: { model: DockModel }) {
         </div>
       )}
 
-      {!isChartMaximized && activeTab === "orders" && (filteredOpenOrders.length > 0 || orderCancelError || isHeightLocked) && (
+      {!isChartMaximized && activeTab === "orders" && ((exness ? filteredExnessOrders.length : filteredOpenOrders.length) > 0 || orderCancelError || isHeightLocked) && (
         <div className="hidden sm:flex items-center gap-2 min-w-0 shrink-0 h-full">
           <div className="h-3.5 w-px bg-border/60 shrink-0" aria-hidden="true" />
-          {filteredOpenOrders.length > 0 && (
+          {(exness ? filteredExnessOrders.length : filteredOpenOrders.length) > 0 && (
             <span className="inline-flex h-5 items-center gap-1.5 rounded-md border border-border/55 bg-background/45 px-2 font-mono text-micro leading-none tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">
               <span>
                 Limit <strong className="text-foreground font-semibold">{openOrdersLimitCount}</strong>
               </span>
               <span>
-                {demo?"Stop":"TP/SL"} <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
+                {demo || exness ? "Stop" : "TP/SL"} <strong className="text-foreground font-semibold">{openOrdersConditionalCount}</strong>
               </span>
             </span>
           )}

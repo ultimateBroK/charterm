@@ -914,7 +914,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   onClick={!isProbe && !isExiting && onSelectSymbol ? () => onSelectSymbol(pos.symbol) : undefined}
                   className={cn(
                     "group relative shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card/85 transition-[background-color,border-color] duration-150",
-                    !isProbe && "order-ticket-card",
+                    !isProbe && "flex flex-col h-[var(--dock-card-h,auto)] order-ticket-card",
                     !isProbe && !isExiting && "snap-start snap-always",
                     !isProbe && !isExiting && onSelectSymbol && "cursor-pointer hover:border-border-strong hover:bg-card",
                   )}
@@ -1068,7 +1068,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   </div>
 
                   {/* Tier 2: R-Multiple Ruler Corridor (left, 2/3) | Exposure Matrix (right, 1/3) */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/60">
+                  <div className="flex-1 grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-border/60">
                     <div data-slot="position-corridor" className="md:col-span-8 min-w-0 flex items-center px-2.5 py-1.5 sm:px-4 sm:py-3">
                       <PositionRangeCorridor
                         position={pos}
