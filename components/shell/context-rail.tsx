@@ -2,7 +2,12 @@
 
 import { DemoOrderSpace, DemoMeters } from "@/components/gate/demo-desk";
 import { useDemo } from "@/lib/gate/use-demo";
-import { ExnessOrderSpace, ExnessMeters } from "@/components/exness/exness-order-space";
+import { Badge } from "@/components/panelui/badge";
+import {
+  ExnessAccountHeaderAction,
+  ExnessMeters,
+  ExnessOrderSpace,
+} from "@/components/exness/exness-order-space";
 import { useExness } from "@/lib/exness/use-exness";
 import {
   lazy,
@@ -218,6 +223,61 @@ function ContextRailImpl({
       }
     }
   }, [isDemoMode]);
+  const exnessSnap = exness?.snapshot;
+  const exnessAccount = useMemo<Mt5AccountSummary | null>(() => {
+    if (!exnessSnap?.configured || !exnessSnap.accountState) return null;
+    const acct = exnessSnap.account;
+    const st = exnessSnap.accountState;
+    const bal = Number.parseFloat(st.balance || "0") || 0;
+    const eq = Number.parseFloat(st.equity || "0") || 0;
+    const used = Number.parseFloat(st.usedMargin || "0") || 0;
+    const lev = Number.parseFloat(st.leverage || acct?.leverage || "0") || 0;
+    const acctId = acct?.accountId || exnessSnap.config.accountId;
+    return {
+      login: Number.parseInt(acctId, 10) || 0,
+      name: acct?.accountType || "Exness",
+      broker: `Exness #${acctId}`,
+      server: "exness-api",
+      currency: acct?.currency || "USD",
+      balance: bal,
+      equity: eq,
+      margin: used,
+      freeMargin: eq - used,
+      marginLevel: used > 0 ? (eq / used) * 100 : 0,
+      floatingProfit: eq - bal,
+      leverage: lev,
+      isLive: Boolean(acct && !acct.isDemo && !exnessSnap.offline),
+      lastUpdated: st.updatedAtMs
+        ? new Date(st.updatedAtMs).toISOString()
+        : new Date().toISOString(),
+    };
+  }, [exnessSnap]);
+  const exnessFirmLabel = "Exness";
+  const exnessMetaLabel = exnessSnap?.account
+    ? `MC ${exnessSnap.account.marginCallLevel || "—"}% · SO ${exnessSnap.account.stopoutLevel || "—"}%`
+    : undefined;
+  const exnessBadges = exnessSnap?.account ? (
+    <>
+      <Badge
+        variant={exnessSnap.account.isDemo ? "outline" : "success"}
+        size="sm"
+        className={cn(
+          exnessSnap.account.isDemo &&
+            "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-400",
+        )}
+      >
+        {exnessSnap.account.isDemo ? "Demo" : "Real"}
+      </Badge>
+      {exnessSnap.account.accountType ? (
+        <Badge variant="secondary" size="sm">
+          {exnessSnap.account.accountType}
+        </Badge>
+      ) : null}
+      <Badge variant="outline" size="sm" className="font-mono tabular-nums">
+        1:{exnessSnap.accountState?.leverage || exnessSnap.account.leverage || "—"}
+      </Badge>
+    </>
+  ) : undefined;
   const conn = useMt5Connection();
   const account = propAccount !== undefined ? propAccount : conn.account;
   const activeProvider = propProvider ?? conn.provider;
@@ -513,7 +573,7 @@ function ContextRailImpl({
     },
     propr: {
       label: toOrderLabel,
-      title: demo ? "Gate Demo" : isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
+      title: exness ? "Exness Trading" : demo ? "Gate Demo" : isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
     },
     chat: {
       label: toChatLabel,
@@ -643,7 +703,7 @@ function ContextRailImpl({
             }
           }}
           className={cn(
-            "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-3 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border/70 [contain:layout_style_paint]",
+            "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-6 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border/70 [contain:layout_style_paint]",
             "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isCockpitSpace
@@ -652,7 +712,24 @@ function ContextRailImpl({
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
-          {exness ? null : demo && !account ? <p role="status" className="p-3 text-caption text-warn">{demo.offline ? (isVi ? "Mất kết nối máy chủ demo" : "Demo server offline") : (isVi ? "Đang tải…" : "Loading…")}</p> :
+          {exness ? (
+            exnessAccount ? (
+              <AccountCockpitCard
+                account={exnessAccount}
+                risk={null}
+                firmLabel={exnessFirmLabel}
+                metaLabel={exnessMetaLabel}
+                headerAction={<ExnessAccountHeaderAction />}
+                consoleBadges={exnessBadges}
+              />
+            ) : (
+              <p role="status" className="p-3 text-caption text-warn">
+                {exness.offline
+                  ? isVi ? "Mất kết nối máy chủ Exness" : "Exness server offline"
+                  : isVi ? "Đang tải…" : "Loading…"}
+              </p>
+            )
+          ) : demo && !account ? <p role="status" className="p-3 text-caption text-warn">{demo.offline ? (isVi ? "Mất kết nối máy chủ demo" : "Demo server offline") : (isVi ? "Đang tải…" : "Loading…")}</p> :
             <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />}
 
           {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}

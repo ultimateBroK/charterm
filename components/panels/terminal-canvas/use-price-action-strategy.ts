@@ -188,7 +188,7 @@ export function usePriceActionStrategy({
 
   const demo = useDemo();
   const exness = useExness();
-  const feed = exness ? "exness" : demo ? "gate-tradfi" : dataSource;
+  const feed = exness ? "exness" : demo ? demo.feed : dataSource;
   const htfTimeframe = useMemo(() => getHtfTimeframe(timeframe), [timeframe]);
   const decimals = useMemo(() => resolveDecimals(symbol, userDecimals), [symbol, userDecimals]);
 

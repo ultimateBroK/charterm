@@ -2,6 +2,14 @@
 
 import { EditDemoOrder } from "@/components/gate/demo-orders";
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
+import {
+  decimalPlaces,
+  exnessMargin,
+  exnessStopOutPrice,
+  numOr,
+  snapVolume,
+} from "@/components/exness/exness-calc";
 import {
   canSetDemoBreakEven,
   contractCents,
@@ -9,6 +17,7 @@ import {
   demoSpecFor,
   digits as demoDigits,
   estimateDemoLiqPrice,
+  formatDemoSymbol,
   leverage as resolveDemoLeverage,
 } from "@/lib/gate/demo";
 import { useState, useMemo, useEffect, useCallback, memo } from "react";
@@ -118,7 +127,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
   const demo = useDemo();
-  const precision=(pos:Mt5Position,price:number)=>demo?.snapshot?.account.positions.find(p=>p.id===pos.ticket)?.digits??getPositionDecimals(pos.symbol,price);
+  const exness = useExness();
+  const precision=(pos:Mt5Position,price:number)=>demo?.snapshot?.account.positions.find(p=>p.id===pos.ticket)?.digits??(exness ? (exness.snapshot?.positionConditions?.[pos.symbol.toUpperCase()]?.pointDigits ?? (exness.snapshot?.exnessSymbol?.toUpperCase()===pos.symbol.toUpperCase() ? exness.snapshot.conditions?.pointDigits : undefined)) : undefined)??getPositionDecimals(pos.symbol,price);
   const isPropr = isProprAccount(account) || Boolean(proprAccountId && proprPositions);
   const canManageProprPositions = Boolean(
     isPropr && proprAccountId && proprPositions && proprPositions.length > 0,
@@ -311,10 +321,64 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       lev,
       marginUsd,
       liqPrice: liqTicks !== null ? (liqTicks / 10 ** d).toFixed(d) : null,
+      stopoutPct: 50,
       swap: pos.swap,
       feesNet: pos.swap + pos.commission,
     };
   };
+
+  const resolveExnessMetrics = (pos: Mt5Position) => {
+    const snap = exness?.snapshot;
+    if (!snap) return null;
+    const inst = pos.symbol.toUpperCase();
+    const cond =
+      snap.positionConditions?.[inst] ??
+      (snap.conditions?.instrument?.toUpperCase() === inst ? snap.conditions : undefined);
+    const lev = Math.max(
+      1,
+      numOr(snap.accountState?.leverage || snap.account?.leverage, 100),
+    );
+    const equity = numOr(snap.accountState?.equity, 0);
+    const usedMargin = numOr(snap.accountState?.usedMargin, 0);
+    const stopoutPct = numOr(snap.account?.stopoutLevel, 0);
+    const currency = snap.account?.currency || "USD";
+    const ticks = { ...(snap.ticks ?? {}), ...(exness?.liveTicks ?? {}) };
+    const marginCalc = cond
+      ? exnessMargin(cond, pos.openPrice, pos.volume, lev, currency, ticks)
+      : null;
+    const marginUsd =
+      marginCalc !== null && Number.isFinite(marginCalc)
+        ? marginCalc
+        : (snap.positions?.length ?? 0) === 1
+          ? usedMargin
+          : 0;
+    const side = pos.type.toUpperCase() === "BUY" ? "buy" : "sell";
+    const estLiq = cond
+      ? exnessStopOutPrice(
+          cond,
+          pos.currentPrice > 0 ? pos.currentPrice : pos.openPrice,
+          pos.volume,
+          side,
+          equity,
+          usedMargin,
+          stopoutPct,
+          currency,
+          ticks,
+        )
+      : null;
+    const d = cond?.pointDigits ?? getPositionDecimals(pos.symbol, pos.currentPrice || pos.openPrice);
+    return {
+      lev,
+      marginUsd,
+      liqPrice: estLiq !== null ? estLiq.toFixed(d) : null,
+      stopoutPct,
+      swap: pos.swap,
+      feesNet: pos.swap + pos.commission,
+    };
+  };
+
+  const resolveVenueMetrics = (pos: Mt5Position) =>
+    demo ? resolveDemoMetrics(pos) : exness ? resolveExnessMetrics(pos) : null;
 
   const columns = useMemo<ColumnDef<Mt5Position>[]>(() => {
     const isTerminal = variant === "terminal";
@@ -339,10 +403,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 onClick={() => onSelectSymbol(pos.symbol)}
                 className="h-auto p-0 font-mono text-xs font-bold text-foreground hover:not-disabled:text-primary"
               >
-                {pos.symbol}
+                {formatDemoSymbol(pos.symbol)}
               </Button>
             ) : (
-              <span className="font-mono text-xs font-bold text-foreground">{pos.symbol}</span>
+              <span className="font-mono text-xs font-bold text-foreground">{formatDemoSymbol(pos.symbol)}</span>
             )}
             <span className="font-mono text-micro text-muted-foreground tabular-nums">
               #{pos.ticket}
@@ -538,7 +602,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       },
     );
 
-    if (demo) {
+    if (demo || exness) {
       baseCols.push(
         {
           id: "margin",
@@ -546,7 +610,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           width: "8%",
           headerClassName: "whitespace-nowrap",
           cell: (pos) => {
-            const dm = resolveDemoMetrics(pos);
+            const dm = resolveVenueMetrics(pos);
             if (!dm) return <span className="text-micro text-muted-foreground">—</span>;
             return (
               <div className="inline-flex flex-col font-mono tabular-nums leading-tight whitespace-nowrap">
@@ -564,8 +628,9 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           width: "8%",
           headerClassName: "whitespace-nowrap",
           cell: (pos) => {
-            const dm = resolveDemoMetrics(pos);
+            const dm = resolveVenueMetrics(pos);
             const hasLiq = Boolean(dm?.liqPrice);
+            const soPct = dm?.stopoutPct ?? (exness ? 0 : 50);
             return (
               <span
                 className={cn(
@@ -575,8 +640,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 title={
                   hasLiq
                     ? isVi
-                      ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)"
-                      : "Estimated counterparty price at 50% Stop-Out"
+                      ? `Mức giá ước tính khi mức ký quỹ chạm ${soPct}% (Stop-Out)`
+                      : `Estimated counterparty price at ${soPct}% Stop-Out`
                     : isVi
                       ? "Không có mức thanh lý thực tế ở khối lượng/vốn hiện tại (giá lý thuyết ≤ 0)"
                       : "No realistic liquidation price at current size/equity (theoretical price ≤ 0)"
@@ -613,7 +678,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
           width: "9%",
           compactLayout: "actions",
           headerClassName: "whitespace-nowrap",
-          cell: (pos) => <DemoClose id={pos.ticket} vi={isVi} />,
+          cell: (pos) =>
+            demo ? <DemoClose id={pos.ticket} vi={isVi} /> : <ExnessClose position={pos} vi={isVi} />,
         },
       );
     }
@@ -659,6 +725,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     serverOffsetHours,
     isPropr,
     demo,
+    exness,
     canManageProprPositions,
     proprAccountId,
     proprMatchByTicket,
@@ -869,11 +936,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                           }}
                           className="min-h-6 sm:min-h-0 h-auto p-0 font-mono text-sm font-bold tracking-tight text-foreground hover:not-disabled:text-primary touch-manipulation"
                         >
-                          {pos.symbol}
+                          {formatDemoSymbol(pos.symbol)}
                         </Button>
                       ) : (
                         <span className="font-mono text-sm font-bold tracking-tight text-foreground min-h-6 sm:min-h-0 inline-flex items-center">
-                          {pos.symbol}
+                          {formatDemoSymbol(pos.symbol)}
                         </span>
                       )}
                       <DirectionBadge type={pos.type} variant="outline" size="sm" />
@@ -976,6 +1043,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                         <div className="hidden sm:block shrink-0">
                           <DemoClose id={pos.ticket} vi={isVi} />
                         </div>
+                      ) : exness ? (
+                        <div className="hidden sm:block shrink-0">
+                          <ExnessClose position={pos} vi={isVi} />
+                        </div>
                       ) : null}
                       {!isProbe && !isExiting && canManageProprPositions && proprAccountId && matchedProprPos && (
                         <div className="hidden sm:block">
@@ -1069,12 +1140,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                               lev: 500,
                               marginUsd: 59.96,
                               liqPrice: "2028.75",
+                              stopoutPct: 50,
                               swap: 0,
                               feesNet: -0.6,
                             }
-                          : demo
-                            ? resolveDemoMetrics(pos)
-                            : null;
+                          : resolveVenueMetrics(pos);
+                        const soPct = demoMetrics?.stopoutPct ?? (exness ? 0 : 50);
                         return (
                           <>
                             {demoMetrics && (
@@ -1102,8 +1173,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                                     title={
                                       demoMetrics.liqPrice
                                         ? isVi
-                                          ? "Mức giá ước tính khi mức ký quỹ chạm 50% (Stop-Out)"
-                                          : "Estimated counterparty price at 50% Stop-Out"
+                                          ? `Mức giá ước tính khi mức ký quỹ chạm ${soPct}% (Stop-Out)`
+                                          : `Estimated counterparty price at ${soPct}% Stop-Out`
                                         : isVi
                                           ? "Vốn hiện tại lớn hơn giá trị vị thế (chưa có mức thanh lý > 0)"
                                           : "Equity covers notional (no liquidation price above 0)"
@@ -1177,6 +1248,10 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   ) : demo ? (
                     <div className="sm:hidden border-t border-border/60 px-2.5 py-1.5">
                       <DemoClose id={pos.ticket} vi={isVi} />
+                    </div>
+                  ) : exness ? (
+                    <div className="sm:hidden border-t border-border/60 px-2.5 py-1.5">
+                      <ExnessClose position={pos} vi={isVi} />
                     </div>
                   ) : null}
                   {!isProbe && !isExiting && canManageProprPositions && proprAccountId && matchedProprPos && (
@@ -1600,7 +1675,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-sm font-bold text-foreground">
-                          {pos.symbol}
+                          {formatDemoSymbol(pos.symbol)}
                         </span>
                         <DirectionBadge type={pos.type} size="sm" />
                         <span className="font-mono text-micro text-muted-foreground">
@@ -1668,7 +1743,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                     <div key={`exp-${pos.ticket}-${pos.symbol}`} className="space-y-1">
                       <div className="flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
                         <span className="font-semibold text-foreground">
-                          {pos.symbol}{" "}
+                          {formatDemoSymbol(pos.symbol)}{" "}
                           <span className="font-sans font-normal text-muted-foreground">
                             ({pos.type === "BUY" ? (isVi ? "Mua" : "Buy") : (isVi ? "Bán" : "Sell")})
                           </span>
@@ -1844,6 +1919,89 @@ function DemoClose({ id, vi }: { id: number; vi: boolean }) {
         hint={vi ? "Đóng toàn bộ vị thế" : "Close entire position"}
         disabled={!canAct}
         onClick={() => void demo.send({ action: "close", id })}
+      >
+        <CircleXIcon />
+      </ActionIcon>
+    </span>
+  );
+}
+
+function ExnessClose({ position, vi }: { position: Mt5Position; vi: boolean }) {
+  const exness = useExness();
+  const [partialOpen, setPartialOpen] = useState(false);
+  if (!exness) return null;
+  const inst = position.symbol.toUpperCase();
+  const cond =
+    exness.snapshot?.positionConditions?.[inst] ??
+    (exness.snapshot?.conditions?.instrument?.toUpperCase() === inst
+      ? exness.snapshot.conditions
+      : undefined);
+  const step = Math.max(0.01, numOr(cond?.volumeStep, 0.01));
+  const minVol = Math.max(0.01, numOr(cond?.volumeMin, 0.01));
+  const maxVol = Math.max(minVol, numOr(cond?.volumeMax, 200));
+  const volDigits = decimalPlaces(step);
+  const canAct = !exness.pending && !exness.offline;
+  const canPartial = canAct && position.volume >= minVol * 2;
+  const partialVol = (pct: number) => snapVolume((position.volume * pct) / 100, step, minVol, maxVol);
+
+  return (
+    <span className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+      <Popover open={partialOpen} onOpenChange={setPartialOpen}>
+        <PopoverTrigger
+          render={
+            <ActionIcon
+              tone="reduce"
+              disabled={!canPartial}
+              label={vi ? "Đóng một phần" : "Partial close"}
+            />
+          }
+        >
+          <ScissorsIcon />
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-auto p-1.5 flex items-center gap-1"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {([25, 50, 75] as const).map((pct) => {
+            const vol = partialVol(pct);
+            return (
+              <Button
+                key={pct}
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={vol <= 0 || !canAct}
+                className="h-6 px-2 font-mono text-micro tabular-nums"
+                onClick={() => {
+                  if (vol <= 0) return;
+                  setPartialOpen(false);
+                  void exness.sendOrder({
+                    action: "close_position",
+                    position_id: String(position.ticket),
+                    symbol: position.symbol,
+                    volume: Number(vol.toFixed(volDigits)),
+                  });
+                }}
+              >
+                {pct}%
+              </Button>
+            );
+          })}
+        </PopoverContent>
+      </Popover>
+      <ActionIcon
+        tone="close"
+        label={vi ? "Đóng" : "Close"}
+        hint={vi ? "Đóng toàn bộ vị thế" : "Close entire position"}
+        disabled={!canAct}
+        onClick={() =>
+          void exness.sendOrder({
+            action: "close_position",
+            position_id: String(position.ticket),
+            symbol: position.symbol,
+          })
+        }
       >
         <CircleXIcon />
       </ActionIcon>

@@ -105,7 +105,7 @@ function PortfolioContent() {
       to: "/portfolio",
       search: (prev) => {
         const next: Record<string, unknown> = { subtab: "rules" };
-        if (prev?.mode === "demo") next.mode = "demo";
+        if (prev?.mode === "demo" || prev?.mode === "exness") next.mode = prev.mode;
         return next;
       },
     });
@@ -116,7 +116,7 @@ function PortfolioContent() {
       to: "/portfolio",
       search: (prev) => {
         const next: Record<string, unknown> = { tab: "shadow" };
-        if (prev?.mode === "demo") next.mode = "demo";
+        if (prev?.mode === "demo" || prev?.mode === "exness") next.mode = prev.mode;
         return next;
       },
     });

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { formatCurrency, formatSymbolPrice } from "@/lib/common/formatting";
+import { formatDemoSymbol } from "@/lib/gate/demo";
 import { getInstrumentMeta } from "@/lib/forex/instruments";
 import { resolveProprPositionValue } from "@/lib/propr/metrics";
 import { getProprBaseUnit, isProprAccount } from "@/lib/propr/volume-unit";
@@ -337,10 +338,10 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             onClick={() => onSelectSymbol(h.symbol)}
             className="h-auto p-0 font-mono font-bold text-foreground hover:not-disabled:text-primary"
           >
-            {h.symbol}
+            {formatDemoSymbol(h.symbol)}
           </Button>
         ) : (
-          <span className="font-mono font-bold text-foreground">{h.symbol}</span>
+          <span className="font-mono font-bold text-foreground">{formatDemoSymbol(h.symbol)}</span>
         ),
     },
     {
@@ -453,10 +454,10 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
               onClick={() => onSelectSymbol(h.symbol)}
               className="h-auto p-0 font-mono font-bold text-xs text-foreground hover:not-disabled:text-primary"
             >
-              {h.symbol}
+              {formatDemoSymbol(h.symbol)}
             </Button>
           ) : (
-            <span className="font-mono font-bold text-xs text-foreground">{h.symbol}</span>
+            <span className="font-mono font-bold text-xs text-foreground">{formatDemoSymbol(h.symbol)}</span>
           )}
           <span className="font-mono text-micro text-muted-foreground tabular-nums">
             #{h.ticket}
@@ -727,11 +728,11 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                 }}
                 className="min-h-6 sm:min-h-0 h-auto p-0 font-mono text-sm font-bold tracking-tight text-foreground hover:not-disabled:text-primary touch-manipulation"
               >
-                {h.symbol}
+                {formatDemoSymbol(h.symbol)}
               </Button>
             ) : (
               <span className="font-mono text-sm font-bold tracking-tight text-foreground min-h-6 sm:min-h-0 inline-flex items-center">
-                {h.symbol}
+                {formatDemoSymbol(h.symbol)}
               </span>
             )}
             <DirectionBadge type={h.type} variant="outline" size="sm" />
@@ -1322,7 +1323,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
                           <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                             <DirectionBadge type={h.type} size="sm" />
                             <span className="font-bold text-foreground text-xs tracking-tight">
-                              {h.symbol}
+                              {formatDemoSymbol(h.symbol)}
                             </span>
                             <span className="inline-flex items-center gap-0.5 font-mono text-micro text-muted-foreground">
                               <HashIcon className="size-2.5" />

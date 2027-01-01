@@ -29,7 +29,7 @@ import {
   TableRow,
 } from "@/components/panelui/table";
 
-export type StrategyFingerprintProvider = "mt5" | "propr" | "demo";
+export type StrategyFingerprintProvider = "mt5" | "propr" | "demo" | "exness";
 export type FingerprintCandleSource = "propr" | "gate" | "mt5";
 
 type AvailableSymbolItem = {
@@ -53,6 +53,7 @@ const PROVIDER_LABELS: Record<StrategyFingerprintProvider, string> = {
   mt5: "MT5",
   propr: "PROPR",
   demo: "GATE DEMO",
+  exness: "EXNESS",
 };
 
 const CANDLE_SOURCES: readonly { id: FingerprintCandleSource; label: string }[] = [

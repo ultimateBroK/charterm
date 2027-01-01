@@ -2,6 +2,13 @@
 
 import { isMt5Enabled, mt5PreferenceLoaded, syncMt5ForTrackingMode, useMt5Enabled, useMt5PreferenceLoaded } from "@/lib/mt5/enabled";
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
+import type { ExnessDeal } from "@/lib/exness/types";
+import {
+  adaptExnessAccount,
+  adaptExnessDeals,
+  adaptExnessPositions,
+} from "@/components/exness/exness-dock-adapters";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
@@ -120,7 +127,7 @@ function isSameHistory(a: Mt5HistoryTrade[], b: Mt5HistoryTrade[]): boolean {
   return true;
 }
 
-export type PortfolioProviderKind = "mt5" | "propr" | "demo";
+export type PortfolioProviderKind = "mt5" | "propr" | "demo" | "exness";
 
 const EMPTY_MT5_ACCOUNT: Mt5AccountSummary = {
   login: 0,
@@ -128,6 +135,25 @@ const EMPTY_MT5_ACCOUNT: Mt5AccountSummary = {
   server: "",
   currency: "USD",
   name: "",
+  balance: 0,
+  equity: 0,
+  margin: 0,
+  freeMargin: 0,
+  marginLevel: 0,
+  floatingProfit: 0,
+  leverage: 0,
+  isLive: false,
+  initialBalance: 0,
+  totalRealizedProfit: 0,
+  lastUpdated: "",
+};
+
+const EMPTY_EXNESS_ACCOUNT: Mt5AccountSummary = {
+  login: 0,
+  broker: "Exness",
+  server: "exness-api",
+  currency: "USD",
+  name: "Exness Trading",
   balance: 0,
   equity: 0,
   margin: 0,
@@ -244,9 +270,34 @@ export function PortfolioMt5Provider({
 }: { children: React.ReactNode; enabled?: boolean }) {
   const client = useContext(QueryClientContext);
   const demo = useDemo();
+  const exness = useExness();
   const isUsingDemo = Boolean(demo);
+  const isUsingExness = Boolean(exness);
   const isUsingDemoRef = useRef(isUsingDemo);
   isUsingDemoRef.current = isUsingDemo;
+  const isUsingExnessRef = useRef(isUsingExness);
+  isUsingExnessRef.current = isUsingExness;
+  const exnessRef = useRef(exness);
+  exnessRef.current = exness;
+  const [exnessDeals, setExnessDeals] = useState<ExnessDeal[]>([]);
+  useEffect(() => {
+    if (!isUsingExness || !exness?.configured) {
+      setExnessDeals([]);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/exness/history?kind=deals&limit=200", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.items)) {
+          setExnessDeals(data.items as ExnessDeal[]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isUsingExness, exness?.configured, exness?.snapshot?.positions?.length]);
   const mt5Enabled = useMt5Enabled();
   const mt5PrefLoaded = useMt5PreferenceLoaded();
   const { locale } = useI18n();
@@ -542,6 +593,15 @@ export function PortfolioMt5Provider({
 
   const refresh = useCallback(
     async (silent = false, initial = false) => {
+      if (isUsingExnessRef.current) {
+        if (!silent) setLoading(true);
+        try {
+          exnessRef.current?.refresh();
+        } finally {
+          if (!silent) setLoading(false);
+        }
+        return;
+      }
       if (isUsingDemoRef.current) {
         if (!silent) setLoading(true);
         try {
@@ -588,7 +648,7 @@ export function PortfolioMt5Provider({
 
   // Initial load: apply saved trackingAccount preference & check MT5 + Propr in parallel
   useEffect(() => {
-    if (!enabled || isUsingDemo) return;
+    if (!enabled || isUsingDemo || isUsingExness) return;
     const pref = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
     );
@@ -642,10 +702,10 @@ export function PortfolioMt5Provider({
       window.removeEventListener(PROPR_CONFIG_CHANGED, onConfigChanged);
       window.removeEventListener("charterm:settings-changed", onSettingsChanged);
     };
-  }, [enabled, isUsingDemo, fetchProprConfig, fetchProprData, refresh]);
+  }, [enabled, isUsingDemo, isUsingExness, fetchProprConfig, fetchProprData, refresh]);
 
   useEffect(() => {
-    if (isUsingDemo || !mt5PrefLoaded) return;
+    if (isUsingDemo || isUsingExness || !mt5PrefLoaded) return;
     if (mt5Enabled) {
       nextMt5Probe.current = 0;
       if (enabled && !mt5Connected) void fetchMt5Data();
@@ -658,11 +718,11 @@ export function PortfolioMt5Provider({
       setMt5Positions([]);
       setMt5Checked(true);
     }
-  }, [enabled, mt5Enabled, mt5PrefLoaded, isUsingDemo]);
+  }, [enabled, mt5Enabled, mt5PrefLoaded, isUsingDemo, isUsingExness]);
 
   // Periodic polling
   useEffect(() => {
-    if (!enabled || isUsingDemo || autoRefreshSec === 0) return;
+    if (!enabled || isUsingDemo || isUsingExness || autoRefreshSec === 0) return;
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       void refresh(true);
@@ -683,11 +743,11 @@ export function PortfolioMt5Provider({
         document.removeEventListener("visibilitychange", onVisibility);
       }
     };
-  }, [enabled, isUsingDemo, autoRefreshSec, refreshIntervalMs, refresh]);
+  }, [enabled, isUsingDemo, isUsingExness, autoRefreshSec, refreshIntervalMs, refresh]);
 
   // Instant optimistic UI sync + background reconciliation when any Propr order/TP-SL changes
   useEffect(() => {
-    if (!enabled || isUsingDemo) return;
+    if (!enabled || isUsingDemo || isUsingExness) return;
     const onOrdersChanged = (e: Event) => {
       const detail = (e as CustomEvent<ProprOrdersMutationDetail | undefined>).detail;
       if (detail) {
@@ -861,45 +921,78 @@ export function PortfolioMt5Provider({
   }, [proprSnapshot, proprLiveMarks]);
 
   const mt5LiveConnected = mt5Source === "mt5-mcp" || mt5Source === "live";
-  const isUsingPropr = !isUsingDemo && activeProvider === "propr" && adaptedPropr !== null;
+  const isUsingPropr = !isUsingDemo && !isUsingExness && activeProvider === "propr" && adaptedPropr !== null;
 
-  const account = isUsingDemo
-    ? (demo?.view.account ?? EMPTY_GATE_DEMO_ACCOUNT)
-    : isUsingPropr
-      ? adaptedPropr.account
-      : mt5Account;
-  const positions = isUsingDemo
-    ? (demo?.view.positions ?? [])
-    : isUsingPropr
-      ? adaptedPropr.positions
-      : mt5Positions;
-  const history = isUsingDemo
-    ? (demo?.view.history ?? [])
-    : isUsingPropr
-      ? adaptedPropr.history
-      : mt5History;
-  const source = isUsingDemo ? "gate-demo" : isUsingPropr ? "propr-live" : mt5Source;
-  const connected = isUsingDemo
-    ? Boolean(demo?.view.account && !demo.offline)
-    : isUsingPropr
-      ? true
-      : mt5Connected;
-  const isLiveConnected = isUsingDemo
-    ? Boolean(demo?.view.account && !demo.offline)
-    : isUsingPropr
-      ? true
-      : mt5LiveConnected;
-  const initialLoading = isUsingDemo
-    ? false
-    : activeProvider === "propr"
-      ? !adaptedPropr && !proprChecked
-      : mt5Account.login === 0 &&
-        (!mt5Checked ||
-          !mt5PrefLoaded ||
-          (trackingMode === "auto" && !proprChecked && proprAvailable.current !== false));
-  const effectiveLoading = isUsingDemo
-    ? loading || (!demo?.snapshot && !demo?.offline)
-    : loading || initialLoading;
+  const adaptedExnessAccount = useMemo(
+    () => (isUsingExness ? adaptExnessAccount(exness?.snapshot) : undefined),
+    [isUsingExness, exness?.snapshot],
+  );
+  const adaptedExnessPositions = useMemo(
+    () => (isUsingExness ? adaptExnessPositions(exness?.snapshot, exness?.liveTick, exness?.liveTicks) : []),
+    [isUsingExness, exness?.snapshot, exness?.liveTick, exness?.liveTicks],
+  );
+  const adaptedExnessHistory = useMemo(
+    () => (isUsingExness ? adaptExnessDeals(exnessDeals) : []),
+    [isUsingExness, exnessDeals],
+  );
+
+  const account = isUsingExness
+    ? (adaptedExnessAccount ?? EMPTY_EXNESS_ACCOUNT)
+    : isUsingDemo
+      ? (demo?.view.account ?? EMPTY_GATE_DEMO_ACCOUNT)
+      : isUsingPropr
+        ? adaptedPropr.account
+        : mt5Account;
+  const positions = isUsingExness
+    ? adaptedExnessPositions
+    : isUsingDemo
+      ? (demo?.view.positions ?? [])
+      : isUsingPropr
+        ? adaptedPropr.positions
+        : mt5Positions;
+  const history = isUsingExness
+    ? adaptedExnessHistory
+    : isUsingDemo
+      ? (demo?.view.history ?? [])
+      : isUsingPropr
+        ? adaptedPropr.history
+        : mt5History;
+  const source = isUsingExness
+    ? "exness-api"
+    : isUsingDemo
+      ? "gate-demo"
+      : isUsingPropr
+        ? "propr-live"
+        : mt5Source;
+  const connected = isUsingExness
+    ? Boolean(exness?.configured && !exness.offline)
+    : isUsingDemo
+      ? Boolean(demo?.view.account && !demo.offline)
+      : isUsingPropr
+        ? true
+        : mt5Connected;
+  const isLiveConnected = isUsingExness
+    ? Boolean(exness?.configured && !exness.offline)
+    : isUsingDemo
+      ? Boolean(demo?.view.account && !demo.offline)
+      : isUsingPropr
+        ? true
+        : mt5LiveConnected;
+  const initialLoading = isUsingExness
+    ? Boolean(exness?.configLoading && !exness?.snapshot)
+    : isUsingDemo
+      ? false
+      : activeProvider === "propr"
+        ? !adaptedPropr && !proprChecked
+        : mt5Account.login === 0 &&
+          (!mt5Checked ||
+            !mt5PrefLoaded ||
+            (trackingMode === "auto" && !proprChecked && proprAvailable.current !== false));
+  const effectiveLoading = isUsingExness
+    ? loading || Boolean(exness?.snapshotLoading && !exness?.snapshot)
+    : isUsingDemo
+      ? loading || (!demo?.snapshot && !demo?.offline)
+      : loading || initialLoading;
 
   const historyRef = useRef(history);
   historyRef.current = history;
@@ -985,7 +1078,7 @@ export function PortfolioMt5Provider({
   );
 
   const { config: mt5RiskConfig } = useRiskGuardConfig(
-    enabled && !isUsingDemo && !isUsingPropr && mt5Account.login > 0 ? mt5Account : null,
+    enabled && !isUsingDemo && !isUsingExness && !isUsingPropr && mt5Account.login > 0 ? mt5Account : null,
   );
   const effectiveRiskConfig = isUsingPropr ? adaptedPropr.riskConfig : mt5RiskConfig;
 
@@ -1031,6 +1124,7 @@ export function PortfolioMt5Provider({
   // Show user confirmation prompt only when MT5 was checked & NOT detected, while Propr account(s) exist
   const proprConfirmPending =
     !isUsingDemo &&
+    !isUsingExness &&
     mt5Checked &&
     !mt5LiveConnected &&
     activeProvider === "mt5" &&
@@ -1043,7 +1137,7 @@ export function PortfolioMt5Provider({
       positions,
       history,
       source,
-      serverOffsetHours: isUsingDemo || isUsingPropr ? 0 : serverOffsetHours,
+      serverOffsetHours: isUsingDemo || isUsingExness || isUsingPropr ? 0 : serverOffsetHours,
       connected,
       isLiveConnected,
       loading: effectiveLoading,
@@ -1061,7 +1155,7 @@ export function PortfolioMt5Provider({
       verifyCounterfactuals,
       risk,
       biasReport,
-      activeProvider: isUsingDemo ? "demo" : isUsingPropr ? "propr" : "mt5",
+      activeProvider: isUsingExness ? "exness" : isUsingDemo ? "demo" : isUsingPropr ? "propr" : "mt5",
       mt5LiveConnected,
       mt5Checked,
       mt5Account,
@@ -1084,6 +1178,7 @@ export function PortfolioMt5Provider({
       history,
       source,
       isUsingDemo,
+      isUsingExness,
       isUsingPropr,
       serverOffsetHours,
       connected,

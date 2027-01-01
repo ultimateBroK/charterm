@@ -38,7 +38,7 @@ export function useMtfAnchorBars({
 }): MtfAnchorBars {
   const demo = useDemo();
   const exness = useExness();
-  const feed = exness ? "exness" : demo ? "gate-tradfi" : dataSource;
+  const feed = exness ? "exness" : demo ? demo.feed : dataSource;
   const mtfFetchOpts = {
     enabled: Boolean(enabled && symbol),
     staleTime: 60_000,

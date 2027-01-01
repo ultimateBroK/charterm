@@ -434,7 +434,7 @@ export function useTerminalStreamData({
 }: UseTerminalStreamDataOptions) {
   const demo = useDemo();
   const exness = useExness();
-  const feed = exness ? "exness" : demo ? "gate-tradfi" : dataSource;
+  const feed = exness ? "exness" : demo ? demo.feed : dataSource;
   const ticker = demo?.snapshot?.quote?.symbol === symbol ? demo.snapshot.quote : null;
   const refreshIntervalMs = exness
     ? 60_000
@@ -549,8 +549,15 @@ export function useTerminalStreamData({
   const isHolidayLiveOverride =
     marketStatus.status === "holiday_closed" && isLiveFeedActive;
   const isMarketClosed = ticker ? !ticker.open : marketStatus.isClosed && !isHolidayLiveOverride;
-  const marketClosedReason = ticker && !ticker.open ? (locale==="en"?"Gate CFD session closed":"Phiên Gate CFD đã đóng") :
-    locale === "en" ? marketStatus.localeReason.en : marketStatus.localeReason.vi;
+  const marketClosedReason = ticker && !ticker.open
+    ? (locale === "en"
+        ? demo?.market === "futures"
+          ? "Gate Futures session closed"
+          : "Gate CFD session closed"
+        : demo?.market === "futures"
+          ? "Phiên Gate Futures đã đóng"
+          : "Phiên Gate CFD đã đóng")
+    : locale === "en" ? marketStatus.localeReason.en : marketStatus.localeReason.vi;
 
   const lastRefetchRef = useRef<number>(0);
   const lastBypassRefetchRef = useRef<number>(0);

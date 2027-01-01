@@ -8,7 +8,13 @@ import { ClearHistoryDialog } from "@/components/gate/demo-desk";
 import { DemoStatsDialog } from "@/components/gate/demo-stats-dialog";
 import { DemoOrders } from "@/components/gate/demo-orders";
 import { useDemo } from "@/lib/gate/use-demo";
-import { ExnessHistoryDock, ExnessOrdersDock, ExnessPositionsDock } from "@/components/exness/exness-dock-panels";
+import { ExnessOrdersDock } from "@/components/exness/exness-dock-panels";
+import {
+  adaptExnessAccount,
+  adaptExnessDeals,
+  adaptExnessPositions,
+} from "@/components/exness/exness-dock-adapters";
+import type { ExnessDeal } from "@/lib/exness/types";
 import { useExness } from "@/lib/exness/use-exness";
 import { useState, useMemo, useEffect, useRef, useCallback, memo } from "react";
 import {
@@ -135,6 +141,41 @@ function useDockModel({
   const isVi = locale === "vi";
   const demo=useDemo();
   const exness = useExness();
+  const [exnessDeals, setExnessDeals] = useState<ExnessDeal[]>([]);
+  const exnessPosCount = exness?.snapshot?.positions?.length ?? 0;
+  useEffect(() => {
+    if (!exness?.configured) {
+      setExnessDeals([]);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/exness/history?kind=deals&limit=50", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.items)) {
+          setExnessDeals(data.items as ExnessDeal[]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [exness?.configured, exnessPosCount, activeTab]);
+  const exnessAccount = useMemo(
+    () => (exness ? adaptExnessAccount(exness.snapshot) : undefined),
+    [exness?.snapshot],
+  );
+  const exnessPositions = useMemo(
+    () => (exness ? adaptExnessPositions(exness.snapshot, exness.liveTick, exness.liveTicks) : []),
+    [exness?.snapshot, exness?.liveTick, exness?.liveTicks],
+  );
+  const exnessHistory = useMemo(
+    () => (exness ? adaptExnessDeals(exnessDeals) : []),
+    [exness, exnessDeals],
+  );
+  const effPositions = exness ? exnessPositions : positions;
+  const effHistory = exness ? exnessHistory : history;
+  const effAccount = exness ? exnessAccount : account;
   const isDemoMode = Boolean(demo) || Boolean(exness);
   const [demoClearHistoryOpen, setDemoClearHistoryOpen] = useState(false);
   const [demoStatsOpen, setDemoStatsOpen] = useState(false);
@@ -228,11 +269,11 @@ function useDockModel({
 
   const filteredPositions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return positions;
-    return positions.filter(
+    if (!term) return effPositions;
+    return effPositions.filter(
       (p) => p.symbol.toLowerCase().includes(term) || p.ticket.toString().includes(term),
     );
-  }, [positions, searchTerm]);
+  }, [effPositions, searchTerm]);
 
   const { longCount, shortCount, dockPositionsProfit } = useMemo(() => {
     let longs = 0;
@@ -269,10 +310,10 @@ function useDockModel({
   }, [filteredPositions, isPropr]);
 
   const equityBase =
-    account && Number.isFinite(account.equity) && account.equity > 0
-      ? account.equity
-      : account && Number.isFinite(account.balance) && account.balance > 0
-        ? account.balance
+    effAccount && Number.isFinite(effAccount.equity) && effAccount.equity > 0
+      ? effAccount.equity
+      : effAccount && Number.isFinite(effAccount.balance) && effAccount.balance > 0
+        ? effAccount.balance
         : null;
   const dockPositionsEquityPct =
     equityBase && filteredPositions.length > 0
@@ -281,7 +322,7 @@ function useDockModel({
 
   const filteredHistory = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    return history.filter((h) => {
+    return effHistory.filter((h) => {
       if (historyOutcomeFilter !== "all") {
         const net = h.profit + h.swap + h.commission;
         if (historyOutcomeFilter === "win" && net < 0) return false;
@@ -290,7 +331,7 @@ function useDockModel({
       if (!term) return true;
       return h.symbol.toLowerCase().includes(term) || h.ticket.toString().includes(term);
     });
-  }, [history, searchTerm, historyOutcomeFilter]);
+  }, [effHistory, searchTerm, historyOutcomeFilter]);
 
   const { dockHistoryWinRate, dockHistoryNetPnl } = useMemo(() => {
     if (filteredHistory.length === 0) {
@@ -386,7 +427,7 @@ function useDockModel({
           Icon: LayersIcon,
           labelFull: isVi ? "Vị thế đang mở" : "Open positions",
           labelShort: isVi ? "Vị thế" : "Positions",
-          count: exness ? (exness.snapshot?.positions?.length ?? 0) : positions.length,
+          count: effPositions.length,
         },
         ...(hasOpenOrdersTab || exness
           ? [
@@ -414,7 +455,7 @@ function useDockModel({
           Icon: HistoryIcon,
           labelFull: isVi ? "Lịch sử Vị thế" : "Trade history",
           labelShort: isVi ? "Lịch sử" : "History",
-          count: exness ? 0 : history.length,
+          count: effHistory.length,
         },
         {
           id: "news" as const,
@@ -431,11 +472,11 @@ function useDockModel({
           count: signals.length,
         },
       ] as const,
-    [demo, exness, isVi, positions.length, hasOpenOrdersTab, openOrders?.length, history.length, filteredNewsEvents.length, signals.length],
+    [demo, exness, isVi, effPositions.length, hasOpenOrdersTab, openOrders?.length, effHistory.length, filteredNewsEvents.length, signals.length],
   );
 
   return {
-    isChartMaximized, positions, onTabChange, onToggleMaximizeChart, isVi, dockPositionsProfit,
+    isChartMaximized, positions: effPositions, onTabChange, onToggleMaximizeChart, isVi, dockPositionsProfit,
     dockVolumeSummary, activeTab, filteredPositions, longCount, shortCount, isPropr,
     dockPositionsValue, dockPositionsEquityPct, isHeightLocked, filteredOpenOrders,
     orderCancelError, openOrdersLimitCount, demo, exness, openOrdersConditionalCount, filteredHistory,
@@ -444,9 +485,9 @@ function useDockModel({
     showMobileSearch, setMobileSearchOpen, handleViewModeChange, positionsViewMode, dockHeaderRef,
     tabs, setDemoStatsOpen, setDemoClearHistoryOpen, showDesktopSearch, desktopSearchInputRef,
     searchLabel, searchTerm, onSearchTermChange, setDesktopSearchOpen, hasMountedBody, dockBodyRef,
-    dockDoor, modeEnterTick, isBodyVisible, setModeEnterTick, account, serverOffsetHours, locale,
+    dockDoor, modeEnterTick, isBodyVisible, setModeEnterTick, account: effAccount, serverOffsetHours, locale,
     proprAccountId, proprPositions, openOrders, proprAccount, proprDailyMetrics, onRefreshPropr,
-    onSelectSymbol, proprMarks, cancellingOrderId, handleCancelProprOrder, history, shownNews,
+    onSelectSymbol, proprMarks, cancellingOrderId, handleCancelProprOrder, history: effHistory, shownNews,
     newsNowMs, executionSplit, signalsLoading, signalsError, handleRefreshSignals,
     handleOpenSignalDetail, signalDetailOpen, setSignalDetailOpen, selectedSignal, signalEvents,
     signalDetailLoading, signalDetailError, handleSignalExecutionLinked, demoStatsOpen,
@@ -576,12 +617,14 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
           {/* Right: Expandable Search (open only), Quick View Toggle, Display/Filters Popover & Collapse/Expand */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {!isChartMaximized &&
-              demo?.snapshot &&
+              (demo?.snapshot || exness?.snapshot) &&
               activeTab === "positions" &&
-              demo.snapshot.account.positions.length > 1 && (
+              (exness
+                ? (exness.snapshot?.positions?.length ?? 0) > 1
+                : (demo?.snapshot?.account.positions.length ?? 0) > 1) && (
                 <ActionIcon
                   label={isVi ? "Đóng toàn bộ vị thế mở" : "Close all open positions"}
-                  disabled={demo.pending || demo.offline}
+                  disabled={exness ? (exness.pending || exness.offline) : (demo!.pending || demo!.offline)}
                   onClick={() => setDemoBulkAction("close_all")}
                   className="size-6 hover:text-destructive"
                 >
@@ -589,14 +632,16 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                 </ActionIcon>
               )}
             {!isChartMaximized &&
-              demo?.snapshot &&
+              (demo?.snapshot || exness?.snapshot) &&
               activeTab === "orders" &&
-              demo.snapshot.account.pending.length > 1 && (
+              (exness
+                ? (exness.snapshot?.orders?.length ?? 0) > 1
+                : (demo?.snapshot?.account.pending.length ?? 0) > 1) && (
                 <Button
                   type="button"
                   variant="outline"
                   size="xs"
-                  disabled={demo.pending || demo.offline}
+                  disabled={exness ? (exness.pending || exness.offline) : (demo!.pending || demo!.offline)}
                   onClick={() => setDemoBulkAction("cancel_all")}
                   className="inline-flex h-5 px-1.5 text-micro font-semibold border-border/75 text-muted-foreground hover:not-disabled:border-bear/50 hover:not-disabled:bg-bear/12 hover:not-disabled:text-bear shrink-0"
                   title={isVi ? "Huỷ toàn bộ lệnh chờ" : "Cancel all pending orders"}
@@ -871,21 +916,19 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
               )}
             >
           {activeTab === "positions" && (
-            exness ? (
-              <ExnessPositionsDock isVi={isVi} />
-            ) : <PositionsTab
+            <PositionsTab
               positions={positions}
               account={account}
               serverOffsetHours={serverOffsetHours}
               locale={locale}
               searchTerm={searchTerm}
               viewMode={positionsViewMode}
-              proprAccountId={proprAccountId}
-              proprPositions={proprPositions}
-              openOrders={openOrders}
-              proprAccount={proprAccount}
-              proprDailyMetrics={proprDailyMetrics}
-              onRefreshPropr={onRefreshPropr}
+              proprAccountId={exness ? undefined : proprAccountId}
+              proprPositions={exness ? undefined : proprPositions}
+              openOrders={exness ? undefined : openOrders}
+              proprAccount={exness ? undefined : proprAccount}
+              proprDailyMetrics={exness ? undefined : proprDailyMetrics}
+              onRefreshPropr={exness ? undefined : onRefreshPropr}
               onSelectSymbol={onSelectSymbol}
             />
           )}
@@ -918,9 +961,7 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
           )}
 
           {activeTab === "history" && (
-            exness ? (
-              <ExnessHistoryDock isVi={isVi} />
-            ) : <HistoryTab
+            <HistoryTab
               isVi={isVi}
               history={history}
               account={account}
@@ -975,20 +1016,24 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
         onSelectSymbol={onSelectSymbol}
         onExecutionLinked={handleSignalExecutionLinked}
       />
-      {demo?.snapshot && (
+      {(demo?.snapshot || exness?.snapshot) && (
         <>
-          <DemoStatsDialog
-            open={demoStatsOpen}
-            onOpenChange={setDemoStatsOpen}
-            data={demo.snapshot}
-            vi={isVi}
-          />
-          <ClearHistoryDialog
-            open={demoClearHistoryOpen}
-            onOpenChange={setDemoClearHistoryOpen}
-            data={demo.snapshot}
-            vi={isVi}
-          />
+          {demo?.snapshot && (
+            <>
+              <DemoStatsDialog
+                open={demoStatsOpen}
+                onOpenChange={setDemoStatsOpen}
+                data={demo.snapshot}
+                vi={isVi}
+              />
+              <ClearHistoryDialog
+                open={demoClearHistoryOpen}
+                onOpenChange={setDemoClearHistoryOpen}
+                data={demo.snapshot}
+                vi={isVi}
+              />
+            </>
+          )}
           <Dialog
             open={demoBulkAction !== null}
             onOpenChange={(open) => {
@@ -1012,11 +1057,11 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                 title={
                   demoBulkAction === "close_all"
                     ? isVi
-                      ? `Đóng toàn bộ ${demo.snapshot.account.positions.length} vị thế?`
-                      : `Close all ${demo.snapshot.account.positions.length} open positions?`
+                      ? `Đóng toàn bộ ${exness ? (exness.snapshot?.positions?.length ?? 0) : (demo?.snapshot?.account.positions.length ?? 0)} vị thế?`
+                      : `Close all ${exness ? (exness.snapshot?.positions?.length ?? 0) : (demo?.snapshot?.account.positions.length ?? 0)} open positions?`
                     : isVi
-                      ? `Huỷ toàn bộ ${demo.snapshot.account.pending.length} lệnh chờ?`
-                      : `Cancel all ${demo.snapshot.account.pending.length} pending orders?`
+                      ? `Huỷ toàn bộ ${exness ? (exness.snapshot?.orders?.length ?? 0) : (demo?.snapshot?.account.pending.length ?? 0)} lệnh chờ?`
+                      : `Cancel all ${exness ? (exness.snapshot?.orders?.length ?? 0) : (demo?.snapshot?.account.pending.length ?? 0)} pending orders?`
                 }
                 description={
                   demoBulkAction === "close_all"
@@ -1034,12 +1079,17 @@ export const TerminalBottomDock = memo(function TerminalBottomDock(props: Termin
                 </Dialog.Close>
                 <Button
                   variant="destructive"
-                  loading={demo.pending}
+                  loading={exness ? exness.pending : Boolean(demo?.pending)}
                   onClick={async () => {
                     const action = demoBulkAction;
                     if (!action) return;
-                    const ok = await demo.send({ action });
-                    if (ok) setDemoBulkAction(null);
+                    if (exness) {
+                      const res = await exness.sendOrder({ action });
+                      if (res.ok) setDemoBulkAction(null);
+                    } else if (demo) {
+                      const ok = await demo.send({ action });
+                      if (ok) setDemoBulkAction(null);
+                    }
                   }}
                 >
                   {demoBulkAction === "close_all"

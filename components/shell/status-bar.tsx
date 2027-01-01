@@ -159,6 +159,7 @@ export const StatusBar = memo(function StatusBar({
   const isConnected = exness
     ? Boolean(exness.configured && !exness.offline)
     : mt5Connected;
+  const isCheckingExness = Boolean(exness?.configLoading && !exness.configured);
   const pingMs = exness ? exness.latencyMs : demo ? demo.latencyMs : connectionPingMs;
   const isProprProvider = !exness && (provider === "propr" || account?.broker?.toLowerCase().includes("propr"));
   const [clocks, setClocks] = useState<ClockSnapshot | null>(null);
@@ -240,19 +241,21 @@ export const StatusBar = memo(function StatusBar({
 
   const pingTone: "success" | "warning" | "destructive" = !isConnected
     ? "destructive"
-    : pingMs === undefined
+    : exness?.snapshot?.ws?.connectedTicks
       ? "success"
-      : isProprProvider
-        ? pingMs < 300
-          ? "success"
-          : pingMs < 600
-            ? "warning"
-            : "destructive"
-        : pingMs < 50
-          ? "success"
-          : pingMs < 150
-            ? "warning"
-            : "destructive";
+      : pingMs === undefined
+        ? "success"
+        : isProprProvider || Boolean(exness)
+          ? pingMs < 300
+            ? "success"
+            : pingMs < 600
+              ? "warning"
+              : "destructive"
+          : pingMs < 50
+            ? "success"
+            : pingMs < 150
+              ? "warning"
+              : "destructive";
 
   const isDemoProvider = !exness && account?.server === "gate-demo";
   const providerLabel = exness
@@ -406,6 +409,10 @@ export const StatusBar = memo(function StatusBar({
                   <span className="font-mono text-micro text-muted-foreground/85">--ms</span>
                 )}
               </span>
+            ) : isCheckingExness ? (
+              <span className="text-muted-foreground">
+                {isVi ? "Đang kiểm tra…" : "Checking…"}
+              </span>
             ) : (
               <span>{isVi ? "Chưa kết nối" : "Disconnected"}</span>
             )}
@@ -476,13 +483,15 @@ export const StatusBar = memo(function StatusBar({
                 {exness.configured ? (isVi ? "Ký quỹ" : "Margin") : "Exness"}
               </span>
               <span className="font-mono tabular-nums font-medium text-foreground/90">
-                {!exness.configured
-                  ? isVi
-                    ? "Chưa cấu hình"
-                    : "Not set"
-                  : exnMarginLevelPct == null
-                    ? "—"
-                    : `${exnMarginLevelPct.toFixed(0)}%`}
+                {isCheckingExness
+                  ? "…"
+                  : !exness.configured
+                    ? isVi
+                      ? "Chưa cấu hình"
+                      : "Not set"
+                    : exnMarginLevelPct == null
+                      ? "—"
+                      : `${exnMarginLevelPct.toFixed(0)}%`}
               </span>
               {exness.snapshot?.account?.leverage ? (
                 <span className="font-mono tabular-nums text-muted-foreground/70 hidden lg:inline">

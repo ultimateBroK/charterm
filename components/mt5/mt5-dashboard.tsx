@@ -340,13 +340,17 @@ export function Mt5Dashboard({
     proprAccounts[0] ??
     null;
   const activeSwitcherLabel =
-    activeProvider === "demo"
-      ? "Gate Demo"
-      : activeProvider === "propr" && selectedProprAccount
-        ? `Propr: ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
-        : mt5LiveConnected
-          ? `MT5 #${shared?.mt5Account?.login ?? account.login}`
-          : "MT5";
+    activeProvider === "exness"
+      ? account.login > 0
+        ? `Exness #${account.login}`
+        : "Exness"
+      : activeProvider === "demo"
+        ? "Gate Demo"
+        : activeProvider === "propr" && selectedProprAccount
+          ? `Propr: ${resolveProprLocalizedText(selectedProprAccount.label, "Propr")}`
+          : mt5LiveConnected
+            ? `MT5 #${shared?.mt5Account?.login ?? account.login}`
+            : "MT5";
 
   const handleConfirmPropr = async (accountId?: string) => {
     if (!shared) return;
@@ -359,14 +363,17 @@ export function Mt5Dashboard({
   };
 
   const activeAccountRadioValue =
-    activeProvider === "demo"
-      ? "demo"
-      : activeProvider === "propr" && selectedProprAccount
-        ? `propr:${selectedProprAccount.accountId}`
-        : "mt5";
+    activeProvider === "exness"
+      ? "exness"
+      : activeProvider === "demo"
+        ? "demo"
+        : activeProvider === "propr" && selectedProprAccount
+          ? `propr:${selectedProprAccount.accountId}`
+          : "mt5";
 
   const clearDemoModeSearch = () => {
-    if (searchParams.get("mode") !== "demo") return;
+    const mode = searchParams.get("mode");
+    if (mode !== "demo" && mode !== "exness") return;
     navigate({
       to: ".",
       search: (prev) => {
@@ -380,6 +387,14 @@ export function Mt5Dashboard({
 
   const handleSelectAccountRadio = (value: string) => {
     if (!shared) return;
+    if (value === "exness") {
+      navigate({
+        to: ".",
+        search: (prev) => ({ ...prev, mode: "exness" }),
+        replace: true,
+      });
+      return;
+    }
     if (value === "demo") {
       navigate({
         to: ".",
@@ -399,19 +414,25 @@ export function Mt5Dashboard({
   };
 
   const compactFeedTag =
-    activeProvider === "demo"
+    activeProvider === "exness"
       ? isLiveConnected
-        ? "DEMO"
+        ? account.isLive
+          ? "LIVE"
+          : "DEMO"
         : "OFF"
-      : activeProvider === "propr"
-        ? shared?.proprWsConnected
-          ? "LIVE"
-          : "API"
-        : isLiveConnected
-          ? "LIVE"
-          : source === "disconnected"
-            ? "OFF"
-            : "DEMO";
+      : activeProvider === "demo"
+        ? isLiveConnected
+          ? "DEMO"
+          : "OFF"
+        : activeProvider === "propr"
+          ? shared?.proprWsConnected
+            ? "LIVE"
+            : "API"
+          : isLiveConnected
+            ? "LIVE"
+            : source === "disconnected"
+              ? "OFF"
+              : "DEMO";
 
   return (
     <div
@@ -465,9 +486,11 @@ export function Mt5Dashboard({
                 <span
                   className={cn(
                     "shrink-0 rounded px-1 py-0.5 text-micro font-semibold leading-none ",
-                    activeProvider === "demo"
+                    activeProvider === "demo" || activeProvider === "exness"
                       ? isLiveConnected
-                        ? "bg-warn/15 text-warn"
+                        ? account.isLive
+                          ? "bg-bull/15 text-bull"
+                          : "bg-warn/15 text-warn"
                         : "bg-destructive/15 text-destructive"
                       : isLiveConnected
                         ? "bg-bull/15 text-bull"
@@ -485,6 +508,32 @@ export function Mt5Dashboard({
                   value={activeAccountRadioValue}
                   onValueChange={handleSelectAccountRadio}
                 >
+                  <Menu.Group>
+                    <Menu.GroupLabel>Exness Trader API</Menu.GroupLabel>
+                    <Menu.RadioItem value="exness" closeOnClick>
+                      <span
+                        className={cn(
+                          "size-2 rounded-full shrink-0",
+                          activeProvider === "exness" && isLiveConnected
+                            ? "bg-bull"
+                            : "bg-muted-foreground/50",
+                        )}
+                      />
+                      <div className="min-w-0 flex-1 flex flex-col">
+                        <span className="truncate font-medium">Exness</span>
+                        <span className="truncate text-xs text-muted-foreground tabular-nums">
+                          {activeProvider === "exness" && isLiveConnected
+                            ? `$${account.equity.toFixed(2)}, 1:${account.leverage}`
+                            : isVi
+                              ? "Xem số dư, vị thế & lịch sử Exness"
+                              : "View Exness equity, positions & history"}
+                        </span>
+                      </div>
+                    </Menu.RadioItem>
+                  </Menu.Group>
+
+                  <Menu.Separator />
+
                   <Menu.Group>
                     <Menu.GroupLabel>
                       {isVi ? "Gate Demo (Mô phỏng)" : "Gate Demo (Paper)"}
@@ -789,7 +838,7 @@ export function Mt5Dashboard({
                 <RefreshCwIcon className="size-3.5" />
               )}
             </Button>
-            {activeProvider !== "propr" && activeProvider !== "demo" && (
+            {activeProvider !== "propr" && activeProvider !== "demo" && activeProvider !== "exness" && (
               <>
                 <span aria-hidden="true" className="h-3.5 w-px bg-border/70" />
                 <Menu>

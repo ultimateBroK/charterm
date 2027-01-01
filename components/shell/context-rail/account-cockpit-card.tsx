@@ -27,6 +27,10 @@ export type AccountCockpitCardProps = {
   risk?: RiskGuardCalculation | null;
   provider?: "mt5" | "propr";
   defaultCollapsed?: boolean;
+  firmLabel?: string;
+  metaLabel?: string;
+  headerAction?: React.ReactNode;
+  consoleBadges?: React.ReactNode;
 };
 
 export const AccountCockpitCard = memo(function AccountCockpitCard({
@@ -34,6 +38,10 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
   risk,
   provider,
   defaultCollapsed = false,
+  firmLabel,
+  metaLabel,
+  headerAction,
+  consoleBadges,
 }: AccountCockpitCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -144,11 +152,15 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
   })();
 
   const isDemo = account?.server === "gate-demo";
-  const firmName = isDemo ? "Gate TradFi" : isProprAccount
+  const isExness = account?.server === "exness-api";
+  const rawCurrency = isExness ? account?.currency?.trim().toUpperCase() : "USD";
+  const currency = rawCurrency && /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : "USD";
+  const moneyFmt = { style: "currency" as const, currency };
+  const firmName = firmLabel ?? (isDemo ? "Gate TradFi" : isProprAccount
     ? account?.name || risk?.config?.presetName || "Propr Live"
     : risk?.brandTheme
       ? getFirmDisplayName(risk.brandTheme, isVi ? "vi" : "en")
-      : (risk?.config?.firm ? risk.config.firm.toUpperCase() : "GOAT FUNDED");
+      : (risk?.config?.firm ? risk.config.firm.toUpperCase() : "GOAT FUNDED"));
 
   const modelDisplayName = risk?.selectedModel
     ? isVi
@@ -225,7 +237,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {account?.isLive ? (
+          {isExness ? null : account?.isLive ? (
             <span
               title={isProprAccount ? "Propr Live (Hyperliquid)" : "MT5 WebSocket/Polling Active"}
               className="inline-flex items-center gap-1 text-micro font-medium text-bull"
@@ -250,6 +262,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               {isVi ? "Chưa kết nối" : "Offline"}
             </Badge>
           )}
+          {headerAction}
           <Button
             variant="ghost"
             size="icon-xs"
@@ -287,11 +300,11 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               {isVi ? (isDemo ? "Vốn demo" : "Vốn thực") : "Equity"}
             </span>
             <span className="text-micro text-muted-foreground truncate">
-              {isDemo ? "Stop-out 50%" : phaseMeta.label}
+              {metaLabel ?? (isDemo ? "Stop-out 50%" : phaseMeta.label)}
             </span>
           </div>
           <span data-slot="account-equity" className="text-[1.625rem] leading-[1.08] tracking-[-0.03em] font-semibold font-mono tabular-nums text-foreground">
-            <RollingNumber value={equity} format={{ style: "currency", currency: "USD" }} />
+            <RollingNumber value={equity} format={moneyFmt} />
           </span>
           <div
             data-slot="account-floating-pnl"
@@ -310,7 +323,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             </span>
             <RollingNumber
               value={floating}
-              format={{ style: "currency", currency: "USD", signDisplay: "exceptZero" }}
+              format={{ ...moneyFmt, signDisplay: "exceptZero" }}
             />
             <span className="text-micro opacity-85">
               {Math.abs(floatingPct) < 0.05 ? (
@@ -343,14 +356,18 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             >
               {firmName}
             </span>
-            {!isDemo && !isProprAccount && (
+            {!isDemo && !isExness && !isProprAccount && (
               <span className="text-micro text-muted-foreground leading-tight truncate mt-0.5">
                 {isVi ? "Giai đoạn" : "Phase"}
               </span>
             )}
           </div>
 
-          {!isDemo && !isProprAccount && (
+          {consoleBadges ? (
+            <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+              {consoleBadges}
+            </div>
+          ) : !isDemo && !isExness && !isProprAccount && (
             <div
               role="group"
               aria-label={isVi ? "Chuyển giai đoạn" : "Switch Phase"}
@@ -391,7 +408,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                   {isVi ? "Số dư" : "Balance"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
-                  <RollingNumber value={balance} format={{ style: "currency", currency: "USD" }} />
+                  <RollingNumber value={balance} format={moneyFmt} />
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 py-2 pr-3 min-w-0">
@@ -399,7 +416,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                   {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
-                  <RollingNumber value={freeMargin} format={{ style: "currency", currency: "USD" }} />
+                  <RollingNumber value={freeMargin} format={moneyFmt} />
                 </span>
               </div>
             </div>
@@ -410,7 +427,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                   {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
                 </span>
                 <span className="font-mono font-semibold tabular-nums text-xs leading-tight text-foreground whitespace-nowrap">
-                  <RollingNumber value={margin} format={{ style: "currency", currency: "USD" }} />
+                  <RollingNumber value={margin} format={moneyFmt} />
                 </span>
               </div>
               <div className="flex flex-col gap-0.5 py-2 pl-3 min-w-0">
@@ -442,7 +459,7 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
                     )}
                     aria-hidden="true"
                   />
-                  {isDemo && margin === 0 ? "—" : margin === 0 ? (
+                  {(isDemo || isExness) && margin === 0 ? "—" : margin === 0 ? (
                     <>
                       <span className="font-mono tabular-nums">100%</span>{" "}
                       <span className="font-sans font-medium text-muted-foreground">{isVi ? "An toàn" : "Safe"}</span>

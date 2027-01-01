@@ -1096,7 +1096,11 @@ export function TerminalChartPane({
             {layoutControlSlot}
             <Toolbar.Button
               label={
-                demo ? (isVi ? "Cài đặt biểu đồ (Gate CFD)" : "Chart settings (Gate CFD)") : isVi
+                demo
+                  ? isVi
+                    ? `Cài đặt biểu đồ (${demo.market === "futures" ? "Gate Perps 24/7" : "Gate CFD"})`
+                    : `Chart settings (${demo.market === "futures" ? "Gate Perps 24/7" : "Gate CFD"})`
+                  : isVi
                   ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
                   : `Chart Settings (Feed: ${dataSource === "propr" ? "Propr Hyperliquid WS ~4Hz" : dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
               }
@@ -1377,7 +1381,7 @@ export function TerminalChartPane({
               </div>
             )}
           </div>
-        ) : chartLoading ? (
+        ) : chartLoading || (exness && exness.configLoading && !exness.configured) ? (
           <TerminalChartLoading symbol={symbol} timeframe={timeframe} />
         ) : exness && !exness.configured ? (
           <TerminalChartEmptyState

@@ -27,6 +27,10 @@ import {
   type DemoTradeEventDetail,
 } from "@/lib/gate/trade-sound-events";
 import {
+  EXNESS_TRADE_EVENT,
+  type ExnessTradeEventDetail,
+} from "@/lib/exness/use-exness";
+import {
   PROPR_ORDERS_CHANGED_EVENT,
   type ProprOrdersMutationDetail,
 } from "@/lib/propr/optimistic-sync";
@@ -879,6 +883,23 @@ export function TradingSoundMonitor({
       if (!mapped) return;
       playProprEvent(mapped.event, mapped.dedupeKeys, true);
     };
+    const onExnessTradeEvent = (e: Event) => {
+      const detail = (e as CustomEvent<ExnessTradeEventDetail | undefined>).detail;
+      if (!detail) return;
+      const { event, dedupeKey } = detail;
+      const current = soundRef.current;
+      const now = Date.now();
+      if (dedupeKey && hasClaimedDemoKey(dedupeKey, now)) return;
+      markDemoKeyClaimed(dedupeKey, now);
+      const soundEnabled = isTradingSoundEventEnabled(event.kind, current, {
+        orderStatus: event.orderStatus,
+      });
+      pushToast({ ...event, seq: --proprSeq });
+      if (soundEnabled) {
+        dispatchSoundPlayback(event, current);
+      }
+    };
+    window.addEventListener(EXNESS_TRADE_EVENT, onExnessTradeEvent);
     window.addEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
     window.addEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
 
@@ -995,6 +1016,7 @@ export function TradingSoundMonitor({
     return () => {
       unsubscribeMt5();
       closed = true;
+      window.removeEventListener(EXNESS_TRADE_EVENT, onExnessTradeEvent);
       window.removeEventListener(PROPR_ORDERS_CHANGED_EVENT, onProprOrdersChanged);
       window.removeEventListener("charterm:trade-toast-preview", onPreviewTradeToast);
       window.removeEventListener("charterm:settings-changed", onSettingsChanged);

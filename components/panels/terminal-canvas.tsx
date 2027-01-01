@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useGroupRef, type Layout } from "react-resizable-panels";
@@ -772,6 +773,7 @@ export function TerminalCanvas({
   });
 
   const demo=useDemo();
+  const exness = useExness();
   const [savedSource, setDataSource] = useState<ForexDataSource>(
     DEFAULT_FOREX_DATA_SOURCE,
   );
@@ -801,12 +803,12 @@ export function TerminalCanvas({
   }, []);
 
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
-    if(demo) return;
+    if(demo || exness) return;
     setDataSource(nextSource);
     const current = loadLabSettings();
     saveLabSettings({ ...current, dataSource: nextSource });
     void persistDataSourceToServer(nextSource);
-  }, [demo]);
+  }, [demo, exness]);
 
   const [activePriceReport, setActivePriceReport] = useState<PanePriceReport>({
     symbol,
@@ -855,11 +857,13 @@ export function TerminalCanvas({
     };
   }, []);
 
-  const openOrdersCount = demo
-    ? demo.view.orders.length
-    : isTrackingPropr
-      ? (proprData?.openOrders?.length ?? 0)
-      : 0;
+  const openOrdersCount = exness
+    ? (exness.snapshot?.orders?.length ?? 0)
+    : demo
+      ? demo.view.orders.length
+      : isTrackingPropr
+        ? (proprData?.openOrders?.length ?? 0)
+        : 0;
   const activeLockedTradeCount =
     activeBottomTab === "orders"
       ? openOrdersCount
@@ -1125,11 +1129,13 @@ export function TerminalCanvas({
     pendingOrders,
     history,
     isTrackingPropr,
-    accountSourceLabel: demo
-      ? "Gate Demo"
-      : isTrackingPropr
-        ? "Propr"
-        : account?.broker?.trim() || "MT5",
+    accountSourceLabel: exness
+      ? "Exness"
+      : demo
+        ? "Gate Demo"
+        : isTrackingPropr
+          ? "Propr"
+          : account?.broker?.trim() || "MT5",
     serverOffsetHours,
     mt5LivePrice,
     brokerDeltaStr,
