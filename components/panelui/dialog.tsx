@@ -85,7 +85,7 @@ type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentP
 const dialogVariants = tv({
   slots: {
     backdrop:
-      'fixed inset-0 z-50 bg-black/40 dark:bg-black/75 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'fixed inset-0 z-50 bg-black/40 dark:bg-black/58 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
     viewport: 'fixed inset-0 z-50 grid place-items-center overflow-hidden p-4 max-sm:items-end max-sm:p-2',
     shell: [
       'relative flex max-h-[calc(100dvh-2rem)] w-full min-h-0 flex-col text-popover-foreground outline-none max-sm:max-h-[calc(100dvh-1rem)]',
@@ -167,7 +167,7 @@ const dialogVariants = tv({
         header: 'px-6 pb-4 pt-6',
         body: 'first:pt-6',
         bodyContent: 'px-6 pb-6',
-        footer: 'justify-end gap-2 border-t bg-muted/35 px-6 py-3.5',
+        footer: 'justify-end gap-2 border-t border-border/75 dark:border-white/[0.10] bg-muted/35 dark:bg-white/[0.025] px-6 py-3.5',
       },
     },
     size: {
@@ -176,7 +176,7 @@ const dialogVariants = tv({
       lg: { shell: 'max-w-xl' },
     },
     blur: {
-      true: { backdrop: 'bg-black/45 dark:bg-black/75' },
+      true: { backdrop: 'bg-black/45 dark:bg-black/58' },
     },
   },
   defaultVariants: { variant: 'inset', size: 'md' },

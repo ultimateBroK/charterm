@@ -155,7 +155,7 @@ const commandVariants = tv({
           'scroll-py-2 px-2 pb-2',
           // With a footer, the last rows run on under its floating pill and fade out.
           'group-has-[[data-slot=command-footer]]/command:pb-20',
-          'group-has-[[data-slot=command-footer]]/command:[mask-image:linear-gradient(to_bottom,black_calc(100%-6rem),transparent_calc(100%-1.5rem))]',
+          'group-has-[[data-slot=command-footer]]/command:[mask-image:linear-gradient(to_bottom,black_calc(100%-6rem),transparent_calc(100%-3.5rem))]',
         ],
         group: 'not-first:mt-1',
         groupLabel: 'px-3 pb-1 pt-2 text-body',

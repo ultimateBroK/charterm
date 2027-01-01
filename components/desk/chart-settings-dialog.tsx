@@ -365,7 +365,7 @@ export function ChartSettingsDialog({
         showGrabber={false}
         blur={false}
         data-chart-settings-door="right"
-        className="w-[min(calc(100vw-1rem),520px)] sm:w-[min(calc(100vw-1.5rem),680px)] lg:w-[min(calc(100vw-2rem),760px)] max-w-none h-full rounded-2xl bg-card/90 dark:bg-black/88 backdrop-blur-2xl backdrop-saturate-150 border border-foreground/[0.16] p-0 overflow-hidden shadow-none"
+        className="w-[min(calc(100vw-1rem),520px)] sm:w-[min(calc(100vw-1.5rem),680px)] lg:w-[min(calc(100vw-2rem),760px)] max-w-none h-full rounded-2xl p-0 overflow-hidden"
       >
         <Sheet.Header className={cn("flex-row items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5 border-0", FROSTED_PANEL_CHROME, "bg-transparent dark:bg-transparent")}>
           <div className="flex items-center gap-2.5 min-w-0">

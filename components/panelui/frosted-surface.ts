@@ -23,11 +23,11 @@ export const FROSTED_CARD_SURFACE =
 
 /** Primary floating windows: Dialog (plain), Sheet, Command.Dialog, Inspector, fullscreen overlays. */
 export const FROSTED_WINDOW_SURFACE =
-  "frosted-host border border-foreground/[0.16] bg-card/90 dark:bg-black/88 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 shadow-[var(--window-frosted-shadow)] dark:shadow-none";
+  "frosted-host border border-foreground/[0.16] bg-card/90 dark:bg-black/72 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 shadow-[var(--window-frosted-shadow)] dark:shadow-none";
 
 /** Two-layer concentric Dialog (inset) & AlertDialog outer shell (carries the single backdrop-blur layer). */
 export const FROSTED_INSET_SHELL_SURFACE =
-  "frosted-host bg-[color-mix(in_oklab,var(--card)_88%,black_4%)] dark:bg-black/88 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-foreground/[0.16] ring-inset shadow-[var(--window-frosted-shadow)] dark:shadow-none";
+  "frosted-host bg-[color-mix(in_oklab,var(--card)_88%,black_4%)] dark:bg-black/72 text-popover-foreground backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-foreground/[0.16] ring-inset shadow-[var(--window-frosted-shadow)] dark:shadow-none";
 
 /** Inner panel sitting inside FROSTED_INSET_SHELL_SURFACE (no nested backdrop-blur glitch). */
 export const FROSTED_INSET_PANEL_SURFACE =

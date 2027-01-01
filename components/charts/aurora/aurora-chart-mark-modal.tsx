@@ -103,7 +103,7 @@ export function AuroraChartMarkModal({
               <Dialog.Content
                 variant="plain"
                 className={cn(
-                  "rounded-2xl border border-foreground/[0.16] bg-card/90 dark:bg-black/88 backdrop-blur-2xl backdrop-saturate-150 shadow-none",
+                  "rounded-2xl",
                   hasBothColumns ? "sm:max-w-[820px]" : "sm:max-w-[540px]",
                 )}
               >

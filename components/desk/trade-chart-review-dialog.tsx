@@ -409,7 +409,7 @@ export function TradeChartReviewDialog({
         showGrabber={false}
         blur={false}
         className={cn(
-          "w-[min(calc(100vw-1rem),1220px)] max-w-none h-full rounded-2xl bg-card/90 dark:bg-black/88 backdrop-blur-2xl backdrop-saturate-150 border border-foreground/[0.16] text-foreground p-0 gap-0 flex flex-col overflow-hidden shadow-none",
+          "w-[min(calc(100vw-1rem),1220px)] max-w-none h-full rounded-2xl text-foreground p-0 gap-0 flex flex-col overflow-hidden",
           isFullscreenChart && "sm:w-[calc(100vw-1.5rem)]"
         )}
       >

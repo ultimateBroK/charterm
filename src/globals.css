@@ -2570,6 +2570,15 @@ main[data-chart-fullscreen="true"],
   background-color: oklch(1 0 0 / 0.045);
 }
 
+/* Keep form select triggers inside frosted glass dialogs recessed like Input (zero double-blur). */
+.frosted-host [data-slot="select-trigger"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.dark .frosted-host [data-slot="select-trigger"] {
+  background-color: oklch(1 0 0 / 0.045);
+}
+
 /* Pure-AMOLED #000000 uniform hairline surfaces for all /macro views (PulseBar, Sessions, Calendar, Correlation).
    Real 1px border on all four sides (never covered by opaque children); inner Frame.Panels stay borderless to prevent corner clipping. */
 [data-macro-surface] {

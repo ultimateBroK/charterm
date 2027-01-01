@@ -166,7 +166,7 @@ export function SignalDetailDrawer({
     <Sheet open={open} onOpenChange={onOpenChange} side="right">
       <Sheet.Content
         inline={useInline}
-        className={cn("w-full max-w-lg", !useInline && FROSTED_WINDOW_SURFACE, useInline && "border border-border bg-card/90 dark:bg-black/88")}
+        className={cn("w-full max-w-lg", !useInline && FROSTED_WINDOW_SURFACE, useInline && "border border-border bg-card/90 dark:bg-black/72 backdrop-blur-2xl backdrop-saturate-150")}
       >
         <Sheet.Header
           title={

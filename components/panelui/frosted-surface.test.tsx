@@ -221,6 +221,7 @@ describe("Shared frosted-glass window surface framework", () => {
         </Dialog.Content>
       </Dialog>,
     );
+    expect(insetHtml).toContain("dark:bg-black/72");
     expect(insetHtml).toContain("backdrop-blur-2xl");
     expect(insetHtml).toContain("backdrop-saturate-150");
     expect(insetHtml).toContain("var(--window-frosted-shadow)");
@@ -234,7 +235,7 @@ describe("Shared frosted-glass window surface framework", () => {
       </Dialog>,
     );
     expect(plainHtml).toContain("bg-card/90");
-    expect(plainHtml).toContain("dark:bg-black/88");
+    expect(plainHtml).toContain("dark:bg-black/72");
     expect(plainHtml).toContain("backdrop-blur-2xl");
     expect(plainHtml).toContain("backdrop-saturate-150");
     expect(plainHtml).toContain("var(--window-frosted-shadow)");
@@ -351,6 +352,10 @@ describe("Shared frosted-glass window surface framework", () => {
       expect(
         manualGlassPattern.test(src),
         `${rel} must inherit frosted glass from primitive instead of duplicating window classes`,
+      ).toBe(false);
+      expect(
+        /dark:bg-black\/(?:88|95)/.test(src),
+        `${rel} must inherit AMOLED glass window background from FROSTED_WINDOW_SURFACE`,
       ).toBe(false);
       expect(
         manualMenuGlassPattern.test(src),

@@ -1102,7 +1102,7 @@ export function TradingCalendarCard({ account, history, className, isVi = false 
           return (
             <Dialog.Content
               variant="plain"
-              className="rounded-2xl border border-foreground/[0.16] dark:border-white/[0.16] bg-card/96 dark:bg-black/95 backdrop-blur-xl shadow-none sm:max-w-[560px]"
+              className="rounded-2xl sm:max-w-[560px]"
             >
               <Dialog.Header className="gap-3 border-b border-foreground/[0.10] dark:border-white/[0.10] px-5 pt-4 pb-4 pe-14 text-left">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">

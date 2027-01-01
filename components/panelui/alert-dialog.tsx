@@ -80,7 +80,7 @@ export type AlertDialogTone = 'neutral' | 'info' | 'success' | 'warning' | 'dest
 const alertDialogVariants = tv({
   slots: {
     backdrop:
-      'fixed inset-0 z-50 bg-black/40 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
+      'fixed inset-0 z-50 bg-black/40 dark:bg-black/58 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
     viewport: 'fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4',
     /*
      * The band is the popover surface with black mixed in, so it is the
@@ -119,7 +119,7 @@ const alertDialogVariants = tv({
       sm: { shell: 'max-w-xs', panel: 'items-center text-center' },
     },
     blur: {
-      true: { backdrop: 'bg-black/40 dark:bg-black/70' },
+      true: { backdrop: 'bg-black/40 dark:bg-black/58' },
     },
     /** How much an answer asks to be pressed: filled, or a tint of its colour. */
     weight: {
