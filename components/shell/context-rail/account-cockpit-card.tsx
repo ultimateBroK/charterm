@@ -296,10 +296,10 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
       <div className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-micro font-medium text-muted-foreground">
+            <span className="text-micro font-medium text-muted-foreground shrink-0">
               {isVi ? (isDemo ? "Vốn demo" : "Vốn thực") : "Equity"}
             </span>
-            <span className="text-micro text-muted-foreground truncate">
+            <span className="text-micro text-muted-foreground text-right truncate">
               {metaLabel ?? (isDemo ? "Stop-out 50%" : phaseMeta.label)}
             </span>
           </div>
@@ -315,11 +315,11 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
             title={
               isVi
                 ? "Lãi / Lỗ tạm tính của các vị thế đang mở"
-                : "Floating PnL of open positions"
+                : "Floating profit and loss of open positions"
             }
           >
             <span className="text-micro font-sans font-normal text-muted-foreground">
-              {isVi ? "Lãi/lỗ tạm tính" : "Floating P&L"}
+              {isVi ? "Lãi/lỗ tạm tính" : "Floating profit & loss"}
             </span>
             <RollingNumber
               value={floating}

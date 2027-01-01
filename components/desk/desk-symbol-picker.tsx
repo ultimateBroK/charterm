@@ -184,6 +184,9 @@ const SymbolPickerRow = memo(function SymbolPickerRow({
 });
 
 function normalizePickerAssetClass(item: SourceSymbolItem): AssetClass {
+  if (item.source === "exness") {
+    return item.assetClass;
+  }
   if (item.marketType === "tradfi") {
     return item.assetClass === "crypto" && isKnownNonCryptoPair(item.symbol)
       ? classifySymbol(item.symbol).assetClass

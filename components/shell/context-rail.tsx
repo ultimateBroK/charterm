@@ -3,6 +3,7 @@
 import { DemoOrderSpace, DemoMeters } from "@/components/gate/demo-desk";
 import { useDemo } from "@/lib/gate/use-demo";
 import { Badge } from "@/components/panelui/badge";
+import { adaptExnessAccount } from "@/components/exness/exness-dock-adapters";
 import {
   ExnessAccountHeaderAction,
   ExnessMeters,
@@ -209,12 +210,12 @@ function ContextRailImpl({
   const { data: sessionData } = useDeskSessionQuery({ symbol, source: dataSource });
   const demo = useDemo();
   const exness = useExness();
-  const isDemoMode = Boolean(demo) || Boolean(exness);
-  const prevDemoModeRef = useRef(isDemoMode);
+  const tradingMode: "exness" | "demo" | "live" = exness ? "exness" : demo ? "demo" : "live";
+  const prevTradingModeRef = useRef(tradingMode);
   const [modeEnterTick, setModeEnterTick] = useState(0);
   useEffect(() => {
-    if (prevDemoModeRef.current !== isDemoMode) {
-      prevDemoModeRef.current = isDemoMode;
+    if (prevTradingModeRef.current !== tradingMode) {
+      prevTradingModeRef.current = tradingMode;
       const reduced =
         typeof window !== "undefined" &&
         Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -222,40 +223,14 @@ function ContextRailImpl({
         setModeEnterTick((n) => n + 1);
       }
     }
-  }, [isDemoMode]);
+  }, [tradingMode]);
   const exnessSnap = exness?.snapshot;
-  const exnessAccount = useMemo<Mt5AccountSummary | null>(() => {
-    if (!exnessSnap?.configured || !exnessSnap.accountState) return null;
-    const acct = exnessSnap.account;
-    const st = exnessSnap.accountState;
-    const bal = Number.parseFloat(st.balance || "0") || 0;
-    const eq = Number.parseFloat(st.equity || "0") || 0;
-    const used = Number.parseFloat(st.usedMargin || "0") || 0;
-    const lev = Number.parseFloat(st.leverage || acct?.leverage || "0") || 0;
-    const acctId = acct?.accountId || exnessSnap.config.accountId;
-    return {
-      login: Number.parseInt(acctId, 10) || 0,
-      name: acct?.accountType || "Exness",
-      broker: `Exness #${acctId}`,
-      server: "exness-api",
-      currency: acct?.currency || "USD",
-      balance: bal,
-      equity: eq,
-      margin: used,
-      freeMargin: eq - used,
-      marginLevel: used > 0 ? (eq / used) * 100 : 0,
-      floatingProfit: eq - bal,
-      leverage: lev,
-      isLive: Boolean(acct && !acct.isDemo && !exnessSnap.offline),
-      lastUpdated: st.updatedAtMs
-        ? new Date(st.updatedAtMs).toISOString()
-        : new Date().toISOString(),
-    };
-  }, [exnessSnap]);
+  const exnessAccount = useMemo<Mt5AccountSummary | null>(
+    () => adaptExnessAccount(exnessSnap) ?? null,
+    [exnessSnap],
+  );
   const exnessFirmLabel = "Exness";
-  const exnessMetaLabel = exnessSnap?.account
-    ? `MC ${exnessSnap.account.marginCallLevel || "—"}% · SO ${exnessSnap.account.stopoutLevel || "—"}%`
-    : undefined;
+  const exnessMetaLabel = "";
   const exnessBadges = exnessSnap?.account ? (
     <>
       <Badge
@@ -573,7 +548,11 @@ function ContextRailImpl({
     },
     propr: {
       label: toOrderLabel,
-      title: exness ? "Exness Trading" : demo ? "Gate Demo" : isVi ? "Không gian Vào lệnh Propr" : "Propr Order Execution Space",
+      title: exness
+        ? isVi ? "Không gian đặt lệnh Broker API" : "Broker API Trading"
+        : demo
+          ? isVi ? "Không gian đặt lệnh Demo" : "Demo Trading"
+          : isVi ? "Không gian đặt lệnh Prop Firm" : "Prop Firm Trading",
     },
     chat: {
       label: toChatLabel,
@@ -678,7 +657,7 @@ function ContextRailImpl({
 
       {/* 2. Persistent GPU-layered Spaces (cockpit <-> propr <-> chat) with synchronized glide */}
       <div
-        data-cockpit-mode={isDemoMode ? "demo" : "live"}
+        data-cockpit-mode={tradingMode}
         data-mode-entering={modeEnterTick > 0 ? "true" : undefined}
         onAnimationEnd={(e) => {
           if (e.target === e.currentTarget) setModeEnterTick(0);
@@ -695,7 +674,7 @@ function ContextRailImpl({
           aria-hidden={!isCockpitSpace || undefined}
           inert={!isCockpitSpace ? true : undefined}
           style={{
-            transform: `translate3d(${cockpitIdx === activeSpaceIndex ? 0 : cockpitIdx < activeSpaceIndex ? -24 : 24}px, 0, 0)`,
+            transform: `translate3d(${cockpitIdx === activeSpaceIndex ? 0 : cockpitIdx < activeSpaceIndex ? -20 : 20}px, 0, 0)`,
           }}
           onTransitionEnd={(e) => {
             if (isCockpitSpace && e.target === e.currentTarget && e.propertyName === "transform") {
@@ -704,11 +683,11 @@ function ContextRailImpl({
           }}
           className={cn(
             "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] overflow-y-auto overflow-x-hidden pb-6 overscroll-contain touch-pan-y scrollbar-thin flex flex-col divide-y divide-border/70 [contain:layout_style_paint]",
-            "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isSpaceTransitioning && "will-change-[transform,opacity]",
             isCockpitSpace
-              ? "opacity-100 pointer-events-auto duration-[280ms] delay-[30ms]"
-              : "opacity-0 pointer-events-none duration-[180ms] delay-0",
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none",
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
@@ -752,7 +731,7 @@ function ContextRailImpl({
             aria-hidden={!isProprSpace || undefined}
             inert={!isProprSpace ? true : undefined}
             style={{
-              transform: `translate3d(${proprIdx === activeSpaceIndex ? 0 : proprIdx < activeSpaceIndex ? -24 : 24}px, 0, 0)`,
+              transform: `translate3d(${proprIdx === activeSpaceIndex ? 0 : proprIdx < activeSpaceIndex ? -20 : 20}px, 0, 0)`,
             }}
             onTransitionEnd={(e) => {
               if (isProprSpace && e.target === e.currentTarget && e.propertyName === "transform") {
@@ -761,11 +740,11 @@ function ContextRailImpl({
             }}
             className={cn(
               "absolute inset-y-0 left-0 w-full xl:w-[21.125rem] 2xl:w-[22.625rem] flex flex-col overflow-clip [contain:layout_style_paint]",
-              "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isProprSpace && proprLayerReady
-                ? "opacity-100 pointer-events-auto duration-[280ms] delay-[30ms]"
-                : "opacity-0 pointer-events-none duration-[180ms] delay-0",
+                ? "opacity-100 pointer-events-auto"
+                : "opacity-0 pointer-events-none",
             )}
           >
             {exness ? <ExnessOrderSpace symbol={symbol ?? "XAUUSD"} /> : demo ? <DemoOrderSpace/> : <ProprOrderSpace
@@ -788,7 +767,7 @@ function ContextRailImpl({
             aria-hidden={!isChatSpace || undefined}
             inert={!isChatSpace ? true : undefined}
             style={{
-              transform: `translate3d(${chatIdx === activeSpaceIndex ? 0 : chatIdx < activeSpaceIndex ? -24 : 24}px, 0, 0)`,
+              transform: `translate3d(${chatIdx === activeSpaceIndex ? 0 : chatIdx < activeSpaceIndex ? -20 : 20}px, 0, 0)`,
             }}
             onTransitionEnd={(e) => {
               if (isChatSpace && e.target === e.currentTarget && e.propertyName === "transform") {
@@ -797,11 +776,11 @@ function ContextRailImpl({
             }}
             className={cn(
               "absolute inset-y-0 left-0 w-full xl:w-[26.625rem] 2xl:w-[28.625rem] flex flex-col min-h-0 overflow-hidden select-text [contain:layout_style_paint]",
-              "transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+              "transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isSpaceTransitioning && "will-change-[transform,opacity]",
               isChatSpace && chatLayerReady
-                ? "opacity-100 pointer-events-auto duration-[280ms] delay-[30ms]"
-                : "opacity-0 pointer-events-none duration-[180ms] delay-0",
+                ? "opacity-100 pointer-events-auto"
+                : "opacity-0 pointer-events-none",
             )}
           >
             <Suspense fallback={<ChatLoading />}>

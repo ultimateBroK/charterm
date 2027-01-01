@@ -34,8 +34,8 @@ const MODES: readonly ModeMeta[] = [
     label: "Prop Firm",
     labelVi: "Prop Firm",
     shortLabel: "Prop",
-    desc: "Propr workspace",
-    descVi: "Không gian Prop Firm",
+    desc: "Prop firm account",
+    descVi: "Tài khoản Prop Firm",
     icon: ShieldCheckIcon,
     triggerClass: "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15",
     dotClass: "bg-primary",
@@ -49,8 +49,8 @@ const MODES: readonly ModeMeta[] = [
     label: "Demo",
     labelVi: "Demo",
     shortLabel: "Demo",
-    desc: "Gate CFD sim",
-    descVi: "Mô phỏng Gate CFD",
+    desc: "Simulated account",
+    descVi: "Tài khoản mô phỏng",
     icon: FlaskConicalIcon,
     triggerClass: "border-warn/45 bg-warn/10 text-warn hover:bg-warn/16",
     dotClass: "bg-warn",
@@ -61,11 +61,11 @@ const MODES: readonly ModeMeta[] = [
   },
   {
     id: "exness",
-    label: "Exness",
-    labelVi: "Exness",
-    shortLabel: "EXN",
-    desc: "Trader API",
-    descVi: "Exness Trader API",
+    label: "Broker API",
+    labelVi: "Broker API",
+    shortLabel: "API",
+    desc: "Direct broker API",
+    descVi: "Kết nối API sàn",
     icon: GlobeIcon,
     triggerClass: "border-sky-500/45 bg-sky-500/10 text-sky-600 dark:text-sky-400 hover:bg-sky-500/16",
     dotClass: "bg-sky-500 dark:bg-sky-400",
@@ -75,6 +75,10 @@ const MODES: readonly ModeMeta[] = [
     endDeg: 96,
   },
 ] as const;
+
+export const TRADING_MODE_LABELS = Object.fromEntries(
+  MODES.map((m) => [m.id, { label: m.label, labelVi: m.labelVi, shortLabel: m.shortLabel, desc: m.desc, descVi: m.descVi }]),
+) as Record<TradingMode, Pick<ModeMeta, "label" | "labelVi" | "shortLabel" | "desc" | "descVi">>;
 
 const HOLD_OPEN_MS = 200;
 const DRAG_MOVE_PX = 14;
@@ -467,13 +471,13 @@ export function ModeSwitcher({ mode, isVi, onSelect, className }: ModeSwitcherPr
               <div
                 id={panelId}
                 role="menu"
-                aria-label={isVi ? "Quạt pie chuyển không gian giao dịch" : "Trading workspace pie fan"}
+                aria-label={isVi ? "Chuyển chế độ giao dịch" : "Trading mode switcher"}
                 className="fixed inset-0 z-[120]"
               >
                 <motion.button
                   type="button"
                   tabIndex={-1}
-                  aria-label={isVi ? "Đóng quạt" : "Close fan switcher"}
+                  aria-label={isVi ? "Đóng bộ chuyển chế độ" : "Close mode switcher"}
                   onClick={closeFan}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -630,7 +634,7 @@ export function ModeSwitcher({ mode, isVi, onSelect, className }: ModeSwitcherPr
                   <motion.button
                     type="button"
                     onClick={closeFan}
-                    aria-label={isVi ? "Thu gọn quạt" : "Fold mode switcher"}
+                    aria-label={isVi ? "Thu gọn bộ chuyển chế độ" : "Collapse mode switcher"}
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.6, opacity: 0 }}
@@ -670,13 +674,13 @@ export function ModeSwitcher({ mode, isVi, onSelect, className }: ModeSwitcherPr
         aria-controls={open ? panelId : undefined}
         aria-label={
           isVi
-            ? `Chế độ giao dịch: ${current.labelVi}. Nhấn hoặc giữ kéo để mở quạt pie`
-            : `Trading mode: ${current.label}. Click or hold and drag to open pie fan`
+            ? `Chế độ giao dịch: ${current.labelVi}. Nhấn hoặc giữ kéo để chuyển chế độ`
+            : `Trading mode: ${current.label}. Click or hold and drag to switch mode`
         }
         title={
           isVi
-            ? "Nhấn để mở quạt pie bo tròn hoặc giữ kéo để chuyển nhanh"
-            : "Click to open rounded pie fan or hold & drag to sweep modes"
+            ? "Nhấn để mở hoặc giữ kéo để chuyển nhanh chế độ giao dịch"
+            : "Click to open or hold and drag to switch trading modes"
         }
         onPointerDown={handlePointerDown}
         onClick={handleClick}

@@ -1,5 +1,35 @@
 import { describe, expect, it } from "bun:test";
-import { resolveFanModeFromVector, resolveFanReleaseAction } from "./mode-switcher";
+import {
+  TRADING_MODE_LABELS,
+  resolveFanModeFromVector,
+  resolveFanReleaseAction,
+} from "./mode-switcher";
+
+describe("ModeSwitcher labels", () => {
+  it("uses standardized neutral mode names across all three modes", () => {
+    expect(TRADING_MODE_LABELS.prop).toEqual({
+      label: "Prop Firm",
+      labelVi: "Prop Firm",
+      shortLabel: "Prop",
+      desc: "Prop firm account",
+      descVi: "Tài khoản Prop Firm",
+    });
+    expect(TRADING_MODE_LABELS.demo).toEqual({
+      label: "Demo",
+      labelVi: "Demo",
+      shortLabel: "Demo",
+      desc: "Simulated account",
+      descVi: "Tài khoản mô phỏng",
+    });
+    expect(TRADING_MODE_LABELS.exness).toEqual({
+      label: "Broker API",
+      labelVi: "Broker API",
+      shortLabel: "API",
+      desc: "Direct broker API",
+      descVi: "Kết nối API sàn",
+    });
+  });
+});
 
 describe("ModeSwitcher folding-fan geometry", () => {
   it("returns null inside pivot deadzone", () => {
@@ -12,7 +42,7 @@ describe("ModeSwitcher folding-fan geometry", () => {
     expect(resolveFanModeFromVector(120, 20)).toBe("prop");
     // 45° (diagonal down-right) -> Demo
     expect(resolveFanModeFromVector(90, 90)).toBe("demo");
-    // 80° (mostly down) -> Exness
+    // 80° (mostly down) -> Broker API (id: exness)
     expect(resolveFanModeFromVector(20, 120)).toBe("exness");
   });
 
