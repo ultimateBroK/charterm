@@ -2173,73 +2173,35 @@ main[data-chart-fullscreen="true"],
   }
 }
 
-/* Profit arrival: subtle buoyant settle; Loss arrival: taut 2-beat mechanical detent */
-@keyframes charterm-toast-content-profit {
-  0% {
-    transform: translate3d(0, 7px, 0);
-  }
-  65% {
-    transform: translate3d(0, -1px, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes charterm-toast-content-loss {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  28% {
-    transform: translate3d(calc(var(--toast-dir-x, 1) * -4px), 0, 0);
-  }
-  56% {
-    transform: translate3d(calc(var(--toast-dir-x, 1) * 3px), 0, 0);
-  }
-  80% {
-    transform: translate3d(calc(var(--toast-dir-x, 1) * -1px), 0, 0);
-  }
-}
-
-/* Scoped strictly to `data-toast-arriving` so promoted `data-behind` toasts never replay */
-[data-slot="toast"][data-toast-arriving]:not([data-toast-motion="close-cancel"]) .toast-motion-ring {
+/* Scoped strictly to `data-toast-arriving` so promoted `data-behind` toasts never replay.
+   All open and close trade toasts share the same edge entry, ring, rail, glint, and edge exit. */
+[data-slot="toast"][data-toast-arriving] .toast-motion-ring {
   will-change: opacity;
   animation: charterm-toast-ring-fade 740ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-[data-slot="toast"][data-toast-arriving][data-position$="right"]:not([data-toast-motion="close-cancel"]) .toast-motion-rail,
-[data-slot="toast"][data-toast-arriving][data-position$="left"]:not([data-toast-motion="close-cancel"]) .toast-motion-rail {
+[data-slot="toast"][data-toast-arriving][data-position$="right"] .toast-motion-rail,
+[data-slot="toast"][data-toast-arriving][data-position$="left"] .toast-motion-rail {
   will-change: transform, opacity;
   animation: charterm-toast-rail-x 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-[data-slot="toast"][data-toast-arriving][data-position$="center"]:not([data-toast-motion="close-cancel"]) .toast-motion-rail {
+[data-slot="toast"][data-toast-arriving][data-position$="center"] .toast-motion-rail {
   will-change: transform, opacity;
   animation: charterm-toast-rail-y 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-[data-slot="toast"][data-toast-arriving][data-position$="right"]:is([data-toast-motion="open-long"], [data-toast-motion="open-short"], [data-toast-motion="close-profit"]) .toast-motion-glint {
+[data-slot="toast"][data-toast-arriving][data-position$="right"] .toast-motion-glint {
   will-change: transform, opacity;
   animation: charterm-toast-glint-rtl 520ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-[data-slot="toast"][data-toast-arriving]:not([data-position$="right"]):is([data-toast-motion="open-long"], [data-toast-motion="open-short"], [data-toast-motion="close-profit"]) .toast-motion-glint {
+[data-slot="toast"][data-toast-arriving]:not([data-position$="right"]) .toast-motion-glint {
   will-change: transform, opacity;
   animation: charterm-toast-glint-ltr 520ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-[data-slot="toast"][data-toast-arriving][data-toast-motion="close-profit"] .toast-motion-content {
-  will-change: transform;
-  animation: charterm-toast-content-profit 400ms 50ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-[data-slot="toast"][data-toast-arriving][data-toast-motion="close-loss"] .toast-motion-content {
-  will-change: transform;
-  animation: charterm-toast-content-loss 340ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Distinct exit choreography per outcome (skipped when user swipes or uses materialize).
+/* Unified edge exit choreography across all trade toast outcomes (skipped when user swipes or uses materialize).
    Uses individual `translate`/`scale`/`opacity` only — zero blur repaint, composes on top of Base UI stack `transform`. */
 @keyframes charterm-toast-exit-edge {
   0% {
@@ -2254,82 +2216,19 @@ main[data-chart-fullscreen="true"],
   }
 }
 
-/* Profit / TP exit: buoyant upward receipt release */
-@keyframes charterm-toast-exit-profit {
-  0% {
-    opacity: 1;
-    translate: 0px 0px 0px;
-    scale: 1;
-  }
-  30% {
-    opacity: 1;
-    translate: calc(var(--toast-dir-x, 0) * 6px) -6px 0px;
-    scale: 1.008;
-  }
-  100% {
-    opacity: 0;
-    translate: calc(var(--toast-dir-x, 0) * 28px) -24px 0px;
-    scale: 0.964;
-  }
-}
-
-/* Loss / SL exit: taut inward stop-detent then heavier drop outward */
-@keyframes charterm-toast-exit-loss {
-  0% {
-    opacity: 1;
-    translate: 0px 0px 0px;
-    scale: 1;
-  }
-  24% {
-    opacity: 1;
-    translate: calc(var(--toast-dir-x, 0) * -6px) -2px 0px;
-    scale: 0.992;
-  }
-  100% {
-    opacity: 0;
-    translate: calc(var(--toast-dir-x, 0) * 36px) 20px 0px;
-    scale: 0.955;
-  }
-}
-
-/* Cancel / BE exit: quiet aperture fold in place */
-@keyframes charterm-toast-exit-cancel {
-  0% {
-    opacity: 1;
-    scale: 1 1;
-  }
-  100% {
-    opacity: 0;
-    scale: 0.93 0.96;
-  }
-}
-
-[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"]):is([data-toast-motion="open-long"], [data-toast-motion="open-short"], [data-toast-motion="pending"]) {
+[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"]) {
   will-change: translate, scale, opacity;
-  animation: charterm-toast-exit-edge 300ms cubic-bezier(0.62, 0, 0.84, 0) forwards !important;
-}
-
-[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"])[data-toast-motion="close-profit"] {
-  will-change: translate, scale, opacity;
-  animation: charterm-toast-exit-profit 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-}
-
-[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"])[data-toast-motion="close-loss"] {
-  will-change: translate, scale, opacity;
-  animation: charterm-toast-exit-loss 360ms cubic-bezier(0.62, 0, 0.84, 0) forwards !important;
-}
-
-[data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"])[data-toast-motion="close-cancel"] {
-  will-change: scale, opacity;
-  animation: charterm-toast-exit-cancel 240ms cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  animation: charterm-toast-exit-edge 240ms cubic-bezier(0.32, 0, 0.67, 0) forwards !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot="toast"][data-starting-style] {
     transform: none !important;
   }
+  [data-slot="toast"][data-ending-style]:not([data-swipe-direction]):not([data-effect="materialize"]),
   [data-slot="toast"][data-ending-style]:not([data-swipe-direction]) {
     animation: none !important;
+    transition-delay: 0s !important;
   }
   .toast-motion-ring,
   .toast-motion-rail,

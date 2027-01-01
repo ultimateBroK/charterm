@@ -106,9 +106,9 @@ const toastVariants = tv({
       'data-[position=bottom-center]:data-starting-style:transform-[translateY(calc(100%+var(--toast-inset)))_scale(0.96)]',
       'data-[position=top-center]:data-starting-style:transform-[translateY(calc(-100%-var(--toast-inset)))_scale(0.96)]',
       'data-starting-style:opacity-0 data-limited:opacity-0',
-      // Leaving: holds briefly for semantic exit choreography (or dither dissolve). A swipe goes at once.
-      'data-ending-style:opacity-0 data-ending-style:not-data-swipe-direction:[transition-delay:0s,0.34s]',
+      // Leaving: keep the dismissed card above promoted toasts and non-interactive while its exit plays.
       // Materialize holds the card until its text and then the card itself have dithered out.
+      'data-ending-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:z-[calc(110-var(--toast-index))] data-ending-style:not-data-swipe-direction:[transition-delay:0s,0s]',
       'data-[effect=materialize]:data-ending-style:not-data-swipe-direction:[transition-delay:0s,0.9s]',
       'data-ending-style:data-[swipe-direction=left]:transform-[translateX(calc(var(--toast-swipe-movement-x)-100%-var(--toast-inset)))]',
       'data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+100%+var(--toast-inset)))]',
@@ -120,13 +120,13 @@ const toastVariants = tv({
     surface: 'pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]',
     // Flush edge-to-edge bottom progress rail cleanly clipped by rounded-xl.
     timerTrack: 'absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-foreground/[0.06] dark:bg-white/[0.06]',
-    timer: 'block h-full w-full origin-left bg-(--toast-color) opacity-90 group-data-expanded/toast:[animation-play-state:paused] motion-reduce:[animation:none!important]',
+    timer: 'block h-full w-full origin-left bg-(--toast-color) opacity-90 group-data-expanded/toast:[animation-play-state:paused] group-data-ending-style/toast:[animation-play-state:paused] motion-reduce:[animation:none!important]',
     content: [
       'relative flex flex-col gap-1.5 px-3.5 py-2.5 transition-opacity duration-200',
       'group-data-[effect=timer]/toast:pb-3',
       'group-data-[layout=ticket]/toast:gap-0 group-data-[layout=ticket]/toast:py-2.5',
-      // Behind the front one, collapsed, its content would show through the edge.
-      'not-data-expanded:data-behind:opacity-0',
+      // Behind the front one, collapsed, its content stays hidden until the exiting card clears so text never ghosts through.
+      'not-group-data-expanded/toast:group-data-behind/toast:opacity-0 not-data-expanded:data-behind:opacity-0',
     ],
     header: 'flex min-w-0 items-center gap-2.5',
     mark: [
@@ -450,7 +450,10 @@ function ToastItem({
                 key={toast.updateKey ?? 0}
                 data-slot="toast-timer"
                 className={slots.timer()}
-                style={{ animation: `panelui-toast-timer ${timeout}ms linear forwards` }}
+                style={{
+                  animation: `panelui-toast-timer ${timeout}ms linear forwards`,
+                  animationPlayState: leaving ? 'paused' : undefined,
+                }}
               />
             ) : (
               // No timeout: it waits, so the bar sweeps instead of running down.

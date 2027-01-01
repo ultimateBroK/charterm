@@ -36,6 +36,12 @@ describe("Toast machined ticket & system variants", () => {
     const src = readFileSync(join(process.cwd(), "components/panelui/toast/index.tsx"), "utf8");
     expect(src).not.toContain('data-slot="toast-accent-bar"');
     expect(src).not.toContain('data-slot="toast-rail"');
+    expect(src).toContain("data-ending-style:z-[calc(110-var(--toast-index))]");
+    expect(src).toContain("data-ending-style:pointer-events-none");
+    expect(src).toContain("data-ending-style:not-data-swipe-direction:[transition-delay:0s,0s]");
+    expect(src).toContain("group-data-ending-style/toast:[animation-play-state:paused]");
+    expect(src).toContain("not-group-data-expanded/toast:group-data-behind/toast:opacity-0");
+    expect(src).toContain("animationPlayState: leaving ? 'paused' : undefined");
     expect(src).toContain('data-layout={layout}');
     expect(src).toContain("data-[layout=ticket]:");
     expect(src).toContain("inset-x-0 bottom-0 h-[2px]");
@@ -48,6 +54,19 @@ describe("Toast machined ticket & system variants", () => {
     }
     // Replaced legacy 2x2 Bayer grid app-icon
     expect(src).not.toContain("BAYER_2");
+  });
+
+  it("uses one unified edge entry and exit animation across open and close trade toasts", () => {
+    const css = readFileSync(join(process.cwd(), "src/globals.css"), "utf8");
+    expect(css).toContain("@keyframes charterm-toast-exit-edge");
+    expect(css).not.toContain("@keyframes charterm-toast-exit-profit");
+    expect(css).not.toContain("@keyframes charterm-toast-exit-loss");
+    expect(css).not.toContain("@keyframes charterm-toast-exit-cancel");
+    expect(css).not.toContain("@keyframes charterm-toast-content-profit");
+    expect(css).not.toContain("@keyframes charterm-toast-content-loss");
+    expect(css).not.toContain('[data-toast-motion="close-profit"]');
+    expect(css).not.toContain('[data-toast-motion="close-loss"]');
+    expect(css).not.toContain('[data-toast-motion="close-cancel"]');
   });
 
   it("wires CommandBar top offset in both root and desk toast providers", () => {
