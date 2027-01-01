@@ -17,6 +17,8 @@ pub enum CandleSource {
     GateTradFiWs,
     #[serde(rename = "propr-ws")]
     ProprWs,
+    #[serde(rename = "exness-ws")]
+    ExnessWs,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

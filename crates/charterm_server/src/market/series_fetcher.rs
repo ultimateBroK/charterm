@@ -603,6 +603,109 @@ pub(crate) async fn fetch_series_with_preview(
         }
     }
 
+    // 1b. Explicit Exness Trader API candles (`price_type=bid`, CandleDb 'exness' cache)
+    if norm_src == "exness" {
+        let exn_key = format!(
+            "series:exness:{}:{}:{}:{}",
+            symbol,
+            tf,
+            limit,
+            params.before_ts.unwrap_or(0)
+        );
+        if !params.bypass_cache {
+            if let Some(hit) = state.forex_cache.get(&exn_key) {
+                if let Ok(mut parsed) = serde_json::from_value::<ForexSeriesData>(hit) {
+                    parsed.cached = true;
+                    return Ok(parsed);
+                }
+            }
+        }
+        let client = state
+            .exness_ws
+            .get_or_build_client()
+            .map_err(|e| format!("Exness unavailable: {e}"))?;
+        let exn_tf = crate::exness::market::map_timeframe_to_exness(&tf);
+        let req_count = -(limit.min(1000) as i64);
+        let fetched = crate::exness::market::fetch_candles(
+            &client,
+            &symbol,
+            exn_tf,
+            "bid",
+            end_ms,
+            req_count,
+        )
+        .await;
+        match fetched {
+            Ok(rows) if !rows.is_empty() => {
+                let mut bars: Vec<CandleBar> = rows
+                    .into_iter()
+                    .map(|c| CandleBar {
+                        timestamp: c.time_ms,
+                        open: c.open,
+                        high: c.high,
+                        low: c.low,
+                        close: c.close,
+                        volume: c.volume,
+                    })
+                    .collect();
+                if params.before_ts.is_none() {
+                    if let Some(tick) = state.exness_ws.latest_tick(&symbol) {
+                        overlay_live_price(&mut bars, tick.bid, &tf, &symbol, now);
+                    }
+                }
+                if let Some(last_bar) = bars.last() {
+                    state.feed_hub.seed_from_series_bar(
+                        &symbol,
+                        &tf,
+                        last_bar,
+                        CandleSource::ExnessWs,
+                    );
+                }
+                let _ = state.candle_db.save_candles_batch_for_source(
+                    &symbol,
+                    &tf,
+                    "exness",
+                    &bars,
+                    now,
+                );
+                let payload = build_series_payload(&symbol, &tf, "exness", bars, false, start_ms, end_ms);
+                if let Ok(val) = serde_json::to_value(&payload) {
+                    state.forex_cache.set(exn_key, val, 8_000);
+                }
+                return Ok(payload);
+            }
+            Ok(_) | Err(_) => {
+                let cached_bars = state
+                    .candle_db
+                    .query_historical_candles_for_source(
+                        &QueryCandlesFilter {
+                            symbol: &symbol,
+                            timeframe: &tf,
+                            from_ts: None,
+                            to_ts: None,
+                            before_ts: params.before_ts,
+                            limit: Some(limit),
+                            now_ms: now,
+                        },
+                        Some("exness"),
+                    )
+                    .unwrap_or_default();
+                if !cached_bars.is_empty() {
+                    return Ok(build_series_payload(
+                        &symbol,
+                        &tf,
+                        "exness",
+                        cached_bars,
+                        true,
+                        start_ms,
+                        end_ms,
+                    ));
+                }
+                return Err(format!("No Exness candles available for {symbol} {tf}"));
+            }
+        }
+    }
+
     // 2. MT5 primary (explicit `mt5`, or `auto` when MT5 connected for non-crypto)
     let want_mt5 = !is_crypto_symbol(&symbol)
         && (norm_src == "mt5" || (norm_src == "auto" && state.mt5_worker.is_connected()));

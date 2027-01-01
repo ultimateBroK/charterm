@@ -4,6 +4,7 @@ mod crypto;
 pub mod db;
 pub mod demo;
 pub mod env_loader;
+pub mod exness;
 pub mod gate;
 pub mod http;
 pub mod market;
@@ -175,6 +176,16 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             get(routes::propr::get_propr_safety).put(routes::propr::put_propr_safety),
         )
         .route("/api/propr/stream", get(routes::propr::get_propr_stream))
+        .route(
+            "/api/exness/config",
+            get(routes::exness::get_exness_config).post(routes::exness::post_exness_config),
+        )
+        .route("/api/exness/snapshot", get(routes::exness::get_exness_snapshot))
+        .route("/api/exness/instruments", get(routes::exness::get_exness_instruments))
+        .route("/api/exness/history", get(routes::exness::get_exness_history))
+        .route("/api/exness/orders", post(routes::exness::post_exness_orders))
+        .route("/api/exness/operations/{id}", get(routes::exness::get_exness_operation))
+        .route("/api/exness/stream", get(routes::exness::get_exness_stream))
         .route("/assets/{*path}", get(http::static_files::serve_asset_handler))
         .fallback(http::static_files::serve_public_or_spa_handler)
         .layer(axum::middleware::from_fn(http::compression::api_gzip_middleware))

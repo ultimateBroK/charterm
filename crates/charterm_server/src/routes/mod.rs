@@ -12,6 +12,7 @@ pub mod desk_signals;
 pub mod desk_structure;
 pub mod desk_structure_scan;
 pub mod desk_watchlist;
+pub mod exness;
 pub mod gate;
 pub mod gate_market;
 pub mod models;

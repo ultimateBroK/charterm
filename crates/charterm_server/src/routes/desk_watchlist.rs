@@ -107,6 +107,56 @@ pub async fn get_desk_symbols(
         .or_else(|| load_saved_data_source(&state))
         .unwrap_or_else(|| "gate".to_string());
     let force_refresh = matches!(q.refresh.as_deref(), Some("1") | Some("true"));
+    if source.eq_ignore_ascii_case("exness") {
+        let mut symbols = Vec::new();
+        let mut counts = std::collections::HashMap::new();
+        let mut is_fallback = false;
+        if let Ok(client) = state.exness_ws.get_or_build_client() {
+            if let Ok(list) = crate::exness::market::fetch_instruments(&client, true).await {
+                for inst in list {
+                    let canonical = crate::exness::symbol_map::canonical_from_exness(&inst);
+                    let asset_class = if inst.starts_with("XAU") || inst.starts_with("XAG") || inst.starts_with("XPT") || inst.starts_with("XPD") {
+                        "metal"
+                    } else if inst.contains("BTC") || inst.contains("ETH") || inst.contains("SOL") || inst.contains("LTC") || inst.contains("XRP") || inst.contains("DOGE") {
+                        "crypto"
+                    } else if inst.contains("OIL") || inst.contains("GAS") || inst.contains("WTI") {
+                        "commodity"
+                    } else if matches!(inst.as_str(), "US30" | "USTEC" | "US500" | "DE30" | "AUS200" | "UK100" | "JP225" | "HK50" | "DXY" | "FR40" | "STOXX50") {
+                        "index"
+                    } else {
+                        "forex"
+                    };
+                    *counts.entry(asset_class.to_string()).or_insert(0usize) += 1;
+                    let decimals = if asset_class == "metal" { 3 } else if inst.contains("JPY") { 3 } else if asset_class == "crypto" || asset_class == "index" { 2 } else { 5 };
+                    symbols.push(crate::market::catalog::SourceSymbolItem {
+                        symbol: canonical.clone(),
+                        provider_symbol: inst.clone(),
+                        label: if canonical != inst { format!("{canonical} ({inst})") } else { inst },
+                        asset_class: asset_class.to_string(),
+                        decimals,
+                        source: "exness".to_string(),
+                        market_type: "cfd".to_string(),
+                        has_live_ws: Some(true),
+                        icon_url: None,
+                    });
+                }
+            } else {
+                is_fallback = true;
+            }
+        } else {
+            is_fallback = true;
+        }
+        let resp_body = crate::market::catalog::SourceCatalogResponse {
+            source: "exness".to_string(),
+            total: symbols.len(),
+            counts_by_class: counts,
+            symbols,
+            scanned_at: chrono::Utc::now().to_rfc3339(),
+            cached: false,
+            fallback: is_fallback.then_some(true),
+        };
+        return (StatusCode::OK, Json(resp_body)).into_response();
+    }
     let catalog = get_source_symbol_catalog(&state, &source, force_refresh).await;
     let mut resp = (StatusCode::OK, Json(catalog)).into_response();
     resp.headers_mut().insert(

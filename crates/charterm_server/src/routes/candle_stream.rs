@@ -50,6 +50,7 @@ pub async fn get_candle_stream(
     let effective_src = q.source.as_deref().or(saved_src.as_deref());
     let preferred = match effective_src {
         Some("propr") => Some(PreferredDataSource::Propr),
+        Some("exness") => Some(PreferredDataSource::Exness),
         Some("gate") => Some(PreferredDataSource::Gate),
         Some("mt5") => Some(PreferredDataSource::Mt5),
         Some("auto") => Some(PreferredDataSource::Auto),

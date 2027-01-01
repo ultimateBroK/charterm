@@ -8,6 +8,7 @@ use crate::market::schedule::{
     is_crypto_symbol, is_symbol_hard_closed, normalize_timeframe, sanitize_ohlc_values,
     to_unix_millis,
 };
+use crate::exness::ws_hub::{ExnessStreamEvent, ExnessWsHub};
 use crate::mt5::worker::Mt5BackgroundWorker;
 use crate::propr::symbol_map::resolve_hyperliquid_coin_strict;
 use crate::propr::ws_hub::ProprWsHub;
@@ -28,6 +29,7 @@ pub enum PreferredDataSource {
     Mt5,
     Gate,
     Propr,
+    Exness,
     Auto,
 }
 
@@ -36,6 +38,7 @@ enum SourceFamily {
     Mt5,
     Gate,
     Propr,
+    Exness,
 }
 
 struct BucketState {
@@ -165,6 +168,7 @@ pub struct HubSubscription {
 pub struct MarketFeedHub {
     mt5_worker: Arc<Mt5BackgroundWorker>,
     propr_ws: Arc<ProprWsHub>,
+    exness_ws: Arc<ExnessWsHub>,
     http: reqwest::Client,
     gate_limiter: Arc<TokenBucketLimiter>,
     aggregator: Mutex<LiveCandleAggregator>,
@@ -180,6 +184,7 @@ fn source_family(src: CandleSource) -> SourceFamily {
         CandleSource::Mt5 => SourceFamily::Mt5,
         CandleSource::Gate | CandleSource::GateWs | CandleSource::GateTradFiWs => SourceFamily::Gate,
         CandleSource::ProprWs => SourceFamily::Propr,
+        CandleSource::ExnessWs => SourceFamily::Exness,
     }
 }
 
@@ -238,9 +243,19 @@ impl MarketFeedHub {
         http: reqwest::Client,
         propr_ws: Arc<ProprWsHub>,
     ) -> Arc<Self> {
+        Self::with_propr_and_exness(mt5_worker, http, propr_ws, Arc::new(ExnessWsHub::new()))
+    }
+
+    pub fn with_propr_and_exness(
+        mt5_worker: Arc<Mt5BackgroundWorker>,
+        http: reqwest::Client,
+        propr_ws: Arc<ProprWsHub>,
+        exness_ws: Arc<ExnessWsHub>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             mt5_worker,
             propr_ws,
+            exness_ws,
             http,
             gate_limiter: Arc::new(TokenBucketLimiter::new(2.0, 2.0)),
             aggregator: Mutex::new(LiveCandleAggregator::new()),
@@ -282,6 +297,7 @@ impl MarketFeedHub {
         Arc::new(Self {
             mt5_worker,
             propr_ws,
+            exness_ws: Arc::new(ExnessWsHub::new()),
             http,
             gate_limiter: Arc::new(TokenBucketLimiter::new(2.0, 2.0)),
             aggregator: Mutex::new(LiveCandleAggregator::new()),
@@ -662,11 +678,33 @@ impl MarketFeedHub {
         let src = preferred.unwrap_or(PreferredDataSource::Auto);
         match src {
             PreferredDataSource::Propr => self.run_propr_or_hyperliquid(&symbol).await,
+            PreferredDataSource::Exness => self.run_exness_ws_loop(&symbol).await,
             PreferredDataSource::Gate => self.run_gate_ws_loop(&symbol, false).await,
             _ if is_crypto_symbol(&symbol) && src != PreferredDataSource::Mt5 => {
                 self.run_gate_ws_loop(&symbol, false).await
             }
             _ => self.run_mt5_with_gate_failover(&symbol).await,
+        }
+    }
+
+    async fn run_exness_ws_loop(&self, symbol: &str) {
+        self.exness_ws.ensure_started(symbol);
+        let target_inst = crate::exness::symbol_map::exness_symbol_for(symbol);
+        let mut rx = self.exness_ws.subscribe();
+        if let Some(tick) = self.exness_ws.latest_tick(symbol) {
+            self.ingest_tick(symbol, tick.bid, tick.time_ms, CandleSource::ExnessWs);
+        }
+        loop {
+            match rx.recv().await {
+                Ok(ExnessStreamEvent::Tick { tick })
+                    if tick.instrument.eq_ignore_ascii_case(&target_inst) =>
+                {
+                    self.ingest_tick(symbol, tick.bid, tick.time_ms, CandleSource::ExnessWs);
+                }
+                Ok(_) => {}
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+            }
         }
     }
 

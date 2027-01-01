@@ -142,7 +142,8 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
         | "/api/gate/config"
         | "/api/propr/config"
         | "/api/propr/margin-config"
-        | "/api/propr/safety" => {
+        | "/api/propr/safety"
+        | "/api/exness/config" => {
             if is_read {
                 RouteTier::AccountRead
             } else {
@@ -159,10 +160,16 @@ pub fn classify_route(method: &Method, path: &str) -> RouteTier {
         | "/api/gate/account"
         | "/api/gate/history"
         | "/api/propr/account"
-        | "/api/propr/stream" => RouteTier::AccountRead,
+        | "/api/propr/stream"
+        | "/api/exness/snapshot"
+        | "/api/exness/instruments"
+        | "/api/exness/history"
+        | "/api/exness/stream" => RouteTier::AccountRead,
+        p if p.starts_with("/api/exness/operations/") => RouteTier::AccountRead,
 
         // Order placement & outbound notification actions
         "/api/propr/orders"
+        | "/api/exness/orders"
         | "/api/telegram/test"
         | "/api/telegram/test-chart"
         | "/api/telegram/send-positions"

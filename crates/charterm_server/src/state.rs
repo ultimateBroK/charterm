@@ -112,6 +112,8 @@ pub struct AppState {
     pub propr_prefer_curl_hosts: Mutex<HashMap<String, i64>>,
     pub propr_universe_cache: Mutex<Option<(i64, serde_json::Value)>>,
     pub propr_ws: Arc<crate::propr::ws_hub::ProprWsHub>,
+    pub exness_config_path: PathBuf,
+    pub exness_ws: Arc<crate::exness::ws_hub::ExnessWsHub>,
     pub telegram_api_base: String,
     pub telegram_recent_dispatches: Mutex<HashMap<String, (i64, i64)>>,
     pub ai_key_auth_cache: Mutex<HashMap<String, (bool, i64)>>,
@@ -145,6 +147,7 @@ impl AppState {
             .filter(|s| !s.trim().is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| root_dir.join("data").join("propr").join("propr-server-config.json"));
+        let exness_config_path = crate::exness::config::resolve_exness_config_path(&root_dir);
         let tts = Arc::new(TtsManager::discover(&root_dir));
         let decision = Arc::new(DecisionManager::discover(&root_dir, http.clone()));
         let mt5_worker = Arc::new(Mt5BackgroundWorker::new(root_dir.clone(), http.clone()));
@@ -152,7 +155,14 @@ impl AppState {
         let propr_ws = Arc::new(crate::propr::ws_hub::ProprWsHub::new());
         propr_ws.set_defaults(propr_config_path.clone(), None);
         propr_ws.set_metrics(metrics.clone());
-        let feed_hub = MarketFeedHub::with_propr_ws(mt5_worker.clone(), http.clone(), propr_ws.clone());
+        let exness_ws = Arc::new(crate::exness::ws_hub::ExnessWsHub::new());
+        exness_ws.set_defaults(exness_config_path.clone(), http.clone());
+        let feed_hub = MarketFeedHub::with_propr_and_exness(
+            mt5_worker.clone(),
+            http.clone(),
+            propr_ws.clone(),
+            exness_ws.clone(),
+        );
         feed_hub.set_metrics(metrics.clone());
         let forex_cache = Arc::new(ForexCache::new());
         let gate_rest = GateRestClient::new(http.clone());
@@ -193,6 +203,8 @@ impl AppState {
             propr_prefer_curl_hosts: Mutex::new(HashMap::new()),
             propr_universe_cache: Mutex::new(None),
             propr_ws,
+            exness_config_path,
+            exness_ws,
             telegram_api_base: "https://api.telegram.org".to_string(),
             telegram_recent_dispatches: Mutex::new(HashMap::new()),
             ai_key_auth_cache: Mutex::new(HashMap::new()),
