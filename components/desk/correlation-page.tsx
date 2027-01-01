@@ -21,6 +21,8 @@ import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
+  FROSTED_CONTROL_PILL,
+  FROSTED_CONTROL_PILL_ACTIVE,
   FROSTED_PANEL_CHIP,
   FROSTED_PANEL_SUBCARD,
 } from "@/components/panelui/frosted-surface";
@@ -252,7 +254,7 @@ export function CorrelationPage({
                   className={cn(
                     "h-7 rounded-full px-2.5 text-xs font-semibold shrink-0 touch-manipulation transition-[color,background-color,box-shadow]",
                     active
-                      ? "bg-foreground/[0.09] dark:bg-white/[0.14] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.17] hover:text-foreground"
+                      ? FROSTED_CONTROL_PILL_ACTIVE
                       : "text-muted-foreground hover:text-foreground hover:bg-transparent",
                   )}
                 >
@@ -294,7 +296,10 @@ export function CorrelationPage({
                     variant="ghost"
                     size="sm"
                     aria-label={t.correlation.lookbackLabel}
-                    className="h-9 sm:h-8 max-sm:row-start-2 gap-1.5 rounded-full bg-foreground/[0.055] dark:bg-white/[0.06] backdrop-blur-md px-3 font-mono text-xs font-semibold text-foreground shrink-0 shadow-[inset_0_0_0_1px_rgb(15_23_42/0.09)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)] hover:bg-foreground/[0.10] dark:hover:bg-white/[0.11]"
+                    className={cn(
+                      "h-9 sm:h-8 max-sm:row-start-2 gap-1.5 rounded-full px-3 font-mono text-xs font-semibold shrink-0",
+                      FROSTED_CONTROL_PILL,
+                    )}
                   >
                     <span className="tabular-nums">{lookbackDays}D</span>
                     <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden />
@@ -332,7 +337,10 @@ export function CorrelationPage({
                     variant="ghost"
                     size="sm"
                     aria-label={isVi ? "Chọn cặp" : "Select Pairs"}
-                    className="h-9 sm:h-8 max-sm:row-start-1 max-sm:col-start-2 gap-1.5 rounded-full bg-foreground/[0.055] dark:bg-white/[0.06] backdrop-blur-md px-3 text-xs font-semibold tabular-nums text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.09)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)] hover:bg-foreground/[0.10] dark:hover:bg-white/[0.11]"
+                    className={cn(
+                      "h-9 sm:h-8 max-sm:row-start-1 max-sm:col-start-2 gap-1.5 rounded-full px-3 text-xs font-semibold tabular-nums",
+                      FROSTED_CONTROL_PILL,
+                    )}
                   >
                     <SlidersHorizontalIcon className="size-3.5 text-muted-foreground" />
                     <span>{isVi ? "Cặp" : "Pairs"}</span>

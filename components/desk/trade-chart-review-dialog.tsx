@@ -10,6 +10,7 @@ import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
 import { Label } from "@/components/panelui/label";
 import { Progress } from "@/components/panelui/progress";
+import { Spinner } from "@/components/panelui/spinner";
 import { Textarea } from "@/components/panelui/textarea";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
@@ -437,7 +438,7 @@ export function TradeChartReviewDialog({
                 <span
                   className={cn(
                     "size-1.5 rounded-full shrink-0",
-                    isClosed ? "bg-muted-foreground/60" : "bg-bull animate-pulse"
+                    isClosed ? "bg-muted-foreground/60" : "bg-bull"
                   )}
                 />
                 {isClosed ? (isVi ? "Đã đóng" : "Closed") : (isVi ? "Đang mở" : "Open")}
@@ -447,12 +448,11 @@ export function TradeChartReviewDialog({
             <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
               {saveStatus && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/75">
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full shrink-0",
-                      saveStatus === "saving" ? "bg-info animate-pulse" : "bg-bull"
-                    )}
-                  />
+                  {saveStatus === "saving" ? (
+                    <Spinner className="size-3 shrink-0 text-info" />
+                  ) : (
+                    <span className="size-1.5 rounded-full shrink-0 bg-bull" />
+                  )}
                   {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
                 </span>
               )}
@@ -652,12 +652,11 @@ export function TradeChartReviewDialog({
                       <Frame.Action className="flex items-center gap-1.5">
                         {saveStatus ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/80">
-                            <span
-                              className={cn(
-                                "size-1.5 rounded-full shrink-0",
-                                saveStatus === "saving" ? "bg-info animate-pulse" : "bg-bull"
-                              )}
-                            />
+                            {saveStatus === "saving" ? (
+                              <Spinner className="size-3 shrink-0 text-info" />
+                            ) : (
+                              <span className="size-1.5 rounded-full shrink-0 bg-bull" />
+                            )}
                             {saveStatus === "saving"
                               ? isVi ? "Đang lưu" : "Saving"
                               : isVi ? "Đã lưu" : "Saved"}

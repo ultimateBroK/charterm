@@ -28,7 +28,10 @@ import { Badge } from "@/components/panelui/badge";
 import { Micro } from "@/components/panelui/micro";
 import { Breadcrumb } from "@/components/panelui/breadcrumb";
 import { Button } from "@/components/panelui/button";
-import { FROSTED_GLASS_FILL } from "@/components/panelui/frosted-surface";
+import {
+  FROSTED_CONTROL_PILL_DATA_ACTIVE,
+  FROSTED_GLASS_FILL,
+} from "@/components/panelui/frosted-surface";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Switch } from "@/components/panelui/switch";
@@ -321,7 +324,7 @@ export function CommandBar({
                     className={cn(
                       "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color,box-shadow] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]",
-                      "data-active:bg-foreground/[0.085] dark:data-active:bg-white/[0.12] data-active:text-foreground data-active:backdrop-blur-md data-active:shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:data-active:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)] data-active:font-semibold data-active:hover:bg-foreground/[0.11] dark:data-active:hover:bg-white/[0.15]",
+                      FROSTED_CONTROL_PILL_DATA_ACTIVE,
                       "forced-colors:data-active:border forced-colors:data-active:border-[Highlight]",
                       separateSubtabs && "max-md:h-9! max-md:rounded-lg max-md:px-2",
                       pathname === "/portfolio" && "max-sm:px-1 max-[360px]:text-micro",

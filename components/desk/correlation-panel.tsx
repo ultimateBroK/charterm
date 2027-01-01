@@ -20,6 +20,7 @@ import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_CARD_SURFACE,
   FROSTED_COCKPIT_ISLAND,
+  FROSTED_CONTROL_PILL,
   FROSTED_PANEL_CARD,
   FROSTED_PANEL_CHROME,
   FROSTED_PANEL_SUBCARD,
@@ -782,7 +783,10 @@ export function CorrelationPanel({
                   size="sm"
                   onClick={onToggleMobileMatrix}
                   aria-pressed={mobileMatrixMode}
-                  className="md:hidden h-8 rounded-full bg-foreground/[0.08] dark:bg-white/[0.11] backdrop-blur-md px-3 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:not-disabled:bg-foreground/[0.12] dark:hover:not-disabled:bg-white/[0.16]"
+                  className={cn(
+                    "md:hidden h-8 rounded-full px-3 text-xs font-semibold",
+                    FROSTED_CONTROL_PILL,
+                  )}
                 >
                   {mobileMatrixMode
                     ? isVi
@@ -1012,7 +1016,10 @@ export function CorrelationPanel({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1.5 rounded-full bg-foreground/[0.07] dark:bg-white/[0.10] backdrop-blur-md px-3 text-xs font-semibold text-foreground shrink-0 shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.16] hover:text-foreground"
+                    className={cn(
+                      "h-7 gap-1.5 rounded-full px-3 text-xs font-semibold shrink-0",
+                      FROSTED_CONTROL_PILL,
+                    )}
                     render={
                       <Link
                         to="/chat"

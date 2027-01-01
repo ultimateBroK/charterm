@@ -19,6 +19,8 @@ import { Spinner } from "@/components/panelui/spinner";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
+  FROSTED_CONTROL_PILL,
+  FROSTED_CONTROL_PILL_ACTIVE,
 } from "@/components/panelui/frosted-surface";
 import { Dialog } from "@/components/panelui/dialog";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
@@ -696,7 +698,7 @@ export function SessionsPage({
                             "inline-flex items-center justify-center rounded-md px-2 py-1 font-mono text-micro font-semibold leading-none transition-colors",
                             cell.isToday
                               ? cell.isOpen
-                                ? "bg-foreground/[0.09] dark:bg-white/[0.14] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)]"
+                                ? FROSTED_CONTROL_PILL_ACTIVE
                                 : "bg-warn/18 text-warn"
                               : cell.isOpen
                                 ? "text-foreground/75"
@@ -714,7 +716,10 @@ export function SessionsPage({
                     size="sm"
                     onClick={() => setScheduleOpen(true)}
                     aria-label={isVi ? "Lịch 7 ngày" : "7-day schedule"}
-                    className="h-7 gap-1.5 rounded-full bg-foreground/[0.06] dark:bg-white/[0.07] backdrop-blur-md px-3 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)] hover:bg-foreground/[0.11] dark:hover:bg-white/[0.13]"
+                    className={cn(
+                      "h-7 gap-1.5 rounded-full px-3 text-xs font-semibold",
+                      FROSTED_CONTROL_PILL,
+                    )}
                   >
                     <CalendarDaysIcon className="size-3.5 text-muted-foreground" />
                     <span className="inline">

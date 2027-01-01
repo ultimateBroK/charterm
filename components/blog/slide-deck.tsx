@@ -730,7 +730,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
                 transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-                className="fixed inset-0 z-[80] w-screen h-screen bg-background text-foreground flex flex-col justify-between overflow-hidden select-none"
+                className="fixed inset-0 z-[80] w-full h-dvh bg-background text-foreground flex flex-col justify-between overflow-hidden select-none"
                 onWheel={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between border-b border-border-subtle bg-muted/40 px-4 sm:px-8 lg:px-12 py-2.5 shrink-0 gap-2">

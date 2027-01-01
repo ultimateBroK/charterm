@@ -80,6 +80,18 @@ export const FROSTED_PANEL_CHIP =
 export const FROSTED_PANEL_CHIP_ACTIVE =
   "border border-primary/45 bg-primary/[0.12] dark:bg-primary/[0.15] text-primary font-bold backdrop-blur-none shadow-none hover:not-disabled:bg-primary/[0.16] dark:hover:not-disabled:bg-primary/[0.20]";
 
+/** Resting frosted pill control button (toolbar actions, pickers, filters). */
+export const FROSTED_CONTROL_PILL =
+  "bg-foreground/[0.06] dark:bg-white/[0.07] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)] hover:not-disabled:bg-foreground/[0.11] dark:hover:not-disabled:bg-white/[0.13] hover:not-disabled:text-foreground";
+
+/** Active/selected frosted pill state (segment selections, active tabs, highlighted day cells). */
+export const FROSTED_CONTROL_PILL_ACTIVE =
+  "bg-foreground/[0.09] dark:bg-white/[0.13] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:not-disabled:bg-foreground/[0.12] dark:hover:not-disabled:bg-white/[0.17] hover:not-disabled:text-foreground";
+
+/** Base UI data-active variant of FROSTED_CONTROL_PILL_ACTIVE for navigation links and tabs. */
+export const FROSTED_CONTROL_PILL_DATA_ACTIVE =
+  "data-active:bg-foreground/[0.09] dark:data-active:bg-white/[0.13] data-active:text-foreground data-active:backdrop-blur-md data-active:shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:data-active:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] data-active:font-semibold data-active:hover:bg-foreground/[0.12] dark:data-active:hover:bg-white/[0.17]";
+
 /** CSS variable tokens for PanelUI ts-chart library tooltips (AreaChart, BarChart, MirrorAreaChart). */
 export const FROSTED_TS_CHART_TOOLTIP_VARS =
   "[--ts-chart-tooltip-background:color-mix(in_oklab,var(--card)_72%,transparent)] dark:[--ts-chart-tooltip-background:color-mix(in_oklab,var(--popover)_68%,transparent)] [--ts-chart-tooltip-border-radius:var(--radius-xl)] [--ts-chart-tooltip-border:1px_solid_color-mix(in_oklab,var(--border-strong)_75%,transparent)] [--ts-chart-tooltip-color:var(--popover-foreground)] [--ts-chart-tooltip-shadow:var(--btn-frosted-shadow)] [&_.ts-chart-tooltip]:backdrop-blur-md [&_.ts-chart-tooltip]:backdrop-saturate-150";
@@ -103,6 +115,8 @@ export const frostedSurfaceVariants = tv({
       panelCardTinted: FROSTED_PANEL_CARD_TINTED,
       panelChip: FROSTED_PANEL_CHIP,
       panelChipActive: FROSTED_PANEL_CHIP_ACTIVE,
+      controlPill: FROSTED_CONTROL_PILL,
+      controlPillActive: FROSTED_CONTROL_PILL_ACTIVE,
     },
   },
   defaultVariants: {

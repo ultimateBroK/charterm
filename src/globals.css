@@ -146,6 +146,13 @@
   --duration-fast: 160ms;
   --duration-exit: 180ms;
   --duration-standard: 240ms;
+  /* Overlay stacking scale: toast(60) < progress(70) < deck(80) < popover/viewer(100) < nested-overlay(110) < param-select(120) */
+  --z-toast: 60;
+  --z-progress: 70;
+  --z-fullscreen-deck: 80;
+  --z-overlay: 100;
+  --z-overlay-nested: 110;
+  --z-overlay-top: 120;
   --shadow-resting:
     0 1px 2px oklch(0.2 0.02 240 / 0.07),
     0 4px 12px oklch(0.2 0.02 240 / 0.06);
@@ -379,7 +386,7 @@
   --sidebar-ring: oklch(0.79 0.155 75 / 0.55);
   --glow-primary: oklch(0.696 0.155 163 / 0.16);
   --glow-secondary: oklch(0.79 0.155 75 / 0.14);
-  --active-edge-glow: 0 0 0 1px rgb(245 158 11 / 0.34), 0 0 14px rgb(16 185 129 / 0.18);
+  --active-edge-glow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
 }
 
 /* Template 3: Emerald + Rich Gold + Red */
@@ -427,7 +434,7 @@
   --sidebar-ring: oklch(0.80 0.16 86 / 0.55);
   --glow-primary: oklch(0.696 0.155 163 / 0.16);
   --glow-secondary: oklch(0.80 0.16 86 / 0.16);
-  --active-edge-glow: 0 0 0 1px rgb(230 184 48 / 0.36), 0 0 14px rgb(16 185 129 / 0.18);
+  --active-edge-glow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
 }
 
 /* Template 4: Deep Emerald + Bright Red + Pure White */
@@ -482,7 +489,7 @@
   --sidebar-ring: oklch(1 0 0 / 0.45);
   --glow-primary: oklch(0.595 0.135 163 / 0.20);
   --glow-secondary: oklch(0.655 0.245 25 / 0.16);
-  --active-edge-glow: 0 0 0 1px rgb(5 150 105 / 0.48), 0 0 14px rgb(5 150 105 / 0.24);
+  --active-edge-glow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
 }
 
 /* Chart-surface theme scope so floating chart HUDs harmonize with custom chart themes */

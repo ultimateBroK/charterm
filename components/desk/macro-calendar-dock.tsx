@@ -22,6 +22,8 @@ import { Dialog } from "@/components/panelui/dialog";
 import { Frame } from "@/components/panelui/frame";
 import {
   FROSTED_COCKPIT_ISLAND,
+  FROSTED_CONTROL_PILL,
+  FROSTED_CONTROL_PILL_ACTIVE,
   FROSTED_PANEL_CHIP,
 } from "@/components/panelui/frosted-surface";
 import { HeatmapChart } from "@/components/panelui/heatmap-chart";
@@ -216,7 +218,10 @@ export function MacroCatalystSidebarSection({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="shrink-0 gap-1.5 rounded-full bg-foreground/[0.07] dark:bg-white/[0.10] backdrop-blur-md px-3.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.16] hover:text-foreground"
+                  className={cn(
+                    "shrink-0 gap-1.5 rounded-full px-3.5 text-xs font-semibold",
+                    FROSTED_CONTROL_PILL,
+                  )}
                   render={
                     <Link
                       to="/chat"
@@ -499,7 +504,7 @@ export function MacroCalendarDock({
                   className={cn(
                     "h-7 rounded-full px-2.5 sm:px-3 text-micro sm:text-xs font-semibold touch-manipulation transition-[color,background-color,box-shadow]",
                     active
-                      ? "bg-foreground/[0.09] dark:bg-white/[0.14] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.10)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:bg-foreground/[0.12] dark:hover:bg-white/[0.17] hover:text-foreground"
+                      ? FROSTED_CONTROL_PILL_ACTIVE
                       : "text-muted-foreground hover:text-foreground hover:bg-transparent",
                   )}
                 >
@@ -592,10 +597,10 @@ export function MacroCalendarDock({
                     size="sm"
                     aria-label={isVi ? "Bộ lọc lịch" : "Calendar filters"}
                     className={cn(
-                      "h-8 gap-1.5 rounded-full bg-foreground/[0.055] dark:bg-white/[0.06] backdrop-blur-md max-sm:size-[36px] max-sm:p-0 sm:px-3 text-micro sm:text-xs font-semibold shrink-0 touch-manipulation shadow-[inset_0_0_0_1px_rgb(15_23_42/0.09)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.10)] hover:bg-foreground/[0.10] dark:hover:bg-white/[0.11]",
+                      "h-8 gap-1.5 rounded-full max-sm:size-[36px] max-sm:p-0 sm:px-3 text-micro sm:text-xs font-semibold shrink-0 touch-manipulation",
                       (activeExtraCount > 0 || impacts.size !== 3)
-                        ? "bg-foreground/[0.10] dark:bg-white/[0.13] text-foreground shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] hover:bg-foreground/[0.14] dark:hover:bg-white/[0.17]"
-                        : "text-foreground/90",
+                        ? FROSTED_CONTROL_PILL_ACTIVE
+                        : cn(FROSTED_CONTROL_PILL, "text-foreground/90"),
                     )}
                   >
                     <SlidersHorizontalIcon className="size-3.5" />
@@ -782,7 +787,7 @@ export function MacroCalendarDock({
               className={cn(
                 "relative flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 max-sm:pb-1.5 rounded-xl text-micro tabular-nums transition-colors hover:bg-foreground/[0.05] focus-visible:outline-ring @min-[900px]/dock:flex-row @min-[900px]/dock:gap-1.5 @min-[580px]/dock:text-xs",
                 active
-                  ? "bg-foreground/[0.09] dark:bg-white/[0.13] text-foreground backdrop-blur-md shadow-[inset_0_0_0_1px_rgb(15_23_42/0.12)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)]"
+                  ? FROSTED_CONTROL_PILL_ACTIVE
                   : d.isToday
                     ? "bg-foreground/[0.05] dark:bg-white/[0.06] text-foreground"
                     : "text-muted-foreground",
