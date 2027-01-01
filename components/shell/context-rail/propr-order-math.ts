@@ -1,3 +1,8 @@
+import {
+  roundToStep,
+  sanitizeDecimalInput,
+  sanitizeIntegerInput,
+} from "@/lib/common/order-math";
 import { computeBreachPrice } from "@/lib/propr/metrics";
 import type {
   ProprDerivedAccountRisk,
@@ -5,54 +10,16 @@ import type {
   ProprPositionSide,
 } from "@/lib/propr/types";
 
+export { roundToStep, sanitizeDecimalInput, sanitizeIntegerInput };
+
 export type SizeDenomination = "quote" | "base";
 export type OffsetUnit = "percent" | "usd";
 export type RrRewardUnit = "usd" | "rr";
-
-/**
- * Sanitizes a decimal numeric input string, stripping all non-numeric characters
- * (blocking letters, `e`/`E`, signs) and preserving at most one decimal separator.
- */
-export function sanitizeDecimalInput(raw: string, maxDecimals?: number): string {
-  const normalized = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
-  if (!normalized) return "";
-  const dotIdx = normalized.indexOf(".");
-  if (dotIdx === -1) {
-    return normalized;
-  }
-  const intPart = normalized.slice(0, dotIdx) || "0";
-  let fracPart = normalized.slice(dotIdx + 1).replace(/\./g, "");
-  if (typeof maxDecimals === "number" && maxDecimals >= 0) {
-    fracPart = fracPart.slice(0, maxDecimals);
-  }
-  return `${intPart}.${fracPart}`;
-}
-
-/**
- * Sanitizes an integer numeric input string (strips non-digits and optionally clamps to max).
- */
-export function sanitizeIntegerInput(raw: string, max?: number): string {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return "";
-  if (typeof max === "number" && Number.isFinite(max)) {
-    const n = Number(digits);
-    if (n > max) return String(Math.floor(max));
-  }
-  return digits;
-}
 
 export interface PartialTpSlRow {
   id: string;
   triggerPrice: string;
   qtyBase: string;
-}
-
-export function roundToStep(value: number, step: number): number {
-  if (!Number.isFinite(value) || value <= 0) return 0;
-  if (!Number.isFinite(step) || step <= 0) return value;
-  const decimals = Math.max(0, (String(step).split(".")[1] ?? "").length);
-  const rounded = Math.floor((value + 1e-12) / step) * step;
-  return Number(rounded.toFixed(Math.min(decimals + 2, 8)));
 }
 
 export function computeOrderSizing(params: {

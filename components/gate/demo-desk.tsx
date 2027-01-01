@@ -7,7 +7,7 @@ import { DemoProtection } from "./demo-protection";
 import { DemoOrderSummary } from "./demo-order-summary";
 
 import { useEffect, useId, useState } from "react";
-import { Gauge, GaugeTrack, GaugeArc, GaugeTicks } from "@/components/gauge";
+import { MarginEquityGauge } from "@/components/trading/margin-equity-gauge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -15,7 +15,7 @@ import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
 import { Tooltip } from "@/components/panelui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { useDemo } from "@/lib/gate/use-demo";
-import { PREPARE_SIGNAL_ORDER_EVENT, type PrepareSignalOrderDetail } from "@/lib/desk/signals-client";
+import { usePrepareSignalOrder } from "@/lib/desk/use-prepare-signal-order";
 import {
   demoLotPresets,
   demoMaxLot,
@@ -203,35 +203,28 @@ function useDemoTicketModel({ data, vi }: { data: Snapshot; vi: boolean }) {
     return () => window.clearInterval(id);
   }, [boundaryTs]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onPrepare = (e: Event) => {
-      const detail = (e as CustomEvent<PrepareSignalOrderDetail | undefined>).detail;
-      if (!detail || detail.symbol.toUpperCase() !== symbol.toUpperCase()) return;
-      setSide(detail.direction === "SELL" ? "sell" : "buy");
-      setPoints(false);
-      if (Number.isFinite(detail.entryPrice) && detail.entryPrice > 0) {
-        setKind("limit");
-        setTarget(detail.entryPrice.toFixed(precision));
-      } else {
-        setKind("market");
-        setTarget("");
-      }
-      if (Number.isFinite(detail.stopLoss) && detail.stopLoss > 0) {
-        setSl(detail.stopLoss.toFixed(precision));
-      }
-      if (Number.isFinite(detail.takeProfit1) && detail.takeProfit1 > 0) {
-        setTp(detail.takeProfit1.toFixed(precision));
-      }
-      setNotice(
-        vi
-          ? "Đã điền sẵn mức Entry / SL / TP từ tín hiệu."
-          : "Prefilled Entry / SL / TP from signal.",
-      );
-    };
-    window.addEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
-    return () => window.removeEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
-  }, [symbol, precision, vi]);
+  usePrepareSignalOrder(symbol, (detail) => {
+    setSide(detail.direction === "SELL" ? "sell" : "buy");
+    setPoints(false);
+    if (Number.isFinite(detail.entryPrice) && detail.entryPrice > 0) {
+      setKind("limit");
+      setTarget(detail.entryPrice.toFixed(precision));
+    } else {
+      setKind("market");
+      setTarget("");
+    }
+    if (Number.isFinite(detail.stopLoss) && detail.stopLoss > 0) {
+      setSl(detail.stopLoss.toFixed(precision));
+    }
+    if (Number.isFinite(detail.takeProfit1) && detail.takeProfit1 > 0) {
+      setTp(detail.takeProfit1.toFixed(precision));
+    }
+    setNotice(
+      vi
+        ? "Đã điền sẵn mức Entry / SL / TP từ tín hiệu."
+        : "Prefilled Entry / SL / TP from signal.",
+    );
+  });
 
   const buy = side === "buy";
   const ticks = (raw: string) => scaled(raw, precision);
@@ -610,51 +603,7 @@ export function DemoMeters() {
           1:{leverage(account, spec)}
         </Badge>
       </div>
-      <div
-        className={
-          "grid grid-cols-[35%_1fr] items-center gap-2 rounded-xl p-2 " +
-          FROSTED_PANEL_SUBCARD
-        }
-      >
-        <div className="relative flex h-24 items-center justify-center">
-          <Gauge
-            value={Math.min(200, ratio)}
-            min={0}
-            max={200}
-            startAngle={65}
-            endAngle={295}
-            className="size-full"
-            aria-label="Margin / Equity"
-          >
-            <GaugeTrack
-              width={13}
-              color="var(--foreground)"
-              opacity={0.1}
-              cap="round"
-            />
-            <GaugeArc
-              width={13}
-              color={
-                ratio >= 150
-                  ? "var(--bear)"
-                  : ratio >= 100
-                    ? "var(--warn)"
-                    : "var(--bull)"
-              }
-              cap="round"
-            />
-            <GaugeTicks
-              count={20}
-              length={6}
-              width={2}
-              offset={16}
-              color="var(--muted-foreground)"
-            />
-          </Gauge>
-          <span className="absolute text-center font-mono text-caption tabular-nums">
-            {ratio.toFixed(1)}%
-          </span>
-        </div>
+      <MarginEquityGauge ratio={ratio} gaugeColumnClass="grid-cols-[35%_1fr]" className="gap-2">
         <dl className="grid grid-cols-[1fr_auto] gap-1 text-micro">
           {numbers.map(([name, n]) => (
             <div key={name} className="contents">
@@ -670,7 +619,7 @@ export function DemoMeters() {
             </div>
           ))}
         </dl>
-      </div>
+      </MarginEquityGauge>
       <div className="flex justify-between text-micro text-muted-foreground">
         <span>Margin / Equity</span>
         <span>Stop-out: Equity ≤ 50% Margin</span>

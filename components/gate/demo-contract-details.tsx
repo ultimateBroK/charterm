@@ -1,5 +1,9 @@
 "use client";
 import { Tabs } from "@/components/panelui/tabs";
+import {
+  ContractDetailsShell,
+  ContractSessionCard,
+} from "@/components/trading/contract-details-shell";
 import { type Snapshot } from "@/lib/gate/demo";
 
 import { money } from "./demo-format";
@@ -120,104 +124,82 @@ export function ContractDetailsBody({
     : "—";
 
   return (
-    <div className="space-y-3 text-caption text-muted-foreground">
-      {quote && (
-        <div className="rounded-xl border border-border/65 bg-muted/30 dark:bg-white/[0.025] overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
-            <strong className="font-sans text-caption font-semibold text-foreground">
-              {vi ? "Trạng thái phiên" : "Session status"}
-            </strong>
-            <Tabs
-              variant="segmented"
-              value={hoursTz}
-              onValueChange={(next) => {
-                if (next === "local" || next === "server") setHoursTz(next);
-              }}
-              className="gap-0"
-            >
-              <Tabs.List aria-label={vi ? "Múi giờ phiên" : "Session timezone"} className="rounded-lg p-0.5">
-                <Tabs.Trigger value="local" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
-                  {vi ? "Giờ máy" : "Local"}
-                </Tabs.Trigger>
-                <Tabs.Trigger value="server" className="h-5.5 rounded-md px-2 font-mono text-micro font-medium">
-                  GMT{spec.offset >= 0 ? "+" : ""}{spec.offset}
-                </Tabs.Trigger>
-              </Tabs.List>
-            </Tabs>
-          </div>
-          <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,0.75fr)_minmax(0,1.45fr)] divide-x divide-border/50 text-micro">
-            <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
-              <span className="font-sans text-muted-foreground truncate">
-                {vi ? "Tài sản" : "Category"}
-              </span>
-              <span className="font-mono font-semibold text-foreground truncate">
-                {quote.category ?? "CFD"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
-              <span className="font-sans text-muted-foreground truncate">
-                {vi ? "Trạng thái" : "Status"}
-              </span>
-              <span
-                className={
-                  "inline-flex items-center gap-1 font-sans font-semibold truncate " +
-                  (quote.open ? "text-bull" : "text-muted-foreground")
-                }
+    <ContractDetailsShell
+      layout="grid"
+      sessionCard={
+        quote ? (
+          <ContractSessionCard
+            title={vi ? "Trạng thái phiên" : "Session status"}
+            headerRight={
+              <Tabs
+                variant="segmented"
+                value={hoursTz}
+                onValueChange={(next) => {
+                  if (next === "local" || next === "server") setHoursTz(next);
+                }}
+                className="gap-0"
               >
-                <span
-                  aria-hidden="true"
-                  className={
-                    "size-1.5 shrink-0 rounded-full " +
-                    (quote.open ? "bg-bull" : "bg-muted-foreground")
-                  }
-                />
-                {quote.open ? (vi ? "Đang mở" : "Open") : vi ? "Đóng cửa" : "Closed"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5 px-3 py-2 min-w-0">
-              <span className="font-sans text-muted-foreground truncate">
-                {quote.open
+                <Tabs.List aria-label={vi ? "Múi giờ phiên" : "Session timezone"} className="rounded-lg p-0.5">
+                  <Tabs.Trigger value="local" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                    {vi ? "Giờ máy" : "Local"}
+                  </Tabs.Trigger>
+                  <Tabs.Trigger value="server" className="h-5.5 rounded-md px-2 font-mono text-micro font-medium">
+                    GMT{spec.offset >= 0 ? "+" : ""}{spec.offset}
+                  </Tabs.Trigger>
+                </Tabs.List>
+              </Tabs>
+            }
+            columns={[
+              {
+                label: vi ? "Tài sản" : "Category",
+                value: quote.category ?? "CFD",
+                mono: true,
+              },
+              {
+                label: vi ? "Trạng thái" : "Status",
+                value: (
+                  <span
+                    className={
+                      "inline-flex items-center gap-1 font-sans font-semibold truncate " +
+                      (quote.open ? "text-bull" : "text-muted-foreground")
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={
+                        "size-1.5 shrink-0 rounded-full " +
+                        (quote.open ? "bg-bull" : "bg-muted-foreground")
+                      }
+                    />
+                    {quote.open ? (vi ? "Đang mở" : "Open") : vi ? "Đóng cửa" : "Closed"}
+                  </span>
+                ),
+              },
+              {
+                label: quote.open
                   ? vi
                     ? "Đóng lúc"
                     : "Closes at"
                   : vi
                     ? "Mở lại lúc"
-                    : "Reopens at"}
-              </span>
-              <span
-                className="font-mono font-semibold tabular-nums text-foreground whitespace-nowrap"
-                title={
-                  boundaryTs
-                    ? `${formatBoundary(boundaryTs, hoursTz)}${hoursTz === "server" ? ` GMT${spec.offset >= 0 ? "+" : ""}${spec.offset}` : ""}`
-                    : undefined
-                }
-              >
-                {boundaryTs ? formatBoundary(boundaryTs, hoursTz) : "—"}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-      <div className="grid grid-cols-1 sm:grid-cols-2 rounded-xl border border-border/60 bg-muted/20 dark:bg-white/[0.015] overflow-hidden">
-        {rows.map(([rowLabel, value], idx) => (
-          <div
-            key={rowLabel}
-            className={
-              "flex items-center justify-between gap-2 px-3 py-2 text-micro border-b border-border/45 " +
-              (idx % 2 === 0 ? "sm:border-r sm:border-border/45" : "")
-            }
-          >
-            <span className="font-sans text-muted-foreground shrink-0">{rowLabel}</span>
-            <span className="font-mono font-medium tabular-nums text-foreground text-right truncate">
-              {value}
-            </span>
-          </div>
-        ))}
+                    : "Reopens at",
+                value: boundaryTs ? formatBoundary(boundaryTs, hoursTz) : "—",
+                mono: true,
+                title: boundaryTs
+                  ? `${formatBoundary(boundaryTs, hoursTz)}${hoursTz === "server" ? ` GMT${spec.offset >= 0 ? "+" : ""}${spec.offset}` : ""}`
+                  : undefined,
+              },
+            ]}
+          />
+        ) : undefined
+      }
+      rows={rows}
+      footer={
         <div className="sm:col-span-2 flex items-center justify-between gap-2 px-3 py-1.5 text-micro bg-muted/25 dark:bg-white/[0.02]">
           <span className="font-sans text-muted-foreground">{vi ? "Cập nhật" : "Updated"}</span>
           <span className="font-mono tabular-nums text-muted-foreground">{updatedText}</span>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 }
