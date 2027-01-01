@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { baselineSymbols } from "@/lib/gate/demo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ForexDataSource } from "@/lib/forex/data-source";
@@ -104,8 +105,9 @@ export function useSourceSymbols(
   enabled = true,
 ): UseSourceSymbolsResult {
   const demo = Boolean(useDemo());
-  const source = demo ? "gate" : requestedSource;
-  const key = demo ? "gate-tradfi" : source;
+  const exness = Boolean(useExness());
+  const source: ForexDataSource = exness ? "exness" : demo ? "gate" : requestedSource;
+  const key = exness ? "exness" : demo ? "gate-tradfi" : source;
   const fallback = useMemo(() => {
     const items = getStaticFallbackSymbols(source);
     return demo
