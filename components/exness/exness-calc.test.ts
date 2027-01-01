@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { ExnessInstrumentConditions } from "@/lib/exness/types";
 import {
+  exnessHasEnabledSession,
   exnessIsValidVolume,
   exnessLotFromRisk,
   exnessLotFromUsd,
@@ -13,6 +14,11 @@ import {
   exnessStopOutPrice,
   exnessSwapPerNight,
   exnessTripleSwapDay,
+  formatExnessCountdown,
+  formatExnessDuration,
+  getNextExnessOpenMs,
+  groupExnessSessionsByDay,
+  parseExnessHmrPeriods,
 } from "./exness-calc";
 
 const xau: ExnessInstrumentConditions = {
@@ -131,5 +137,112 @@ describe("exness-calc", () => {
     );
     // Theoretical price <= 0 returns null
     expect(exnessStopOutPrice(btc, 1000, 10, "buy", 95241.8, 987.57, 0)).toBeNull();
+  });
+
+  it("computes next Exness enabled session open timestamp and countdown", () => {
+    const xauSessions: ExnessInstrumentConditions = {
+      ...xau,
+      tradeMode: "trading_disabled",
+      tradeSessions: [
+        { tradeMode: "trading_disabled", weekStartTime: "Sun, 00:00:00", weekEndTime: "Sun, 23:01:29" },
+        { tradeMode: "enabled", weekStartTime: "Sun, 23:01:30", weekEndTime: "Sun, 23:04:59" },
+        { tradeMode: "enabled", weekStartTime: "Mon, 00:00:00", weekEndTime: "Mon, 21:57:59" },
+      ],
+    };
+    // Fri 2027-01-01 21:12:00 UTC -> Sun 2027-01-03 23:01:30 UTC (49h 49m 30s)
+    const nowMs = Date.parse("2027-01-01T21:12:00Z");
+    const nextOpen = getNextExnessOpenMs(xauSessions, nowMs);
+    expect(nextOpen).toBe(Date.parse("2027-01-03T23:01:30Z"));
+    expect(formatExnessCountdown(nextOpen! - nowMs, false)).toBe("2d 1h");
+    expect(formatExnessCountdown(nextOpen! - nowMs, true)).toBe("2n 1g");
+    expect(exnessHasEnabledSession(xauSessions)).toBe(true);
+
+    // Always-disabled instrument returns null
+    const disabledAll: ExnessInstrumentConditions = {
+      ...xau,
+      tradeMode: "trading_disabled",
+      tradeSessions: [
+        { tradeMode: "trading_disabled", weekStartTime: "Sun, 00:00:00", weekEndTime: "Sun, 23:59:59" },
+      ],
+    };
+    expect(exnessHasEnabledSession(disabledAll)).toBe(false);
+    expect(getNextExnessOpenMs(disabledAll, nowMs)).toBeNull();
+    expect(formatExnessCountdown(3 * 3_600_000 + 20 * 60_000, false)).toBe("3h 20m");
+    expect(formatExnessCountdown(12 * 60_000, true)).toBe("12p");
+  });
+
+  it("classifies HMR periods by event_type and leverage impact against account cap", () => {
+    const nowMs = Date.parse("2027-01-08T12:45:00Z");
+    const parsed = parseExnessHmrPeriods(
+      [
+        {
+          instrument: "XAUUSD",
+          start: "Tue, 05:25:00",
+          end: "Tue, 05:31:30",
+          leverage: "500",
+          raw: { event_type: "periodic", period_id: "p1" },
+        },
+        {
+          instrument: "XAUUSD",
+          start: "2027-01-07 09:25:00",
+          end: "2027-01-07 09:31:30",
+          leverage: "2000",
+          raw: { event_type: "regular", period_id: "r1" },
+        },
+        {
+          instrument: "XAUUSD",
+          start: "2027-01-08 12:30:00",
+          end: "2027-01-08 13:31:30",
+          leverage: "100",
+          raw: { event_type: "regular", period_id: "r2" },
+        },
+        {
+          instrument: "XAUUSD",
+          start: "2027-01-08 12:30:00",
+          end: "2027-01-08 13:31:30",
+          leverage: "100",
+          raw: { event_type: "regular", period_id: "r2-dup" },
+        },
+      ],
+      500,
+      nowMs,
+    );
+    expect(parsed).toHaveLength(3);
+    // Active dated event sorted first
+    expect(parsed[0].id).toBe("r2");
+    expect(parsed[0].isActive).toBe(true);
+    expect(parsed[0].impactsAccount).toBe(true);
+    expect(parsed[0].marginMultiplier).toBeCloseTo(5, 4);
+    expect(formatExnessDuration(parsed[0].durationMin, false)).toBe("1h 2m");
+
+    // 1:2000 does not reduce a 1:500 account
+    const r1 = parsed.find((p) => p.id === "r1")!;
+    expect(r1.kind).toBe("regular");
+    expect(r1.impactsAccount).toBe(false);
+    expect(r1.marginMultiplier).toBeNull();
+
+    // Periodic 1:500 sorted last, does not tighten 1:500
+    const p1 = parsed.find((p) => p.id === "p1")!;
+    expect(p1.kind).toBe("periodic");
+    expect(p1.impactsAccount).toBe(false);
+  });
+
+  it("merges contiguous weekly trading sessions per day in UTC", () => {
+    const grouped = groupExnessSessionsByDay(
+      [
+        { tradeMode: "trading_disabled", weekStartTime: "Sun, 00:00:00", weekEndTime: "Sun, 23:01:29" },
+        { tradeMode: "enabled", weekStartTime: "Sun, 23:01:30", weekEndTime: "Sun, 23:04:59" },
+        { tradeMode: "enabled", weekStartTime: "Sun, 23:05:00", weekEndTime: "Sun, 23:59:59" },
+      ],
+      "utc",
+      false,
+      0,
+    );
+    expect(grouped).toHaveLength(1);
+    expect(grouped[0].dayLabel).toBe("Sun");
+    expect(grouped[0].ranges).toHaveLength(2);
+    expect(grouped[0].ranges[0].tradeMode).toBe("trading_disabled");
+    expect(grouped[0].ranges[1].tradeMode).toBe("enabled");
+    expect(grouped[0].ranges[1].label).toBe("23:01–24:00");
   });
 });

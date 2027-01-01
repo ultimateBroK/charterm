@@ -260,7 +260,7 @@ export function ExnessConfigDialog({
           {savedAccounts.length > 0 ? (
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-3">
-                <Label className="w-auto whitespace-nowrap text-micro font-medium text-muted-foreground uppercase tracking-wide">
+                <Label className="w-auto whitespace-nowrap text-micro font-medium text-muted-foreground">
                   {isVi ? "Tài khoản đã xác minh" : "Verified accounts"}
                 </Label>
                 <div className="flex items-center gap-2 shrink-0">
@@ -510,8 +510,8 @@ export function ExnessConfigDialog({
           ) : (
             <p className="text-micro text-muted-foreground leading-relaxed">
               {isVi
-                ? "Exness chưa có API lấy danh sách tài khoản — ID đã xác minh sẽ lưu ở trên để chuyển nhanh."
-                : "Exness has no account-list API — verified IDs stay listed above for quick switching."}
+                ? "Exness chưa có API lấy danh sách tài khoản. ID đã xác minh sẽ lưu ở trên để chuyển nhanh."
+                : "Exness has no account-list API. Verified IDs stay listed above for quick switching."}
             </p>
           )}
         </Dialog.Body>

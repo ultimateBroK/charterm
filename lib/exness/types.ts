@@ -131,6 +131,7 @@ export type ExnessHmrPeriod = {
   end?: string | null;
   marginPercent?: string | null;
   leverage?: string | null;
+  raw?: Record<string, unknown>;
 };
 
 export type ExnessOperationStatus = {

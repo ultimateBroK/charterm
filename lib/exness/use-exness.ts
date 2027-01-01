@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unlockTradingAudio } from "@/lib/audio/trading-sound";
 import { openSharedSse } from "@/lib/common/shared-sse";
+import { invalidateExnessDeals } from "@/lib/exness/history-query";
 import type { Mt5TradeEventPayload } from "@/lib/mt5/trade-events";
 import type {
   ExnessAccountState,
@@ -349,6 +350,7 @@ export function useExnessSession(symbol: string, enabled = true): ExnessSession 
         const opId = data?.operationId as string | undefined;
         emitExnessTradeSound(cmd, opId);
         void client.invalidateQueries({ queryKey });
+        void invalidateExnessDeals(client);
         return { ok: true, operationId: opId };
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Network error";

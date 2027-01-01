@@ -1,26 +1,13 @@
-import type { ExnessInstrumentConditions } from "@/lib/exness/types";
+import { decimalPlaces, numOr, snapVolume } from "@/lib/common/order-math";
+import type {
+  ExnessHmrPeriod,
+  ExnessInstrumentConditions,
+  ExnessTradeSession,
+} from "@/lib/exness/types";
+
+export { decimalPlaces, numOr, snapVolume };
 
 export type ExnessSizeUnit = "lots" | "value" | "cost";
-
-export function numOr(raw: string | number | null | undefined, fallback = 0): number {
-  const n = typeof raw === "number" ? raw : Number.parseFloat(String(raw ?? ""));
-  return Number.isFinite(n) ? n : fallback;
-}
-
-export function decimalPlaces(step: string | number): number {
-  const s = String(step).trim();
-  const dot = s.indexOf(".");
-  if (dot < 0) return 0;
-  return s.slice(dot + 1).replace(/0+$/, "").length;
-}
-
-export function snapVolume(vol: number, step: number, min: number, max: number): number {
-  if (!Number.isFinite(vol) || vol <= 0 || step <= 0) return 0;
-  const steps = Math.floor((vol + 1e-9) / step);
-  const snapped = Number((steps * step).toFixed(Math.max(0, decimalPlaces(step))));
-  if (snapped + 1e-9 < min) return 0;
-  return Math.min(max, snapped);
-}
 
 export function exnessLotPresets(cond?: ExnessInstrumentConditions | null): number[] {
   const min = Math.max(0.01, numOr(cond?.volumeMin, 0.01));
@@ -246,4 +233,346 @@ export function exnessIsValidVolume(vol: number, cond?: ExnessInstrumentConditio
   if (vol + 1e-9 < min || vol - 1e-9 > max) return false;
   const ratio = (vol - min) / step;
   return Math.abs(ratio - Math.round(ratio)) < 1e-6;
+}
+
+const WEEK_DAYS: Record<string, number> = {
+  sun: 0,
+  mon: 1,
+  tue: 2,
+  wed: 3,
+  thu: 4,
+  fri: 5,
+  sat: 6,
+};
+
+const WEEK_SECONDS = 7 * 86_400;
+
+function parseWeekSessionSec(raw?: string): number | null {
+  if (!raw) return null;
+  const m = raw.trim().match(/^([A-Za-z]{3}),\s*(\d{2}):(\d{2}):(\d{2})$/);
+  if (!m) return null;
+  const day = WEEK_DAYS[m[1].toLowerCase()];
+  if (day === undefined) return null;
+  const h = Number(m[2]);
+  const min = Number(m[3]);
+  const sec = Number(m[4]);
+  if (h > 23 || min > 59 || sec > 59) return null;
+  return day * 86_400 + h * 3600 + min * 60 + sec;
+}
+
+export function exnessHasEnabledSession(cond?: ExnessInstrumentConditions | null): boolean {
+  const sessions = cond?.tradeSessions;
+  if (!sessions || sessions.length === 0) return false;
+  return sessions.some((s) => s.tradeMode === "enabled");
+}
+
+/**
+ * Computes the next UTC epoch ms when an Exness instrument enters an `enabled` session.
+ * Returns null if no sessions exist or none are enabled.
+ */
+export function getNextExnessOpenMs(
+  cond?: ExnessInstrumentConditions | null,
+  nowMs = Date.now(),
+): number | null {
+  const sessions = cond?.tradeSessions;
+  if (!sessions || sessions.length === 0 || !Number.isFinite(nowMs) || nowMs <= 0) return null;
+
+  const d = new Date(nowMs);
+  const nowWeekSec =
+    d.getUTCDay() * 86_400 + d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
+
+  let bestDeltaSec: number | null = null;
+  for (const s of sessions) {
+    if (s.tradeMode !== "enabled") continue;
+    const startSec = parseWeekSessionSec(s.weekStartTime);
+    if (startSec === null) continue;
+    let delta = startSec - nowWeekSec;
+    if (delta <= 0) delta += WEEK_SECONDS;
+    if (bestDeltaSec === null || delta < bestDeltaSec) {
+      bestDeltaSec = delta;
+    }
+  }
+  return bestDeltaSec === null ? null : nowMs + bestDeltaSec * 1000;
+}
+
+export function formatExnessCountdown(remainingMs: number, isVi: boolean): string {
+  const totalMin = Math.max(1, Math.ceil(remainingMs / 60_000));
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  if (days > 0) {
+    return isVi
+      ? `${days}n ${hours}g`
+      : `${days}d ${hours}h`;
+  }
+  if (hours > 0) {
+    return isVi
+      ? `${hours}g ${mins}p`
+      : `${hours}h ${mins}m`;
+  }
+  return isVi ? `${mins}p` : `${mins}m`;
+}
+
+export type ExnessTzMode = "local" | "utc";
+
+export type ParsedExnessHmrPeriod = {
+  id: string;
+  kind: "regular" | "periodic";
+  startRaw: string;
+  endRaw: string;
+  startMs: number | null;
+  endMs: number | null;
+  weekStartSec: number | null;
+  weekEndSec: number | null;
+  durationMin: number | null;
+  leverageNum: number | null;
+  marginPercent: string | null;
+  impactsAccount: boolean;
+  marginMultiplier: number | null;
+  isActive: boolean;
+};
+
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const DAY_LABELS_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
+
+function parseDatedUtcMs(raw?: string): number | null {
+  if (!raw) return null;
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/);
+  if (!m) return null;
+  return Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5]),
+    Number(m[6]),
+  );
+}
+
+function getLocalOffsetMin(): number {
+  return -new Date().getTimezoneOffset();
+}
+
+function fmtHhMm(h: number, m: number): string {
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export function formatExnessDuration(durationMin: number | null, isVi: boolean): string {
+  if (durationMin === null || !Number.isFinite(durationMin) || durationMin <= 0) return "—";
+  const rounded = Math.max(1, Math.round(durationMin));
+  const h = Math.floor(rounded / 60);
+  const m = rounded % 60;
+  if (h > 0 && m > 0) return isVi ? `${h}g ${m}p` : `${h}h ${m}m`;
+  if (h > 0) return isVi ? `${h}g` : `${h}h`;
+  return isVi ? `${m}p` : `${m}m`;
+}
+
+export function parseExnessHmrPeriods(
+  periods: readonly ExnessHmrPeriod[],
+  accountLeverage: number,
+  nowMs = Date.now(),
+  marketOpen = true,
+): ParsedExnessHmrPeriod[] {
+  const safeLev = Number.isFinite(accountLeverage) && accountLeverage > 0 ? accountLeverage : 0;
+  const seen = new Set<string>();
+  const out: ParsedExnessHmrPeriod[] = [];
+
+  for (let i = 0; i < periods.length; i++) {
+    const p = periods[i];
+    const startRaw = (p.start ?? "").trim();
+    const endRaw = (p.end ?? "").trim();
+    const rawObj = (p.raw ?? {}) as Record<string, unknown>;
+    const rawType = typeof rawObj.event_type === "string" ? rawObj.event_type : "";
+    const id = String(rawObj.period_id ?? `${startRaw}-${i}`);
+
+    const startMs = parseDatedUtcMs(startRaw);
+    const endMs = parseDatedUtcMs(endRaw);
+    const weekStartSec = startMs === null ? parseWeekSessionSec(startRaw) : null;
+    const weekEndSec = endMs === null ? parseWeekSessionSec(endRaw) : null;
+    const isRegular = rawType === "regular" || startMs !== null;
+
+    let durationMin: number | null = null;
+    if (startMs !== null && endMs !== null && endMs > startMs) {
+      durationMin = (endMs - startMs) / 60_000;
+    } else if (weekStartSec !== null && weekEndSec !== null) {
+      let delta = weekEndSec - weekStartSec;
+      if (delta <= 0) delta += WEEK_SECONDS;
+      durationMin = delta / 60;
+    }
+
+    const leverageNum = p.leverage ? numOr(p.leverage, NaN) : NaN;
+    const validLev = Number.isFinite(leverageNum) && leverageNum > 0 ? leverageNum : null;
+    const dedupeKey = `${isRegular ? "regular" : "periodic"}|${startRaw}|${endRaw}|${validLev ?? p.marginPercent ?? ""}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    const impactsAccount = Boolean(validLev && safeLev > 0 && validLev < safeLev);
+    const marginMultiplier = impactsAccount && validLev ? safeLev / validLev : null;
+
+    let isActive = false;
+    if (marketOpen) {
+      if (isRegular && startMs !== null && endMs !== null && nowMs > 0) {
+        isActive = nowMs >= startMs && nowMs <= endMs;
+      } else if (!isRegular && weekStartSec !== null && weekEndSec !== null && nowMs > 0) {
+        const d = new Date(nowMs);
+        const nowWeekSec =
+          d.getUTCDay() * 86_400 + d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
+        isActive =
+          weekEndSec >= weekStartSec
+            ? nowWeekSec >= weekStartSec && nowWeekSec <= weekEndSec
+            : nowWeekSec >= weekStartSec || nowWeekSec <= weekEndSec;
+      }
+    }
+
+    out.push({
+      id,
+      kind: isRegular ? "regular" : "periodic",
+      startRaw,
+      endRaw,
+      startMs,
+      endMs,
+      weekStartSec,
+      weekEndSec,
+      durationMin,
+      leverageNum: validLev,
+      marginPercent: p.marginPercent ?? null,
+      impactsAccount,
+      marginMultiplier,
+      isActive,
+    });
+  }
+
+  return out.sort((a, b) => {
+    if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+    if (a.kind !== b.kind) return a.kind === "regular" ? -1 : 1;
+    if (a.kind === "regular") {
+      return (a.startMs ?? Infinity) - (b.startMs ?? Infinity);
+    }
+    const dayRank = (sec: number | null) => {
+      if (sec === null) return 999_999;
+      const d = Math.floor(sec / 86_400);
+      const monFirst = d === 0 ? 6 : d - 1;
+      return monFirst * 86_400 + (sec % 86_400);
+    };
+    return dayRank(a.weekStartSec) - dayRank(b.weekStartSec);
+  });
+}
+
+export function formatExnessHmrWindow(
+  item: ParsedExnessHmrPeriod,
+  tzMode: ExnessTzMode,
+  isVi: boolean,
+): string {
+  const offsetMin = tzMode === "local" ? getLocalOffsetMin() : 0;
+  const labels = isVi ? DAY_LABELS_VI : DAY_LABELS;
+
+  if (item.kind === "regular" && item.startMs !== null && item.endMs !== null) {
+    const s = new Date(item.startMs + offsetMin * 60_000);
+    const e = new Date(item.endMs + offsetMin * 60_000);
+    const sDay = `${String(s.getUTCDate()).padStart(2, "0")}/${String(s.getUTCMonth() + 1).padStart(2, "0")}`;
+    const eDay = `${String(e.getUTCDate()).padStart(2, "0")}/${String(e.getUTCMonth() + 1).padStart(2, "0")}`;
+    const sTime = fmtHhMm(s.getUTCHours(), s.getUTCMinutes());
+    const eTime = fmtHhMm(e.getUTCHours(), e.getUTCMinutes());
+    return sDay === eDay ? `${sDay} ${sTime}–${eTime}` : `${sDay} ${sTime}–${eDay} ${eTime}`;
+  }
+
+  if (item.weekStartSec !== null && item.weekEndSec !== null) {
+    const shift = (sec: number) => (((sec + offsetMin * 60) % WEEK_SECONDS) + WEEK_SECONDS) % WEEK_SECONDS;
+    const s = shift(item.weekStartSec);
+    const e = shift(item.weekEndSec);
+    const sDayIdx = Math.floor(s / 86_400);
+    const eDayIdx = Math.floor(e / 86_400);
+    const sTime = fmtHhMm(Math.floor((s % 86_400) / 3600), Math.floor((s % 3600) / 60));
+    const eTime = fmtHhMm(Math.floor((e % 86_400) / 3600), Math.floor((e % 3600) / 60));
+    return sDayIdx === eDayIdx
+      ? `${labels[sDayIdx]} ${sTime}–${eTime}`
+      : `${labels[sDayIdx]} ${sTime}–${labels[eDayIdx]} ${eTime}`;
+  }
+
+  return `${item.startRaw || "—"}–${item.endRaw || "—"}`;
+}
+
+export type ExnessDaySchedule = {
+  dayIndex: number;
+  dayLabel: string;
+  ranges: Array<{
+    startMin: number;
+    endMin: number;
+    label: string;
+    tradeMode: string;
+  }>;
+};
+
+/**
+ * Merges contiguous weekly sessions of the same mode and splits them cleanly by weekday.
+ */
+export function groupExnessSessionsByDay(
+  sessions: readonly ExnessTradeSession[],
+  tzMode: ExnessTzMode,
+  isVi: boolean,
+  offsetMinOverride?: number,
+): ExnessDaySchedule[] {
+  const offsetSec =
+    (offsetMinOverride ?? (tzMode === "local" ? getLocalOffsetMin() : 0)) * 60;
+  const labels = isVi ? DAY_LABELS_VI : DAY_LABELS;
+
+  type Seg = { start: number; end: number; tradeMode: string };
+  const byDay: Seg[][] = Array.from({ length: 7 }, () => []);
+
+  const pushWrapped = (startSec: number, endSec: number, tradeMode: string) => {
+    let s = ((startSec % WEEK_SECONDS) + WEEK_SECONDS) % WEEK_SECONDS;
+    let len = endSec - startSec;
+    if (len <= 0) return;
+    while (len > 0) {
+      const dayIdx = Math.floor(s / 86_400);
+      const dayEnd = (dayIdx + 1) * 86_400;
+      const chunk = Math.min(len, dayEnd - s);
+      byDay[dayIdx].push({
+        start: s % 86_400,
+        end: (s % 86_400) + chunk,
+        tradeMode,
+      });
+      s = (s + chunk) % WEEK_SECONDS;
+      len -= chunk;
+    }
+  };
+
+  for (const row of sessions) {
+    const rawS = parseWeekSessionSec(row.weekStartTime);
+    const rawE = parseWeekSessionSec(row.weekEndTime);
+    if (rawS === null || rawE === null) continue;
+    const endInclusive = rawE + 1; // e.g. 23:59:59 -> 24:00:00
+    const len = endInclusive >= rawS ? endInclusive - rawS : endInclusive + WEEK_SECONDS - rawS;
+    pushWrapped(rawS + offsetSec, rawS + offsetSec + len, row.tradeMode);
+  }
+
+  // Mon -> Sun display order
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  return order
+    .map((dayIndex) => {
+      const sorted = byDay[dayIndex].sort((a, b) => a.start - b.start);
+      const merged: Seg[] = [];
+      for (const seg of sorted) {
+        const prev = merged[merged.length - 1];
+        if (prev && prev.tradeMode === seg.tradeMode && seg.start <= prev.end + 2) {
+          prev.end = Math.max(prev.end, seg.end);
+        } else {
+          merged.push({ ...seg });
+        }
+      }
+      const ranges = merged.map((seg) => {
+        const sMin = Math.floor(seg.start / 60);
+        const eMin = Math.min(1440, Math.round(seg.end / 60));
+        const sLabel = fmtHhMm(Math.floor(sMin / 60), sMin % 60);
+        const eLabel = eMin >= 1440 ? "24:00" : fmtHhMm(Math.floor(eMin / 60), eMin % 60);
+        return {
+          startMin: sMin,
+          endMin: eMin,
+          label: `${sLabel}–${eLabel}`,
+          tradeMode: seg.tradeMode,
+        };
+      });
+      return { dayIndex, dayLabel: labels[dayIndex], ranges };
+    })
+    .filter((d) => d.ranges.length > 0);
 }

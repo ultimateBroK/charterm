@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
@@ -15,7 +15,7 @@ import {
   WifiIcon,
   WifiOffIcon,
 } from "lucide-react";
-import { Gauge, GaugeArc, GaugeTicks, GaugeTrack } from "@/components/gauge";
+import { MarginEquityGauge } from "@/components/trading/margin-equity-gauge";
 import { Alert } from "@/components/panelui/alert";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -26,10 +26,7 @@ import { Label } from "@/components/panelui/label";
 import { Menu } from "@/components/panelui/menu";
 import { Tabs } from "@/components/panelui/tabs";
 import { Tooltip } from "@/components/panelui/tooltip";
-import {
-  PREPARE_SIGNAL_ORDER_EVENT,
-  type PrepareSignalOrderDetail,
-} from "@/lib/desk/signals-client";
+import { usePrepareSignalOrder } from "@/lib/desk/use-prepare-signal-order";
 import { useExness } from "@/lib/exness/use-exness";
 import {
   fmtExnessMoney,
@@ -39,6 +36,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import {
   decimalPlaces,
+  exnessHasEnabledSession,
   exnessIsValidVolume,
   exnessLotFromRisk,
   exnessLotFromUsd,
@@ -49,12 +47,18 @@ import {
   exnessSpreadCost,
   exnessStopOutBuffer,
   exnessSwapPerNight,
+  formatExnessCountdown,
+  getNextExnessOpenMs,
   numOr,
+  parseExnessHmrPeriods,
   snapVolume,
   type ExnessSizeUnit,
 } from "./exness-calc";
 import { ExnessConfigDialog } from "./exness-config-dialog";
-import { ExnessContractDetailsBody } from "./exness-contract-details";
+import {
+  ExnessContractDetailsBody,
+  type ContractDetailsTab,
+} from "./exness-contract-details";
 
 function formatClock(ms?: number): string {
   if (!ms) return "—";
@@ -66,7 +70,7 @@ function formatClock(ms?: number): string {
   });
 }
 
-export function ExnessAccountHeaderAction() {
+export const ExnessAccountHeaderAction = memo(function ExnessAccountHeaderAction() {
   const exn = useExness();
   const isVi = useI18n().locale === "vi";
   const [cfgOpen, setCfgOpen] = useState(false);
@@ -92,9 +96,9 @@ export function ExnessAccountHeaderAction() {
       />
     </>
   );
-}
+});
 
-export function ExnessMeters() {
+export const ExnessMeters = memo(function ExnessMeters() {
   const exn = useExness();
   const isVi = useI18n().locale === "vi";
   const [cfgOpen, setCfgOpen] = useState(false);
@@ -191,56 +195,9 @@ export function ExnessMeters() {
     <div className="space-y-2 p-3 text-caption">
       <div className="flex items-center justify-between gap-2">
         <strong>{isVi ? "Ký quỹ & kết nối" : "Margin & streams"}</strong>
-        <Badge variant="outline" size="sm" className="font-mono tabular-nums">
-          1:{leverage}
-        </Badge>
       </div>
 
-      <div
-        className={
-          "grid grid-cols-[31%_1fr] items-center gap-2.5 rounded-xl p-2 " +
-          FROSTED_PANEL_SUBCARD
-        }
-      >
-        <div className="relative flex h-24 items-center justify-center">
-          <Gauge
-            value={Math.min(200, ratio)}
-            min={0}
-            max={200}
-            startAngle={65}
-            endAngle={295}
-            className="size-full"
-            aria-label="Margin / Equity"
-          >
-            <GaugeTrack
-              width={13}
-              color="var(--foreground)"
-              opacity={0.1}
-              cap="round"
-            />
-            <GaugeArc
-              width={13}
-              color={
-                ratio >= 150
-                  ? "var(--bear)"
-                  : ratio >= 100
-                    ? "var(--warn)"
-                    : "var(--bull)"
-              }
-              cap="round"
-            />
-            <GaugeTicks
-              count={20}
-              length={6}
-              width={2}
-              offset={16}
-              color="var(--muted-foreground)"
-            />
-          </Gauge>
-          <span className="absolute text-center font-mono text-caption tabular-nums">
-            {ratio.toFixed(1)}%
-          </span>
-        </div>
+      <MarginEquityGauge ratio={ratio} gaugeColumnClass="grid-cols-[31%_1fr]">
         <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 text-micro">
           <div className="contents">
             <dt className="text-muted-foreground whitespace-nowrap">{isVi ? "Vị thế mở" : "Positions"}</dt>
@@ -253,7 +210,7 @@ export function ExnessMeters() {
             </dd>
           </div>
           <div className="contents">
-            <dt className="text-muted-foreground whitespace-nowrap">{isVi ? "Đệm stop-out" : "SO buffer"}</dt>
+            <dt className="text-muted-foreground whitespace-nowrap">{isVi ? "Đệm stop-out" : "Stop-out buffer"}</dt>
             <dd className="text-right font-mono tabular-nums">
               {buffer === null ? "—" : fmtExnessMoney(buffer, currency)}
             </dd>
@@ -272,11 +229,19 @@ export function ExnessMeters() {
             </dd>
           </div>
         </dl>
-      </div>
+      </MarginEquityGauge>
 
       <div className="flex justify-between text-micro text-muted-foreground">
-        <span>Margin call: {mcPct}%</span>
-        <span>Stop-out: Equity ≤ {stopoutPct}% Margin</span>
+        <span>Margin call {mcPct}%</span>
+        <span
+          title={
+            isVi
+              ? `Tự động đóng lệnh khi vốn ≤ ${stopoutPct}% ký quỹ`
+              : `Positions stop out when equity reaches ${stopoutPct}% of used margin`
+          }
+        >
+          Stop-out {stopoutPct}%
+        </span>
       </div>
 
       {(exn?.offline || !ticksLive || !eventsLive) && (
@@ -296,9 +261,13 @@ export function ExnessMeters() {
       )}
     </div>
   );
-}
+});
 
-export function ExnessOrderSpace({ symbol }: { symbol: string }) {
+export const ExnessOrderSpace = memo(function ExnessOrderSpace({
+  symbol,
+}: {
+  symbol: string;
+}) {
   const exn = useExness();
   const isVi = useI18n().locale === "vi";
   const [cfgOpen, setCfgOpen] = useState(false);
@@ -385,7 +354,7 @@ export function ExnessOrderSpace({ symbol }: { symbol: string }) {
       />
     </Tooltip.Provider>
   );
-}
+});
 
 function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) {
   const exn = useExness()!;
@@ -407,7 +376,30 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
   const usedMargin = numOr(acctState?.usedMargin, 0);
   const freeMargin = Math.max(0, equity - usedMargin);
   const tradeEnabled = cond?.tradeMode === "enabled";
-  const isMarketOpen = tradeEnabled && !exn.offline;
+  const isCloseOnly = cond?.tradeMode === "close_only";
+  const hasEnabledSession = exnessHasEnabledSession(cond);
+  const [nowMs, setNowMs] = useState<number>(() => snap.serverTimeMs || 0);
+  useEffect(() => {
+    setNowMs(snap.serverTimeMs || Date.now());
+  }, [snap.serverTimeMs]);
+  useEffect(() => {
+    if (tradeEnabled || exn.offline) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, [tradeEnabled, exn.offline]);
+  const nextOpenMs = !tradeEnabled && !isCloseOnly && hasEnabledSession
+    ? getNextExnessOpenMs(cond, nowMs)
+    : null;
+  const reopenCountdown =
+    nextOpenMs && nowMs > 0 ? formatExnessCountdown(nextOpenMs - nowMs, isVi) : null;
+  const reopenLocalLabel = nextOpenMs
+    ? new Date(nextOpenMs).toLocaleString(isVi ? "vi-VN" : "en-GB", {
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      })
+    : null;
   const hmrPeriods = snap.hmrPeriods ?? [];
 
   const targetInputId = useId();
@@ -426,7 +418,22 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
   const [tp, setTp] = useState("");
   const [notice, setNotice] = useState<{ tone: "info" | "warning" | "destructive" | "success"; text: string } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsTab, setDetailsTab] = useState<ContractDetailsTab>("specs");
   const [cfgOpen, setCfgOpen] = useState(false);
+
+  const openDetails = (nextTab: ContractDetailsTab = "specs") => {
+    setDetailsTab(nextTab);
+    setDetailsOpen(true);
+  };
+
+  const parsedHmr = useMemo(
+    () => parseExnessHmrPeriods(hmrPeriods, leverage, nowMs, cond?.tradeMode === "enabled"),
+    [hmrPeriods, leverage, nowMs, cond?.tradeMode],
+  );
+  const impactingHmrCount = useMemo(
+    () => parsedHmr.filter((p) => p.impactsAccount).length,
+    [parsedHmr],
+  );
 
   const buy = side === "buy";
   const dir = buy ? 1 : -1;
@@ -434,36 +441,29 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
   const marketEntry = tick ? (buy ? tick.ask : tick.bid) : 0;
   const entry = limit ? numOr(target, 0) : marketEntry;
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onPrepare = (e: Event) => {
-      const detail = (e as CustomEvent<PrepareSignalOrderDetail | undefined>).detail;
-      if (!detail || detail.symbol.toUpperCase() !== symbol.toUpperCase()) return;
-      setSide(detail.direction === "SELL" ? "sell" : "buy");
-      setPoints(false);
-      if (Number.isFinite(detail.entryPrice) && detail.entryPrice > 0) {
-        setKind("limit");
-        setTarget(detail.entryPrice.toFixed(digits));
-      } else {
-        setKind("market");
-        setTarget("");
-      }
-      if (Number.isFinite(detail.stopLoss) && detail.stopLoss > 0) {
-        setSl(detail.stopLoss.toFixed(digits));
-      }
-      if (Number.isFinite(detail.takeProfit1) && detail.takeProfit1 > 0) {
-        setTp(detail.takeProfit1.toFixed(digits));
-      }
-      setNotice({
-        tone: "info",
-        text: isVi
-          ? "Đã điền sẵn mức Entry / SL / TP từ tín hiệu."
-          : "Prefilled Entry / SL / TP from signal.",
-      });
-    };
-    window.addEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
-    return () => window.removeEventListener(PREPARE_SIGNAL_ORDER_EVENT, onPrepare);
-  }, [symbol, digits, isVi]);
+  usePrepareSignalOrder(symbol, (detail) => {
+    setSide(detail.direction === "SELL" ? "sell" : "buy");
+    setPoints(false);
+    if (Number.isFinite(detail.entryPrice) && detail.entryPrice > 0) {
+      setKind("limit");
+      setTarget(detail.entryPrice.toFixed(digits));
+    } else {
+      setKind("market");
+      setTarget("");
+    }
+    if (Number.isFinite(detail.stopLoss) && detail.stopLoss > 0) {
+      setSl(detail.stopLoss.toFixed(digits));
+    }
+    if (Number.isFinite(detail.takeProfit1) && detail.takeProfit1 > 0) {
+      setTp(detail.takeProfit1.toFixed(digits));
+    }
+    setNotice({
+      tone: "info",
+      text: isVi
+        ? "Đã điền sẵn mức Entry / SL / TP từ tín hiệu."
+        : "Prefilled Entry / SL / TP from signal.",
+    });
+  });
 
   const crossTicks = useMemo(
     () => ({ ...(snap.ticks ?? {}), ...exn.liveTicks }),
@@ -502,13 +502,49 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
   const slPnl = entry > 0 && validSize && slPrice && !badStops ? exnessPnl(cond, entry, slPrice, parsedLots, side, currency, crossTicks) : null;
   const tpPnl = entry > 0 && validSize && tpPrice && !badStops ? exnessPnl(cond, entry, tpPrice, parsedLots, side, currency, crossTicks) : null;
 
-  const statusText = exn.offline
-    ? isVi ? "Mất kết nối" : "Offline"
-    : !tick
-      ? isVi ? "Đợi giá" : "Waiting"
-      : !tradeEnabled
-        ? cond?.tradeMode || (isVi ? "Đóng cửa" : "Closed")
-        : isVi ? "Mở" : "Open";
+  const statusState: "offline" | "close_only" | "unavailable" | "closed" | "waiting" | "open" =
+    exn.offline
+      ? "offline"
+      : isCloseOnly
+        ? "close_only"
+        : !tradeEnabled
+          ? cond?.tradeSessions?.length && !hasEnabledSession
+            ? "unavailable"
+            : "closed"
+          : !tick
+            ? "waiting"
+            : "open";
+
+  const statusText =
+    statusState === "offline"
+      ? isVi ? "Mất kết nối" : "Offline"
+      : statusState === "close_only"
+        ? isVi ? "Chỉ đóng lệnh" : "Close only"
+        : statusState === "unavailable"
+          ? isVi ? "Không khả dụng" : "Unavailable"
+          : statusState === "closed"
+            ? isVi ? "Đóng cửa" : "Market closed"
+            : statusState === "waiting"
+              ? isVi ? "Đợi giá" : "Waiting"
+              : isVi ? "Mở" : "Open";
+
+  const statusBadgeClass =
+    statusState === "open"
+      ? "bg-bull/12 text-bull"
+      : statusState === "offline"
+        ? "bg-destructive/12 text-destructive"
+        : statusState === "close_only"
+          ? "bg-warn/12 text-warn"
+          : "bg-muted text-muted-foreground";
+
+  const statusDotClass =
+    statusState === "open"
+      ? "bg-bull"
+      : statusState === "offline"
+        ? "bg-destructive"
+        : statusState === "close_only"
+          ? "bg-warn"
+          : "bg-muted-foreground/70";
 
   const unitLabel = (u: ExnessSizeUnit) =>
     u === "lots" ? "Lot" : u === "value" ? (isVi ? `Giá trị (${currency})` : `Value (${currency})`) : (isVi ? `Ký quỹ (${currency})` : `Cost (${currency})`);
@@ -556,30 +592,43 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
     setNotice(null);
   };
 
-  const issue = exn.offline
-    ? isVi ? "Mất kết nối máy chủ Exness." : "Exness server offline."
-    : !tradeEnabled
-      ? isVi
-        ? `Thị trường đang ở trạng thái ${cond?.tradeMode || "trading_disabled"} — tạm khóa đặt lệnh.`
-        : `Instrument trade_mode is ${cond?.tradeMode || "trading_disabled"} — orders disabled.`
-      : !validSize
-        ? parsedLots > maxVol
-          ? isVi ? `Khối lượng tối đa ${maxVol} lot cho ${displaySymbol}.` : `Maximum volume is ${maxVol} lot for ${displaySymbol}.`
-          : parsedLots > 0 && parsedLots < minVol
-            ? isVi ? `Khối lượng tối thiểu ${minVol} lot.` : `Minimum volume is ${minVol} lot.`
-            : isVi ? `Khối lượng phải theo bước ${stepVol} lot.` : `Volume must match ${stepVol} lot step.`
-        : badLimit
-          ? isVi ? "Giá chờ sai chiều so với giá hiện tại." : "Trigger price is on the wrong side of market."
-          : badStops
-            ? isVi ? "Kiểm tra khoảng cách SL/TP." : "Invalid SL/TP distance."
-            : null;
+  const stateBlocked = exn.offline || !tradeEnabled;
+  const issue = stateBlocked
+    ? null
+    : !validSize
+      ? parsedLots > maxVol
+        ? isVi ? `Khối lượng tối đa ${maxVol} lot cho ${displaySymbol}.` : `Maximum volume is ${maxVol} lot for ${displaySymbol}.`
+        : parsedLots > 0 && parsedLots < minVol
+          ? isVi ? `Khối lượng tối thiểu ${minVol} lot.` : `Minimum volume is ${minVol} lot.`
+          : isVi ? `Khối lượng phải theo bước ${stepVol} lot.` : `Volume must match ${stepVol} lot step.`
+      : badLimit
+        ? isVi ? "Giá chờ sai chiều so với giá hiện tại." : "Trigger price is on the wrong side of market."
+        : badStops
+          ? isVi ? "Kiểm tra khoảng cách SL/TP." : "Invalid SL/TP distance."
+          : null;
 
   const suppressEarlyIssue =
     (badLimit && target.trim() === "") ||
     (!validSize && sizeUnit !== "lots" && usdInput.trim() === "");
 
+  const submitDisabled = stateBlocked || Boolean(issue) || exn.pending;
+
+  const submitLabel = exn.offline
+    ? isVi ? "Mất kết nối máy chủ" : "Server offline"
+    : isCloseOnly
+      ? isVi ? "Chỉ được đóng lệnh" : "Close only"
+      : statusState === "unavailable"
+        ? isVi ? "Không hỗ trợ giao dịch" : "Trading unavailable"
+        : !tradeEnabled
+          ? reopenCountdown
+            ? isVi
+              ? `Đóng cửa (${reopenCountdown})`
+              : `Market closed (${reopenCountdown})`
+            : isVi ? "Thị trường đóng cửa" : "Market closed"
+          : `${buy ? (isVi ? "Mua" : "Buy") : isVi ? "Bán" : "Sell"} ${displaySymbol}${kind === "stop" ? " Stop" : limit ? " Limit" : ""}`;
+
   const submit = async () => {
-    if (issue || !validSize) return;
+    if (submitDisabled || !validSize) return;
     setNotice(null);
     if (kind === "market") {
       const res = await exn.sendOrder({
@@ -592,7 +641,9 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
       });
       setNotice({
         tone: res.ok ? "success" : "destructive",
-        text: res.ok ? `ACK operation #${res.operationId ?? "—"}` : res.error || "Order rejected",
+        text: res.ok
+          ? isVi ? `Đã gửi lệnh (#${res.operationId ?? "—"})` : `Order submitted (#${res.operationId ?? "—"})`
+          : res.error || (isVi ? "Lệnh bị từ chối" : "Order rejected"),
       });
       if (res.ok) {
         setSl("");
@@ -611,7 +662,9 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
       });
       setNotice({
         tone: res.ok ? "success" : "destructive",
-        text: res.ok ? `ACK pending #${res.operationId ?? "—"}` : res.error || "Pending order rejected",
+        text: res.ok
+          ? isVi ? `Đã đặt lệnh chờ (#${res.operationId ?? "—"})` : `Pending order placed (#${res.operationId ?? "—"})`
+          : res.error || (isVi ? "Lệnh chờ bị từ chối" : "Pending order rejected"),
       });
       if (res.ok) {
         setTarget("");
@@ -621,8 +674,16 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
     }
   };
 
-  const feedbackMessage = issue && !suppressEarlyIssue ? issue : notice?.text ?? exn.error ?? "";
-  const feedbackTone = issue && !suppressEarlyIssue ? "warning" : notice?.tone ?? "destructive";
+  const feedbackMessage = exn.offline
+    ? isVi ? "Mất kết nối máy chủ Broker API. Kiểm tra lại kết nối để đặt lệnh." : "Broker API server offline. Reconnect to place orders."
+    : issue && !suppressEarlyIssue
+      ? issue
+      : notice?.text ?? exn.error ?? "";
+  const feedbackTone = exn.offline
+    ? "destructive"
+    : issue && !suppressEarlyIssue
+      ? "warning"
+      : notice?.tone ?? "destructive";
 
   return (
     <div
@@ -636,20 +697,19 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             {displaySymbol}
           </strong>
           <span
-            title={statusText}
+            title={
+              statusState === "closed" && reopenLocalLabel
+                ? isVi ? `Đóng cửa, mở lại lúc ${reopenLocalLabel}` : `Closed, reopens ${reopenLocalLabel}`
+                : statusText
+            }
             className={
-              "inline-flex min-w-0 max-w-[132px] items-center gap-1 rounded-full px-1.5 py-0.5 text-micro font-medium leading-none " +
-              (exn.offline || !tradeEnabled
-                ? "bg-warn/12 text-warn"
-                : "bg-bull/12 text-bull")
+              "inline-flex min-w-0 max-w-[144px] items-center gap-1 rounded-full px-1.5 py-0.5 text-micro font-medium leading-none " +
+              statusBadgeClass
             }
           >
             <span
               aria-hidden="true"
-              className={
-                "size-1.5 shrink-0 rounded-full " +
-                (exn.offline || !tradeEnabled ? "bg-warn" : "bg-bull")
-              }
+              className={"size-1.5 shrink-0 rounded-full " + statusDotClass}
             />
             <span className="truncate">{statusText}</span>
           </span>
@@ -671,40 +731,20 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             </Tooltip.Content>
           </Tooltip>
 
-          <Tooltip>
-            <Tooltip.Trigger
-              render={
-                <Button
-                  type="button"
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={isVi ? "Thông số hợp đồng" : "Contract details"}
-                  onClick={() => setDetailsOpen(true)}
-                  className="text-muted-foreground hover:text-foreground"
-                />
-              }
-            >
-              <InfoIcon className="size-3.5" />
-            </Tooltip.Trigger>
-            <Tooltip.Content variant="outline">
-              {isVi ? `Thông số ${displaySymbol}` : `${displaySymbol} specs`}
-            </Tooltip.Content>
-          </Tooltip>
-
           <Menu>
             <Menu.Trigger
               render={
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  aria-label={isVi ? "Tùy chọn Exness" : "Exness options"}
+                  aria-label={isVi ? "Tùy chọn Broker API" : "Broker API options"}
                 />
               }
             >
               <MoreHorizontalIcon />
             </Menu.Trigger>
             <Menu.Content align="end">
-              <Menu.Item onClick={() => setDetailsOpen(true)}>
+              <Menu.Item onClick={() => openDetails("specs")}>
                 <FileTextIcon />
                 {isVi ? "Thông số hợp đồng" : "Contract details"}
               </Menu.Item>
@@ -791,7 +831,9 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             className={
               "group flex min-h-[3.375rem] h-auto py-1.5 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bear/50 " +
               (side === "sell"
-                ? "border-bear bg-bear/14 text-bear"
+                ? stateBlocked
+                  ? "border-border-strong bg-muted/40 text-foreground"
+                  : "border-bear bg-bear/14 text-bear"
                 : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bear/45 hover:bg-bear/8 hover:text-bear")
             }
           >
@@ -799,7 +841,12 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
               <ArrowDownRightIcon className="size-3" />
               {isVi ? "Bán (Bid)" : "Sell (Bid)"}
             </span>
-            <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bear">
+            <strong
+              className={
+                "font-mono text-heading font-bold tabular-nums leading-tight " +
+                (side === "sell" && !stateBlocked ? "text-bear" : "text-foreground")
+              }
+            >
               {tick ? fmtExnessPrice(tick.bid, digits) : "—"}
             </strong>
           </button>
@@ -809,11 +856,11 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
               render={
                 <div
                   tabIndex={0}
-                  className="flex min-w-10 flex-col items-center justify-center px-1 text-center font-mono text-micro tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+                  className="flex min-w-12 flex-col items-center justify-center px-1 text-center font-mono text-micro tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
                 />
               }
             >
-              <span className="text-micro leading-none text-muted-foreground">SPD</span>
+              <span className="text-micro leading-none text-muted-foreground">Spread</span>
               <strong className="mt-0.5 leading-none font-semibold text-foreground/90">
                 {spreadPts ?? "—"}
               </strong>
@@ -835,7 +882,9 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             className={
               "group flex min-h-[3.375rem] h-auto py-1.5 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-bull/50 " +
               (side === "buy"
-                ? "border-bull bg-bull/14 text-bull"
+                ? stateBlocked
+                  ? "border-border-strong bg-muted/40 text-foreground"
+                  : "border-bull bg-bull/14 text-bull"
                 : "border-border/65 bg-muted/25 text-muted-foreground hover:border-bull/45 hover:bg-bull/8 hover:text-bull")
             }
           >
@@ -843,7 +892,12 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
               <ArrowUpRightIcon className="size-3" />
               {isVi ? "Mua (Ask)" : "Buy (Ask)"}
             </span>
-            <strong className="font-mono text-heading font-bold tabular-nums leading-tight text-foreground group-aria-pressed:text-bull">
+            <strong
+              className={
+                "font-mono text-heading font-bold tabular-nums leading-tight " +
+                (side === "buy" && !stateBlocked ? "text-bull" : "text-foreground")
+              }
+            >
               {tick ? fmtExnessPrice(tick.ask, digits) : "—"}
             </strong>
           </button>
@@ -853,7 +907,25 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             {isVi ? "Chênh lệch" : "Spread"}{" "}
             {tick ? fmtExnessPrice(tick.spread, digits) : "—"}
           </span>
-          <span>{tick ? formatClock(tick.timeMs) : statusText}</span>
+          <span
+            title={
+              statusState === "closed" && tick
+                ? isVi
+                  ? `Giá đóng cửa lúc ${formatClock(tick.timeMs)}`
+                  : `Last tick ${formatClock(tick.timeMs)}`
+                : reopenLocalLabel
+                  ? isVi ? `Mở lại lúc ${reopenLocalLabel}` : `Reopens ${reopenLocalLabel}`
+                  : undefined
+            }
+          >
+            {statusState === "closed" && reopenLocalLabel
+              ? isVi
+                ? `Mở lại ${reopenLocalLabel}`
+                : `Reopens ${reopenLocalLabel}`
+              : tick
+                ? formatClock(tick.timeMs)
+                : statusText}
+          </span>
         </div>
       </div>
 
@@ -1156,7 +1228,7 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
         <span className="text-right font-mono tabular-nums text-foreground">
           {notionalVal === null ? "—" : fmtExnessMoney(notionalVal, currency)}
         </span>
-        <span>{isVi ? "Ký quỹ dự kiến" : "Est. margin"}</span>
+        <span>{isVi ? "Ký quỹ dự kiến" : "Estimated margin"}</span>
         <span className="text-right font-mono tabular-nums text-foreground">
           {estMargin === null ? "—" : fmtExnessMoney(estMargin, currency)}
         </span>
@@ -1201,26 +1273,30 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
       </div>
 
       {/* Primary Submit Button (sticky so Limit + SL/TP never clip the CTA) */}
-      <div className="sticky bottom-0 z-10 -mx-3 mt-auto border-t border-border/40 bg-background/95 px-3 pt-2 pb-1 backdrop-blur-sm">
+      <div className="sticky bottom-0 z-10 -mx-3 mt-auto border-t border-border/40 bg-card dark:bg-black px-3 pt-2 pb-1">
         <Button
           size="lg"
           fullWidth
           loading={exn.pending}
+          title={
+            statusState === "closed" && reopenLocalLabel
+              ? isVi ? `Phiên tiếp theo mở lúc ${reopenLocalLabel}` : `Next session opens ${reopenLocalLabel}`
+              : undefined
+          }
           className={
-            "h-10 rounded-xl! font-semibold disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 dark:disabled:border-border dark:disabled:bg-muted dark:disabled:text-muted-foreground " +
+            "h-10 rounded-xl! font-semibold disabled:border-border/70 disabled:bg-muted/70 disabled:text-muted-foreground disabled:opacity-100 dark:disabled:border-white/[0.12] dark:disabled:bg-white/[0.06] dark:disabled:text-muted-foreground " +
             (buy
               ? "border-bull/40 bg-bull text-bull-foreground hover:not-disabled:bg-bull/90 dark:border-bull/45 dark:bg-bull dark:text-bull-foreground dark:hover:not-disabled:bg-bull/90"
               : "border-bear/40 bg-bear text-bear-foreground hover:not-disabled:bg-bear/90 dark:border-bear/45 dark:bg-bear dark:text-bear-foreground dark:hover:not-disabled:bg-bear/90")
           }
-          disabled={Boolean(issue) || exn.pending}
+          disabled={submitDisabled}
           onClick={() => void submit()}
         >
-          {buy ? (isVi ? "Mua" : "Buy") : isVi ? "Bán" : "Sell"} {displaySymbol}
-          {kind === "stop" ? " Stop" : limit ? " Limit" : ""}
+          {submitLabel}
         </Button>
       </div>
 
-      {/* Inline Feedback Alert */}
+      {/* Inline Feedback Alert (validation errors / order ACKs / server offline) */}
       {feedbackMessage && (
         <Alert tone={feedbackTone} variant="plain">
           <Alert.Icon />
@@ -1230,34 +1306,49 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
         </Alert>
       )}
 
-      {/* HMR warning */}
-      {hmrPeriods.length > 0 && (
-        <Alert tone="warning" variant="plain">
-          <Alert.Icon />
-          <Alert.Description className="text-micro leading-snug">
-            {isVi
-              ? `HMR: ${hmrPeriods.length} giai đoạn nâng ký quỹ cho ${displaySymbol}.`
-              : `HMR: ${hmrPeriods.length} high margin requirement periods for ${displaySymbol}.`}
-          </Alert.Description>
-        </Alert>
-      )}
-
-      {/* Contract Details dialog trigger */}
-      <button
-        type="button"
-        onClick={() => setDetailsOpen(true)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 border-t border-border/50 pt-2 pb-0.5 text-left text-micro font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-      >
-        <span className="inline-flex items-center gap-1.5 min-w-0">
-          <InfoIcon className="size-3.5 shrink-0 opacity-80" />
-          <span className="truncate">
-            {isVi ? "Hợp đồng" : "Specs"}: <span className="font-mono text-foreground/90">{displaySymbol}</span>
-          </span>
-        </span>
-        <span className="font-mono text-micro text-muted-foreground shrink-0">
+      {/* Single unified Contract Details & HMR trigger row */}
+      <div className="flex w-full items-center justify-between gap-2 border-t border-border/50 pt-2 pb-0.5 text-micro font-medium text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => openDetails("specs")}
+            className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <InfoIcon className="size-3.5 shrink-0 opacity-80" />
+            <span className="truncate">
+              {isVi ? "Hợp đồng" : "Specs"}: <span className="font-mono text-foreground/90">{displaySymbol}</span>
+            </span>
+          </button>
+          {hmrPeriods.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openDetails("hmr")}
+              title={
+                impactingHmrCount > 0
+                  ? isVi
+                    ? `${impactingHmrCount}/${hmrPeriods.length} khung HMR giảm đòn bẩy 1:${leverage} (nhấn để xem)`
+                    : `${impactingHmrCount}/${hmrPeriods.length} HMR windows restrict 1:${leverage} (click to inspect)`
+                  : isVi
+                    ? `${hmrPeriods.length} khung HMR, không giảm 1:${leverage} (nhấn để xem)`
+                    : `${hmrPeriods.length} HMR windows, no cap below 1:${leverage} (click to inspect)`
+              }
+              className="inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded bg-muted/60 px-1.5 font-mono text-micro leading-none font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:bg-white/[0.06] dark:hover:bg-white/[0.11] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {impactingHmrCount > 0 && (
+                <span className="size-1 rounded-full bg-warn shrink-0" aria-hidden="true" />
+              )}
+              <span>HMR {impactingHmrCount > 0 ? impactingHmrCount : hmrPeriods.length}</span>
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => openDetails("specs")}
+          className="cursor-pointer font-mono text-micro text-muted-foreground shrink-0 transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+        >
           1:{leverage}, {minVol}–{maxVol} lot
-        </span>
-      </button>
+        </button>
+      </div>
 
       {/* Async Operations Tracker (shown only when operations exist) */}
       {(snap.recentOperations?.length ?? 0) > 0 && (
@@ -1275,8 +1366,8 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
                 }
               >
                 <div className="min-w-0 font-mono truncate">
-                  #{op.operationId} · {op.status}
-                  {op.errorMessage ? ` (${op.errorMessage})` : ""}
+                  #{op.operationId} ({op.status})
+                  {op.errorMessage ? `: ${op.errorMessage}` : ""}
                 </div>
                 <Button
                   size="icon-xs"
@@ -1300,24 +1391,27 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
           variant="inset"
           size="md"
           aria-label={isVi ? "Thông số hợp đồng" : "Contract details"}
-          className="sm:max-w-[500px]"
+          className="sm:max-w-[560px]"
         >
           <Dialog.Header
-            title={`${isVi ? "Thông số hợp đồng" : "Contract details"}: ${displaySymbol}`}
-            description={cond?.description || cond?.internationalName || "Exness Trader API"}
+            title={`${displaySymbol}`}
+            description={cond?.description || cond?.internationalName || "Broker API"}
           />
           <Dialog.Body>
             <ExnessContractDetailsBody
+              key={detailsTab}
+              defaultTab={detailsTab}
               cond={cond}
               account={acct}
               hmrPeriods={hmrPeriods}
               limits={snap.limits}
               leverage={leverage}
+              serverTimeMs={snap.serverTimeMs}
               isVi={isVi}
             />
           </Dialog.Body>
           <Dialog.Footer>
-            <Dialog.Close render={<Button variant="secondary" />}>
+            <Dialog.Close render={<Button variant="secondary" size="sm" className="w-auto px-5" />}>
               {isVi ? "Đóng" : "Close"}
             </Dialog.Close>
           </Dialog.Footer>
