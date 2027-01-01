@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_desk/portfolio")({
   loader: ({ context, location }) => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(location.searchStr);
-    if (params.get("tab") === "gate" || params.get("mode") === "demo") return;
+    if (params.get("tab") === "gate" || params.get("mode") === "demo" || params.get("mode") === "exness") return;
     const tracking = sanitizeTrackingAccountPreference(
       loadLabSettings().trackingAccount ?? DEFAULT_TRACKING_ACCOUNT,
     );

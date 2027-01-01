@@ -3,6 +3,8 @@ import { DeskProviders } from "@/components/layout/desk-providers";
 import { lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DemoContext, useDemoSession } from "@/lib/gate/use-demo";
+import { ExnessContext, useExnessSession } from "@/lib/exness/use-exness";
+import { detectTradingMode } from "@/lib/shell/trading-mode";
 import { isLocale, LOCALE_STORAGE_KEY, type Locale } from "@/lib/i18n";
 
 // Keep the same mounted chart when switching between live and demo routes.
@@ -38,23 +40,26 @@ function DeskLayoutComponent() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const search = useLocation({ select: (location) => location.searchStr });
   const searchParams = new URLSearchParams(search);
-  const isDemoRoute = pathname === "/demo";
-  const isPortfolioRoute = pathname === "/portfolio" || pathname.startsWith("/portfolio/");
-  const isDemo = isDemoRoute || (isPortfolioRoute && searchParams.get("mode") === "demo");
-  const isTerminal = pathname === "/" || isDemoRoute;
+  const mode = detectTradingMode(pathname, search);
+  const isDemo = mode === "demo";
+  const isExness = mode === "exness";
+  const isTerminal = pathname === "/" || pathname === "/demo" || pathname === "/exness";
   const symbol = (searchParams.get("symbol") || "XAUUSD").toUpperCase();
   const demoSession = useDemoSession(symbol, isDemo);
+  const exnessSession = useExnessSession(symbol, isExness);
 
   return (
     <DemoContext.Provider value={isDemo ? demoSession : null}>
-      <DeskProviders initialLocale={serverLocale ?? undefined}>
-        {isTerminal ? (
-          <Suspense fallback={<Skeleton className="min-h-0 w-full flex-1" />}>
-            <TerminalCanvas />
-          </Suspense>
-        ) : null}
-        <Outlet />
-      </DeskProviders>
+      <ExnessContext.Provider value={isExness ? exnessSession : null}>
+        <DeskProviders initialLocale={serverLocale ?? undefined}>
+          {isTerminal ? (
+            <Suspense fallback={<Skeleton className="min-h-0 w-full flex-1" />}>
+              <TerminalCanvas />
+            </Suspense>
+          ) : null}
+          <Outlet />
+        </DeskProviders>
+      </ExnessContext.Provider>
     </DemoContext.Provider>
   );
 }

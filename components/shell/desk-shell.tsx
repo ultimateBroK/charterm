@@ -611,14 +611,18 @@ export function DeskShell({
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
   const isDemoRoute = pathname === "/demo";
+  const isExnessRoute = pathname === "/exness";
   const isPortfolioRoute = pathname === "/portfolio" || pathname.startsWith("/portfolio/");
-  const isDemo = isDemoRoute || (isPortfolioRoute && searchParams?.get("mode") === "demo");
-  const isTerminal = pathname === "/" || isDemoRoute;
-  const prevIsDemoRef = useRef(isDemo);
+  const urlMode = searchParams?.get("mode");
+  const isDemo = isDemoRoute || (isPortfolioRoute && urlMode === "demo");
+  const isExness = isExnessRoute || (isPortfolioRoute && urlMode === "exness");
+  const isTerminal = pathname === "/" || isDemoRoute || isExnessRoute;
+  const prevModeRef = useRef<string>(isExness ? "exness" : isDemo ? "demo" : "prop");
   const [modeSweepTick, setModeSweepTick] = useState(0);
   useEffect(() => {
-    if (prevIsDemoRef.current !== isDemo) {
-      prevIsDemoRef.current = isDemo;
+    const nextMode = isExness ? "exness" : isDemo ? "demo" : "prop";
+    if (prevModeRef.current !== nextMode) {
+      prevModeRef.current = nextMode;
       const reduced =
         typeof window !== "undefined" &&
         Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -626,7 +630,7 @@ export function DeskShell({
         setModeSweepTick((n) => n + 1);
       }
     }
-  }, [isDemo]);
+  }, [isDemo, isExness]);
   const isMacro = pathname === "/macro";
   const isPortfolio = pathname === "/portfolio";
   const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
@@ -765,7 +769,11 @@ export function DeskShell({
       const hub = SHELL_HUBS[idx];
       if (hub) {
         e.preventDefault();
-        if (isDemo && hub.href === "/") {
+        if (isExness && hub.href === "/") {
+          navigate({ to: "/exness" });
+        } else if (isExness && hub.href === "/portfolio") {
+          navigate({ to: "/portfolio", search: { mode: "exness" } });
+        } else if (isDemo && hub.href === "/") {
           navigate({ to: "/demo" });
         } else if (isDemo && hub.href === "/portfolio") {
           navigate({ to: "/portfolio", search: { mode: "demo" } });
@@ -776,7 +784,7 @@ export function DeskShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [navigate, isDemo]);
+  }, [navigate, isDemo, isExness]);
 
   // A finger tap is not a keyboard focus. Rings clear when the press lands off a control.
   useEffect(() => {

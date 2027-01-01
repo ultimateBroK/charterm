@@ -15,9 +15,15 @@ import {
   HUB_SUBTABS,
   SHELL_HUBS,
   isSubtabActive,
-  resolveDemoAwareHref,
   type SubtabItem,
 } from "@/lib/shell/nav";
+import {
+  detectTradingMode,
+  normalizeModePathname,
+  resolveModeAwareHref,
+  type TradingMode,
+} from "@/lib/shell/trading-mode";
+import { ModeSwitcher } from "./mode-switcher";
 import { useI18n } from "@/lib/i18n";
 import { getBrand } from "@/lib/brand";
 import { ProductLogo } from "@/components/brand/product-logo";
@@ -34,7 +40,6 @@ import {
 } from "@/components/panelui/frosted-surface";
 import { NavigationMenu } from "@/components/panelui/navigation-menu";
 import { RollingNumber } from "@/components/panelui/rolling-number";
-import { Switch } from "@/components/panelui/switch";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import {
@@ -85,10 +90,28 @@ export function CommandBar({
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-  const isDemoRoute = location.pathname === "/demo";
+  const tradingMode = detectTradingMode(location.pathname, location.searchStr);
   const isPortfolioRoute = location.pathname === "/portfolio" || location.pathname.startsWith("/portfolio/");
-  const demo = isDemoRoute || (isPortfolioRoute && searchParams.get("mode") === "demo");
-  const pathname = isDemoRoute ? "/" : location.pathname || "/";
+  const pathname = normalizeModePathname(location.pathname);
+  const handleSelectMode = (next: TradingMode) => {
+    if (isPortfolioRoute) {
+      void navigate({
+        to: "/portfolio",
+        search: (prev) => {
+          const updated: Record<string, unknown> = { ...prev };
+          if (next === "prop") delete updated.mode;
+          else updated.mode = next;
+          return updated;
+        },
+        replace: true,
+      });
+    } else {
+      void navigate({
+        to: next === "demo" ? "/demo" : next === "exness" ? "/exness" : "/",
+        search: true,
+      });
+    }
+  };
   const isMacroRoute = pathname === "/macro";
   const separateSubtabs = isMacroRoute || pathname === "/portfolio";
   // Fetch calendar events to detect high-impact news window (30m before/after) outside /macro
@@ -226,74 +249,11 @@ export function CommandBar({
         </Breadcrumb>
 
         {(pathname === "/" || (isPortfolioRoute && currentTab !== "gate")) && (
-          <label
-            data-slot="terminal-mode-switch"
-            className={cn(
-              "inline-flex h-7 md:h-6 pointer-fine:h-[1.375rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-1.5 text-micro leading-none select-none touch-manipulation transition-colors duration-200",
-              demo
-                ? "border-warn/35 bg-warn/8"
-                : "border-border/75 bg-muted/40 dark:bg-white/[0.03]",
-            )}
-            title={
-              demo
-                ? isVi
-                  ? "Đang ở chế độ Demo: nhấn để chuyển về Prop Firm"
-                  : "Demo mode: click to switch to Prop Firm"
-                : isVi
-                  ? "Đang ở chế độ Prop Firm: nhấn để chuyển sang Demo"
-                  : "Prop Firm mode: click to switch to Demo"
-            }
-          >
-            <span
-              className={cn(
-                "hidden sm:inline-flex items-center gap-1 ps-0.5 font-medium transition-colors duration-200",
-                !demo ? "text-primary font-semibold" : "text-muted-foreground/75",
-              )}
-            >
-              <ShieldCheckIcon className="size-3 shrink-0" />
-              <span>Prop Firm</span>
-            </span>
-            <Switch
-              size="xs"
-              color="warning"
-              checked={demo}
-              data-gate-demo={demo ? "" : undefined}
-              label={
-                demo
-                  ? isVi
-                    ? "Thoát Demo Trading"
-                    : "Exit Demo Trading"
-                  : "Demo Trading"
-              }
-              onCheckedChange={(checked) => {
-                if (isPortfolioRoute) {
-                  void navigate({
-                    to: "/portfolio",
-                    search: (prev) => {
-                      const next: Record<string, unknown> = { ...prev };
-                      if (checked) next.mode = "demo";
-                      else delete next.mode;
-                      return next;
-                    },
-                    replace: true,
-                  });
-                } else {
-                  void navigate({
-                    to: checked ? "/demo" : "/",
-                    search: true,
-                  });
-                }
-              }}
-            />
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 pe-0.5 font-medium transition-colors duration-200",
-                demo ? "text-warn font-semibold" : "text-muted-foreground/75",
-              )}
-            >
-              <span>Demo</span>
-            </span>
-          </label>
+          <ModeSwitcher
+            mode={tradingMode}
+            isVi={isVi}
+            onSelect={handleSelectMode}
+          />
         )}
 
         {/* Subtabs fallback inline on narrow viewports (< lg) */}
@@ -320,7 +280,7 @@ export function CommandBar({
                 <NavigationMenu.Item key={tab.id} className="shrink-0 h-full flex items-center">
                   <NavigationMenu.Link
                     active={active}
-                    render={<NavAnchor to={resolveDemoAwareHref(tab.href, demo)} />}
+                    render={<NavAnchor to={resolveModeAwareHref(tab.href, tradingMode)} />}
                     className={cn(
                       "relative h-8 md:h-7 pointer-fine:h-[1.625rem] rounded-full px-1.5 sm:px-3 text-caption font-medium touch-manipulation transition-[color,background-color,box-shadow] duration-150 shrink-0",
                       "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]",

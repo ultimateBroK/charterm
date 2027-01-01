@@ -3,6 +3,7 @@
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { ClockIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import { useDemo } from "@/lib/gate/use-demo";
+import { useExness } from "@/lib/exness/use-exness";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc-types";
 import { useI18n } from "@/lib/i18n";
@@ -153,9 +154,13 @@ export const StatusBar = memo(function StatusBar({
   const displayRiskPerTrade = riskPerTrade ?? (isVi ? "0,5% / lệnh" : "0.5% / trade");
   const displayMaxDailyRisk = maxDailyRisk ?? (isVi ? "Max 2,0R" : "Max 2.0R");
   const demo = useDemo();
-  const { isConnected, pingMs: connectionPingMs, account, provider } = useMt5Connection();
-  const pingMs = demo ? demo.latencyMs : connectionPingMs;
-  const isProprProvider = provider === "propr" || account?.broker?.toLowerCase().includes("propr");
+  const exness = useExness();
+  const { isConnected: mt5Connected, pingMs: connectionPingMs, account, provider } = useMt5Connection();
+  const isConnected = exness
+    ? Boolean(exness.configured && !exness.offline)
+    : mt5Connected;
+  const pingMs = exness ? exness.latencyMs : demo ? demo.latencyMs : connectionPingMs;
+  const isProprProvider = !exness && (provider === "propr" || account?.broker?.toLowerCase().includes("propr"));
   const [clocks, setClocks] = useState<ClockSnapshot | null>(null);
   const [primaryTz, setPrimaryTz] = useState<PrimaryTimezone>("h7");
 
@@ -249,20 +254,50 @@ export const StatusBar = memo(function StatusBar({
             ? "warning"
             : "destructive";
 
-  const isDemoProvider = account?.server === "gate-demo";
-  const providerLabel = isDemoProvider ? "Gate Demo" : isConnected
-    ? isProprProvider
-      ? "Propr"
-      : provider === "mt5"
-        ? "MT5"
-        : null
-    : null;
+  const isDemoProvider = !exness && account?.server === "gate-demo";
+  const providerLabel = exness
+    ? exness.configured
+      ? exness.snapshot?.account?.isDemo
+        ? "Exness Demo"
+        : "Exness"
+      : "Exness Setup"
+    : isDemoProvider
+      ? "Gate Demo"
+      : isConnected
+        ? isProprProvider
+          ? "Propr"
+          : provider === "mt5"
+            ? "MT5"
+            : null
+        : null;
 
-  const liveEquity = isConnected ? (risk?.currentEquity ?? account?.equity ?? null) : null;
-  const liveTodayPnl = isConnected ? (risk?.todayPnl ?? null) : null;
-  const maxDdBufferPct = risk?.maxDrawdown
-    ? Math.max(0, Math.min(100, risk.maxDrawdown.bufferPercent))
-    : null;
+  const exnBalance = exness ? Number.parseFloat(exness.snapshot?.accountState?.balance ?? "") : Number.NaN;
+  const exnEquity = exness ? Number.parseFloat(exness.snapshot?.accountState?.equity ?? "") : Number.NaN;
+  const exnUsedMargin = exness ? Number.parseFloat(exness.snapshot?.accountState?.usedMargin ?? "") : Number.NaN;
+  const exnMarginLevelPct =
+    exness && Number.isFinite(exnEquity) && Number.isFinite(exnUsedMargin) && exnUsedMargin > 0
+      ? (exnEquity / exnUsedMargin) * 100
+      : null;
+
+  const liveEquity = exness
+    ? Number.isFinite(exnEquity)
+      ? exnEquity
+      : null
+    : isConnected
+      ? (risk?.currentEquity ?? account?.equity ?? null)
+      : null;
+  const liveTodayPnl = exness
+    ? Number.isFinite(exnEquity) && Number.isFinite(exnBalance)
+      ? exnEquity - exnBalance
+      : null
+    : isConnected
+      ? (risk?.todayPnl ?? null)
+      : null;
+  const maxDdBufferPct = exness
+    ? null
+    : risk?.maxDrawdown
+      ? Math.max(0, Math.min(100, risk.maxDrawdown.bufferPercent))
+      : null;
   const maxDdStatus = risk?.maxDrawdown?.status ?? "safe";
 
   const equityFormatted =
@@ -343,7 +378,11 @@ export const StatusBar = memo(function StatusBar({
                   <span
                     className={cn(
                       "hidden xl:inline font-sans font-semibold group-has-[[data-pinned=true]]/status:hidden 2xl:group-has-[[data-pinned=true]]/status:inline",
-                      isDemoProvider ? "text-warn" : "text-foreground/88",
+                      exness
+                        ? "text-sky-600 dark:text-sky-400"
+                        : isDemoProvider
+                          ? "text-warn"
+                          : "text-foreground/88",
                     )}
                   >
                     {providerLabel}
@@ -431,7 +470,27 @@ export const StatusBar = memo(function StatusBar({
             <ShieldCheckIcon className="size-3 text-muted-foreground/80 shrink-0" aria-hidden="true" />
           )}
 
-          {account?.server === "gate-demo" ? (
+          {exness ? (
+            <>
+              <span className="font-sans text-muted-foreground/75">
+                {exness.configured ? (isVi ? "Ký quỹ" : "Margin") : "Exness"}
+              </span>
+              <span className="font-mono tabular-nums font-medium text-foreground/90">
+                {!exness.configured
+                  ? isVi
+                    ? "Chưa cấu hình"
+                    : "Not set"
+                  : exnMarginLevelPct == null
+                    ? "—"
+                    : `${exnMarginLevelPct.toFixed(0)}%`}
+              </span>
+              {exness.snapshot?.account?.leverage ? (
+                <span className="font-mono tabular-nums text-muted-foreground/70 hidden lg:inline">
+                  {`(1:${exness.snapshot.account.leverage})`}
+                </span>
+              ) : null}
+            </>
+          ) : account?.server === "gate-demo" ? (
             <>
               <span className="font-sans text-muted-foreground/75">Stop-out</span>
               <span className="font-mono tabular-nums font-medium text-foreground/90">50%</span>

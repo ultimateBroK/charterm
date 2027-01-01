@@ -2,6 +2,8 @@
 
 import { DemoOrderSpace, DemoMeters } from "@/components/gate/demo-desk";
 import { useDemo } from "@/lib/gate/use-demo";
+import { ExnessOrderSpace, ExnessMeters } from "@/components/exness/exness-order-space";
+import { useExness } from "@/lib/exness/use-exness";
 import {
   lazy,
   memo,
@@ -201,7 +203,8 @@ function ContextRailImpl({
 
   const { data: sessionData } = useDeskSessionQuery({ symbol, source: dataSource });
   const demo = useDemo();
-  const isDemoMode = Boolean(demo);
+  const exness = useExness();
+  const isDemoMode = Boolean(demo) || Boolean(exness);
   const prevDemoModeRef = useRef(isDemoMode);
   const [modeEnterTick, setModeEnterTick] = useState(0);
   useEffect(() => {
@@ -218,7 +221,7 @@ function ContextRailImpl({
   const conn = useMt5Connection();
   const account = propAccount !== undefined ? propAccount : conn.account;
   const activeProvider = propProvider ?? conn.provider;
-  const isProprAccount = !!demo ||
+  const isProprAccount = !!demo || !!exness ||
     activeProvider === "propr" ||
     Boolean(account?.broker?.toLowerCase().includes("propr"));
 
@@ -649,11 +652,11 @@ function ContextRailImpl({
           )}
         >
           {/* Bay 01: Account & Capital Cockpit */}
-          {demo && !account ? <p role="status" className="p-3 text-caption text-warn">{demo.offline ? (isVi ? "Mất kết nối máy chủ demo" : "Demo server offline") : (isVi ? "Đang tải…" : "Loading…")}</p> :
+          {exness ? null : demo && !account ? <p role="status" className="p-3 text-caption text-warn">{demo.offline ? (isVi ? "Mất kết nối máy chủ demo" : "Demo server offline") : (isVi ? "Đang tải…" : "Loading…")}</p> :
             <AccountCockpitCard account={account} risk={risk ?? null} provider={activeProvider} />}
 
           {/* Bay 02: Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
-          {demo ? <DemoMeters /> : <ChallengeMeters risk={risk ?? null} />}
+          {exness ? <ExnessMeters /> : demo ? <DemoMeters /> : <ChallengeMeters risk={risk ?? null} />}
 
           {/* Bay 03: Session & ICT Killzone Cockpit (24H Radar + 4-Switch Matrix) */}
           <SessionCockpitCard sessionData={sessionData} now={now} />
@@ -688,7 +691,7 @@ function ContextRailImpl({
                 : "opacity-0 pointer-events-none duration-[180ms] delay-0",
             )}
           >
-            {demo ? <DemoOrderSpace/> : <ProprOrderSpace
+            {exness ? <ExnessOrderSpace symbol={symbol ?? "XAUUSD"} /> : demo ? <DemoOrderSpace/> : <ProprOrderSpace
               symbol={symbol ?? "XAUUSD"}
               account={account}
               risk={risk ?? null}

@@ -13,7 +13,8 @@ import {
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { ChevronUpIcon, PinIcon, PinOffIcon } from "lucide-react";
-import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive, resolveDemoAwareHref } from "@/lib/shell/nav";
+import { HUB_SUBTABS, SHELL_HUBS, isSubtabActive } from "@/lib/shell/nav";
+import { detectTradingMode, normalizeModePathname, resolveModeAwareHref } from "@/lib/shell/trading-mode";
 import { preloadHubRoute } from "@/lib/shell/preload-hub";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -64,11 +65,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
   const navigate = useNavigate();
   const { pathname: rawPathname = "/", searchStr = "" } = useLocation();
   const searchParams = useMemo(() => new URLSearchParams(searchStr), [searchStr]);
-  const isDemo =
-    rawPathname === "/demo" ||
-    ((rawPathname === "/portfolio" || rawPathname.startsWith("/portfolio/")) &&
-      searchParams.get("mode") === "demo");
-  const pathname = rawPathname === "/demo" ? "/" : rawPathname;
+  const tradingMode = detectTradingMode(rawPathname, searchStr);
+  const pathname = normalizeModePathname(rawPathname);
   const currentTab = searchParams.get("tab");
 
   const [pinned, setPinned] = useState(false);
@@ -787,7 +785,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                 const Icon = hub.icon;
                 const label = isVi ? hub.labelVi : hub.labelEn;
                 const shortcutHint = `⌘${idx + 1}`;
-                const hubHref = resolveDemoAwareHref(hub.href, isDemo);
+                const hubHref = resolveModeAwareHref(hub.href, tradingMode);
                 const isHubMatch =
                   hub.href === "/"
                     ? pathname === "/"
@@ -828,8 +826,8 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       onFocus={() => preloadHubRoute(hub.href)}
                       onClick={(event) => {
                         event.preventBaseUIHandler?.();
-                        if (isDemo && hub.href === "/portfolio") {
-                          navigate({ to: "/portfolio", search: { mode: "demo" } });
+                        if (tradingMode !== "prop" && hub.href === "/portfolio") {
+                          navigate({ to: "/portfolio", search: { mode: tradingMode } });
                         } else {
                           navigate({ to: hub.href });
                         }
@@ -849,7 +847,7 @@ export const RailNav = memo(function RailNav({ embedded = false, className }: Ra
                       </div>
                       <NavigationMenu.Group>
                         {subtabs.map((tab) => {
-                          const tabHref = resolveDemoAwareHref(tab.href, isDemo);
+                          const tabHref = resolveModeAwareHref(tab.href, tradingMode);
                           return (
                             <NavigationMenu.Link
                               key={tab.id}
@@ -978,11 +976,8 @@ export function MobileBottomNav({ className }: RailNavProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const { pathname: rawPathname = "/", searchStr = "" } = useLocation();
-  const isDemo =
-    rawPathname === "/demo" ||
-    ((rawPathname === "/portfolio" || rawPathname.startsWith("/portfolio/")) &&
-      new URLSearchParams(searchStr).get("mode") === "demo");
-  const pathname = rawPathname === "/demo" ? "/" : rawPathname;
+  const tradingMode = detectTradingMode(rawPathname, searchStr);
+  const pathname = normalizeModePathname(rawPathname);
 
   return (
     <NavigationMenu
@@ -1013,7 +1008,7 @@ export function MobileBottomNav({ className }: RailNavProps) {
               <NavigationMenu.Link
                 active={isActive}
                 aria-label={fullLabel}
-                render={<NavAnchor to={resolveDemoAwareHref(hub.href, isDemo)} />}
+                render={<NavAnchor to={resolveModeAwareHref(hub.href, tradingMode)} />}
                 icon={<Icon className="size-4 relative z-10 shrink-0" aria-hidden="true" />}
                 className={cn(
                   "relative flex-col w-full min-w-0 h-11 gap-[2px] rounded-[15px] px-0.5 text-muted-foreground ring-1 ring-transparent touch-manipulation transition-[color,background-color,box-shadow,border-color] duration-150 [&_svg]:size-[15px]!",
