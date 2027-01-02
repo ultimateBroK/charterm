@@ -60,10 +60,17 @@ import {
   CLASSIC_CALM_MODE,
   DEFAULT_CALM_MODE,
   buildMutedMapForLens,
+  detectFocusLens,
   type ChartCalmMode,
   type ChartFocusLens,
 } from "@/lib/desk/chart-calm-mode";
 import { isKillzoneVisibleTimeframe } from "@/lib/desk/chart-cleaner";
+import {
+  SETTINGS_CHECK_CIRCLE,
+  SETTINGS_CHECK_CIRCLE_ACTIVE,
+  SETTINGS_OPTION,
+  SETTINGS_SEGMENT,
+} from "@/components/settings/settings-styles";
 import type {
   TrendSignalEngine,
   TrendSlTrailMode,
@@ -79,6 +86,8 @@ export type ChartSettingsDialogProps = {
   // Data Feed Settings
   dataSource: ForexDataSource;
   onDataSourceChange: (source: ForexDataSource) => void;
+  dataSourceDisabled?: boolean;
+  decimals?: number;
   isLiveConnected: boolean;
   symbol: string;
   chartLastPrice: number | null;
@@ -130,14 +139,12 @@ const INDICATOR_GROUP_SECTIONS: Array<{
   },
 ];
 
-const MONO_OPTION_CARD =
-  "rounded-2xl border border-transparent bg-transparent text-foreground shadow-none transition-[background-color,border-color,color] duration-150 hover:not-disabled:bg-foreground/[0.045] dark:hover:not-disabled:bg-white/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground/[0.18] aria-pressed:bg-white aria-pressed:shadow-[0_2px_10px_-4px_rgb(15_23_42/0.12)] dark:aria-pressed:border-foreground/[0.22] dark:aria-pressed:bg-white/[0.09] dark:aria-pressed:shadow-none";
+const MONO_OPTION_CARD = cn("rounded-2xl", SETTINGS_OPTION);
 
-const MONO_SEGMENT_PILL =
-  "min-w-0 rounded-full border border-transparent bg-transparent text-muted-foreground shadow-none transition-[background-color,border-color,color] duration-150 hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground dark:hover:not-disabled:bg-white/[0.06] aria-pressed:border-foreground/[0.14] aria-pressed:bg-white aria-pressed:text-foreground aria-pressed:font-semibold aria-pressed:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.10)] dark:aria-pressed:border-foreground/[0.20] dark:aria-pressed:bg-white/[0.11] dark:aria-pressed:text-foreground dark:aria-pressed:shadow-none";
+const MONO_SEGMENT_PILL = SETTINGS_SEGMENT;
 
 const SETTINGS_GROUP_CARD =
-  "rounded-2xl border border-foreground/[0.11] bg-foreground/[0.02] dark:bg-white/[0.028] overflow-hidden";
+  "rounded-2xl border border-border-subtle bg-foreground/[0.02] overflow-hidden";
 
 function OverlayOptions<T extends string>({
   label, options, value, onChange, disabled,
@@ -176,6 +183,8 @@ export function ChartSettingsDialog({
   defaultTab = "feed",
   dataSource,
   onDataSourceChange,
+  dataSourceDisabled = false,
+  decimals = 2,
   symbol,
   chartLastPrice,
   mt5LivePrice,
@@ -417,7 +426,7 @@ export function ChartSettingsDialog({
                   key={value}
                   value={value}
                   aria-label={label}
-                  className="relative flex-1 sm:flex-initial h-8 rounded-full px-2.5 sm:px-4 text-caption sm:text-xs font-medium text-muted-foreground transition-[background-color,color,border-color] duration-150 border border-transparent hover:text-foreground data-active:bg-white data-active:text-foreground data-active:font-semibold data-active:border-foreground/[0.14] data-active:shadow-[0_1px_4px_-1px_rgb(15_23_42/0.12)] dark:data-active:bg-white/[0.11] dark:data-active:text-foreground dark:data-active:border-foreground/[0.20] dark:data-active:shadow-none after:hidden"
+                  className="relative flex-1 sm:flex-initial h-8 rounded-full px-2.5 sm:px-4 text-caption sm:text-xs font-medium text-muted-foreground transition-[background-color,color,border-color,box-shadow] duration-150 border border-transparent hover:text-foreground data-active:bg-(--tab-active-bg) data-active:text-(--tab-active-fg) data-active:font-semibold data-active:border-(--tab-active-ring) data-active:shadow-(--tab-active-shadow) after:hidden"
                 >
                   {short ? (
                     <>
@@ -470,10 +479,8 @@ export function ChartSettingsDialog({
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                                active
-                                  ? "bg-foreground text-background border-foreground dark:bg-white/[0.14] dark:text-foreground dark:border-foreground/[0.26]"
-                                  : "border-foreground/[0.16]",
+                                SETTINGS_CHECK_CIRCLE,
+                                active && SETTINGS_CHECK_CIRCLE_ACTIVE,
                               )}
                             >
                               {active && <CheckIcon className="size-3 stroke-[2.5]" />}
@@ -490,10 +497,16 @@ export function ChartSettingsDialog({
                       {isVi ? "Nguồn giá" : "Price source"}
                     </h3>
                     <span className="text-micro text-muted-foreground">
-                      {isVi ? "Luồng trực tiếp" : "Live stream"}
+                      {dataSourceDisabled
+                        ? isVi
+                          ? "Khóa theo chế độ tài khoản"
+                          : "Locked by active mode"
+                        : isVi
+                          ? "Luồng trực tiếp"
+                          : "Live stream"}
                     </span>
                   </div>
-                  <div className="grid gap-1.5 sm:grid-cols-3 rounded-2xl bg-foreground/[0.025] dark:bg-white/[0.028] p-1.5 border border-foreground/[0.10]">
+                  <div className="grid gap-1.5 sm:grid-cols-3 rounded-2xl bg-foreground/[0.025] p-1.5 border border-border-subtle">
                     {([
                       ["gate", "Gate TradFi WS", "~250 ms"],
                       ["mt5", "MetaTrader 5", isVi ? "Giá từ broker" : "Broker quotes"],
@@ -504,10 +517,12 @@ export function ChartSettingsDialog({
                         <button
                           key={source}
                           type="button"
+                          disabled={dataSourceDisabled}
                           aria-pressed={active}
                           onClick={() => onDataSourceChange(source)}
                           className={cn(
-                            "flex cursor-pointer items-start justify-between gap-2 p-3 text-left",
+                            "flex items-start justify-between gap-2 p-3 text-left disabled:cursor-not-allowed disabled:opacity-50",
+                            dataSourceDisabled ? "cursor-not-allowed" : "cursor-pointer",
                             MONO_OPTION_CARD,
                           )}
                         >
@@ -518,10 +533,8 @@ export function ChartSettingsDialog({
                           <span
                             aria-hidden="true"
                             className={cn(
-                              "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                              active
-                                ? "bg-foreground text-background border-foreground dark:bg-white/[0.14] dark:text-foreground dark:border-foreground/[0.26]"
-                                : "border-foreground/[0.16]",
+                              SETTINGS_CHECK_CIRCLE,
+                              active && SETTINGS_CHECK_CIRCLE_ACTIVE,
                             )}
                           >
                             {active && <CheckIcon className="size-3 stroke-[2.5]" />}
@@ -552,11 +565,11 @@ export function ChartSettingsDialog({
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-foreground/[0.11] bg-foreground/[0.02] dark:bg-white/[0.028] p-4 space-y-4">
+                <section className={cn(SETTINGS_GROUP_CARD, "p-4 space-y-4")}>
                   <h3 className="flex items-center justify-between gap-2 text-xs font-semibold text-foreground/90">
                     <span>{isVi ? "So sánh giá" : "Price comparison"}</span>
-                    <span className="rounded-full bg-foreground/[0.06] dark:bg-white/[0.08] px-2.5 py-0.5 font-mono text-micro font-semibold text-foreground">
-                      {symbol}
+                    <span className="rounded-full bg-foreground/[0.06] px-2.5 py-0.5 font-mono text-micro font-semibold text-foreground">
+                      {formatDemoSymbol(symbol)}
                     </span>
                   </h3>
                   <dl className="grid gap-2 sm:grid-cols-3">
@@ -568,10 +581,11 @@ export function ChartSettingsDialog({
                       const isDelta = index === 2;
                       const deltaPositive = isDelta && typeof price === "number" && price > 0;
                       const deltaNegative = isDelta && typeof price === "number" && price < 0;
+                      const digits = Math.max(0, Math.min(6, Number.isFinite(decimals) ? Math.round(decimals) : 2));
                       return (
                         <div
                           key={name}
-                          className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start rounded-xl bg-foreground/[0.03] dark:bg-white/[0.035] px-3.5 py-3"
+                          className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start rounded-xl bg-foreground/[0.03] px-3.5 py-3"
                         >
                           <dt className="text-micro text-muted-foreground">{name}</dt>
                           <dd
@@ -585,9 +599,9 @@ export function ChartSettingsDialog({
                               <RollingNumber
                                 value={price}
                                 format={{
-                                  minimumFractionDigits: 2,
-                                  maximumFractionDigits: 2,
-                                  ...(isDelta ? { signDisplay: "exceptZero" } : { style: "currency", currency: "USD" }),
+                                  minimumFractionDigits: digits,
+                                  maximumFractionDigits: digits,
+                                  ...(isDelta ? { signDisplay: "exceptZero" } : {}),
                                 }}
                                 duration={280}
                               />
@@ -751,6 +765,12 @@ export function ChartSettingsDialog({
                                               if (next[k]) delete next[k];
                                               else next[k] = true;
                                               onMutedIndicatorsChange(next);
+                                              if (calmMode && onCalmModeChange) {
+                                                onCalmModeChange({
+                                                  ...calmMode,
+                                                  focusLens: detectFocusLens(indicators, next),
+                                                });
+                                              }
                                             }}
                                             params={indicatorParams}
                                             onParamsChange={onIndicatorParamsChange}
@@ -927,10 +947,8 @@ export function ChartSettingsDialog({
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-colors",
-                                selected
-                                  ? "bg-foreground text-background border-foreground dark:bg-white/[0.14] dark:text-foreground dark:border-foreground/[0.26]"
-                                  : "border-foreground/[0.16]",
+                                SETTINGS_CHECK_CIRCLE,
+                                selected && SETTINGS_CHECK_CIRCLE_ACTIVE,
                               )}
                             >
                               {selected && <CheckIcon className="size-3 stroke-[2.5]" />}
@@ -1130,9 +1148,14 @@ export function ChartSettingsDialog({
                         <h3 className="text-xs font-semibold text-foreground/90">
                           {isVi ? "Chế độ dịu mắt & góc nhìn nhanh" : "Calm mode & focus lenses"}
                         </h3>
-                        <span className="inline-flex items-center rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2 py-0.5 font-mono text-micro font-medium text-muted-foreground tabular-nums">
+                        <span className="inline-flex items-center rounded-full bg-foreground/[0.05] px-2 py-0.5 font-mono text-micro font-medium text-muted-foreground tabular-nums">
                           {calmOptionCount}/7
                         </span>
+                        {calmMode.focusLens === "custom" && (
+                          <span className="inline-flex items-center rounded-full border border-(--tab-active-ring) bg-(--tab-active-bg) px-2 py-0.5 text-micro font-medium text-(--tab-active-fg)">
+                            {isVi ? "Tùy chỉnh" : "Custom"}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Button
@@ -1140,8 +1163,15 @@ export function ChartSettingsDialog({
                           variant="ghost"
                           size="xs"
                           data-testid="calm-preset-classic"
-                          onClick={() => onCalmModeChange({ ...CLASSIC_CALM_MODE })}
-                          className="h-7 rounded-full border border-foreground/[0.12] bg-foreground/[0.02] dark:bg-white/[0.03] px-3 text-caption font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.07]"
+                          onClick={() => {
+                            if (onMutedIndicatorsChange) {
+                              onMutedIndicatorsChange(
+                                buildMutedMapForLens("balanced", indicators, mutedIndicators),
+                              );
+                            }
+                            onCalmModeChange({ ...CLASSIC_CALM_MODE });
+                          }}
+                          className="h-7 rounded-full border border-border-subtle bg-foreground/[0.02] px-3 text-caption font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"
                         >
                           {isVi ? "Mặc định cũ" : "Classic baseline"}
                         </Button>
@@ -1150,9 +1180,16 @@ export function ChartSettingsDialog({
                           variant="ghost"
                           size="xs"
                           data-testid="calm-preset-all"
-                          disabled={calmOptionCount === 7}
-                          onClick={() => onCalmModeChange({ ...DEFAULT_CALM_MODE })}
-                          className="h-7 rounded-full border border-foreground/[0.14] bg-foreground/[0.05] dark:bg-white/[0.06] px-3 text-caption font-semibold text-foreground hover:bg-foreground/[0.09] dark:hover:bg-white/[0.10] disabled:opacity-45"
+                          disabled={calmOptionCount === 7 && calmMode.focusLens === "balanced"}
+                          onClick={() => {
+                            if (onMutedIndicatorsChange) {
+                              onMutedIndicatorsChange(
+                                buildMutedMapForLens("balanced", indicators, mutedIndicators),
+                              );
+                            }
+                            onCalmModeChange({ ...DEFAULT_CALM_MODE });
+                          }}
+                          className="h-7 rounded-full border border-(--tab-active-ring) bg-(--tab-active-bg) px-3 text-caption font-semibold text-(--tab-active-fg) hover:bg-foreground/[0.12] disabled:opacity-45"
                         >
                           {isVi ? "Bật hết" : "Enable all"}
                         </Button>

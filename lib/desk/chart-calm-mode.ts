@@ -126,6 +126,26 @@ export function buildMutedMapForLens(
   return next;
 }
 
+/**
+ * Detects which quick focus lens matches the current muted map for active indicators.
+ * Returns `"custom"` when the user manually muted/unmuted a subset that matches no preset.
+ */
+export function detectFocusLens(
+  indicators: IndicatorVisibility,
+  muted: IndicatorMutedMap,
+): ChartFocusLens {
+  const activeKeys = (Object.keys(indicators) as IndicatorKey[]).filter(
+    (k) => Boolean(indicators[k]),
+  );
+  if (activeKeys.length === 0) return "balanced";
+  for (const lens of ["balanced", "trend", "levels", "naked"] as const) {
+    const expected = buildMutedMapForLens(lens, indicators, {});
+    const matches = activeKeys.every((k) => Boolean(muted[k]) === Boolean(expected[k]));
+    if (matches) return lens;
+  }
+  return "custom";
+}
+
 export type DecisionLevelRef = {
   label: string;
   price: number;

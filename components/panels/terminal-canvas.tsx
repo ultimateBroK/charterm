@@ -1,6 +1,7 @@
 "use client";
 
 import { useDemo } from "@/lib/gate/use-demo";
+import { deskToast } from "@/lib/ui/toaster";
 import { useExness } from "@/lib/exness/use-exness";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -803,12 +804,24 @@ export function TerminalCanvas({
   }, []);
 
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
-    if(demo || exness) return;
+    if (demo || exness) return;
+    const prevSource = dataSource;
     setDataSource(nextSource);
     const current = loadLabSettings();
     saveLabSettings({ ...current, dataSource: nextSource });
-    void persistDataSourceToServer(nextSource);
-  }, [demo, exness]);
+    void persistDataSourceToServer(nextSource).catch((err) => {
+      setDataSource(prevSource);
+      const latest = loadLabSettings();
+      saveLabSettings({ ...latest, dataSource: prevSource });
+      deskToast.error(
+        err instanceof Error
+          ? err.message
+          : isVi
+            ? "Không thể lưu nguồn giá lên server."
+            : "Failed to persist price feed to server.",
+      );
+    });
+  }, [demo, exness, dataSource, isVi]);
 
   const [activePriceReport, setActivePriceReport] = useState<PanePriceReport>({
     symbol,
@@ -1503,6 +1516,8 @@ export function TerminalCanvas({
         defaultTab={chartSettingsTab}
         dataSource={dataSource}
         onDataSourceChange={handleDataSourceChange}
+        dataSourceDisabled={Boolean(demo || exness)}
+        decimals={activePriceReport.decimals}
         isLiveConnected={activePriceReport.isLiveConnected}
         symbol={settingsSymbol}
         chartLastPrice={chartLastPrice ?? activePriceReport.chartLastPrice}

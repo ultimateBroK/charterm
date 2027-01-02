@@ -37,14 +37,14 @@ export const UI_TEXT_SCALE_CONFIG: Record<
   },
   standard: {
     rootFontPx: 17,
-    canvasScale: 1.09,
+    canvasScale: 1.08,
     labelVi: "Chuẩn (Rõ nét)",
     labelEn: "Standard (Crisp)",
     badge: "108%",
   },
   large: {
     rootFontPx: 18,
-    canvasScale: 1.18,
+    canvasScale: 1.15,
     labelVi: "Lớn (Dễ đọc)",
     labelEn: "Large (115%)",
     badge: "115%",

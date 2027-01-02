@@ -26,6 +26,7 @@ import { Toolbar } from "@/components/panelui/toolbar";
 import { IconMorph } from "@/components/ui/icon-morph";
 import {
   buildMutedMapForLens,
+  detectFocusLens,
   type ChartCalmMode,
   type ChartFocusLens,
 } from "@/lib/desk/chart-calm-mode";
@@ -143,11 +144,13 @@ export function SplitChartHeaderIslands({
     if (next[key]) delete next[key];
     else next[key] = true;
     onMutedChange(next);
+    onCalmModeChange({ ...calmMode, focusLens: detectFocusLens(indicators, next) });
   };
 
   const handleToggleMuteAll = () => {
     if (allMuted) {
       onMutedChange({});
+      onCalmModeChange({ ...calmMode, focusLens: detectFocusLens(indicators, {}) });
       return;
     }
     const next: IndicatorMutedMap = {};
@@ -155,6 +158,7 @@ export function SplitChartHeaderIslands({
       next[item.key] = true;
     }
     onMutedChange(next);
+    onCalmModeChange({ ...calmMode, focusLens: detectFocusLens(indicators, next) });
   };
 
   const handleApplyLens = (lens: Exclude<ChartFocusLens, "custom">) => {
