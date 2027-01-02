@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2Icon,
   CheckIcon,
-  Loader2Icon,
   PlusIcon,
   Trash2Icon,
   XCircleIcon,
@@ -15,6 +14,7 @@ import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Select } from "@/components/panelui/select";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 import type { ExnessConfigStatus, ExnessSavedAccount } from "@/lib/exness/types";
 import { cn } from "@/lib/utils";
 
@@ -230,6 +230,12 @@ export function ExnessConfigDialog({
         summary: isVi ? "Đã xóa cấu hình cục bộ" : "Stored config cleared",
       });
       onSaved?.();
+    } catch (e) {
+      setOutcome({
+        ok: false,
+        summary: isVi ? "Lỗi kết nối mạng" : "Network error",
+        detail: e instanceof Error ? e.message : String(e),
+      });
     } finally {
       setBusyAction(null);
     }
@@ -522,34 +528,31 @@ export function ExnessConfigDialog({
               <Button
                 variant="ghost"
                 size="sm"
+                loading={busyAction === "clear"}
                 disabled={busy}
                 onClick={handleClear}
                 className="shrink-0 whitespace-nowrap text-bear hover:text-bear hover:bg-bear/10"
               >
-                {busyAction === "clear" ? (
-                  <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
-                ) : (
-                  <Trash2Icon className="size-3.5 shrink-0" />
-                )}
+                <Trash2Icon className="size-3.5 shrink-0" />
                 <span>{isVi ? "Xóa" : "Clear"}</span>
               </Button>
             ) : null}
             <Button
               variant="outline"
               size="sm"
+              loading={busyAction === "test"}
               disabled={busy}
               onClick={handleTest}
               className="shrink-0 whitespace-nowrap"
             >
-              {busyAction === "test" ? (
-                <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
-              ) : (
-                <CheckCircle2Icon className="size-3.5 shrink-0" />
-              )}
+              <CheckCircle2Icon className="size-3.5 shrink-0" />
               <span>{isVi ? "Kiểm tra kết nối" : "Test connection"}</span>
             </Button>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+            {busyAction === "save" && (
+              <SaveStatusBadge status="saving" isVi={isVi} compact />
+            )}
             <Dialog.Close
               render={
                 <Button
@@ -564,13 +567,20 @@ export function ExnessConfigDialog({
             </Dialog.Close>
             <Button
               size="sm"
+              loading={busyAction === "save"}
               disabled={busy}
               onClick={handleSave}
+              aria-label={
+                busyAction === "save"
+                  ? isVi
+                    ? "Đang lưu cấu hình..."
+                    : "Saving credentials..."
+                  : isVi
+                    ? "Lưu cấu hình"
+                    : "Save credentials"
+              }
               className="shrink-0 whitespace-nowrap"
             >
-              {busyAction === "save" ? (
-                <Loader2Icon className="size-3.5 shrink-0 animate-spin" />
-              ) : null}
               <span>{isVi ? "Lưu cấu hình" : "Save credentials"}</span>
             </Button>
           </div>

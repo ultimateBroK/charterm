@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { ConfigCard, ConfigSubPanel } from "@/components/ui/config-card";
 import { IconMorph } from "@/components/ui/icon-morph";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 
 const STORAGE_KEY = "charterm:telegram-config";
 const LEGACY_STORAGE_KEY = "chat-lab:telegram-config";
@@ -128,7 +129,7 @@ export function TelegramConfigPanel({
   }, [sysLang]);
 
   // Persist Telegram config to data/mt5/mt5-server-config.json only after user edits.
-  useSyncMt5ConfigToData(undefined, hasUserEdited ? config : undefined);
+  const syncState = useSyncMt5ConfigToData(undefined, hasUserEdited ? config : undefined);
 
   const persistLocal = (next: TelegramNotificationConfig) => {
     setHasUserEdited(true);
@@ -748,6 +749,13 @@ export function TelegramConfigPanel({
               {isVi ? "Chưa cấu hình" : "Not configured"}
             </Badge>
           )}
+          <SaveStatusBadge
+            status={syncState.status}
+            error={syncState.error}
+            isVi={isVi}
+            scopeLabel="server"
+            onRetry={syncState.retry}
+          />
         </div>
       }
       description={m.tgHeaderDesc}

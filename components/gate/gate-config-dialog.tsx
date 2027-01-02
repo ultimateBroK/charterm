@@ -8,6 +8,7 @@ import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { FROSTED_PANEL_SUBCARD } from "@/components/panelui/frosted-surface";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import type { GateConfigStatus } from "@/lib/gate/types";
@@ -170,11 +171,20 @@ export function GateConfigDialog({
             )}
           </Dialog.Body>
 
-          <Dialog.Footer className="justify-end gap-2">
+          <Dialog.Footer className="items-center justify-end gap-2">
+            {submitting && (
+              <SaveStatusBadge
+                status="saving"
+                isVi={isVi}
+                scopeLabel="server"
+                className="mr-auto"
+              />
+            )}
             <Button
               type="button"
               variant="secondary"
               size="sm"
+              disabled={submitting}
               onClick={() => onOpenChange(false)}
             >
               {isVi ? "Đóng" : "Close"}

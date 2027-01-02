@@ -32,6 +32,7 @@ import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { ConfigCard, ConfigSubPanel } from "@/components/ui/config-card";
 import { IconMorph } from "@/components/ui/icon-morph";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 
 const STORAGE_KEY = "charterm:mt5-mcp-config";
 const LEGACY_STORAGE_KEY = "chat-lab:mt5-mcp-config";
@@ -130,7 +131,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
   };
 
   // Persist MCP config to data/mt5/mt5-server-config.json only after user edits.
-  useSyncMt5ConfigToData(hasUserEdited ? config : undefined);
+  const syncState = useSyncMt5ConfigToData(hasUserEdited ? config : undefined);
 
   const updateConfig = <K extends keyof Mt5McpConfig>(key: K, value: Mt5McpConfig[K]) => {
     const updated = { ...config, [key]: value };
@@ -225,11 +226,22 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
   return (
     <ConfigCard
       title={isVi ? "Kết nối MT5 Native MCP" : "MT5 Native MCP"}
-      badge={keyConfigured && (
-        <Badge variant="success" size="sm" dot className="text-micro">
-          {isVi ? "Đã cấu hình" : "Configured"}
-        </Badge>
-      )}
+      badge={
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {keyConfigured && (
+            <Badge variant="success" size="sm" dot className="text-micro">
+              {isVi ? "Đã cấu hình" : "Configured"}
+            </Badge>
+          )}
+          <SaveStatusBadge
+            status={syncState.status}
+            error={syncState.error}
+            isVi={isVi}
+            scopeLabel="server"
+            onRetry={syncState.retry}
+          />
+        </div>
+      }
       description={m.mcpDesc}
       enabled={config.enabled}
       onEnabledChange={toggleMcp}

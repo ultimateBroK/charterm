@@ -204,8 +204,17 @@ function ProprConfigForm({
             />
           </div>
         </fieldset>
-        <p role="status" className={cn("min-h-4 break-words", formError ? "text-destructive" : "text-primary")}>
-          {formError ?? (saved ? (isVi ? "Đã xác thực và lưu." : "Verified and saved.") : null)}
+        <p role="status" className={cn("min-h-4 break-words", formError ? "text-destructive" : submitting ? "text-muted-foreground" : "text-primary")}>
+          {formError ??
+            (submitting
+              ? isVi
+                ? "Đang xác thực và lưu lên máy chủ..."
+                : "Verifying and saving to server..."
+              : saved
+                ? isVi
+                  ? "Đã xác thực và lưu."
+                  : "Verified and saved."
+                : null)}
         </p>
       </Body>
       <Footer className="flex justify-end gap-2">
