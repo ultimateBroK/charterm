@@ -24,7 +24,7 @@ import {
 } from "@/lib/mt5/config-hydration";
 import { cn } from "@/lib/utils";
 import { SETTINGS_SEGMENT } from "@/components/settings/settings-styles";
-import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
+import { AUTO_REFRESH_OPTIONS, useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { getMigratedLocalStorageItem } from "@/lib/common/storage";
 import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
@@ -360,13 +360,11 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
                     <span
                       className={cn(
                         "size-1.5 rounded-full shrink-0",
-                        isSelected
-                          ? "bg-primary"
-                          : isOnline
-                            ? "bg-bull"
-                            : isOffline
-                              ? "bg-muted-foreground/30"
-                              : "bg-muted-foreground/60",
+                        isOnline
+                          ? "bg-bull"
+                          : isOffline
+                            ? "bg-muted-foreground/30"
+                            : "bg-muted-foreground/60",
                       )}
                     />
                     <span>:{port}</span>
@@ -392,7 +390,7 @@ export function McpConfigPanel({ onConnected, className }: McpConfigPanelProps) 
             </Badge>
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-            {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
+            {AUTO_REFRESH_OPTIONS.map((sec) => (
               <Button
                 key={sec}
                 variant="outline"

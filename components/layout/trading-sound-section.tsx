@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  CheckIcon,
   FolderUpIcon,
   PlayIcon,
   SquareIcon,
@@ -488,8 +489,9 @@ export function TradingSoundSection({
                     SETTINGS_OPTION,
                   )}
                 >
-                  <span className="text-xs font-medium">
-                    {packMeta.name}
+                  <span className="flex items-center gap-1.5 text-xs font-medium">
+                    {active && <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />}
+                    <span>{packMeta.name}</span>
                   </span>
                   <span className="text-micro text-muted-foreground shrink-0">
                     {packMeta.tag}
@@ -699,6 +701,7 @@ export function TradingSoundSection({
                         variant="ghost"
                         size="xs"
                         disabled={!sound.enabled}
+                        aria-pressed={sound.ttsEngine === eng.id}
                         data-active={sound.ttsEngine === eng.id || undefined}
                         onClick={() => {
                           updateSound({ ttsEngine: eng.id });
@@ -728,6 +731,7 @@ export function TradingSoundSection({
                         variant="ghost"
                         size="xs"
                         disabled={!sound.enabled}
+                        aria-pressed={sound.voiceLang === lang}
                         data-active={sound.voiceLang === lang || undefined}
                         onClick={() => {
                           updateSound({ voiceLang: lang });
@@ -750,29 +754,37 @@ export function TradingSoundSection({
                     {isVi ? "Tốc độ đọc" : "Speech speed"}
                   </Label>
                   <ButtonGroup className="w-full *:flex-1">
-                    {SPEED_PRESETS.map((spd) => {
-                      const active = Math.abs(sound.ttsSpeed - spd) < 0.06;
-                      return (
-                        <Button
-                          key={spd}
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          disabled={!sound.enabled}
-                          data-active={active || undefined}
-                          onClick={() => {
-                            updateSound({ ttsSpeed: spd });
-                            void previewSound("order_open", {
-                              soundPatch: { ttsSpeed: spd },
-                              ignoreCustomClip: true,
-                            });
-                          }}
-                          className="h-8 sm:h-7 px-1.5 text-micro font-mono tabular-nums touch-manipulation"
-                        >
-                          {spd.toFixed(1)}x
-                        </Button>
+                    {(() => {
+                      const nearestSpeed = SPEED_PRESETS.reduce((best, cand) =>
+                        Math.abs(sound.ttsSpeed - cand) < Math.abs(sound.ttsSpeed - best)
+                          ? cand
+                          : best,
                       );
-                    })}
+                      return SPEED_PRESETS.map((spd) => {
+                        const active = spd === nearestSpeed;
+                        return (
+                          <Button
+                            key={spd}
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            disabled={!sound.enabled}
+                            aria-pressed={active}
+                            data-active={active || undefined}
+                            onClick={() => {
+                              updateSound({ ttsSpeed: spd });
+                              void previewSound("order_open", {
+                                soundPatch: { ttsSpeed: spd },
+                                ignoreCustomClip: true,
+                              });
+                            }}
+                            className="h-8 sm:h-7 px-1.5 text-micro font-mono tabular-nums touch-manipulation"
+                          >
+                            {spd.toFixed(1)}x
+                          </Button>
+                        );
+                      });
+                    })()}
                   </ButtonGroup>
                 </div>
               </div>
@@ -810,11 +822,12 @@ export function TradingSoundSection({
                             });
                           }}
                           className={cn(
-                            "min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1.5 text-micro font-medium text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "flex items-center justify-between gap-1.5 min-h-[38px] sm:min-h-[32px] rounded-lg border px-2.5 py-1.5 text-micro font-medium text-left transition-colors cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             SETTINGS_OPTION,
                           )}
                         >
-                          {isVi ? v.labelVi : v.labelEn}
+                          <span className="min-w-0 leading-snug">{isVi ? v.labelVi : v.labelEn}</span>
+                          {selected && <CheckIcon className="size-3.5 shrink-0" aria-hidden="true" />}
                         </button>
                       );
                     })}

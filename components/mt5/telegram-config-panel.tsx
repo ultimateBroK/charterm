@@ -830,7 +830,6 @@ function ToggleRow({
         checked={checked}
         onCheckedChange={onChange}
         aria-label={label}
-        color="info"
       />
     </div>
   );

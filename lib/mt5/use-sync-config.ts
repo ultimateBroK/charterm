@@ -39,11 +39,7 @@ export function useSyncMt5ConfigToData(
   }, []);
 
   useEffect(() => {
-    const hasRealConfig =
-      Boolean(tgConfig?.botToken) ||
-      Boolean(mcpConfig?.apiKey) ||
-      Boolean(mcpConfig?.endpoint && mcpConfig.endpoint !== DEFAULT_MT5_MCP_CONFIG.endpoint);
-    if (!hasRealConfig) return;
+    if (!mcpConfig && !tgConfig) return;
 
     const hasValidKey =
       typeof mcpConfig?.apiKey === "string" &&

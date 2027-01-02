@@ -127,16 +127,23 @@ export function AiCopilotDeck({
 
   const handleSaveKey = () => {
     const trimmed = inputKey.trim();
-    saveApiKeys({ [settings.provider]: trimmed });
     const freshKeys = loadApiKeys();
-    onChange({
-      ...settings,
-      apiKeys: {
-        ...freshKeys,
-        ...settings.apiKeys,
-        [settings.provider]: trimmed,
-      },
-    });
+    if (!trimmed) {
+      deleteApiKey(settings.provider);
+      const nextApiKeys = { ...freshKeys, ...settings.apiKeys };
+      delete nextApiKeys[settings.provider];
+      onChange({ ...settings, apiKeys: nextApiKeys });
+    } else {
+      saveApiKeys({ [settings.provider]: trimmed });
+      onChange({
+        ...settings,
+        apiKeys: {
+          ...freshKeys,
+          ...settings.apiKeys,
+          [settings.provider]: trimmed,
+        },
+      });
+    }
     setSavedSuccess(true);
     window.setTimeout(() => setSavedSuccess(false), 2500);
   };
@@ -470,19 +477,8 @@ export function AiCopilotDeck({
             type={showKey ? "text" : "password"}
             value={inputKey}
             onChange={(e) => {
-              const val = e.target.value;
-              setInputKey(val);
-              const trimmed = val.trim();
-              saveApiKeys({ [settings.provider]: trimmed });
-              const freshKeys = loadApiKeys();
-              onChange({
-                ...settings,
-                apiKeys: {
-                  ...freshKeys,
-                  ...settings.apiKeys,
-                  [settings.provider]: trimmed,
-                },
-              });
+              setInputKey(e.target.value);
+              if (savedSuccess) setSavedSuccess(false);
             }}
             onBlur={() => {
               if (inputKey.trim() !== apiKey) handleSaveKey();

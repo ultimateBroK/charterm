@@ -170,6 +170,7 @@ test("save then load round-trips the settings", () => {
   saveLabSettings(settings);
   assert.deepEqual(loadLabSettings(), {
     ...settings,
+    aiOutputLocale: "auto",
     trackingAccount: DEFAULT_TRACKING_ACCOUNT,
     textScale: DEFAULT_LAB_SETTINGS.textScale,
     colorPalette: DEFAULT_LAB_SETTINGS.colorPalette,
