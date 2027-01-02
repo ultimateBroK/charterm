@@ -172,3 +172,87 @@ pub async fn post_mt5_risk_guard(
 
     Json(json!({ "ok": true, "config": merged_val })).into_response()
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::build_router;
+    use crate::db::candle_db::CandleDb;
+    use crate::db::main_db::MainDb;
+    use crate::state::AppState;
+    use axum::http::StatusCode;
+    use serde_json::json;
+    use std::path::Path;
+    use std::sync::Arc;
+    use tokio::net::TcpListener;
+
+    async fn spawn_server() -> String {
+        let drizzle_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../drizzle");
+        let state = Arc::new(AppState::for_test(
+            MainDb::open_in_memory(&drizzle_dir).unwrap(),
+            CandleDb::open_in_memory().unwrap(),
+            std::env::temp_dir(),
+            std::env::temp_dir(),
+            std::env::temp_dir(),
+        ));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            axum::serve(listener, build_router(state)).await.unwrap();
+        });
+        format!("http://{}", addr)
+    }
+
+    #[tokio::test]
+    async fn test_risk_guard_merge_null_clear_and_lan_guard() {
+        let base = spawn_server().await;
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+        let blocked = client
+            .post(format!("{base}/api/mt5/risk-guard"))
+            .header("x-forwarded-for", "8.8.8.8")
+            .json(&json!({ "login": "1001", "profitTargetPercent": 8 }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(blocked.status(), StatusCode::FORBIDDEN);
+
+        let save_res = client
+            .post(format!("{base}/api/mt5/risk-guard"))
+            .json(&json!({
+                "login": "1001",
+                "profitTargetPercent": 8,
+                "customProfitTargetAmount": 1200,
+                "customProfitTargetPercent": 12
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(save_res.status(), StatusCode::OK);
+
+        // Sending null clears customProfitTargetAmount & customProfitTargetPercent
+        let clear_res = client
+            .post(format!("{base}/api/mt5/risk-guard"))
+            .json(&json!({
+                "login": "1001",
+                "customProfitTargetAmount": null,
+                "customProfitTargetPercent": null
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(clear_res.status(), StatusCode::OK);
+
+        let got: serde_json::Value = client
+            .get(format!("{base}/api/mt5/risk-guard?login=1001"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(got["ok"], true);
+        assert_eq!(got["config"]["profitTargetPercent"], 8);
+        assert!(got["config"].get("customProfitTargetAmount").is_none());
+        assert!(got["config"].get("customProfitTargetPercent").is_none());
+    }
+}

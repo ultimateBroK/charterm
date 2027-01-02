@@ -15,12 +15,13 @@ import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Select } from "@/components/panelui/select";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/panelui/popover";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 import type { RiskCardModel } from "./risk-guard-card";
 
 export function RiskSettings({ model }: { model: RiskCardModel }) {
   const {
     isConfigOpen, flushPendingConfigSave, setIsConfigOpen, isVi, effectiveAccentColor,
-    updateTempConfigAndAutoSave, tempConfig, localeKey,
+    updateTempConfigAndAutoSave, tempConfig, localeKey, dbStatus, dbError, retrySave,
   } = model;
 
   return (
@@ -207,7 +208,15 @@ export function RiskSettings({ model }: { model: RiskCardModel }) {
             </div>
           </div>
 
-          <div className="pt-2 flex justify-end gap-2 border-t border-border-subtle">
+          <div className="pt-2 flex items-center justify-between gap-2 border-t border-border-subtle">
+            <SaveStatusBadge
+              status={dbStatus}
+              error={dbError}
+              isVi={isVi}
+              scopeLabel="DB"
+              compact
+              onRetry={retrySave}
+            />
             <Button
               size="xs"
               variant="outline"
@@ -215,7 +224,7 @@ export function RiskSettings({ model }: { model: RiskCardModel }) {
                 flushPendingConfigSave();
                 setIsConfigOpen(false);
               }}
-              className="font-semibold"
+              className="font-semibold ml-auto"
             >
               {isVi ? "Hoàn tất" : "Done"}
             </Button>

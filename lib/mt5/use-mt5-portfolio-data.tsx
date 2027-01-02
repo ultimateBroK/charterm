@@ -18,7 +18,11 @@ import { publishMt5ConnectionSnapshot } from "@/lib/mt5/use-mt5-connection";
 import { fetchMt5Account } from "@/lib/mt5/account-client";
 import { calculateRiskGuard, type RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
-import { getJournalEntries, type TradeJournalEntry } from "@/lib/desk/trade-journal-storage";
+import {
+  getJournalEntries,
+  hydrateJournalEntriesFromServer,
+  type TradeJournalEntry,
+} from "@/lib/desk/trade-journal-storage";
 import {
   analyzeBehavioralBiases,
   type BehavioralAuditReport,
@@ -391,6 +395,7 @@ export function PortfolioMt5Provider({
 
   useEffect(() => {
     reloadJournal();
+    void hydrateJournalEntriesFromServer();
     const handleUpdate = () => reloadJournal();
     window.addEventListener("trade-journal-updated", handleUpdate);
     return () => window.removeEventListener("trade-journal-updated", handleUpdate);

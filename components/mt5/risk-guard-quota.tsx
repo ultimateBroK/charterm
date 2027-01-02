@@ -20,6 +20,7 @@ import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/panelui/popover";
 import { formatCurrency } from "@/lib/mt5/format";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 import type { RiskCardModel } from "./risk-guard-card";
 import { riskStatusToMeterColor } from "./risk-meter-color";
 
@@ -28,7 +29,7 @@ export function RiskQuota({ model }: { model: RiskCardModel }) {
     isVi, risk, liveCountdown, config, isTargetPopoverOpen, flushPendingTargetSave,
     setIsTargetPopoverOpen, account, customTargetAmountInput, setCustomTargetAmountInput,
     setCustomTargetPercentInput, customTargetPercentInput, scheduleCustomTargetAutoSave,
-    handleResetCustomTarget, displayFirmShort,
+    handleResetCustomTarget, displayFirmShort, dbStatus, dbError, retrySave,
   } = model;
 
   return (
@@ -427,6 +428,15 @@ export function RiskQuota({ model }: { model: RiskCardModel }) {
                         {isVi ? "Mặc định quỹ" : "Reset"}
                       </Button>
 
+                      <SaveStatusBadge
+                        status={dbStatus}
+                        error={dbError}
+                        isVi={isVi}
+                        scopeLabel="DB"
+                        compact
+                        onRetry={retrySave}
+                      />
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -434,7 +444,7 @@ export function RiskQuota({ model }: { model: RiskCardModel }) {
                           flushPendingTargetSave();
                           setIsTargetPopoverOpen(false);
                         }}
-                        className="h-7 px-3 text-micro font-semibold"
+                        className="h-7 px-3 text-micro font-semibold shrink-0"
                       >
                         {isVi ? "Hoàn tất" : "Done"}
                       </Button>

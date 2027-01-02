@@ -26,7 +26,9 @@ export function useRiskGuardEditor(
   const {
     config: storedConfig,
     dbStatus,
+    dbError,
     saveConfig,
+    retrySave,
     resetToAutoDetect,
   } = useRiskGuardConfig(account);
   const [overridePreview, setOverridePreview] = useState<RiskGuardConfig | null>(null);
@@ -106,8 +108,8 @@ export function useRiskGuardEditor(
       pendingTargetDraftRef.current = null;
       const updated: RiskGuardConfig = {
         ...config,
-        customProfitTargetAmount: amt !== undefined && amt > 0 ? amt : undefined,
-        customProfitTargetPercent: pct !== undefined && pct > 0 ? pct : undefined,
+        customProfitTargetAmount: amt !== undefined && amt > 0 ? amt : null,
+        customProfitTargetPercent: pct !== undefined && pct > 0 ? pct : null,
       };
       void autoSaveConfig(updated);
     }
@@ -127,9 +129,9 @@ export function useRiskGuardEditor(
           const updated: RiskGuardConfig = {
             ...config,
             customProfitTargetAmount:
-              pending.amt !== undefined && pending.amt > 0 ? pending.amt : undefined,
+              pending.amt !== undefined && pending.amt > 0 ? pending.amt : null,
             customProfitTargetPercent:
-              pending.pct !== undefined && pending.pct > 0 ? pending.pct : undefined,
+              pending.pct !== undefined && pending.pct > 0 ? pending.pct : null,
           };
           void autoSaveConfig(updated);
         }
@@ -258,5 +260,7 @@ export function useRiskGuardEditor(
     setIsConfigOpen,
     tempConfig,
     dbStatus,
+    dbError,
+    retrySave,
   };
 }

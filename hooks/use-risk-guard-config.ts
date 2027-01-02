@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import {
   autoDetectPropFirm,
@@ -13,7 +13,7 @@ import {
   loadRiskGuardConfigFromStorage,
   RISK_GUARD_CONFIG_CHANGED_EVENT,
   RISK_GUARD_STORAGE_KEY,
-  saveRiskGuardConfigToServer,
+  saveRiskGuardConfigToServerDetailed,
   saveRiskGuardConfigToStorage,
   type RiskGuardConfigChangedDetail,
 } from "@/lib/mt5/risk-guard-storage";
@@ -29,6 +29,16 @@ export function useRiskGuardConfig(account?: Mt5AccountSummary | null) {
   // Track if user manually overrode the preset
   const [isManualOverride, setIsManualOverride] = useState(false);
   const [dbStatus, setDbStatus] = useState<DbSaveStatus>("idle");
+  const [dbError, setDbError] = useState<string | null>(null);
+  const savedResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAttemptedConfigRef = useRef<RiskGuardConfig | null>(null);
+  const saveSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (savedResetTimerRef.current) clearTimeout(savedResetTimerRef.current);
+    };
+  }, []);
 
   const [config, setConfig] = useState<RiskGuardConfig>(() => {
     if (autoDet.isAutoDetected) {
@@ -131,22 +141,42 @@ export function useRiskGuardConfig(account?: Mt5AccountSummary | null) {
     async (newConfig: RiskGuardConfig) => {
       setConfig(newConfig);
       setIsManualOverride(true);
+      lastAttemptedConfigRef.current = newConfig;
 
       // Save to localStorage & dispatch custom event for immediate sync across components
       saveRiskGuardConfigToStorage(newConfig, account?.login);
 
+      if (savedResetTimerRef.current) {
+        clearTimeout(savedResetTimerRef.current);
+        savedResetTimerRef.current = null;
+      }
+      const seq = ++saveSeqRef.current;
       setDbStatus("saving");
-      const ok = await saveRiskGuardConfigToServer(newConfig, account?.login);
-      if (ok) {
+      setDbError(null);
+      const result = await saveRiskGuardConfigToServerDetailed(newConfig, account?.login);
+      if (seq !== saveSeqRef.current) {
+        return result.ok;
+      }
+      if (result.ok) {
         setDbStatus("saved");
-        setTimeout(() => setDbStatus("idle"), 3000);
+        setDbError(null);
+        savedResetTimerRef.current = setTimeout(() => {
+          setDbStatus((cur) => (cur === "saved" ? "idle" : cur));
+        }, 3000);
       } else {
         setDbStatus("error");
+        setDbError(result.error ?? "Save failed");
       }
-      return ok;
+      return result.ok;
     },
     [account?.login]
   );
+
+  const retrySave = useCallback(() => {
+    if (lastAttemptedConfigRef.current) {
+      void saveConfig(lastAttemptedConfigRef.current);
+    }
+  }, [saveConfig]);
 
   const resetToAutoDetect = useCallback(() => {
     setIsManualOverride(false);
@@ -162,8 +192,10 @@ export function useRiskGuardConfig(account?: Mt5AccountSummary | null) {
     isManualOverride,
     setIsManualOverride,
     dbStatus,
+    dbError,
     setDbStatus,
     saveConfig,
+    retrySave,
     resetToAutoDetect,
   };
 }

@@ -76,13 +76,18 @@ export async function fetchRiskGuardConfigFromServer(
   return null;
 }
 
+export type RiskGuardServerSaveResult = {
+  ok: boolean;
+  error?: string;
+};
+
 /**
- * Lưu cấu hình vào SQLite Database qua POST /api/mt5/risk-guard.
+ * Lưu cấu hình vào SQLite Database qua POST /api/mt5/risk-guard (trả về chi tiết lỗi).
  */
-export async function saveRiskGuardConfigToServer(
+export async function saveRiskGuardConfigToServerDetailed(
   config: RiskGuardConfig,
   login?: string | number
-): Promise<boolean> {
+): Promise<RiskGuardServerSaveResult> {
   try {
     const res = await fetch("/api/mt5/risk-guard", {
       method: "POST",
@@ -92,9 +97,30 @@ export async function saveRiskGuardConfigToServer(
         ...config,
       }),
     });
-    return res.ok;
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      return {
+        ok: false,
+        error: json?.error || `HTTP ${res.status}`,
+      };
+    }
+    return { ok: true };
   } catch (err) {
     console.warn("Failed to save risk guard config to server:", err);
-    return false;
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error",
+    };
   }
+}
+
+/**
+ * Lưu cấu hình vào SQLite Database qua POST /api/mt5/risk-guard.
+ */
+export async function saveRiskGuardConfigToServer(
+  config: RiskGuardConfig,
+  login?: string | number
+): Promise<boolean> {
+  const result = await saveRiskGuardConfigToServerDetailed(config, login);
+  return result.ok;
 }

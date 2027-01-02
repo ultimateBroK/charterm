@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from "bun:test";
 import {
   loadRiskGuardConfigFromStorage,
   saveRiskGuardConfigToStorage,
+  saveRiskGuardConfigToServerDetailed,
   RISK_GUARD_CONFIG_CHANGED_EVENT,
   RISK_GUARD_STORAGE_KEY,
   type RiskGuardConfigChangedDetail,
@@ -120,6 +121,25 @@ describe("risk-guard-storage", () => {
       expect(receivedEvent?.login).toBe("999888");
     } finally {
       globalObj.window?.removeEventListener(RISK_GUARD_CONFIG_CHANGED_EVENT, handler);
+    }
+  });
+
+  it("returns detailed server error when POST /api/mt5/risk-guard fails", async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ ok: false, error: "DB write failed" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      })) as unknown as typeof fetch;
+    try {
+      const res = await saveRiskGuardConfigToServerDetailed(
+        { ...DEFAULT_RISK_GUARD_CONFIG, customProfitTargetAmount: null },
+        "1001",
+      );
+      expect(res.ok).toBe(false);
+      expect(res.error).toBe("DB write failed");
+    } finally {
+      globalThis.fetch = realFetch;
     }
   });
 });

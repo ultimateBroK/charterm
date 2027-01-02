@@ -17,7 +17,6 @@ import {
   CoinsIcon,
   TrendingUpIcon,
   CpuIcon,
-  CheckIcon,
   type LucideIcon,
 } from "lucide-react";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
@@ -38,6 +37,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/panelui/badge";
+import { SaveStatusBadge } from "@/components/ui/save-status-badge";
 import { Button } from "@/components/panelui/button";
 import { ButtonGroup } from "@/components/panelui/button-group";
 import { Frame } from "@/components/panelui/frame";
@@ -97,6 +97,8 @@ function useRiskCardModel({
     setIsConfigOpen,
     tempConfig,
     dbStatus,
+    dbError,
+    retrySave,
   } = useRiskGuardEditor(account, history, positions, overrideConfig, isVi);
 
   const theme = risk.brandTheme;
@@ -186,7 +188,7 @@ function useRiskCardModel({
     customTargetAmountInput, setCustomTargetAmountInput, setCustomTargetPercentInput,
     customTargetPercentInput, scheduleCustomTargetAutoSave, handleResetCustomTarget,
     displayFirmShort, isFullView, drawdownBadgeLabel, assetsList, handleSelectAssetClass, isDark,
-    theme, displayFirmName, className, headerHeading, statusBadge, dbStatus, isLiveProprOverride,
+    theme, displayFirmName, className, headerHeading, statusBadge, dbStatus, dbError, retrySave, isLiveProprOverride,
     displayModelTitle, handleSelectModel, autoDet, overridePreview, handleResetToAutoDetect,
     visiblePhases, handleSelectPhase,
   } as const;
@@ -198,7 +200,7 @@ export function RiskGuardCard(props: RiskGuardCardProps) {
   const model = useRiskCardModel(props);
   const {
     className, isDark, theme, effectiveAccentColor, headerHeading, statusBadge, isVi,
-    drawdownBadgeLabel, risk, dbStatus, displayFirmShort, isLiveProprOverride, displayModelTitle,
+    drawdownBadgeLabel, risk, dbStatus, dbError, retrySave, displayFirmShort, isLiveProprOverride, displayModelTitle,
     config, handleSelectModel, localeKey, autoDet, overridePreview, handleResetToAutoDetect,
     visiblePhases, handleSelectPhase,
   } = model;
@@ -265,17 +267,13 @@ export function RiskGuardCard(props: RiskGuardCardProps) {
               )}
 
               {/* SQLite DB Status Indicator */}
-              {dbStatus === "saving" && (
-                <Badge variant="warning" size="sm" dot className="font-mono">
-                  {isVi ? "Đang lưu DB..." : "Saving DB..."}
-                </Badge>
-              )}
-              {dbStatus === "saved" && (
-                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-micro font-mono border border-bull/30 bg-bull/10 text-bull">
-                  <CheckIcon className="size-2.5" />
-                  <span>{isVi ? "Đã lưu DB" : "Saved DB"}</span>
-                </div>
-              )}
+              <SaveStatusBadge
+                status={dbStatus}
+                error={dbError}
+                isVi={isVi}
+                scopeLabel="DB"
+                onRetry={retrySave}
+              />
             </div>
 
             <p className="text-xs text-muted-foreground font-medium mt-0.5">
