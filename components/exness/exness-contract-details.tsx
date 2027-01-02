@@ -183,11 +183,11 @@ export function ExnessContractDetailsBody({
       onValueChange={(v) => v && setTzMode(v as ExnessTzMode)}
       className="gap-0 shrink-0"
     >
-      <Tabs.List aria-label={isVi ? "Múi giờ" : "Timezone"} className="rounded-lg p-0.5">
-        <Tabs.Trigger value="local" className="h-5 rounded-md px-1.5 font-mono text-micro">
+      <Tabs.List aria-label={isVi ? "Múi giờ" : "Timezone"} className="p-0.5">
+        <Tabs.Trigger value="local" className="h-5 px-1.5 font-mono text-micro">
           {localTzShort}
         </Tabs.Trigger>
-        <Tabs.Trigger value="utc" className="h-5 rounded-md px-1.5 font-mono text-micro">
+        <Tabs.Trigger value="utc" className="h-5 px-1.5 font-mono text-micro">
           UTC
         </Tabs.Trigger>
       </Tabs.List>
@@ -248,16 +248,16 @@ export function ExnessContractDetailsBody({
           aria-label={isVi ? "Mục thông số hợp đồng" : "Contract details sections"}
           className="grid w-full grid-cols-3 rounded-xl"
         >
-          <Tabs.Trigger value="specs" className="h-7 rounded-lg text-caption font-medium">
+          <Tabs.Trigger value="specs" className="h-7 text-caption font-medium">
             {isVi ? "Thông số" : "Specs"}
           </Tabs.Trigger>
-          <Tabs.Trigger value="hmr" className="h-7 rounded-lg text-caption font-medium">
+          <Tabs.Trigger value="hmr" className="h-7 text-caption font-medium">
             HMR
             <span className="ml-1 font-mono text-micro tabular-nums text-muted-foreground">
               {impactingCount > 0 ? impactingCount : parsedHmr.length}
             </span>
           </Tabs.Trigger>
-          <Tabs.Trigger value="sessions" className="h-7 rounded-lg text-caption font-medium">
+          <Tabs.Trigger value="sessions" className="h-7 text-caption font-medium">
             {isVi ? "Phiên" : "Sessions"}
           </Tabs.Trigger>
         </Tabs.List>

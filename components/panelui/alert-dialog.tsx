@@ -83,25 +83,22 @@ const alertDialogVariants = tv({
       'fixed inset-0 z-50 bg-black/40 dark:bg-black/58 will-change-[opacity] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
     viewport: 'fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4',
     /*
-     * The band is the popover surface with black mixed in, so it is the
-     * darker of the two in a light theme and a dark one alike. 38 and 30 are
-     * one corner: the panel's radius is the band's less the 8px between them.
+     * Unified soft-rounded system matching Dialog (`rounded-3xl` outer shell,
+     * `rounded-[18px]` inner panel with `p-1.5` gap, `rounded-full` actions).
      */
     shell:
-      `relative flex w-full flex-col rounded-[38px] p-2 outline-none ${FROSTED_INSET_SHELL_SURFACE}`,
+      `relative flex w-full flex-col rounded-3xl p-1.5 outline-none ${FROSTED_INSET_SHELL_SURFACE}`,
     popup:
       'transform-gpu transition-[opacity,scale,translate] duration-200 ease-[cubic-bezier(0.2,0,0,1)] data-starting-style:will-change-[transform,opacity] data-ending-style:will-change-[transform,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none',
-    panel: `flex flex-col gap-2 rounded-[30px] p-5 ${FROSTED_INSET_PANEL_SURFACE}`,
+    panel: `flex flex-col gap-2 rounded-[18px] p-5 ${FROSTED_INSET_PANEL_SURFACE}`,
     media: [
       'mb-2 flex size-12 shrink-0 items-center justify-center rounded-full',
       'bg-[color-mix(in_oklab,var(--pu-tone)_14%,transparent)] text-[var(--pu-tone)] [&_svg:not([class*=size-])]:size-6',
     ],
     title: 'text-[19px] font-semibold leading-6 tracking-[-0.01em]',
     description: 'text-[15px] leading-[22px] text-muted-foreground',
-    // Held in from the band's edge further than the panel is, so the row of
-    // answers does not read as a third edge of the dialog.
-    footer: 'flex items-center gap-3 px-[18px] pb-2.5 pt-4',
-    action: 'relative isolate h-11 min-w-0 flex-1 overflow-hidden rounded-full px-4 text-[15px]',
+    footer: 'flex items-center gap-2.5 px-2 pb-1.5 pt-2.5',
+    action: 'relative isolate h-10 min-w-0 flex-1 overflow-hidden rounded-full px-4 text-sm',
     // Drawn under the label and over the button's own fill, from the start edge.
     fill: 'pointer-events-none absolute inset-0 -z-10 origin-left scale-x-0 bg-[color-mix(in_oklab,currentColor_24%,transparent)] rtl:origin-right',
   },

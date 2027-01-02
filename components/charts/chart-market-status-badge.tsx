@@ -453,11 +453,11 @@ export function ChartMarketStatusBadge({
               aria-label={isVi ? "Chế độ xem thông tin mã" : "Symbol info view"}
               className="w-full grid grid-cols-2 rounded-lg p-0.5 bg-foreground/[0.06] dark:bg-white/[0.06]"
             >
-              <Tabs.Trigger value="schedule" className="h-7 rounded-md text-caption font-medium gap-1.5">
+              <Tabs.Trigger value="schedule" className="h-7 text-caption font-medium gap-1.5">
                 <CalendarIcon aria-hidden="true" className="size-3.5" />
                 {isVi ? "Lịch tuần" : "Schedule"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="contract" className="h-7 rounded-md text-caption font-medium gap-1.5">
+              <Tabs.Trigger value="contract" className="h-7 text-caption font-medium gap-1.5">
                 <FileTextIcon aria-hidden="true" className="size-3.5" />
                 {isVi ? "Chi tiết mã" : "Contract"}
               </Tabs.Trigger>

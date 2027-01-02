@@ -139,11 +139,11 @@ export function ContractDetailsBody({
                 }}
                 className="gap-0"
               >
-                <Tabs.List aria-label={vi ? "Múi giờ phiên" : "Session timezone"} className="rounded-lg p-0.5">
-                  <Tabs.Trigger value="local" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                <Tabs.List aria-label={vi ? "Múi giờ phiên" : "Session timezone"} className="p-0.5">
+                  <Tabs.Trigger value="local" className="h-5.5 px-2 font-sans text-micro font-medium">
                     {vi ? "Giờ máy" : "Local"}
                   </Tabs.Trigger>
-                  <Tabs.Trigger value="server" className="h-5.5 rounded-md px-2 font-mono text-micro font-medium">
+                  <Tabs.Trigger value="server" className="h-5.5 px-2 font-mono text-micro font-medium">
                     GMT{spec.offset >= 0 ? "+" : ""}{spec.offset}
                   </Tabs.Trigger>
                 </Tabs.List>

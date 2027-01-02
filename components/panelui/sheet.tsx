@@ -238,7 +238,7 @@ const sheetVariants = tv({
         viewport:
           'items-end justify-center px-(--sheet-gap) pt-12 pb-[max(var(--sheet-gap),env(safe-area-inset-bottom))]',
         popup: [
-          'max-h-full w-full max-w-lg origin-[50%_0] rounded-[32px]',
+          'max-h-full w-full max-w-lg origin-[50%_0] rounded-3xl',
           '[transform:translateY(calc(var(--drawer-swipe-movement-y,0px)-var(--sheet-push)))_scale(var(--sheet-scale))]',
           'data-starting-style:[transform:translateY(calc(100%+var(--sheet-gap)+2rem))]',
           'data-ending-style:[transform:translateY(calc(100%+var(--sheet-gap)+2rem))]',
@@ -250,7 +250,7 @@ const sheetVariants = tv({
         viewport:
           'items-start justify-center px-(--sheet-gap) pb-12 pt-[max(var(--sheet-gap),env(safe-area-inset-top))]',
         popup: [
-          'max-h-full w-full max-w-lg origin-[50%_100%] rounded-[32px]',
+          'max-h-full w-full max-w-lg origin-[50%_100%] rounded-3xl',
           '[transform:translateY(calc(var(--drawer-swipe-movement-y,0px)+var(--sheet-push)))_scale(var(--sheet-scale))]',
           'data-starting-style:[transform:translateY(calc(-100%-var(--sheet-gap)-2rem))]',
           'data-ending-style:[transform:translateY(calc(-100%-var(--sheet-gap)-2rem))]',
@@ -259,7 +259,7 @@ const sheetVariants = tv({
       left: {
         viewport: 'items-stretch justify-start p-(--sheet-gap)',
         popup: [
-          'h-full w-[min(24rem,calc(100vw-2*var(--sheet-gap)))] origin-[100%_50%] rounded-[28px]',
+          'h-full w-[min(24rem,calc(100vw-2*var(--sheet-gap)))] origin-[100%_50%] rounded-3xl',
           '[transform:translateX(calc(var(--drawer-swipe-movement-x,0px)+var(--sheet-push)))_scale(var(--sheet-scale))]',
           'data-starting-style:[transform:translateX(calc(-100%-var(--sheet-gap)-2rem))]',
           'data-ending-style:[transform:translateX(calc(-100%-var(--sheet-gap)-2rem))]',
@@ -268,7 +268,7 @@ const sheetVariants = tv({
       right: {
         viewport: 'items-stretch justify-end p-(--sheet-gap)',
         popup: [
-          'h-full w-[min(24rem,calc(100vw-2*var(--sheet-gap)))] origin-[0_50%] rounded-[28px]',
+          'h-full w-[min(24rem,calc(100vw-2*var(--sheet-gap)))] origin-[0_50%] rounded-3xl',
           '[transform:translateX(calc(var(--drawer-swipe-movement-x,0px)-var(--sheet-push)))_scale(var(--sheet-scale))]',
           'data-starting-style:[transform:translateX(calc(100%+var(--sheet-gap)+2rem))]',
           'data-ending-style:[transform:translateX(calc(100%+var(--sheet-gap)+2rem))]',

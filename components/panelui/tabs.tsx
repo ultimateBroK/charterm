@@ -69,7 +69,7 @@ const tabsVariants = tv({
       'relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap text-sm font-medium outline-none select-none',
       'text-muted-foreground transition-colors duration-200 hover:text-foreground data-active:text-foreground',
       'data-disabled:pointer-events-none data-disabled:opacity-50',
-      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+      'focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset',
       '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
       'group-data-[orientation=vertical]/tabs:justify-start',
     ],

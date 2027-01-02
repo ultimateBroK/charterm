@@ -977,7 +977,7 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             onValueChange={(next) => next && switchSizeUnit(next as ExnessSizeUnit)}
             className="gap-0"
           >
-            <Tabs.List aria-label={isVi ? "Đơn vị khối lượng" : "Order unit"} className="rounded-lg p-0.5">
+            <Tabs.List aria-label={isVi ? "Đơn vị khối lượng" : "Order unit"} className="p-0.5">
               {(
                 [
                   ["lots", "Lot"],
@@ -985,7 +985,7 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
                   ["cost", isVi ? "Ký quỹ" : "Cost"],
                 ] as const
               ).map(([u, text]) => (
-                <Tabs.Trigger key={u} value={u} className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                <Tabs.Trigger key={u} value={u} className="h-5.5 px-2 font-sans text-micro font-medium">
                   {text}
                 </Tabs.Trigger>
               ))}
@@ -1132,11 +1132,11 @@ function ExnessOrderTicket({ symbol, isVi }: { symbol: string; isVi: boolean }) 
             onValueChange={(next) => next && convertProtection(next === "points")}
             className="gap-0"
           >
-            <Tabs.List aria-label={isVi ? "Đơn vị TP/SL" : "TP/SL unit"} className="rounded-lg p-0.5">
-              <Tabs.Trigger value="price" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+            <Tabs.List aria-label={isVi ? "Đơn vị TP/SL" : "TP/SL unit"} className="p-0.5">
+              <Tabs.Trigger value="price" className="h-5.5 px-2 font-sans text-micro font-medium">
                 {isVi ? "Giá" : "Price"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="points" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+              <Tabs.Trigger value="points" className="h-5.5 px-2 font-sans text-micro font-medium">
                 {isVi ? "Điểm" : "Points"}
               </Tabs.Trigger>
             </Tabs.List>

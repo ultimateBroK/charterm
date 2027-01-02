@@ -146,34 +146,31 @@ const dialogVariants = tv({
   variants: {
     variant: {
       /*
-       * The band is the popover surface with black mixed in, so it is the
-       * darker of the two in either theme. 38 and 30 are one corner: the
-       * panel's radius is the band's less the 8px between them.
+       * Unified soft-rounded system (`rounded-3xl` outer shell, `rounded-[18px]`
+       * inset panel with `p-1.5` concentric gap, `rounded-full` pill actions).
        */
       inset: {
         shell:
-          `rounded-[38px] p-2 ${FROSTED_INSET_SHELL_SURFACE}`,
-        panel: `overflow-hidden rounded-[30px] ${FROSTED_INSET_PANEL_SURFACE}`,
-        header: 'px-5 pb-3 pt-5',
+          `rounded-3xl p-1.5 ${FROSTED_INSET_SHELL_SURFACE}`,
+        panel: `overflow-hidden rounded-[18px] ${FROSTED_INSET_PANEL_SURFACE}`,
+        header: 'px-6 pb-3.5 pt-5',
         body: 'first:pt-5',
-        bodyContent: 'px-5 pb-5',
-        // Held in from the band's edge further than the panel is, with the
-        // buttons as equal pills: a row of decisions, not a third edge.
-        footer: 'gap-3 px-[10px] pb-0.5 pt-2.5 *:h-11 *:min-w-0 *:flex-1 *:rounded-full',
+        bodyContent: 'px-6 pb-5',
+        footer: 'gap-2.5 px-2 pb-1 pt-2 *:h-10 *:min-w-0 *:flex-1 *:rounded-full',
       },
       plain: {
         shell:
-          `overflow-hidden rounded-[24px] ${FROSTED_WINDOW_SURFACE}`,
+          `overflow-hidden rounded-3xl ${FROSTED_WINDOW_SURFACE}`,
         header: 'px-6 pb-4 pt-6',
         body: 'first:pt-6',
-        bodyContent: 'px-6 pb-6',
-        footer: 'justify-end gap-2 border-t border-border/75 dark:border-white/[0.10] bg-muted/35 dark:bg-white/[0.025] px-6 py-3.5',
+        bodyContent: 'px-6 pb-5',
+        footer: 'justify-end gap-2.5 border-t border-border/75 dark:border-white/[0.10] bg-muted/35 dark:bg-white/[0.025] px-6 py-4 *:h-9 *:rounded-full *:px-5',
       },
     },
     size: {
-      sm: { shell: 'max-w-sm' },
-      md: { shell: 'max-w-md' },
-      lg: { shell: 'max-w-xl' },
+      sm: { shell: 'max-w-[420px]' },
+      md: { shell: 'max-w-[520px]' },
+      lg: { shell: 'max-w-[660px]' },
     },
     blur: {
       true: { backdrop: 'bg-black/45 dark:bg-black/58' },

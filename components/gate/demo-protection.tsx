@@ -40,11 +40,11 @@ export function DemoProtection({ model }: { model: DemoTicketModel }) {
             onValueChange={(next) => next && convertProtection(next === "points")}
             className="gap-0"
           >
-            <Tabs.List aria-label={vi ? "Đơn vị TP/SL" : "TP/SL unit"} className="rounded-lg p-0.5">
-              <Tabs.Trigger value="price" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+            <Tabs.List aria-label={vi ? "Đơn vị TP/SL" : "TP/SL unit"} className="p-0.5">
+              <Tabs.Trigger value="price" className="h-5.5 px-2 font-sans text-micro font-medium">
                 {vi ? "Giá" : "Price"}
               </Tabs.Trigger>
-              <Tabs.Trigger value="points" className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+              <Tabs.Trigger value="points" className="h-5.5 px-2 font-sans text-micro font-medium">
                 {vi ? "Điểm" : "Points"}
               </Tabs.Trigger>
             </Tabs.List>

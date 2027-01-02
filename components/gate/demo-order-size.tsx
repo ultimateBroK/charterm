@@ -38,7 +38,7 @@ export function DemoOrderSize({ model }: { model: DemoTicketModel }) {
             onValueChange={(next) => next && switchSizeUnit(next as OrderSizeUnit)}
             className="gap-0"
           >
-            <Tabs.List aria-label={vi ? "Đơn vị khối lượng" : "Order unit"} className="rounded-lg p-0.5">
+            <Tabs.List aria-label={vi ? "Đơn vị khối lượng" : "Order unit"} className="p-0.5">
               {(
                 [
                   ["lots", isFutures ? (vi ? "Đơn vị" : "Unit") : "Lot"],
@@ -46,7 +46,7 @@ export function DemoOrderSize({ model }: { model: DemoTicketModel }) {
                   ["cost", vi ? "Ký quỹ" : "Cost"],
                 ] as const
               ).map(([u, text]) => (
-                <Tabs.Trigger key={u} value={u} className="h-5.5 rounded-md px-2 font-sans text-micro font-medium">
+                <Tabs.Trigger key={u} value={u} className="h-5.5 px-2 font-sans text-micro font-medium">
                   {text}
                 </Tabs.Trigger>
               ))}

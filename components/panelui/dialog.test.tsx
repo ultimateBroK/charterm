@@ -37,7 +37,7 @@ describe("PanelUI Dialog", () => {
 
     expect(html).toContain('data-slot="dialog-content"');
     expect(html).toContain('data-variant="inset"');
-    expect(html).toContain("max-w-sm");
+    expect(html).toContain("max-w-[420px]");
     expect(html).toContain('data-slot="dialog-panel"');
     expect(html).toContain('data-slot="dialog-band"');
     expect(html).toContain('data-slot="dialog-header"');
