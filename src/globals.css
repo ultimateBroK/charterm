@@ -223,10 +223,15 @@
   --glow-primary: oklch(0.46 0.12 165 / 0.08);
   --glow-secondary: oklch(0.48 0.11 250 / 0.05);
   --active-edge-glow: none;
-  /* Unified active tab indicator tokens (monochrome frosted glass) */
-  --tab-active-bg: rgb(15 23 42 / 0.085);
-  --tab-active-ring: rgb(15 23 42 / 0.14);
+  /* Unified active tab & selection indicator tokens (monochrome frosted glass) */
+  --tab-active-bg: rgb(15 23 42 / 0.09);
+  --tab-active-ring: rgb(15 23 42 / 0.22);
   --tab-active-fg: var(--foreground);
+  --tab-active-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  --btn-outline-bg: color-mix(in oklab, var(--card) 70%, transparent);
+  --btn-outline-border: rgb(15 23 42 / 0.16);
+  --btn-outline-hover-bg: rgb(15 23 42 / 0.06);
+  --btn-outline-hover-border: rgb(15 23 42 / 0.24);
 
   --success: oklch(0.460 0.120 168.0);
   --success-foreground: oklch(0.985 0.003 240);
@@ -294,7 +299,7 @@
   --bear: oklch(0.645 0.215 16);
   --bear-foreground: oklch(0.985 0.005 16);
   --warn: oklch(0.78 0.145 78);
-  --info: oklch(0.78 0.145 78);
+  --info: oklch(0.72 0.115 240);
 
   /* Charts */
   --chart-1: oklch(0.696 0.155 163);
@@ -316,10 +321,15 @@
   --glow-primary: oklch(1 0 0 / 0.10);
   --glow-secondary: oklch(0.645 0.215 16 / 0.12);
   --active-edge-glow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
-  /* Unified active tab indicator tokens (monochrome smoked glass) */
-  --tab-active-bg: rgb(255 255 255 / 0.12);
-  --tab-active-ring: rgb(255 255 255 / 0.18);
+  /* Unified active tab & selection indicator tokens (monochrome smoked glass) */
+  --tab-active-bg: rgb(255 255 255 / 0.14);
+  --tab-active-ring: rgb(255 255 255 / 0.30);
   --tab-active-fg: oklch(0.985 0 0);
+  --tab-active-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10);
+  --btn-outline-bg: rgb(255 255 255 / 0.05);
+  --btn-outline-border: rgb(255 255 255 / 0.17);
+  --btn-outline-hover-bg: rgb(255 255 255 / 0.11);
+  --btn-outline-hover-border: rgb(255 255 255 / 0.25);
 
   --success: oklch(0.696 0.155 163);
   --success-foreground: oklch(0.07 0.02 163);
@@ -585,7 +595,7 @@
   --bear: oklch(0.645 0.215 16);
   --bear-foreground: oklch(0.985 0.005 16);
   --warn: oklch(0.78 0.145 78);
-  --info: oklch(0.78 0.145 78);
+  --info: oklch(0.72 0.115 240);
 
   --success: oklch(0.696 0.155 163);
   --success-foreground: oklch(0.07 0.02 163);

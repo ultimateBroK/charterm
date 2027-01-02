@@ -51,7 +51,7 @@ export const buttonVariants = tv({
       secondary:
         'border border-foreground/[0.14] bg-foreground/[0.05] text-foreground backdrop-blur-md shadow-none hover:not-disabled:bg-foreground/[0.09] hover:not-disabled:border-foreground/[0.22] dark:bg-white/[0.07] dark:border-white/[0.16] dark:text-foreground dark:shadow-none dark:hover:not-disabled:bg-white/[0.13] dark:hover:not-disabled:border-white/[0.24]',
       outline:
-        'border border-foreground/[0.16] bg-card/70 text-foreground backdrop-blur-md shadow-none hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground hover:not-disabled:border-foreground/[0.24] dark:bg-white/[0.05] dark:border-white/[0.17] dark:text-foreground dark:shadow-none dark:hover:not-disabled:bg-white/[0.11] dark:hover:not-disabled:border-white/[0.25]',
+        'border border-(--btn-outline-border) bg-(--btn-outline-bg) text-foreground backdrop-blur-md shadow-none hover:not-disabled:bg-(--btn-outline-hover-bg) hover:not-disabled:text-foreground hover:not-disabled:border-(--btn-outline-hover-border)',
       ghost:
         'text-foreground/85 hover:not-disabled:bg-foreground/[0.06] hover:not-disabled:text-foreground dark:hover:not-disabled:bg-white/[0.08] dark:hover:not-disabled:text-foreground',
       destructive:

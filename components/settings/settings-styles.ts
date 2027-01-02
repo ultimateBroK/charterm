@@ -17,12 +17,20 @@ export const SETTINGS_SECTION =
 export const SETTINGS_WELL =
   "rounded-xl border border-border-subtle bg-muted/65 dark:bg-background/35";
 
-/** Interactive option/radio tile with calm monochrome liquid-glass active highlight. */
+/** Interactive option/radio tile with unified monochrome frosted active state. */
 export const SETTINGS_OPTION =
-  "rounded-xl border border-border-subtle bg-card/45 text-foreground shadow-none transition-[background-color,border-color,box-shadow] duration-150 hover:not-disabled:border-border hover:not-disabled:bg-card/85 focus-visible:ring-2 focus-visible:ring-ring dark:bg-foreground/[0.018] dark:hover:not-disabled:bg-foreground/[0.055] aria-checked:border-foreground/[0.24] aria-checked:bg-foreground/[0.08] aria-checked:shadow-none aria-pressed:border-foreground/[0.24] aria-pressed:bg-foreground/[0.08] aria-pressed:shadow-none";
+  "rounded-xl border border-border-subtle bg-foreground/[0.015] text-foreground shadow-none transition-[background-color,border-color,color,box-shadow] duration-150 hover:not-disabled:border-border hover:not-disabled:bg-foreground/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-checked:border-(--tab-active-ring) aria-checked:bg-(--tab-active-bg) aria-checked:text-(--tab-active-fg) aria-checked:shadow-(--tab-active-shadow) aria-pressed:border-(--tab-active-ring) aria-pressed:bg-(--tab-active-bg) aria-pressed:text-(--tab-active-fg) aria-pressed:shadow-(--tab-active-shadow) data-checked:border-(--tab-active-ring) data-checked:bg-(--tab-active-bg) data-checked:text-(--tab-active-fg) data-checked:shadow-(--tab-active-shadow) data-active:border-(--tab-active-ring) data-active:bg-(--tab-active-bg) data-active:text-(--tab-active-fg) data-active:shadow-(--tab-active-shadow)";
 
+/** Interactive pill / segment button with unified monochrome frosted active state. */
 export const SETTINGS_SEGMENT =
-  "min-w-0 rounded-lg border border-border-subtle bg-transparent text-muted-foreground shadow-none transition-colors hover:not-disabled:bg-foreground/[0.05] hover:not-disabled:text-foreground aria-pressed:border-foreground/[0.22] aria-pressed:bg-foreground/[0.10] aria-pressed:text-foreground aria-pressed:font-semibold";
+  "min-w-0 rounded-full border border-transparent bg-transparent text-muted-foreground shadow-none transition-[background-color,border-color,color,box-shadow] duration-150 hover:not-disabled:bg-foreground/[0.055] hover:not-disabled:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-(--tab-active-ring) aria-pressed:bg-(--tab-active-bg) aria-pressed:text-(--tab-active-fg) aria-pressed:font-semibold aria-pressed:shadow-(--tab-active-shadow) aria-checked:border-(--tab-active-ring) aria-checked:bg-(--tab-active-bg) aria-checked:text-(--tab-active-fg) aria-checked:font-semibold aria-checked:shadow-(--tab-active-shadow) data-active:border-(--tab-active-ring) data-active:bg-(--tab-active-bg) data-active:text-(--tab-active-fg) data-active:font-semibold data-active:shadow-(--tab-active-shadow)";
+
+/** Shared monochrome circular check indicator used in option cards. */
+export const SETTINGS_CHECK_CIRCLE =
+  "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-full border border-border-strong/70 transition-colors";
+
+export const SETTINGS_CHECK_CIRCLE_ACTIVE =
+  "border-foreground bg-foreground text-background";
 
 export const SETTINGS_DRAWER =
   "w-[min(calc(100vw-1rem),620px)] sm:w-[min(calc(100vw-1.5rem),840px)] lg:w-[min(calc(100vw-2rem),1100px)] max-w-none h-full rounded-2xl p-0 overflow-hidden shadow-none";

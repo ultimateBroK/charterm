@@ -114,7 +114,7 @@ export function AuroraCornerScaleMenu({
                 handleResetAutoYOnly();
               }
             }}
-            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
+            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal aria-checked:bg-(--tab-active-bg)/60 aria-checked:font-medium aria-checked:text-foreground"
           >
             <span className="inline-flex size-4 shrink-0 items-center justify-center">
               {isAutoScale ? <CheckIcon className="size-3.5 text-foreground" /> : null}
@@ -128,7 +128,7 @@ export function AuroraCornerScaleMenu({
             role="menuitemcheckbox"
             aria-checked={isInvertedScale}
             onClick={() => updatePriceScale({ invertScale: !isInvertedScale })}
-            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
+            className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal aria-checked:bg-(--tab-active-bg)/60 aria-checked:font-medium aria-checked:text-foreground"
           >
             <span className="inline-flex size-4 shrink-0 items-center justify-center">
               {isInvertedScale ? <CheckIcon className="size-3.5 text-foreground" /> : null}
@@ -151,7 +151,7 @@ export function AuroraCornerScaleMenu({
                   role="menuitemradio"
                   aria-checked={selected}
                   onClick={() => updatePriceScale({ mode: option.mode })}
-                  className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal"
+                  className="min-h-7.5 gap-2 rounded-lg px-2 py-1 text-body font-normal aria-checked:bg-(--tab-active-bg)/60 aria-checked:font-medium aria-checked:text-foreground"
                 >
                   <span className="inline-flex size-4 shrink-0 items-center justify-center">
                     {selected ? <CheckIcon className="size-3.5 text-foreground" /> : null}

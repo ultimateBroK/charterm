@@ -41,7 +41,7 @@ import type { ElementType as RenderElementType } from 'react';
 /** Draws a part as another element, or composes it with a component: `render={<a href="/" />}`. */
 type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentProps<Tag>['render'] };
 
-export type ChoiceCardsColor = 'primary' | 'info' | 'success' | 'warning' | 'destructive';
+export type ChoiceCardsColor = 'neutral' | 'primary' | 'info' | 'success' | 'warning' | 'destructive';
 
 const SPRING = 'ease-[cubic-bezier(0.3,1.35,0.45,1)]';
 
@@ -53,7 +53,7 @@ const choiceCardsVariants = tv({
       'transition-[background-color,border-color,box-shadow] duration-200',
       // The ring stands clear of the card, so it never sits on the picture. It
       // is an outline, whose gap is see-through on whatever surface holds it.
-      'outline-offset-2 data-checked:border-primary/45 data-checked:bg-primary/[0.09] dark:data-checked:bg-primary/[0.12] data-checked:outline-2 data-checked:outline-solid data-checked:outline-(--choice)',
+      'outline-offset-2 data-checked:border-(--choice-border,var(--choice)) data-checked:bg-(--choice-bg,color-mix(in_oklab,var(--choice)_10%,transparent)) data-checked:outline-2 data-checked:outline-solid data-checked:outline-(--choice)',
       'focus-visible:ring-2 focus-visible:ring-ring',
       'data-disabled:cursor-not-allowed data-disabled:opacity-50',
     ],
@@ -76,6 +76,9 @@ const choiceCardsVariants = tv({
   },
   variants: {
     color: {
+      neutral: {
+        root: '[--choice:var(--foreground)] [--choice-foreground:var(--background)] [--choice-bg:var(--tab-active-bg)] [--choice-border:var(--tab-active-ring)]',
+      },
       primary: { root: '[--choice:var(--primary)] [--choice-foreground:var(--primary-foreground)]' },
       info: { root: '[--choice:var(--info)] [--choice-foreground:white]' },
       success: { root: '[--choice:var(--success)] [--choice-foreground:white]' },
