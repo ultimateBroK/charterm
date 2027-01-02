@@ -10,6 +10,37 @@ import { getMigratedLocalStorageItem } from "@/lib/common/storage";
  */
 const MAX_MEMORY_CACHE_ITEMS = 15;
 const memoryCache = new Map<string, string | null>();
+const dirtyKeys = new Set<string>();
+
+export const STORAGE_SYNC_EVENT = "charterm:storage-sync";
+
+export type StorageSyncEventDetail = {
+  key: string;
+  status: "saving" | "saved" | "error";
+  error?: string;
+};
+
+function emitStorageSync(detail: StorageSyncEventDetail) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function") {
+    return;
+  }
+  try {
+    window.dispatchEvent(
+      new CustomEvent<StorageSyncEventDetail>(STORAGE_SYNC_EVENT, { detail }),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+export function hasPendingStorageSync(key?: string): boolean {
+  return key ? dirtyKeys.has(key) : dirtyKeys.size > 0;
+}
+
+export function clearDirtyStorageKeysForTest(): void {
+  dirtyKeys.clear();
+  memoryCache.clear();
+}
 
 function setMemoryCache(key: string, value: string | null) {
   if (memoryCache.has(key)) {
@@ -57,6 +88,22 @@ export function createSqliteApiStorage(
               /* ignore quota */
             }
             return data.value;
+          } else if (dirtyKeys.has(key)) {
+            // Preserve unsynced local writes if the server still reports null
+            const memVal = getMemoryCache(key);
+            if (memVal != null) return memVal;
+            try {
+              const localVal = legacyFallbackPrefix
+                ? getMigratedLocalStorageItem(fullKey, legacyFallbackPrefix + key)
+                : localStorage.getItem(fullKey);
+              if (localVal != null) {
+                setMemoryCache(key, localVal);
+                return localVal;
+              }
+            } catch {
+              /* ignore */
+            }
+            return null;
           } else {
             // Server API returned null; purge local cache for this key
             memoryCache.delete(key);
@@ -107,8 +154,10 @@ export function createSqliteApiStorage(
         /* ignore quota */
       }
 
+      dirtyKeys.add(key);
+      emitStorageSync({ key, status: "saving" });
       try {
-        await fetch("/api/storage", {
+        const res = await fetch("/api/storage", {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -116,14 +165,27 @@ export function createSqliteApiStorage(
           },
           body: JSON.stringify({ key, value }),
         });
-      } catch {
-        /* local fallback written */
+        if (!res.ok) {
+          const msg = `HTTP ${res.status}`;
+          emitStorageSync({ key, status: "error", error: msg });
+          return;
+        }
+        dirtyKeys.delete(key);
+        emitStorageSync({ key, status: "saved" });
+      } catch (err) {
+        /* local fallback written; keep key dirty so getItem won't wipe it */
+        emitStorageSync({
+          key,
+          status: "error",
+          error: err instanceof Error ? err.message : "Network error",
+        });
       }
     },
 
     async removeItem(key) {
       const fullKey = fallbackPrefix + key;
       memoryCache.delete(key);
+      dirtyKeys.delete(key);
 
       try {
         localStorage.removeItem(fullKey);
@@ -134,15 +196,25 @@ export function createSqliteApiStorage(
         /* ignore */
       }
 
+      emitStorageSync({ key, status: "saving" });
       try {
-        await fetch(`/api/storage?key=${encodeURIComponent(key)}`, {
+        const res = await fetch(`/api/storage?key=${encodeURIComponent(key)}`, {
           method: "DELETE",
           headers: {
             "X-Client-ID": getClientId(),
           },
         });
-      } catch {
-        /* ignore */
+        if (!res.ok) {
+          emitStorageSync({ key, status: "error", error: `HTTP ${res.status}` });
+          return;
+        }
+        emitStorageSync({ key, status: "saved" });
+      } catch (err) {
+        emitStorageSync({
+          key,
+          status: "error",
+          error: err instanceof Error ? err.message : "Network error",
+        });
       }
     },
   };

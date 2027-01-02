@@ -7,11 +7,13 @@ import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
+  hydrateJournalEntriesFromServer,
   exportJournalToCsv,
   exportJournalToMarkdown,
   type TradeJournalEntry,
   COMMON_SMC_TAGS,
 } from "@/lib/desk/trade-journal-storage";
+import { deskToast } from "@/lib/ui/toaster";
 import {
   analyzeBehavioralBiases,
   getNetTradePnl,
@@ -172,6 +174,7 @@ export function TradeJournalPage() {
   useEffect(() => {
     if (shared) return;
     reloadLocalEntries();
+    void hydrateJournalEntriesFromServer();
     const handleUpdate = () => reloadLocalEntries();
     window.addEventListener("trade-journal-updated", handleUpdate);
     return () => window.removeEventListener("trade-journal-updated", handleUpdate);
@@ -457,8 +460,11 @@ export function TradeJournalPage() {
     setNewViewName("");
     try {
       localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next));
+      deskToast.success(isVi ? `Đã lưu khung nhìn "${trimmed}"` : `Saved view "${trimmed}"`, {
+        duration: 2400,
+      });
     } catch {
-      // ignore
+      deskToast.error(isVi ? "Không thể lưu khung nhìn vào trình duyệt" : "Could not save view locally");
     }
   };
 
@@ -478,8 +484,11 @@ export function TradeJournalPage() {
     setSavedViews(next);
     try {
       localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next));
+      deskToast.success(isVi ? "Đã xóa khung nhìn" : "Deleted saved view", {
+        duration: 2000,
+      });
     } catch {
-      // ignore
+      deskToast.error(isVi ? "Không thể cập nhật khung nhìn đã lưu" : "Could not update saved views");
     }
   };
 

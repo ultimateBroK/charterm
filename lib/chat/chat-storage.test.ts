@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { getClientId } from "./client-id";
-import { createSqliteApiStorage } from "./sqlite-storage";
+import {
+  clearDirtyStorageKeysForTest,
+  createSqliteApiStorage,
+  hasPendingStorageSync,
+} from "./sqlite-storage";
 
 // ── env plumbing ───────────────────────────────────────────────
 type Globals = typeof globalThis & {
@@ -60,6 +64,7 @@ function jsonResponse(body: unknown, ok = true): Response {
 let ls: Storage & { _map: Map<string, string> };
 beforeEach(() => {
   ls = installBrowser();
+  clearDirtyStorageKeysForTest();
 });
 afterEach(() => {
   clearBrowser();
@@ -180,6 +185,31 @@ test("removeItem clears local cache and DELETEs on the server", async () => {
   const del = calls.find((c) => c.init?.method === "DELETE");
   assert.ok(del, "expected a DELETE request");
   assert.ok(del!.url.includes("k-del"));
+});
+
+test("setItem keeps dirty key on HTTP 500 so getItem null will not wipe unsynced data", async () => {
+  let mode: "put-fail" | "get-null" | "put-ok" = "put-fail";
+  stubFetch((_url, init) => {
+    if (init?.method === "PUT") {
+      return mode === "put-fail"
+        ? jsonResponse({ error: "db locked" }, false)
+        : jsonResponse({ ok: true });
+    }
+    return jsonResponse({ value: null });
+  });
+  const store = createSqliteApiStorage();
+  await store.setItem("k-dirty", "local-draft");
+  assert.equal(hasPendingStorageSync("k-dirty"), true);
+  assert.equal(ls.getItem("charterm-fallback:k-dirty"), "local-draft");
+
+  mode = "get-null";
+  const got = await store.getItem("k-dirty");
+  assert.equal(got, "local-draft");
+  assert.equal(ls.getItem("charterm-fallback:k-dirty"), "local-draft");
+
+  mode = "put-ok";
+  await store.setItem("k-dirty", "synced-draft");
+  assert.equal(hasPendingStorageSync("k-dirty"), false);
 });
 
 test("respects a custom fallback prefix", async () => {

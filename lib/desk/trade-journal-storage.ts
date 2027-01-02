@@ -47,15 +47,154 @@ export const COMMON_EMOTIONS: { id: TradeJournalEmotion; labelVi: string; labelE
 const STORAGE_KEY = "charterm:trade-journal-notes";
 const LEGACY_STORAGE_KEY = "chat-lab:trade-journal-notes";
 
+export type JournalSyncResult = {
+  ok: boolean;
+  error?: string;
+};
+
 export function getJournalEntries(): Record<number, TradeJournalEntry> {
   if (typeof window === "undefined") return {};
   const raw = getMigratedLocalStorageItem(STORAGE_KEY, LEGACY_STORAGE_KEY);
   return safeJsonParse<Record<number, TradeJournalEntry>>(raw, {});
 }
 
+function persistLocalJournalMap(
+  entries: Record<number, TradeJournalEntry>,
+  detail?: Record<string, unknown>,
+): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const serialized = JSON.stringify(entries);
+    window.localStorage.setItem(STORAGE_KEY, serialized);
+    if (detail) {
+      window.dispatchEvent(new CustomEvent("trade-journal-updated", { detail }));
+    }
+    return serialized;
+  } catch {
+    return null;
+  }
+}
+
+export async function syncJournalMapToServer(
+  serialized: string,
+): Promise<JournalSyncResult> {
+  try {
+    const res = await fetch("/api/storage", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: STORAGE_KEY, value: serialized }),
+    });
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      return {
+        ok: false,
+        error: json?.error || `HTTP ${res.status}`,
+      };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error",
+    };
+  }
+}
+
+function mergeJournalMaps(
+  local: Record<number, TradeJournalEntry>,
+  remote: Record<number, TradeJournalEntry>,
+): {
+  merged: Record<number, TradeJournalEntry>;
+  localChanged: boolean;
+  remoteNeedsPush: boolean;
+} {
+  const merged: Record<number, TradeJournalEntry> = { ...remote };
+  let localChanged = false;
+  let remoteNeedsPush = false;
+
+  const keys = new Set([...Object.keys(local), ...Object.keys(remote)]);
+  for (const key of keys) {
+    const numKey = Number(key);
+    const l = local[numKey];
+    const r = remote[numKey];
+    if (l && !r) {
+      merged[numKey] = l;
+      remoteNeedsPush = true;
+    } else if (!l && r) {
+      merged[numKey] = r;
+      localChanged = true;
+    } else if (l && r) {
+      const lTime = Date.parse(l.updatedAt || "") || 0;
+      const rTime = Date.parse(r.updatedAt || "") || 0;
+      if (lTime > rTime) {
+        merged[numKey] = l;
+        remoteNeedsPush = true;
+      } else if (rTime > lTime) {
+        merged[numKey] = r;
+        localChanged = true;
+      }
+    }
+  }
+
+  return { merged, localChanged, remoteNeedsPush };
+}
+
+let hydrateInFlight: Promise<Record<number, TradeJournalEntry>> | null = null;
+
+/**
+ * Hydrate trade journal entries from SQLite (/api/storage) and merge with localStorage
+ * by newest updatedAt timestamp so reloads or new tabs never lose reflections.
+ */
+export async function hydrateJournalEntriesFromServer(): Promise<
+  Record<number, TradeJournalEntry>
+> {
+  if (typeof window === "undefined") return {};
+  if (hydrateInFlight) return hydrateInFlight;
+
+  hydrateInFlight = (async () => {
+    const local = getJournalEntries();
+    try {
+      const res = await fetch(
+        `/api/storage?key=${encodeURIComponent(STORAGE_KEY)}`,
+        { cache: "no-store" },
+      );
+      if (!res.ok) return local;
+      const data = (await res.json()) as { value?: string | null };
+      if (!data?.value) {
+        if (Object.keys(local).length > 0) {
+          void syncJournalMapToServer(JSON.stringify(local));
+        }
+        return local;
+      }
+      const remote = safeJsonParse<Record<number, TradeJournalEntry>>(
+        data.value,
+        {},
+      );
+      const { merged, localChanged, remoteNeedsPush } = mergeJournalMaps(
+        local,
+        remote,
+      );
+      if (localChanged) {
+        persistLocalJournalMap(merged, { hydrated: true });
+      }
+      if (remoteNeedsPush) {
+        void syncJournalMapToServer(JSON.stringify(merged));
+      }
+      return merged;
+    } catch {
+      return local;
+    } finally {
+      hydrateInFlight = null;
+    }
+  })();
+
+  return hydrateInFlight;
+}
+
 export function saveJournalEntry(
   ticket: number,
-  data: Partial<Omit<TradeJournalEntry, "ticket" | "updatedAt">>
+  data: Partial<Omit<TradeJournalEntry, "ticket" | "updatedAt">>,
+  options?: { skipServerSync?: boolean },
 ): TradeJournalEntry {
   const current = getJournalEntries();
   const existing = current[ticket] || {
@@ -73,30 +212,25 @@ export function saveJournalEntry(
 
   current[ticket] = updated;
 
-  if (typeof window !== "undefined") {
-    try {
-      const serialized = JSON.stringify(current);
-      window.localStorage.setItem(STORAGE_KEY, serialized);
-      window.dispatchEvent(
-        new CustomEvent("trade-journal-updated", {
-          detail: { ticket, entry: updated },
-        })
-      );
-
-      // Asynchronous background sync to server storage kv
-      fetch("/api/storage", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: STORAGE_KEY, value: serialized }),
-      }).catch(() => {
-        // Silently ignore if offline or LAN storage unreachable
-      });
-    } catch {
-      // ignore storage quota issues
-    }
+  const serialized = persistLocalJournalMap(current, {
+    ticket,
+    entry: updated,
+  });
+  if (serialized && !options?.skipServerSync) {
+    void syncJournalMapToServer(serialized);
   }
 
   return updated;
+}
+
+export async function saveJournalEntryWithStatus(
+  ticket: number,
+  data: Partial<Omit<TradeJournalEntry, "ticket" | "updatedAt">>,
+): Promise<{ entry: TradeJournalEntry; sync: JournalSyncResult }> {
+  const entry = saveJournalEntry(ticket, data, { skipServerSync: true });
+  const serialized = JSON.stringify(getJournalEntries());
+  const sync = await syncJournalMapToServer(serialized);
+  return { entry, sync };
 }
 
 export function deleteJournalEntry(ticket: number): void {
@@ -104,19 +238,9 @@ export function deleteJournalEntry(ticket: number): void {
   if (!current[ticket]) return;
   delete current[ticket];
 
-  if (typeof window !== "undefined") {
-    try {
-      const serialized = JSON.stringify(current);
-      window.localStorage.setItem(STORAGE_KEY, serialized);
-      window.dispatchEvent(
-        new CustomEvent("trade-journal-updated", { detail: { ticket, deleted: true } })
-      );
-      fetch("/api/storage", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: STORAGE_KEY, value: serialized }),
-      }).catch(() => {});
-    } catch {}
+  const serialized = persistLocalJournalMap(current, { ticket, deleted: true });
+  if (serialized) {
+    void syncJournalMapToServer(serialized);
   }
 }
 
