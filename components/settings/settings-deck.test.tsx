@@ -88,7 +88,7 @@ describe("Charterm Settings Command Deck", () => {
       </ThemeProvider>,
     );
     expect(html).toContain("Propr API");
-    expect(html).toMatch(/<button[^>]+aria-expanded="false"[^>]*>[^]*?Propr API/);
+    expect(html).toContain("Configure in MT5 Bridge");
     expect(html).not.toContain('type="password"');
     expect(html).toContain("Emerald &amp; Crimson");
     expect(html).toContain("Emerald &amp; Amber");

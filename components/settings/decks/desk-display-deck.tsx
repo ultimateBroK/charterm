@@ -1,10 +1,11 @@
 "use client";
 
 import { isMt5Enabled, syncMt5ForTrackingMode } from "@/lib/mt5/enabled";
-import { PROPR_CONFIG_CHANGED } from "@/lib/propr/account-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckIcon,
+  ChevronRightIcon,
+  KeyRoundIcon,
   MoonIcon,
   RefreshCwIcon,
   SunIcon,
@@ -25,7 +26,6 @@ import {
 } from "@/lib/desk/data-quality-store";
 import { DualClock } from "@/components/desk/dual-clock";
 import { InstallAppSection } from "@/components/install-prompt";
-import { ProprConfigSection } from "@/components/propr/propr-config-dialog";
 import { useTheme } from "@/components/theme-provider";
 import { TOOLS } from "@/lib/ai/prompts/constants";
 import type { ForexDataSource } from "@/lib/forex/data-source";
@@ -53,9 +53,9 @@ import { resolveProprLocalizedText } from "@/lib/propr/metrics";
 import type {
   ProprAccountSummary,
   ProprConfigStatus,
-  ProprEnvironment,
   ProprPortfolioSnapshot,
 } from "@/lib/propr/types";
+import type { SettingsDeckId } from "../settings-types";
 import { cn } from "@/lib/utils";
 import { SETTINGS_OPTION, SETTINGS_SECTION, SETTINGS_WELL } from "../settings-styles";
 import { FROSTED_PANEL_CHIP } from "@/components/panelui/frosted-surface";
@@ -76,6 +76,7 @@ export type DeskDisplayDeckProps = {
   settings: LabSettings;
   onChange: (next: LabSettings) => void;
   highlightedSection: string | null;
+  onNavigateDeck?: (deck: SettingsDeckId, sectionId?: string) => void;
 };
 
 type DiscoveredAccountsState = {
@@ -91,6 +92,7 @@ export function DeskDisplayDeck({
   settings,
   onChange,
   highlightedSection,
+  onNavigateDeck,
 }: DeskDisplayDeckProps) {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
@@ -164,11 +166,13 @@ export function DeskDisplayDeck({
 
   const handleSelectDataSource = async (nextSource: ForexDataSource) => {
     if (settings.dataSource === nextSource) return;
+    const prevSource = settings.dataSource;
     onChange({ ...settings, dataSource: nextSource });
     setSavingSource(true);
     try {
       await persistDataSourceToServer(nextSource);
     } catch (err) {
+      onChange({ ...settings, dataSource: prevSource });
       deskToast.error(
         err instanceof Error
           ? err.message
@@ -188,26 +192,6 @@ export function DeskDisplayDeck({
       trackingAccount: sanitized,
     });
     void syncMt5ForTrackingMode(sanitized.mode);
-  };
-
-  const handleSaveProprConfig = async (input: {
-    apiKey: string;
-    builderCode?: string;
-    env?: ProprEnvironment;
-    testConnection?: boolean;
-  }) => {
-    const res = await fetch("/api/propr/config", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    const json = await res.json();
-    if (!res.ok || !json?.ok) {
-      throw new Error(json?.error || "Failed to save Propr config");
-    }
-    window.dispatchEvent(new Event(PROPR_CONFIG_CHANGED));
-    await refreshAccounts();
-    return json;
   };
 
   const feedOptions: ReadonlyArray<{
@@ -539,10 +523,22 @@ export function DeskDisplayDeck({
             </p>
           )}
           <div className="border-t border-border-subtle pt-3 mt-1">
-            <ProprConfigSection
-              configStatus={discovered.proprConfigStatus}
-              onSave={handleSaveProprConfig}
-            />
+            <button
+              type="button"
+              onClick={() => onNavigateDeck?.("mt5", "propr-api")}
+              className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-foreground transition-colors hover:bg-foreground/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            >
+              <KeyRoundIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="shrink-0 font-semibold">Propr API</span>
+              <span className="ml-auto truncate font-mono text-micro text-muted-foreground">
+                {discovered.proprConfigStatus?.configured
+                  ? `${discovered.proprConfigStatus.env.toUpperCase()} (${discovered.proprConfigStatus.apiKeyPreview ?? discovered.proprConfigStatus.source})`
+                  : isVi
+                    ? "Cấu hình tại MT5 Bridge"
+                    : "Configure in MT5 Bridge"}
+              </span>
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </button>
           </div>
         </div>
       </section>
@@ -590,14 +586,12 @@ export function DeskDisplayDeck({
           <ChoiceCards
             columns={2}
             aspect="5 / 1"
+            color="neutral"
             value={activeColorPalette}
             onValueChange={(next) => {
               if (COLOR_PALETTE_IDS.includes(next as ColorPaletteId)) {
                 const nextPalette = next as ColorPaletteId;
                 onChange({ ...settings, colorPalette: nextPalette });
-                if (currentTheme !== "dark") {
-                  setTheme("dark", { event: lastThemePointerEventRef.current });
-                }
               }
             }}
             aria-label={isVi ? "Chọn bảng màu giao diện" : "Select color template"}
@@ -605,17 +599,11 @@ export function DeskDisplayDeck({
             {COLOR_PALETTE_IDS.map((paletteId) => {
               const meta = COLOR_PALETTES[paletteId];
               const swatch = currentTheme === "light" ? meta.light : meta.dark;
-              const isSelected = activeColorPalette === paletteId;
               return (
                 <ChoiceCards.Item
                   key={paletteId}
                   value={paletteId}
-                  className={cn(
-                    "rounded-xl border shadow-none dark:shadow-none data-checked:outline-none p-2 transition-[border-color,background-color,box-shadow] duration-150",
-                    isSelected
-                      ? "border-foreground/[0.26] bg-foreground/[0.06] dark:bg-white/[0.06]"
-                      : "border-border-subtle bg-card/45 hover:border-border dark:bg-foreground/[0.02] dark:hover:bg-foreground/[0.05]",
-                  )}
+                  className="rounded-xl p-2"
                   onClick={(event) => {
                     lastThemePointerEventRef.current = event;
                   }}

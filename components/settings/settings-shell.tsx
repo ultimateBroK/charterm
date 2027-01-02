@@ -63,6 +63,9 @@ export function SettingsShell({
   const [activeDeck, setActiveDeck] = useState<SettingsDeckId>(() =>
     resolveInitialDeck(defaultDeck, defaultTab),
   );
+  useEffect(() => {
+    setActiveDeck(resolveInitialDeck(defaultDeck, defaultTab));
+  }, [defaultDeck, defaultTab]);
   const [searchQuery, setSearchQuery] = useState("");
   const [highlightedSection, setHighlightedSection] = useState<string | null>(null);
 
@@ -119,6 +122,7 @@ export function SettingsShell({
 
       if (e.key === "/" && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
+        e.stopPropagation();
         searchInputRef.current?.focus();
         return;
       }
@@ -201,6 +205,11 @@ export function SettingsShell({
                     settings={settings}
                     onChange={onChange}
                     highlightedSection={highlightedSection}
+                    onNavigateDeck={(deck, sectionId) => {
+                      setActiveDeck(deck);
+                      if (sectionId) scrollToSection(sectionId);
+                      else stageRef.current?.scrollTo({ top: 0, behavior: "instant" });
+                    }}
                   />
                 )}
                 {activeDeck === "ai" && (

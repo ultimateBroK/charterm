@@ -67,7 +67,13 @@ export function Mt5BridgeDeck({
         <McpConfigPanel className={integrationPanel} />
       </div>
 
-      <section className={SETTINGS_SECTION}>
+      <section
+        data-setting-section="propr-api"
+        className={cn(
+          SETTINGS_SECTION,
+          highlightedSection === "propr-api" && "bg-primary/5 ring-2 ring-primary/45 ring-offset-2 ring-offset-background",
+        )}
+      >
         <ProprConfigSection configStatus={proprConfig} onSave={handleSavePropr} />
       </section>
     </div>
