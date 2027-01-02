@@ -3,14 +3,14 @@
 import { useId, useMemo, useState } from "react";
 import { PencilIcon, XIcon } from "lucide-react";
 import { Alert } from "@/components/panelui/alert";
-import { Badge } from "@/components/panelui/badge";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { Input } from "@/components/panelui/input";
 import { Label } from "@/components/panelui/label";
 import { Tabs } from "@/components/panelui/tabs";
-import { DirectionBadge, VolumeDisplay } from "@/components/trading/trading-atoms";
+import { DirectionBadge } from "@/components/trading/trading-atoms";
 import { useExness } from "@/lib/exness/use-exness";
+import { deskToast } from "@/lib/ui/toaster";
 import {
   fmtExnessMoney,
   fmtExnessPrice,
@@ -262,49 +262,49 @@ export function EditExnessOrderDialog({
       </Dialog.Trigger>
 
       <Dialog.Content
-        variant="inset"
+        variant="plain"
         size="md"
         aria-label={isVi ? "Sửa lệnh chờ" : "Edit pending order"}
         onClick={(e) => e.stopPropagation()}
-        className="sm:max-w-[440px]"
       >
         <Dialog.Header
+          className="border-b border-border/60"
           title={
-            <span className="inline-flex items-center gap-2 font-sans text-kpi-sm font-semibold tracking-tight text-foreground">
+            <span className="inline-flex items-baseline gap-2 font-sans text-heading font-semibold tracking-tight text-foreground">
               <span>{isVi ? "Sửa lệnh chờ" : "Edit pending order"}</span>
-              <span className="font-mono text-caption font-medium text-muted-foreground tabular-nums">
+              <span className="font-mono text-caption font-normal text-muted-foreground tabular-nums">
                 #{order.id}
               </span>
             </span>
           }
           description={
-            <span className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-caption">
-              <span className="font-mono font-semibold text-foreground">
+            <span className="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-caption text-muted-foreground">
+              <span className="font-mono font-semibold text-foreground tracking-tight">
                 {order.symbol}
               </span>
               <DirectionBadge type={isBuy ? "LONG" : "SHORT"} size="xs" />
-              <VolumeDisplay
-                volume={order.volume}
-                unit="lot"
-                size="xs"
-                className="font-mono font-medium text-muted-foreground"
-              />
-              <Badge variant="outline" size="sm" className="text-micro h-4.5 px-1.5">
-                {isStop ? (isVi ? "Lệnh Stop" : "Stop Order") : isVi ? "Lệnh Limit" : "Limit Order"}
-              </Badge>
+              <span className="text-border-strong/70" aria-hidden="true">·</span>
+              <span className="inline-flex items-baseline gap-1 font-mono tabular-nums text-foreground/90">
+                <span>{order.volume}</span>
+                <span className="font-sans text-micro text-muted-foreground">lot</span>
+              </span>
+              <span className="text-border-strong/70" aria-hidden="true">·</span>
+              <span className="font-sans text-micro text-muted-foreground">
+                {isStop ? (isVi ? "Stop" : "Stop") : "Limit"}
+              </span>
             </span>
           }
         />
 
-        <Dialog.Body>
-          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl border border-border/65 bg-muted/35 dark:bg-white/[0.025] overflow-hidden">
+        <Dialog.Body className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl border border-border/65 bg-muted/25 dark:bg-white/[0.02] overflow-hidden">
             <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-r border-b sm:border-b-0 border-border/55">
               <span className="font-sans text-micro text-muted-foreground truncate">
                 {isStop
                   ? isVi ? "Giá kích hoạt" : "Trigger price"
                   : isVi ? "Giá giới hạn" : "Limit price"}
               </span>
-              <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+              <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                 {fmtExnessPrice(order.price, digits)}
               </span>
             </div>
@@ -312,7 +312,7 @@ export function EditExnessOrderDialog({
               <span className="font-sans text-micro text-muted-foreground truncate">
                 {isVi ? "Giá thị trường" : "Market price"}
               </span>
-              <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+              <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                 {marketEntry > 0 ? fmtExnessPrice(marketEntry, digits) : "—"}
               </span>
             </div>
@@ -320,7 +320,7 @@ export function EditExnessOrderDialog({
               <span className="font-sans text-micro text-muted-foreground truncate">
                 {isVi ? "Giá trị lệnh" : "Order value"}
               </span>
-              <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+              <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                 {orderValue !== null ? fmtExnessMoney(orderValue, currency) : "—"}
               </span>
             </div>
@@ -328,7 +328,7 @@ export function EditExnessOrderDialog({
               <span className="font-sans text-micro text-muted-foreground truncate">
                 Spread
               </span>
-              <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+              <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                 {spreadPts !== null ? `${spreadPts} points` : "—"}
               </span>
             </div>
@@ -349,6 +349,15 @@ export function EditExnessOrderDialog({
                 take_profit_price: tpChanged && tpPrice !== null ? tpPrice : undefined,
               });
               if (res.ok) {
+                deskToast.success(
+                  isVi
+                    ? `Đã lưu thay đổi lệnh ${order.symbol}`
+                    : `Saved changes for ${order.symbol} order`,
+                  {
+                    description: `#${order.id}`,
+                    duration: 3000,
+                  },
+                );
                 setOpen(false);
               } else {
                 setError(
@@ -377,14 +386,14 @@ export function EditExnessOrderDialog({
                 )}
               </Label>
               <Input.Group
-                size="lg"
-                className={cn("rounded-xl", priceIssue && "border-bear/70 ring-bear/15")}
+                size="md"
+                className={cn("h-10", priceIssue && "border-bear/70 ring-bear/15")}
               >
                 <Input
                   id={`${formId}-price`}
                   inputMode="decimal"
                   placeholder={isVi ? "Nhập mức giá" : "Enter price"}
-                  className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                  className="font-mono text-body font-medium tabular-nums placeholder:font-sans placeholder:text-caption placeholder:font-normal placeholder:text-muted-foreground/70"
                   value={draft.price}
                   onChange={(e) => {
                     setDraft((prev) => ({ ...prev, price: e.target.value }));
@@ -407,12 +416,12 @@ export function EditExnessOrderDialog({
             >
               <Tabs.List
                 aria-label={isVi ? "Chế độ nhập cắt lỗ và chốt lời" : "Stop loss and take profit unit"}
-                className="grid w-full grid-cols-2 rounded-xl"
+                className="grid w-full grid-cols-2"
               >
-                <Tabs.Trigger value="price" className="h-7 rounded-lg px-2 font-sans text-caption font-medium">
+                <Tabs.Trigger value="price" className="h-8 px-2 font-sans text-caption font-medium">
                   {isVi ? "Giá" : "Price"}
                 </Tabs.Trigger>
-                <Tabs.Trigger value="points" className="h-7 rounded-lg px-2 font-sans text-caption font-medium">
+                <Tabs.Trigger value="points" className="h-8 px-2 font-sans text-caption font-medium">
                   {isVi ? "Điểm" : "Points"}
                 </Tabs.Trigger>
               </Tabs.List>
@@ -441,8 +450,13 @@ export function EditExnessOrderDialog({
                 ) : null}
               </Label>
               <Input.Group
-                size="lg"
-                className={cn("rounded-xl", slIssue && "border-bear/75 ring-bear/15")}
+                size="md"
+                className={cn(
+                  "h-10",
+                  slIssue
+                    ? "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bear/25"
+                    : "has-[input:focus-visible]:border-bear/65 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bear/15",
+                )}
               >
                 <Input
                   id={`${formId}-sl`}
@@ -452,7 +466,7 @@ export function EditExnessOrderDialog({
                       ? isVi ? "Nhập giá cắt lỗ" : "Enter stop loss price"
                       : isVi ? "Số điểm từ giá đặt" : "Points from order price"
                   }
-                  className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                  className="font-mono text-body font-medium tabular-nums placeholder:font-sans placeholder:text-caption placeholder:font-normal placeholder:text-muted-foreground/70"
                   value={draft.sl}
                   onChange={(e) => {
                     setDraft((prev) => ({ ...prev, sl: e.target.value }));
@@ -511,8 +525,13 @@ export function EditExnessOrderDialog({
                 ) : null}
               </Label>
               <Input.Group
-                size="lg"
-                className={cn("rounded-xl", tpIssue && "border-bear/75 ring-bear/15")}
+                size="md"
+                className={cn(
+                  "h-10",
+                  tpIssue
+                    ? "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bear/25"
+                    : "has-[input:focus-visible]:border-bull/65 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bull/15",
+                )}
               >
                 <Input
                   id={`${formId}-tp`}
@@ -522,7 +541,7 @@ export function EditExnessOrderDialog({
                       ? isVi ? "Nhập giá chốt lời" : "Enter take profit price"
                       : isVi ? "Số điểm từ giá đặt" : "Points from order price"
                   }
-                  className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                  className="font-mono text-body font-medium tabular-nums placeholder:font-sans placeholder:text-caption placeholder:font-normal placeholder:text-muted-foreground/70"
                   value={draft.tp}
                   onChange={(e) => {
                     setDraft((prev) => ({ ...prev, tp: e.target.value }));
@@ -622,14 +641,16 @@ export function EditExnessOrderDialog({
         </Dialog.Body>
 
         <Dialog.Footer>
-          <Dialog.Close render={<Button variant="secondary" />}>
+          <Dialog.Close render={<Button variant="secondary" size="sm" className="font-sans" />}>
             {isVi ? "Huỷ" : "Cancel"}
           </Dialog.Close>
           <Button
             type="submit"
             form={formId}
+            size="sm"
             loading={exn.pending}
             disabled={submitDisabled}
+            className="font-sans font-semibold"
           >
             {isVi ? "Lưu thay đổi" : "Save changes"}
           </Button>

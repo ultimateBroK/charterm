@@ -246,7 +246,9 @@ export function ProprMarginDialog({
             variant="default"
             size="sm"
             onClick={handleSubmit}
+            loading={saving}
             disabled={saving}
+            aria-label={saving ? (isVi ? "Đang lưu đòn bẩy..." : "Saving leverage...") : undefined}
             className="flex-1 bg-bull text-bull-foreground hover:bg-bull/90 font-semibold backdrop-blur-none"
           >
             {saving ? (isVi ? "Đang lưu..." : "Saving...") : isVi ? "Xác Nhận" : "Confirm"}

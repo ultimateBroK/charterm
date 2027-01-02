@@ -1,7 +1,7 @@
 "use client";
 
 import { selectRiskPhase } from "@charterm/risk";
-import React, { memo, useState, useCallback, useEffect } from "react";
+import React, { memo, useState, useCallback, useEffect, useRef } from "react";
 import { CollapsibleContent, ToggleChevron } from "@/components/panelui/collapsible-motion";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,10 @@ import {
 } from "@/lib/mt5/risk-calc";
 import {
   saveRiskGuardConfigToStorage,
-  saveRiskGuardConfigToServer,
+  saveRiskGuardConfigToServerDetailed,
 } from "@/lib/mt5/risk-guard-storage";
+import { SaveStatusBadge, type SaveStatus } from "@/components/ui/save-status-badge";
+import { deskToast } from "@/lib/ui/toaster";
 
 export type AccountCockpitCardProps = {
   account: Mt5AccountSummary | null;
@@ -169,17 +171,53 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
     : (risk ? getPresetDisplayName(risk, isVi ? "vi" : "en") : "") ||
       (isVi ? "2-Step Evaluation" : "2-Step Evaluation");
 
+  const [phaseSaveStatus, setPhaseSaveStatus] = useState<SaveStatus>("idle");
+  const [phaseSaveError, setPhaseSaveError] = useState<string | null>(null);
+  const phaseResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const phaseSaveSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (phaseResetTimerRef.current) clearTimeout(phaseResetTimerRef.current);
+    };
+  }, []);
+
+  const persistPhaseConfig = useCallback(
+    async (updatedConfig: ReturnType<typeof selectRiskPhase>) => {
+      saveRiskGuardConfigToStorage(updatedConfig, account?.login);
+      if (phaseResetTimerRef.current) {
+        clearTimeout(phaseResetTimerRef.current);
+        phaseResetTimerRef.current = null;
+      }
+      const seq = ++phaseSaveSeqRef.current;
+      setPhaseSaveStatus("saving");
+      setPhaseSaveError(null);
+      const res = await saveRiskGuardConfigToServerDetailed(updatedConfig, account?.login);
+      if (seq !== phaseSaveSeqRef.current) return;
+      if (res.ok) {
+        setPhaseSaveStatus("saved");
+        phaseResetTimerRef.current = setTimeout(() => {
+          setPhaseSaveStatus((cur) => (cur === "saved" ? "idle" : cur));
+        }, 2500);
+      } else {
+        const msg = res.error ?? (isVi ? "Không thể lưu giai đoạn vào DB" : "Failed to save phase to DB");
+        setPhaseSaveStatus("error");
+        setPhaseSaveError(msg);
+        deskToast.error(isVi ? "Lỗi lưu giai đoạn tài khoản" : "Failed to save account phase", {
+          description: msg,
+        });
+      }
+    },
+    [account?.login, isVi],
+  );
+
   const handleSwitchPhase = useCallback(
     (targetPhase: RiskPhaseId) => {
       const currentConfig = risk?.config || DEFAULT_RISK_GUARD_CONFIG;
       const updatedConfig = selectRiskPhase(currentConfig, targetPhase);
-
-      saveRiskGuardConfigToStorage(updatedConfig, account?.login);
-      saveRiskGuardConfigToServer(updatedConfig, account?.login).catch(
-        () => {},
-      );
+      void persistPhaseConfig(updatedConfig);
     },
-    [risk?.config, account?.login],
+    [risk?.config, persistPhaseConfig],
   );
 
   const totalSteps = risk?.selectedModel?.totalSteps ?? 2;
@@ -368,32 +406,42 @@ export const AccountCockpitCard = memo(function AccountCockpitCard({
               {consoleBadges}
             </div>
           ) : !isDemo && !isExness && !isProprAccount && (
-            <div
-              role="group"
-              aria-label={isVi ? "Chuyển giai đoạn" : "Switch Phase"}
-              className="inline-flex items-center p-0.5 rounded-lg border border-border/65 bg-muted/45 dark:bg-white/[0.03] shrink-0"
-            >
-              {availablePhases.map((p) => {
-                const isActive = currentPhase === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    data-active={isActive || undefined}
-                    onClick={() => handleSwitchPhase(p.id)}
-                    title={p.tooltip}
-                    className={cn(
-                      "h-6 px-2 rounded-md text-micro font-medium whitespace-nowrap cursor-pointer transition-[background-color,color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                      isActive
-                        ? "bg-card dark:bg-white/[0.11] text-foreground font-semibold shadow-xs"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <div
+                role="group"
+                aria-label={isVi ? "Chuyển giai đoạn" : "Switch Phase"}
+                className="inline-flex items-center p-0.5 rounded-lg border border-border/65 bg-muted/45 dark:bg-white/[0.03] shrink-0"
+              >
+                {availablePhases.map((p) => {
+                  const isActive = currentPhase === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      data-active={isActive || undefined}
+                      onClick={() => handleSwitchPhase(p.id)}
+                      title={p.tooltip}
+                      className={cn(
+                        "h-6 px-2 rounded-md text-micro font-medium whitespace-nowrap cursor-pointer transition-[background-color,color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                        isActive
+                          ? "bg-card dark:bg-white/[0.11] text-foreground font-semibold shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <SaveStatusBadge
+                status={phaseSaveStatus}
+                error={phaseSaveError}
+                isVi={isVi}
+                scopeLabel="DB"
+                compact
+                onRetry={() => handleSwitchPhase(currentPhase)}
+              />
             </div>
           )}
         </div>

@@ -18,6 +18,7 @@ import { Label } from "@/components/panelui/label";
 import { RollingNumber } from "@/components/panelui/rolling-number";
 import { Tabs } from "@/components/panelui/tabs";
 import { TooltipProvider } from "@/components/panelui/tooltip";
+import { deskToast } from "@/lib/ui/toaster";
 import {
   DirectionBadge,
   VolumeDisplay,
@@ -74,6 +75,9 @@ export function EditDemoOrder({
   const [mode, setMode] = useState<TpSlInputMode>("price");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState({ sl: "", tp: "", limit: "" });
+  const [customSlPct, setCustomSlPct] = useState("");
+  const [customTpVal, setCustomTpVal] = useState("");
+  const [customTpUnit, setCustomTpUnit] = useState<"r" | "pct" | null>(null);
   const snapshot = demo?.snapshot;
   const account = snapshot?.account;
   const order = (pending ? account?.pending : account?.positions)?.find(
@@ -447,6 +451,9 @@ export function EditDemoOrder({
             tp: formatTicks(d, order.tp),
             limit: pending ? formatTicks(d, order.limit) : "",
           });
+          setCustomSlPct("");
+          setCustomTpVal("");
+          setCustomTpUnit(null);
           setError("");
         }
         setOpen(next);
@@ -485,51 +492,53 @@ export function EditDemoOrder({
         </Dialog.Trigger>
       )}
       <Dialog.Content
-        variant="inset"
+        variant="plain"
         size="md"
         aria-label={vi ? "Sửa lệnh" : "Edit order"}
         onClick={(e) => e.stopPropagation()}
-        className="sm:max-w-[440px]"
       >
         <TooltipProvider>
           <Dialog.Header
+            className="border-b border-border/60"
             title={
-              <span className="inline-flex items-center gap-2 font-sans text-kpi-sm font-semibold tracking-tight text-foreground">
+              <span className="inline-flex items-baseline gap-2 font-sans text-heading font-semibold tracking-tight text-foreground">
                 <span>{titleText}</span>
-                <span className="font-mono text-caption font-medium text-muted-foreground tabular-nums">
+                <span className="font-mono text-caption font-normal text-muted-foreground tabular-nums">
                   #{id}
                 </span>
               </span>
             }
             description={
-              <span className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-caption">
-                <span className="font-mono font-semibold text-foreground">
+              <span className="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-caption text-muted-foreground">
+                <span className="font-mono font-semibold text-foreground tracking-tight">
                   {formatDemoSymbol(order.symbol)}
                 </span>
                 <DirectionBadge
                   type={isBuy ? "LONG" : "SHORT"}
                   size="xs"
                 />
-                <VolumeDisplay
-                  volume={order.size / 100}
-                  unit="lot"
-                  size="xs"
-                  className="font-mono font-medium text-muted-foreground"
-                />
+                <span className="text-border-strong/70" aria-hidden="true">·</span>
+                <span className="inline-flex items-baseline gap-1 font-mono tabular-nums text-foreground/90">
+                  <span>{Number((order.size / 100).toFixed(2))}</span>
+                  <span className="font-sans text-micro text-muted-foreground">lot</span>
+                </span>
                 {!pending && lev > 0 && (
-                  <Badge variant="outline" size="sm" className="font-mono tabular-nums text-micro h-4.5 px-1.5">
-                    1:{lev}
-                  </Badge>
+                  <>
+                    <span className="text-border-strong/70" aria-hidden="true">·</span>
+                    <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                      1:{lev}
+                    </span>
+                  </>
                 )}
               </span>
             }
           />
 
-          <Dialog.Body>
+          <Dialog.Body className="space-y-4">
             {/* Compact 4-Column Telemetry Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl border border-border/65 bg-muted/35 dark:bg-white/[0.025] overflow-hidden">
-              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-r border-b sm:border-b-0 border-border/55">
-                <span className="font-sans text-micro text-muted-foreground truncate">
+            <div className="grid grid-cols-2 sm:grid-cols-4 rounded-xl border border-border/65 bg-muted/25 dark:bg-white/[0.02] overflow-hidden">
+              <div className="flex flex-col gap-1 px-3 py-2.5 min-w-0 border-r border-b sm:border-b-0 border-border/55">
+                <span className="font-sans text-micro font-medium text-muted-foreground whitespace-nowrap">
                   {pending
                     ? order.stop
                       ? vi
@@ -540,20 +549,20 @@ export function EditDemoOrder({
                       ? "Giá vào"
                       : "Entry"}
                 </span>
-                <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                   {entryTicks > 0 ? formatTicks(d, entryTicks) : "—"}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-b sm:border-b-0 sm:border-r border-border/55">
-                <span className="font-sans text-micro text-muted-foreground truncate">
+              <div className="flex flex-col gap-1 px-3 py-2.5 min-w-0 border-b sm:border-b-0 sm:border-r border-border/55">
+                <span className="font-sans text-micro font-medium text-muted-foreground whitespace-nowrap">
                   {vi ? "Giá TT" : "Mark"}
                 </span>
-                <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                   {markTicks > 0 ? formatTicks(d, markTicks) : "—"}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0 border-r border-border/55">
-                <span className="font-sans text-micro text-muted-foreground truncate">
+              <div className="flex flex-col gap-1 px-3 py-2.5 min-w-0 border-r border-border/55">
+                <span className="font-sans text-micro font-medium text-muted-foreground whitespace-nowrap">
                   {pending
                     ? vi
                       ? "Giá trị"
@@ -562,18 +571,18 @@ export function EditDemoOrder({
                       ? "Ký quỹ"
                       : "Margin"}
                 </span>
-                <span className="font-mono text-caption font-semibold tabular-nums text-foreground truncate">
+                <span className="font-mono text-caption font-semibold tabular-nums text-foreground whitespace-nowrap">
                   {pending
                     ? positionValueCents > 0
-                      ? `$${(positionValueCents / 100).toFixed(2)}`
+                      ? formatUsd(positionValueCents / 100)
                       : "—"
                     : marginCents > 0
-                      ? `$${(marginCents / 100).toFixed(2)}`
+                      ? formatUsd(marginCents / 100)
                       : "—"}
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 px-2.5 py-2 min-w-0">
-                <span className="font-sans text-micro text-muted-foreground truncate">
+              <div className="flex flex-col gap-1 px-3 py-2.5 min-w-0">
+                <span className="font-sans text-micro font-medium text-muted-foreground whitespace-nowrap">
                   {pending
                     ? vi
                       ? "Tối thiểu"
@@ -584,8 +593,8 @@ export function EditDemoOrder({
                 </span>
                 <span
                   className={cn(
-                    "font-mono text-caption font-semibold tabular-nums truncate",
-                    pending ? "text-foreground" : "text-bear",
+                    "font-mono text-caption font-semibold tabular-nums whitespace-nowrap",
+                    !pending && liqTicks !== null ? "text-bear" : "text-muted-foreground",
                   )}
                 >
                   {pending
@@ -599,7 +608,7 @@ export function EditDemoOrder({
 
             <form
               id={formId}
-              className="flex flex-col gap-3.5 w-full min-w-0"
+              className="flex flex-col gap-4 w-full min-w-0"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (invalid) return;
@@ -611,6 +620,12 @@ export function EditDemoOrder({
                   tp: tpTicks,
                 });
                 if (ok) {
+                  deskToast.success(
+                    vi
+                      ? `Đã lưu thay đổi ${pending ? "lệnh chờ" : "vị thế"} ${order.symbol}`
+                      : `Saved changes for ${order.symbol} ${pending ? "order" : "position"}`,
+                    { duration: 3000 },
+                  );
                   setOpen(false);
                 } else {
                   setError(
@@ -644,9 +659,9 @@ export function EditDemoOrder({
                     )}
                   </Label>
                   <Input.Group
-                    size="lg"
+                    size="md"
                     className={cn(
-                      "rounded-xl",
+                      "h-10",
                       limitIssue && "border-bear/70 ring-bear/15",
                     )}
                   >
@@ -655,7 +670,7 @@ export function EditDemoOrder({
                       aria-label={order.stop ? "Stop" : "Limit"}
                       inputMode="decimal"
                       placeholder={vi ? "Nhập mức giá" : "Enter price"}
-                      className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                      className="font-mono text-body font-medium tabular-nums placeholder:font-sans placeholder:text-caption placeholder:font-normal placeholder:text-muted-foreground/70"
                       value={draft.limit}
                       onChange={(e) => {
                         setDraft({ ...draft, limit: e.target.value });
@@ -680,7 +695,7 @@ export function EditDemoOrder({
               >
                 <Tabs.List
                   aria-label={vi ? "Chế độ nhập TP/SL" : "TP/SL input mode"}
-                  className="grid w-full grid-cols-4 rounded-xl"
+                  className="grid w-full grid-cols-4"
                 >
                   {(
                     [
@@ -693,7 +708,7 @@ export function EditDemoOrder({
                     <Tabs.Trigger
                       key={m}
                       value={m}
-                      className="h-7 rounded-lg px-2 font-sans text-caption font-medium"
+                      className="h-8 px-2 font-sans text-caption font-medium"
                     >
                       {label}
                     </Tabs.Trigger>
@@ -705,7 +720,7 @@ export function EditDemoOrder({
               <div className="space-y-1.5">
                 <Label
                   htmlFor={`${formId}-sl`}
-                  className="flex items-center justify-between gap-2 text-caption font-medium text-foreground/90"
+                  className="flex items-center justify-between gap-2 font-sans text-caption font-medium text-foreground/90"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-bear" />
@@ -714,7 +729,7 @@ export function EditDemoOrder({
                   {estSlCents !== null ? (
                     <span
                       className={cn(
-                        "font-mono text-micro font-semibold tabular-nums",
+                        "font-mono text-micro font-medium tabular-nums",
                         estSlCents >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
@@ -724,16 +739,18 @@ export function EditDemoOrder({
                         : ""}
                     </span>
                   ) : slBoundHint ? (
-                    <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                    <span className="font-mono text-micro font-normal tabular-nums text-muted-foreground">
                       {slBoundHint}
                     </span>
                   ) : null}
                 </Label>
                 <Input.Group
-                  size="lg"
+                  size="md"
                   className={cn(
-                    "rounded-xl",
-                    slIssue && "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-bear/20",
+                    "h-10",
+                    slIssue
+                      ? "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bear/25"
+                      : "has-[input:focus-visible]:border-bear/65 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bear/15",
                   )}
                 >
                   <Input
@@ -756,7 +773,7 @@ export function EditDemoOrder({
                               ? "Tỷ lệ lỗ trên ký quỹ (%)"
                               : "Loss % of margin"
                     }
-                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                    className="font-mono text-body font-medium tabular-nums placeholder:font-sans placeholder:text-caption placeholder:font-normal placeholder:text-muted-foreground/70"
                     value={draft.sl}
                     onChange={(e) => {
                       setDraft({ ...draft, sl: e.target.value });
@@ -792,23 +809,28 @@ export function EditDemoOrder({
                     )}
                   </Input.Addon>
                 </Input.Group>
-                {/* Smart SL Quick Presets */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1">
+                {/* Smart SL Quick Presets + Manual % */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       type="button"
                       size="xs"
                       variant="outline"
                       disabled={!canBreakEven}
-                      onClick={() => { if (canBreakEven) applyTargetTicks("sl", breakEven, true); }}
+                      onClick={() => {
+                        if (canBreakEven) {
+                          setCustomSlPct("");
+                          applyTargetTicks("sl", breakEven, true);
+                        }
+                      }}
                       title={canBreakEven
                         ? `SL → ${formatTicks(d, breakEven)} · ${vi ? "Đã tính phí và swap" : "Includes fees and swap"}`
                         : vi ? "Chưa đủ khoảng cách hoặc SL đã tốt hơn" : "Too close to market or already protected"}
-                      className="h-6 rounded-md px-2 font-mono text-micro text-muted-foreground hover:text-foreground"
+                      className="h-7 rounded-full px-2.5 font-mono text-micro tabular-nums text-muted-foreground hover:text-foreground"
                     >
                       BE
                     </Button>
-                    {[0.5, 1, 2].map((pct) => {
+                    {[0.25, 0.5, 1].map((pct) => {
                       const matches =
                         equityCents > 0 &&
                         estSlCents !== null &&
@@ -821,9 +843,12 @@ export function EditDemoOrder({
                           size="xs"
                           variant="outline"
                           disabled={!entryTicks || equityCents <= 0 || valuePerTickCents <= 0}
-                          onClick={() => applyRiskPctPreset("sl", pct)}
+                          onClick={() => {
+                            setCustomSlPct("");
+                            applyRiskPctPreset("sl", pct);
+                          }}
                           className={cn(
-                            "h-6 rounded-md px-2 font-mono text-micro tabular-nums",
+                            "h-7 rounded-full px-2.5 font-mono text-micro tabular-nums",
                             matches
                               ? "border-bear/50 bg-bear/12 text-bear font-semibold"
                               : "text-muted-foreground hover:text-bear hover:border-bear/40",
@@ -833,6 +858,42 @@ export function EditDemoOrder({
                         </Button>
                       );
                     })}
+                    <div
+                      className={cn(
+                        "inline-flex h-7 items-center rounded-full border border-input bg-background/80 px-2.5 transition-colors focus-within:border-bear/60 focus-within:ring-2 focus-within:ring-bear/15 dark:bg-input/30",
+                        (!entryTicks || equityCents <= 0 || valuePerTickCents <= 0) && "opacity-50",
+                      )}
+                    >
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        aria-label={vi ? "Nhập % cắt lỗ thủ công" : "Custom stop loss risk percent"}
+                        placeholder={vi ? "Tùy chỉnh" : "Custom"}
+                        disabled={!entryTicks || equityCents <= 0 || valuePerTickCents <= 0}
+                        value={customSlPct}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setCustomSlPct(raw);
+                          const n = Number(raw.replace(",", "."));
+                          if (Number.isFinite(n) && n > 0 && n <= 100) {
+                            applyRiskPctPreset("sl", n);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            const n = Number(customSlPct.replace(",", "."));
+                            if (Number.isFinite(n) && n > 0 && n <= 100) {
+                              applyRiskPctPreset("sl", n);
+                            }
+                          }
+                        }}
+                        className="w-12 bg-transparent font-mono text-micro tabular-nums text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/70"
+                      />
+                      <span className="ms-1 font-mono text-micro text-muted-foreground select-none">
+                        %
+                      </span>
+                    </div>
                   </div>
                   {slIssue && (
                     <span className="font-sans text-micro text-bear text-right truncate">
@@ -850,7 +911,7 @@ export function EditDemoOrder({
               <div className="space-y-1.5">
                 <Label
                   htmlFor={`${formId}-tp`}
-                  className="flex items-center justify-between gap-2 text-caption font-medium text-foreground/90"
+                  className="flex items-center justify-between gap-2 font-sans text-caption font-medium text-foreground/90"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-bull" />
@@ -859,7 +920,7 @@ export function EditDemoOrder({
                   {estTpCents !== null ? (
                     <span
                       className={cn(
-                        "font-mono text-micro font-semibold tabular-nums",
+                        "font-mono text-micro font-medium tabular-nums",
                         estTpCents >= 0 ? "text-bull" : "text-bear",
                       )}
                     >
@@ -869,16 +930,18 @@ export function EditDemoOrder({
                         : ""}
                     </span>
                   ) : tpBoundHint ? (
-                    <span className="font-mono text-micro tabular-nums text-muted-foreground">
+                    <span className="font-mono text-micro font-normal tabular-nums text-muted-foreground">
                       {tpBoundHint}
                     </span>
                   ) : null}
                 </Label>
                 <Input.Group
-                  size="lg"
+                  size="md"
                   className={cn(
-                    "rounded-xl",
-                    tpIssue && "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-bear/20",
+                    "h-10",
+                    tpIssue
+                      ? "border-bear/75 has-[input:focus-visible]:border-bear has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bear/25"
+                      : "has-[input:focus-visible]:border-bull/65 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-bull/15",
                   )}
                 >
                   <Input
@@ -901,7 +964,7 @@ export function EditDemoOrder({
                               ? "Tỷ lệ lãi trên ký quỹ (%)"
                               : "Profit % of margin"
                     }
-                    className="font-mono font-semibold tabular-nums placeholder:font-sans placeholder:font-normal placeholder:text-muted-foreground/75"
+                    className="font-mono text-body font-medium tabular-nums placeholder:font-sans placeholder:text-caption placeholder:font-normal placeholder:text-muted-foreground/70"
                     value={draft.tp}
                     onChange={(e) => {
                       setDraft({ ...draft, tp: e.target.value });
@@ -937,55 +1000,132 @@ export function EditDemoOrder({
                     )}
                   </Input.Addon>
                 </Input.Group>
-                {/* Smart TP Quick Presets (auto-R when SL exists, equity % otherwise) */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1">
-                    {hasValidSlRisk
-                      ? [1, 2, 3].map((r) => {
-                          const matches =
-                            rrRatio !== null && Math.abs(rrRatio - r) < 0.03;
-                          return (
-                            <Button
-                              key={`tp-${r}r`}
+                {/* Smart TP Quick Presets + Manual R / % */}
+                {(() => {
+                  const effectiveTpUnit: "r" | "pct" =
+                    hasValidSlRisk ? (customTpUnit ?? "r") : "pct";
+                  const tpCanPct = Boolean(
+                    entryTicks && equityCents > 0 && valuePerTickCents > 0,
+                  );
+                  const tpCustomDisabled =
+                    effectiveTpUnit === "r" ? !hasValidSlRisk : !tpCanPct;
+                  const applyCustomTp = (raw: string, unit: "r" | "pct") => {
+                    const n = Number(raw.replace(",", "."));
+                    if (!Number.isFinite(n) || n <= 0 || n > 100) return;
+                    if (unit === "r") applyRMultipleTp(n);
+                    else applyRiskPctPreset("tp", n);
+                  };
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {hasValidSlRisk
+                          ? [1, 2, 3].map((r) => {
+                              const matches =
+                                rrRatio !== null && Math.abs(rrRatio - r) < 0.03;
+                              return (
+                                <Button
+                                  key={`tp-${r}r`}
+                                  type="button"
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setCustomTpVal("");
+                                    applyRMultipleTp(r);
+                                  }}
+                                  className={cn(
+                                    "h-7 rounded-full px-2.5 font-mono text-micro tabular-nums",
+                                    matches
+                                      ? "border-bull/50 bg-bull/12 text-bull font-semibold"
+                                      : "text-muted-foreground hover:text-bull hover:border-bull/40",
+                                  )}
+                                >
+                                  {r}R
+                                </Button>
+                              );
+                            })
+                          : [1, 2, 3].map((pct) => (
+                              <Button
+                                key={`tp-${pct}p`}
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={!tpCanPct}
+                                onClick={() => {
+                                  setCustomTpVal("");
+                                  applyRiskPctPreset("tp", pct);
+                                }}
+                                className="h-7 rounded-full px-2.5 font-mono text-micro tabular-nums text-muted-foreground hover:text-bull hover:border-bull/40"
+                              >
+                                +{pct}%
+                              </Button>
+                            ))}
+                        <div
+                          className={cn(
+                            "inline-flex h-7 items-center rounded-full border border-input bg-background/80 px-2.5 transition-colors focus-within:border-bull/60 focus-within:ring-2 focus-within:ring-bull/15 dark:bg-input/30",
+                            tpCustomDisabled && "opacity-50",
+                          )}
+                        >
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={
+                              effectiveTpUnit === "r"
+                                ? vi ? "Nhập bội số R chốt lời thủ công" : "Custom take profit R multiple"
+                                : vi ? "Nhập % chốt lời thủ công" : "Custom take profit percent"
+                            }
+                            placeholder={vi ? "Tùy chỉnh" : "Custom"}
+                            disabled={tpCustomDisabled}
+                            value={customTpVal}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              setCustomTpVal(raw);
+                              applyCustomTp(raw, effectiveTpUnit);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                applyCustomTp(customTpVal, effectiveTpUnit);
+                              }
+                            }}
+                            className="w-12 bg-transparent font-mono text-micro tabular-nums text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/70"
+                          />
+                          {hasValidSlRisk && tpCanPct ? (
+                            <button
                               type="button"
-                              size="xs"
-                              variant="outline"
-                              onClick={() => applyRMultipleTp(r)}
-                              className={cn(
-                                "h-6 rounded-md px-2 font-mono text-micro tabular-nums",
-                                matches
-                                  ? "border-bull/50 bg-bull/12 text-bull font-semibold"
-                                  : "text-muted-foreground hover:text-bull hover:border-bull/40",
-                              )}
+                              onClick={() => {
+                                const nextUnit: "r" | "pct" =
+                                  effectiveTpUnit === "r" ? "pct" : "r";
+                                setCustomTpUnit(nextUnit);
+                                applyCustomTp(customTpVal, nextUnit);
+                              }}
+                              title={
+                                vi
+                                  ? "Bấm để đổi giữa R và %"
+                                  : "Click to toggle between R and %"
+                              }
+                              className="ms-1 cursor-pointer rounded px-0.5 font-mono text-micro font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                             >
-                              {r}R
-                            </Button>
-                          );
-                        })
-                      : [1, 2, 3].map((pct) => (
-                          <Button
-                            key={`tp-${pct}p`}
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            disabled={!entryTicks || equityCents <= 0 || valuePerTickCents <= 0}
-                            onClick={() => applyRiskPctPreset("tp", pct)}
-                            className="h-6 rounded-md px-2 font-mono text-micro tabular-nums text-muted-foreground hover:text-bull hover:border-bull/40"
-                          >
-                            +{pct}%
-                          </Button>
-                        ))}
-                  </div>
-                  {tpIssue && (
-                    <span className="font-sans text-micro text-bear text-right truncate">
-                      {tpBoundHint
-                        ? `${vi ? "Cần" : "Need"} ${tpBoundHint}`
-                        : vi
-                          ? "Không hợp lệ"
-                          : "Invalid"}
-                    </span>
-                  )}
-                </div>
+                              {effectiveTpUnit === "r" ? "R" : "%"}
+                            </button>
+                          ) : (
+                            <span className="ms-1 font-mono text-micro text-muted-foreground select-none">
+                              {effectiveTpUnit === "r" ? "R" : "%"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {tpIssue && (
+                        <span className="font-sans text-micro text-bear text-right truncate">
+                          {tpBoundHint
+                            ? `${vi ? "Cần" : "Need"} ${tpBoundHint}`
+                            : vi
+                              ? "Không hợp lệ"
+                              : "Invalid"}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Visual Risk/Reward Ladder */}
@@ -1118,14 +1258,16 @@ export function EditDemoOrder({
           </Dialog.Body>
 
           <Dialog.Footer>
-            <Dialog.Close render={<Button variant="secondary" />}>
+            <Dialog.Close render={<Button variant="secondary" size="sm" className="font-sans" />}>
               {vi ? "Hủy" : "Cancel"}
             </Dialog.Close>
             <Button
               type="submit"
               form={formId}
+              size="sm"
               loading={demo.pending}
               disabled={invalid || demo.pending}
+              className="font-sans font-semibold"
             >
               {vi ? "Lưu thay đổi" : "Save changes"}
             </Button>

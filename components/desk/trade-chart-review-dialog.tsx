@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { Sheet } from "@/components/panelui/sheet";
 import { Button } from "@/components/panelui/button";
 import { Chip } from "@/components/panelui/chip";
@@ -10,18 +10,19 @@ import { Frame } from "@/components/panelui/frame";
 import { Kpi } from "@/components/panelui/kpi";
 import { Label } from "@/components/panelui/label";
 import { Progress } from "@/components/panelui/progress";
-import { Spinner } from "@/components/panelui/spinner";
 import { Textarea } from "@/components/panelui/textarea";
 import type { Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
 import {
   getJournalEntries,
   saveJournalEntry,
+  syncJournalMapToServer,
   COMMON_SMC_TAGS,
   COMMON_EMOTIONS,
   type TradeJournalEntry,
   type TradeJournalGrade,
   type TradeJournalEmotion,
 } from "@/lib/desk/trade-journal-storage";
+import { SaveStatusBadge, type SaveStatus } from "@/components/ui/save-status-badge";
 import {
   TagIcon,
   AwardIcon,
@@ -182,7 +183,18 @@ export function TradeChartReviewDialog({
   const [grade, setGrade] = useState<TradeJournalGrade | undefined>(undefined);
   const [emotion, setEmotion] = useState<TradeJournalEmotion | undefined>(undefined);
   const [notes, setNotes] = useState<string>("");
-  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const saveDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const savedResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current);
+      if (savedResetRef.current) clearTimeout(savedResetRef.current);
+    };
+  }, []);
 
   // Load existing reflection entry when trade changes
   useEffect(() => {
@@ -200,7 +212,16 @@ export function TradeChartReviewDialog({
       setEmotion(undefined);
       setNotes("");
     }
-    setSaveStatus(null);
+    setSaveStatus("idle");
+    setSaveError(null);
+    if (saveDebounceRef.current) {
+      clearTimeout(saveDebounceRef.current);
+      saveDebounceRef.current = null;
+    }
+    if (savedResetRef.current) {
+      clearTimeout(savedResetRef.current);
+      savedResetRef.current = null;
+    }
   }, [trade]);
 
   // Fetch M30 chart when opened
@@ -266,24 +287,69 @@ export function TradeChartReviewDialog({
     }
   }, [open, trade, fetchChart]);
 
-  // Handle auto-saving reflection entry
+  const flushJournalSync = useCallback(async () => {
+    if (saveDebounceRef.current) {
+      clearTimeout(saveDebounceRef.current);
+      saveDebounceRef.current = null;
+    }
+    if (savedResetRef.current) {
+      clearTimeout(savedResetRef.current);
+      savedResetRef.current = null;
+    }
+    const seq = ++saveSeqRef.current;
+    setSaveStatus("saving");
+    setSaveError(null);
+    const res = await syncJournalMapToServer(JSON.stringify(getJournalEntries()));
+    if (seq !== saveSeqRef.current) return;
+    if (res.ok) {
+      setSaveStatus("saved");
+      savedResetRef.current = setTimeout(() => {
+        setSaveStatus((cur) => (cur === "saved" ? "idle" : cur));
+      }, 2400);
+    } else {
+      setSaveStatus("error");
+      setSaveError(res.error ?? "Save failed");
+    }
+  }, []);
+
+  // Handle auto-saving reflection entry (local immediately, server debounced for typing)
   const persistChanges = useCallback(
-    (newTags: string[], newGrade?: TradeJournalGrade, newEmotion?: TradeJournalEmotion, newNotes?: string) => {
+    (
+      newTags: string[],
+      newGrade?: TradeJournalGrade,
+      newEmotion?: TradeJournalEmotion,
+      newNotes?: string,
+      debounceMs = 0,
+    ) => {
       if (!trade) return;
-      setSaveStatus("saving");
-      const updated = saveJournalEntry(trade.ticket, {
-        tags: newTags,
-        grade: newGrade,
-        emotion: newEmotion,
-        notes: newNotes,
-      });
+      const updated = saveJournalEntry(
+        trade.ticket,
+        {
+          tags: newTags,
+          grade: newGrade,
+          emotion: newEmotion,
+          notes: newNotes,
+        },
+        { skipServerSync: true },
+      );
       if (onTradeUpdated) {
         onTradeUpdated(trade.ticket, updated);
       }
-      setTimeout(() => setSaveStatus("saved"), 250);
-      setTimeout(() => setSaveStatus(null), 2400);
+      if (saveDebounceRef.current) {
+        clearTimeout(saveDebounceRef.current);
+        saveDebounceRef.current = null;
+      }
+      setSaveStatus("saving");
+      setSaveError(null);
+      if (debounceMs > 0) {
+        saveDebounceRef.current = setTimeout(() => {
+          void flushJournalSync();
+        }, debounceMs);
+      } else {
+        void flushJournalSync();
+      }
     },
-    [trade, onTradeUpdated]
+    [trade, onTradeUpdated, flushJournalSync],
   );
 
   const handleTagsChange = (nextTags: string[]) => {
@@ -306,7 +372,7 @@ export function TradeChartReviewDialog({
 
   const handleNotesChange = (val: string) => {
     setNotes(val);
-    persistChanges(tags, grade, emotion, val);
+    persistChanges(tags, grade, emotion, val, 400);
   };
 
   const handleResetJournal = () => {
@@ -446,16 +512,14 @@ export function TradeChartReviewDialog({
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-              {saveStatus && (
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/75">
-                  {saveStatus === "saving" ? (
-                    <Spinner className="size-3 shrink-0 text-info" />
-                  ) : (
-                    <span className="size-1.5 rounded-full shrink-0 bg-bull" />
-                  )}
-                  {saveStatus === "saving" ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
-                </span>
-              )}
+              <SaveStatusBadge
+                status={saveStatus}
+                error={saveError}
+                isVi={isVi}
+                scopeLabel="DB"
+                onRetry={() => void flushJournalSync()}
+                className="hidden sm:inline-flex"
+              />
               <div className="text-right">
                 <div className="text-micro text-muted-foreground leading-none mb-0.5">
                   {isVi ? "Lợi nhuận ròng" : "Net PnL"}
@@ -650,17 +714,15 @@ export function TradeChartReviewDialog({
                         <span>{isVi ? "Nhật Ký & Đánh Giá Lệnh" : "Trade Journal & Reflection"}</span>
                       </Frame.Title>
                       <Frame.Action className="flex items-center gap-1.5">
-                        {saveStatus ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-medium text-foreground/80">
-                            {saveStatus === "saving" ? (
-                              <Spinner className="size-3 shrink-0 text-info" />
-                            ) : (
-                              <span className="size-1.5 rounded-full shrink-0 bg-bull" />
-                            )}
-                            {saveStatus === "saving"
-                              ? isVi ? "Đang lưu" : "Saving"
-                              : isVi ? "Đã lưu" : "Saved"}
-                          </span>
+                        {saveStatus !== "idle" ? (
+                          <SaveStatusBadge
+                            status={saveStatus}
+                            error={saveError}
+                            isVi={isVi}
+                            scopeLabel="DB"
+                            compact
+                            onRetry={() => void flushJournalSync()}
+                          />
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.05] dark:bg-white/[0.06] px-2.5 py-0.5 text-micro font-mono text-muted-foreground">
                             {completedCount === 4 && <span className="size-1.5 rounded-full bg-bull shrink-0" />}

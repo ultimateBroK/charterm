@@ -18,6 +18,7 @@ import { Frame } from "@/components/panelui/frame";
 import { Input } from "@/components/panelui/input";
 import { Menu } from "@/components/panelui/menu";
 import { TooltipProvider } from "@/components/panelui/tooltip";
+import { deskToast } from "@/lib/ui/toaster";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { loadLabSettings, saveLabSettings } from "@/lib/lab-settings";
@@ -469,6 +470,16 @@ function useProprOrderModel({
       if (json?.config?.configId) {
         setMarginConfigId(json.config.configId);
       }
+      const modeLabel = next.marginMode === "cross" ? "Cross" : "Isolated";
+      deskToast.success(
+        isVi
+          ? `Đã lưu đòn bẩy ${symbol}`
+          : `Saved leverage for ${symbol}`,
+        {
+          description: `${modeLabel} · ${next.leverage}x`,
+          duration: 3000,
+        },
+      );
       setMarginDialogOpen(false);
       onRefreshPropr?.();
     } catch (err) {

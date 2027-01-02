@@ -29,6 +29,7 @@ import { Alert } from "@/components/panelui/alert";
 import { Button } from "@/components/panelui/button";
 import { Dialog } from "@/components/panelui/dialog";
 import { TooltipProvider } from "@/components/panelui/tooltip";
+import { deskToast } from "@/lib/ui/toaster";
 
 export interface ProprPositionActionsProps {
   position: Mt5Position;
@@ -338,6 +339,16 @@ export function ProprPositionActions({
         quantity: qty,
         markPrice: markPrice > 0 ? markPrice : undefined,
       });
+      deskToast.success(
+        moveToBreakEven
+          ? isVi
+            ? `Đã dời SL về hòa vốn (${position.symbol || assetMeta.base})`
+            : `Moved SL to break-even (${position.symbol || assetMeta.base})`
+          : isVi
+            ? `Đã lưu thay đổi TP/SL (${position.symbol || assetMeta.base})`
+            : `Saved TP/SL changes (${position.symbol || assetMeta.base})`,
+        { duration: 3000 },
+      );
       setTpSlOpen(false);
       setReview(null);
       onUpdated?.();
@@ -541,9 +552,8 @@ export function ProprPositionActions({
       <Dialog open={tpSlOpen} onOpenChange={setTpSlOpen}>
         <Dialog.Content
           size="md"
-          variant="inset"
+          variant="plain"
           onClick={(e) => e.stopPropagation()}
-          className="sm:max-w-[460px]"
         >
           <TooltipProvider>
             <Dialog.Header
